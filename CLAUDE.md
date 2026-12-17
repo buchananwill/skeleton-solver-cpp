@@ -10,9 +10,10 @@ Unreal Engine C++ port of the same. Start from the [notes index](./Notes/_index.
   [settings](./.claude/settings.json) deny the known routes; this rule covers the rest.
 - **Logic comes from the TypeScript solver, public standards and papers.** Never reconstruct an engine function from
   knowledge of its implementation.
-- **`ue-src/` is closed to every agent** (SSC.D51): never open, search, quote, modify or commit it. What was proven in it
-  arrives through node specs and the difference register. It stays untracked until the user removes it, so never run
-  `git clean` or `git stash --all` here: either would delete it.
+- **`ue-src/` is retired** (SSC.D98) **and stays closed to every agent** (SSC.D51): never open, search, quote, modify or
+  commit a copy of it, wherever one is. What was proven in it arrives through node specs and the difference register.
+- **Never run `git clean` or `git stash --all` here**: either can destroy untracked work that has no other copy, such as
+  the audits under `Saved/` and the original paper.
 - Nothing proprietary enters a tracked file: no host-game code, assets or design notes. Naming the sibling project, Piste
   Perfect, is fine.
 
@@ -68,11 +69,23 @@ permanent**: the same version, input and options give the same bits on every sup
 
 ## Commands
 
-- Tooling tests: `python -m unittest discover -s Scripts -p "test_*.py"`
-- There is no C++ build yet. The spec that creates it adds its commands here.
-- CMake and Ninja are not on PATH on the development machine; Visual Studio 2022 bundles both under
-  `Common7/IDE/CommonExtensions/Microsoft/CMake`.
-- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21). Use
-  Visual Studio 2022's, under `VC/Tools/Llvm/x64/bin`, and never modify the `C:/Program Files/LLVM` install.
+Work on the code and its tooling goes through one script, `python Scripts/dev.py`, run at the repository root from
+PowerShell or Git Bash. **No agent types a tool's flags.** It runs Visual Studio 2022's clang-format and clang-tidy by
+absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy](./.clang-tidy).
+
+| Operation | What it does |
+|---|---|
+| `python Scripts/dev.py format [path ...]` | applies the formatter |
+| `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only |
+| `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean |
+| `python Scripts/dev.py tooling` | the Python tooling tests |
+
+- Each takes no flag, and its last line is `<operation>: PASS`, `FAIL` or `INCOMPLETE`.
+- **`check` passes before review**: a draft or revision is returned only with `check: PASS` on a clean commit.
+- What lint owns is listed in [lint_samples.py](./Scripts/lint_samples.py). A deliberate deviation is an entry in
+  [lint_waivers.py](./Scripts/lint_waivers.py), never a suppression in source.
+- There is no C++ build yet, so there is no operation that configures, builds or tests C++.
+- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21), and
+  never modify the `C:/Program Files/LLVM` install.
 - Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, clang, CMake, Ninja, the aarch64 cross GCC and
   `qemu-aarch64`.

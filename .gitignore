@@ -1,5 +1,4 @@
-# Reference only, never committed: proprietary-headed UE C++ that has not been cleared for MIT release.
-# It is untracked, so `git clean -x` would delete it. Do not run that in this repository.
+# The retired C++ reference (SSC.D98). The line stays so that a returned copy cannot be committed.
 /ue-src/
 
 # Third-party papers: cited by name, never redistributed

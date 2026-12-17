@@ -13,14 +13,37 @@ date: 2026-12-17
   decisions.
 - [Standalone solver roadmap](./standalone-solver-roadmap.md): the seventeen approved nodes from foundation, through
   parity, to the first release.
-- [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the test
-  harness and the local gate.
+- [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
+  formatting, lint, the one command and the local gate.
 - [Warning sets](./warnings-decisions.md): node 1's component spec: each compiler's warning set, fatal linker warnings
   and their plants.
 - [Verification tiers](./verification-decisions.md): node 1's component spec: what is verified in the loop, as a unit
   closes and as a node closes.
 - [Reference retirement](./reference-retirement-decisions.md): node 2's spec: the difference rulings, the capabilities
   a replacement covers, the upstream defects that get issue notes and the conditions for retiring the C++ reference.
+- [Difference register](./difference-register.md): the deliberate deviations from upstream and the candidate changes
+  held for after parity, as `DIFF-nn` rows.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
+- [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
+  the solve fails.
+- [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
+  unculled, a ring that cannot close or a misplaced node.
+- [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is
+  declined by name.
+- [Coaxial completion dead end](./ISSUE-coaxial-completion-dead-end.md): issue: `Offset Cross Junction` fails a step at
+  the default options.
+- [Near-floor jitter backwards](./ISSUE-near-floor-jitter-backwards.md): issue: samples just off an edge give a complete
+  solve that runs backwards.
+- [Collinear samples backwards](./ISSUE-collinear-samples-backwards.md): issue: with canonicalisation off, samples along
+  an edge do the same.
+- [Far translation causality](./ISSUE-far-translation-causality.md): issue: near-regular shapes far from the origin
+  complete with causality violations.
+- [Extreme extent misread](./ISSUE-extreme-extent-misread.md): issue: squares at the limits of the double range are
+  neither solved nor refused for their extent.
+- [Consumer bars in caller units](./ISSUE-consumer-bars-in-caller-units.md): issue: at small scale offset rings vanish
+  and strips are not clipped.
+- [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
+  event time closes no ring.
+- [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md): the head of the `SSC` arc.

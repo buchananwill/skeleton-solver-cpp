@@ -120,6 +120,18 @@ For the lead:
     empty extrema to CSAFE.R16's examples and to reword DIFF-29, so neither is done.
 14. **Both questions of the item above are answered (SSC.D90, SSC.D91)** and done: the warnings spec is approved and
     CSAFE.R16's examples and DIFF-29 are amended.
+15. **Waiting on the user, for node 2's completion:** move ue-src out of the working directory and say so (reference
+    retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
+16. **Closed by SSC.D98 and SSC.D99:** the item waiting on the user to move ue-src, and the offered deny rule for it.
+    Node 2 is completed.
+17. **Put to the user, unanswered (SSC.D102):** the lead recommends (a) node 9 in parallel after node 6, its facade
+    being the oracle replayed as the public result types and kept afterwards as node 7's divergence debugger, with
+    completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
+    supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
+18. **The parallel-track item above is answered (SSC.D103):** a, b and c are all accepted.
+19. **Review tooling, found by node 3's reviewers:** Notes/meta/ruleset-registry.md registers no TS or TSAFE ruleset, so
+    review.py refuses those citations here. One reviewer cited a parent rule and the other validated against a scratch
+    copy of the registry. Register both before the next TypeScript review.
 
 ## Decisions
 
@@ -407,6 +419,71 @@ For the lead:
     complete without.
   - It is JavaScript, so it goes to standing-web-team: a Sonnet writer, the two TypeScript reviewers, then a verifier.
     The corpus is generated and committed only after review and verification.
+- **97. Node 2's register and eleven notes pass the lead's clean-room sweep and merge into the arc's branch, and three
+  of its delegate's interpretations are ruled.**
+  - The sweep was a full read of every new line and a search for engine, host and machine words. All eleven exhibits
+    reproduced, by the delegate's measurement.
+  - The register's Until values stand: none set for a standing deviation, the first release for DIFF-11, parity for a
+    candidate.
+  - Fuzz 139 stays red, as upstream's test is: its refusal follows from the weighted defect and is not a refusal of that
+    input by design. Whether K2 is green on the guard is node 8's spec's to state.
+  - Node 6's spec settles the extreme-extent squares: scope §1 has no refusal kind for extent, and a new one is the
+    user's.
+  - The node completes when the user has moved ue-src and spec §4's standing-text edits are committed (its decision 29).
+- **98. The user, 2026-12-17: ue-src is deleted from this repository's working directory.**
+  - It is the user's word that reference retirement decision 29 completes node 2 on. The closure stands for any copy,
+    wherever it is (its decision 30).
+- **99. Node 2 is completed, verified by inspection and the notes check, with its §4 wording edits made in the commit
+  that records the move.**
+  - The ban on git clean and git stash --all stays, on the reason that outlives ue-src: untracked work with no other
+    copy, such as the audits under Saved/ and the original paper.
+  - The .gitignore line stays (its decision 30), and its stale comment, named in SSC.F34, is corrected.
+  - The offered deny rule for ue-src is moot and is withdrawn.
+- **100. Node 4, the headless demo, has no spec, so an Opus spec writer is dispatched for it at the user's prompt, in
+  its own worktree on docs/headless-demo (standing-cpp-team step 0, SSC.D94).**
+  - It declares the oracle's C++ reader (SSC.D70), which node 5 uses after it.
+  - It works from the approved oracle format and node 1's three specs, not from either implementation, as both are still
+    being written.
+  - Its spec returns proposed and uncommitted, for the lead's review.
+- **101. Node 5's spec writer is dispatched at the user's prompt, on docs/numeric-foundation in its own worktree, and
+  CSAFE.R18 is reconciled with scope decision 31 first, as SSC.F34 requires.**
+  - SSC.D63 held node 5 for node 1's floating-point rules and node 3's vectors. The rules are ruled (SSC.D67, SSC.D71),
+    and SSC.D70 has each consuming node spec its own oracle data.
+  - CSAFE.R18 now lets an inconsistent ported comparator reach only the library's own stable sort.
+  - The writer copies and reads no third-party source to match the runtime's sort: if black-box measurement cannot
+    settle that permutation, it is a question for the user (SSC.D69).
+  - The oracle's C++ reader is node 4's to declare, and node 5's spec cites it without designing it.
+- **102. The user, 2026-12-17: Planning goes no further than node 5 for now: nodes 6 to 8, and 9, wait for concrete
+  types, to avoid rewrite churn.**
+  - The user floats running node 9 behind a facade on a parallel track after node 6, to meet node 7, and asks for the
+    lead's view. That part is not yet ruled.
+- **103. The user, 2026-12-17: The lead's three proposals on parallel tracks are accepted: (a) node 9 after node 6 on
+  oracle replay, (b) node 10 after node 6, (c) an SDL3 and Dear ImGui build spike at any time, to start immediately in
+  its own worktree.**
+  - (a): the viewer sees only public types, the replay lives in the demo and stays as node 7's divergence debugger, and
+    node 9 is completed only once it runs on node 7.
+  - (b): node 10 takes only public results.
+  - (c) was put with its need to download both libraries, so those two downloads are approved. Nothing is installed.
+- **104. The viewer spike runs on feature/viewer-spike in Saved/worktrees/viewer-spike, by a Sonnet delegate, and is
+  evidence that is never merged.**
+  - It answers whether both libraries build and render on this machine's stock toolchains, and pins the releases that
+    node 9's spec can cite.
+  - Its code is no draft of node 9, which is written to its own spec.
+- **105. Two findings of node 3's shape review amend oracle §1: proveExport takes the pinned sources and is the one
+  proof, and a trace states its exterior edge count.**
+  - proveExport(upstream, sources, directory): an empty result again means every proof of decision 40 held, the 81 pins
+    among them.
+  - A trace's line after boundaries is exterior <count>, so that a reader infers nothing from which records happen to
+    appear. Node 4's reader follows the amended grammar.
+- **106. Node 3's safety review amends three points of the oracle spec, and both reports go to a fresh reviser with
+  every finding standing.**
+  - The proof holds each suite's count and the total of decision 9, so a corpus shortened before the index is written
+    cannot prove itself (its F1). A change of those counts is a change of the spec.
+  - option winding takes - for an omitted option, as decision 13 asks of every option.
+  - An explicitly empty holes array fails the export under decision 19, as the grammar cannot say it and no corpus case
+    gives one.
+  - The wrong or inferred behaviour each finding names is fixed, or rebutted with evidence. The trace's exterior count
+    is SSC.D105's.
 
 ## Findings
 

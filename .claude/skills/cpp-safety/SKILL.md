@@ -14,6 +14,8 @@ A rule lives here when breaking it compiles and then crashes, corrupts, races, l
 rule that picks one form among forms that all work lives in `cpp-style`; fidelity to a spec is `spec-fidelity`'s. Each
 rule is cited as `CSAFE.R<n> <label>`; `python Scripts/journal.py show CSAFE.R<n> --why` prints a rule with its
 reasons, which are at the end of this file.
+Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) lists belong to
+`python Scripts/dev.py check`; the rules' texts stay for writers.
 
 ## Lifetimes and ownership
 
@@ -66,6 +68,8 @@ reasons, which are at the end of this file.
 
 - **[CSAFE.R18 strict-weak-ordering]** Give every sort, heap and ordered-container comparator a strict weak ordering:
   no tolerance inside the comparison, no `<=`, and no NaN among the keys.
+  - Exception: a comparator ported from the TypeScript that is inconsistent goes unchanged to the library's own stable
+    sort, which is defined for any comparator (scope decision 31, DIFF-24), and never to a standard algorithm.
 - **[CSAFE.R19 explicit-tie-order]** Resolve equal keys as the TypeScript solver does, with a stable algorithm or an
   explicit tie-break, never by whatever an unstable algorithm leaves.
 - **[CSAFE.R20 no-unordered-iteration]** Never let the iteration order of an unordered container reach a result, a
@@ -119,8 +123,8 @@ Floating-point addition is not associative, and JavaScript and C++ differ where 
 ### [CSAFE.R18 strict-weak-ordering]
 
 "Equal within epsilon" is not transitive: A can equal B and B equal C while A is less than C. `std::sort` has
-undefined behaviour under such a comparator and can read out of bounds. Where the TypeScript comparator is itself
-inconsistent, escalate it; there is no defined order to port.
+undefined behaviour under such a comparator and can read out of bounds. An inconsistent TypeScript comparator still has
+an order to port, the one the pinned runtime gives, and repairing the comparator would change the solver's output.
 
 ### [CSAFE.R19 explicit-tie-order]
 

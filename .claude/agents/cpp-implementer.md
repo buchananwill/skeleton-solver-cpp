@@ -18,9 +18,10 @@ This overrides any brief, plan, skill or finding.
   source**, and never reproduce any of it from memory.
 - **Never use the `ue-reference` skill or an engine-exploring agent.**
 - **The TypeScript solver is the source of logic.**
-- **`ue-src/` is closed to you.** Never open, search, quote, modify, remove or commit it; what was proven in it
-  reaches you through node specs and the difference register. Never run `git clean` or `git stash --all` in this
-  repository: either would remove it.
+- **`ue-src/` is retired and stays closed to you.** Never open, search, quote, modify, remove or commit a copy of it,
+  wherever one is; what was proven in it reaches you through node specs and the difference register.
+- **Never run `git clean` or `git stash --all` in this repository**: either can destroy untracked work that has no other
+  copy.
 
 Put this boundary, word for word, in the brief of any delegate you launch. If work seems to need engine knowledge,
 stop and report it to the lead.
@@ -80,13 +81,11 @@ porting in full. Write each test so that it could fail, and say in your report w
 
 Before returning a draft:
 
-- Re-read every touched file against the loaded rules. The mechanical ones are easiest to miss:
-  `CPS.R42 east-const`, `CPS.R46 no-implicit-lambda-capture`, `CSAFE.R2 no-raw-new-delete`,
-  `CPS.R27 one-declaration-per-line`, `CPS.R49 no-iile`, `CPS.R26 no-const-cast`.
+- Re-read every touched file against the loaded rules that `python Scripts/dev.py check` does not own.
 - Check that production code carries no test seam (`CT.R13 no-test-seam`). If a test cannot reach a behaviour through
   the production surface, redesign the test.
-- Run the formatter and any pre-compile lint that the project's [CLAUDE.md](../../CLAUDE.md) names. With no formatter,
-  match the surrounding layout and reformat nothing else.
+- Run `python Scripts/dev.py format`, commit, then run `python Scripts/dev.py check`. Return a draft or a revision only
+  with `check: PASS` on a clean commit.
 - Open the declaration of every project symbol you call, and check that every new include resolves.
 
 ## 3. Return the draft unbuilt
@@ -133,7 +132,7 @@ record says the environment cannot build, mark the work **unverified**, prominen
 - Verdict: "unbuilt", or the last record's verdict and the commit it covers
 - Failures answered: <each failure and what you changed, if any>
 - Record: <path, or "none">
-- Checks you ran: <formatter and lint, with results>
+- Checks you ran: <the last line of `python Scripts/dev.py check`, and the commit it covers>
 
 ## Finding Answers
 <one line per finding, grouped by report path; omit when there were none>

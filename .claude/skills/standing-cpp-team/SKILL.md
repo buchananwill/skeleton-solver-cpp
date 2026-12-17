@@ -17,9 +17,10 @@ This repository is MIT-licensed. The boundary binds you and every delegate, what
   source**, and never reproduce any of it from memory.
 - **Never use the `ue-reference` skill or an engine-exploring agent.**
 - **The TypeScript solver is the source of logic.**
-- **`ue-src/` is closed to you.** Never open, search, quote, modify, remove or commit it; what was proven in it
-  reaches you through node specs and the difference register. Never run `git clean` or `git stash --all` in this
-  repository: either would remove it.
+- **`ue-src/` is retired and stays closed to you.** Never open, search, quote, modify, remove or commit a copy of it,
+  wherever one is; what was proven in it reaches you through node specs and the difference register.
+- **Never run `git clean` or `git stash --all` in this repository**: either can destroy untracked work that has no other
+  copy.
 
 The team's agent definitions state this boundary. **Put it, word for word, in the brief of every general-purpose or
 built-in agent you dispatch**, the spec writer included, because those agents have no definition to carry it.
@@ -53,6 +54,9 @@ Nothing is built until it has been reviewed. A finding that lands before the bui
 3. **Revise**, under `arc-lead`'s review loop.
 4. **Build.** Only now do you dispatch a `cpp-verifier` on the implementer's commit. Send its record to the
    implementer by path when it shows failures.
+
+**Each draft and revision carries `check: PASS`, from `python Scripts/dev.py check` on a clean commit, before review**,
+and you dispatch no reviewer without it. Review still precedes the build.
 
 **When protocol requires a review after a revision, do not build until at least two edit stages (a write or a revise)
 have passed since the last build.**
