@@ -490,6 +490,14 @@ For the lead:
     gives one.
   - The wrong or inferred behaviour each finding names is fixed, or rebutted with evidence. The trace's exterior count
     is SSC.D105's.
+- **107. Four findings of unit 1's shape review amend foundation §1's module list.**
+  - lint.py keeps the operation, and file selection, text rules and compiled analysis become lint_files.py,
+    lint_text_rules.py and lint_tidy.py (its F1).
+  - lint_samples.py stays the list of what lint owns, and its runner becomes lint_proof.py (F10).
+  - configure, build, test and verify get builds.py, in unit 2, so that dev.py stays a dispatcher and gate.py the
+    verdict (F2).
+  - The warning sets and build-mode flags have one machine-readable home, cmake/development_flags.json, read by lint
+    and, from unit 2, by the development build (F11). solver/ neither holds nor reads it.
 
 ## Findings
 
