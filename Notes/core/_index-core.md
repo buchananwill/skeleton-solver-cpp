@@ -15,6 +15,8 @@ date: 2026-12-17
   parity, to the first release.
 - [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the test
   harness and the local gate.
+- [Verification tiers](./verification-decisions.md): node 1's component spec: what is verified in the loop, as a unit
+  closes and as a node closes.
 - [Reference retirement](./reference-retirement-decisions.md): node 2's spec: the difference rulings, the capabilities
   a replacement covers, the upstream defects that get issue notes and the conditions for retiring the C++ reference.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.

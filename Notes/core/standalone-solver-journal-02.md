@@ -334,6 +334,22 @@ For the lead:
   - The lead's reading, not the user's words: no review, proof, verification or audit is shortened or skipped for the
     time. The hand-off is written before the deadline from wherever the work stands, naming the last commit, what is
     unbuilt or unreviewed, and any delegate that was cut off.
+- **86. The user, 2026-12-17: Verification is tiered as the lead proposed, and that proposal is adopted whole.**
+  - Before every review: check. Each build in a fix loop: windows_clang_sanitised. Once as a unit closes: that,
+    windows_msvc and linux_gcc_fma, as one verify operation.
+  - A unit that changes the guard, the environment check, numeric primitives, flags or presets closes on all fifteen
+    presets instead. The full gate, every plant in it, runs on a node as a body and before any merge, on the final
+    commit after the audit's fixes.
+  - The gate runs presets in parallel. Linux builds move to WSL's own filesystem only if a measurement shows it faster.
+    Plants are never cached or skipped.
+- **87. The tiers become a second component spec of node 1, Notes/core/verification-decisions.md, written by the lead
+  from SSC.D86 while the warnings delegate owns foundation-decisions.md.**
+  - That spec is at the 500-line limit and is being edited, and the tiers change for a reason of their own (SSC.D82's
+    grounds).
+  - verify takes at most one target, all, for the fifteen presets, so that U2's close is one command under SSC.D61.
+  - A parallel run may not turn load into failure: the gate bounds its concurrency, and a timeout still fails and is
+    never retried.
+  - foundation-decisions.md gets its pointer once the delegate has returned it.
 
 ## Findings
 
