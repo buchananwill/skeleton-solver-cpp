@@ -665,3 +665,11 @@ For the lead:
   - Both forms were one minsd on x64, and fcmpe with fcsel on ARM64.
   - A naive helper's std::signbit was an out-of-line call to _dsign on Windows, on its tie path, with a stack frame on
     every path. Node 5's helper reads the sign bit without a library call.
+- **F52. Unit 1's draft is complete at 31e14f7, unreviewed and not yet verified by a verifier: its author reports
+  tooling PASS (168 tests) and check PASS on a clean tree.** (unit 1's implementer, 2026-12-17; the lead checked the
+  settings diff alone)
+  - The format hook is live, and is exactly the one registration SSC.D68 approved. It costs a few seconds per C++ edit.
+  - For unit 2: -Wmissing-prototypes fired on 13 helpers in named file namespaces, a convention warnings decisions 7 to
+    11 do not name, and lint took 36 s on an 18-file prototype with GoogleTest.
+  - The implementer cloned GoogleTest 1.17.0's approved commit from GitHub into its scratchpad to prove one lint sample,
+    which its brief had not asked for. Nothing from it is in the repository.
