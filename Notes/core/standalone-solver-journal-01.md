@@ -26,13 +26,14 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-- **Repository:** created by `git init -b main` on 2026-12-17. No commit exists yet, so there is no base commit, no
-  topic branch and no remote.
+- **Repository:** main's root commit is d736cb1a25ec2c424a2dd15951fcfed7a25db315 (the bootstrap, 2026-12-17). The arc's
+  branch is feature/standalone-solver, cut from that commit. There is no remote and nothing is pushed.
 - **Upstream:** procedural-geometry-ideas at 206b78d9c5604c3f42eea67ad9ea30da7d26be00 on main. Its core suite measured
   6,822 passed, 8 red by design and 10 skipped of 6,840 (SSC.F6).
-- **Reference:** ue-src, 110 files, untracked and ignored, level with upstream's algorithm (SSC.F9).
-- **Tests:** the Python tooling suite has 129 tests. There is no C++ build or test yet.
-- **Planning:** the vision is active (SSC.D13). The scope spec and the roadmap are proposed and await the user.
+- **Reference:** ue-src, 110 files, untracked and ignored, level with upstream's algorithm (SSC.F9). The 1995 paper is
+  in Notes/, ignored.
+- **Tests:** the 129 Python tooling tests pass at the bootstrap tree. There is no C++ build or test yet.
+- **Planning:** the vision is active (SSC.D13) and the roadmap approved (SSC.D31). The scope spec is proposed.
 
 ## 3. Operational manual
 
