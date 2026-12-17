@@ -48,6 +48,17 @@ Layout belongs to the formatter that the project's [CLAUDE.md](../../../CLAUDE.m
   what it permits and how the member's invariant survives it; where it cannot, change the design.
   - An accessor that lets a caller do whatever a public member would undermines the reason for privacy: make the member
     public and delete the accessor.
+- **[CPS.R70 no-accidental-type-pun]** Within a struct, and within a parameter list, let no field's value
+  brace-initialise a field of a different meaning: where one would, type ids and indices by what they index, scalars by
+  quantity, and two roles of one kind by role.
+  - A role of an id wraps that id; a role of a scalar wraps the number directly.
+  - A field that can name two kinds of element is a `std::variant` of their ids, never a bare integer read by another
+    field's value.
+  - Exception: a point's `(x, y)`.
+  - Exception: a directed edge's `(source, target)`, which are both node ids.
+- **[CPS.R71 strong-value-only]** Write a strong type only as an alias of `strong_value<Tag, Value>`, an open struct
+  with a public `value`, a defaulted default constructor, an explicit converting constructor and defaulted equality,
+  and with no ordering or arithmetic; this need is one `CPS.R67 open-data-by-default` accepts.
 
 ## Dependencies
 
@@ -253,3 +264,10 @@ ill-formed: GCC rejects it, and clang and MSVC accept it.
 `private` is a claim that outside code could break something. Made without an invariant, it is lip-service: it costs an
 accessor, a constructor and the aggregate initializer, and protects nothing. A getter and setter pair over one member
 is that claim and its retraction in the same class.
+
+### [CPS.R71 strong-value-only]
+
+A plain aggregate wrapper such as `struct node_id { int value{}; };` is no strong type: brace elision initialises it
+from a bare `int`, positionally, by nested braces or by designator, so the only pun it rejects is one wrapper passed for
+another. An alias of the raw type rejects nothing. The explicit constructor stops the type being an aggregate, which
+closes all of these.

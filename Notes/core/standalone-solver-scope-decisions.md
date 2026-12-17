@@ -51,6 +51,19 @@ frontier of the solver's design.
 ```cpp
 namespace skeleton_solver
 {
+template <typename Tag, typename Value>
+struct strong_value
+{
+    Value value{};
+
+    strong_value() = default;
+    explicit constexpr strong_value(Value initial) : value(std::move(initial)) {}
+    friend bool operator==(strong_value const&, strong_value const&) = default; // no ordering, no arithmetic
+};
+
+using perceptual_floor_length = strong_value<struct perceptual_floor_length_tag, double>; // unit space
+using noise_floor_length = strong_value<struct noise_floor_length_tag, double>;           // unit space
+
 struct vector2
 {
     double x{};
@@ -69,8 +82,8 @@ struct solve_options
 {
     std::span<double const> weights; // the outline's; empty: all ones
     std::span<hole const> holes;
-    std::optional<double> perceptual_floor; // unit space
-    std::optional<double> noise_floor;      // unit space
+    std::optional<perceptual_floor_length> perceptual_floor;
+    std::optional<noise_floor_length> noise_floor;
     winding_policy winding{winding_policy::normalise};
 };
 }
@@ -81,33 +94,43 @@ struct solve_options
 ```cpp
 namespace skeleton_solver
 {
+using node_id = strong_value<struct node_id_tag, int>;
+using edge_id = strong_value<struct edge_id_tag, int>;
+using exterior_id = strong_value<struct exterior_id_tag, int>; // an exterior node and its edge share one
+using incoming_edge_ids = strong_value<struct incoming_edge_ids_tag, std::vector<edge_id>>;
+using outgoing_edge_ids = strong_value<struct outgoing_edge_ids_tag, std::vector<edge_id>>;
+using clockwise_parent_id = strong_value<struct clockwise_parent_id_tag, edge_id>;
+using widdershins_parent_id = strong_value<struct widdershins_parent_id_tag, edge_id>;
+using length = strong_value<struct length_tag, double>;
+using offset_time = strong_value<struct offset_time_tag, double>;
+
 struct node // its id is its index
 {
     vector2 position;
-    std::vector<int> in_edges;
-    std::vector<int> out_edges;
+    incoming_edge_ids in_edges;
+    outgoing_edge_ids out_edges;
 };
 
 struct edge // its id is its index
 {
-    int source{};
-    std::optional<int> target;
+    node_id source{};
+    std::optional<node_id> target;
     vector2 basis;
 };
 
 struct interior_edge
 {
-    int edge_id{};
-    int clockwise_parent{};
-    int widdershins_parent{};
-    double length{};
-    std::optional<double> max_offset; // a time
+    skeleton_solver::edge_id edge_id{};
+    clockwise_parent_id clockwise_parent{};
+    widdershins_parent_id widdershins_parent{};
+    skeleton_solver::length length{};
+    std::optional<offset_time> max_offset;
     bool culled{};
 };
 
 struct loop
 {
-    int start{};
+    exterior_id start{};
     int count{};
 };
 
@@ -123,16 +146,19 @@ struct graph
 
 struct loop_map
 {
-    std::vector<std::optional<int>> vertex_to_node; // empty optional: removed
-    std::vector<int> edge_to_edge;
+    std::vector<std::optional<node_id>> vertex_to_node; // empty optional: removed
+    std::vector<edge_id> edge_to_edge;
     bool reversed{};
 };
+
+using to_unit_factor = strong_value<struct to_unit_factor_tag, double>;
+using from_unit_factor = strong_value<struct from_unit_factor_tag, double>;
 
 struct normalisation
 {
     vector2 centre;
-    double to_unit_scale{1};
-    double from_unit_scale{1};
+    to_unit_factor to_unit_scale{1};
+    from_unit_factor from_unit_scale{1};
     bool degenerate_extent{};
 };
 
@@ -148,7 +174,7 @@ enum class causality_oracle { offset, clearance, direction, rate };
 struct causality_detail
 {
     causality_oracle oracle{};
-    int element_id{};
+    std::variant<edge_id, node_id> element_id; // a node for clearance, an interior edge otherwise
     double magnitude{}; // unit space
 };
 
@@ -167,11 +193,15 @@ enum class refusal_kind
     invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
 };
 
+using loop_index = strong_value<struct loop_index_tag, int>;
+using input_vertex_index = strong_value<struct input_vertex_index_tag, int>;
+using input_edge_index = strong_value<struct input_edge_index_tag, int>;
+
 struct input_refusal
 {
     refusal_kind kind{};
-    std::optional<int> loop;
-    std::optional<int> index;
+    std::optional<loop_index> loop;
+    std::optional<std::variant<input_vertex_index, input_edge_index>> index; // an edge for a weight
     std::string detail; // for people; not a contract
 };
 
@@ -403,6 +433,19 @@ nodes' specs.
     dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow.
 67. **Sanitisation is deterministic, depends on the standard library alone, and is idempotent**: sanitising its own output
     changes nothing.
+
+### Strong types
+
+68. **Public data admits no accidental type-pun**: within a struct and within a parameter list, no field's value
+    brace-initialises a field of a different meaning, because open data would otherwise take one meaning for another
+    without a diagnostic.
+    - Ids and indices are typed by what they index and scalars by quantity. Two roles of one kind are typed by role: a
+      role of an id wraps that id, and a role of a scalar wraps the number directly.
+    - A field that can name two kinds of element is a `std::variant` of their ids.
+    - The one form of strong type is `strong_value<Tag, Value>`, because brace elision puns through an aggregate
+      wrapper.
+    - A point's `(x, y)` and a directed edge's `(source, target)` are exempt, as ubiquitous conventions.
+    - Compile-time checks over every ordered pair of fields prove it.
 
 ## 3. Deferred (explicitly out of scope)
 

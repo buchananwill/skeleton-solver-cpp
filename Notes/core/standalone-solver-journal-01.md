@@ -54,13 +54,14 @@ is standalone-solver-roadmap.md, all beside this journal.
 ## 4. Next work
 
 1. **Take the user's ruling on the versioning edge cases** (SSC.D43, SSC.F31), then write the accepted ones under scope
-   decision 57. Its five examples are ruled and written (SSC.D42).
+   decision 57. Case 10, an inserted field, is ruled major (SSC.D45).
 2. **Take the user's ruling on scope decision 41** (no macOS at first), then approval of the iterating spec. Decisions 8
-   and 21 are approved, the eighth deviation included (SSC.D39, SSC.D41, SSC.D44).
+   and 21 are approved, the eighth deviation included (SSC.D39, SSC.D41, SSC.D44), and strong typing is ruled (SSC.D47).
 3. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
    definitions.
-4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
-   traverses a node of the approved roadmap, and records it; node 1 depends on the scope spec's rulings.
+4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. Its test suite takes over the all-pairs
+   pun check kept at Saved/Audits/bootstrap/strong-types. The arc lead may approve a spec that traverses a node of the
+   approved roadmap, and records it; node 1 depends on the scope spec's rulings.
 5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
 
 ## 5. Open items
@@ -329,6 +330,34 @@ is standalone-solver-roadmap.md, all beside this journal.
     against it, since "no output moves" is otherwise a belief.
 - **44. The user, 2026-12-17: an eighth deviation is approved: the solve refuses, by name, an outline that touches
   itself or has no visible area (SSC.F30).**
+- **45. The user, 2026-12-17: open data structs do not mean blindness to strong-typing protections: accidental type-puns
+  are avoided.**
+  - The exception is ubiquitous conventions such as struct point {double x; double y;}, where the ordering is a
+    mathematical universal.
+  - The user agrees an inserted field can never be additive (case 10 of SSC.D43), and calls the lead's use of it against
+    open structs something of a strawman. The rest of that table is not thereby ruled.
+- **46. strong typing (SSC.D45) has one form: strong_value<Tag, Value>, an open struct with a public value, a defaulted
+  default constructor and an explicit converting constructor (SSC.F33).** The constructor is the named need that CPS.R67
+  asks for.
+  - Within a struct, and within a parameter list, no field's value may brace-initialise another field of a different
+    meaning. Where two would, the meanings get their own types: ids and indices by what they index, scalars by quantity,
+    and two roles of one kind by role, wrapping that kind.
+  - Exempt, as ubiquitous conventions: a point's (x, y), and a directed edge's (source, target), which are both node
+    ids. The second is the lead's reading of the user's exception and is told to the user.
+  - A field that can name two kinds of element is a std::variant of their ids, never a bare integer read by another
+    field's value.
+  - The scope spec's public roster is retyped to this, with no field added, dropped, renamed or reordered, and its
+    compliance is proved by compile-time checks over every pair of fields.
+  - **AMENDED by decision SSC.D48:** roles of a scalar wrap the double directly, and strong_value defaults equality.
+- **47. The user, 2026-12-17: strong_value is approved as the strong-typing form ("this is what C++ is for"), and
+  (source, target) is a universal convention, exempt like (x, y).**
+  - This confirms the lead's reading in SSC.D46. The user asks that both ends be a node_id.
+- **48. two amendments to SSC.D46 from reviewing the retyped roster.**
+  - Two roles of one scalar quantity each wrap the double directly: perceptual_floor_length{1e-3}, and never
+    perceptual_floor_length{unit_length{1e-3}}. The role alone stops the pun, and the inner type bought only a second
+    .value. Roles of an id still wrap the id, so a parent yields an edge_id.
+  - strong_value defaults operator==, since ids that cannot be compared would send every caller to .value. It gets no
+    ordering and no arithmetic.
 
 ## Findings
 
@@ -620,3 +649,9 @@ is standalone-solver-roadmap.md, all beside this journal.
 - **F32. The eighth deviation holds an outline to the rule upstream already holds holes to.** (measured by the lead on
   upstream 206b78d, 2026-12-17) A hole that is pinched, touches its own edge, has a spike, crosses itself or has no area
   is refused by name upstream, so only single outlines had the gap of SSC.F30.
+- **F33. An aggregate wrapper is no strong type: brace elision puns straight through it.** (measured by the lead with
+  GCC 15 and clang 21, 2026-12-17)
+  - struct node_id { int value{}; } accepted s{1, 2}, raw variables, nested braces and .node = 1, and rejected only two
+    wrapped values swapped. An alias rejected nothing.
+  - An enum class, and a wrapper with an explicit constructor, rejected all five puns and accepted both correctly typed
+    forms.
