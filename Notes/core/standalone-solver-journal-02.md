@@ -304,6 +304,8 @@ For the lead:
     answered by them.
   - The lead read both in full before the folding and checked every folded decision that bears on a ruling after it.
   - Node 3's implementation waits on node 1's entry script, by its depends_on edge.
+  - **AMENDED by decision SSC.D96:** Node 3's implementation starts before node 1 is finished, and only its completion
+    waits on the entry script.
 - **80. The user, 2026-12-17: GoogleTest pinned at 1.17.0, unmodified, is approved.**
   - It confirms SSC.D78.
 - **81. The user, 2026-12-17: The raised warning sets of SSC.F49 are approved for node 1.**
@@ -394,6 +396,17 @@ For the lead:
     arc's branch with --no-ff, and removes the worktree.
   - The notes hook checks the main tree alone, so the delegate runs the notes check in the worktree itself.
   - A delegate that writes beside another starts in its own worktree from now on.
+- **95. The user, 2026-12-17: Node 3 is approved, and the user asks for it to start in its own worktree.**
+  - It confirms SSC.D79 for node 3.
+- **96. Node 3 no longer waits on node 1 to start, only to finish: its depends_on edge is removed and the dependency is
+  written as oracle decision 53.**
+  - The edge was its writer's interpretation, for the entry script alone, and the schema reads an edge as "cannot
+    start". This supersedes SSC.D79's last bullet.
+  - It is built on feature/oracle in Saved/worktrees/node3 and merges into the arc's branch. tools/oracle runs by
+    main.mjs until node 1's unit 2 is merged, when the two operations join Scripts/dev.py, which the node does not
+    complete without.
+  - It is JavaScript, so it goes to standing-web-team: a Sonnet writer, the two TypeScript reviewers, then a verifier.
+    The corpus is generated and committed only after review and verification.
 
 ## Findings
 

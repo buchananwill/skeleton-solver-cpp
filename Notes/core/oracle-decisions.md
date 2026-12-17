@@ -2,10 +2,9 @@
 title: "Oracle: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
-depends_on: [foundation-decisions.md]
 ---
 
 # Oracle
@@ -17,8 +16,8 @@ upstream present. The spec fixes the files, the format and the tool's declaratio
 without function bodies. §4 records what was probed.
 
 A statement marked *(measured)* was probed on 2026-12-17 as §4 records, *(inferred)* follows from reading and was not
-run, *(interpretation)* is this writer's reading of an approved text, and *(unmeasured)* was not tried. It depends on
-node 1 only for the entry script (SSC.D61) that carries the two operations *(interpretation)*.
+run, *(interpretation)* is this writer's reading of an approved text, and *(unmeasured)* was not tried. It needs
+node 1 only to finish, for the entry script (SSC.D61) that carries the two operations (decision 53).
 
 ## 1. Type Roster
 
@@ -361,6 +360,9 @@ numbers.txt
     | 10 | offset, ring and strip values | none |
     | 11 | trees over fractions, groups and levels, thousands of regions per fraction (SSC.F22) | none |
     | any | eight exported fixture rings that upstream enrols in no roster | none |
+
+53. **`tools/oracle` is built and proved through `main.mjs` before the entry script exists, and the node does not
+    complete until the two operations are the entry script's** (SSC.D96, decision 38).
 
 ## 3. Deferred (explicitly out of scope)
 
