@@ -329,6 +329,11 @@ For the lead:
   - Unit 3, the gate: its modules, every detector's plant, the lone copy and the host-flag matrix.
   - They are serial because each uses the one before and all three touch the entry script.
   - Each unit ends in a commit and a journal entry, so the user can sign out between units and lose nothing.
+- **85. The user, 2026-12-17: The session closes in about two hours, at about 00:56 UTC on 2026-12-18. That is no reason
+  to hurry: if node 1 is not finished by then, the journal wraps up somewhere suitable.**
+  - The lead's reading, not the user's words: no review, proof, verification or audit is shortened or skipped for the
+    time. The hand-off is written before the deadline from wherever the work stands, naming the last commit, what is
+    unbuilt or unreviewed, and any delegate that was cut off.
 
 ## Findings
 
