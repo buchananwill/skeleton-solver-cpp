@@ -68,7 +68,7 @@ def listed_files(root: Path) -> list[str]:
 
 def is_cpp(path: str) -> bool:
     suffix = Path(path).suffix
-    return suffix in (".C", ".H") or suffix in SUFFIXES or suffix.lower() in OTHER_SUFFIXES | set(SUFFIXES)
+    return suffix == ".C" or suffix.lower() in OTHER_SUFFIXES.union(SUFFIXES)  # `.c` alone is C
 
 
 def cpp_files(listed: Sequence[str]) -> list[str]:

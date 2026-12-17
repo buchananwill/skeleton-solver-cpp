@@ -39,7 +39,9 @@ Never open engine source to confirm one: report it unconfirmed.
 
 You usually review before the first build, so that a finding costs no rebuild.
 
-- Report what the compiler or the project's lint would refuse, within your mandate.
+- Raise nothing `python Scripts/dev.py check` owns, whatever a rule you check says: it owns layout and what
+  [lint_samples.py](../../Scripts/lint_samples.py) lists. Judge what is left, what another compiler would refuse
+  included, and the reason of each new waiver in [lint_waivers.py](../../Scripts/lint_waivers.py).
 - Do not report that the code is unbuilt or its tests unrun. Judge whether the tests, as written, exercise the
   behaviour and could fail.
 - A finding whose fix changes an existing header says so in its clause and names the header.

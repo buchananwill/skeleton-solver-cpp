@@ -604,6 +604,18 @@ def unproven(repository: Path, samples: Sequence[Sample]) -> list[str]:
             if sample.needs and not (repository / sample.needs).is_dir()]
 
 
+def owned(repository: Path) -> set[str]:
+    """Every check the configuration names, and every rule of lint's own.
+
+    The analyzer also loads core checkers that the configuration does not name, and they report nothing.
+    """
+    config = (repository / lint.TIDY_CONFIG).read_text(encoding="utf-8")
+    listed = config.split("Checks: >-")[1].split("WarningsAsErrors")[0]
+    named = {name.strip() for name in listed.split(",") if "*" not in name}
+    rules = {each.check for each in (*lint.CODE_RULES, *lint.COMMENT_RULES, *lint.SOURCE_RULES)}
+    return named | rules | {"skeleton-pragma-once", "skeleton-file-name", "skeleton-unreached-branch", "format"}
+
+
 def prove(toolchain: Toolchain, repository: Path, samples: Sequence[Sample]) -> list[str]:
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         results = pool.map(partial(prove_sample, toolchain, repository), samples)

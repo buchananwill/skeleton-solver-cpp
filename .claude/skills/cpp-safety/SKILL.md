@@ -14,6 +14,8 @@ A rule lives here when breaking it compiles and then crashes, corrupts, races, l
 rule that picks one form among forms that all work lives in `cpp-style`; fidelity to a spec is `spec-fidelity`'s. Each
 rule is cited as `CSAFE.R<n> <label>`; `python Scripts/journal.py show CSAFE.R<n> --why` prints a rule with its
 reasons, which are at the end of this file.
+Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) lists belong to
+`python Scripts/dev.py check`; the rules' texts stay for writers.
 
 ## Lifetimes and ownership
 

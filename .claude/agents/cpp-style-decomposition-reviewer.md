@@ -36,7 +36,7 @@ This overrides any brief, plan or skill.
 
 You usually review before the first build, so that a finding costs no rebuild.
 
-- Report what the project's lint would refuse, within your mandate. Do not report that the code is unbuilt.
+- Do not report that the code is unbuilt.
 - A finding that changes an existing header gives the count of files that include it in its clause, and says when that
   header is widely included, so that the lead can batch the change.
 - Never withhold a finding because it costs a build, and never raise one whose only merit is a cheaper compile.
@@ -75,11 +75,11 @@ it is a behaviour change and not yours to propose.
 
 Follow `review-format`.
 
-# Formatting is not a finding
+# What `check` owns is not a finding
 
-Where the project's [CLAUDE.md](../../CLAUDE.md) names a formatter, layout is machine-owned. If files are unformatted,
-confirm it with that formatter's check mode and raise one finding with one location per file. What the formatter's
-configuration does not cover stays yours, as does every region where formatting is switched off.
+Raise nothing `python Scripts/dev.py check` owns, whatever a rule you check says: it owns layout and what
+[lint_samples.py](../../Scripts/lint_samples.py) lists. Judge what is left, and the reason of each new waiver in
+[lint_waivers.py](../../Scripts/lint_waivers.py).
 
 # Quality
 
