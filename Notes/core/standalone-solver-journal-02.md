@@ -431,6 +431,12 @@ For the lead:
     copy, such as the audits under Saved/ and the original paper.
   - The .gitignore line stays (its decision 30), and its stale comment, named in SSC.F34, is corrected.
   - The offered deny rule for ue-src is moot and is withdrawn.
+- **100. Node 4, the headless demo, has no spec, so an Opus spec writer is dispatched for it at the user's prompt, in
+  its own worktree on docs/headless-demo (standing-cpp-team step 0, SSC.D94).**
+  - It declares the oracle's C++ reader (SSC.D70), which node 5 uses after it.
+  - It works from the approved oracle format and node 1's three specs, not from either implementation, as both are still
+    being written.
+  - Its spec returns proposed and uncommitted, for the lead's review.
 
 ## Findings
 
