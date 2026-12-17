@@ -14,8 +14,8 @@ library that depends only on the standard library, agrees with the upstream Type
 host. It fixes the targets and the public core declarations (§1) and the behaviour every node's spec must keep (§2).
 It carries no function bodies.
 
-**Two decisions most need the approver's eye:** 41 (macOS not supported at first) and 57 (what each version number
-promises). Decisions 8 and 21 are approved (SSC.D39, SSC.D41, and SSC.D44 for 21's eighth deviation).
+**Every decision that was flagged for the approver is ruled:** 8 (SSC.D39), 21 (SSC.D41, SSC.D44), 41 (SSC.D49) and 57
+(SSC.D42, SSC.D49).
 
 **"Until parity" means until roadmap node 12, the parity milestone.** From that milestone this repository is the
 frontier of the solver's design.
@@ -446,6 +446,26 @@ nodes' specs.
       wrapper.
     - A point's `(x, y)` and a directed edge's `(source, target)` are exempt, as ubiquitous conventions.
     - Compile-time checks over every ordered pair of fields prove it.
+    - Convenience accessors over strong types are left to hardening and later, because the code starts out simple and
+      readable and an accessor is easy to add.
+
+### What versioning counts
+
+69. **An input counts as solved when its result is complete**; the partial graph of an incomplete solve is not promised.
+70. **Losing a solve is major**: an input that was solved and is now refused, incomplete or crashing.
+71. **A change among failures is minor**, such as a different refusal kind for the same input.
+72. **Output is every bit of a successful result** of Core, Geometry, Parcels and the sanitiser, with numbering, order and
+    informational diagnostics, so a change to any of them is major, whether it comes from an accuracy fix, a better
+    result, a faster algorithm that breaks ties differently, or a determinism fix that moves one platform.
+73. **A changed default is major**, although the API still matches, because it changes output.
+74. **The wording of detail strings is patch**, because it is not contract.
+75. **An API change that can break or misdirect a caller is major**: a field inserted, appended or reordered, a parameter
+    or overload added to an existing function, or a variant alternative added.
+76. **An appended enum value and a deprecation are minor**, because they break only builds that treat warnings as errors;
+    callers are told to keep a `default` branch.
+77. **Dropping a platform or compiler, or requiring a newer C++ standard, is major**, and adding a platform is minor.
+78. **The version covers `solver/` alone**, so a change to the demo, the tests, the tools or an engine package does not
+    move it.
 
 ## 3. Deferred (explicitly out of scope)
 

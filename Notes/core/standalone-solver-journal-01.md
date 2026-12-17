@@ -53,15 +53,15 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Take the user's ruling on the versioning edge cases** (SSC.D43, SSC.F31), then write the accepted ones under scope
-   decision 57. Case 10, an inserted field, is ruled major (SSC.D45).
-2. **Take the user's ruling on scope decision 41** (no macOS at first), then approval of the iterating spec. Decisions 8
-   and 21 are approved, the eighth deviation included (SSC.D39, SSC.D41, SSC.D44), and strong typing is ruled (SSC.D47).
-3. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
-   definitions.
-4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. Its test suite takes over the all-pairs
+1. **Take the user's approval of the scope spec.** It is iterating with nothing flagged and no change outstanding
+   (SSC.D49, SSC.D50). On approval set it approved.
+2. **On that approval,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent definitions (scope
+   decision 2).
+3. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. Its test suite takes over the all-pairs
    pun check kept at Saved/Audits/bootstrap/strong-types. The arc lead may approve a spec that traverses a node of the
-   approved roadmap, and records it; node 1 depends on the scope spec's rulings.
+   approved roadmap, and records it.
+4. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+   (SSC.D49).
 5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
 
 ## 5. Open items
@@ -328,6 +328,8 @@ is standalone-solver-roadmap.md, all beside this journal.
     and a deprecation are minor, with callers told to keep a default branch.
   - The version covers solver/ alone. A release's level is computed by replaying the last tag's corpus and fuzz seeds
     against it, since "no output moves" is otherwise a belief.
+  - **AMENDED by decision SSC.D49:** every case in the table put to the user is accepted and stands in the scope spec as
+    decisions 69 to 78. Computing a release's bump by replay is left to node 17's spec.
 - **44. The user, 2026-12-17: an eighth deviation is approved: the solve refuses, by name, an outline that touches
   itself or has no visible area (SSC.F30).**
 - **45. The user, 2026-12-17: open data structs do not mean blindness to strong-typing protections: accidental type-puns
@@ -358,6 +360,13 @@ is standalone-solver-roadmap.md, all beside this journal.
     .value. Roles of an id still wrap the id, so a parent yields an edge_id.
   - strong_value defaults operator==, since ids that cannot be compared would send every caller to .value. It gets no
     ordering and no arithmetic.
+- **49. The user, 2026-12-17: the other versioning cases (1 to 9 and 11 to 14 of SSC.D43's table as put to the user) and
+  scope decision 41, no macOS at first, are accepted.**
+  - The table's fourteen cases are now all ruled, case 10 by SSC.D45. The replay that computes a release's bump was
+    beside the table and is left to node 17's spec.
+- **50. The user, 2026-12-17: code starts out simple and readable: strong typing is the baseline for robustness, and
+  convenience or pretty accessors can be added later, as the library hardens.**
+  - The .value.value of an id role is cleaned up then, and not now.
 
 ## Findings
 
