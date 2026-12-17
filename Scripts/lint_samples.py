@@ -1,0 +1,610 @@
+"""What lint owns, and the proof of it (foundation decision 58).
+
+Each entry names a rule's serial or a defect class, the check that owns it, a sample that must fire that check by name
+and, where given, a sample that lint must say nothing about. A check or text rule without an entry is not owned.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from pathlib import Path
+from typing import NamedTuple
+
+import lint
+from toolchains import Toolchain
+
+
+class Sample(NamedTuple):
+    rule: str
+    check: str
+    violating: str
+    conforming: str = ""
+    path: str = "solver/src/sample.cpp"
+    companions: tuple[tuple[str, str], ...] = ()
+    conforming_path: str = ""  # where the conforming sample stands, when not at `path`
+    needs: str = ""  # a directory of the repository without which the conforming sample cannot be read
+
+
+# -- conforming sources ------------------------------------------------------------------------------------------------
+
+GUARD_SOURCE = r"""// fp_guard.h, whole. No include guard: each source of a unity build must apply it again.
+#if defined(__FAST_MATH__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__)
+#error "skeleton_solver: fast or finite-only floating point is not supported"
+#endif
+#if defined(__FLT_EVAL_METHOD__) && __FLT_EVAL_METHOD__ == 2
+#error "skeleton_solver: extended intermediate precision is not supported"
+#endif
+#if defined(__clang__)
+#pragma float_control(push)
+#pragma float_control(precise, on)
+#pragma clang fp contract(off) reassociate(off)
+#elif defined(_MSC_VER)
+#pragma float_control(push)
+#pragma float_control(precise, on)
+#pragma fp_contract(off)
+#elif defined(__GNUC__)
+#pragma GCC push_options
+#pragma GCC optimize("fp-contract=off", "no-fast-math")
+#endif
+static_assert(sizeof(0.1) == sizeof(double), "skeleton_solver: single-precision constants are not supported");
+"""
+
+GUARD_END_SOURCE = """// fp_guard_end.h, whole. No include guard: each source of a unity build gives the host its own mode back.
+#if defined(__clang__) || defined(_MSC_VER)
+#pragma float_control(pop)
+#elif defined(__GNUC__)
+#pragma GCC pop_options
+#endif
+"""
+
+LAYOUT_SOURCE = """#include "fp_guard.h"
+
+#include "sample.h"
+
+#include <vector>
+
+int first_of(std::vector<int> const& values)
+{
+    if (!values.empty())
+    {
+        return values.front();
+    }
+    return 0;
+}
+"""
+
+LAYOUT_HEADER = """#pragma once
+
+#include <vector>
+
+[[nodiscard]] int first_of(std::vector<int> const& values);
+"""
+
+NAMING_SOURCE = """#pragma once
+
+#define SKELETON_SOLVER_TWICE(value) ((value) * 2)
+
+namespace skeleton_solver
+{
+template <typename Value>
+concept doubled = requires(Value value) { value * 2; };
+
+using edge_count = int;
+
+enum class edge_kind { straight_edge };
+
+inline constexpr int two_edges = SKELETON_SOLVER_TWICE(1);
+
+struct edge_record
+{
+    static constexpr int side_count = 2;
+    edge_count edge_index{};
+};
+
+class edge_counter
+{
+public:
+    [[nodiscard]] int total() const
+    {
+        return total_;
+    }
+
+private:
+    int total_{};
+};
+}
+"""
+
+THRESHOLD_SOURCE = """int clamp_sum(int first, int second, int third, int fourth);
+
+int clamp_sum(int first, int second, int third, int fourth)
+{
+    if (first > 0)
+    {
+        if (second > 0)
+        {
+            return third;
+        }
+    }
+    return fourth;
+}
+"""
+
+DESIGNATED_SOURCE = """struct point
+{
+    double x;
+    double y;
+};
+
+inline constexpr point origin{.x = 0.0, .y = 0.0};
+"""
+
+BRANCH_SOURCE = """#if defined(__aarch64__)
+int arm_value();
+#else
+int other_value();
+#endif
+#if defined(__FAST_MATH__)
+#error "not supported"
+#endif
+"""
+
+PRAGMA_ONCE_SOURCE = """#pragma once
+
+int declared_once();
+"""
+
+COMMENT_SOURCE = """// The oracle's order is kept, as check and min there name functions that delete nothing.
+/* A new block may say float, enum and namespace without being any of them. */
+inline constexpr char const* words = "check new delete float namespace { enum DISABLED_";
+"""
+
+FUNCTION_TYPE_SOURCE = """#include <functional>
+
+using bool_callback = std::function<void(bool)>;
+
+[[nodiscard]] bool is_convex(int corner_count);
+"""
+
+DEFAULTED_SOURCE = """struct pinned
+{
+    pinned() = default;
+    pinned(pinned const&) = delete;
+    pinned& operator=(pinned const&) = delete;
+};
+"""
+
+CAPTURE_SOURCE = """int doubled_count(int count);
+
+int doubled_count(int count)
+{
+    auto const twice = [count] { return count * 2; };
+    return twice();
+}
+"""
+
+STATIC_SOURCE = """int next_limit();
+
+int next_limit()
+{
+    static constexpr int limit = 4;
+    static_assert(limit > 0);
+    return limit;
+}
+"""
+
+ENUM_SOURCE = """enum class edge_kind { straight };
+"""
+
+PLATFORM_MATH_SOURCE = """#include <cmath>
+
+double root_of(double value);
+
+double root_of(double value)
+{
+    return std::sqrt(value);
+}
+"""
+
+HOST_NAME_SOURCE = """#include <limits>
+
+inline constexpr double lowest_positive = (std::numeric_limits<double>::min)();
+"""
+
+FLOAT_OUTSIDE_SOURCE = """float narrowed_width(float width);
+"""
+
+SORT_OUTSIDE_SOURCE = """#include <algorithm>
+#include <vector>
+
+void order_values(std::vector<int>& values);
+
+void order_values(std::vector<int>& values)
+{
+    std::ranges::sort(values);
+}
+"""
+
+CLOCK_OUTSIDE_SOURCE = """#include <chrono>
+
+using test_clock = std::chrono::steady_clock;
+"""
+
+FRAMEWORK_SOURCE = """#include <gtest/gtest.h>
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace skeleton_solver_tests
+{
+using test_body = std::function<void()>;
+
+void add_test(std::string const& suite, std::string const& feature, test_body body);
+void add_sample_tests();
+
+namespace detail::sample_tests_file
+{
+struct registered_test : testing::Test
+{
+    test_body body;
+
+    explicit registered_test(test_body initial) : body(std::move(initial)) {}
+    void TestBody() override
+    {
+        body();
+    }
+};
+
+struct leak_listener : testing::EmptyTestEventListener
+{
+    void OnTestEnd(testing::TestInfo const& /*info*/) override
+    {
+        ADD_FAILURE() << "leaked";
+    }
+};
+}
+
+void add_test(std::string const& suite, std::string const& feature, test_body body)
+{
+    testing::RegisterTest(suite.c_str(), feature.c_str(), nullptr, nullptr, __FILE__, __LINE__,
+                          [kept = std::move(body)]() -> testing::Test* {
+                              return std::make_unique<detail::sample_tests_file::registered_test>(kept).release();
+                          });
+}
+
+void add_sample_tests()
+{
+    auto listener = std::make_unique<detail::sample_tests_file::leak_listener>();
+    testing::UnitTest::GetInstance()->listeners().Append(listener.release());
+    add_test("skeleton.sample", "arithmetic", [] {
+        EXPECT_EQ(1 + 1, 2);
+        ASSERT_TRUE(true);
+        EXPECT_NEAR(1.0, 1.0, 0.5);
+    });
+}
+}
+"""
+
+
+# -- the samples -------------------------------------------------------------------------------------------------------
+
+
+def identifier(violating: str) -> Sample:
+    return Sample("CPS.R62", "readability-identifier-naming", violating)
+
+
+def text_rule(rule: str, name: str, violating: str, conforming: str = "", path: str = "solver/src/sample.cpp",
+              conforming_path: str = "") -> Sample:
+    return Sample(rule, f"skeleton-{name}", violating, conforming, path, conforming_path=conforming_path)
+
+
+def layout_samples() -> Iterator[Sample]:
+    companions = (("solver/src/sample.h", LAYOUT_HEADER), (lint.GUARD, GUARD_SOURCE))
+    yield Sample("CPS.R42", "format", "int f(const int& value);\n", LAYOUT_SOURCE, companions=companions)
+    for violating in ("int f(int x)\n{\n    if (x)\n        return 1;\n    return 0;\n}\n",
+                      "int f()\n{\n    return 1;}\n", "int f(int x)\n{\n    if (x) { return 1; }\n    return 0;\n}\n",
+                      "int f()\n{\n  return 1;\n}\n", "int *f();\n", "int f()\n{\n\treturn 1;\n}\n",
+                      "int f();\r\n", "int f();", "#include <vector>\n#include <string>\n",
+                      '#include "aaa.h"\n#include "fp_guard.h"\n', "template <typename Value> struct s\n{\n};\n"):
+        yield Sample("layout", "format", violating)
+    yield Sample("CPS.R24", "readability-braces-around-statements",
+                 "int f(int x) {\n    if (x > 0)\n        return 1;\n    return 0;\n}\n")
+
+
+def naming_samples() -> Iterator[Sample]:
+    for violating in ("namespace BadSpace {}", "class BadClass {};", "struct BadStruct {};", "union BadUnion {};",
+                      "enum class BadEnum { one };", "enum class kind { BadValue };",
+                      "template <typename T>\nconcept BadConcept = true;", "using BadAlias = int;",
+                      "typedef int BadTypedef;", "void BadFunction();", "struct s { void BadMethod(); };",
+                      "int f() { int BadLocal = 1; return BadLocal; }", "void f(int BadParameter);",
+                      "struct s { int BadMember; };", "class s { public: int BadPublic; };",
+                      "inline constexpr int BadConstant = 1;", "class s { int value; };",
+                      "class s { protected: int value; };", "struct s { static constexpr int BadStatic = 1; };",
+                      "class s { static int BadShared; };", "template <typename value_type>\nstruct s {};"):
+        yield identifier(violating)
+    yield Sample("CPS.R62", "readability-identifier-naming", "class BadClass {};", NAMING_SOURCE,
+                 path="solver/src/sample.h")
+    yield Sample("CPS.R3", "readability-identifier-naming", "#define TWICE(x) ((x) * 2)")
+    yield Sample("CPS.R64", "readability-identifier-naming", "class s { int value; };")
+    yield text_rule("CPS.R62", "file-name", "int f();", "int f();\n", "solver/src/BadName.cpp",
+                         "solver/src/fp_environment_2.cpp")
+    for violating in ("int small = 1;", "double d = std::numeric_limits<double>::min();", "int check(int value);"):
+        yield text_rule("CPS.R65", "host-macro-name", violating, HOST_NAME_SOURCE)
+
+
+def whole_rule_samples() -> Iterator[Sample]:
+    yield Sample("CPS.R4", "modernize-use-using", "typedef int count;")
+    yield Sample("CPS.R13", "modernize-use-nullptr", "int* f() { return 0; }")
+    yield Sample("CPS.R14", "cppcoreguidelines-avoid-const-or-ref-data-members", "struct s { int& r; };")
+    yield Sample("CPS.R15", "modernize-use-override",
+                 "struct b { virtual void f(); };\nstruct d : b { virtual void f(); };")
+    yield Sample("CPS.R20", "readability-const-return-type", "int const f();\nint const f() { return 1; }")
+    yield Sample("CPS.R26", "cppcoreguidelines-pro-type-const-cast",
+                 "int& f(int const& x) { return const_cast<int&>(x); }")
+    yield Sample("CPS.R34", "modernize-avoid-bind",
+                 "#include <functional>\nint g(int);\nint f() { auto b = std::bind(g, 1); return b(); }")
+    yield Sample("CPS.R39", "readability-qualified-auto", "int* g();\nint f() { auto p = g(); return *p; }")
+    yield Sample("CPS.R45", "performance-move-const-arg", "#include <utility>\nint f(int a) { return std::move(a); }")
+    yield Sample("CSAFE.R11", "performance-move-const-arg",
+                 "#include <string>\n#include <utility>\n"
+                 "std::string f() { std::string const a = \"a\"; return std::move(a); }")
+    for violating in ("auto l = [&] { };", "auto l = [=, &x] { };"):
+        yield text_rule("CPS.R46", "implicit-capture", violating, CAPTURE_SOURCE)
+    yield text_rule("CPS.R17", "forced-inline", "__forceinline int f();")
+    yield text_rule("CPS.R17", "forced-inline", "[[gnu::always_inline]] int f();")
+    yield Sample("LE.R23", "readability-function-size",
+                 "int f(int x) {\n if (x) {\n  if (x > 1) {\n   if (x > 2) {\n    return 1;\n   }\n  }\n }\n"
+                 " return 0;\n}", THRESHOLD_SOURCE)
+    yield Sample("CPS.R23", "readability-function-size",
+                 "int f(int a, int b, int c, int d, int e) { return a + b + c + d + e; }")
+    for violating in ("int* p = new int;", "void f(int* p)\n{\n    delete p;\n}"):
+        yield text_rule("CSAFE.R2", "new-delete", violating, DEFAULTED_SOURCE)
+    yield Sample("CSAFE.R2", "cppcoreguidelines-no-malloc", "#include <cstdlib>\nvoid* f() { return std::malloc(4); }")
+    for violating in ("TEST(version, consistent) {}", "INSTANTIATE_TEST_SUITE_P(all, rows, values);"):
+        yield text_rule("SSC.D64", "static-registration", violating, path="tests/sample.cpp")
+    yield Sample("SSC.D66", "clang-diagnostic-error", "int f() { throw 1; }")
+    yield Sample("SSC.D66", "clang-diagnostic-error",
+                 "#include <typeinfo>\nchar const* f() { return typeid(int).name(); }")
+
+
+def part_rule_samples() -> Iterator[Sample]:
+    yield Sample("CPS.R5", "misc-include-cleaner", "#include <string>\nstd::vector<int>* f();")
+    yield Sample("CPS.R7", "misc-include-cleaner", "#include <vector>")
+    yield Sample("CPS.R8", "misc-include-cleaner", "#include <vector>")
+    yield Sample("LE.R21", "misc-include-cleaner", "#include <vector>")
+    yield Sample("LE.R21", "readability-duplicate-include", "#include <vector>\n#include <vector>")
+    for violating in ("enum kind { one };", "enum struct kind { one };"):
+        yield text_rule("CPS.R16", "enum-class", violating, ENUM_SOURCE)
+    yield Sample("CPS.R19", "cert-dcl50-cpp", "void f(int n, ...) { (void)n; }")
+    yield Sample("CPS.R27", "readability-isolate-declaration", "int f() { int a = 1, b = 2; return a + b; }")
+    yield Sample("CPS.R21", "modernize-use-default-member-init", "struct s { int a; s() : a(1) {} };")
+    yield Sample("CPS.R35", "modernize-use-designated-initializers",
+                 "struct point { double x; double y; };\npoint f() { return point{1.0, 2.0}; }", DESIGNATED_SOURCE)
+    for violating in ("void offset(int width, bool inward);", "void offset(int width,\n            bool inward);"):
+        yield text_rule("CPS.R28", "bool-parameter", violating, FUNCTION_TYPE_SOURCE)
+    yield Sample("CPS.R30", "google-runtime-int", "long f();")
+    yield Sample("CPS.R33", "modernize-use-constraints",
+                 "#include <type_traits>\ntemplate <typename T>\n"
+                 "std::enable_if_t<std::is_integral_v<T>, T> f(T x) { return x; }")
+    yield Sample("CPS.R38", "modernize-use-auto", "int f(double x) { int y = static_cast<int>(x); return y; }")
+    yield Sample("CPS.R40", "performance-for-range-copy",
+                 "#include <string>\n#include <vector>\nvoid g(std::string const&);\n"
+                 "void f(std::vector<std::string> const& v) { for (auto s : v) { g(s); } }")
+    yield Sample("CPS.R43", "misc-const-correctness", "int f(int x) { int& r = x; return r; }")
+    yield Sample("CPS.R43", "readability-make-member-function-const",
+                 "class s {\n  int v_ = 0;\n  int twice() { return v_ * 2; }\n};")
+    yield Sample("CPS.R43", "readability-non-const-parameter", "int f(int* p) { return *p; }")
+    for violating in ("// ---- helpers ----", "// region helpers"):
+        yield text_rule("CPS.R53", "section-comment", violating, COMMENT_SOURCE)
+    for violating in ("// total += area;", "/* total += area; */", "    // }"):
+        yield text_rule("CPS.R54", "commented-code", violating, COMMENT_SOURCE)
+    yield Sample("CPS.R61", "modernize-use-ranges",
+                 "#include <algorithm>\n#include <vector>\n"
+                 "bool f(std::vector<int>& v) { return std::find(v.begin(), v.end(), 1) != v.end(); }")
+    yield Sample("LE.R15", "readability-use-anyofallof",
+                 "#include <vector>\n"
+                 "bool f(std::vector<int> const& v) { for (int x : v) { if (x > 3) { return true; } } return false; }")
+    yield Sample("LE.R16", "misc-unused-alias-decls", "namespace a::b {}\nnamespace c = a::b;")
+    yield Sample("LE.R16", "misc-unused-parameters", "int f(int x) { return 1; }")
+    yield Sample("LE.R16", "misc-unused-using-decls", "namespace a { struct s; }\nusing a::s;")
+    yield Sample("LE.R16", "readability-redundant-declaration", "extern int x;\nextern int x;")
+    yield Sample("LE.R16", "clang-diagnostic-unused-variable", "void f() { int x; }")
+    yield Sample("CPS.R71", "google-explicit-constructor", "struct s { s(int); };")
+
+
+def safety_samples() -> Iterator[Sample]:
+    yield Sample("CSAFE.R1", "clang-analyzer-cplusplus.InnerPointer",
+                 "#include <string>\nchar f() { std::string s = \"a\"; char const* p = s.c_str(); s.append(\"bbbb\");"
+                 " return *p; }")
+    yield Sample("CSAFE.R1", "bugprone-dangling-handle",
+                 "#include <string>\n#include <string_view>\nstd::string g();\nvoid f() { std::string_view v = g(); }")
+    yield Sample("CSAFE.R5", "readability-redundant-smartptr-get",
+                 "#include <memory>\nint f(std::unique_ptr<int> const& p) { return *p.get(); }")
+    yield Sample("CSAFE.R12", "bugprone-use-after-move",
+                 "#include <string>\n#include <utility>\n"
+                 "std::string f(std::string a) { std::string b = std::move(a); return a + b; }")
+    yield Sample("CSAFE.R9", "cppcoreguidelines-avoid-non-const-global-variables", "int counter = 0;")
+    for violating in ("int f()\n{\n    static int count = 0;\n    return count;\n}", "thread_local int count;",
+                      "struct s\n{\n    inline static char const* name = nullptr;\n};"):
+        yield text_rule("CSAFE.R9", "mutable-static", violating, STATIC_SOURCE)
+    yield text_rule("CSAFE.R13", "anonymous-namespace", "namespace {", ENUM_SOURCE)
+    for violating in ("float x;", "long double x;"):
+        yield text_rule("CSAFE.R15", "float-type", violating, FLOAT_OUTSIDE_SOURCE,
+                             conforming_path="tests/sample.cpp")
+    yield Sample("CSAFE.R15", "performance-type-promotion-in-math-fn",
+                 "#include <math.h>\nfloat f(float x) { return sqrt(x); }")
+    yield Sample("CSAFE.R15", "clang-diagnostic-double-promotion", "double f(float x) { return x; }")
+    for violating in ("double y = std::sin(x);", "double y = hypot(a, b);", "double y = ::pow(a, b);"):
+        yield text_rule("CSAFE.R17", "platform-math", violating, PLATFORM_MATH_SOURCE)
+    for violating in ("std::ranges::sort(values);", "std::stable_sort(values.begin(), values.end());"):
+        yield text_rule("CSAFE.R19", "unstable-sort", violating, SORT_OUTSIDE_SOURCE,
+                             conforming_path="tests/sample.cpp")
+    yield text_rule("CSAFE.R21", "ambient-header", "#include <chrono>", CLOCK_OUTSIDE_SOURCE,
+                         conforming_path="tests/sample.cpp")
+    yield Sample("CSAFE.R21", "cert-msc50-cpp", "#include <cstdlib>\nint f() { return std::rand(); }")
+    yield Sample("CSAFE.R23", "bugprone-narrowing-conversions", "int f(double x) { int y = 0; y += x; return y; }")
+    yield Sample("CSAFE.R23", "bugprone-implicit-widening-of-multiplication-result",
+                 "long long f(int a, int b) { return a * b; }")
+    yield Sample("CSAFE.R23", "bugprone-misplaced-widening-cast",
+                 "long long f(int a, int b) { return static_cast<long long>(a * b); }")
+    yield Sample("CSAFE.R23", "bugprone-too-small-loop-variable",
+                 "#include <cstddef>\nvoid f(std::size_t n) { for (short i = 0; i < n; ++i) { } }")
+    yield Sample("CSAFE.R23", "google-readability-casting", "int f(double x) { return (int)x; }")
+    yield Sample("CSAFE.R23", "clang-diagnostic-implicit-int-float-conversion",
+                 "#include <cstdint>\ndouble f(std::int64_t x) { return x; }")
+    yield Sample("CSAFE.R24", "bugprone-infinite-loop",
+                 "int f(int n) { int i = 0; int sum = 0; while (i < n) { ++sum; } return sum; }")
+    yield Sample("CSAFE.R24", "clang-analyzer-security.FloatLoopCounter",
+                 "void f() { for (float x = 0.1F; x <= 1.0F; x += 0.1F) { } }")
+    for violating in ("EXPECT_DOUBLE_EQ(a, b);", "ASSERT_FLOAT_EQ(a, b);"):
+        yield text_rule("CT.R6", "hidden-tolerance", violating, path="tests/sample.cpp")
+    for violating in ("GTEST_SKIP();", "void DISABLED_solve();", "#include <gtest/gtest-spi.h>",
+                      '#include "gtest/gtest-spi.h"', "EXPECT_NONFATAL_FAILURE(run(), \"\");"):
+        yield text_rule("CT.R11", "hidden-red", violating, COMMENT_SOURCE, path="tests/sample.cpp")
+    for violating in ("void set_for_testing();", "#define SKELETON_SOLVER_TEST_ONLY", "FRIEND_TEST(suite, name);"):
+        yield text_rule("CT.R13", "test-seam", violating, "int latest_only_value();\n")
+
+
+def defect_samples() -> Iterator[Sample]:
+    defects = {
+        "undefined values and operations": (
+            ("clang-analyzer-core.BitwiseShift", "int f() { int s = -1; return 1 << s; }"),
+            ("clang-analyzer-core.CallAndMessage", "void use(int); void f() { int x; use(x); }"),
+            ("clang-analyzer-core.DivideZero", "int f(int a) { int z = 0; return a / z; }"),
+            ("clang-analyzer-core.NullDereference", "int f() { int* p = nullptr; return *p; }"),
+            ("clang-analyzer-core.StackAddressEscape", "int* f() { int x = 1; int* p = &x; return p; }"),
+            ("clang-analyzer-core.UndefinedBinaryOperatorResult", "int f() { int x; return x + 1; }"),
+            ("clang-analyzer-core.uninitialized.Assign", "int f() { int x; int y = x; return y; }"),
+            ("clang-analyzer-core.uninitialized.UndefReturn", "int f() { int x; return x; }"),
+            ("cppcoreguidelines-pro-type-member-init", "struct s { int a; s() {} };"),
+            ("bugprone-return-const-ref-from-parameter", "int const& f(int const& x) { return x; }"),
+        ),
+        "discarded or dead results": (
+            ("clang-analyzer-deadcode.DeadStores", "int g(); int f() { int x = g(); x = g(); return 0; }"),
+            ("bugprone-standalone-empty", "#include <vector>\nvoid f(std::vector<int>& v) { v.empty(); }"),
+            ("bugprone-unused-return-value",
+             "#include <algorithm>\n#include <vector>\n"
+             "void f(std::vector<int>& v) { std::remove(v.begin(), v.end(), 1); }"),
+            ("bugprone-inaccurate-erase",
+             "#include <algorithm>\n#include <vector>\n"
+             "void f(std::vector<int>& v) { v.erase(std::remove(v.begin(), v.end(), 1)); }"),
+        ),
+        "wrong arithmetic": (
+            ("bugprone-incorrect-roundings", "int f(double x) { return static_cast<int>(x + 0.5); }"),
+            ("bugprone-integer-division", "double f(int a, int b) { return a / b; }"),
+            ("bugprone-sizeof-container",
+             "#include <vector>\nauto f(std::vector<int> const& v) { return sizeof(v); }"),
+        ),
+        "misread conditions": (
+            ("bugprone-assert-side-effect", "#include <cassert>\nvoid f(int x) { assert(++x); }"),
+            ("bugprone-assignment-in-if-condition",
+             "int f(int a, int b) { if ((a = b)) { return a; } return 0; }"),
+            ("bugprone-chained-comparison", "bool f(int a, int b, int c) { return a < b < c; }"),
+            ("bugprone-suspicious-semicolon", "void g();\nvoid f(int a) {\n    if (a > 0);\n        g();\n}"),
+            ("misc-redundant-expression", "bool f(int x) { return x == 1 && x == 1; }"),
+        ),
+        "unchecked or lost values": (
+            ("bugprone-optional-value-conversion",
+             "#include <optional>\nvoid g(std::optional<int>);\nvoid f(std::optional<int> x) { g(x.value()); }"),
+            ("bugprone-unchecked-optional-access",
+             "#include <optional>\nint f(std::optional<int> const& x) { return x.value(); }"),
+            ("cppcoreguidelines-slicing",
+             "struct base { int a{}; };\nstruct derived : base { int b{}; };\n"
+             "base f(derived const& d) { base b = d; return b; }"),
+        ),
+        "disagreeing declarations": (
+            ("readability-inconsistent-declaration-parameter-name", "int f(int a);\nint f(int b) { return b; }"),
+        ),
+        "unity-build, inclusion and macro collisions": (
+            ("bugprone-macro-parentheses", "#define SKELETON_SOLVER_TWICE(x) x * 2"),
+            ("google-build-using-namespace", "#include <string>\nusing namespace std;"),
+            ("clang-diagnostic-shadow", "int f(int x) { { int x = 1; return x; } }"),
+        ),
+    }
+    for defect, entries in defects.items():
+        for check, violating in entries:
+            yield Sample(defect, check, violating)
+    collisions = "unity-build, inclusion and macro collisions"
+    yield Sample(collisions, "bugprone-suspicious-include", "#include \"included.cpp\"",
+                 companions=(("solver/src/included.cpp", "\n"),))
+    yield Sample(collisions, "misc-definitions-in-headers", "#pragma once\nint f() { return 1; }",
+                 path="solver/src/sample.h")
+    yield Sample(collisions, "skeleton-pragma-once", "int f();", PRAGMA_ONCE_SOURCE, "solver/src/sample.h")
+    yield Sample(collisions, "skeleton-pragma-once", "#pragma once\n", path=lint.GUARD)
+
+
+def suppression_samples() -> Iterator[Sample]:
+    for violating in ("int x; // NOLINT", "// NOLINTNEXTLINE(google-runtime-int): noisy", "// NOLINTBEGIN",
+                      "// clang-format off", "#include <vector> // IWYU pragma: keep",
+                      "#pragma warning(disable : 4100)", "_Pragma(\"warning(disable : 4100)\")",
+                      "#ifdef __clang_analyzer__\n#endif", "[[clang::suppress]] int x;",
+                      "[[gsl::suppress(\"bounds\")]] int x;", "__attribute__((no_sanitize(\"address\"))) void f();"):
+        yield Sample("SSC.D67", "skeleton-suppression", violating)
+    yield Sample("SSC.D67", "skeleton-suppression", "// NOLINT", GUARD_SOURCE, lint.GUARD)
+    yield Sample("SSC.D67", "skeleton-suppression", "// NOLINT", GUARD_END_SOURCE, lint.GUARD_END,
+                 ((lint.GUARD, GUARD_SOURCE),))
+    yield Sample("SSC.D67", "skeleton-unreached-branch",
+                 "#if defined(__linux__)\nint only_linux();\n#endif\n", BRANCH_SOURCE)
+    yield Sample("SSC.D67", "skeleton-unreached-branch",
+                 "#if defined(_WIN32)\nint windows();\n#elif defined(__APPLE__) \\\n    || defined(__unix__)\n"
+                 "#define SKELETON_SOLVER_UNIX 1\n#endif\n")
+
+
+def framework_samples() -> Iterator[Sample]:
+    yield Sample("SSC.D64", "skeleton-static-registration", "TEST_F(suite, name) {}", FRAMEWORK_SOURCE,
+                 "tests/sample_tests.cpp", needs=lint.VENDORED)
+
+
+SAMPLES: tuple[Sample, ...] = tuple(
+    sample
+    for family in (layout_samples, naming_samples, whole_rule_samples, part_rule_samples, safety_samples,
+                   defect_samples, suppression_samples, framework_samples)
+    for sample in family())
+
+
+# -- the proof ---------------------------------------------------------------------------------------------------------
+
+
+def plant(toolchain: Toolchain, repository: Path, sample: Sample, source: str, at: str) -> list[lint.Finding]:
+    """What lint says of the source, alone in a scratch tree that holds the repository's two configurations."""
+    with tempfile.TemporaryDirectory() as folder:
+        tree = Path(folder)
+        for name in (lint.FORMAT_CONFIG, lint.TIDY_CONFIG):
+            shutil.copy(repository / name, tree / name)
+        if sample.needs and (repository / sample.needs).is_dir():
+            shutil.copytree(repository / sample.needs, tree / sample.needs)
+        for path, text in (*sample.companions, (at, source)):
+            (tree / path).parent.mkdir(parents=True, exist_ok=True)
+            (tree / path).write_bytes(text.encode())
+        return lint.file_findings(toolchain, tree, at)
+
+
+def prove_sample(toolchain: Toolchain, repository: Path, sample: Sample) -> list[str]:
+    failures = []
+    fired = {finding.check for finding in plant(toolchain, repository, sample, sample.violating, sample.path)}
+    if sample.check not in fired:
+        failures.append(f"silent: {sample.rule} {sample.check} on {sample.violating!r}; fired {sorted(fired)}")
+    if sample.conforming and (not sample.needs or (repository / sample.needs).is_dir()):
+        noise = plant(toolchain, repository, sample, sample.conforming, sample.conforming_path or sample.path)
+        failures += [f"noisy: {sample.rule} {sample.check} conforming sample at {finding.path}:{finding.line}: "
+                     f"{finding.check} {finding.message}" for finding in noise]
+    return failures
+
+
+def unproven(repository: Path, samples: Sequence[Sample]) -> list[str]:
+    """The conforming samples this tree cannot yet be asked about."""
+    return [f"{sample.rule} {sample.check}: its conforming sample needs {sample.needs}" for sample in samples
+            if sample.needs and not (repository / sample.needs).is_dir()]
+
+
+def prove(toolchain: Toolchain, repository: Path, samples: Sequence[Sample]) -> list[str]:
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        results = pool.map(partial(prove_sample, toolchain, repository), samples)
+        return [failure for failures in results for failure in failures]
