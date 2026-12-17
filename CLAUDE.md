@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+A standalone, MIT-licensed C++20 straight-skeleton library, converted from an Unreal Engine C++ package and brought up
+to its upstream TypeScript design. Start from the [notes index](./Notes/_index.md).
+
+## Clean-room boundary (applies to every agent)
+
+- **Never read Unreal Engine source, headers, generated files, cached engine API summaries, or copies of engine source
+  on the web.** Never use the `ue-reference` skill or an engine-exploring agent. The
+  [settings](./.claude/settings.json) deny the known routes; this rule covers the rest.
+- **Where the C++ reference has a gap, fill it from the TypeScript solver or from public standards and papers.** The
+  gaps are deliberate. Never reconstruct a missing engine function from knowledge of its implementation.
+- **`ue-src/` is an untracked, read-only reference.** Never commit, edit or quote it at length. Never run
+  `git clean -x` here: it would delete that directory.
+- Nothing proprietary enters a tracked file: no host-game code, assets or design notes. Naming the sibling project, Piste
+  Perfect, is fine.
+
+## Sources of truth
+
+| Question | Source |
+|---|---|
+| What the algorithm does | The TypeScript solver, `packages/core/src/straight-skeleton` in the `procedural-geometry-ideas` repo |
+| How it has been expressed in C++ before | `ue-src/`, which has baggage to eliminate |
+| What this project has decided | The arc journal and the approved specs under `Notes/` |
+
+The upstream repository is read-only from here.
+
+**"Upstream" always means that TypeScript repository. Piste Perfect is a sibling** (SSC.D22): nothing here waits on it,
+and effects on it carry no weight in this library's decisions.
+
+**The TypeScript is the frontier until the parity milestone, roadmap node 12** (SSC.D29). Until then a bit that differs
+from it is a porting bug unless the register lists the deviation. After it this repository leads. **Determinism is
+permanent**: the same version, input and options give the same bits on every supported platform.
+
+## Layers
+
+- **`solver/` is the library: standard library only, and vendorable by copying that directory alone** (SSC.D25).
+- **`demo/` depends on `solver/`, never the reverse.** Nothing in `solver/` includes, links, names or has a build option
+  for the demo, the tests, the tools or their dependencies.
+- **`bindings/<engine>/` depends on `solver/` alone**, and `solver/` holds nothing for a particular engine. Godot is
+  the only engine package here.
+- **No Unreal code enters this repository, and no agent compiles against Unreal.** The user wraps the plugin downstream
+  around a vendored `solver/` (SSC.D31), so every change of API or output must be trackable through the version and the
+  changelog inside `solver/`.
+
+## Known defects
+
+- **A known defect keeps a failing test** of the correct result, with an issue note (SSC.D10). It is never omitted,
+  skipped, marked as an expected failure or pinned to its wrong output. Upstream's BSA.D472, which left such tests out
+  of the C++ port, does not apply in this repository.
+- A suite's figure is stated as the count passed plus the named list of red tests. The bar for a merge is that the red
+  tests are exactly that list.
+
+## Journals and notes
+
+- `python Scripts/journal.py brief` bootstraps a session and `show <id>` fetches one entry. Follow the
+  [journal skill](./.claude/skills/journal/SKILL.md). Never read a journal end to end. In a fresh clone, run
+  `python Scripts/journal.py use standalone-solver` first.
+- Everything under `Notes/` follows the [schema](./Notes/_schema.md) and the
+  [notes-protocol skill](./.claude/skills/notes-protocol/SKILL.md). `python Scripts/notes_schema.py check` validates it
+  (needs PyYAML).
+- An arc lead loads `standing-cpp-team` here, never `standing-ue-team`.
+
+## Branches
+
+- `main` is the trunk. Work happens on `feature/<slug>`, `fix/<slug>` or `docs/<slug>` and merges back with `--no-ff`.
+- A merge to `main`, a push or a publication needs the user's agreement.
+
+## Commands
+
+- Tooling tests: `python -m unittest discover -s Scripts -p "test_*.py"`
+- There is no C++ build yet. The spec that creates it adds its commands here.
+- CMake and Ninja are not on PATH on the development machine; Visual Studio 2022 bundles both under
+  `Common7/IDE/CommonExtensions/Microsoft/CMake`.
+- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21). Use
+  Visual Studio 2022's, under `VC/Tools/Llvm/x64/bin`, and never modify the `C:/Program Files/LLVM` install.
+- Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, clang, CMake, Ninja, the aarch64 cross GCC and
+  `qemu-aarch64`.

@@ -1,0 +1,208 @@
+---
+name: cpp-style
+description: >
+  C++20 conventions for this host-independent, standard-library-only geometry library: naming, headers, value
+  construction, auto and const, parameters, lambdas, comments and decomposition. Use whenever you write, edit, plan or
+  review a .h, .hpp or .cpp file in this repository, or discuss its C++ style, naming or structure. Every rule carries
+  a citable serial (CPS.R<n>).
+---
+
+# C++ Style
+
+**Load the `cpp-safety` skill as well.** It holds the rules whose violation compiles and then crashes, corrupts, races,
+leaks or gives a different answer; this skill holds the conventions that pick one form among forms that all work. The
+design principles are `low-entropy-design`'s. Each rule is cited as `CPS.R<n> <label>`, and
+`python Scripts/journal.py show CPS.R<n> --why` prints a rule with its reasons, which are at the end of this file.
+Layout belongs to the formatter that the project's [CLAUDE.md](../../../CLAUDE.md) names.
+
+## Naming
+
+- **[CPS.R1 pascal-case]** Name types, functions, members, namespaces, enums and enum values in PascalCase, with no
+  prefix for the kind of type.
+- **[CPS.R2 verb-method-names]** Name functions with verbs: a bool-returning function asks a question (`IsConvex`,
+  `CanSplit`); a procedure is a strong verb and object (`InsertVertex`).
+- **[CPS.R3 prefixed-macro-names]** Name a macro in `SCREAMING_SNAKE_CASE`, prefixed with the library's name.
+- **[CPS.R4 using-over-typedef]** Declare aliases with `using`, never `typedef`.
+
+## Dependencies
+
+- **[CPS.R5 standard-library-only]** Use only the C++20 standard library in library code; a host's types, macros and
+  headers never appear in it.
+
+## Where new code goes
+
+Before editing an existing header, count the files that include it. Compile cost decides when and how a change is made,
+never whether the right design is made.
+
+- **[CPS.R6 one-type-per-header]** Give each header one primary type and name the header for it.
+  - It may also hold types that exist only to serve that type: nested types, its params and result structs, and an
+    enum only it uses.
+- **[CPS.R7 forward-declare-over-include]** Include a project header only where the complete type is needed (by-value
+  members, base classes, containers of values, inline bodies that use it); forward-declare project types everywhere
+  else, and never forward-declare a standard-library type.
+- **[CPS.R8 heavy-includes-in-cpp]** Put heavy includes and non-trivial inline bodies in the `.cpp`, and never include
+  an umbrella header from inside the library.
+- **[CPS.R9 new-type-new-header]** Put a new data type in a new header, never an existing one, unless the language
+  forces it there (a nested type).
+- **[CPS.R10 wide-header-no-functions]** Put a new free function in a new header and source pair, never in a widely
+  included header.
+- **[CPS.R11 long-cpp-questioned]** Before adding to a `.cpp` over 300 lines, or to its header, decide whether the
+  addition belongs in a new pair.
+- **[CPS.R12 batch-header-edits]** Make every header change of a unit before its one build.
+
+## General style
+
+- **[CPS.R13 nullptr-only]** Write `nullptr` for a null pointer, never `NULL` or `0`.
+- **[CPS.R14 no-reference-member-field]** Never declare a member field of reference type.
+- **[CPS.R15 missing-override-keyword]** Mark every virtual override `override`, or `final` where no further override
+  is allowed.
+- **[CPS.R16 enum-class-only]** Declare enums as `enum class`; a bitmask enum has `None = 0` and defines its operators.
+- **[CPS.R17 no-unprofiled-forced-inline]** Never force inlining without a profile that shows it helps.
+- **[CPS.R18 mutable-needs-why]** Declare a member `mutable` only with a one-line why.
+- **[CPS.R19 variadic-not-varargs]** Take variable arguments as a variadic template, never as C-style varargs.
+- **[CPS.R20 no-const-value-return]** Never `const`-qualify a by-value return type.
+- **[CPS.R21 default-member-initializers]** Initialise members in the class body, not a constructor list, unless the
+  value depends on constructor arguments.
+- **[CPS.R22 name-complex-conditions]** Name a compound boolean expression in a local
+  (`bool const IsDegenerate = HasRepeatedPoint || HasZeroArea;`).
+- **[CPS.R23 params-struct-over-five]** Pass five or more parameters as a params struct, filled with a designated
+  initializer at the call site.
+- **[CPS.R24 braced-control-flow]** Brace every `if`, `else`, `for`, `while` and `do` body on its own lines, even a
+  single statement.
+- **[CPS.R25 string-view-constants]** Declare a string constant as `inline constexpr std::string_view`, never
+  `char const*`.
+- **[CPS.R26 no-const-cast]** Never write `const_cast`; an API respects const-correctness.
+- **[CPS.R27 one-declaration-per-line]** Declare one variable per line.
+- **[CPS.R28 no-bool-parameter]** Never take a `bool` parameter; name the modes with a two-member `enum class`.
+- **[CPS.R29 outcome-not-bool]** An operation that can fail for more than one reason reports an outcome enum or result
+  type, not a `bool`.
+  - Exception: a genuine yes/no query returns `bool`.
+- **[CPS.R30 fixed-width-when-needed]** Use a fixed-width integer where the width matters, as in a serialised value,
+  `std::size_t` for a container's size, and plain `int` elsewhere.
+- **[CPS.R31 generic-numeric-literals]** Write `0` and `1`, not `0.0f` and `1.0f`, in template and generic code.
+- **[CPS.R32 nodiscard-ignored-results]** Mark `[[nodiscard]]` a function whose result it is a bug to ignore.
+- **[CPS.R33 concepts-over-sfinae]** Constrain templates with concepts or `requires`, never SFINAE.
+- **[CPS.R34 no-std-bind]** Write a lambda, never `std::bind`.
+
+## Constructing values
+
+- **[CPS.R35 default-then-poke]** Build an aggregate in one braced expression with every field it sets labelled; never
+  default-construct a local and assign its fields.
+  - Exception: a non-aggregate type, which cannot take the brace; use its constructor.
+  - Exception: a field built by a loop, or set on a branch that neither a ternary nor a value-returning helper can
+    express readably; brace every other field and assign that one after.
+- **[CPS.R36 brace-at-call-site]** Put the braced initializer at the call site; a local that exists only to be moved
+  into one call a few lines later is folded into the call.
+- **[CPS.R37 build-and-return-once]** A function that only builds and returns a struct is a single `return` of a braced
+  initializer.
+
+## `auto` and `const`
+
+- **[CPS.R38 auto-when-type-visible]** Use `auto` when the type already appears on the line (a cast, a constructor,
+  `std::make_unique<T>()`).
+- **[CPS.R39 explicit-auto-star]** Write `auto*` for a pointer, never a bare `auto` that hides the `*`.
+- **[CPS.R40 range-for-const-ref]** Iterate with `auto const&`; use `auto&` only to mutate and by-value `auto` only
+  for a deliberate copy of a trivially copyable element.
+- **[CPS.R41 no-hidden-type-auto]** Never use a bare `auto` when the type is not visible on the line, outside
+  range-for.
+- **[CPS.R42 east-const]** Place `const` to the right of what it qualifies: `T const&`, `T const*`, `auto* const`.
+- **[CPS.R43 const-on-contracts]** Make const what changes a contract: non-mutating member functions, pointers and
+  references to unmodified objects, and returns by reference.
+
+## Parameters and moves
+
+- **[CPS.R44 null-means-pointer-param]** Take a parameter as a raw pointer only when null is a valid argument;
+  otherwise take a reference, a value or a span.
+- **[CPS.R45 no-pointless-move]** Never `std::move` a trivially copyable value or a prvalue.
+
+## Lambdas
+
+- **[CPS.R46 no-implicit-lambda-capture]** List every capture explicitly, never `[&]` or `[=]`.
+- **[CPS.R47 short-inline-lambdas]** Keep a lambda written inline in an expression to a couple of statements.
+- **[CPS.R48 explicit-large-lambda-return]** Give a large lambda an explicit return type.
+- **[CPS.R49 no-iile]** Never write an immediately invoked lambda expression; extract a named function.
+
+## Namespaces
+
+- **[CPS.R50 private-sub-namespace]** Put implementation details in a `Private` sub-namespace of the library's
+  namespace.
+
+## Comments
+
+- **[CPS.R51 no-what-comments]** Never comment what code does; rename, or extract a named function.
+- **[CPS.R52 no-process-narration]** Never narrate in source what was tried, learned or changed; that belongs in the
+  commit message or the notes.
+- **[CPS.R53 no-section-header-comments]** Never write a section-header comment; split the responsibility it marks.
+- **[CPS.R54 no-commented-out-code]** Delete commented-out code.
+- **[CPS.R55 no-conditional-block-comments]** Never explain a conditional block with a comment; extract it into a
+  function whose name replaces the comment.
+- **[CPS.R56 one-sentence-why]** Keep a comment that states intent to one sentence; which comments may exist at all is
+  `LE.R11 comment-states-only-intent`.
+- **[CPS.R57 no-restating-comments]** Never comment a name, type or signature with what it already says.
+
+## Decomposition
+
+- **[CPS.R58 split-by-lifetime]** Split out a group that holds no ownership: functions that act on data received by
+  reference, a helper with value semantics, or short-lived computation mixed into a file of long-lived state.
+- **[CPS.R59 keep-ownership-together]** Keep together what a split would scatter: owning members and the code that
+  manages their lifetimes, direct member access that would become raw pointers across files, and functions sharing
+  one lock.
+- **[CPS.R60 extraction-is-free]** Never keep code inline to save a function call; extract it.
+- **[CPS.R61 library-over-hand-rolled]** Replace these hand-rolled loops with their standard calls, the C++ forms of
+  `LE.R15 use-library-algorithm`, where the call picks the same element among ties as the logic being ported:
+  - A sorted-insertion loop becomes `std::ranges::lower_bound` plus `insert`.
+  - A find-and-remove loop becomes `std::erase_if` or `std::ranges::find_if`.
+  - A min or max scan becomes `std::ranges::min_element` or `std::ranges::max_element`.
+  - A copy-if loop becomes `std::ranges::copy_if`.
+
+## Reasons
+
+### [CPS.R28 no-bool-parameter]
+
+`Offset(Polygon, Distance, false)` tells the reader nothing, and with a second flag the compiler cannot catch a swap.
+The flag often appears after two near-identical functions are merged: the merge was right, the flag is the shortcut.
+Before adding a second `bool` member, count the states: if some combinations are nonsense, an enum naming the legal
+ones is the missing abstraction.
+
+### [CPS.R29 outcome-not-bool]
+
+A bare `false` throws away the reason, and the caller usually needs it to decide what to do next: too few vertices, a
+non-finite coordinate and an exhausted iteration bound call for different responses.
+
+### [CPS.R35 default-then-poke]
+
+A default-constructed local with assigned fields is forced to be mutable, hides which fields were left default on
+purpose, and is half-built for a window. One assignment is already too many: if a designated initializer compiles, it
+is the required form. Designators follow declaration order.
+
+```cpp
+auto const Node = SkeletonNode{
+    .Position = Position,
+    .Time     = EventTime,
+};
+```
+
+A type is not an aggregate when it has a user-declared or inherited constructor, a private or protected non-static
+data member, a virtual function, or a virtual, private or protected base. A type that keeps attracting the ceremony
+for that reason is usually fixed by dropping its hand-written constructor.
+
+### [CPS.R36 brace-at-call-site]
+
+A `std::move` on a freshly built local is the tell. A named local still earns its place when the value is used more
+than once, when a loop must finish populating a field, or when inlining would bury the fields in a long argument list.
+
+### [CPS.R41 no-hidden-type-auto]
+
+`auto Result = GetSomething();` leaves the reader to discover whether it is a copy or a pointer. In range-for, the
+container to the right of `:` supplies the type.
+
+### [CPS.R42 east-const]
+
+`const auto X = GetEdge();` makes a returned pointer const, not the edge it points at, though it reads the other way.
+East const reads in one direction. Const on local values and by-value parameters is optional; be consistent within a
+file.
+
+### [CPS.R58 split-by-lifetime]
+
+When a split has reasons both for and against, weigh them explicitly: where the lifetime risk outweighs the
+organisational gain, the split is not made.

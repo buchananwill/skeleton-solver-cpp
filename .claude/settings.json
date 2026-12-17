@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(//d/Coding/UnrealEngine/**)",
+      "Read(//**/Epic Games/UE_*/**)",
+      "Agent(ue-source-explorer)",
+      "Skill(ue-reference)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-notes-schema.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

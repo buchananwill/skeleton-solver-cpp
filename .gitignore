@@ -1,0 +1,28 @@
+# Reference only, never committed: proprietary-headed UE C++ that has not been cleared for MIT release.
+# It is untracked, so `git clean -x` would delete it. Do not run that in this repository.
+/ue-src/
+
+# Third-party papers: cited by name, never redistributed
+/Notes/**/*.pdf
+
+# Build output
+/build/
+/out/
+/install/
+CMakeUserPresets.json
+compile_commands.json
+
+# Agent and tool working state
+/Saved/
+/Intermediate/
+/.claude/settings.local.json
+/.claude/worktrees/
+/.claude/agent-memory-local/
+__pycache__/
+*.py[cod]
+
+# Editors
+/.idea/
+/.vs/
+/.vscode/
+/.cache/
