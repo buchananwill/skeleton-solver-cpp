@@ -10,9 +10,10 @@ Unreal Engine C++ port of the same. Start from the [notes index](./Notes/_index.
   [settings](./.claude/settings.json) deny the known routes; this rule covers the rest.
 - **Logic comes from the TypeScript solver, public standards and papers.** Never reconstruct an engine function from
   knowledge of its implementation.
-- **`ue-src/` is closed to every agent** (SSC.D51): never open, search, quote, modify or commit it. What was proven in it
-  arrives through node specs and the difference register. It stays untracked until the user removes it, so never run
-  `git clean` or `git stash --all` here: either would delete it.
+- **`ue-src/` is retired** (SSC.D98) **and stays closed to every agent** (SSC.D51): never open, search, quote, modify or
+  commit a copy of it, wherever one is. What was proven in it arrives through node specs and the difference register.
+- **Never run `git clean` or `git stash --all` here**: either can destroy untracked work that has no other copy, such as
+  the audits under `Saved/` and the original paper.
 - Nothing proprietary enters a tracked file: no host-game code, assets or design notes. Naming the sibling project, Piste
   Perfect, is fine.
 

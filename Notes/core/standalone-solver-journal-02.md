@@ -122,6 +122,8 @@ For the lead:
     CSAFE.R16's examples and DIFF-29 are amended.
 15. **Waiting on the user, for node 2's completion:** move ue-src out of the working directory and say so (reference
     retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
+16. **Closed by SSC.D98 and SSC.D99:** the item waiting on the user to move ue-src, and the offered deny rule for it.
+    Node 2 is completed.
 
 ## Decisions
 
@@ -420,6 +422,15 @@ For the lead:
   - Node 6's spec settles the extreme-extent squares: scope §1 has no refusal kind for extent, and a new one is the
     user's.
   - The node completes when the user has moved ue-src and spec §4's standing-text edits are committed (its decision 29).
+- **98. The user, 2026-12-17: ue-src is deleted from this repository's working directory.**
+  - It is the user's word that reference retirement decision 29 completes node 2 on. The closure stands for any copy,
+    wherever it is (its decision 30).
+- **99. Node 2 is completed, verified by inspection and the notes check, with its §4 wording edits made in the commit
+  that records the move.**
+  - The ban on git clean and git stash --all stays, on the reason that outlives ue-src: untracked work with no other
+    copy, such as the audits under Saved/ and the original paper.
+  - The .gitignore line stays (its decision 30), and its stale comment, named in SSC.F34, is corrected.
+  - The offered deny rule for ue-src is moot and is withdrawn.
 
 ## Findings
 

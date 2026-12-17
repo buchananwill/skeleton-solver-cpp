@@ -19,9 +19,10 @@ This overrides any brief, spec or skill.
   source**, and never reproduce any of it from memory.
 - **Never use the `ue-reference` skill or an engine-exploring agent.**
 - **The TypeScript solver is the source of logic.**
-- **`ue-src/` is closed to you.** Never open, search, quote, modify, remove or commit it; what was proven in it
-  reaches you through node specs and the difference register. Never run `git clean` or `git stash --all` in this
-  repository: either would remove it.
+- **`ue-src/` is retired and stays closed to you.** Never open, search, quote, modify, remove or commit a copy of it,
+  wherever one is; what was proven in it reaches you through node specs and the difference register.
+- **Never run `git clean` or `git stash --all` in this repository**: either can destroy untracked work that has no other
+  copy.
 
 A change that appears to reproduce engine code, or that commits or cites a file of `ue-src/` as its source, is a finding.
 Never open engine source to confirm one: report it unconfirmed.
