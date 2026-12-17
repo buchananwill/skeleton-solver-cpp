@@ -275,11 +275,19 @@ is standalone-solver-roadmap.md, all beside this journal.
     verify, ensure, min, max, near, far, small, interface), and a member or variable sharing its type's name spells that
     type qualified.
   - Existing directories (Notes, Scripts), document prose and past journal entries are untouched.
+  - **AMENDED by decision SSC.D38:** the trailing underscore marks a member that has earned being private. A collision
+    with an accessor is no reason for it: it is a reason to question the design.
 - **37. two points the snake_case delegate raised are ruled, completing SSC.D36.**
   - Conventionally upper-case repository documents and tool-dictated files keep their names: LICENSE, README.md,
     CHANGELOG.md, THIRD_PARTY_NOTICES.md, CMakeLists.txt.
   - File-local helpers go in detail::<file_name>_file inside the library's namespace, since in snake_case a namespace
     named for its file collides with the type that file declares.
+- **38. The user, 2026-12-17: no OOP cargo culting in this repository: nothing is made private for the sake of
+  encapsulation lip-service.**
+  - If a data member has good reason to be private, its accessor must also explain itself, or it undermines the reason
+    the member is private.
+  - The trailing underscore of SSC.D36 is OK, but a member colliding with its accessor is a reason to question the
+    design.
 
 ## Findings
 

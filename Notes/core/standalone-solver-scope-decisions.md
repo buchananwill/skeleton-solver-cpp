@@ -369,12 +369,18 @@ The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` b
     - the root namespace is `skeleton_solver`, and the implementation namespace is `detail`;
     - macros are `SCREAMING_SNAKE_CASE` prefixed `SKELETON_SOLVER_`, and template parameters are PascalCase;
     - a name that a host dictates, such as a Godot class name, follows that host inside its binding only;
-    - a private data member takes a trailing underscore, so it cannot collide with its accessor;
+    - a data member that has earned being private takes a trailing underscore;
     - no name is a common host's lower-case macro, such as `check`, `verify`, `ensure`, `min`, `max`, `near`, `far`,
       `small` or `interface`;
     - a member or variable that shares its type's name spells that type qualified;
     - conventionally upper-case documents and tool-dictated files keep their names, such as `LICENSE`, `CHANGELOG.md`,
       `THIRD_PARTY_NOTICES.md` and `CMakeLists.txt`.
+
+### Data and encapsulation
+
+63. **Data is open and operations are free functions unless there is a named reason otherwise**: a member is private only
+    to protect a named invariant, and an accessor to it must justify itself against that invariant, because privacy
+    that an accessor undoes is ceremony.
 
 ## 3. Deferred (explicitly out of scope)
 

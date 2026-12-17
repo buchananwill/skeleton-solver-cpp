@@ -30,12 +30,24 @@ Layout belongs to the formatter that the project's [CLAUDE.md](../../../CLAUDE.m
   `can_split`); a procedure is a strong verb and object (`insert_vertex`).
 - **[CPS.R3 prefixed-macro-names]** Name a macro in `SCREAMING_SNAKE_CASE`, prefixed with the library's name.
 - **[CPS.R4 using-over-typedef]** Declare aliases with `using`, never `typedef`.
-- **[CPS.R64 trailing-underscore-private]** Give a private data member a trailing underscore, so that it cannot collide
-  with its accessor.
+- **[CPS.R64 trailing-underscore-private]** Give a data member that has earned being private a trailing underscore.
+  - An accessor that would share the member's name is a reason to question the design under
+    `CPS.R69 accessor-justifies-itself`, before it is a naming problem.
 - **[CPS.R65 no-host-macro-names]** Never give a name the spelling of a common host's lower-case macro, such as
   `check`, `verify`, `ensure`, `min`, `max`, `near`, `far`, `small` or `interface`.
 - **[CPS.R66 qualify-namesake-type]** Where a member or variable shares its type's name, spell that type qualified
   (`skeleton_solver::graph graph;`).
+
+## Data and encapsulation
+
+- **[CPS.R67 open-data-by-default]** Write data as a `struct` with public members and the operations on it as free
+  functions; a class, member function, base, virtual or wrapper is added only for a need it can name.
+- **[CPS.R68 private-needs-invariant]** Make a data member private only to protect a named invariant that outside code
+  could otherwise break, such as the agreement of two members; "encapsulation" alone is no reason.
+- **[CPS.R69 accessor-justifies-itself]** An accessor to a private member shows, by its shape or else by a one-line why,
+  what it permits and how the member's invariant survives it; where it cannot, change the design.
+  - An accessor that lets a caller do whatever a public member would undermines the reason for privacy: make the member
+    public and delete the accessor.
 
 ## Dependencies
 
@@ -235,3 +247,9 @@ The library is built inside its hosts, so it cannot choose the include order.
 
 In `graph graph;` the unqualified name means the type before the declaration and the member after it. That is
 ill-formed: GCC rejects it, and clang and MSVC accept it.
+
+### [CPS.R68 private-needs-invariant]
+
+`private` is a claim that outside code could break something. Made without an invariant, it is lip-service: it costs an
+accessor, a constructor and the aggregate initializer, and protects nothing. A getter and setter pair over one member
+is that claim and its retraction in the same class.
