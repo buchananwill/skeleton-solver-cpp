@@ -334,6 +334,8 @@ For the lead:
   - Unit 3, the gate: its modules, every detector's plant, the lone copy and the host-flag matrix.
   - They are serial because each uses the one before and all three touch the entry script.
   - Each unit ends in a commit and a journal entry, so the user can sign out between units and lose nothing.
+  - **AMENDED by decision SSC.D84:** check in unit 1 is lint alone: spec decision 34's source checks read solver/ and
+    CMake files, so unit 2 adds them to check.
 - **85. The user, 2026-12-17: The session closes in about two hours, at about 00:56 UTC on 2026-12-18. That is no reason
   to hurry: if node 1 is not finished by then, the journal wraps up somewhere suitable.**
   - The lead's reading, not the user's words: no review, proof, verification or audit is shortened or skipped for the
@@ -383,6 +385,15 @@ For the lead:
     unswept note.
   - It works from the spec and the pinned TypeScript, with the spec writer's exhibit probes as leads, and is given no
     audit (spec decision 26).
+- **94. Node 2's delegate moves to its own worktree, Saved/worktrees/node2, on docs/difference-register, after the user
+  asked why it was not in one.**
+  - It should have started there: one tree and one index shared with unit 1's implementer put node 2's unswept notes in
+    that implementer's status, check and commits, guarded only by instructions.
+  - The worktree holds no ue-src and no audit, as both are untracked.
+  - Nothing is committed on that branch before the lead's sweep (SSC.D93). The lead then commits there, merges into the
+    arc's branch with --no-ff, and removes the worktree.
+  - The notes hook checks the main tree alone, so the delegate runs the notes check in the worktree itself.
+  - A delegate that writes beside another starts in its own worktree from now on.
 
 ## Findings
 
