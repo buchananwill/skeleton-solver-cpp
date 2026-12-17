@@ -353,8 +353,12 @@ nodes' specs.
 
 56. **A vendored copy identifies itself**: `solver/` carries its version in a public header, as compile-time constants,
     and its own `CHANGELOG.md`.
-57. **A version number promises both API and output**: a patch changes neither; a change of output raises at least the
-    minor version; a breaking API change raises the major version from 1.0, and the minor version before it.
+57. **A version number promises both API and solved output**, even output that was wrong, because a user may depend on
+    it:
+    - **major**: the API no longer matches, or an input that was solved gives different output;
+    - **minor**: an input that crashed now returns, or an input that was refused safely is now solved;
+    - **patch**: neither the API nor any output moves, as with a pure optimisation;
+    - before 1.0, what would be major raises the minor version, and the changelog marks it as breaking.
 58. **Every release's changelog entry lists API changes, output changes and upgrade steps separately**, each output
     change citing the decision that made it, with "none" written where there is none.
 59. **A release is an annotated `vX.Y.Z` tag that is never moved**, and `solver/` at that tag is exactly what is

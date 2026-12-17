@@ -53,16 +53,18 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Take the user's ruling on an eighth deviation** (SSC.F30, SSC.D40): the solve refusing an outline that touches
+1. **Take the user's ruling on the versioning edge cases** (SSC.D43, SSC.F31), then write the accepted ones under scope
+   decision 57. Its five examples are ruled and written (SSC.D42).
+2. **Take the user's ruling on an eighth deviation** (SSC.F30, SSC.D40): the solve refusing an outline that touches
    itself or has no visible area. It is not in the approved decision 21. On a yes, add it to 21 with its refusal kinds
-   in the roster.
-2. **Take the user's ruling on the rest of the scope spec,** iterating, with two flags left: decisions 41 and 57.
-   Decisions 8 and 21 are approved (SSC.D39, SSC.D41).
-3. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
+   in the roster. After 1.0 it would cost a major version.
+3. **Take the user's ruling on scope decision 41** (no macOS at first), then approval of the iterating spec. Decisions 8
+   and 21 are approved (SSC.D39, SSC.D41).
+4. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
    definitions.
-4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
+5. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
    traverses a node of the approved roadmap, and records it; node 1 depends on the scope spec's rulings.
-5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
+6. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
 
 ## 5. Open items
 
@@ -263,6 +265,8 @@ is standalone-solver-roadmap.md, all beside this journal.
     listed in a changelog that travels inside solver/.
   - Roadmap approval settles the port method of SSC.D12, since node 2 retires ue-src and every later node works from the
     TypeScript.
+  - **AMENDED by decision SSC.D42:** a change to solved output is major and not merely minor. A patch still changes
+    neither output nor API.
 - **34. The user, 2026-12-17: this repository uses snake_case, as is the norm in C++; PascalCase is a UE idiosyncrasy.**
   - It was the user's first change on reading the scope spec, made now to nip it in the bud before any code exists.
 - **35. The user, 2026-12-17: the snake_case change to the spec and style rules goes to a Sonnet delegate, so that the
@@ -307,6 +311,25 @@ is standalone-solver-roadmap.md, all beside this journal.
     door is no part of it and is not written into the spec. It is put to the user as a separate, eighth deviation.
 - **41. The user, 2026-12-17: scope decision 21 is approved with its list of deviations.**
   - The list approved is the seven in the spec as committed at 4887d21.
+- **42. The user, 2026-12-17: scope decision 57's meaning, by five examples of what a change costs.**
+  - An input that caused a crash (an out-of-bounds access, say) now returns an output: minor.
+  - A performance optimisation that moves no output: patch.
+  - An input that was refused safely is now solved: minor.
+  - Any change that results in the API not matching: major.
+  - A change to the output of an input that was solved, even wrongly: major, because a user may have depended on the
+    wrong output.
+- **43. the lead puts the edge cases of SSC.D42 to the user as proposals, and writes none of them into the spec before
+  the user rules.**
+  - Solved means complete. From solved to refused, incomplete or crashing is major. From any failure to anything else is
+    minor.
+  - Output is every bit, numbering and order included, of Core, Geometry, Parcels and the sanitiser, and informational
+    diagnostics with it. Detail strings are not output.
+  - A change of default, a determinism fix that moves one platform's bits, a dropped platform or compiler, and a raised
+    language standard are major. An added platform is minor.
+  - API: fields, parameters, overloads, variant alternatives and reordering are major (SSC.F31). An appended enum value
+    and a deprecation are minor, with callers told to keep a default branch.
+  - The version covers solver/ alone. A release's level is computed by replaying the last tag's corpus and fuzz seeds
+    against it, since "no output moves" is otherwise a belief.
 
 ## Findings
 
@@ -586,3 +609,12 @@ is standalone-solver-roadmap.md, all beside this journal.
   - A door refusing self-contact and absent area at the default floor would refuse 0 of 12,851 corpus inputs (53 clean,
     7 known-defect, 12 weighted, 21 holed outlines, 12,758 recursion regions) and 5 of 5 controls, so it costs no parity
     on that corpus.
+- **F31. With open structs, several "additive" API changes break callers, and one corrupts them silently.** (measured by
+  the lead with GCC 15 and clang 21, plain and with -Wall -Wextra -Werror, 2026-12-17)
+  - Silent: a field inserted ahead of others compiles under positional initialisation, with no warning, and puts each
+    value in the wrong field.
+  - Hard breaks: an appended field against a structured binding; a defaulted parameter or an overload against a
+    function's address; a new variant alternative against a visitor.
+  - Breaks only under warnings as errors: an appended enum value against a full switch, and a deprecation.
+  - Safe in the cases tested: an appended field against designated or positional initialisation, and an appended enum
+    value against a switch with a default.
