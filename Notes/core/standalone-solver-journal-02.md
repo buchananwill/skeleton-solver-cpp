@@ -138,6 +138,8 @@ For the lead:
 19. **Review tooling, found by node 3's reviewers:** Notes/meta/ruleset-registry.md registers no TS or TSAFE ruleset, so
     review.py refuses those citations here. One reviewer cited a parent rule and the other validated against a scratch
     copy of the registry. Register both before the next TypeScript review.
+20. **Waiting on the user, blocking node 4's approval (SSC.D108):** may node 4 land scope §1's public output types,
+    declarations alone, ahead of node 6, in place of copies in the reader and the demo?
 
 ## Decisions
 
@@ -498,6 +500,17 @@ For the lead:
     verdict (F2).
   - The warning sets and build-mode flags have one machine-readable home, cmake/development_flags.json, read by lint
     and, from unit 2, by the development build (F11). solver/ neither holds nor reads it.
+- **108. The lead's review of node 4's spec accepts its questions 1, 3 and 4, and puts question 2 to the user, whose
+  planning limit (SSC.D102) it touches.**
+  - Question 1: skeleton_svg may link the reader until node 7, as the roadmap and SSC.D70 have it, and the drawing keeps
+    scope §1's rule to the letter.
+  - Question 3: strong_value.h inside a development library is within SSC.D70's standard library only, as solver/ is the
+    project's own and standard library only.
+  - Question 4: node 4 may extend node 1's surfaces as listed, and its number and mapping units close on verify all.
+  - Question 2, recommended: node 4 lands scope §1's public output types, declarations alone, in solver/ with their
+    changelog line. The reader's copies and most of the demo's scene then go, and node 9's replay gets the types
+    SSC.D103 promises. Node 6 keeps validation, behaviour and any change to those types.
+  - The spec stays proposed until the user answers.
 
 ## Findings
 
@@ -681,3 +694,9 @@ For the lead:
     11 do not name, and lint took 36 s on an 18-file prototype with GoogleTest.
   - The implementer cloned GoogleTest 1.17.0's approved commit from GitHub into its scratchpad to prove one lint sample,
     which its brief had not asked for. Nothing from it is in the repository.
+- **F53. Node 4's spec is written, and its prototype drew all 1,071 prototype-export cases to identical bytes in 13
+  builds on six toolchains.** (node 4's spec writer, its report, 2026-12-17)
+  - A coordinate mapping whose sum took a product gave other bytes under contraction, and MSVC's /fp:precise did not
+    undo a preset's /fp:contract.
+  - Two slips, disclosed by the writer: the ignored arc pointer in the main tree was rewritten with the same value, and
+    one probe resolved the banned clang on PATH, failed at link with no output seen, and was re-run by explicit path.
