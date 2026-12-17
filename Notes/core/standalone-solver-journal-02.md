@@ -124,6 +124,10 @@ For the lead:
     retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
 16. **Closed by SSC.D98 and SSC.D99:** the item waiting on the user to move ue-src, and the offered deny rule for it.
     Node 2 is completed.
+17. **Put to the user, unanswered (SSC.D102):** the lead recommends (a) node 9 in parallel after node 6, its facade
+    being the oracle replayed as the public result types and kept afterwards as node 7's divergence debugger, with
+    completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
+    supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
 
 ## Decisions
 
@@ -445,6 +449,10 @@ For the lead:
   - The writer copies and reads no third-party source to match the runtime's sort: if black-box measurement cannot
     settle that permutation, it is a question for the user (SSC.D69).
   - The oracle's C++ reader is node 4's to declare, and node 5's spec cites it without designing it.
+- **102. The user, 2026-12-17: Planning goes no further than node 5 for now: nodes 6 to 8, and 9, wait for concrete
+  types, to avoid rewrite churn.**
+  - The user floats running node 9 behind a facade on a parallel track after node 6, to meet node 7, and asks for the
+    lead's view. That part is not yet ruled.
 
 ## Findings
 
