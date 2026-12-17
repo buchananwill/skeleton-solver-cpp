@@ -511,6 +511,10 @@ For the lead:
     changelog line. The reader's copies and most of the demo's scene then go, and node 9's replay gets the types
     SSC.D103 promises. Node 6 keeps validation, behaviour and any change to those types.
   - The spec stays proposed until the user answers.
+- **109. The user, 2026-12-17: Node 4 adds the public output types scope §1 already fixes, as declarations only, with
+  their changelog line.**
+  - It answers node 4's question 2 as SSC.D108 recommends: node 6 keeps validation, behaviour and any change to those
+    types.
 
 ## Findings
 
