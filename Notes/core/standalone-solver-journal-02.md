@@ -67,20 +67,26 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief` and check
-   `git status`. A new context opens the next session's journal.
-2. **In flight (SSC.D81, SSC.D82):** a Sonnet delegate writes and proves Notes/core/warnings-decisions.md and points
-   node 1's decisions 4, 35 and 49 at it. If it was lost, dispatch it again. Its probe base is
-   Saved/Audits/session-2/warn-gap.
-3. **Then approve both node 1 specs** as a numbered decision, every other point being ruled (SSC.D55 to SSC.D71,
-   SSC.D78, SSC.D80), and commit.
-4. **Implement node 1 in the three units of SSC.D84,** then the Opus audit. The gate takes over the pun check at
-   Saved/Audits/bootstrap/strong-types. The first dispatch is the first real test of the cpp agents.
-5. **Node 4's spec** follows: an Opus writer (SSC.D63), declaring the oracle's C++ reader (SSC.D70).
-6. **Node 2 (approved, SSC.D79) can be implemented at any time:** the register and eleven issue notes, each swept for
-   engine and host detail before its first commit, then ask the user to move ue-src.
-7. **Node 3 (approved, SSC.D79) waits on node 1's entry script.**
-8. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for node 3. Run
+   `journal.py brief`, `git status` and `git worktree list`, and re-measure each branch below before relying on it. A
+   new context opens the next session's journal. Worktrees hold untracked reports and notes under their own Saved/:
+   remove none before its branch is merged and those are read.
+2. **Node 1, unit 1 (main tree, feature/standalone-solver):** first drafted at 1f964da and eb0e969, with the implementer
+   still committing at 23:45 UTC. Unreviewed: next are both cpp reviewers on its whole range, a revision, then a
+   verifier on check and tooling. Its note is Saved/Reviews/feature-standalone-solver/unit-1-note.md. Units 2 and 3
+   follow (SSC.D84), closing by SSC.D86's tiers, then the Opus audit.
+3. **Node 3 (Saved/worktrees/node3, feature/oracle):** draft 03f96fa..0f1e85e, unrun. Both first reviews are ruled
+   (SSC.D105, SSC.D106) and a reviser is answering all 59 findings in Saved/Reviews/feature-oracle/answers-1.md. Next:
+   rule on rebuttals, review again, verify, and only then generate and commit the corpus (SSC.D96). Its operations join
+   dev.py after node 1's unit 2.
+4. **Node 4's spec (Saved/worktrees/node4, docs/headless-demo)** and **node 5's (Saved/worktrees/node5,
+   docs/numeric-foundation):** an Opus writer on each, uncommitted until the lead reviews it, then approval or questions
+   to the user, and a merge into the arc's branch.
+5. **The viewer spike (Saved/worktrees/viewer-spike, feature/viewer-spike, SSC.D104):** evidence, never merged. Record
+   the findings of spike/REPORT.md here for node 9's spec.
+6. **Node 2 is completed** (SSC.D99). **Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and
+   10 run in parallel (SSC.D103).
+7. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
