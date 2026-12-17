@@ -14,8 +14,8 @@ library that depends only on the standard library, agrees with the upstream Type
 host. It fixes the targets and the public core declarations (§1) and the behaviour every node's spec must keep (§2).
 It carries no function bodies.
 
-**Four decisions most need the approver's eye:** 8 (self-intersection refused), 21 (deliberate deviations), 41 (macOS not
-supported at first) and 57 (what each version number promises).
+**Two decisions most need the approver's eye:** 41 (macOS not supported at first) and 57 (what each version number
+promises). Decisions 8 and 21 are approved (SSC.D39, SSC.D41).
 
 **"Until parity" means until roadmap node 12, the parity milestone.** From that milestone this repository is the
 frontier of the solver's design.
@@ -24,7 +24,7 @@ frontier of the solver's design.
 
 **Layer 1: `solver/`, the library, vendorable by itself**
 
-- `skeleton_solver::core` — the solver; standard library only.
+- `skeleton_solver::core` — the solver and the input sanitiser; standard library only.
 - `skeleton_solver::geometry` — offsets, rings, strips and recursive subdivision over solve results; depends on Core.
 - `skeleton_solver::parcels` — parcel slicing; optional; depends on Geometry.
 
@@ -200,7 +200,8 @@ using stepped_solve_outcome = std::variant<stepped_solve_result, input_refusal>;
 }
 ```
 
-The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` belong to their nodes' specs.
+The declarations of `skeleton_solver::geometry`, `skeleton_solver::parcels` and the input sanitiser belong to their
+nodes' specs.
 
 ## 2. Decisions / Specification
 
@@ -224,8 +225,9 @@ The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` b
    upstream diagnostic that applies to such input.
 7. **The whole surface of the reference C++ package is in scope**: the solver in Core, offsets and strips in Geometry,
    and parcels in Parcels, so a host that does not want land-use policy does not link it.
-8. **A self-intersecting outline is refused** as `self_intersecting`, because upstream's decompose-and-merge silently
-   loses a lobe of a figure eight and drops culled flags.
+8. **A self-intersecting outline is refused by the solve** as `self_intersecting`, as a simplification of its boundary,
+   because upstream's decompose-and-merge silently loses a lobe of a figure eight and drops culled flags; a caller with
+   such input uses core's sanitiser first.
 9. **Recursive subdivision is in scope, in Geometry, with upstream's limits** (single loops, at most three levels, a
    failed region reported as data), as both showpiece and conformance test; regions, trees and spines are out of the
    first release, because recursion uses none of them.
@@ -382,6 +384,18 @@ The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` b
     to protect a named invariant, and an accessor to it must justify itself against that invariant, because privacy
     that an accessor undoes is ceremony.
 
+### Input sanitisation
+
+64. **Core includes an input sanitiser, so that no user has to write one**: given finite loops, however they cross,
+    touch, overlap, repeat, nest or wind, it returns zero or more regions, each an outline with its holes, that the
+    solve's boundary accepts.
+65. **Sanitised regions are valid by construction**: every loop is simple and has visible area, no two parts of a region
+    come within the perceptual floor, and an island within a hole is a region of its own.
+66. **Sanitisation is explicit and never silent**: the solve never calls it, and it reports every repair, everything it
+    dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow.
+67. **Sanitisation is deterministic, depends on the standard library alone, and is idempotent**: sanitising its own output
+    changes nothing.
+
 ## 3. Deferred (explicitly out of scope)
 
 - macOS support: promoted once someone on the project can debug on a Mac.
@@ -392,7 +406,7 @@ The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` b
 - Engine packages other than Godot: no host has asked for one.
 - Unit-space offsets and strips: a candidate change for after parity, as before it every recursion tree would disagree.
 - Recursion through holes or beyond three levels: a candidate for after parity; upstream supports neither.
-- Decompose-and-merge of crossing input: a candidate for after parity, without upstream's two defects.
+- Decompose-and-merge inside the solve: replaced by the sanitiser, which hands back regions to solve separately.
 - Contact between loops: a candidate for after parity; approved upstream and not built there.
 - A faster algorithm: a candidate for after parity, once hardening has measured the cost.
 - The building shell: an application of the skeleton, outside this library.

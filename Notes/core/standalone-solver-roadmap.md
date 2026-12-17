@@ -13,7 +13,7 @@ The route to the [vision](./standalone-solver-vision.md), within the [scope spec
 Each node gets its own decision spec before code is written. The order is an estimate and binds nothing.
 
 It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug.
-**Nodes 13 to 16 lead:** this repository is the frontier, and is hardened, packaged and released for vendoring.
+**Nodes 13 to 17 lead:** this repository is the frontier, and is hardened, packaged and released for vendoring.
 
 1. **Foundation.** The two layers (`solver/`, vendorable alone, and `demo/`, which depends on it and never the reverse),
    CMake targets, presets, warnings, the self-guarding floating point, the test harness with known reds held by
@@ -79,21 +79,27 @@ It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontie
     *Exit:* Core, Geometry and recursion match upstream outside the registered deviations, the user agrees the milestone,
     and that commit is tagged.
 
-13. **Hardening.** Fuzzing under the sanitisers, hostile input, cross-platform determinism over the fuzz corpus,
+13. **Input sanitisation.** Core gains an explicit sanitiser, so that users need not write their own: dirty loops go in,
+    and regions the solve accepts come out, with a report of what was repaired and where each edge came from. It is new
+    work with no upstream, and the demos gain a switch for it.
+    *Exit:* over a dirty-input corpus and fuzzed loops, every returned region passes the solve's boundary, sanitising
+    twice changes nothing, and results are bit-identical on every supported platform.
+
+14. **Hardening.** Fuzzing under the sanitisers, hostile input, cross-platform determinism over the fuzz corpus,
     measured solve cost, and cures made here for the defects the parity half carried as known reds. A change to output
     is a recorded decision with reviewed goldens.
     *Exit:* no crash, hang or undefined behaviour in the fuzz budget, bit-identical results on every supported platform,
     a ruling on each known red, and a published size-against-time figure.
 
-14. **Parcels.** Parcel slicing, as an optional target, which completes the surface of the reference C++ package. The
+15. **Parcels.** Parcel slicing, as an optional target, which completes the surface of the reference C++ package. The
     TypeScript is its source and is compared by report.
     *Exit:* seeded results are bit-identical on every supported platform and the area is translation-invariant.
 
-15. **Godot package.** A GDExtension over the public API, with 64-bit coordinates available, packaged as a descriptor and
+16. **Godot package.** A GDExtension over the public API, with 64-bit coordinates available, packaged as a descriptor and
     per-platform binaries. It is the first engine host, and one that agents can build, read and test.
     *Exit:* a blank Godot project loads the package and, run headless in the local gate, gets the goldens' bits.
 
-16. **First release.** An install and package config, a guide to vendoring `solver/` and to updating a vendored copy, API
+17. **First release.** An install and package config, a guide to vendoring `solver/` and to updating a vendored copy, API
     documentation and the Godot package, released below 1.0 under the versioning policy. Wrapping for Unreal happens
     downstream, outside this repository.
     *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release

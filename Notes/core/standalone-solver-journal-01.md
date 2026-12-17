@@ -53,13 +53,16 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Take the user's ruling on the scope spec,** proposed, with four flags: decisions 8, 21, 41 and 57. The roadmap is
-   approved (SSC.D31).
-2. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
+1. **Take the user's ruling on an eighth deviation** (SSC.F30, SSC.D40): the solve refusing an outline that touches
+   itself or has no visible area. It is not in the approved decision 21. On a yes, add it to 21 with its refusal kinds
+   in the roster.
+2. **Take the user's ruling on the rest of the scope spec,** iterating, with two flags left: decisions 41 and 57.
+   Decisions 8 and 21 are approved (SSC.D39, SSC.D41).
+3. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
    definitions.
-3. **Spec roadmap node 1** (foundation, with versioning). The arc lead may approve a spec that traverses a node of the
-   approved roadmap, and records it; node 1 depends on the scope spec's rulings.
-4. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
+4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
+   traverses a node of the approved roadmap, and records it; node 1 depends on the scope spec's rulings.
+5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
 
 ## 5. Open items
 
@@ -288,6 +291,22 @@ is standalone-solver-roadmap.md, all beside this journal.
     the member is private.
   - The trailing underscore of SSC.D36 is OK, but a member colliding with its accessor is a reason to question the
     design.
+- **39. The user, 2026-12-17: scope decision 8 is approved, refusing self-intersection being fine as a boundary
+  simplification, and the core module must include a normalization package so that users can sanitize their inputs
+  without writing their own.**
+  - The user uses "module" and "package" loosely here.
+- **40. sanitisation is a separate, explicit call in core, built as a new roadmap node 13 just after parity (following
+  SSC.D39); hardening, parcels, Godot and the release become nodes 14 to 17.**
+  - It is not called by solve, so it cannot disturb parity. It is new work with no upstream, so it is judged by
+    invariants and goldens, and hardening then fuzzes it.
+  - It is named sanitise, because normalisation already names the unit-extent transform in the API.
+  - The boundary it targets must be honest: the lead proposes adding self-contact and absent area to the solve's
+    refusals as a deviation in scope decision 21 (SSC.F30), for the user to rule on with that decision.
+  - Its algorithm, types and fill-rule default belong to node 13's spec.
+  - **AMENDED by decision SSC.D41:** decision 21 was approved before the stricter door was shown to the user, so that
+    door is no part of it and is not written into the spec. It is put to the user as a separate, eighth deviation.
+- **41. The user, 2026-12-17: scope decision 21 is approved with its list of deviations.**
+  - The list approved is the seven in the spec as committed at 4887d21.
 
 ## Findings
 
@@ -554,3 +573,16 @@ is standalone-solver-roadmap.md, all beside this journal.
   - It covers neither holes nor weights, and sets degeneracies aside, so those need other invariants.
   - Its discussion names a priority-queue simulation at O(n^2 log n) time and O(n^2) storage, the candidate for the
     cubic cost of SSC.F11 after parity.
+- **F30. The boundary repairs winding, repeated and collinear vertices, names bad holes well, and lets invalid single
+  outlines through, some of them as complete.** (measured by the lead on upstream 206b78d with 22 hand-made dirty
+  inputs, 2026-12-17)
+  - complete: two distinct points sent as three vertices, a zero-area triangle, a figure eight, and an outline whose
+    vertex touches its own edge (with a causality violation, which does not block).
+  - incomplete with a step failure and no named cause: a spike out and back, and a pinch at a vertex.
+  - refused by name: non-finite input, holes that touch, cross, overlap, coincide, lie outside, nest or have no area,
+    and a weight change with no corner.
+  - Refusing crossings (scope decision 8) therefore does not make the boundary clean: contact and absent area are not
+    crossings.
+  - A door refusing self-contact and absent area at the default floor would refuse 0 of 12,851 corpus inputs (53 clean,
+    7 known-defect, 12 weighted, 21 holed outlines, 12,758 recursion regions) and 5 of 5 controls, so it costs no parity
+    on that corpus.
