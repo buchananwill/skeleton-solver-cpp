@@ -10,8 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lint
-import toolchains
+from test_dev import copy_tools
 from toolchains import REPOSITORY
 
 HOOK = Path(".claude") / "hooks" / "format-cpp.py"
@@ -24,14 +23,9 @@ class FormatHookTest(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.base = Path(cls.tmp.name)
         cls.root = cls.base / "repository"
-        (cls.root / "Scripts").mkdir(parents=True)
+        copy_tools(cls.root)
         (cls.root / HOOK.parent).mkdir(parents=True)
-        for name in (lint.FORMAT_CONFIG, lint.TIDY_CONFIG, HOOK):
-            shutil.copy(REPOSITORY / name, cls.root / name)
-        for script in (REPOSITORY / "Scripts").glob("*.py"):
-            shutil.copy(script, cls.root / "Scripts" / script.name)
-        (cls.root / ".gitignore").write_bytes(b"/build/\n__pycache__/\n")
-        toolchains.git(cls.root, "init", "-q")
+        shutil.copy(REPOSITORY / HOOK, cls.root / HOOK)
 
     @classmethod
     def tearDownClass(cls):
