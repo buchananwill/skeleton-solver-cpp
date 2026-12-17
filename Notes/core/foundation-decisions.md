@@ -2,7 +2,7 @@
 title: "Foundation: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: implementing
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -195,7 +195,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 3. **CMake 3.24 is the minimum in every CMake file**, for CTest's truncation control; both installed CMakes meet it, and
    3.24 itself is *(unmeasured)*.
 4. **Warnings are errors in the top-level build alone**, set once ahead of `solver/` so that no host inherits them:
-   `/W4 /WX /permissive-` for MSVC, else `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror`.
+   the sets of the [warning spec](./warnings-decisions.md) with `/WX` or `-Werror`, and linker warnings are fatal.
    They stay on the test files; the framework's target takes those warnings alone out of what it inherits, adds `/w`
    or `-w` (SSC.D64), and exports system headers.
 5. **`demo/` is created by node 4** *(interpretation)*, as node 1 has nothing to draw; scope 44 is enforced from now.
@@ -280,10 +280,10 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     `is_exempt` does not specialise. Its test file proves it both ways on an aggregate wrapper, an optional,
     a `strong_value` and an exempt point; node 6 applies it to the public roster.
 24. **`skeleton_solver_smoke` proves the unity build beside a host's macros and mode, in every preset**: one translation
-    unit of `<windows.h>` on Windows, scope 62's example macros (undefined first), public headers, scope §1's standard
-    headers, then every library source, under the flags of every other target, with decision 12's fusion expression in
-    host code before and after the sources. It exits 0 only if the check holds and those two agree; an unfiltered test
-    operation and the gate run it, outside CTest.
+    unit of `<windows.h>` on Windows, scope 62's example macros undefined first (`min` and `max` on Windows alone, as
+    they break libstdc++), public headers, scope §1's standard headers, then every library source, under the flags of
+    every other target, with decision 12's fusion expression in host code before and after the sources. It exits 0 only
+    if the check holds and those two agree; an unfiltered test operation and the gate run it, outside CTest.
 
 ### The gate
 
@@ -340,7 +340,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     | environment listener | leaked rounding and flushing, one marked red, on the same three: each culprit fails and the next passes |
     | sanitizers | planted main in both sanitised presets: heap overflow, signed overflow, a fault at exit after the report, none published |
     | build mode | on all six toolchains with both off, and in the three presets with both on: each switch set against the mode, the other mode's expectation, a target without the check; a `try` with both off: each refused |
-    | pun check; warnings; smoke | on all six toolchains the good probe compiles and the three others give their diagnostic; an unused variable in a test; an unparenthesised `numeric_limits<double>::min()` |
+    | pun check; warnings; smoke | on all six toolchains the good probe compiles and the three others give their diagnostic; the [warning spec](./warnings-decisions.md)'s warning and linker plants; an unparenthesised `numeric_limits<double>::min()` |
     | source checks; lone copy; preflight; network isolation | one edit per check; an include from `tests/`; a nonexistent tool and distribution; only `lo` inside, more outside |
     | toolchain leak; pin; format, tidy, text rules | hostile caller variables change nothing; an Unreal, AutoSDK, `C:/Program Files/LLVM` or `/mnt` path, as text alone, refused in each place searched; another LLVM version refused; each violation in `lint_samples.py` fires by name and each conforming sample is silent, the framework's macros and registration among them; a CRLF file refused |
     | discovery; branches; waivers | configurations and an ignore file above and inside the copy: without effect or refused; code under `__linux__` reported; a stale and an ambiguous waiver and each suppression refused |
@@ -367,8 +367,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 
 40. **`Scripts/dev.py` is the one entry point and each operation has one form** (SSC.D61): it runs from an ordinary
     PowerShell or Git Bash with no developer prompt, takes no flag, and is told at most what to act on. The gate's
-    modules have no command line. The journal, notes and review scripts keep their own commands *(interpretation:
-    SSC.D61 covers work on the code and the tooling tests)*.
+    modules have no command line. [Verification tiers](./verification-decisions.md) adds `verify`. The journal, notes
+    and review scripts keep their own commands *(interpretation: SSC.D61 covers work on the code and the tooling tests)*.
 41. **A filtered test judges exactly the manifest names it selects**: it builds, runs the selected suites narrowed to
     the filter, judges those names as the gate would, prints the red names, and fails when nothing is selected.
 42. **Every operation builds its environment from scratch** (SSC.D60): only the Windows directories, program-file
@@ -405,8 +405,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     fails. Left to discovery, both tools were disabled by a file one directory above.
 49. **clang-tidy needs no build or compile database**: each `.cpp`, and each header as a file of its own, is analysed
     with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
-    vendored headers as system ones, decision 4's warnings with `-Wdouble-promotion` and `-Wunreachable-code`, and
-    exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops what that pushes. That, and
+    vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
+    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
     linting a test file with RTTI off, are *(unmeasured)*.
 50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
     target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every

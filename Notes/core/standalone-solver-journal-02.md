@@ -115,6 +115,9 @@ For the lead:
     unconfirmed, and parcel-method patents are unsearched.
 11. **The cpp agents have never been test-dispatched** (SSC.D7).
 12. **Warning strictness is answered (SSC.D81),** so the item above that says it waits on the user is closed.
+13. **Waiting on the user, blocking warnings-decisions.md alone (SSC.D88):** keep every approved flag and adopt that
+    spec's decisions 7 to 11, or drop the flags concerned. **Also asked and unanswered:** whether to add truthiness and
+    empty extrema to CSAFE.R16's examples and to reword DIFF-29, so neither is done.
 
 ## Decisions
 
@@ -350,6 +353,20 @@ For the lead:
   - A parallel run may not turn load into failure: the gate bounds its concurrency, and a timeout still fails and is
     never retried.
   - foundation-decisions.md gets its pointer once the delegate has returned it.
+- **88. Node 1's foundation and verification specs are approved under the roadmap rule, and its warnings spec stays
+  proposed for one answer from the user.**
+  - Both traverse node 1 of the approved roadmap, and every point of SSC.F35 and every later steer of the user's is
+    ruled in them.
+  - The smoke defines min and max on Windows alone (SSC.F50): hosts there get them from windows.h, and lint's host-macro
+    rule covers the source everywhere.
+  - The warnings spec's decisions 7 to 11 answer flags that rejected correct code, which the lead told the user would
+    come back to them. Recommended: keep every flag and adopt the five conventions.
+  - Unit 1 (SSC.D84) starts meanwhile, as neither answer changes it beyond a flag in lint's list, and those flags are
+    approved (SSC.D81).
+- **89. The user, 2026-12-17: DIFF-29's closing sentence is reworded to the clearer statement: a site written as a
+  comparison is not converted to the helper, nor the reverse.**
+  - The lead reads "Yes that is a clearer statement" as this rewording alone. The two further examples for CSAFE.R16,
+    asked in the same question, stay open.
 
 ## Findings
 
@@ -506,3 +523,22 @@ For the lead:
   - The samples are small and hand-written: they show that a gap exists, not how often it would bite.
   - **AMENDED by decision SSC.D81:** The question this finding put to the user is answered: the raised sets are
     approved.
+- **F50. The approved warning sets hold on six compilers and three linkers with no flag dropped, after five small
+  conventions in our own code.** (the warnings delegate's proof and the lead's read of the user's Bash hook, 2026-12-17;
+  the lead re-ran nothing)
+  - Every clang (30) and GCC (26) flag fired on a plant. MSVC's fired but C4928, whose code is an error under
+    /permissive-.
+  - Four flags rejected correct code until it was written another way: a three-way result compared with 0, an
+    init-capture reusing its name, GCC's denormals macro, and unused macros in the smoke and in pun_check.h.
+    warnings-decisions.md decisions 7 to 11 hold the other ways.
+  - A linker warning can be made fatal on link.exe, lld-link and GNU ld.
+  - Node 1's smoke could not build on Linux: function-like min and max ahead of the headers break libstdc++.
+  - The user's Bash hook refuses a python3 command and asks for python, and WSL has no python. The delegate followed it
+    by driving WSL's compilers from Windows python. Node 1's gate needs no Python inside WSL. The lead's own WSL probes
+    called python3 through PowerShell, which that hook does not match.
+- **F51. A comparison written as an if or as a ternary compiles to the same branchless code, and a helper with
+  Math.min's meaning costs a few instructions more.** (the lead's code-generation probe with VS clang 19.1.5 for x64 and
+  GCC 15.2 for ARM64 at -O2, 2026-12-17)
+  - Both forms were one minsd on x64, and fcmpe with fcsel on ARM64.
+  - A naive helper's std::signbit was an out-of-line call to _dsign on Windows, on its tie path, with a stack frame on
+    every path. Node 5's helper reads the sign bit without a library call.

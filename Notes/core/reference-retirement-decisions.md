@@ -127,7 +127,7 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | DIFF-26 | A failed step | Stops at the first failure: one error for that input, the mutations made so far and nothing after, no retry and no substitute value | Records and continues with substitutes, mutating and sometimes retrying (P:D3, A7, D13; C:2.8) |
 | DIFF-27 | NaN in the first life-bound scan | `a > 0 && b > 0` enters, so NaN skips | Skips on `a <= 0` or `b <= 0`, so NaN enters (P:D5; C:D2) |
 | DIFF-28 | NaN as a life bound | Clamps only for a bound that is neither zero nor NaN: with a NaN bound an event keeps its type | Clamps every event on NaN (P:D5; C:D3) |
-| DIFF-29 | Minimum and maximum | `Math.min` and `Math.max` propagate NaN and order −0 below +0. An explicit comparison stays explicit | Semantics not shown to match (P:D5, H5; C:2.5) |
+| DIFF-29 | Minimum and maximum | `Math.min` and `Math.max` propagate NaN and order −0 below +0. A site written as a comparison is not converted to the helper, nor the reverse | Semantics not shown to match (P:D5, H5; C:2.5) |
 | DIFF-30 | Signed zero in the normalisation centre | The bounds keep the first of ±0, by strict comparison | The tie is not shown to match (P:H5) |
 | DIFF-31 | The clearance oracle | Violates on `reached > standing + tolerance·faster`, in that arrangement | `standing < reached − tolerance·faster`, which rounds differently at the bar (P:D6; C:D6) |
 | DIFF-32 | The holed guard on an edge with no target | Credits the source node's walls | Skips the edge (P:D12; C:D14) |

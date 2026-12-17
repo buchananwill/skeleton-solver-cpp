@@ -2,7 +2,7 @@
 title: "Verification Tiers: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-17
 part_of: [foundation-decisions.md]
 ---
