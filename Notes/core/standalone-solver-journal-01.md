@@ -14,9 +14,16 @@ as SSC.D1 and SSC.F1.
 
 ## Reading order for a fresh context
 
-1. §2, §4 and §5 below, then §3 for the operational manual.
-2. Earlier decisions and findings only where this journal cites them, each with `journal.py show <id>`. **Do not read
-   any journal end to end**, this one included.
+1. **§2, §4 and §5 below,** then §3 before running any command.
+2. **The approved plan:** standalone-solver-roadmap.md for the node in hand only. From
+   standalone-solver-scope-decisions.md read the preamble and the decisions that bear on that node; its §1 rosters only
+   when the public API is touched.
+3. **standalone-solver-vision.md,** in full, before any planning.
+4. **How the user steers this arc,** in one call:
+   `python Scripts/journal.py show SSC.D10 SSC.D22 SSC.D25 SSC.D29 SSC.D31 SSC.D35 SSC.D38 SSC.D45 SSC.D50`.
+5. **For node 1,** the spec at foundation-decisions.md if it exists, and `show SSC.D52 SSC.F21 SSC.F26 SSC.F34`.
+6. **Do not read** this journal end to end, ue-src at all, the paper, upstream's journals, or the audit reports under
+   Saved/ (node 2 alone needs those, a section at a time). Fetch any other entry by id.
 
 ## 1. The arc's charter
 
@@ -26,14 +33,21 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-- **Repository:** main's root commit is d736cb1a25ec2c424a2dd15951fcfed7a25db315 (the bootstrap, 2026-12-17). The arc's
-  branch is feature/standalone-solver, cut from that commit. There is no remote and nothing is pushed.
-- **Upstream:** procedural-geometry-ideas at 206b78d9c5604c3f42eea67ad9ea30da7d26be00 on main. Its core suite measured
-  6,822 passed, 8 red by design and 10 skipped of 6,840 (SSC.F6).
-- **Reference:** ue-src, 110 files, untracked and ignored, level with upstream's algorithm (SSC.F9). The 1995 paper is
-  in Notes/, ignored.
-- **Tests:** the 129 Python tooling tests pass at the bootstrap tree. There is no C++ build or test yet.
-- **Planning:** the vision is active (SSC.D13) and the roadmap approved (SSC.D31). The scope spec is proposed.
+**As handed off at the end of session 1, 2026-12-17.** A later session re-measures before relying on it.
+- **Branch:** feature/standalone-solver, cut from main at d736cb1a25ec2c424a2dd15951fcfed7a25db315. Its last commit
+  before the hand-off is 24e3a77. main has only the bootstrap commit. There is no remote, and nothing is pushed or
+  merged.
+- **Plan:** the vision is active (SSC.D13), the roadmap approved with seventeen nodes (SSC.D31, node 13 added by SSC.D39
+  and SSC.D40), and the scope spec approved with decisions 1 to 78 (SSC.D51).
+- **Node 1:** its spec was being written by an Opus delegate when this was written, in
+  Notes/core/foundation-decisions.md and the core index. Nothing of it is reviewed, approved or committed.
+- **Code:** none. There is no C++ build, test or gate, and the known-red list is empty because no suite exists.
+- **Tooling:** the 129 Python tests last passed at d736cb1; no script has changed since. The notes and ruleset checks
+  were clean at 24e3a77.
+- **Upstream:** procedural-geometry-ideas at 206b78d9c5604c3f42eea67ad9ea30da7d26be00 on main, unchanged by this
+  session. Its core suite measured 6,822 passed, 8 red by design and 10 skipped of 6,840 (SSC.F6).
+- **Untracked and irreplaceable here:** ue-src (closed), Notes/Aichholzer_O.pdf, and Saved/Audits/bootstrap (the audits
+  and probes).
 
 ## 3. Operational manual
 
@@ -62,29 +76,51 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Roadmap node 1's spec** (foundation, with versioning) is with an Opus delegate. Review it against the scope spec
-   and low-entropy-design, approve it under the roadmap rule, and record that as a decision. Its test suite takes over
-   the all-pairs pun check kept at Saved/Audits/bootstrap/strong-types.
-2. **Then implement node 1 through standing-cpp-team:** write, both reviews, revise, verify.
-3. **Node 2** works from the bootstrap audits, and ends with the user moving ue-src out of the working directory.
-4. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
-   (SSC.D49).
-5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief`, check
+   `git status`, then `journal.py open` for session 2.
+2. **Find out what became of node 1's spec writer (SSC.D52),** which may not outlive session 1.
+   - No Notes/core/foundation-decisions.md: dispatch the spec again, to Opus, with the open questions SSC.D52's node
+     implies: test framework, known-red mechanism, the one gate command, proof that each detector fires, file extensions
+     and CMake minimum, and the canary's home.
+   - A file exists: treat it as unfinished until checked against node 1's text and exit. Its measurements lived in
+     session 1's scratchpad, so have anything it rests on measured again if that is gone.
+3. **Review that spec** against the scope spec, low-entropy-design and SSC.D50 (simple and readable first). Approve it
+   under the roadmap rule as a numbered decision, and put only what exceeds the approved scope to the user, a
+   third-party dependency included.
+4. **Implement node 1 through the team:** write, both reviews, revise, then verify. Its suite takes over the all-pairs
+   pun check kept at Saved/Audits/bootstrap/strong-types. The first dispatch is also the first real test of the cpp
+   agents.
+5. **Node 2 next:** from the bootstrap audits alone, then ask the user to move ue-src out of the working directory.
+6. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
-1. **Nothing is pushed without the user's word.** The repository will be public (SSC.D16), so the first push publishes
-   the whole history, this journal included.
-2. **Only the 1995 paper is cited** (SSC.F29). The user spoke of white papers in the plural (SSC.D28), and others are
-   added if named. Patents on the parcel method were not searched by the provenance audit.
-3. **Upstream's root-floor reconciliation package is recorded open,** and its four exhibits were not run (SSC.F22).
-4. **Bit-exact parity is shown for primitives only,** on Windows x64, Linux x64 and emulated Linux ARM64 (SSC.F20),
+Waiting on the user, none of it blocking node 1:
+- **A deny rule for ue-src** in the project settings was offered and is unanswered. Until it is taken up, the closure
+  rests on instructions.
+- **Further white papers to cite,** if there are any (SSC.D28, SSC.F29), and **further additions to the vision**
+  (SSC.D13).
+- **Push and publication:** never without the user's word. The repository will be public, so the first push publishes
+  this journal and the whole history (SSC.D16).
+
+For the lead:
+1. **Reconcile the standing texts listed in SSC.F34,** CSAFE.R18 before node 5.
+2. **Upstream's root-floor reconciliation package is recorded open,** and its four exhibits were not run (SSC.F22); node
+   11 gives them issue notes and failing tests.
+3. **Upstream defects found by the audits have no issue notes yet** (SSC.F11, SSC.F30). Node 2 writes them, from
+   audit-parity.md §7 under Saved/.
+4. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+   (SSC.D49).
+5. **Bit-exact parity is shown for primitives only,** on Windows x64, Linux x64 and emulated Linux ARM64 (SSC.F20),
    never yet for a whole solve in C++.
-5. **The self-guard is measured on single-file probes only** (SSC.F26): not through headers of a real library or a unity
-   build. The contraction canary is not built.
-6. **No build of SDL3, Dear ImGui or godot-cpp has been tried here** (SSC.F25, SSC.F28), and godot-cpp's licence is
-   unconfirmed.
-7. **The vendored C++ agents have never been test-dispatched** (SSC.D7).
+6. **The self-guard was measured on single-file probes only** (SSC.F26); node 1's spec writer was asked to measure
+   headers and unity builds. The canary is not built.
+7. **Audit findings are mostly the delegates' measurements:** the lead confirmed D1, D2 and D5 of SSC.F10 in the sources
+   and not the rest.
+8. **No build of SDL3, Dear ImGui or godot-cpp has been tried here** (SSC.F25, SSC.F28), godot-cpp's licence is
+   unconfirmed, and parcel-method patents are unsearched.
+9. **The cpp agents have never been test-dispatched** (SSC.D7), and the notes hook has only been seen to run when
+   invoked directly.
 
 ## Decisions
 
@@ -380,6 +416,7 @@ is standalone-solver-roadmap.md, all beside this journal.
   standing-cpp-team's step 0.**
   - Its spec is returned proposed and unimplemented. The lead approves it under the roadmap rule, or puts to the user
     whatever exceeds the approved scope, a new third-party dependency included.
+- **53. The user, 2026-12-17: session 1 wraps up with a hand-off, as its context budget is nearly spent (86%).**
 
 ## Findings
 
@@ -677,3 +714,16 @@ is standalone-solver-roadmap.md, all beside this journal.
     wrapped values swapped. An alias rejected nothing.
   - An enum class, and a wrapper with an explicit constructor, rejected all five puns and accepted both correctly typed
     forms.
+- **F34. Some standing texts will mislead a delegate if they are not reconciled before it works from them.** (the lead's
+  read of the rulesets and scope spec against each other at hand-off, 2026-12-17)
+  - CSAFE.R18 requires a strict weak order of every comparator and says to escalate an inconsistent upstream one. Scope
+    decision 31 has already ruled that case with a library-owned stable sort defined for any comparator. Reconcile
+    before node 5.
+  - CSAFE.R16 and R19, the four agent definitions and the team skill call the TypeScript the source of logic without a
+    time limit. True until parity, and node 12's work to amend.
+  - The header comment in .gitignore still calls ue-src a reference awaiting clearance. It is closed and awaiting
+    removal (SSC.D51).
+  - The stricter outline door (SSC.F30) was measured with an approximation of canonicalisation, at the default floor
+    only, and not on the 978 sweep cells. Node 6 must measure the real one against all of the oracle.
+  - Scope decision 47 needs owned log, sin and cos for Parcels, and decision 26 an owned atan2 for Geometry. Their
+    sources and licences are unexamined.
