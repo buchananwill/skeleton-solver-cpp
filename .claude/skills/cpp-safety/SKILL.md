@@ -112,6 +112,9 @@ Floating-point addition is not associative, and JavaScript and C++ differ where 
 - `Math.hypot` and `std::hypot` can differ in the last bits.
 - A bitwise operation wraps a number to 32 bits; a `static_cast` of an out-of-range `double` is undefined behaviour.
 - Reading past an array's end gives `undefined` in JavaScript and undefined behaviour in C++.
+- A number used as a condition is false for NaN in JavaScript and true in C++.
+- `Math.min()` of nothing is positive infinity and `Math.max()` negative infinity; dereferencing `std::min_element` or
+  `std::max_element` of an empty range is undefined behaviour.
 
 ### [CSAFE.R18 strict-weak-ordering]
 

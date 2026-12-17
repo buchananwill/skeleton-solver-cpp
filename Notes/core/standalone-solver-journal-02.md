@@ -118,6 +118,8 @@ For the lead:
 13. **Waiting on the user, blocking warnings-decisions.md alone (SSC.D88):** keep every approved flag and adopt that
     spec's decisions 7 to 11, or drop the flags concerned. **Also asked and unanswered:** whether to add truthiness and
     empty extrema to CSAFE.R16's examples and to reword DIFF-29, so neither is done.
+14. **Both questions of the item above are answered (SSC.D90, SSC.D91)** and done: the warnings spec is approved and
+    CSAFE.R16's examples and DIFF-29 are amended.
 
 ## Decisions
 
@@ -367,6 +369,20 @@ For the lead:
   comparison is not converted to the helper, nor the reverse.**
   - The lead reads "Yes that is a clearer statement" as this rewording alone. The two further examples for CSAFE.R16,
     asked in the same question, stay open.
+- **90. The user, 2026-12-17: CSAFE.R16's examples gain truthiness and empty extrema.**
+- **91. The user, 2026-12-17: All five conventions of warnings-decisions.md decisions 7 to 11 are accepted, so every
+  approved flag stays.**
+  - With that answer the lead approves the warnings spec under the roadmap rule, as SSC.D88 left it waiting on this
+    alone.
+- **92. The user, 2026-12-17: Notes/core/reference-retirement-decisions.md is approved, and the user asks for its
+  implementation to begin.**
+  - It confirms SSC.D79 for node 2. Moving ue-src remains the user's own act.
+- **93. Node 2's documents are written by a Sonnet delegate in parallel with unit 1, uncommitted until the lead's
+  clean-room sweep.**
+  - The files are disjoint from unit 1's. The delegate stages nothing, so no commit of the implementer's can take an
+    unswept note.
+  - It works from the spec and the pinned TypeScript, with the spec writer's exhibit probes as leads, and is given no
+    audit (spec decision 26).
 
 ## Findings
 
