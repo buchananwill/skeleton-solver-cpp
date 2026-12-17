@@ -2,7 +2,7 @@
 title: "Standalone Solver Scope: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: iterating
+status: approved
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -14,8 +14,8 @@ library that depends only on the standard library, agrees with the upstream Type
 host. It fixes the targets and the public core declarations (§1) and the behaviour every node's spec must keep (§2).
 It carries no function bodies.
 
-**Every decision that was flagged for the approver is ruled:** 8 (SSC.D39), 21 (SSC.D41, SSC.D44), 41 (SSC.D49) and 57
-(SSC.D42, SSC.D49).
+**Approved by the user** (SSC.D51), with 8 (SSC.D39), 21 (SSC.D41, SSC.D44), 41 (SSC.D49) and 57 (SSC.D42, SSC.D49)
+ruled one by one.
 
 **"Until parity" means until roadmap node 12, the parity milestone.** From that milestone this repository is the
 frontier of the solver's design.

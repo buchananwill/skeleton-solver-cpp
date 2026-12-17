@@ -37,29 +37,36 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 3. Operational manual
 
-- **Never run git clean or git stash --all here:** ue-src and Saved/ are untracked and exist nowhere else in this
-  repository.
-- **Never read engine source.** ue-src holds some engine-internal comments (SSC.F12), so do not browse it, quote it or
-  hand it to a delegate without need.
+- **Never run git clean or git stash --all here:** ue-src, the paper and Saved/ are untracked and exist nowhere else in
+  this repository.
+- **Never read engine source, and never open ue-src** (SSC.D51, SSC.F12). Node 2 works from the bootstrap audits under
+  Saved/Audits/bootstrap/.
+- **Keep repository-wide searches off ue-src and Saved/:** scope them by path or glob, since an audit quotes locations
+  in ue-src.
+- **Team:** standing-cpp-team. Clerical changes to specs and rules go to a Sonnet delegate, so the lead's context stays
+  free (SSC.D35).
 - **CMake:** C:/Program Files/Microsoft Visual
   Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe, with Ninja in the sibling
   Ninja directory.
+- **Clang:** Visual Studio's, at VC/Tools/Llvm/x64/bin, never the one on PATH (SSC.D18). It links ASan with UBSan
+  together, and not UBSan alone.
+- **Linux:** WSL Ubuntu has GCC, clang, CMake, Ninja, the aarch64 cross GCC and QEMU. From Git Bash, prefix wsl.exe with
+  MSYS_NO_PATHCONV=1. QEMU is slow: allow minutes for a million-case probe.
 - **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
   and take about 300 s. Bundle upstream from src, never from dist.
 - **An audit over both whole sources exceeds one agent's context.** Split such work by module, and have each delegate
   write its report as it goes.
+- **A probe that shows no difference needs a control that does** before it is believed.
 - **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
 - **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
 
 ## 4. Next work
 
-1. **Take the user's approval of the scope spec.** It is iterating with nothing flagged and no change outstanding
-   (SSC.D49, SSC.D50). On approval set it approved.
-2. **On that approval,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent definitions (scope
-   decision 2).
-3. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. Its test suite takes over the all-pairs
-   pun check kept at Saved/Audits/bootstrap/strong-types. The arc lead may approve a spec that traverses a node of the
-   approved roadmap, and records it.
+1. **Roadmap node 1's spec** (foundation, with versioning) is with an Opus delegate. Review it against the scope spec
+   and low-entropy-design, approve it under the roadmap rule, and record that as a decision. Its test suite takes over
+   the all-pairs pun check kept at Saved/Audits/bootstrap/strong-types.
+2. **Then implement node 1 through standing-cpp-team:** write, both reviews, revise, verify.
+3. **Node 2** works from the bootstrap audits, and ends with the user moving ue-src out of the working directory.
 4. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
    (SSC.D49).
 5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
@@ -367,6 +374,12 @@ is standalone-solver-roadmap.md, all beside this journal.
 - **50. The user, 2026-12-17: code starts out simple and readable: strong typing is the baseline for robustness, and
   convenience or pretty accessors can be added later, as the library hardens.**
   - The .value.value of an id role is cleaned up then, and not now.
+- **51. The user, 2026-12-17: the scope spec is approved, as committed at 3f02f49.**
+  - With it, scope decision 2 takes effect: ue-src is closed to implementers and reviewers.
+- **52. roadmap node 1 (foundation, with versioning) has no spec, so an Opus spec writer is dispatched for it, as
+  standing-cpp-team's step 0.**
+  - Its spec is returned proposed and unimplemented. The lead approves it under the roadmap rule, or puts to the user
+    whatever exceeds the approved scope, a new third-party dependency included.
 
 ## Findings
 

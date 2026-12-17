@@ -1,17 +1,18 @@
 # CLAUDE.md
 
-A standalone, MIT-licensed C++20 straight-skeleton library, converted from an Unreal Engine C++ package and brought up
-to its upstream TypeScript design. Start from the [notes index](./Notes/_index.md).
+A standalone, MIT-licensed C++20 straight-skeleton library, ported from its upstream TypeScript design to replace an
+Unreal Engine C++ port of the same. Start from the [notes index](./Notes/_index.md).
 
 ## Clean-room boundary (applies to every agent)
 
 - **Never read Unreal Engine source, headers, generated files, cached engine API summaries, or copies of engine source
   on the web.** Never use the `ue-reference` skill or an engine-exploring agent. The
   [settings](./.claude/settings.json) deny the known routes; this rule covers the rest.
-- **Where the C++ reference has a gap, fill it from the TypeScript solver or from public standards and papers.** The
-  gaps are deliberate. Never reconstruct a missing engine function from knowledge of its implementation.
-- **`ue-src/` is an untracked, read-only reference.** Never commit, edit or quote it at length. Never run
-  `git clean -x` here: it would delete that directory.
+- **Logic comes from the TypeScript solver, public standards and papers.** Never reconstruct an engine function from
+  knowledge of its implementation.
+- **`ue-src/` is closed to every agent** (SSC.D51): never open, search, quote, modify or commit it. What was proven in it
+  arrives through node specs and the difference register. It stays untracked until the user removes it, so never run
+  `git clean` or `git stash --all` here: either would delete it.
 - Nothing proprietary enters a tracked file: no host-game code, assets or design notes. Naming the sibling project, Piste
   Perfect, is fine.
 
@@ -20,7 +21,6 @@ to its upstream TypeScript design. Start from the [notes index](./Notes/_index.m
 | Question | Source |
 |---|---|
 | What the algorithm does | The TypeScript solver, `packages/core/src/straight-skeleton` in the `procedural-geometry-ideas` repo |
-| How it has been expressed in C++ before | `ue-src/`, which has baggage to eliminate |
 | What this project has decided | The arc journal and the approved specs under `Notes/` |
 
 The upstream repository is read-only from here.
