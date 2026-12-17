@@ -437,6 +437,14 @@ For the lead:
   - It works from the approved oracle format and node 1's three specs, not from either implementation, as both are still
     being written.
   - Its spec returns proposed and uncommitted, for the lead's review.
+- **101. Node 5's spec writer is dispatched at the user's prompt, on docs/numeric-foundation in its own worktree, and
+  CSAFE.R18 is reconciled with scope decision 31 first, as SSC.F34 requires.**
+  - SSC.D63 held node 5 for node 1's floating-point rules and node 3's vectors. The rules are ruled (SSC.D67, SSC.D71),
+    and SSC.D70 has each consuming node spec its own oracle data.
+  - CSAFE.R18 now lets an inconsistent ported comparator reach only the library's own stable sort.
+  - The writer copies and reads no third-party source to match the runtime's sort: if black-box measurement cannot
+    settle that permutation, it is a question for the user (SSC.D69).
+  - The oracle's C++ reader is node 4's to declare, and node 5's spec cites it without designing it.
 
 ## Findings
 
