@@ -12,7 +12,7 @@ import {PACKAGE_ROOTS, REPOSITORY, TSCONFIG, environmentWithout} from './upstrea
 const require = createRequire(import.meta.url);
 
 export const COMPILER_PACKAGE = 'packages/core/node_modules/typescript';
-const ENTRIES = {
+export const ENTRIES = {
     core: 'packages/core/src/index.ts',
     probe: 'packages/core/src/straight-skeleton/wavefront-check.ts',
     fixtures: 'packages/test-fixtures/src/index.ts',
