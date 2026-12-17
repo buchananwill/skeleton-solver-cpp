@@ -129,6 +129,9 @@ For the lead:
     completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
     supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
 18. **The parallel-track item above is answered (SSC.D103):** a, b and c are all accepted.
+19. **Review tooling, found by node 3's reviewers:** Notes/meta/ruleset-registry.md registers no TS or TSAFE ruleset, so
+    review.py refuses those citations here. One reviewer cited a parent rule and the other validated against a scratch
+    copy of the registry. Register both before the next TypeScript review.
 
 ## Decisions
 
@@ -472,6 +475,15 @@ For the lead:
     among them.
   - A trace's line after boundaries is exterior <count>, so that a reader infers nothing from which records happen to
     appear. Node 4's reader follows the amended grammar.
+- **106. Node 3's safety review amends three points of the oracle spec, and both reports go to a fresh reviser with
+  every finding standing.**
+  - The proof holds each suite's count and the total of decision 9, so a corpus shortened before the index is written
+    cannot prove itself (its F1). A change of those counts is a change of the spec.
+  - option winding takes - for an omitted option, as decision 13 asks of every option.
+  - An explicitly empty holes array fails the export under decision 19, as the grammar cannot say it and no corpus case
+    gives one.
+  - The wrong or inferred behaviour each finding names is fixed, or rebutted with evidence. The trace's exterior count
+    is SSC.D105's.
 
 ## Findings
 

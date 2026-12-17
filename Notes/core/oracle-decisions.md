@@ -143,7 +143,7 @@ numbers.txt
   weights <k> <numbers>|-
   option perceptual_floor <number>|-
   option noise_floor <number>|-
-  option winding normalise|as_given
+  option winding normalise|as_given|-
   outcome refused <refusal_kind> <loop>|- (vertex <i>|edge <i>|-)               then end
   outcome solved                                                               then the rest
   complete <flag>
@@ -250,8 +250,8 @@ numbers.txt
 18. **A causality diagnostic names a node for `clearance` and an edge for the other three oracles**, with its
     magnitude's bits.
 19. **What the format cannot say fails the export by case name and is never skipped**: a throw that is not an input
-    refusal, an unknown option, a self-intersecting solve's merged result, or ids that are not indices. None of the
-    1,071 does any of these *(measured)*.
+    refusal, an unknown option, a self-intersecting solve's merged result, ids that are not indices, or an explicitly
+    empty holes array. None of the 1,071 does any of these *(measured)*.
 20. **A trace holds the state that later stage tests compare at each boundary, in unit space**: the inputs still to
     run, positions, offset bounds, acceptance and wavefront links. It comes from upstream's existing probe. It stays in
     unit space because carrying it to the caller's coordinates rounds it far from the origin *(inferred)*.
@@ -314,7 +314,9 @@ numbers.txt
     - every number's text gives back the bits it was written from;
     - the digest rebuilt from the text alone, by upstream's layout, matches each of the 81 pins, which are read from
       the pinned blob of upstream's digest test and never copied, and exactly 60 and 21 are found;
-    - the index and the files name each other exactly.
+    - the index and the files name each other exactly;
+    - the index holds decision 9's count for each suite and 1,071 in all, held by the proof apart from the case list
+      (SSC.D106).
 41. **`oracle export` replaces `tests/oracle` only after the proof**, removing what the index no longer names.
     `oracle check` fails on any byte, missing file or surplus file against the committed tree.
 42. **Each detector is proved on a plant in temporary copies before either operation reports success**: each checkout
