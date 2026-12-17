@@ -27,6 +27,11 @@ function assertKnownOptions(options) {
     if (unknown.length > 0) throw new Error(`unknown option: ${unknown.join(', ')}`);
 }
 
+/** The grammar says each hole and nothing of an array that holds none (decision 19). */
+function assertNoEmptyHoles({holes}) {
+    if (holes?.length === 0) throw new Error('an explicitly empty holes array');
+}
+
 /** The format keys nodes and edges by their place, and interior edges by the ids after the exterior ones. */
 function assertIdsAreIndices({nodes, edges, interiorEdges, numExteriorNodes}) {
     const indexed = nodes.every((node, i) => node.id === i)
@@ -36,14 +41,18 @@ function assertIdsAreIndices({nodes, edges, interiorEdges, numExteriorNodes}) {
     if (!indexed) throw new Error('ids are not indices');
 }
 
+/** A slot holds no neighbour, or it is an interior edge's and holds an edge id. */
+function isSoundSlot(id, neighbour, {edges, numExteriorNodes}) {
+    return neighbour === NOT_LIVE
+        || (id >= numExteriorNodes && Number.isInteger(neighbour) && neighbour >= 0 && neighbour < edges.length);
+}
+
 function neighbours(links, graph) {
     if (links.length > graph.edges.length) throw new Error('a wavefront link beyond the edges');
     return graph.edges.map((_edge, id) => {
+        // A slot the context never opened is not live, as upstream's `checkWavefront` reads it.
         const neighbour = links[id] ?? NOT_LIVE;
-        const live = id >= graph.numExteriorNodes && neighbour >= 0 && neighbour < graph.edges.length;
-        if (neighbour !== NOT_LIVE && !(live && Number.isInteger(neighbour))) {
-            throw new Error(`edge ${id} holds the wavefront link ${neighbour}`);
-        }
+        if (!isSoundSlot(id, neighbour, graph)) throw new Error(`edge ${id} holds the wavefront link ${neighbour}`);
         return neighbour;
     });
 }
@@ -116,16 +125,22 @@ function assertPublicResult(upstream, item, {stepped, boundaries}) {
 
 function solveCase(upstream, item) {
     assertKnownOptions(item.options);
+    assertNoEmptyHoles(item.options);
     const outcome = solveStepped(upstream, item);
     if ('stepped' in outcome) assertPublicResult(upstream, item, outcome);
     return outcome;
 }
 
-export function recordCase(upstream, item) {
+/** `run`'s answer, where its failure names the case (decision 19). */
+export function namingCase(item, run) {
     try {
-        return {item, outcome: solveCase(upstream, item)};
+        return run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(`case ${caseId(item)}: ${reason}`, {cause: error});
     }
+}
+
+export function recordCase(upstream, item) {
+    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}));
 }

@@ -1,4 +1,7 @@
-// The case list, in upstream's roster and cell order, and its names (oracle decisions 9, 10, 12, 33 to 37).
+// The case list in upstream's roster and cell order, its names, and where its files lie (oracle decisions 9, 10, 12,
+// 33 to 37).
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
 
 /** Upstream's name mechanically lowered (decision 33). */
 function lowered(title) {
@@ -21,6 +24,13 @@ export function caseId({suite, name}) {
 /** Where a case's file lies under an export's directory. */
 export function casePath({suite, name}, extension) {
     return `cases/${suite}/${name}.${extension}`;
+}
+
+/** Writes the file at `path` under `directory`, making the directories it needs. */
+export function writeUnder(directory, path, text) {
+    const target = join(directory, path);
+    mkdirSync(dirname(target), {recursive: true});
+    writeFileSync(target, text);
 }
 
 export function gatherCases(upstream) {

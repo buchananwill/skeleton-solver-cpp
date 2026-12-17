@@ -1,6 +1,9 @@
 // Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this.
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
-import {REFUSAL_INDEX_WORDS} from './solve_record.mjs';
+import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
+
+/** What each causality oracle's violation names (decision 18). */
+const ORACLE_ELEMENTS = {offset: 'edge', clearance: 'node', direction: 'edge', rate: 'edge'};
 
 export function formatNumber(value) {
     if (typeof value !== 'number') throw new Error(`not a number: ${value}`);
@@ -12,6 +15,8 @@ export function formatNumber(value) {
 
 const token = word => word.replaceAll('-', '_');
 const optional = (value, format) => value === undefined || value === null ? '-' : format(value);
+/** A negative id is upstream's none: a removed vertex, or no neighbour. */
+const idOrAbsent = id => id < 0 ? '-' : String(id);
 const list = (values, format) => [values.length, ...values.map(format)].join(' ');
 const flag = value => value ? '1' : '0';
 const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
@@ -41,7 +46,7 @@ function inputLines({vertices, options}) {
         ]),
         `option perceptual_floor ${optional(options.perceptualFloor, formatNumber)}`,
         `option noise_floor ${optional(options.noiseFloor, formatNumber)}`,
-        `option winding ${options.normaliseWinding === false ? 'as_given' : 'normalise'}`,
+        `option winding ${optional(options.normaliseWinding, normalise => normalise ? 'normalise' : 'as_given')}`,
     ];
 }
 
@@ -54,18 +59,18 @@ function diagnosticLine(diagnostic, i) {
     const line = `diagnostic ${i} ${token(diagnostic.kind)}`;
     if (diagnostic.kind !== 'causality-violation') return line;
     const {oracle, elementId, magnitude} = diagnostic;
-    return `${line} ${oracle} ${oracle === 'clearance' ? 'node' : 'edge'} ${elementId} ${formatNumber(magnitude)}`;
+    if (!Object.hasOwn(ORACLE_ELEMENTS, oracle)) throw new Error(`no causality oracle '${oracle}'`);
+    return `${line} ${oracle} ${ORACLE_ELEMENTS[oracle]} ${elementId} ${formatNumber(magnitude)}`;
 }
 
 /** One snapshot's records, in the grammar's order and then ascending id (decision 29). */
 function snapshotRecords({nodes, edges, interiorEdges}) {
-    const vertex = id => id === undefined ? '-' : String(id);
     return [
         ...nodes.map(node => [`node ${node.id}`, point(node.position)]),
         ...nodes.map(node => [`in ${node.id}`, list(node.inEdges, String)]),
         ...nodes.map(node => [`out ${node.id}`, list(node.outEdges, String)]),
         ...edges.map(edge => [`edge ${edge.id}`, `${edge.source} ${point(edge.basisVector)}`]),
-        ...edges.map(edge => [`target ${edge.id}`, vertex(edge.target)]),
+        ...edges.map(edge => [`target ${edge.id}`, optional(edge.target, String)]),
         ...interiorEdges.map(edge => [`interior ${edge.id}`,
             `${edge.clockwiseExteriorEdgeIndex} ${edge.widdershinsExteriorEdgeIndex} ${formatNumber(edge.length)}`]),
         ...interiorEdges.map(edge => [`max_offset ${edge.id}`, optional(edge.maxOffset, formatNumber)]),
@@ -82,8 +87,7 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
         `complete ${flag(result.complete)}`,
         `normalisation ${point(centre)} ${formatNumber(toUnitScale)} ${formatNumber(fromUnitScale)} ${flag(degenerateExtent)}`,
         ...result.loopMaps.flatMap((map, k) => [
-            // A negative id is upstream's removed vertex.
-            `vertex_to_node ${k} ${list(map.vertexToNode, id => id < 0 ? '-' : String(id))}`,
+            `vertex_to_node ${k} ${list(map.vertexToNode, idOrAbsent)}`,
             `edge_to_edge ${k} ${list(map.edgeToEdge, String)}`,
             `reversed ${k} ${flag(map.reversed)}`,
         ]),
@@ -102,20 +106,21 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
 }
 
 export function formatCase({item, outcome}) {
-    const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
-    return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
+    return namingCase(item, () => {
+        const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
+        return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
+    });
 }
 
 /** One boundary's delta records: interior ids alone for the offset bounds and the links. */
 function boundaryRecords({positions, maxOffsets, accepted, wavefront}, numExteriorNodes) {
     const interiorIds = maxOffsets.map((_offset, id) => id).slice(numExteriorNodes);
-    const link = neighbour => neighbour < 0 ? '-' : String(neighbour);
     return [
         ...positions.map((position, id) => [`position ${id}`, point(position)]),
         ...interiorIds.map(id => [`max_offset ${id}`, optional(maxOffsets[id], formatNumber)]),
         ...accepted.map((isAccepted, id) => [`accepted ${id}`, flag(isAccepted)]),
         ...interiorIds.map(id => [`link ${id}`,
-            `${link(wavefront.clockwiseNeighbour[id])} ${link(wavefront.widdershinsNeighbour[id])}`]),
+            `${idOrAbsent(wavefront.clockwiseNeighbour[id])} ${idOrAbsent(wavefront.widdershinsNeighbour[id])}`]),
     ];
 }
 
@@ -128,6 +133,7 @@ export function formatTrace({outcome}) {
     return fileText([
         'skeleton_trace 1',
         `boundaries ${boundaries.length}`,
+        `exterior ${numExteriorNodes}`,
         ...boundaries.flatMap((boundary, s) => [
             `boundary ${s} ${boundary.positions.length} ${boundary.maxOffsets.length} ${boundary.accepted.length}`,
             `inputs ${boundary.inputs.length}`,
