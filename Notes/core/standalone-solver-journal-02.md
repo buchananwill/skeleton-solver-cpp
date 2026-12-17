@@ -69,18 +69,18 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief` and check
    `git status`. A new context opens the next session's journal.
-2. **Node 1 awaits one answer from the user, on warning strictness (SSC.F49):** the raised warning sets and fatal linker
-   warnings. Fold the answer into foundation-decisions.md decisions 4, 35 and 49, then approve the spec as a numbered
-   decision. Every other point of it is ruled (SSC.D55 to SSC.D71, SSC.D78, SSC.D80).
-3. **Implement node 1 through the team:** write, both reviews, revise, then verify. Its suite takes over the pun check
-   at Saved/Audits/bootstrap/strong-types. It is the first real test of the cpp agents. The probe sources and reports
-   are kept, untracked, at Saved/Audits/session-2.
-4. **Node 4's spec:** an Opus writer, as the user asked for specs of nodes 2 to 7 meanwhile (SSC.D63). It declares the
-   oracle's C++ reader (SSC.D70).
-5. **Node 2 (approved, SSC.D79) can be implemented at any time:** the register and eleven issue notes, each swept for
+2. **In flight (SSC.D81, SSC.D82):** a Sonnet delegate writes and proves Notes/core/warnings-decisions.md and points
+   node 1's decisions 4, 35 and 49 at it. If it was lost, dispatch it again. Its probe base is
+   Saved/Audits/session-2/warn-gap.
+3. **Then approve both node 1 specs** as a numbered decision, every other point being ruled (SSC.D55 to SSC.D71,
+   SSC.D78, SSC.D80), and commit.
+4. **Implement node 1 in the three units of SSC.D84,** then the Opus audit. The gate takes over the pun check at
+   Saved/Audits/bootstrap/strong-types. The first dispatch is the first real test of the cpp agents.
+5. **Node 4's spec** follows: an Opus writer (SSC.D63), declaring the oracle's C++ reader (SSC.D70).
+6. **Node 2 (approved, SSC.D79) can be implemented at any time:** the register and eleven issue notes, each swept for
    engine and host detail before its first commit, then ask the user to move ue-src.
-6. **Node 3 (approved, SSC.D79) waits on node 1's entry script.**
-7. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+7. **Node 3 (approved, SSC.D79) waits on node 1's entry script.**
+8. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
@@ -114,6 +114,7 @@ For the lead:
 10. **No build of SDL3, Dear ImGui or godot-cpp has been tried here** (SSC.F25, SSC.F28), godot-cpp's licence is
     unconfirmed, and parcel-method patents are unsearched.
 11. **The cpp agents have never been test-dispatched** (SSC.D7).
+12. **Warning strictness is answered (SSC.D81),** so the item above that says it waits on the user is closed.
 
 ## Decisions
 
@@ -300,6 +301,34 @@ For the lead:
   - Node 3's implementation waits on node 1's entry script, by its depends_on edge.
 - **80. The user, 2026-12-17: GoogleTest pinned at 1.17.0, unmodified, is approved.**
   - It confirms SSC.D78.
+- **81. The user, 2026-12-17: The raised warning sets of SSC.F49 are approved for node 1.**
+  - The answer was "Yes, raised sets approved", to a question that also asked for fatal linker warnings. The lead reads
+    the yes as covering both.
+  - Each set is named flag by flag, never -Weverything or /Wall, with -Wswitch-enum and C4061 in it and floating-point
+    equality out.
+- **82. The warning sets become a component spec of node 1, Notes/core/warnings-decisions.md, proved by a Sonnet
+  delegate before both specs are approved.**
+  - foundation-decisions.md is at the 500 lines above which the schema says to split, and the sets change for a reason
+    of their own, a compiler's or a noisy warning's.
+  - Node 1's decision 4 points at it, and no other decision of node 1 is renumbered.
+  - The proof is on the gate's toolchains: each warning fires on a plant, the clean samples and GoogleTest's use stay
+    silent, and a linker warning is fatal on each linker. A flag that is noisy or cannot fire is reported to the lead,
+    never dropped silently.
+- **83. The user, 2026-12-17: The session continues: node 1 is to be approved and engineered before it wraps, if
+  possible, and the user signs out later.**
+  - Merging, pushing and publication are not part of this and still need the user's word.
+- **84. Node 1 is implemented in three units, in series, each through write, both reviews, revise and verify, with the
+  Opus audit over all three before the node counts as engineered.**
+  - Unit 1, the tools: Scripts/dev.py with its toolchain and lint modules, both tool configurations, the samples and
+    waivers, the format hook (SSC.D68), and the standing texts and commands of spec decision 62. It comes first because
+    spec decision 61 wants check to pass before any review, and cpp-verifier runs only commands that CLAUDE.md names.
+    Its own first review is the one that cannot have check as a precondition from an earlier commit: check runs from the
+    unit's own tree.
+  - Unit 2, the library and suite: solver/, the CMake files and presets, the warning sets, vendored GoogleTest, the
+    tests and the smoke target, with the configure, build and test operations.
+  - Unit 3, the gate: its modules, every detector's plant, the lone copy and the host-flag matrix.
+  - They are serial because each uses the one before and all three touch the entry script.
+  - Each unit ends in a commit and a journal entry, so the user can sign out between units and lose nothing.
 
 ## Findings
 
@@ -454,3 +483,5 @@ For the lead:
     reasons.
   - MSVC's /WX does not reach the linker: a linker warning exited 0, and 2 with /WX at link. GNU ld was not probed.
   - The samples are small and hand-written: they show that a gap exists, not how often it would bite.
+  - **AMENDED by decision SSC.D81:** The question this finding put to the user is answered: the raised sets are
+    approved.
