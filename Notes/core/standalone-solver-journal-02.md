@@ -1,0 +1,456 @@
+---
+title: "Standalone Solver: Session 2 Journal"
+type: workflow
+area: core
+status: active
+date: 2026-12-17
+record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalone-solver-scope-decisions.md]
+---
+
+# Standalone Solver: Session 2 Journal
+
+**This is the head of the thread**, continuing [session 1](standalone-solver-journal-01.md). Decisions continue at 55
+and findings at F36, cited project-wide as SSC.D55 and SSC.F36.
+
+## Reading order for a fresh context
+
+1. §2, §4 and §5 below, then §3 before running any command.
+2. **For node 1:** `python Scripts/journal.py show SSC.D66 SSC.D67 SSC.D71 SSC.D78 SSC.D80 SSC.F49`, and from
+   foundation-decisions.md only the decisions being changed.
+3. **For node 4:** node 4 of the roadmap, SSC.D70, and oracle-decisions.md's format and decision 51.
+4. **The vision,** in full, before any planning.
+5. Other entries only where cited, by `show <id>`. **Do not read any journal end to end**, this one included, nor
+   ue-src, nor the audits and probes under Saved/ unless a decision here sends you to one.
+
+## 1. The arc's charter
+
+Convert the UE C++ straight-skeleton package into a standalone, MIT-licensed C++20 library with a host-free demo (SSC.D1
+to SSC.D4). The vision is standalone-solver-vision.md, the scope is standalone-solver-scope-decisions.md and the route
+is standalone-solver-roadmap.md, all beside this journal.
+
+## 2. State as at bootstrap
+
+**Measured at the opening of session 2, 2026-12-17.**
+- **Branch:** feature/standalone-solver at 1f27cf4200440bc0a701713a16551b6c911a004c, clean before this journal was
+  opened. Nothing was pushed or merged by this session.
+- **Code:** none, so there is no C++ suite, gate or known-red list to measure.
+- **Tooling:** the 129 Python tests pass.
+- **Upstream:** procedural-geometry-ideas is at 206b78d9c5604c3f42eea67ad9ea30da7d26be00, the pin. Its suite was not
+  re-run: SSC.F6's figure is inherited.
+- **Node 1:** its spec is proposed. The lead and the user have now read it, and the user has challenged its decision 18,
+  which declines a test framework.
+
+## 3. Operational manual
+
+- **Never run git clean or git stash --all here:** ue-src, the paper and Saved/ are untracked and exist nowhere else in
+  this repository.
+- **Never read engine source, and never open ue-src** (SSC.D51, SSC.F12). Node 2 works from the bootstrap audits under
+  Saved/Audits/bootstrap/.
+- **Keep repository-wide searches off ue-src and Saved/:** scope them by path or glob, since an audit quotes locations
+  in ue-src.
+- **Team:** standing-cpp-team. Clerical changes to specs and rules go to a Sonnet delegate, so the lead's context stays
+  free (SSC.D35).
+- **CMake:** C:/Program Files/Microsoft Visual
+  Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe, with Ninja in the sibling
+  Ninja directory.
+- **Clang:** Visual Studio's, at VC/Tools/Llvm/x64/bin, never the one on PATH (SSC.D18). It links ASan with UBSan
+  together, and not UBSan alone.
+- **Linux:** WSL Ubuntu has GCC, clang, CMake, Ninja, the aarch64 cross GCC and QEMU. From Git Bash, prefix wsl.exe with
+  MSYS_NO_PATHCONV=1. QEMU is slow: allow minutes for a million-case probe.
+- **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
+  and take about 300 s. Bundle upstream from src, never from dist.
+- **An audit over both whole sources exceeds one agent's context.** Split such work by module, and have each delegate
+  write its report as it goes.
+- **A probe that shows no difference needs a control that does** before it is believed.
+- **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
+- **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
+
+## 4. Next work
+
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief` and check
+   `git status`. A new context opens the next session's journal.
+2. **Node 1 awaits one answer from the user, on warning strictness (SSC.F49):** the raised warning sets and fatal linker
+   warnings. Fold the answer into foundation-decisions.md decisions 4, 35 and 49, then approve the spec as a numbered
+   decision. Every other point of it is ruled (SSC.D55 to SSC.D71, SSC.D78, SSC.D80).
+3. **Implement node 1 through the team:** write, both reviews, revise, then verify. Its suite takes over the pun check
+   at Saved/Audits/bootstrap/strong-types. It is the first real test of the cpp agents. The probe sources and reports
+   are kept, untracked, at Saved/Audits/session-2.
+4. **Node 4's spec:** an Opus writer, as the user asked for specs of nodes 2 to 7 meanwhile (SSC.D63). It declares the
+   oracle's C++ reader (SSC.D70).
+5. **Node 2 (approved, SSC.D79) can be implemented at any time:** the register and eleven issue notes, each swept for
+   engine and host detail before its first commit, then ask the user to move ue-src.
+6. **Node 3 (approved, SSC.D79) waits on node 1's entry script.**
+7. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+
+## 5. Open items
+
+Waiting on the user:
+- **Warning strictness, blocking node 1's approval (SSC.F49):** whether the raised sets and fatal linker warnings are
+  adopted.
+- **The LLVM PATH entry:** the trial passed (SSC.F43) and the removal, then a rebuild after signing in again, is the
+  user's. The backup is D:/Backups/LLVM-mixed-2026-12-17 and winget holds a blocking pin (SSC.D65).
+- **A deny rule for ue-src** in the project settings was offered and is unanswered.
+- **Further white papers to cite** (SSC.D28, SSC.F29) and **further additions to the vision** (SSC.D13).
+- **Push and publication:** never without the user's word. The first push publishes this journal and the whole history
+  (SSC.D16).
+
+For the lead:
+1. **Reconcile the standing texts listed in SSC.F34,** CSAFE.R18 before node 5.
+2. **Node 5 tests spec decision 9 of node 1,** ARM64 GCC -Os in a unity build included (SSC.D67, SSC.D71), and returns
+   to the user if upstream's sort order needs third-party-derived code (SSC.D69).
+3. **Nodes 5 and 6 each add their oracle data in their own specs** (SSC.D70): the corpus reaches 1 of 8 ported refusal
+   kinds.
+4. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
+   catching one.
+5. **Unmeasured until node 1 is built:** CMake and CTest around GoogleTest 1.17.0, 1.17.0 with both switches on, the FMA
+   presets, and the gate as a whole.
+6. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
+   and failing tests.
+7. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+   (SSC.D49).
+8. **Bit-exact parity is shown for primitives only** (SSC.F20), never yet for a whole solve in C++.
+9. **The bootstrap audits' findings are mostly the delegates' measurements:** the lead confirmed D1, D2 and D5 of
+   SSC.F10 in the sources and not the rest.
+10. **No build of SDL3, Dear ImGui or godot-cpp has been tried here** (SSC.F25, SSC.F28), godot-cpp's licence is
+    unconfirmed, and parcel-method patents are unsearched.
+11. **The cpp agents have never been test-dispatched** (SSC.D7).
+
+## Decisions
+
+- **55. Node 1's spec is not approved with decision 18 as written: the lead recommends GoogleTest as a test-only
+  dependency, and the choice waits on the user.** The user challenged decision 18 on 2026-12-17, and SSC.D52 leaves a
+  new third-party dependency to them. SSC.F36 holds the evidence.
+  - Recommended: GoogleTest at a pinned release (1.18.0, commit 063de7e9578f82b369302001269680b4b1553359), its
+    googletest sources and BSD-3-Clause licence vendored under tests/, so that the gate needs no network. Nothing under
+    solver/ changes.
+  - If the user agrees, the spec keeps the gate, the known-red list, the manifest that catches a lost test, the pun
+    check, the smoke target and the lone-copy host.
+  - It replaces the test_case and test_context roster and decisions 18 and 20, and revises 22, 29, 30 and 35: one
+    process per suite, exception catching off, a report required for every registered test, and a plant for an early
+    exit.
+  - Linux x64 and both ARM64 toolchains are measured before the amended spec is approved.
+  - Points 1 to 4 of SSC.F35 are untouched by this and still to be ruled.
+  - **AMENDED by decision SSC.D56:** The user approved the recommendation on 2026-12-17. The spec amendment and the
+    Linux and ARM64 measurement remain before approval.
+- **56. The user, 2026-12-17: GoogleTest is approved as the test framework: a test-only dependency, vendored under
+  tests/ at a pinned release, as SSC.D55 recommends.**
+  - It replaces decision 18 of node 1's spec and settles point 5 of SSC.F35.
+- **57. The user, 2026-12-17: The framework probe may run in WSL, and a delegate runs it, not the lead.**
+  - The approval lifts the denial recorded in SSC.F36 for that probe alone: building and running the scratchpad's
+    test-harness binaries, with nothing installed.
+  - The lead's own Windows run in this session should equally have been delegated.
+  - **AMENDED by decision SSC.D57:** The last bullet is the lead's reading of the user's 'pass to a delegate??', not the
+    user's words.
+- **58. The user, 2026-12-17: clang-format and clang-tidy are adopted from day one, in node 1, and the formatter is no
+  longer deferred.**
+  - The user's reasons: agents are otherwise a liability at keeping to a house style, and linting is cheaper than tokens
+    or human effort.
+  - It reverses the formatter line in §3 of node 1's spec.
+- **59. Formatting and lint run before review, and node 1's amendment goes to an Opus spec writer while a Sonnet
+  delegate runs the framework probe.**
+  - Formatting and lint need no build, so they do not break review-before-build. A reviewer never spends tokens on what
+    either tool catches.
+  - The tools come from one pinned location and version, never from PATH (SSC.F37).
+  - The spec writer amends the spec for SSC.D56 and SSC.D58 and leaves it proposed. Points 1 to 4 of SSC.F35 stay for
+    the lead, though the writer reports whether lint can enforce point 1.
+  - The probe is Sonnet and not Haiku, because its Linux script has known bugs to repair and its results need judgement.
+    It covers Linux x64, both ARM64 toolchains, a build without exceptions and the FP-environment tests under
+    GoogleTest.
+  - The spec writer has no WSL permission: SSC.D57 covers the framework probe alone.
+- **60. The user, 2026-12-17: Formatting and lint before review is agreed, and the pin to Visual Studio's LLVM 19.1.5 is
+  accepted on condition that the whole toolchain works outside the UBT environment.**
+  - It confirms SSC.D59's ordering. The pin does not stand until that condition is shown by measurement.
+- **61. The user, 2026-12-17: The repository has a standing, one-shot script that shrinks every operation to a single
+  command, with any arguments packed into that script.**
+  - The lead's reading, not the user's words: one entry script under Scripts/ covers format, lint, the pre-review check,
+    configure, build, test and the gate. A caller gives the operation and at most what it acts on (a preset or a test
+    filter), and never a tool path, flag, environment or shell chain.
+  - Also the lead's reading: the commands in CLAUDE.md and the agent definitions become that script's, in place of spec
+    decision 36's by-hand CMake and CTest lines.
+- **62. The user asked whether a delegate can clean up the LLVM PATH mess without breaking the UE toolchain: a Sonnet
+  delegate diagnoses it read-only first, and nothing on the machine changes until the user approves an exact plan.**
+  - CLAUDE.md forbids modifying C:/Program Files/LLVM, and the question does not waive that. A plan that needs a change
+    there asks for the waiver by name.
+  - PATH and that install are machine-wide, and serve work outside this repository.
+  - The clean-room boundary stops any agent learning UE's dependence on them from engine source, build logs or a build,
+    so the plan marks that dependence unknown where the machine's own state does not show it, and the user runs any UE
+    check.
+- **63. At the user's request to spec any of nodes 2 to 7 meanwhile, nodes 2 and 3 get an Opus spec writer each
+  (standing-cpp-team step 0), and nodes 4 to 7 wait.**
+  - Node 2 rests on the bootstrap audits alone, and node 3 on pinned upstream and the approved scope: neither waits on
+    node 1's amendment.
+  - Node 4 draws node 3's files, node 5 takes node 1's floating-point rules (still to be ruled) and node 3's vectors,
+    node 6 builds on 5, and node 7 on 6. Node 4 is the next that can start, once node 3's format is reviewed.
+  - Node 2's writer reads named audit sections only, because audit-coupling also records engine internals and the host
+    game's proprietary detail, which no spec may carry.
+  - Both specs stay proposed. A ruling that would add a deviation to scope decision 21, or a dependency, goes to the
+    user.
+  - Upstream is at the pin. Its untracked Saved/ dates from 2026-12-12 and 13, before this arc, and is not touched.
+- **64. GoogleTest stands after the probe (SSC.F40), under six rules that node 1's amended spec carries.**
+  - A result is a report: each run deletes the old one first, and a missing report, a missing test or a skip fails. This
+    holds for the one-shot script's test operation as well as the gate, because plain CTest cannot see it.
+  - Exception catching is off, and no test depends on catching an exception.
+  - The tests and GoogleTest build with exceptions and RTTI on. The smoke target alone proves the library without them,
+    as scope 13 needs.
+  - GoogleTest has its own warning flags. The project's flags stay on the test files.
+  - A listener fails and restores any test that leaks a floating-point environment. A test that changes it restores by
+    RAII and asserts after restoring.
+  - CTest runs one process per suite, so a fatal case fails its whole suite, and no known red may be fatal.
+  - **AMENDED by decision SSC.D66:** Its third rule is replaced: the suite builds and runs with exceptions and RTTI off
+    on every preset. The other five rules stand.
+- **65. The user, 2026-12-17: A delegate backs up C:/Program Files/LLVM and pins it in winget now.**
+  - Removing the PATH entry is not approved: the user asked for the trial and the removal to be explained.
+  - The user put the fork at that path so that UE would find it, having reached what "just worked" by trial and error.
+- **66. The whole test suite builds and runs with exceptions and RTTI off on every preset: this replaces the third rule
+  of SSC.D64, and the framework must meet it.** The user challenged that rule on 2026-12-17, as game-engine hosts build
+  that way.
+  - The smoke target was no substitute: it exercises almost none of the solver, while scope 47 promises the same bits in
+    every build configuration and scope 13 a library that works with both off.
+  - SSC.F40 separates the two switches: GoogleTest 1.18.0 built and ran with exceptions off everywhere measured, and
+    failed only with RTTI off, only on VS clang, at an unguarded std::any printer that the MSVC library does not declare
+    in that mode.
+  - A delegate measures, in order of preference: an unmodified GoogleTest release that meets the rule, 1.18.0 with a
+    minimal recorded patch, and doctest and Catch2 under the same flags.
+  - SSC.D56 stands unless the user rules otherwise on that evidence. A patch to vendored code or a change of framework
+    goes to the user.
+- **67. The lead's first review of node 1's amended spec rules points 1, 3 and 4 of SSC.F35, holds point 2 for a
+  measurement, and corrects SSC.D66's reach.**
+  - Point 1 is approved: spec decision 9 stands as a rule of this library's own code, inside scope 28. Lint cannot
+    enforce it (SSC.F44), so node 5 tests it.
+  - Point 2 is not accepted yet: a guard that changes a host's own code later in a unity build is a defect if it can be
+    avoided. Push and pop are measured first.
+  - Point 3 is approved: both refusals meet scope 28's own criterion, a known failure of the guard that the compiler
+    makes detectable.
+  - Point 4 is accepted until node 6 gives the lone copy a public solve to call.
+  - The suite runs with exceptions and RTTI off on all twelve presets, and also with both on in three more, one each for
+    MSVC, GCC and clang, as scope 47 covers both kinds of host.
+  - A text rule that proves noisy is retired by a decision and not papered over with waivers.
+  - The spec stays proposed until the framework is measured, point 2 is ruled and the user has answered on the settings
+    hook.
+- **68. The user, 2026-12-17: The implementation of node 1 may register a formatting hook in .claude/settings.json, and
+  delegates may use WSL for this repository's builds, gate and probes.**
+  - Both answer the lead's questions as put: the hook is the one that formats a C++ file as an agent writes it, and no
+    other settings change is approved. WSL use excludes installs, which are still asked for.
+- **69. The lead's review of node 2's spec confirms its three interpretations and rules two of its four open rows;
+  DIFF-66 and CAP-19 wait on the user.**
+  - DIFF-24 is follow, and is no question: scope 19 already requires upstream's bits outside a registered deviation, so
+    node 5's sort gives the pinned runtime's permutation, and returns to the user if that needs third-party-derived
+    code.
+  - CAP-18 is node 10's: the three helpers are additions that change no result, and its spec declares them.
+  - DIFF-66 is put to the user, recommended yes: zero perimeter is no visible area in SSC.D44's words, but not under the
+    rule as measured.
+  - CAP-19 is put to the user, as scope 55 requires every capability: recommended that stepped output serves until
+    parity, with a public observer held as candidate DIFF-23.
+  - The spec stays proposed until both are answered, and is then amended and approved under the roadmap rule.
+- **70. The lead's review of node 3's spec accepts its format and interpretations and rules its questions 4 and 5;
+  questions 1 to 3 are the user's.**
+  - Question 4: the C++ reader is one development-only library under tools/, standard library only, which the tests and
+    the demo may both use and solver/ never does (scope 44, 45). Node 4's spec declares it.
+  - Question 5: each consuming node's spec adds its data through this exporter, under a first line of its own. Nodes 5
+    and 6 settle theirs in their specs, as their exits need it.
+  - Question 1, the installed compiler as a development-only dependency: recommended yes.
+  - Question 2, the size committed: recommended yes, as scope 33 needs the corpus here.
+  - Question 3, agreement with a wrong upstream answer: it bears on SSC.D10, so it is not the lead's. Recommended: the
+    test of such a case asserts the correct result and is red, and a separate parity check, never counted as a passing
+    test and ended at parity by scope 50, fails on a bit that differs from upstream.
+  - The spec stays proposed until the three are answered.
+- **71. The guard is pushed and popped in every library source, which settles point 2 of SSC.F35 and replaces spec
+  decision 10.**
+  - A vendored library does not change the meaning of its host's code (SSC.F47). The one regression depends on code that
+    spec decision 9 bans, and node 5's test of that rule covers it on ARM64 GCC -Os in a unity build.
+- **72. The user, 2026-12-17: The oracle's exporter may use upstream's installed TypeScript 5.9.3, by path and hash.**
+  - It answers question 1 of node 3's spec as put: a development-only dependency of regenerating the oracle, with
+    nothing installed. Questions 2 and 3 of SSC.D70, and DIFF-66 and CAP-19 of SSC.D69, are still open.
+- **73. The user, 2026-12-17: The oracle's corpus may be committed whole: 24.6 MB in the tree, 5.5 MB packed.**
+  - It answers question 2 of node 3's spec as put. Question 3 of SSC.D70, and DIFF-66 and CAP-19 of SSC.D69, are still
+    open.
+- **74. The user, 2026-12-17: The solve refuses an outline whose points all coincide, as outline_without_area: DIFF-66
+  is a deviation.**
+  - It extends SSC.D44's rule to zero perimeter, and scope decision 21 is read with it.
+- **75. The user, 2026-12-17: The port's observer inside a solve is left out until parity: stepped output serves, and a
+  public observer stays candidate DIFF-23.**
+  - This is the user's agreement that scope decision 55 needs for CAP-19.
+- **76. The user, 2026-12-17: Where upstream's answer is wrong, the test asserts the correct result and stays red, and a
+  separate parity check fails if the library's bits differ from upstream's.**
+  - The check is never counted as a passing test, and stops gating at the parity milestone (scope 50).
+  - It is the one qualification of SSC.D10: no test is green on a defect, and agreement with upstream is measured apart
+    from the tests.
+- **77. The parity check compares every oracle case, sound or not, and the folding of the user's answers into nodes 2
+  and 3 goes to one Sonnet delegate, as clerical work (SSC.D35).**
+  - Covering every case means that nothing has to classify a case before its bits are held, and a wrong answer that
+    upstream does not signal is held too.
+  - A case is a green test's expectation only where nothing marks it wrong: no known-defect roster, no issue note and no
+    failed invariant.
+  - The check is built by the first node that has C++ results to compare, and runs in the gate beside the tests,
+    reported apart from their figures.
+  - **AMENDED by decision SSC.D69:** An issue note does not bar a green test on a refusal by name, as CT.R11 and the
+    confirmed decision 18 of node 2's spec say: such a case is green on the refusal and its note stays open.
+- **78. The vendored GoogleTest is 1.17.0, unmodified, at 52eb8108c5bdec04579160ae17225d66034bd723, in place of the
+  1.18.0 that SSC.D55 named.**
+  - It is within SSC.D56: the same framework at a pinned release, with no patch. The lead told the user before the probe
+    that a change of version alone needed no new approval, and tells them of this one.
+  - The runner does not pass the flag that 1.17.0 lacks and fails a report with no test case, and add_test uses one
+    fixture class for every test of a suite (SSC.F48).
+  - The pin moves to a later release by a decision, once one meets SSC.D66 unmodified.
+- **79. The specs of nodes 2 and 3 are approved under the roadmap rule, as amended for SSC.D69, SSC.D70 and SSC.D72 to
+  SSC.D77.**
+  - Each traverses its node of the approved roadmap, and every question either raised that was the user's has been
+    answered by them.
+  - The lead read both in full before the folding and checked every folded decision that bears on a ruling after it.
+  - Node 3's implementation waits on node 1's entry script, by its depends_on edge.
+- **80. The user, 2026-12-17: GoogleTest pinned at 1.17.0, unmodified, is approved.**
+  - It confirms SSC.D78.
+
+## Findings
+
+- **F36. The harness that node 1's spec declares reports false greens, and GoogleTest closes the worst of them only when
+  the gate requires its report.** (the lead's probes in the session scratchpad with MSVC, VS clang and VS clang with
+  ASan and UBSan, 2026-12-17) The spec's harness was rebuilt from its §1 and decisions 18 to 20, and compared with
+  GoogleTest 1.18.0, Catch2 3.16.1 and doctest 2.5.3 on Windows x64 only.
+  - A test calling exit(0) exits 0 under the spec's harness, which its decisions 22, 29 and 30 count as a pass.
+    GoogleTest also exits 0 but writes no report, so a gate that requires the report catches it.
+  - A failed comparison under the spec's harness prints the expression and no values. GoogleTest printed both doubles to
+    round-trip precision, and a ten-line predicate printed both bit patterns.
+  - A test with no assertion passes under the spec's harness and under GoogleTest. Catch2 with --warn NoAssertions exits
+    42, although its JUnit case shows no failure.
+  - -0.0 equals 0.0 under all three default comparisons, so bit-exact tests need an own comparison whatever is chosen.
+  - GoogleTest's default exception catching reported a thrown exception as an ordinary failure, and an access violation
+    too, which a known red would hide. With --gtest_catch_exceptions=0 neither wrote a report.
+  - GoogleTest registered, listed and selected 6,840 runtime rows by dotted snake_case name through its public API, and
+    compiled under the spec's warnings. Catch2 needed an internal invoker for captured rows and left broken reports on
+    some crashes. doctest listed no row, as its tables are subcases.
+  - One process per test cost 11 ms with the spec's harness and 61 ms sanitised, against 18 to 20 ms and 190 to 196 ms
+    with GoogleTest (means of 20). GoogleTest ran 6,840 trivial rows in one process, with a report, in 0.16 s, and 3.7 s
+    sanitised.
+  - The spec's "no exceptions" reason does not follow: scope 13 binds the library, and spec decision 24 proves it in a
+    smoke target apart from the tests.
+  - Not measured: Linux, ARM64 under QEMU, building without exceptions, and the FP-environment tests under a framework.
+    The WSL run was denied by the permission classifier and was not retried.
+- **F37. Node 1's deferral of a formatter contradicted the standing texts, and the LLVM tools on PATH are the wrong ones
+  to adopt.** (the lead's read of the standing texts and tool versions, 2026-12-17)
+  - cpp-style gives layout to the formatter that CLAUDE.md names, cpp-implementer runs that formatter and any
+    pre-compile lint, and the style reviewer treats layout as machine-owned. CLAUDE.md names neither tool.
+  - Visual Studio's clang-format and clang-tidy both report 19.1.5 under VC/Tools/Llvm/x64/bin.
+  - The clang-format and clang-tidy first on PATH are in C:/Program Files/LLVM, the mixed install of SSC.F21.
+- **F38. The LLVM tools on PATH are from two different builds, and Visual Studio's are the stock ones that SSC.D60
+  pins.** (the lead's version checks after the user's clarification, 2026-12-17)
+  - On PATH, under C:/Program Files/LLVM/bin: clang and clang-format are RedpointGames' Unreal-oriented fork 19.1.7
+    (253c1d1), and clang-tidy is LLVM 22.1.1.
+  - Visual Studio's clang reports 19.1.5 with no fork's repository, and its resource directory is inside Visual Studio's
+    own tree.
+  - The user has clarified that they had misread the pin's purpose: it avoids the Unreal clang on PATH. They did not
+    withdraw SSC.D60's condition, whose end-to-end proof is still with the spec writer.
+- **F39. One user PATH entry causes the LLVM mix, and the fork in that directory is exposed to an LLVM upgrade or
+  uninstall.** (a read-only Sonnet diagnosis delegate, 2026-12-17; the lead read its report and its PATH script, and
+  re-measured nothing)
+  - C:/Program Files/LLVM/bin is the only PATH source of LLVM tools, and the LLVM installer's record says it did not add
+    it.
+  - The official uninstaller owns 115 file names that are now the fork's, clang.exe and lld-link.exe among them. winget
+    offers an upgrade and holds no pin. No other copy of the fork was found in the places searched, which left out
+    project, Unreal, cloud-synced and build folders.
+  - Whether UE depends on the PATH entry, the directory or the LLVM registry key is unknown, and only the user's own
+    build can show it.
+- **F40. GoogleTest works on the five Linux and three Windows configurations measured with exceptions and RTTI on, and
+  only a gate that requires its report can trust it.** (a Sonnet probe delegate on eight configurations, 2026-12-17; the
+  lead read its report and re-ran nothing)
+  - Linux x64 and both ARM64 toolchains listed and ran each of 6,840 rows by exact name. The four FMA presets, CMake,
+    CTest and the presets' exact flags were not measured.
+  - exit(0) exits 0 with no report and leaves an older report in place. A skip exits 0. A sanitizer stop exits 1, as a
+    failed expectation does. One crash or early exit loses the whole process's report.
+  - A test that leaks a floating-point mode passes and the next one fails, or nothing fails with one process per test.
+    An OnTestEnd listener that checks and restores fails the culprit. Decimals formatted under a changed mode were
+    wrong, and hex bit patterns were right.
+  - VS clang cannot build GoogleTest with RTTI off, and rejects gtest-all.cc under the project's warnings.
+  - Sanitised VS clang 19.1.5 cannot catch a C++ exception on this machine: a lone try/catch with no GoogleTest died
+    with an access violation. The cause is unknown.
+  - Every compiler, linker, include root and runtime it used resolved outside Unreal, AutoSDK and C:/Program Files/LLVM,
+    from an environment built from scratch. clang-format, clang-tidy, CMake, Ninja and CTest are still to be shown for
+    SSC.D60.
+- **F41. Piste Perfect's normal build runs C:/Program Files/LLVM/bin/clang-cl.exe 19.1.7, the fork, so that directory is
+  live.** (the user, running the lead's process watcher, 2026-12-17)
+  - This is the PATH trial's baseline. It does not show how the compiler is found: the resolved path reads the same
+    either way. The trial without the PATH entry has not been run.
+- **F42. The audit sections the lead allowed node 2's writer, chosen by heading alone, also carry engine or host-game
+  detail, so its spec needs a clean-room check before it is committed.** (the node 2 spec writer's disclosure,
+  2026-12-17; the lead has not opened the ranges)
+  - The writer names sixteen line ranges across audit-parity §1, §2, §4 and §5 and audit-coupling §2, and says that none
+    of their detail enters the spec.
+  - The repository will be public and its first push publishes the whole history (SSC.D16), so the check comes before
+    the first commit of that file, not before the merge.
+  - No other delegate is given those audits.
+- **F43. With C:/Program Files/LLVM/bin hidden from PATH, Piste Perfect's build script still ran the same fork clang-cl
+  19.1.7 from that directory, so that build does not find its compiler by that PATH entry.** (the user, running the PATH
+  trial, 2026-12-17)
+  - Not shown: the linker, whether the build succeeded (not reported), other ways of starting a build, other targets,
+    and a process that might read PATH afresh from the registry. A rebuild after the entry is removed and the user has
+    signed out and in covers the last.
+  - Removing the entry is the user's own step, and nothing is changed.
+  - **AMENDED by the user, 2026-12-17:** The user reports that both builds succeeded and linked with C:/Program
+    Files/LLVM/bin/lld-link.exe, so neither the compiler nor the linker of that build needs the PATH entry. Other ways
+    of building, other targets and the rebuild after removal are still untested.
+- **F44. Node 1's amended spec delivers SSC.D56 to SSC.D61, and the LLVM pin's condition is met on the evidence
+  reported.** (the node 1 spec writer's report, 2026-12-17; the lead read the amended spec in full and re-ran no probe)
+  - From an environment built from scratch on Windows, MSVC, VS clang with both sanitizers, clang-format, clang-tidy,
+    CMake, Ninja and CTest all resolved inside Visual Studio, Windows Kits or Windows. Linux's compilers were shown by
+    SSC.F40, and its CMake and CTest are unmeasured.
+  - An ancestor .clang-format-ignore silently disabled clang-format even with a named config. The spec feeds it standard
+    input instead.
+  - Lint is 77 clang-tidy checks and in-house text rules, each with a sample reported to fire. The text rules are
+    prototype regexes.
+  - Lint cannot enforce spec decision 9: clang-tidy caught 0 of 7 probes and clang-query 4 of 7.
+  - With every preset built exceptions and RTTI off, as SSC.D66 says, no suite covers the common host default of both
+    on.
+- **F45. Node 2's spec is written with 66 differences, 19 capabilities and eleven upstream defects, and passes the
+  lead's clean-room check.** (the node 2 spec writer's report, and the lead's own full read of the spec and query of
+  git's path records, 2026-12-17)
+  - The lead found no engine identifier, engine behaviour or host-game detail in it on a full read, which settles
+    SSC.F42's condition for that file. The register and the issue notes are swept again when they are written.
+  - No commit on any ref records a path under ue-src, by git's path records alone.
+  - Two defects are new, measured by the writer at the pin: offset rings vanish a few ulps below an event time, and the
+    parcel slicer's 512 guard leaves an over-wide parcel.
+  - Three or four coincident points return complete upstream, and the area rule of the eighth deviation (SSC.D44) does
+    not catch them, as it is false at zero perimeter.
+- **F46. Node 3's spec is written, and its prototype oracle reproduces upstream's 81 pinned digests from committed-form
+  text alone.** (the node 3 spec writer's report, 2026-12-17; the lead read the spec in full and re-ran nothing)
+  - 1,071 cases, 24.6 MB in a tree and 5.5 MB packed, byte-identical over two runs, reverse order and a second
+    transpiler. Windows x64 only was measured.
+  - Node cannot load upstream by itself. Upstream's installed TypeScript 5.9.3 can, with nothing installed.
+  - The corpus reaches 1 of 8 ported refusal kinds and 9 of 13 diagnostic kinds, so it does not meet node 6's exit
+    alone.
+  - Besides the 7 enrolled defects, 99 sweep cells signal trouble upstream, so about one case in ten has an upstream
+    answer that is wrong or suspect. Wrong answers that upstream does not signal are not counted.
+- **F47. The floating-point guard can be popped at the end of each library source, with one regression, confined to code
+  that spec decision 9 already bans.** (the node 1 spec writer's probes on Windows and in WSL, 2026-12-17; the lead read
+  its report and re-ran nothing)
+  - On Windows 1,053 probes gave identical library results, and host code kept its own mode in 590 of 590 cases against
+    140 unpopped. On Linux x64 and emulated ARM64, 3,000 of 3,001 were identical, and the host kept its mode in 1,789 of
+    1,792 against 385.
+  - The regression is ARM64 GCC -Os in a unity build whose host loosens the mode between sources: std::inner_product
+    fused past the canary. The same escape already occurs unpopped in 633 Linux probes.
+- **F48. With exceptions and RTTI both off, unmodified GoogleTest 1.17.0 and 1.16.0 meet SSC.D66 on all eight
+  configurations measured, and doctest and Catch2 do not.** (a Sonnet probe delegate on eight configurations,
+  2026-12-17; the lead read its report and re-ran nothing)
+  - 1.18.0 removed a guard on its std::any printer (upstream 16d4f8ef), and an open upstream pull request, 5175,
+    restores one.
+  - 1.17.0 is 52eb8108c5bdec04579160ae17225d66034bd723. It lacks --gtest_fail_if_no_test_selected: an absent name exits
+    0 with an empty report, and passing the flag prints help, runs nothing and exits 0 with no report.
+  - A suite that registers two fixture classes fails every test of the second.
+  - doctest's fatal assertion does not stop the test and it has no runtime rows. Catch2's fatal assertion and skip kill
+    the process, and its runtime rows need internal headers.
+- **F49. Node 1's warnings are above -Wall -Werror and short of the useful maximum: 11 of 31 sampled defects pass every
+  compiler and lint, and 10 of those 11 can be caught.** (the lead's probe of 31 one-defect samples and four clean ones
+  on MSVC 19.44, VS clang 19.1.5, GCC 15.2 and node 1's lint configuration, 2026-12-17)
+  - Under the spec's flags MSVC caught 8, clang 13 and GCC 14. Their union caught 16, and lint four more. MSVC /W4 has
+    no sign-conversion, missing-enum-case or fallthrough warning.
+  - The 11: an enum case hidden by default, an undeclared external function, an alignment-raising cast, a non-virtual
+    destructor, an undefined macro in #if, a duplicated condition, identical branches, a comma operator, an unused
+    macro, a global constructor, and floating-point equality.
+  - A raised set of named warnings caught nine of them and was silent on the clean samples (solver-like code, a
+    GoogleTest test, the spec's guard, windows.h). -Wswitch-enum and MSVC C4061 catch the tenth and were silent on the
+    same samples within the maximum sets.
+  - Floating-point equality is the one to leave off: it fired on the solver-like sample, and exact comparison is the
+    solver's contract.
+  - -Weverything and /Wall fired on clean code for compatibility, padding, inlining, switch-default and exceptions-off
+    reasons.
+  - MSVC's /WX does not reach the linker: a linker warning exited 0, and 2 with /WX at link. GNU ld was not probed.
+  - The samples are small and hand-written: they show that a gap exists, not how often it would bite.

@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 1 Journal
 
-**This is the head of the thread**, the arc's first session. Decisions start at 1 and findings at F1, cited project-wide
-as SSC.D1 and SSC.F1.
+**Superseded as head by [session 2](standalone-solver-journal-02.md),** closed at a hand-off at the end of session 1 on
+2026-12-17 with decision 54 and finding F35. This was the arc's first session. Decisions start at 1 and findings at F1,
+cited project-wide as SSC.D1 and SSC.F1.
 
 ## Reading order for a fresh context
 
@@ -171,6 +172,8 @@ For the lead:
   - The user's reason: part of the purpose of this project is to shrink the surface area to something that can be
     engineered to a higher standard, without the friction of millions of adjacent lines of code and 10k+ tests.
   - BSA.D266 and BSA.D336 stand here as they do upstream: a test is never green because it asserts a defect.
+  - **AMENDED by decision SSC.D76:** The user allows a parity check, outside the tests, to hold bit agreement with
+    upstream on answers known to be wrong until the milestone. The tests of those answers stay red.
 - **11. known reds are held by name, so a red suite still catches a regression (following SSC.D10).**
   - Upstream's eight red-by-design tests are ported as failing tests. Its pinned defect signatures, including the seven
     known-defect fixtures and the known-failure suites, are restated as failing tests of the correct result or of the
