@@ -466,6 +466,12 @@ For the lead:
   - It answers whether both libraries build and render on this machine's stock toolchains, and pins the releases that
     node 9's spec can cite.
   - Its code is no draft of node 9, which is written to its own spec.
+- **105. Two findings of node 3's shape review amend oracle §1: proveExport takes the pinned sources and is the one
+  proof, and a trace states its exterior edge count.**
+  - proveExport(upstream, sources, directory): an empty result again means every proof of decision 40 held, the 81 pins
+    among them.
+  - A trace's line after boundaries is exterior <count>, so that a reader infers nothing from which records happen to
+    appear. Node 4's reader follows the amended grammar.
 
 ## Findings
 

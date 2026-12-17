@@ -101,7 +101,8 @@ export function parseTrace(text: string): Boundary[];
 // proof.mjs
 export function readPinnedDigests(sources: ReadonlyMap<string, string>): ReadonlyMap<string, string>; // 81
 export function digestFromText(caseText: string, traceText: string): string;
-export function proveExport(upstream: Upstream, directory: string): string[]; // failures; empty: proved
+export function proveExport(upstream: Upstream, sources: ReadonlyMap<string, string>,
+                            directory: string): string[]; // failures of decision 40; empty: proved
 ```
 
 **The entry script's operations**
@@ -171,6 +172,7 @@ numbers.txt
 <name>.trace                                                                   positions and offsets in unit space
   skeleton_trace 1
   boundaries <count>
+  exterior <count>                                                              the exterior edges, whose ids come first
   boundary <s> <node count> <edge count> <accepted count>                      * followed by the lines below
   inputs <count>
   input <i> <interior edge ids>                                                *
