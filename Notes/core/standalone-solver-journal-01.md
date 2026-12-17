@@ -260,6 +260,26 @@ is standalone-solver-roadmap.md, all beside this journal.
     listed in a changelog that travels inside solver/.
   - Roadmap approval settles the port method of SSC.D12, since node 2 retires ue-src and every later node works from the
     TypeScript.
+- **34. The user, 2026-12-17: this repository uses snake_case, as is the norm in C++; PascalCase is a UE idiosyncrasy.**
+  - It was the user's first change on reading the scope spec, made now to nip it in the bud before any code exists.
+- **35. The user, 2026-12-17: the snake_case change to the spec and style rules goes to a Sonnet delegate, so that the
+  lead's context is not spent on clerical work.**
+- **36. snake_case (SSC.D34) is applied as the standard library applies it.**
+  - snake_case: namespaces, types, concepts, functions, variables, parameters, members, enums and their values, files,
+    include directories, CMake targets and executables. The root namespace is skeleton_solver, and the implementation
+    namespace is detail, since private is a keyword.
+  - Exceptions: macros stay prefixed SCREAMING_SNAKE_CASE (SKELETON_SOLVER_); template parameters are PascalCase, as in
+    the standard library; names a host dictates, such as Godot class names, follow that host inside its binding only.
+  - A private data member takes a trailing underscore, so it cannot collide with its accessor.
+  - Two hazards come with lower case and get a rule each: a name must not be a common host's lower-case macro (check,
+    verify, ensure, min, max, near, far, small, interface), and a member or variable sharing its type's name spells that
+    type qualified.
+  - Existing directories (Notes, Scripts), document prose and past journal entries are untouched.
+- **37. two points the snake_case delegate raised are ruled, completing SSC.D36.**
+  - Conventionally upper-case repository documents and tool-dictated files keep their names: LICENSE, README.md,
+    CHANGELOG.md, THIRD_PARTY_NOTICES.md, CMakeLists.txt.
+  - File-local helpers go in detail::<file_name>_file inside the library's namespace, since in snake_case a namespace
+    named for its file collides with the type that file declares.
 
 ## Findings
 

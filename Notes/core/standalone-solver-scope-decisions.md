@@ -2,7 +2,7 @@
 title: "Standalone Solver Scope: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: iterating
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -24,14 +24,14 @@ frontier of the solver's design.
 
 **Layer 1: `solver/`, the library, vendorable by itself**
 
-- `SkeletonSolver::Core` — the solver; standard library only.
-- `SkeletonSolver::Geometry` — offsets, rings, strips and recursive subdivision over solve results; depends on Core.
-- `SkeletonSolver::Parcels` — parcel slicing; optional; depends on Geometry.
+- `skeleton_solver::core` — the solver; standard library only.
+- `skeleton_solver::geometry` — offsets, rings, strips and recursive subdivision over solve results; depends on Core.
+- `skeleton_solver::parcels` — parcel slicing; optional; depends on Geometry.
 
 **Layer 2: `demo/`, the minimal in-house renderer, depending on layer 1**
 
-- `skeleton-svg` — headless demo executable; depends on the library and nothing else.
-- `skeleton-viewer` — interactive demo executable; off by default; depends on SDL3 and Dear ImGui.
+- `skeleton_svg` — headless demo executable; depends on the library and nothing else.
+- `skeleton_viewer` — interactive demo executable; off by default; depends on SDL3 and Dear ImGui.
 
 **Engine packages: `bindings/`, each depending on layer 1 alone**
 
@@ -49,29 +49,29 @@ frontier of the solver's design.
 **Core, public input**
 
 ```cpp
-namespace SkeletonSolver
+namespace skeleton_solver
 {
-struct Vector2
+struct vector2
 {
-    double X{};
-    double Y{};
+    double x{};
+    double y{};
 };
 
-enum class WindingPolicy { Normalise, AsGiven };
+enum class winding_policy { normalise, as_given };
 
-struct Hole
+struct hole
 {
-    std::span<Vector2 const> Vertices;
-    std::span<double const> Weights; // empty: all ones
+    std::span<vector2 const> vertices;
+    std::span<double const> weights; // empty: all ones
 };
 
-struct SolveOptions
+struct solve_options
 {
-    std::span<double const> Weights; // the outline's; empty: all ones
-    std::span<Hole const> Holes;
-    std::optional<double> PerceptualFloor; // unit space
-    std::optional<double> NoiseFloor;      // unit space
-    WindingPolicy Winding{WindingPolicy::Normalise};
+    std::span<double const> weights; // the outline's; empty: all ones
+    std::span<hole const> holes;
+    std::optional<double> perceptual_floor; // unit space
+    std::optional<double> noise_floor;      // unit space
+    winding_policy winding{winding_policy::normalise};
 };
 }
 ```
@@ -79,128 +79,128 @@ struct SolveOptions
 **Core, public output**
 
 ```cpp
-namespace SkeletonSolver
+namespace skeleton_solver
 {
-struct Node // its id is its index
+struct node // its id is its index
 {
-    Vector2 Position;
-    std::vector<int> InEdges;
-    std::vector<int> OutEdges;
+    vector2 position;
+    std::vector<int> in_edges;
+    std::vector<int> out_edges;
 };
 
-struct Edge // its id is its index
+struct edge // its id is its index
 {
-    int Source{};
-    std::optional<int> Target;
-    Vector2 Basis;
+    int source{};
+    std::optional<int> target;
+    vector2 basis;
 };
 
-struct InteriorEdge
+struct interior_edge
 {
-    int EdgeId{};
-    int ClockwiseParent{};
-    int WiddershinsParent{};
-    double Length{};
-    std::optional<double> MaxOffset; // a time
-    bool Culled{};
+    int edge_id{};
+    int clockwise_parent{};
+    int widdershins_parent{};
+    double length{};
+    std::optional<double> max_offset; // a time
+    bool culled{};
 };
 
-struct Loop
+struct loop
 {
-    int Start{};
-    int Count{};
+    int start{};
+    int count{};
 };
 
-struct Graph
+struct graph
 {
-    std::vector<Node> Nodes;
-    std::vector<Edge> Edges;
-    std::vector<InteriorEdge> InteriorEdges;
-    std::vector<double> ExteriorWeights;
-    std::vector<Loop> Loops; // 0 is the outline
-    int NumExteriorNodes{};
+    std::vector<node> nodes;
+    std::vector<edge> edges;
+    std::vector<interior_edge> interior_edges;
+    std::vector<double> exterior_weights;
+    std::vector<loop> loops; // 0 is the outline
+    int num_exterior_nodes{};
 };
 
-struct LoopMap
+struct loop_map
 {
-    std::vector<std::optional<int>> VertexToNode; // empty optional: removed
-    std::vector<int> EdgeToEdge;
-    bool Reversed{};
+    std::vector<std::optional<int>> vertex_to_node; // empty optional: removed
+    std::vector<int> edge_to_edge;
+    bool reversed{};
 };
 
-struct Normalisation
+struct normalisation
 {
-    Vector2 Centre;
-    double ToUnitScale{1};
-    double FromUnitScale{1};
-    bool DegenerateExtent{};
+    vector2 centre;
+    double to_unit_scale{1};
+    double from_unit_scale{1};
+    bool degenerate_extent{};
 };
 
-enum class DiagnosticKind
+enum class diagnostic_kind
 {
-    WindingNormalised, VerticesCanonicalised, StepFailure, UnresolvedEdges, CoaxialCompletion, CausalityViolation,
-    SimultaneousAcrossRings, MultiRingStepRefused, HoledTopologyViolation, HoledEqualTimeViolation,
-    HoledTimeOrderViolation, HoledPlanarityViolation, HoledUnculledSelfLoop,
+    winding_normalised, vertices_canonicalised, step_failure, unresolved_edges, coaxial_completion, causality_violation,
+    simultaneous_across_rings, multi_ring_step_refused, holed_topology_violation, holed_equal_time_violation,
+    holed_time_order_violation, holed_planarity_violation, holed_unculled_self_loop,
 };
 
-enum class CausalityOracle { Offset, Clearance, Direction, Rate };
+enum class causality_oracle { offset, clearance, direction, rate };
 
-struct CausalityDetail
+struct causality_detail
 {
-    CausalityOracle Oracle{};
-    int ElementId{};
-    double Magnitude{}; // unit space
+    causality_oracle oracle{};
+    int element_id{};
+    double magnitude{}; // unit space
 };
 
-struct Diagnostic
+struct diagnostic
 {
-    DiagnosticKind Kind{};
-    std::string Detail; // for people; not a contract
-    std::optional<CausalityDetail> Causality;
+    diagnostic_kind kind{};
+    std::string detail; // for people; not a contract
+    std::optional<causality_detail> causality;
 };
 
-enum class RefusalKind
+enum class refusal_kind
 {
-    TooFewVertices, NonFiniteVertex, WeightCount, WeightNotFinitePositive, WeightRatio, WeightChangeWithoutCorner,
-    MisWoundLoop, LoopConflict,
-    SelfIntersecting, InvalidOption, InputTooLarge, UnsupportedFloatingPointEnvironment, // not upstream's
+    too_few_vertices, non_finite_vertex, weight_count, weight_not_finite_positive, weight_ratio,
+    weight_change_without_corner, mis_wound_loop, loop_conflict,
+    self_intersecting, invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
 };
 
-struct InputRefusal
+struct input_refusal
 {
-    RefusalKind Kind{};
-    std::optional<int> Loop;
-    std::optional<int> Index;
-    std::string Detail; // for people; not a contract
+    refusal_kind kind{};
+    std::optional<int> loop;
+    std::optional<int> index;
+    std::string detail; // for people; not a contract
 };
 
-struct SolveResult
+struct solve_result
 {
-    SkeletonSolver::Graph Graph;
-    std::vector<Diagnostic> Diagnostics;
-    std::vector<LoopMap> LoopMaps;
-    SkeletonSolver::Normalisation Normalisation;
-    bool Complete{};
+    skeleton_solver::graph graph;
+    std::vector<diagnostic> diagnostics;
+    std::vector<loop_map> loop_maps;
+    skeleton_solver::normalisation normalisation;
+    bool complete{};
 };
 
-struct SteppedSolveResult
+struct stepped_solve_result
 {
-    std::vector<Graph> Snapshots;
-    SolveResult Result;
-    std::optional<std::size_t> FirstFailedSnapshot;
+    std::vector<graph> snapshots;
+    solve_result result;
+    std::optional<std::size_t> first_failed_snapshot;
 };
 
-using SolveOutcome = std::variant<SolveResult, InputRefusal>;
-using SteppedSolveOutcome = std::variant<SteppedSolveResult, InputRefusal>;
+using solve_outcome = std::variant<solve_result, input_refusal>;
+using stepped_solve_outcome = std::variant<stepped_solve_result, input_refusal>;
 
-[[nodiscard]] bool IsBlocking(DiagnosticKind Kind);
-[[nodiscard]] SolveOutcome SolveSkeleton(std::span<Vector2 const> Outline, SolveOptions const& Options = {});
-[[nodiscard]] SteppedSolveOutcome SolveSkeletonStepped(std::span<Vector2 const> Outline,
-                                                       SolveOptions const& Options = {});
+[[nodiscard]] bool is_blocking(diagnostic_kind kind);
+[[nodiscard]] solve_outcome solve_skeleton(std::span<vector2 const> outline, solve_options const& options = {});
+[[nodiscard]] stepped_solve_outcome solve_skeleton_stepped(std::span<vector2 const> outline,
+                                                           solve_options const& options = {});
 }
 ```
 
-The declarations of `SkeletonSolver::Geometry` and `SkeletonSolver::Parcels` belong to their nodes' specs.
+The declarations of `skeleton_solver::geometry` and `skeleton_solver::parcels` belong to their nodes' specs.
 
 ## 2. Decisions / Specification
 
@@ -224,7 +224,7 @@ The declarations of `SkeletonSolver::Geometry` and `SkeletonSolver::Parcels` bel
    upstream diagnostic that applies to such input.
 7. **The whole surface of the reference C++ package is in scope**: the solver in Core, offsets and strips in Geometry,
    and parcels in Parcels, so a host that does not want land-use policy does not link it.
-8. **A self-intersecting outline is refused** as `SelfIntersecting`, because upstream's decompose-and-merge silently
+8. **A self-intersecting outline is refused** as `self_intersecting`, because upstream's decompose-and-merge silently
    loses a lobe of a figure eight and drops culled flags.
 9. **Recursive subdivision is in scope, in Geometry, with upstream's limits** (single loops, at most three levels, a
    failed region reported as data), as both showpiece and conformance test; regions, trees and spines are out of the
@@ -256,7 +256,7 @@ The declarations of `SkeletonSolver::Geometry` and `SkeletonSolver::Parcels` bel
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - a solve in an unsupported floating-point environment is refused;
-    - the step loop is bounded and reports exhaustion as `StepFailure`;
+    - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin.
 22. **A step stops at its first failure**, with the same graph mutations as upstream's throw and nothing after them.
 23. **A shared-source pair is not marked culled until parity**, as upstream, although the reference C++ marks it.
@@ -294,9 +294,9 @@ The declarations of `SkeletonSolver::Geometry` and `SkeletonSolver::Parcels` bel
 
 ### Demo
 
-36. **`skeleton-svg` renders a solve, its steps and its diagnostics with no dependency**, so the algorithm can be shown
+36. **`skeleton_svg` renders a solve, its steps and its diagnostics with no dependency**, so the algorithm can be shown
     in test reports, in documentation and on a machine without a display.
-37. **`skeleton-viewer` uses SDL3 (zlib) and Dear ImGui (MIT) at pinned releases**, fetched by `demo/` only when that
+37. **`skeleton_viewer` uses SDL3 (zlib) and Dear ImGui (MIT) at pinned releases**, fetched by `demo/` only when that
     target is enabled, because the viewer is mostly an inspector, needing panels, text, thick lines and concave fill.
 38. **The demos use only the public API**, which makes them the first proof that a host can wrap it.
 39. **Agents never compile against Unreal Engine and this repository holds no Unreal code**, because compiler diagnostics
@@ -360,6 +360,21 @@ The declarations of `SkeletonSolver::Geometry` and `SkeletonSolver::Parcels` bel
 60. **Between releases the version carries a `-dev` suffix**, so a copy taken from an untagged commit cannot pass for a
     release.
 61. **1.0 is declared by the user**, and waits on no downstream wrapper.
+
+### Naming
+
+62. **Names are snake_case, applied as the standard library applies it**, because that is the C++ norm:
+    - namespaces, types, concepts, functions, variables, parameters, members, enums and their values, files, include
+      directories, CMake targets and executables are snake_case;
+    - the root namespace is `skeleton_solver`, and the implementation namespace is `detail`;
+    - macros are `SCREAMING_SNAKE_CASE` prefixed `SKELETON_SOLVER_`, and template parameters are PascalCase;
+    - a name that a host dictates, such as a Godot class name, follows that host inside its binding only;
+    - a private data member takes a trailing underscore, so it cannot collide with its accessor;
+    - no name is a common host's lower-case macro, such as `check`, `verify`, `ensure`, `min`, `max`, `near`, `far`,
+      `small` or `interface`;
+    - a member or variable that shares its type's name spells that type qualified;
+    - conventionally upper-case documents and tool-dictated files keep their names, such as `LICENSE`, `CHANGELOG.md`,
+      `THIRD_PARTY_NOTICES.md` and `CMakeLists.txt`.
 
 ## 3. Deferred (explicitly out of scope)
 

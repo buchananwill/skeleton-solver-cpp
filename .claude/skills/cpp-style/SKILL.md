@@ -17,12 +17,25 @@ Layout belongs to the formatter that the project's [CLAUDE.md](../../../CLAUDE.m
 
 ## Naming
 
-- **[CPS.R1 pascal-case]** Name types, functions, members, namespaces, enums and enum values in PascalCase, with no
-  prefix for the kind of type.
-- **[CPS.R2 verb-method-names]** Name functions with verbs: a bool-returning function asks a question (`IsConvex`,
-  `CanSplit`); a procedure is a strong verb and object (`InsertVertex`).
+- **[CPS.R1 pascal-case]** *(retired: CPS.R62)* Names are `snake_case`.
+- **[CPS.R62 snake-case-names]** Name namespaces, types, concepts, functions, variables, parameters, members, enums and
+  their values, files, include directories, CMake targets and executables in `snake_case`, with no prefix for the kind
+  of type; the library's root namespace is `skeleton_solver`.
+  - Exception: a macro, which `CPS.R3 prefixed-macro-names` names.
+  - Exception: a template parameter is PascalCase, as in the standard library.
+  - Exception: a name a host dictates, such as a Godot class name, follows that host inside its binding only.
+  - Exception: a conventionally upper-case document or tool-dictated file keeps its name (`LICENSE`, `CHANGELOG.md`,
+    `THIRD_PARTY_NOTICES.md`, `CMakeLists.txt`).
+- **[CPS.R2 verb-method-names]** Name functions with verbs: a bool-returning function asks a question (`is_convex`,
+  `can_split`); a procedure is a strong verb and object (`insert_vertex`).
 - **[CPS.R3 prefixed-macro-names]** Name a macro in `SCREAMING_SNAKE_CASE`, prefixed with the library's name.
 - **[CPS.R4 using-over-typedef]** Declare aliases with `using`, never `typedef`.
+- **[CPS.R64 trailing-underscore-private]** Give a private data member a trailing underscore, so that it cannot collide
+  with its accessor.
+- **[CPS.R65 no-host-macro-names]** Never give a name the spelling of a common host's lower-case macro, such as
+  `check`, `verify`, `ensure`, `min`, `max`, `near`, `far`, `small` or `interface`.
+- **[CPS.R66 qualify-namesake-type]** Where a member or variable shares its type's name, spell that type qualified
+  (`skeleton_solver::graph graph;`).
 
 ## Dependencies
 
@@ -56,7 +69,7 @@ never whether the right design is made.
 - **[CPS.R14 no-reference-member-field]** Never declare a member field of reference type.
 - **[CPS.R15 missing-override-keyword]** Mark every virtual override `override`, or `final` where no further override
   is allowed.
-- **[CPS.R16 enum-class-only]** Declare enums as `enum class`; a bitmask enum has `None = 0` and defines its operators.
+- **[CPS.R16 enum-class-only]** Declare enums as `enum class`; a bitmask enum has `none = 0` and defines its operators.
 - **[CPS.R17 no-unprofiled-forced-inline]** Never force inlining without a profile that shows it helps.
 - **[CPS.R18 mutable-needs-why]** Declare a member `mutable` only with a one-line why.
 - **[CPS.R19 variadic-not-varargs]** Take variable arguments as a variadic template, never as C-style varargs.
@@ -64,7 +77,7 @@ never whether the right design is made.
 - **[CPS.R21 default-member-initializers]** Initialise members in the class body, not a constructor list, unless the
   value depends on constructor arguments.
 - **[CPS.R22 name-complex-conditions]** Name a compound boolean expression in a local
-  (`bool const IsDegenerate = HasRepeatedPoint || HasZeroArea;`).
+  (`bool const is_degenerate = has_repeated_point || has_zero_area;`).
 - **[CPS.R23 params-struct-over-five]** Pass five or more parameters as a params struct, filled with a designated
   initializer at the call site.
 - **[CPS.R24 braced-control-flow]** Brace every `if`, `else`, `for`, `while` and `do` body on its own lines, even a
@@ -124,8 +137,9 @@ never whether the right design is made.
 
 ## Namespaces
 
-- **[CPS.R50 private-sub-namespace]** Put implementation details in a `Private` sub-namespace of the library's
-  namespace.
+- **[CPS.R50 private-sub-namespace]** *(retired: CPS.R63)* The implementation namespace is `detail`, since `private`
+  is a keyword.
+- **[CPS.R63 detail-sub-namespace]** Put implementation details in a `detail` sub-namespace of the library's namespace.
 
 ## Comments
 
@@ -159,7 +173,7 @@ never whether the right design is made.
 
 ### [CPS.R28 no-bool-parameter]
 
-`Offset(Polygon, Distance, false)` tells the reader nothing, and with a second flag the compiler cannot catch a swap.
+`offset(polygon, distance, false)` tells the reader nothing, and with a second flag the compiler cannot catch a swap.
 The flag often appears after two near-identical functions are merged: the merge was right, the flag is the shortcut.
 Before adding a second `bool` member, count the states: if some combinations are nonsense, an enum naming the legal
 ones is the missing abstraction.
@@ -176,9 +190,9 @@ purpose, and is half-built for a window. One assignment is already too many: if 
 is the required form. Designators follow declaration order.
 
 ```cpp
-auto const Node = SkeletonNode{
-    .Position = Position,
-    .Time     = EventTime,
+auto const node = skeleton_node{
+    .position = position,
+    .time     = event_time,
 };
 ```
 
@@ -193,12 +207,12 @@ than once, when a loop must finish populating a field, or when inlining would bu
 
 ### [CPS.R41 no-hidden-type-auto]
 
-`auto Result = GetSomething();` leaves the reader to discover whether it is a copy or a pointer. In range-for, the
+`auto result = get_something();` leaves the reader to discover whether it is a copy or a pointer. In range-for, the
 container to the right of `:` supplies the type.
 
 ### [CPS.R42 east-const]
 
-`const auto X = GetEdge();` makes a returned pointer const, not the edge it points at, though it reads the other way.
+`const auto x = get_edge();` makes a returned pointer const, not the edge it points at, though it reads the other way.
 East const reads in one direction. Const on local values and by-value parameters is optional; be consistent within a
 file.
 
@@ -206,3 +220,18 @@ file.
 
 When a split has reasons both for and against, weigh them explicitly: where the lifetime risk outweighs the
 organisational gain, the split is not made.
+
+### [CPS.R62 snake-case-names]
+
+`snake_case` is the norm in C++, the standard library's included. PascalCase is one host's convention, and this library
+belongs to no host.
+
+### [CPS.R65 no-host-macro-names]
+
+A lower-case name can be spelled like a macro, and the preprocessor rewrites it wherever the host's header comes first.
+The library is built inside its hosts, so it cannot choose the include order.
+
+### [CPS.R66 qualify-namesake-type]
+
+In `graph graph;` the unqualified name means the type before the declaration and the member after it. That is
+ill-formed: GCC rejects it, and clang and MSVC accept it.

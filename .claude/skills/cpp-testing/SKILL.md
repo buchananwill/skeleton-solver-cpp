@@ -66,7 +66,7 @@ its commands and the oracle's location come from the project's [CLAUDE.md](../..
 
 - **[CT.R13 no-test-seam]** Add no test seam to a production file, meaning any file outside the test directories.
   - A test seam is any of these:
-    - a function, member or macro named `ForTesting`, `TestSeam`, `TestOnly`, `TestHook` or an equivalent;
+    - a function, member or macro named `for_testing`, `test_seam`, `test_only`, `test_hook` or an equivalent;
     - a function whose only purpose is to be called from tests;
     - a `friend` declaration that exists to expose private state to tests;
     - a public accessor whose comment names the test that needs it rather than a production caller;

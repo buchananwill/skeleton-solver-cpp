@@ -27,7 +27,7 @@ reasons, which are at the end of this file.
 - **[CSAFE.R5 no-smart-ptr-get]** Never call `.get()` on a smart pointer; dereference for same-scope use, pass the
   handle when the callee stores it, and `.lock()` a weak pointer.
   - Exception: lending the raw pointer to a C API.
-- **[CSAFE.R6 no-deref-address-laundering]** Never turn a smart pointer into a raw one with `&*Handle`.
+- **[CSAFE.R6 no-deref-address-laundering]** Never turn a smart pointer into a raw one with `&*handle`.
 
 ## Deferred work and shared state
 
@@ -47,7 +47,8 @@ reasons, which are at the end of this file.
 ## Linkage and library semantics
 
 - **[CSAFE.R13 no-anonymous-namespace]** Never write an anonymous namespace; put file-local helpers in a named
-  namespace such as `<FileName>::Private`, inside the library's namespace.
+  namespace `detail::<file_name>_file`, inside the library's namespace; the suffix keeps it apart from the type the
+  file is named for.
 - **[CSAFE.R14 explicit-like-neighbours]** Where neighbouring code is explicit about a library behaviour (a default
   argument, a container's order, a tie-break), be explicit about it too.
 
@@ -98,7 +99,7 @@ them apart.
 ### [CSAFE.R15 strict-float-semantics]
 
 Fast-math may reassociate, drop signed zeros and assume that NaN never occurs. Contraction changes the rounding of
-`A * B - C * D`, which is exactly the shape of an orientation test, so a predicate can change sign between compilers.
+`a * b - c * d`, which is exactly the shape of an orientation test, so a predicate can change sign between compilers.
 The library is built by its hosts, so these requirements must hold in the build it ships.
 
 ### [CSAFE.R16 preserve-oracle-arithmetic]
