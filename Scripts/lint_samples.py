@@ -313,7 +313,7 @@ def layout_samples() -> Iterator[Sample]:
                       "int f()\n{\n  return 1;\n}\n", "int *f();\n", "int f()\n{\n\treturn 1;\n}\n",
                       "int f();\r\n", "int f();", "#include <vector>\n#include <string>\n",
                       '#include "aaa.h"\n#include "fp_guard.h"\n', "template <typename Value> struct s\n{\n};\n"):
-        yield Sample("layout", "format", violating)
+        yield Sample("foundation 47", "format", violating)
     yield Sample("CPS.R24", "readability-braces-around-statements",
                  "int f(int x) {\n    if (x > 0)\n        return 1;\n    return 0;\n}\n")
 
@@ -368,9 +368,9 @@ def whole_rule_samples() -> Iterator[Sample]:
         yield text_rule("CSAFE.R2", "new-delete", violating, DEFAULTED_SOURCE)
     yield Sample("CSAFE.R2", "cppcoreguidelines-no-malloc", "#include <cstdlib>\nvoid* f() { return std::malloc(4); }")
     for violating in ("TEST(version, consistent) {}", "INSTANTIATE_TEST_SUITE_P(all, rows, values);"):
-        yield text_rule("SSC.D64", "static-registration", violating, path="tests/sample.cpp")
-    yield Sample("SSC.D66", "clang-diagnostic-error", "int f() { throw 1; }")
-    yield Sample("SSC.D66", "clang-diagnostic-error",
+        yield text_rule("foundation 19", "static-registration", violating, path="tests/sample.cpp")
+    yield Sample("scope 13", "clang-diagnostic-error", "int f() { throw 1; }")
+    yield Sample("scope 13", "clang-diagnostic-error",
                  "#include <typeinfo>\nchar const* f() { return typeid(int).name(); }")
 
 
@@ -546,19 +546,19 @@ def suppression_samples() -> Iterator[Sample]:
                       "#pragma warning(disable : 4100)", "_Pragma(\"warning(disable : 4100)\")",
                       "#ifdef __clang_analyzer__\n#endif", "[[clang::suppress]] int x;",
                       "[[gsl::suppress(\"bounds\")]] int x;", "__attribute__((no_sanitize(\"address\"))) void f();"):
-        yield Sample("SSC.D67", "skeleton-suppression", violating)
-    yield Sample("SSC.D67", "skeleton-suppression", "// NOLINT", GUARD_SOURCE, lint.GUARD)
-    yield Sample("SSC.D67", "skeleton-suppression", "// NOLINT", GUARD_END_SOURCE, lint.GUARD_END,
+        yield Sample("foundation 52", "skeleton-suppression", violating)
+    yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", GUARD_SOURCE, lint.GUARD)
+    yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", GUARD_END_SOURCE, lint.GUARD_END,
                  ((lint.GUARD, GUARD_SOURCE),))
-    yield Sample("SSC.D67", "skeleton-unreached-branch",
+    yield Sample("foundation 50", "skeleton-unreached-branch",
                  "#if defined(__linux__)\nint only_linux();\n#endif\n", BRANCH_SOURCE)
-    yield Sample("SSC.D67", "skeleton-unreached-branch",
+    yield Sample("foundation 50", "skeleton-unreached-branch",
                  "#if defined(_WIN32)\nint windows();\n#elif defined(__APPLE__) \\\n    || defined(__unix__)\n"
                  "#define SKELETON_SOLVER_UNIX 1\n#endif\n")
 
 
 def framework_samples() -> Iterator[Sample]:
-    yield Sample("SSC.D64", "skeleton-static-registration", "TEST_F(suite, name) {}", FRAMEWORK_SOURCE,
+    yield Sample("foundation 19", "skeleton-static-registration", "TEST_F(suite, name) {}", FRAMEWORK_SOURCE,
                  "tests/sample_tests.cpp", needs=lint.VENDORED)
 
 
