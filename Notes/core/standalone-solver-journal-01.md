@@ -78,14 +78,16 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief`, check
    `git status`, then `journal.py open` for session 2.
-2. **Find out what became of node 1's spec writer (SSC.D52),** which may not outlive session 1.
-   - No Notes/core/foundation-decisions.md: dispatch the spec again, to Opus, with the open questions SSC.D52's node
-     implies: test framework, known-red mechanism, the one gate command, proof that each detector fires, file extensions
-     and CMake minimum, and the canary's home.
-   - A file exists: treat it as unfinished until checked against node 1's text and exit. Its measurements lived in
-     session 1's scratchpad, so have anything it rests on measured again if that is gone.
-3. **Review that spec** against the scope spec, low-entropy-design and SSC.D50 (simple and readable first). Approve it
-   under the roadmap rule as a numbered decision, and put only what exceeds the approved scope to the user, a
+2. **Find out what became of node 1's spec writer (SSC.D52).** Session 1 waits for it, and neither reads nor approves
+   what it writes (SSC.D54).
+   - Committed as proposed: it is unread and unreviewed, and its probes are under Saved/Audits/foundation-spec.
+   - A file exists but is uncommitted: session 1 ended first. Treat it as unfinished until checked against node 1's text
+     and exit, and have anything it rests on measured again if its probes are gone.
+   - No Notes/core/foundation-decisions.md: dispatch the spec again, to Opus, with the open questions of SSC.D52's node:
+     test framework, known-red mechanism, the one gate command, proof that each detector fires, file extensions and
+     CMake minimum, and the canary's home.
+3. **Read and review that spec** against the scope spec, low-entropy-design and SSC.D50 (simple and readable first).
+   Approve it under the roadmap rule as a numbered decision, and put only what exceeds the approved scope to the user, a
    third-party dependency included.
 4. **Implement node 1 through the team:** write, both reviews, revise, then verify. Its suite takes over the all-pairs
    pun check kept at Saved/Audits/bootstrap/strong-types. The first dispatch is also the first real test of the cpp
@@ -417,6 +419,10 @@ For the lead:
   - Its spec is returned proposed and unimplemented. The lead approves it under the roadmap rule, or puts to the user
     whatever exceeds the approved scope, a new third-party dependency included.
 - **53. The user, 2026-12-17: session 1 wraps up with a hand-off, as its context budget is nearly spent (86%).**
+- **54. The user, 2026-12-17: session 1 ends when node 1's spec writer finishes, and the lead neither reads nor approves
+  that spec: both are better done in a fresh context.**
+  - When the writer reports, session 1 only preserves its probes under Saved/Audits/foundation-spec, commits the spec as
+    proposed and unreviewed, and records that it did.
 
 ## Findings
 
