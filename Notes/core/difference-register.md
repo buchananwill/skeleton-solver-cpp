@@ -1,0 +1,59 @@
+---
+title: "Difference Register"
+type: technical-reference
+area: core
+status: active
+date: 2026-12-17
+---
+
+# Difference Register
+
+The library's deliberate deviations from upstream, and the candidate changes held for after parity. Its rules are the
+[reference retirement spec](./reference-retirement-decisions.md), decisions 1 to 10. "Scope n" cites the
+[scope spec](./standalone-solver-scope-decisions.md). "Upstream" is the TypeScript solver at
+`206b78d9c5604c3f42eea67ad9ea30da7d26be00`.
+
+- **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
+  is **DIFF-67**.
+- **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
+  change is held for a decision after it.
+- **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that
+  is rejected keeps its row with that ruling, so that it is not proposed again.
+- **A difference ruled to follow upstream** has no row here: it stays in the retirement spec.
+- **A test of a deviation** carries `diff_nn` inside the feature part of `skeleton.<suite>.<feature>`. A differential
+  test excuses a mismatch only by naming a deviation's id, and only for the inputs that row describes.
+- **Until** names the event that ends the row's hold, and reads "none set" where no decision ends it.
+
+## Deviations
+
+| Id | Difference | Upstream | This library | Ruling | Authority | Until |
+|---|---|---|---|---|---|---|
+| DIFF-01 | Refusal transport | Throws, from the stepped entry too | Returns the refusal with upstream's kind and fields, and no snapshot when stepped | deviation | scope 21 | none set |
+| DIFF-02 | A single loop that crosses itself | Decomposes, merges and can report complete, with a lobe lost and culled flags dropped | Refuses as `self_intersecting` where upstream finds its first crossing, stepped or not | deviation | scope 8, 21 | none set |
+| DIFF-03 | An outline that touches itself or has no visible area | With no holes, solves it, sometimes as complete | Refuses as `outline_touches_itself` or `outline_without_area`; an input upstream already refuses keeps upstream's refusal | deviation | scope 21, SSC.D44 | none set |
+| DIFF-04 | Invalid options | An infinite floor gives a complete wrong answer, NaN fails a step, and 0 and −1 are refused as `weight-ratio` | Refuses them as invalid options | deviation | scope 21 | none set |
+| DIFF-05 | Input too large to index | No check in the entry or boundary stage | Refuses | deviation | scope 21 | none set |
+| DIFF-06 | An unsupported floating-point environment | No check; the language fixes the arithmetic | Refuses the solve | deviation | scope 21, 29 | none set |
+| DIFF-07 | The step loop's bound | `driveSteps` has none | Bounded, reporting `step_failure` on exhaustion; the bound cuts no solve of the oracle's that terminates | deviation | scope 21 | none set |
+| DIFF-08 | Parcel area far from the origin | An absolute shoelace: relative error 1.6 at 1e9 and 1 at 1e11 on a rectangle | Computed relative to the parcel | deviation | scope 21 | none set |
+| DIFF-09 | The arrival error model and per-pair window | Computes budgets that no solve decision reads; the comparison is marked not for porting | Not ported | deviation | scope 10 | none set |
+| DIFF-10 | Legacy entries | Two deprecated entries and the refusal kind `holes-on-legacy-entry` | Not ported, the kind included | deviation | scope 10 | none set |
+| DIFF-11 | Regions, trees and spines | Present, with `requireSingleLoopResult` serving the tree consumers | Out of the first release | deviation | scope 9 | the first release |
+| DIFF-12 | Detail strings and the formatting of numbers in them | Upstream's wording | No part of the contract | deviation | scope 20 | none set |
+| DIFF-13 | Logarithm, sine and cosine in Parcels | The JavaScript runtime's | The library's own, compared by report | deviation | scope 47, 51 | none set |
+| DIFF-14 | Public area and scale helpers | None exported for a strip's area, a ring's area or the boundary's scale | Offered, as additions that change no result | deviation | scope 55 | none set |
+| DIFF-66 | An outline of coincident points | Three or four coincident points return complete: the area rule, area < floor·perimeter/2, is false at zero perimeter, and the contact rule finds nothing | Refuses as `outline_without_area` | deviation | SSC.D74, read with scope 21 | none set |
+
+## Candidates
+
+| Id | Difference | Upstream | This library | Ruling | Authority | Until |
+|---|---|---|---|---|---|---|
+| DIFF-15 | Culling a shared-source pair | Not marked culled: edges 27 and 33 of `Offset Cross Junction` end unmarked at their source | As upstream until parity; held: marking both culled | candidate | scope 23 | parity (node 12) |
+| DIFF-16 | The normalisation exponent | `round(log2(side))`, halves towards +infinity; it differs from exact rounding up to 16 ulps from a half step, in 468 doubles of the sweep | As upstream until parity, by table; held: exact rounding | candidate | scope 24 | parity (node 12) |
+| DIFF-17 | The space of offsets, strips and slicing | The caller's, so the absolute bars are in caller units | As upstream until parity; held: computing in unit space | candidate | scope 26 | parity (node 12) |
+| DIFF-18 | The loop on a `weight-ratio` refusal | None | As upstream until parity; held: naming the loop of the fastest edge | candidate | scope 19 | parity (node 12) |
+| DIFF-19 | A check of a hand-built strip's weights | None; a missing weight reads as 1 | As upstream until parity; held: requiring each weight finite and at least 1 | candidate | scope 49 | parity (node 12) |
+| DIFF-20 | `groupLoopsByNesting` | Exported, and never called by the solver | As upstream until parity; held: whether to keep it beside node 13's sanitiser, which returns regions | candidate | scope 7, 64 | parity (node 12) |
+| DIFF-21 | Debug geometry helpers | Four exported functions | As upstream until parity; held: whether to keep them | candidate | scope 7 | parity (node 12) |
+| DIFF-22 | Logging | Named loggers, with no result depending on them | No result depends on a log; held: a logging hook | candidate | scope 12 | parity (node 12) |
+| DIFF-23 | An observer inside a solve | A process-wide installer, used by tests | Stepped output serves until parity; held: a public observer | candidate | scope 49, SSC.D75 | parity (node 12) |
