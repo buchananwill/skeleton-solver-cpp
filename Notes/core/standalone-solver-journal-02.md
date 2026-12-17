@@ -128,6 +128,7 @@ For the lead:
     being the oracle replayed as the public result types and kept afterwards as node 7's divergence debugger, with
     completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
     supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
+18. **The parallel-track item above is answered (SSC.D103):** a, b and c are all accepted.
 
 ## Decisions
 
@@ -453,6 +454,18 @@ For the lead:
   types, to avoid rewrite churn.**
   - The user floats running node 9 behind a facade on a parallel track after node 6, to meet node 7, and asks for the
     lead's view. That part is not yet ruled.
+- **103. The user, 2026-12-17: The lead's three proposals on parallel tracks are accepted: (a) node 9 after node 6 on
+  oracle replay, (b) node 10 after node 6, (c) an SDL3 and Dear ImGui build spike at any time, to start immediately in
+  its own worktree.**
+  - (a): the viewer sees only public types, the replay lives in the demo and stays as node 7's divergence debugger, and
+    node 9 is completed only once it runs on node 7.
+  - (b): node 10 takes only public results.
+  - (c) was put with its need to download both libraries, so those two downloads are approved. Nothing is installed.
+- **104. The viewer spike runs on feature/viewer-spike in Saved/worktrees/viewer-spike, by a Sonnet delegate, and is
+  evidence that is never merged.**
+  - It answers whether both libraries build and render on this machine's stock toolchains, and pins the releases that
+    node 9's spec can cite.
+  - Its code is no draft of node 9, which is written to its own spec.
 
 ## Findings
 
