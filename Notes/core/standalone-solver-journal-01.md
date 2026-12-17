@@ -55,16 +55,13 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 1. **Take the user's ruling on the versioning edge cases** (SSC.D43, SSC.F31), then write the accepted ones under scope
    decision 57. Its five examples are ruled and written (SSC.D42).
-2. **Take the user's ruling on an eighth deviation** (SSC.F30, SSC.D40): the solve refusing an outline that touches
-   itself or has no visible area. It is not in the approved decision 21. On a yes, add it to 21 with its refusal kinds
-   in the roster. After 1.0 it would cost a major version.
-3. **Take the user's ruling on scope decision 41** (no macOS at first), then approval of the iterating spec. Decisions 8
-   and 21 are approved (SSC.D39, SSC.D41).
-4. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
+2. **Take the user's ruling on scope decision 41** (no macOS at first), then approval of the iterating spec. Decisions 8
+   and 21 are approved, the eighth deviation included (SSC.D39, SSC.D41, SSC.D44).
+3. **On approval of scope decision 2,** withdraw the ue-src reading permission from CLAUDE.md and the cpp agent
    definitions.
-5. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
+4. **Spec roadmap node 1** (foundation, with versioning), by an Opus delegate. The arc lead may approve a spec that
    traverses a node of the approved roadmap, and records it; node 1 depends on the scope spec's rulings.
-6. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
+5. **Discuss the user's possible additions to the vision** (SSC.D13), when the user raises them.
 
 ## 5. Open items
 
@@ -330,6 +327,8 @@ is standalone-solver-roadmap.md, all beside this journal.
     and a deprecation are minor, with callers told to keep a default branch.
   - The version covers solver/ alone. A release's level is computed by replaying the last tag's corpus and fuzz seeds
     against it, since "no output moves" is otherwise a belief.
+- **44. The user, 2026-12-17: an eighth deviation is approved: the solve refuses, by name, an outline that touches
+  itself or has no visible area (SSC.F30).**
 
 ## Findings
 
@@ -618,3 +617,6 @@ is standalone-solver-roadmap.md, all beside this journal.
   - Breaks only under warnings as errors: an appended enum value against a full switch, and a deprecation.
   - Safe in the cases tested: an appended field against designated or positional initialisation, and an appended enum
     value against a switch with a default.
+- **F32. The eighth deviation holds an outline to the rule upstream already holds holes to.** (measured by the lead on
+  upstream 206b78d, 2026-12-17) A hole that is pinched, touches its own edge, has a spike, crosses itself or has no area
+  is refused by name upstream, so only single outlines had the gap of SSC.F30.

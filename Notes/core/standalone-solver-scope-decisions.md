@@ -15,7 +15,7 @@ host. It fixes the targets and the public core declarations (§1) and the behavi
 It carries no function bodies.
 
 **Two decisions most need the approver's eye:** 41 (macOS not supported at first) and 57 (what each version number
-promises). Decisions 8 and 21 are approved (SSC.D39, SSC.D41).
+promises). Decisions 8 and 21 are approved (SSC.D39, SSC.D41, and SSC.D44 for 21's eighth deviation).
 
 **"Until parity" means until roadmap node 12, the parity milestone.** From that milestone this repository is the
 frontier of the solver's design.
@@ -163,7 +163,8 @@ enum class refusal_kind
 {
     too_few_vertices, non_finite_vertex, weight_count, weight_not_finite_positive, weight_ratio,
     weight_change_without_corner, mis_wound_loop, loop_conflict,
-    self_intersecting, invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
+    self_intersecting, outline_touches_itself, outline_without_area, // not upstream's
+    invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
 };
 
 struct input_refusal
@@ -255,6 +256,9 @@ nodes' specs.
 21. **The only deliberate deviations until parity** are these, and any other needs a decision and a register entry:
     - refusals are returned and not thrown;
     - self-intersection is refused;
+    - an outline that touches itself within the perceptual floor, or has no visible area, is refused as
+      `outline_touches_itself` or `outline_without_area` after canonicalisation, the rule upstream already holds holes
+      to;
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - a solve in an unsupported floating-point environment is refused;
