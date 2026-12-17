@@ -34,20 +34,18 @@ is standalone-solver-roadmap.md, all beside this journal.
 ## 2. State as at bootstrap
 
 **As handed off at the end of session 1, 2026-12-17.** A later session re-measures before relying on it.
-- **Branch:** feature/standalone-solver, cut from main at d736cb1a25ec2c424a2dd15951fcfed7a25db315. Its last commit
-  before the hand-off is 24e3a77. main has only the bootstrap commit. There is no remote, and nothing is pushed or
-  merged.
+- **Branch:** feature/standalone-solver, cut from main at d736cb1a25ec2c424a2dd15951fcfed7a25db315. Its head is session
+  1's closing commit, which follows 160e249. main has only the bootstrap commit. There is no remote, and nothing is
+  pushed or merged.
 - **Plan:** the vision is active (SSC.D13), the roadmap approved with seventeen nodes (SSC.D31, node 13 added by SSC.D39
   and SSC.D40), and the scope spec approved with decisions 1 to 78 (SSC.D51).
-- **Node 1:** its spec was being written by an Opus delegate when this was written, in
-  Notes/core/foundation-decisions.md and the core index. Nothing of it is reviewed, approved or committed.
+- **Node 1:** its spec is committed as proposed, unread and unreviewed (SSC.D54, SSC.F35). No delegate is running.
 - **Code:** none. There is no C++ build, test or gate, and the known-red list is empty because no suite exists.
-- **Tooling:** the 129 Python tests last passed at d736cb1; no script has changed since. The notes and ruleset checks
-  were clean at 24e3a77.
+- **Tooling:** the 129 Python tests passed at 24e3a77, and no script has changed since.
 - **Upstream:** procedural-geometry-ideas at 206b78d9c5604c3f42eea67ad9ea30da7d26be00 on main, unchanged by this
   session. Its core suite measured 6,822 passed, 8 red by design and 10 skipped of 6,840 (SSC.F6).
-- **Untracked and irreplaceable here:** ue-src (closed), Notes/Aichholzer_O.pdf, and Saved/Audits/bootstrap (the audits
-  and probes).
+- **Untracked and irreplaceable here:** ue-src (closed), Notes/Aichholzer_O.pdf, Saved/Audits/bootstrap (the audits and
+  probes) and Saved/Audits/foundation-spec (node 1's probes).
 
 ## 3. Operational manual
 
@@ -78,17 +76,13 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief`, check
    `git status`, then `journal.py open` for session 2.
-2. **Find out what became of node 1's spec writer (SSC.D52).** Session 1 waits for it, and neither reads nor approves
-   what it writes (SSC.D54).
-   - Committed as proposed: it is unread and unreviewed, and its probes are under Saved/Audits/foundation-spec.
-   - A file exists but is uncommitted: session 1 ended first. Treat it as unfinished until checked against node 1's text
-     and exit, and have anything it rests on measured again if its probes are gone.
-   - No Notes/core/foundation-decisions.md: dispatch the spec again, to Opus, with the open questions of SSC.D52's node:
-     test framework, known-red mechanism, the one gate command, proof that each detector fires, file extensions and
-     CMake minimum, and the canary's home.
-3. **Read and review that spec** against the scope spec, low-entropy-design and SSC.D50 (simple and readable first).
-   Approve it under the roadmap rule as a numbered decision, and put only what exceeds the approved scope to the user, a
-   third-party dependency included.
+2. **Read and review node 1's spec,** Notes/core/foundation-decisions.md, committed as proposed. Nobody but its writer
+   has read it (SSC.D54). Review it against node 1's text and exit, the scope spec, low-entropy-design and SSC.D50
+   (simple and readable first). Its probes are under Saved/Audits/foundation-spec.
+3. **Rule on the five points in SSC.F35,** none of which session 1 ruled on. Judge whether each stays inside the
+   approved scope: one that changes or falls short of an approved scope decision (points 1 to 3 bear on scope decisions
+   18 and 28, and point 4 on 38, 46 and CT.R14) may be the user's. Then approve the spec under the roadmap rule as a
+   numbered decision.
 4. **Implement node 1 through the team:** write, both reviews, revise, then verify. Its suite takes over the all-pairs
    pun check kept at Saved/Audits/bootstrap/strong-types. The first dispatch is also the first real test of the cpp
    agents.
@@ -733,3 +727,25 @@ For the lead:
     only, and not on the 978 sweep cells. Node 6 must measure the real one against all of the oracle.
   - Scope decision 47 needs owned log, sin and cos for Parcels, and decision 26 an owned atan2 for Geometry. Their
     sources and licences are unexamined.
+- **F35. Node 1's spec is written, at foundation-decisions.md (248 lines, proposed), and leaves five points to rule
+  on.** (the node 1 spec writer's report, 2026-12-17; the spec unread and the figures unverified by the lead) Spec
+  decision numbers below are that spec's own unless marked scope.
+  - (1) It calls scope decision 28 insufficient alone: standard templates escape the guard by unity inclusion or link
+    order, and the canary still passes. Its decision 9 bans floating-point work through standard templates, which the
+    gate cannot enforce; it recommends approving that and having node 5 test it.
+  - (2) The guard leaks into later host code in a unity build (its decision 10). It recommends accepting and documenting
+    this; push/pop is the unprobed alternative.
+  - (3) Its decision 7 adds two compile-time refusals beyond scope decision 28's examples (x87, and single-precision
+    constants), both of which pass the canary with wrong bits. It recommends approving.
+  - (4) The lone-copy smoke calls a private function, as scope §1 has no public one to call. It recommends accepting
+    until node 6.
+  - (5) It uses no test framework, and so asks the user for no dependency.
+  - Reported measured: the guard holds through headers, unity builds and LTO under default flags with those exceptions,
+    and only without an include guard (pragma once lost it in unity builds); a miniature project built on twelve
+    presets.
+  - Reported interpreted: demo/ waits for node 4, notices arrive with their routines, and refusing fast floating point
+    means at run time where no macro exists.
+  - Reported not measured: the gate end to end with its source checks and warning plant, the lone copy on Windows clang
+    and ARM64, CMake 3.24, ARM hardware, MinGW, builds from /mnt/d, and network isolation on Windows.
+  - It says its roadmap read overran into nodes 2 to 11, and that it designed none of them.
+  - Its probes are copied, untracked, to Saved/Audits/foundation-spec.
