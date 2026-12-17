@@ -120,6 +120,8 @@ For the lead:
     empty extrema to CSAFE.R16's examples and to reword DIFF-29, so neither is done.
 14. **Both questions of the item above are answered (SSC.D90, SSC.D91)** and done: the warnings spec is approved and
     CSAFE.R16's examples and DIFF-29 are amended.
+15. **Waiting on the user, for node 2's completion:** move ue-src out of the working directory and say so (reference
+    retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
 
 ## Decisions
 
@@ -407,6 +409,17 @@ For the lead:
     complete without.
   - It is JavaScript, so it goes to standing-web-team: a Sonnet writer, the two TypeScript reviewers, then a verifier.
     The corpus is generated and committed only after review and verification.
+- **97. Node 2's register and eleven notes pass the lead's clean-room sweep and merge into the arc's branch, and three
+  of its delegate's interpretations are ruled.**
+  - The sweep was a full read of every new line and a search for engine, host and machine words. All eleven exhibits
+    reproduced, by the delegate's measurement.
+  - The register's Until values stand: none set for a standing deviation, the first release for DIFF-11, parity for a
+    candidate.
+  - Fuzz 139 stays red, as upstream's test is: its refusal follows from the weighted defect and is not a refusal of that
+    input by design. Whether K2 is green on the guard is node 8's spec's to state.
+  - Node 6's spec settles the extreme-extent squares: scope §1 has no refusal kind for extent, and a new one is the
+    user's.
+  - The node completes when the user has moved ue-src and spec §4's standing-text edits are committed (its decision 29).
 
 ## Findings
 
