@@ -417,6 +417,9 @@ For the lead:
     viewer's link to the oracle reader; the merge gate builds the viewer as a sixteenth preset and takes a
     ThreadSanitizer row for the worker's tests; the L opens as not solved until node 7.
   - The spec's approval is still to come.
+- **205. The user, 2026-12-18: All five of node 9's interactive demo specs are approved: the main spec and its viewer,
+  exit, worker and canvas components.** (SSC.D204)
+  - The canvas component was still being written when the user said so; the lead told the user.
 
 ## Findings
 
