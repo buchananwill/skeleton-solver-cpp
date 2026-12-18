@@ -29,6 +29,16 @@ date: 2026-12-17
   held for after parity, as `DIFF-nn` rows.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
 - [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
+- [Interactive demo](./interactive-demo-decisions.md): node 9's spec, approved: editing, replay and live solve, steps,
+  diagnostics and the canvas, with the user's rulings on its questions.
+- [Interactive demo worker](./interactive-demo-worker-decisions.md): node 9's component spec, approved: the live solve
+  on a worker thread, its two boxes, the generations and the dimmed skeleton.
+- [Interactive demo canvas](./interactive-demo-canvas-decisions.md): node 9's component spec, approved: zoom with unit
+  size and fit, the readable look, one id numbering and insertion on the edge.
+- [Interactive demo viewer](./interactive-demo-viewer-decisions.md): node 9's component spec, approved: the window, SDL3
+  and Dear ImGui with their pins and licences, and the preset.
+- [Interactive demo exit](./interactive-demo-exit-decisions.md): node 9's component spec, approved: the tests, the
+  viewer's operations, the gate's share, completion and the waits.
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
   canonicalisation, winding, loop tables and maps.
