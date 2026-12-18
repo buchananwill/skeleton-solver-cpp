@@ -2,7 +2,7 @@
 title: "Single-Loop Solver: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -21,9 +21,9 @@ is "node 5 n", [boundary](./boundary-decisions.md) "node 6 n", [headless demo](.
 a row of the [register](./difference-register.md) or [retirement spec](./reference-retirement-decisions.md).
 
 Upstream was read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. The C++
-this is written against is node 4's headers on this branch, node 5's draft at `12c340d` (281d3f0 and the four commits
-after it) and node 6's headers at `e001d25`, neither of those two built. *(measured)* is a tally read from the committed
-oracle by text search on 2026-12-18, *(interpretation)* this writer's reading of an approved text or of the TypeScript,
+this is written against is node 4's headers on this branch, node 5's draft at `1a9263b` and node 6's headers at
+`e001d25`, neither of those two built. *(measured)* is a tally read from the committed oracle by text search on
+2026-12-18, *(interpretation)* this writer's reading of an approved text or of the TypeScript,
 *(inferred)* a reading not run, and *(unmeasured)* what was not tried. No program of upstream's or of this library's
 was run. Decision 4 is proposed and is the user's to rule.
 
@@ -238,8 +238,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 9. **No outline that crosses itself reaches the solver** (DIFF-02), so upstream's merged path, its `self-intersecting`
    report and its absent maps (DIFF-43) have no counterpart here.
 10. **`prepared_boundary` carries the resolved perceptual floor**, so that node 6's default for it has one home.
-11. **The tolerances are derived once, when the state is made**: the lane by `coaxiality_floor` and the resolution by
-    `angular_resolution`, both of the perceptual floor. No step reads the noise floor.
+11. **The tolerances are derived once, when the state is made**: the lane by `compute_coaxiality_floor` and the
+    resolution by `compute_angular_resolution`, both of the perceptual floor. No step reads the noise floor.
 12. **The state is one call's value**: no static, no observer installed process-wide and no view kept of caller data
     (scope 15, 16).
 
@@ -317,19 +317,20 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 33. **The check reads the finished graph in caller space and carries each length into unit space by `to_unit_scale`**
     before it meets the perceptual floor. It reads no solver state and changes nothing.
 34. **An exterior node is dated zero on the wall leaving it, and an interior node by the clockwise parent of its first
-    incident interior edge**, in-edges before out-edges, at its `distance_to_supporting_line` from that wall. A node
-    with none has no date and is skipped.
+    incident interior edge**, in-edges before out-edges, at its `compute_distance_to_supporting_line` from that wall. A
+    node with none has no date and is skipped.
 35. **The offset oracle violates on `target < source - floor * faster`**, with each side cross-multiplied by the other's
     weight and `faster` the `minimum` of the two weights. Worked: unit weights, source at 0.5, target at 0.4 and floor
     1e-6 violate with magnitude 0.1, and target 0.6 does not.
 36. **The clearance oracle violates on `reached > standing + floor * faster`, in that arrangement** (DIFF-31):
     `reached` is the node's unit distance times the slowest weight, `standing` its unit clearance from the nearest wall
     segment times its dating weight, and `faster` the `minimum` of those two weights.
-37. **The direction oracle skips a travel whose `hypotenuse`, in unit space, is at most the floor, and a positive dot of
-    the unit travel with the basis**, so a NaN is a violation. Its magnitude is `-dot * length * to_unit`.
+37. **The direction oracle skips a travel whose `compute_hypotenuse`, in unit space, is at most the floor, and a
+    positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is
+    `-dot * length * to_unit`.
 38. **The rate oracle violates on a rate `cross(basis, clockwise parent's basis)` below zero, unless the parents are
-    antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with `hypotenuse`
-    and never `is_sine_below`, whose root of squares differs.
+    antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with
+    `compute_hypotenuse` and never `is_sine_below`, whose root of squares differs.
 39. **The violations are ordered offset, clearance, direction, rate, and by id within each**. Clearance names a
     `node_id` and the other three an `edge_id`, and every magnitude is in unit space.
 
@@ -348,9 +349,9 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 
 ### Numbers, order and style
 
-44. **Every operation, its order and its comparison are upstream's** (CSAFE.R16, node 5 5, 6, 10): `hypotenuse` only
-    where upstream writes `Math.hypot`, the root of squares where it writes that, a product left to right, a written
-    comparison never negated and a number as a condition through `is_truthy`.
+44. **Every operation, its order and its comparison are upstream's** (CSAFE.R16, node 5 5, 6, 10): `compute_hypotenuse`
+    only where upstream writes `Math.hypot`, the root of squares where it writes that, a product left to right, a
+    written comparison never negated and a number as a condition through `is_truthy`.
 45. **Every sort is `sort_stably` with upstream's `compare(a, b) < 0` as the predicate** (scope 31, DIFF-67), and where
     upstream takes the first of a sorted list it is sorted and not scanned for a minimum, as the two differ under an
     inconsistent comparator.

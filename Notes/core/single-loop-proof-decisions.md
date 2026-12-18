@@ -2,7 +2,7 @@
 title: "Single-Loop Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-18
 part_of: [single-loop-decisions.md]
 ---
