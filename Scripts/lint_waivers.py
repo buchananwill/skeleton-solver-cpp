@@ -17,6 +17,6 @@ WAIVERS: tuple[Waiver, ...] = (
            "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
            "so no form of CPS.R73 can stand in for it."),
     Waiver("tests/test_registry.cpp", "skeleton-raw-pointer",
-           "static_cast<int>(location.line()), [kept = std::move(body)]() -> testing::Test* {",
+           "[kept = std::move(body)]() -> testing::Test* { return std::make_unique<registered_test>(kept).release(); });",
            "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it."),
 )

@@ -198,8 +198,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
    3.24 itself is *(unmeasured)*.
 4. **Warnings are errors in the top-level build alone**, set once ahead of `solver/` so that no host inherits them:
    the sets of the [warning spec](./warnings-decisions.md) with `/WX` or `-Werror`, and linker warnings are fatal.
-   They stay on the test files; the framework's target takes those warnings alone out of what it inherits, adds `/w`
-   or `-w` (SSC.D64), and exports system headers.
+   They stay on the test files; the framework is added before them in the root file, so its target inherits none of
+   them, and it adds `/w` or `-w` (SSC.D64) and exports system headers.
 5. **`demo/` is created by node 4** *(interpretation)*, as node 1 has nothing to draw; scope 44 is enforced from now.
 
 ### Floating point
@@ -222,18 +222,20 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 
 11. **The check is the private `skeleton_solver::detail::is_fp_environment_supported`**, uncached, as a thread can
     change its environment; scope §1 gives it no public name, and node 6 makes it the first act of every solve.
-12. **It holds only if all three probes hold**, with `one`, `half = 0x1p-53`, `next = 1 + 0x1p-52`, the smallest normal,
-    `0.5`, `x = 1 + 0x1p-30` and `y = 1 + 0x1p-29` read from `volatile` locals:
+12. **It holds only if all four probes hold**, with `one`, `half = 0x1p-53`, `next = 1 + 0x1p-52`, the smallest normal,
+    `0.5`, the smallest subnormal, `0x1p60`, `x = 1 + 0x1p-30` and `y = 1 + 0x1p-29` read from `volatile` locals:
     - rounding: `one + half == 1` and `next + half == 1 + 0x1p-51`, each sum stored in a `volatile` before comparing;
     - no flushing: the smallest normal times `0.5`, stored in a `volatile`, is `> 0`;
+    - no zeroed inputs: the smallest subnormal times `0x1p60`, stored in a `volatile`, is `> 0`; the product is normal,
+      so only reading a subnormal input as zero (DAZ) can make it zero;
     - no fusion: `x` is read twice, into `ax` and `bx`, and `y` into `ay` and `by`, all four plain locals, and the one
       expression `ax * by - ay * bx == 0` has **no `volatile` intermediate**, which would hide fusion. Fused, it is
       non-zero, so the check is false and the solve is refused.
 13. **Its tests need no seam**: they include the private header, set the real environment inside an
     `fp_environment_scope`, take the answer, and assert only after the scope has restored (SSC.D64), as decimals
     formatted under a changed mode were wrong. `skeleton.fp_environment.default` expects true; `.upward`, `.downward`
-    and `.toward_zero` set that rounding and `.flushed` sets FTZ and DAZ separately on x64 or FPCR.FZ on ARM64, and
-    these expect false.
+    and `.toward_zero` set that rounding, and `.flushed.ftz` and `.flushed.daz` set FTZ alone and DAZ alone on x64, or
+    FPCR.FZ, which flushes both, on ARM64; these expect false.
 
 ### Version, changelog and notices
 

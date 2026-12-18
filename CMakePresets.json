@@ -51,6 +51,16 @@
             }
         },
         {
+            "name": "x86_64_v3",
+            "hidden": true,
+            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+        },
+        {
+            "name": "exceptions_rtti",
+            "hidden": true,
+            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+        },
+        {
             "name": "sanitised",
             "hidden": true,
             "cacheVariables": {
@@ -70,12 +80,11 @@
         },
         {
             "name": "windows_clang_fma",
-            "inherits": ["windows_host", "vs_clang"],
-            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+            "inherits": ["windows_host", "vs_clang", "x86_64_v3"]
         },
         {
             "name": "windows_clang_sanitised",
-            "inherits": ["windows_host", "vs_clang", "sanitised"],
+            "inherits": ["sanitised", "windows_host", "vs_clang"],
             "cacheVariables": {
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g",
                 "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded"
@@ -83,15 +92,13 @@
         },
         {
             "name": "linux_gcc_fma",
-            "inherits": ["linux_host", "gcc"],
-            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+            "inherits": ["linux_host", "gcc", "x86_64_v3"]
         },
         {
             "name": "linux_clang_fma",
-            "inherits": ["linux_host", "clang"],
-            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+            "inherits": ["linux_host", "clang", "x86_64_v3"]
         },
-        {"name": "linux_clang_sanitised", "inherits": ["linux_host", "clang", "sanitised"]},
+        {"name": "linux_clang_sanitised", "inherits": ["sanitised", "linux_host", "clang"]},
         {
             "name": "linux_arm64_gcc",
             "inherits": ["linux_host", "arm64"],
@@ -104,18 +111,15 @@
         },
         {
             "name": "windows_msvc_exceptions_rtti",
-            "inherits": "windows_msvc",
-            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+            "inherits": ["windows_msvc", "exceptions_rtti"]
         },
         {
             "name": "linux_gcc_exceptions_rtti",
-            "inherits": "linux_gcc",
-            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+            "inherits": ["linux_gcc", "exceptions_rtti"]
         },
         {
             "name": "windows_clang_exceptions_rtti",
-            "inherits": "windows_clang",
-            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+            "inherits": ["windows_clang", "exceptions_rtti"]
         }
     ]
 }

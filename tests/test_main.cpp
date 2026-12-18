@@ -1,4 +1,4 @@
-#include "fp_environment_scope.h"
+#include "environment_listener.h"
 #include "suites.h"
 
 #include <gtest/gtest.h>
@@ -15,6 +15,7 @@ int main(int argc, char** argv)
     }
     skeleton_solver_tests::add_fp_environment_listener();
     skeleton_solver_tests::add_version_tests();
+    skeleton_solver_tests::add_same_bits_tests();
     skeleton_solver_tests::add_fp_environment_tests();
     return RUN_ALL_TESTS();
 }

@@ -15,8 +15,10 @@ void add_version_tests()
         std::string const numbers = std::to_string(skeleton_solver::version_major) + "."
                                     + std::to_string(skeleton_solver::version_minor) + "."
                                     + std::to_string(skeleton_solver::version_patch);
-        EXPECT_TRUE(skeleton_solver::version_string == numbers || skeleton_solver::version_string == numbers + "-dev")
-            << "version_string is " << skeleton_solver::version_string << " and the numbers are " << numbers;
+        bool const is_consistent =
+            skeleton_solver::version_string == numbers || skeleton_solver::version_string == numbers + "-dev";
+        EXPECT_TRUE(is_consistent) << "version_string is " << skeleton_solver::version_string << " and the numbers are "
+                                   << numbers;
     });
 }
 }

@@ -8,14 +8,12 @@ namespace skeleton_solver::detail
 {
 bool rounds_to_nearest_even();
 bool keeps_subnormals();
-bool is_fusion_absent();
+bool reads_subnormals();
+bool avoids_fusion();
 
 bool is_fp_environment_supported()
 {
-    bool const rounds = rounds_to_nearest_even();
-    bool const keeps = keeps_subnormals();
-    bool const unfused = is_fusion_absent();
-    return rounds && keeps && unfused;
+    return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && avoids_fusion();
 }
 
 bool rounds_to_nearest_even()
@@ -23,9 +21,9 @@ bool rounds_to_nearest_even()
     double const volatile one = 1.0;
     double const volatile half = 0x1p-53;
     double const volatile next = 1.0 + 0x1p-52;
-    double const volatile below_tie_sum = one + half;
-    double const volatile at_tie_sum = next + half;
-    return below_tie_sum == 1.0 && at_tie_sum == 1.0 + 0x1p-51;
+    double const volatile sum_rounded_down = one + half;
+    double const volatile sum_rounded_up = next + half;
+    return sum_rounded_down == 1.0 && sum_rounded_up == 1.0 + 0x1p-51;
 }
 
 bool keeps_subnormals()
@@ -36,7 +34,15 @@ bool keeps_subnormals()
     return halved > 0.0;
 }
 
-bool is_fusion_absent()
+bool reads_subnormals()
+{
+    double const volatile smallest_subnormal = std::numeric_limits<double>::denorm_min();
+    double const volatile scale = 0x1p60;
+    double const volatile scaled = smallest_subnormal * scale;
+    return scaled > 0.0;
+}
+
+bool avoids_fusion()
 {
     double const volatile x = 1.0 + 0x1p-30;
     double const volatile y = 1.0 + 0x1p-29;

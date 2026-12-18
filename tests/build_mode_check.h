@@ -1,48 +1,29 @@
 #pragma once
 
 #if !defined(SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI)
-#define SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI 0
+#error "skeleton_solver: the expected exceptions-and-RTTI mode is not set"
 #endif
 
-#if SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
 #if defined(_MSC_VER) && !defined(__clang__)
-#if !defined(_CPPUNWIND)
-#error "skeleton_solver: this build expects exceptions on and they are off"
+#if defined(_CPPUNWIND) != SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
+#error "skeleton_solver: this build's exceptions switch is not the one it expects"
 #endif
-#if !defined(_CPPRTTI)
-#error "skeleton_solver: this build expects RTTI on and it is off"
-#endif
-#else
-#if !defined(__cpp_exceptions)
-#error "skeleton_solver: this build expects exceptions on and they are off"
-#endif
-#if !defined(__cpp_rtti)
-#error "skeleton_solver: this build expects RTTI on and it is off"
-#endif
-#endif
-#if defined(_HAS_EXCEPTIONS) && !_HAS_EXCEPTIONS
-#error "skeleton_solver: this build expects the library's exceptions on and they are off"
+#if defined(_CPPRTTI) != SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
+#error "skeleton_solver: this build's RTTI switch is not the one it expects"
 #endif
 #else
-#if defined(_MSC_VER) && !defined(__clang__)
-#if defined(_CPPUNWIND)
-#error "skeleton_solver: this build expects exceptions off and they are on"
+#if defined(__cpp_exceptions) != SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
+#error "skeleton_solver: this build's exceptions switch is not the one it expects"
 #endif
-#if defined(_CPPRTTI)
-#error "skeleton_solver: this build expects RTTI off and it is on"
-#endif
-#else
-#if defined(__cpp_exceptions)
-#error "skeleton_solver: this build expects exceptions off and they are on"
-#endif
-#if defined(__cpp_rtti)
-#error "skeleton_solver: this build expects RTTI off and it is on"
+#if defined(__cpp_rtti) != SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
+#error "skeleton_solver: this build's RTTI switch is not the one it expects"
 #endif
 #endif
-#if defined(_HAS_EXCEPTIONS) && _HAS_EXCEPTIONS
-#error "skeleton_solver: this build expects the library's exceptions off and they are on"
+
+#if defined(_HAS_EXCEPTIONS)
+#if (!!_HAS_EXCEPTIONS) != SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
+#error "skeleton_solver: the library's exceptions switch is not the one this build expects"
 #endif
-#if defined(_WIN32) && !defined(_HAS_EXCEPTIONS)
+#elif defined(_WIN32) && !SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI
 #error "skeleton_solver: this build expects the library's exceptions off and Windows does not say so"
-#endif
 #endif
