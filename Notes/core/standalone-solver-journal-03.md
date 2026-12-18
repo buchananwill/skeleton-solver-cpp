@@ -142,6 +142,12 @@ itself).**
     two predictions for presets not yet built, the MSVC smoke under `/w14668 /WX` with the SDK headers not external (F1)
     and `fp_contract` not restored by `float_control(pop)` on MSVC (F2): rule on all of them in the one ruling decision,
     and let the 15-preset close of unit 2 test F1 and F2 for real.
+13. **The audit's oracle part has landed (SSC.F75, audit-1-oracle.md), and it is the one that changes committed data:**
+    the numeric `fusion` vectors do not meet decision 31 (14 of 64 in one file differ under fusion; the check passes on
+    every low-binade draw), and the branch-coverage check of decision 32 mostly asks only whether a function was called.
+    Fixing it regenerates data under tests/oracle/numeric, so the user hears of any change in size (SSC.D113) before it
+    is committed. A web-team implementer in its own worktree, from the audit report by path; the fixes are reviewed and
+    verified like node 5's exporter.
 
 ## 5. Open items
 
@@ -1053,3 +1059,38 @@ For the lead:
     `build_mode_check.h`, and the probe arithmetic of decision 12, all four probes. The auditor found nothing predicting
     a failure on GCC, Linux clang or the two ARM64 presets, which the operations audit contradicts for ARM64 (SSC.F72,
     F1).
+- **F75. The oracle audit finds 14 issues, none unconfirmed, and the two largest show that two checks the lead recorded
+  as green (SSC.F63, SSC.F70) are weaker than their names: the numeric fusion check passes on every draw it should
+  reject, and the branch-coverage check mostly asks only whether a function was called.** (Opus audit part C,
+  audit-1-oracle.md on the pinned tree 1d1f2ee, 2026-12-18; the probes were run by the auditor, the lead read the
+  report's summary and ruled nothing yet)
+  - **F1, a fusion check that always passes:** `fusedSum` multiplies by `2 ** exponent`, which is 0 for any exponent
+    below -1074, so every low-binade site of `weighted_rate_sum_rounding_bound` gets a fused sum of 0 and counts as
+    differing; this is the repair of SSC.F63. An exact recount of the committed
+    `weighted_rate_sum_rounding_bound/fusion.vectors` finds that only 14 of its 64 vectors have a fused evaluation that
+    really differs. **F4:** `fusedSum` models a doubly exact dot product, not an FMA contraction; the committed cross
+    and dot fusion groups hold 1 and 2 vectors that neither FMA order changes. The committed numeric vectors (SSC.F63)
+    therefore do not meet decision 31's contract for the `fusion` group.
+  - **F2, branch coverage:** `unreachedBlocks` never reads `isBlockCoverage`. V8 reports block ranges only for a
+    function compiled for the first time inside the coverage session; a second session, or a function compiled earlier,
+    gets one function-level range, so decision 32's branch check reduces to "the function was called" in `emit` and
+    `prove` (which have already solved all 1,071 cases), in the test process (V8 shares compiled code between identical
+    upstream instances) and for every `also` function such as `normalize` under `make_basis`. Only the `--jitless`
+    numeric child really checks blocks, because nothing ran before it.
+  - **F3:** the `unrefused` check in boundary_coverage.mjs compares a record's outcome with the flag that produced it,
+    the same cannot-fail pattern the earlier reviews found and SSC.D156 ruled out, and it can never fire on real data.
+    **F5:** the `equal_deviations` row removes all four bumps in any order, so no row depends on "lowest index wins a
+    tie". **F6, F7:** the boundary case and index readers accept files cut short, a missing `outline`, `for_solve` or
+    `blocking` line still reading as valid, against oracle decision 31. **F8:** the turn-bar and near-contact rows step
+    the vertex's y by one ulp, which is not "one ulp either side" of the sine bar or the floor (decision 55). **F9:**
+    the tool restates DIFF-68's extent rule, though boundary decision 54 allows three restated defaults only. The rest
+    are test gaps (F10 to F12), unchecked patching of upstream's module objects and the global `Math` (F13, TSAFE.R20)
+    and a control-character refusal the spec does not ask for (F14).
+  - **Claims that hold:** 1,071 index cases with decision 9's suite counts; 7 known defects and 2 refused weighted
+    cases; 81 pins read from the pinned blob with the 60/21 split enforced; the digest layout against upstream's
+    `serialiseGraph`; the `numbers.txt` bit patterns; the boundary data's 354 cases by family; and the `--jitless`
+    comparison covers both the numeric and the boundary data.
+  - **The consequence:** the committed vectors under tests/oracle/numeric (and the fusion group's contract) and the
+    proofs of node 5's and node 6's exporters need a fix cycle, and regenerating the fusion data changes bytes and
+    possibly the 8,338,937 bytes the user approved (SSC.D113), which the user is told. The verifications SSC.F63 and
+    SSC.F70 stand for what they ran; this audit shows what they could not see.
