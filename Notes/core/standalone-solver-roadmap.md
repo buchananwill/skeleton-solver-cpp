@@ -118,7 +118,7 @@ journals and each spec's `status` stay the record: where they disagree with this
 | 3 | Oracle | [oracle](./oracle-decisions.md) (implementing) | The exporter and corpus are merged and verified. Its two `dev.py` operations and an Opus audit of its range remain. | The operations wait on node 1's unit 2. |
 | 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (approved) | Not started. | Its first slice, the public headers and reader, waits on node 1's unit 2. |
 | 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (approved) | The vectors' exporter, an extension of node 3's tool, is complete and verified: 200 files, about 8.3 MB. The C++ has not started. | The C++ waits on node 1's unit 2 and node 4's first slice. |
-| 6 | Boundary and public types | None | Not started. | Its spec: planning stops at node 5 for now. Its work waits on nodes 4 and 5. |
+| 6 | Boundary and public types | [boundary](./boundary-decisions.md) (approved) | Spec approved; no code. The exporter's families can start now. | The public headers and reader wait on node 1's unit 2 and node 4's first slice; the C++ stage waits on node 5's primitives. |
 | 7 | Single-loop solver | None | Not started. | Node 6. |
 | 8 | Holed solver | None | Not started. | Node 7. |
 | 9 | Interactive demo | None | A viewer spike exists, evidence only and never merged. | Node 6 for its start, on oracle replay; it completes only once it runs on node 7. |

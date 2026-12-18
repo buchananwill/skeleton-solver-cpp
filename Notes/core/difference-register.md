@@ -14,7 +14,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`.
 
 - **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
-  is **DIFF-68**.
+  is **DIFF-69**.
 - **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
   change is held for a decision after it.
 - **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that
@@ -44,6 +44,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 | DIFF-14 | Public area and scale helpers | None exported for a strip's area, a ring's area or the boundary's scale | Offered, as additions that change no result | deviation | scope 55 | none set |
 | DIFF-66 | An outline of coincident points | Three or four coincident points return complete: the area rule, area < floor·perimeter/2, is false at zero perimeter, and the contact rule finds nothing | Refuses as `outline_without_area` | deviation | SSC.D74, read with scope 21 | none set |
 | DIFF-67 | The permutation of a sort of 64 items or more whose comparator is inconsistent on them; shorter lists and consistent comparators are not this row's | The pinned runtime's permutation | That of a textbook stable merge sort, so an input whose solve makes such a sort may differ from upstream | deviation | SSC.D112 | none set |
+| DIFF-68 | A square or other outline whose extent the normalisation cannot scale: a side not finite, subnormal or above the exponent ceiling of 1022, and not zero | Solves it in caller space with the normalisation as the identity (`degenerate_extent`), or fails a step, or refuses it under another kind | Refuses as `extent_out_of_range`, after the refusals upstream makes in the boundary stage and before the outline rules of DIFF-02, DIFF-03 and DIFF-66, so an input only those rules refuse takes this kind | deviation | SSC.D147, read with scope 21 | none set |
 
 ## Candidates
 

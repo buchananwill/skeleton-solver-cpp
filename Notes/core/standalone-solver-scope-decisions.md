@@ -191,6 +191,7 @@ enum class refusal_kind
     weight_change_without_corner, mis_wound_loop, loop_conflict,
     self_intersecting, outline_touches_itself, outline_without_area, // not upstream's
     invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
+    extent_out_of_range, // not upstream's; amended in by SSC.D147, 2026-12-18
 };
 
 using loop_index = strong_value<struct loop_index_tag, int>;
@@ -291,6 +292,8 @@ nodes' specs.
       to;
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
+    - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
+      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin.
