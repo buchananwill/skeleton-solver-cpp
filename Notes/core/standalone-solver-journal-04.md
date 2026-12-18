@@ -332,6 +332,10 @@ For the lead:
   - **The test that a dropped fusion probe is caught (safety F3) goes to node 1's gate**, which holds the planted probes
     and the host-flag builds: one build per probed source with fusion allowed for that source alone, expecting the
     environment check to refuse.
+- **186. The user, 2026-12-18: Between nodes 7 and 8 a holed solve refuses its first multi-ring step as
+  `multi_ring_step_refused` (node 7 decision 4, option A); up to 3 MB of new oracle data may be committed for node 7
+  (proof decision 6); and write access to the LLVM 22 Windows install is restricted to administrators and the user's
+  account.** (SSC.F84, SSC.F85)
 
 ## Findings
 
