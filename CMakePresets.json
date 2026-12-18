@@ -24,7 +24,7 @@
         {
             "name": "msvc",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "cl"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe"}
         },
         {
             "name": "vs_clang",
@@ -34,12 +34,12 @@
         {
             "name": "gcc",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "g++"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/g++"}
         },
         {
             "name": "clang",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "clang++"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/clang++"}
         },
         {
             "name": "arm64",
@@ -102,7 +102,7 @@
         {
             "name": "linux_arm64_gcc",
             "inherits": ["linux_host", "arm64"],
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "aarch64-linux-gnu-g++"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/aarch64-linux-gnu-g++"}
         },
         {
             "name": "linux_arm64_clang",
