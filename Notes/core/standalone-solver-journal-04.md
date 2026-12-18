@@ -297,6 +297,19 @@ For the lead:
   - The alternative, changing a public type node 4 declared to scope section 1, costs the settled surface to guard
     against a braced argument.
   - Told to the user, who may reverse it.
+- **179. Node 7's spec writer is dispatched (docs/single-loop-spec), on node 5's first committed draft, 281d3f0.**
+  (SSC.D163)
+  - The draft was committed and not yet reported by its implementer; the spec writes against it and says where a change
+    would move it.
+- **180. The user, 2026-12-18: Install LLVM 22.1.8 and leave 23 aside for now.** (SSC.F82)
+  - The lead's reading of the user's "Ok", told to the user: all three recommendations are agreed, so no preset keeps an
+    older clang, the installs go to C:/Toolchains/llvm-22.1.8 and, as root, /usr/local/lib/llvm-22.1.8 in WSL, and
+    22.1.8 is the pin.
+  - The install runs now, as it stays off PATH and disturbs nothing in flight. The repository changes still wait for the
+    branches in flight, and for the lead's approval of the spec.
+- **181. `panel_view` declares `inset` before `top_left`, against the headless-demo roster's order, and the spec's text
+  takes the same edit.** In the spec's order a `vector2` brace-initialises a `panel_view`, so `map_point`'s parameters
+  fail the pun check decision 38 requires; every construction uses designated initialisers, so nothing else changes.
 
 ## Findings
 
@@ -328,3 +341,16 @@ For the lead:
   tests.** (a cpp-verifier's record feature-demo-headers/verify-1.md on 82852a7, 2026-12-18; the lead read its report)
   - The reader's suite has 1,167 tests and takes 45 s of the 300 s limit on the sanitised preset.
   - Nodes 5 and 6 may start their C++ (SSC.D158), as may node 4's drawing slice.
+- **F82. The LLVM 22 spec is committed as proposed at 658777e on docs/llvm-22-toolchain: release 22.1.8, installed off
+  PATH at C:/Toolchains/llvm-22.1.8 and in WSL at /usr/local/lib/llvm-22.1.8, with clang-format moving too.** (the LLVM
+  22 spec writer's report, 2026-12-18; the lead read the report, not the spec)
+  - Custom checks are still experimental and need `--experimental-custom-checks`.
+  - Nothing was installed or run, so whether the build, lint and tests pass on 22 is unmeasured.
+  - Three questions wait on the user: whether any preset keeps an older clang, the locations and privileges, and whether
+    22 stands now that 23.1.8 is current.
+- **F83. The lint audit fix is green on a head that holds the whole arc branch, and is merged: `check` PASS, `tooling`
+  PASS with 388 tests, `windows_clang_sanitised` 1,193 passed with none red, `oracle check` 124 of 124.** (a
+  cpp-verifier's record fix-lint-audit/verify-2.md on 2b479ed, 2026-12-18; the lead read its report)
+  - This is also the merged-head record for node 3's audit fixes (SSC.F80).
+  - `tooling` took 803 s against 394 to 431 s earlier in the day, with other jobs running; it is unexplained and worth
+    timing alone.
