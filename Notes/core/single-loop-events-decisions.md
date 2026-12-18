@@ -16,9 +16,10 @@ cases. It fixes declarations (§1) and behaviour (§2), without function bodies.
 wrong: a direction, a tie, an order, a signed zero or a state that is seen later. "Retirement n" is a decision of the
 [retirement spec](./reference-retirement-decisions.md).
 
-The worked examples use two outlines in the space drawn. The **square** is (0, 0), (0, 2), (2, 2), (2, 0), whose first
-bisectors are 4 to 7. The **L** is (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0), whose one reflex vertex is 3, at
-(2, 2), with clockwise parent 3 and widdershins parent 2.
+`cp(e)` and `wp(e)` are bisector `e`'s clockwise and widdershins parents, and in a brace `cw` and `ws` name those of a
+bisector being born. The worked examples use two outlines in the space drawn. The **square** is (0, 0), (0, 2), (2, 2),
+(2, 0), whose first bisectors are 4 to 7. The **L** is (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0), whose one reflex
+vertex is 3, at (2, 2), with clockwise parent 3 and widdershins parent 2.
 
 ## 1. Type Roster
 

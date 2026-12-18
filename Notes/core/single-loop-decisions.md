@@ -21,8 +21,8 @@ is "node 5 n", [boundary](./boundary-decisions.md) "node 6 n", [headless demo](.
 a row of the [register](./difference-register.md) or [retirement spec](./reference-retirement-decisions.md).
 
 Upstream was read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. The C++
-this is written against is node 4's headers on this branch, node 5's draft at `fa13a60` (281d3f0 and its two lint
-commits) and node 6's headers at `fe82792`, neither of those two built. *(measured)* is a tally read from the committed
+this is written against is node 4's headers on this branch, node 5's draft at `12c340d` (281d3f0 and the four commits
+after it) and node 6's headers at `e001d25`, neither of those two built. *(measured)* is a tally read from the committed
 oracle by text search on 2026-12-18, *(interpretation)* this writer's reading of an approved text or of the TypeScript,
 *(inferred)* a reading not run, and *(unmeasured)* what was not tried. No program of upstream's or of this library's
 was run. Decision 4 is proposed and is the user's to rule.
@@ -315,7 +315,9 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     enters the solver's list, the unity smoke and node 5's unity probe.
 50. **The C++ follows cpp-style and cpp-safety**: open structs and free functions, no raw pointer, at most four
     parameters, ids re-resolved after any growth (CSAFE.R1), every loop bounded by what it walks, and none recursive.
-51. **The pun check covers every struct and parameter list of the three specs' §1** (scope 68, CPS.R70).
+51. **The pun check covers every struct of the three specs' §1 and every parameter list but four** (scope 68, CPS.R70):
+    `compare_arrivals`, `get_later_arrival`, `do_arrivals_share_moment` and `compare_edge_ids` each take two operands of
+    one operation, which share a type as node 5 4 has it. No exemption is added for any other list.
 52. **The version stays `0.1.0-dev` and the changelog records an API addition with no output change**, as nothing
     solved before it.
 
@@ -334,7 +336,7 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     | `is_blocking` or the conversions (node 6) | `complete` and denormalising, by name alone |
     | `intersection_kind`, `ray_intersection`, `ray` or a role type (node 5) | the events spec's roster |
     | `sort_stably`'s contract (node 5) | the order decisions here and in the events spec |
-    | the public names under review at node 6 (`skeleton_hole_count`, the reader's `boundary`) | nothing; the tests' spelling of the latter |
+    | node 6's renames from review (`count_skeleton_holes`, made at `e001d25`; the reader's `boundary`, still open) | nothing; the tests' spelling of the latter |
     | scope §1's signatures | the changelog and both public headers; no internal decision |
 
 55. **The loop helpers stay private** *(interpretation of DIFF-36 and scope §1, for the lead)*: no capability names

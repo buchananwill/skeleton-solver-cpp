@@ -47,7 +47,7 @@ namespace skeleton_solver_tests // case_solve.h, solve_comparison.h, solve_invar
 {
 [[nodiscard]] skeleton_solver::stepped_solve_outcome solve_case(skeleton_solver_oracle::case_input const& input);
 [[nodiscard]] std::vector<std::string> find_outcome_differences(
-    skeleton_solver::stepped_solve_outcome const& actual, skeleton_solver::stepped_solve_outcome const& expected);
+    skeleton_solver::stepped_solve_outcome const& actual, skeleton_solver_oracle::case_record const& expected);
 [[nodiscard]] std::vector<std::string> find_trace_differences(
     skeleton_solver_oracle::case_input const& input, skeleton_solver_oracle::trace const& expected);
 [[nodiscard]] std::vector<std::string> find_unsoundness(skeleton_solver::solve_result const& result,
