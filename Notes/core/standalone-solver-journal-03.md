@@ -496,6 +496,74 @@ For the lead:
     (SSC.D86). That is the first C++ built in this repository.
   - `CLAUDE.md`'s command table and its "no C++ build yet" line change when (c) lands (decision 36): a patch put to the
     user (SSC.D118).
+- **151. The user, 2026-12-18: Node 6's first unit, the exporter's families, index and proof with the committed data, is
+  dispatched on the user's word, 2026-12-18, in Saved/worktrees/node6-exporter on feature/boundary-vectors, to a Sonnet
+  implementer under the web brief.**
+  - Its waits are met: node 5's vector exporter is merged (SSC.F63) and the one open decision of node 6's spec is ruled
+    (SSC.D147). It delivers decisions 53 to 58 of Notes/core/boundary-decisions.md and the first unit of decision 64:
+    the refusal families the corpus lacks, 7 of 8 kinds, and the new `extent_out_of_range` kind, with the index and
+    proof and their data, as an extension of node 3's `export` and `check`.
+  - SSC.D136's reading of decision 30 binds it: every expectation is computed by upstream, branch and kind coverage is
+    observed from upstream and never restated.
+  - The implementer may run the boundary emit alone as a smoke, as SSC.D139 allowed the numeric repairer, and never
+    `export`, `check` or the package's tests, which are the verifier's. The data is estimated at 2 MB; above 4 MB it
+    stops and goes to the user before it is committed (decision 58).
+  - SSC.D102 is not lifted for node 7: the user answered only the dispatch.
+- **152. Job (b1) at 9097969 goes to both reviews, and the names it fixed where the spec was silent are the interface
+  job (c) joins to, until a review rules otherwise.**
+  - The names: the CTest test is `skeleton.<suite>`; the report is `<build dir>/test_reports/<suite>.xml`, written as
+    `<report>.pending` and renamed when it qualifies; the runner is
+    `cmake -DEXECUTABLE= -DSUITE= -DREPORT= -DEMULATOR= -P tests/run_suite.cmake`, with the emulator's words joined by
+    `|`; a suite the `SKELETON_SOLVER_TEST_FILTER` does not select fails the runner, so `test` selects suites by
+    `ctest -R`; nine hidden presets carry shared settings by `inherits` and the 15 named presets are the spec's table.
+    Job (c) has been sent them (SSC.D150's interface).
+  - The reviewers also weigh the implementer's departures: the framework's warnings handled by order in the root CMake
+    file, not by the spec's "takes those warnings out of what it inherits"; `build_mode_check.h` assuming 0 with no
+    expectation macro; three control-register helpers in fp_environment_scope.h; one `.flushed` test setting both FTZ
+    and DAZ where the spec says "separately"; no test for `strong_value`, whose pun check is job (b2).
+  - The unmeasured items go to the verifier: UCRT's `fesetenv` and the MXCSR flush bits, the `SHELL:` force-include
+    quoting, clang on Windows' `LINKER:/WX`, and the ARM64 flags and assembly.
+- **153. Job (c) at 1e87fe9 goes to both reviews, with four of its departures put to the reviewers as questions: the
+  Node path for `oracle`, a timeout as INCOMPLETE, `verify` continuing after a failed `check`, and the extra module
+  `judging.py`.**
+  - It joined to job (b1)'s interface of SSC.D152 and reports no disagreement. Its tooling figure is 282 tests, 48 more
+    than 234 (the implementer's own report; no verifier has run).
+  - **Node:** `oracle` runs `C:\Program Files\nodejs\node.exe` with Git on its PATH, and refuses any other. Node is not
+    among decision 44's allowed roots, so the spec is silent on a runtime outside them: the reviewers weigh whether that
+    is a leak or a needed carve-out.
+  - **A timeout** is a `Refusal` and so INCOMPLETE, where foundation decision 11 says a timeout fails. **`verify`** goes
+    on to the presets after a failed `check` and reports the worst verdict. **`judging.py`** is a module beyond the
+    roster, which the gate will reuse.
+  - Until job (b2) adds the unity smoke target, an unfiltered `test` fails with "expected one skeleton_solver_smoke":
+    the verifier's first run is filtered, and decision 11's parallelism bound waits on a measurement.
+  - Its CLAUDE.md patch (decision 36 and verification decision 14) is unapplied at
+    Saved/Reviews/feature-standalone-solver/unit-2c-texts.patch and goes to the user when the loop closes.
+- **154. Both reviews of job (b1) at 9097969 are ruled: every finding of unit-2b1-shape-1 (29) and unit-2b1-safety-1
+  (11) goes to a fresh reviser, the environment check gains a DAZ probe, and the two unconfirmed safety findings are
+  decided as below.**
+  - **The check cannot see DAZ alone (safety F4, F5; a defect in foundation decisions 12 and 13):** the no-flushing
+    probe's operand is a normal number, so DAZ with FTZ off still passes. Decision 12 gains a probe whose operand is a
+    subnormal and whose result is nonzero when subnormal inputs are not read as zero, and "holds only if all three
+    probes hold" becomes four. Decision 13's `.flushed` tests set the two bits separately, as it says, on x64: one test
+    for FTZ alone, one for DAZ alone, each expecting false; on ARM64 FPCR.FZ flushes both. The spec text is amended in
+    the same commit.
+  - **Sanitised presets (safety F1):** `windows_clang_sanitised` and `linux_clang_sanitised` build Debug, as the spec
+    says, and a test or check proves the build type of each preset from `cmake --preset <name> -N`.
+  - **Safety F6 (unconfirmed) is decided without waiting for a measurement:** the environment scope restores the control
+    register's flush bits itself, through the helpers it already has, after `std::fesetenv`, so that no test depends on
+    whether UCRT's `fesetenv` restores MXCSR.
+  - **Safety F9 (unconfirmed) is declined for this unit:** no unit test can fail the fusion probe or prove the listener
+    fires, and decision 35 plants both in the gate, which is unit 3.
+  - **`run_suite.cmake` (safety F2, F10):** it counts only cases that ran, not `notrun` or skipped ones, so a suite
+    whose tests are all disabled fails; and a filter is validated to the plain leading-components form before it is
+    spliced into `--gtest_filter`. `add_test` refuses a name with fewer than two dots (F8). `have_same_bits` gets a test
+    (F7); `strong_value` gets none, as its tests are the pun check of job (b2) (F11).
+  - **Shape F1 is the first application of SSC.D145:** the four types defined in `.cpp` files (`registered_test`,
+    `environment_listener`, `probe_result`, `rounding_row`) go to headers, per CPS.R9. `build_mode_check.h` is an
+    `#error` when its macro is unset (shape F4, safety F3). The control-register helpers get a header and source pair of
+    their own, and the mask `0x8040` is named as its two bits (shape F2, F7, F8).
+  - **Spec amendments in the same commit:** foundation decision 4's sentence on the framework's warnings states the
+    order of the root CMake file, as built; decisions 12 and 13 as above.
 
 ## Findings
 
