@@ -446,6 +446,22 @@ For the lead:
     to node 13's sanitiser.
   - The spec stays `proposed` until the writer's revision is read; the lead then approves it as a numbered decision and
     merges docs/boundary-public-types.
+- **148. Node 6's spec, Notes/core/boundary-decisions.md at a1f4292 on docs/boundary-public-types, is approved by the
+  lead, as the schema allows for a spec that traverses a node of an approved roadmap, and its branch merges into the arc
+  branch once the lint revision in the main tree lands.**
+  - It carries the user's ruling on SSC.D97 (SSC.D147, option A: `extent_out_of_range`), amends scope §1 and scope 21,
+    adds the register row DIFF-68, and removes the dependency edges to nodes 4 and 5 (SSC.D116). `findLoopConflict` as a
+    public name and `groupLoopsByNesting` are assigned to node 13's sanitiser.
+  - The lead found one contradiction before approving: decision 44 said the extent check ran after every refusal
+    upstream makes, while decision 10 places it before the outline rules, which are upstream's refusals. The step order
+    stands, as it is what refuses the extreme-extent squares as the new kind, and decision 44, the register row and the
+    scope amendment now say so.
+  - Unmeasured and left to the exporter's proof: the 2^1022 boundary row of decision 55 is inferred from decision 22's
+    ceiling.
+  - Node 6's three units wait as decision 65 says: the exporter's families can start now, since node 5's vector exporter
+    is merged; the public headers and reader wait on node 1's unit 2 and node 4's first slice; the C++ stage waits on
+    node 5's primitives.
+  - The merge waits because a merge writes into the main tree, where the lint revision's implementer is committing.
 
 ## Findings
 
