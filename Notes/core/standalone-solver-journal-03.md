@@ -249,6 +249,51 @@ For the lead:
   - A merge of the parent into a delegate's short branch is permitted by arc-lead's branch rules; the reverse, merging
     that branch into the arc branch, waits for its review loop, verification and the user's agreement to the vectors'
     size (SSC.F61).
+- **134. Both reviews of the by-value rule at 88e35b7 are ruled: every finding of unit-1-shape-3 and unit-1-safety-3
+  goes to a fresh reviser, the unconfirmed safety F7 is confirmed, and the scanner moves to a lint module of its own.**
+  - **The split (shape F1) is accepted under LE.R17:** the scanner and its tests leave lint_text_rules.py and
+    test_lint_text_rules.py for a lint_ module of their own beside lint_{files,source,text_rules,tidy}.py, and §1's
+    roster gains its line. It differs from the static-state split declined in SSC.D119 because it reads an outside data
+    module and has its own queue of false positives (SSC.D131).
+  - **F7 is confirmed:** STRONG_ALIAS and the span pattern backtrack on odd source and stalled lint for 12 and 24
+    seconds on probes. The patterns become linear, with a probe-sized sample that fails if they do not.
+  - **The `char const*` exemption belongs in value_parameters.py with the list** (shape F4), whose docstring is
+    corrected to match the code (F5). The patterns of safety F1, F3, F4 and F5 are fixed, with a sample for each.
+  - **Two earlier answers no longer hold and are fixed here:** shape-2 F14 and F12's regressions (the old PRAGMA_ONCE
+    and PATH_PART, and samples repeated word for word in the unit tests), and safety-2's F4, where read_flags accepts a
+    string as a list of characters.
+  - **The spec amendment of SSC.D131 is made in the same revision**: one sentence in decision 55's paragraph for found
+    types, pointers and the per-file limit, and the new module's roster line, with the file staying near 510 lines
+    (SSC.D129).
+- **135. The user, 2026-12-18: The user's raw-pointer policy for internal code, stated 2026-12-18, is the standard the
+  style rules are to be brought to: smart pointers own, references borrow what cannot be null, a smart-pointer reference
+  borrows what can be null, and a raw pointer is for a public API boundary or for a case its author must justify without
+  a small essay of commentary.**
+  - The current rules are CSAFE.R2, R4, R5 and R6 on ownership, and CPS.R44, which permits a raw pointer parameter
+    wherever null is valid, so it contradicts the policy and is to be replaced.
+  - The justification belongs in lint_waivers.py, where a deliberate deviation is an entry and never a suppression in
+    source (CLAUDE.md), not in comments.
+  - Open for the user: what a nullable borrow is when its owner is a plain value in a container. The skill and lint
+    edits wait for the user's approval (SSC.D118) and come as an unapplied patch.
+  - The by-value rule's pointer behaviour (SSC.D131) is unchanged and not a raw-pointer policy.
+  - **AMENDED by the user, 2026-12-18:** The open question is answered on 2026-12-18: a nullable borrow whose owner is
+    not a smart pointer is a std::optional<std::reference_wrapper<T>>, where a standing sentinel or a smart pointer is
+    not appropriate; std::optional<T&> replaces it when the library moves to C++26.
+- **136. Node 5's exporter draft at 6832170 goes to a fresh reviser under both reports, with decision 30 read as
+  forbidding a second source of expectations and not a check that an input has the property the spec requires of it.**
+  - Every finding of unit-5-exporter-shape-1.md (29) and unit-5-exporter-safety-1 (7) stands. Shape F10 is confirmed,
+    and so is the unconfirmed safety F5: decision 32 covers every fallback of the six modules' functions, not a
+    hand-picked subset. Shape F9 and safety F4 are one defect and are confirmed.
+  - **The reading of decision 30:** a check on an input may compute what the spec says the input must have, only from
+    exact arithmetic or by observing upstream itself, and never by restating an upstream condition. Branch coverage is
+    therefore observed from upstream, and the fusion group's operands are checked against an exact-arithmetic fused
+    evaluation (safety F1, F2). A rebuttal must show that decision 32 or 31 cannot be met that way, and goes back to the
+    lead and the user as a spec question.
+  - The proof decodes tokens to doubles and compares bits (safety F3). The spec gains the sentence that `--jitless`
+    evaluates 1,024 ulps each side in the threshold search with identical bytes, and one for the reading above, on
+    decisions 17, 30 and 33.
+  - The vectors' size is not touched: group counts stay as they are until the user rules on SSC.F61's 8.3 MB.
+  - The arc branch is merged into feature/numeric-vectors again so that its journal carries these rulings.
 
 ## Findings
 
