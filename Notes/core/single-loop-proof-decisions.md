@@ -33,8 +33,10 @@ demo/replay/                  replay_source.{h,cpp}: skeleton_solver_demo_replay
 Scripts/dev.py                the parity check inside `test`, `verify` and `gate`
 ```
 
+`tools/oracle_reader/include/skeleton_solver_oracle/solve_index.h`
+
 ```cpp
-namespace skeleton_solver_oracle // solve_index.h
+namespace skeleton_solver_oracle
 {
 using solve_family_name = strong_value<struct solve_family_name_tag, std::string>;
 using deviation_name = strong_value<struct deviation_name_tag, std::string>; // "diff_67"
@@ -43,7 +45,12 @@ struct solve_case_entry { solve_family_name family; case_name name; std::optiona
 [[nodiscard]] std::string make_solve_case_path(solve_case_entry const& entry);  // relative to tests/oracle
 [[nodiscard]] std::string make_solve_trace_path(solve_case_entry const& entry);
 }
-namespace skeleton_solver_tests // case_solve.h, solve_comparison.h, solve_invariants.h, wavefront_invariants.h
+```
+
+`tests/case_solve.h`, `tests/solve_comparison.h`, `tests/solve_invariants.h`, `tests/wavefront_invariants.h`
+
+```cpp
+namespace skeleton_solver_tests
 {
 [[nodiscard]] skeleton_solver::stepped_solve_outcome solve_case(skeleton_solver_oracle::case_input const& input);
 [[nodiscard]] std::vector<std::string> find_outcome_differences(
@@ -56,6 +63,11 @@ namespace skeleton_solver_tests // case_solve.h, solve_comparison.h, solve_invar
     skeleton_solver::detail::solver_state const& state,
     std::span<skeleton_solver::detail::step_input const> inputs);
 }
+```
+
+`demo/source/solve_source.cpp`, `demo/replay/replay_source.{h,cpp}`
+
+```cpp
 namespace skeleton_solver_demo
 {
 [[nodiscard]] std::variant<scene, source_failure> read_scene(std::string const& path);        // was: the oracle's
@@ -63,13 +75,24 @@ namespace skeleton_solver_demo
 }
 ```
 
+`tools/oracle/solve_corpus.mjs`, in TypeScript's notation
+
 ```ts
-// tools/oracle, in TypeScript's notation
 export interface SolveCase { family: string; name: string; deviation: string | null; vertices: Vector2[];
                              options: SolveSkeletonOptions }
-export function gatherSolveCases(upstream: Upstream): SolveCase[];        // solve_corpus.mjs
-export function formatSolveIndex(cases: readonly SolveCase[]): string;    // solve_format.mjs
-export function proveSolveData(upstream: Upstream, directory: string): string[]; // solve_proof.mjs
+export function gatherSolveCases(upstream: Upstream): SolveCase[];
+```
+
+`tools/oracle/solve_format.mjs`
+
+```ts
+export function formatSolveIndex(cases: readonly SolveCase[]): string;
+```
+
+`tools/oracle/solve_proof.mjs`
+
+```ts
+export function proveSolveData(upstream: Upstream, directory: string): string[];
 ```
 
 ```text

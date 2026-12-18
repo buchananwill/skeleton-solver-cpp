@@ -33,6 +33,8 @@ solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals,
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.
 `solver_state`, `step_input`, `step_result` and `ring_direction` are node 7's §1.
 
+`solver/src/wavefront_member.h`
+
 ```cpp
 // wavefront_member.h: upstream's numbers in the link arrays: an id, a token below -1, or -1 as no value
 using birth_token = strong_value<struct birth_token_tag, int>; // a layer's n-th pending birth, from 0
@@ -48,13 +50,26 @@ using first_departure_id = strong_value<struct first_departure_id_tag, edge_id>;
 using widdershins_collider_id = strong_value<struct widdershins_collider_id_tag, edge_id>;
 using clockwise_collider_id = strong_value<struct clockwise_collider_id_tag, edge_id>;
 using wavefront_ring = strong_value<struct wavefront_ring_tag, std::vector<edge_id>>; // clockwise
+```
+
+`solver/src/orbit.h`
+
+```cpp
 // orbit.h: wavefront-links.ts orbit, read whole; the ids after start, ended before a repeat or an absent link
 template <typename Next>
 std::vector<wavefront_member> find_orbit(Next const& next, wavefront_member start);
-// arrival.h
+```
+
+`solver/src/arrival.h`
+
+```cpp
 using arrival_distance = strong_value<struct arrival_distance_tag, double>;
 struct arrival { arrival_distance distance; edge_weight weight; }; // Arrival, less its budget
-// collision_event.h
+```
+
+`solver/src/collision_event.h`
+
+```cpp
 enum class collision_type                                          // in CollisionTypePriority's order
 {
     interior_pair, interior_non_adjacent, interior_against_exterior, phantom_divergent_offset, out_of_bounds,
@@ -71,7 +86,11 @@ struct collision_event
     std::optional<wavefront_segment> struck_segment;               // a split's, kept when it is out of bounds
 };
 struct collision_memo { std::map<std::array<int, 2>, std::vector<collision_event>> events; }; // [instigator, target]
-// wavefront_links.h
+```
+
+`solver/src/wavefront_links.h`
+
+```cpp
 struct wavefront_links { clockwise_link clockwise; widdershins_link widdershins; };
 struct linked_segment { segment_from_id from; clockwise_link to; }; // a segment before it is known to be sound
 struct collapse_sides { widdershins_collider_id widdershins; clockwise_collider_id clockwise; };
@@ -84,6 +103,11 @@ bool is_refused_by_neighbours(solver_state const& state, instigator_id instigato
 std::vector<linked_segment> find_linked_segments(solver_state const& state, exterior_id wall);
 std::vector<wavefront_ring> find_rings(solver_state const& state, std::span<edge_id const> ids); // ringsOfWavefront
 std::vector<wavefront_ring> find_rings_among(solver_state const& state, std::span<edge_id const> ids);
+```
+
+`solver/src/arrivals.h`
+
+```cpp
 // arrivals.h: collision-helpers.ts
 enum class arrival_order { earlier, same, later };                 // compareArrivals' -1, 0, 1
 double get_time(arrival read);
@@ -94,6 +118,11 @@ std::optional<arrival> find_node_birth_arrival(graph const& solved, node_id date
 arrival get_later_arrival(arrival first, arrival second);
 arrival_order compare_arrivals(arrival first, arrival second, simultaneity_window_length window);
 bool do_arrivals_share_moment(arrival first, arrival second);
+```
+
+`solver/src/bisection.h`
+
+```cpp
 // bisection.h: algorithm-helpers.ts
 struct bisection                                                   // BisectionParams
 {
@@ -104,23 +133,39 @@ struct bisection                                                   // BisectionP
 void initialise_wavefront(solver_state& state);                    // initInteriorEdges
 edge_id create_bisector(solver_state& state, bisection born);
 step_result<edge_id> bear_bisector(solver_state& state, bisection born); // refuses an accepted parent
-// split_validation.h, split_events.h
+```
+
+`solver/src/split_validation.h`, `solver/src/split_events.h`
+
+```cpp
 step_result<std::vector<wavefront_segment>> find_validating_segments(solver_state const& state,
     instigator_id instigator, exterior_id wall, arrival at);
 step_result<std::optional<collision_event>> make_split_via_bisector(solver_state const& state, colliding_edges pair,
                                                                     ring_direction direction);
 step_result<std::optional<collision_event>> make_split_from_wall(solver_state const& state, instigator_id instigator,
                                                                  exterior_id wall);
-// collision.h
+```
+
+`solver/src/collision.h`
+
+```cpp
 step_result<std::vector<collision_event>> collide_interior_edges(solver_state const& state, colliding_edges pair);
 step_result<std::vector<collision_event>> find_or_compute_collision(solver_state& state, colliding_edges pair);
 collision_event price_head_on_pair(solver_state const& state, colliding_edges pair);
 std::optional<collision_event> find_best_collision(std::span<collision_event const> events); // bestNonPhantomCollision
-// event_order.h
+```
+
+`solver/src/event_order.h`
+
+```cpp
 int compare_edge_ids(colliding_edges first, colliding_edges second);
 std::vector<collision_event> find_earliest_moment(std::span<collision_event const> events);
 std::vector<collision_event> order_pairwise_events(solver_state const& state, std::span<collision_event const> events);
-// coincident_events.h
+```
+
+`solver/src/coincident_events.h`
+
+```cpp
 using merge_position = strong_value<struct merge_position_tag, vector2>;
 using merge_anchor = strong_value<struct merge_anchor_tag, vector2>;
 struct coincident_merge { merge_position position; std::vector<edge_id> edges; merge_anchor anchor; };
@@ -128,7 +173,11 @@ step_result<std::vector<coincident_merge>> cluster_merges(std::span<collision_ev
                                                           perceptual_floor_length floor);
 std::vector<vector2> find_sited_positions(std::span<collision_event const> events, perceptual_floor_length floor);
 bool do_merges_share_an_edge(std::span<coincident_merge const> merges);
-// layer_links.h
+```
+
+`solver/src/layer_links.h`
+
+```cpp
 struct pending_birth { bisection born; wavefront_links links; bool is_pending{true}; };
 struct division { exterior_id wall; vector2 position; birth_token after; };
 using clockwise_successors = strong_value<struct clockwise_successors_tag, std::map<int, birth_token>>;
@@ -161,27 +210,52 @@ std::vector<birth_token> find_births_closed_at_one_node(solver_state const& stat
 std::vector<birth_token> find_droppable_births(solver_state const& state, layer_links const& layer,
                                                std::span<birth_token const> candidates);
 void settle_layer(solver_state& state, layer_links& layer);
-// vertex_event.h
+```
+
+`solver/src/vertex_event.h`
+
+```cpp
 using merge_arrivals = strong_value<struct merge_arrivals_tag, std::vector<edge_id>>;
 struct ring_arrivals { wavefront_ring ring; merge_arrivals arrivals; };
 std::vector<birth_token> bear_merge(solver_state& state, layer_links& layer, ring_arrivals const& met, node_id source);
-// whole_events.h
+```
+
+`solver/src/whole_events.h`
+
+```cpp
 struct whole_merge { coincident_merge merge; wavefront_ring ring; }; // node 8 adds the placement across rings
 step_result<std::optional<std::vector<whole_merge>>> find_whole_events(solver_state const& state,
     std::span<wavefront_ring const> rings, std::span<collision_event const> events);
-// collision_handling.h
+```
+
+`solver/src/collision_handling.h`
+
+```cpp
 step_result<std::vector<birth_token>> handle_collision_event(solver_state& state, layer_links& layer,
                                                              collision_event event);
-// terminal_ladder.h
+```
+
+`solver/src/terminal_ladder.h`
+
+```cpp
 using closure_position = strong_value<struct closure_position_tag, vector2>;
 using terminal_rung = std::variant<closure_position, colliding_edges>; // a closure, or the completion's pair
 std::vector<exterior_id> find_distinct_parents(graph const& solved, std::span<edge_id const> ids);
 std::optional<closure_position> find_degenerate_closure(solver_state const& state, std::span<edge_id const> ids);
 std::optional<terminal_rung> climb_terminal_ladder(solver_state& state, std::span<edge_id const> ids);
 std::optional<step_failure_kind> apply_closure(solver_state& state, std::span<edge_id const> ids, closure_position at);
-// terminal_cases.h
+```
+
+`solver/src/terminal_cases.h`
+
+```cpp
 std::optional<step_failure_kind> handle_pair(solver_state& state, std::array<edge_id, 2> pair);
 std::optional<step_failure_kind> handle_triangle(solver_state& state, std::array<edge_id, 3> triangle);
+```
+
+`solver/src/layer_events.h`, `solver/src/layer_births.h`, `solver/src/layer_children.h`, `solver/src/layer.h`
+
+```cpp
 // layer_events.h, layer_births.h, layer_children.h, layer.h: algorithm-complex-cases.ts
 using partition_birth_ids = strong_value<struct partition_birth_ids_tag, std::vector<edge_id>>;
 struct layer_births { std::vector<edge_id> outgoing; partition_birth_ids partitions; };

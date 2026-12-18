@@ -52,6 +52,8 @@ solver/CHANGELOG.md               one line under `### API changes`, naming the t
 (CPS.R72). `[[nodiscard]]` is on every function that returns a value and is omitted here. A comment names the upstream
 site.
 
+`solver/src/boundary.h`
+
 ```cpp
 // boundary.h, node 6's
 struct prepared_boundary
@@ -64,6 +66,11 @@ struct prepared_boundary
     std::vector<diagnostic> diagnostics;
     perceptual_floor_length perceptual_floor; // was: absent; the resolved floor, which the solve reads
 };
+```
+
+`solver/src/step_failure.h`
+
+```cpp
 // step_failure.h: the throws that stepAlgorithm catches
 enum class step_failure_kind
 {
@@ -73,6 +80,11 @@ enum class step_failure_kind
 template <typename Value>
 using step_result = std::variant<Value, step_failure_kind>;
 std::string_view describe_step_failure(step_failure_kind kind); // the diagnostic's detail
+```
+
+`solver/src/solver_state.h`
+
+```cpp
 // solver_state.h: solver-context.ts, its data alone
 struct solver_tolerances
 {
@@ -91,11 +103,21 @@ struct solver_state
     std::vector<diagnostic> diagnostics;      // the solve's own reports
 };
 solver_state make_solver_state(prepared_boundary const& prepared); // makeStraightSkeletonSolverContext
+```
+
+`solver/src/exterior_graph.h`
+
+```cpp
 // exterior_graph.h: graph-helpers.ts
 enum class ring_direction { clockwise, widdershins };              // SkeletonDirection
 graph make_exterior_graph(prepared_boundary const& prepared);      // initBoundingPolygon
 loop_index find_loop(graph const& solved, exterior_id wall);       // loopOfExteriorEdge
 exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ring_direction direction);
+```
+
+`solver/src/edge_queries.h`
+
+```cpp
 // edge_queries.h: the context's readers
 enum class edge_rank { exterior, primary, secondary };
 edge_id to_edge_id(exterior_id wall);
@@ -109,16 +131,28 @@ edge_rank get_edge_rank(graph const& solved, edge_id id);
 bool is_reflex(graph const& solved, edge_id bisector);             // isReflexEdge
 bool is_accepted(solver_state const& state, edge_id id);
 bool is_live_bisector(solver_state const& state, edge_id id);
-// graph_edits.h
+```
+
+`solver/src/graph_edits.h`
+
+```cpp
 void add_in_edges(node& receiving, std::span<edge_id const> ids);
 step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids, vector2 position);
 void cross_wire(graph& solved, colliding_edges pair);
 void accept_edges(solver_state& state, std::span<edge_id const> ids);
-// wall_time.h
+```
+
+`solver/src/wall_time.h`
+
+```cpp
 double inward_distance_from_wall(graph const& solved, exterior_id wall, vector2 point);
 double distance_to_wall_line(graph const& solved, exterior_id wall, vector2 point);
 std::optional<exterior_id> find_dating_wall(graph const& solved, node_id dated);
-// step_driver.h
+```
+
+`solver/src/step_driver.h`
+
+```cpp
 struct step_input { std::vector<edge_id> members; };               // AlgorithmStepInput
 struct step_output                                                 // AlgorithmStepOutput
 {
@@ -132,10 +166,25 @@ step_limit make_step_limit(graph const& solved);
 step_output advance_steps(solver_state& state, std::span<step_input const> inputs); // stepAlgorithm
 void accept_closed_faces(solver_state& state);
 std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit, step_observer const& observer);
+```
+
+`solver/src/solve_pipeline.h`
+
+```cpp
 // solve_pipeline.h: solve-entry.ts solveSkeletonObserved
 solve_outcome solve_observed(std::span<vector2 const> outline, solve_options options, step_observer const& observer);
+```
+
+`solver/src/graph_denormalisation.h`
+
+```cpp
 // graph_denormalisation.h: normalisation.ts denormaliseGraph
 void denormalise_graph(graph& solved, normalisation across);
+```
+
+`solver/src/causality_check.h`
+
+```cpp
 // causality_check.h: causality-check.ts checkWavefrontCausality
 std::vector<diagnostic> find_causality_violations(graph const& solved, perceptual_floor_length floor,
                                                   to_unit_factor to_unit);
