@@ -523,6 +523,21 @@ For the lead:
     and DAZ where the spec says "separately"; no test for `strong_value`, whose pun check is job (b2).
   - The unmeasured items go to the verifier: UCRT's `fesetenv` and the MXCSR flush bits, the `SHELL:` force-include
     quoting, clang on Windows' `LINKER:/WX`, and the ARM64 flags and assembly.
+- **153. Job (c) at 1e87fe9 goes to both reviews, with four of its departures put to the reviewers as questions: the
+  Node path for `oracle`, a timeout as INCOMPLETE, `verify` continuing after a failed `check`, and the extra module
+  `judging.py`.**
+  - It joined to job (b1)'s interface of SSC.D152 and reports no disagreement. Its tooling figure is 282 tests, 48 more
+    than 234 (the implementer's own report; no verifier has run).
+  - **Node:** `oracle` runs `C:\Program Files\nodejs\node.exe` with Git on its PATH, and refuses any other. Node is not
+    among decision 44's allowed roots, so the spec is silent on a runtime outside them: the reviewers weigh whether that
+    is a leak or a needed carve-out.
+  - **A timeout** is a `Refusal` and so INCOMPLETE, where foundation decision 11 says a timeout fails. **`verify`** goes
+    on to the presets after a failed `check` and reports the worst verdict. **`judging.py`** is a module beyond the
+    roster, which the gate will reuse.
+  - Until job (b2) adds the unity smoke target, an unfiltered `test` fails with "expected one skeleton_solver_smoke":
+    the verifier's first run is filtered, and decision 11's parallelism bound waits on a measurement.
+  - Its CLAUDE.md patch (decision 36 and verification decision 14) is unapplied at
+    Saved/Reviews/feature-standalone-solver/unit-2c-texts.patch and goes to the user when the loop closes.
 
 ## Findings
 
