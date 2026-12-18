@@ -214,7 +214,8 @@ CHECKS = frozenset({each.check for each in (*CODE_RULES, *COMMENT_RULES, *SOURCE
                    | {PRAGMA_ONCE_CHECK, FILE_NAME_CHECK})
 
 PRAGMA_ONCE = re.compile(rf"{DIRECTIVE}[ \t]*pragma[ \t]+once\b", re.MULTILINE)
-PATH_PART = re.compile(r"[a-z][a-z0-9_]*(?:\.h|\.cpp)?")
+SNAKE_STEM = r"[a-z][a-z0-9_]*"
+PATH_PART = re.compile(rf"{SNAKE_STEM}(?:\.h|\.cpp)?")
 
 
 def pragma_once_findings(relative: str, code: str) -> list[Finding]:
