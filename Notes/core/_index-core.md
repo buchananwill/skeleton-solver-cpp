@@ -26,6 +26,8 @@ date: 2026-12-17
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
 - [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
+- [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
+  canonicalisation, winding, loop tables and maps.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
