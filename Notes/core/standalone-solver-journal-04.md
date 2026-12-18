@@ -110,6 +110,9 @@ but for one `dev.py render` at the user's request).**
 9. **Worktrees under Saved/worktrees/** are spent once their branches are merged; audit-1, msvc-probe and viewer-spike
    are detached or evidence. Removing them is safe for tracked work, but several hold working notes and reviews under
    their own Saved/: copy those out first. Never `git clean`.
+10. **Narrowed verification** (SSC.D208): put CLAUDE.md's `verify all` line (drop "a numeric primitive") to the user
+    with the LLVM 22 job's edit of the same row, and check the cpp-verifier brief and standing-cpp-team say nothing
+    wider.
 
 ## 5. Open items
 
@@ -369,6 +372,15 @@ For the lead:
 - **207. The user, 2026-12-18: Session 4 wraps once node 6 and node 4 have merged, and the next session picks up from
   there.** Only the verifications and any repairs those two merges need are dispatched; the node 7 data job, the
   question 4 spec edit, LLVM 22 and the rest wait for session 5.
+- **208. The user, 2026-12-18: Verification is narrowed up to each node's gate.** (amends verification decision 4)
+  - A repair loop builds the sanitised Windows preset alone; a unit closes on `verify`'s three presets and no more;
+    `tooling` and `oracle check` run only when the scripts, the oracle tools or the test data change; the node's `gate`
+    runs everything.
+  - A change to a numeric primitive no longer calls for `verify all`. The guard, the environment check, a flag or a
+    preset still do.
+  - The user's reason: the builds should not diverge much, and fixes found later should be small.
+  - CLAUDE.md's command table still lists a numeric primitive among the `verify all` triggers: that line is the user's
+    to approve, and the LLVM 22 job edits the same row.
 
 ## Findings
 

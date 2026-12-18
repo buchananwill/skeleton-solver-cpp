@@ -31,9 +31,9 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 2. **A build in a unit's fix loop is `test windows_clang_sanitised`**, filtered where the work allows.
 3. **A unit closes on one `verify`, after its reviews have converged**: the three closing presets cover MSVC, clang and
    GCC, Windows and Linux, the sanitizers, and an optimised build with FMA available.
-4. **A unit closes on `verify all` instead when it changes the guard, the environment check, a numeric primitive, a
-   compiler or linker flag, or a preset**, as those are what differ by platform. The lead says so in the verifier's
-   brief.
+4. **A unit closes on `verify all` instead when it changes the guard, the environment check, a compiler or linker
+   flag, or a preset**, as a mistake there reaches every preset. The lead says so in the verifier's brief. A numeric
+   primitive is left to its node's `gate`, where the bit-for-bit tests name what diverged (SSC.D208).
 5. **A node is verified as a body by `gate`, and so is any merge**: on the final commit, after the Opus audit's fixes.
    No narrower run stands in for it.
 6. **A failure in a closing run returns the unit to the loop**, and the closing run is repeated on the new commit.
