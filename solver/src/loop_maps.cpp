@@ -32,7 +32,7 @@ std::vector<loop> build_loop_table(std::span<std::vector<vector2> const> solved_
     int start = 0;
     for (auto const& ring : solved_loops)
     {
-        int const count = static_cast<int>(ring.size());
+        auto const count = static_cast<int>(ring.size());
         table.push_back(loop{.start = exterior_id{start}, .count = count});
         start += count;
     }

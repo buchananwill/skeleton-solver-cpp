@@ -62,6 +62,8 @@ struct solved_loops
 
 using solved_outcome = std::variant<solved_loops, input_refusal>;
 
+enum class loop_set { single, holed };
+
 [[nodiscard]] boundary_settings resolve_settings(solve_options options);
 [[nodiscard]] bool has_valid_floors(boundary_settings settings);
 [[nodiscard]] bool is_within_input_bounds(std::span<vector2 const> outline, std::span<hole const> holes);
@@ -75,6 +77,9 @@ using solved_outcome = std::variant<solved_loops, input_refusal>;
                                             noise_floor_length floor);
 [[nodiscard]] std::vector<double> reverse_weights(std::span<double const> weights);
 void reverse_winding(solved_loop& solved);
+// Reverses a loop wound the other way under `normalise`, and refuses it under `as_given` where there are holes.
+[[nodiscard]] std::optional<input_refusal> wind_loop(solved_loop& solved, loop_index loop, boundary_settings settings,
+                                                     loop_set loops);
 [[nodiscard]] input_refusal refuse_winding(std::span<vector2 const> ring, loop_index loop,
                                            perceptual_floor_length floor);
 [[nodiscard]] boundary_outcome assemble_boundary(solved_loops solved, normalisation across,
@@ -228,7 +233,7 @@ boundary_outcome prepare_loops(std::span<caller_loop const> caller_loops, bounda
 solved_outcome solve_loops(std::span<std::vector<vector2> const> unit_loops,
                            std::span<std::vector<double> const> door_weights, boundary_settings settings)
 {
-    bool const is_holed = unit_loops.size() > 1;
+    loop_set const loops = unit_loops.size() > 1 ? loop_set::holed : loop_set::single;
     solved_loops solved;
     solved.loops.reserve(unit_loops.size());
     for (std::size_t at = 0; at < unit_loops.size(); ++at)
@@ -240,24 +245,39 @@ solved_outcome solve_loops(std::span<std::vector<vector2> const> unit_loops,
                                                     .detail = "Vertices too near a straight line were removed.",
                                                     .causality = std::nullopt});
         }
-        bool const wants_clockwise = at == 0;
-        if (is_clockwise(current.vertices) != wants_clockwise)
+        std::optional<input_refusal> refused = wind_loop(current, loop_index{static_cast<int>(at)}, settings, loops);
+        if (refused)
         {
-            if (settings.winding == winding_policy::normalise)
-            {
-                reverse_winding(current);
-                solved.diagnostics.push_back(diagnostic{.kind = diagnostic_kind::winding_normalised,
-                                                        .detail = "A loop was reversed to the winding it needs.",
-                                                        .causality = std::nullopt});
-            }
-            else if (is_holed)
-            {
-                return refuse_winding(current.vertices, loop_index{static_cast<int>(at)}, settings.perceptual_floor);
-            }
+            return *std::move(refused);
+        }
+        if (current.reversal == winding_reversal::reversed)
+        {
+            solved.diagnostics.push_back(diagnostic{.kind = diagnostic_kind::winding_normalised,
+                                                    .detail = "A loop was reversed to the winding it needs.",
+                                                    .causality = std::nullopt});
         }
         solved.loops.push_back(std::move(current));
     }
     return solved;
+}
+
+std::optional<input_refusal> wind_loop(solved_loop& solved, loop_index loop, boundary_settings settings, loop_set loops)
+{
+    bool const wants_clockwise = loop.value == 0;
+    if (is_clockwise(solved.vertices) == wants_clockwise)
+    {
+        return std::nullopt;
+    }
+    if (settings.winding == winding_policy::normalise)
+    {
+        reverse_winding(solved);
+        return std::nullopt;
+    }
+    if (loops == loop_set::single)
+    {
+        return std::nullopt;
+    }
+    return refuse_winding(solved.vertices, loop, settings.perceptual_floor);
 }
 
 solved_loop canonicalise_loop(std::span<vector2 const> unit_ring, std::span<double const> door_weights,

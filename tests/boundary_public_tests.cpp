@@ -150,7 +150,7 @@ void check_loop_count(std::size_t hole_count, refusal_kind kind, std::optional<i
 void expect_refused(boundary_outcome const& outcome, refusal_kind kind, std::optional<int> loop)
 {
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(outcome));
-    skeleton_solver::input_refusal const& refusal = std::get<skeleton_solver::input_refusal>(outcome);
+    auto const& refusal = std::get<skeleton_solver::input_refusal>(outcome);
     EXPECT_EQ(refusal.kind, kind);
     EXPECT_EQ(refusal.loop.has_value(), loop.has_value());
     if (refusal.loop && loop)

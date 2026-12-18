@@ -29,6 +29,7 @@ inline constexpr int least_exact_scale_exponent = -1022;
 inline constexpr int greatest_exact_scale_exponent = 1022;
 
 [[nodiscard]] std::optional<bounding_box> find_bounding_box(std::span<std::span<vector2 const> const> loops);
+void widen_to_hold_ring(std::optional<bounding_box>& box, std::span<vector2 const> ring);
 void widen_to_hold(bounding_box& box, vector2 vertex);
 [[nodiscard]] normalisation make_identity_normalisation(vector2 centre);
 
@@ -76,16 +77,22 @@ std::optional<bounding_box> find_bounding_box(std::span<std::span<vector2 const>
     std::optional<bounding_box> box;
     for (auto const& ring : loops)
     {
-        for (auto const& vertex : ring)
-        {
-            if (!box)
-            {
-                box = bounding_box{.low = vertex, .high = vertex};
-            }
-            widen_to_hold(*box, vertex);
-        }
+        widen_to_hold_ring(box, ring);
     }
     return box;
+}
+
+// The box starts at the first vertex there is.
+void widen_to_hold_ring(std::optional<bounding_box>& box, std::span<vector2 const> ring)
+{
+    for (auto const& vertex : ring)
+    {
+        if (!box)
+        {
+            box = bounding_box{.low = vertex, .high = vertex};
+        }
+        widen_to_hold(*box, vertex);
+    }
 }
 
 // Strict comparisons, which keep the first of two zeros of either sign.

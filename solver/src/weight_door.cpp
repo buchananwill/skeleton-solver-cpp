@@ -168,8 +168,10 @@ std::optional<input_vertex_index> find_cornerless_change(std::span<vector2 const
         {
             continue;
         }
-        vector2 const outgoing = make_basis(get_ring_edge(ring, at));
-        vector2 const incoming = make_basis(get_ring_edge(ring, previous));
+        segment const outgoing_edge = get_ring_edge(ring, at);
+        segment const incoming_edge = get_ring_edge(ring, previous);
+        vector2 const outgoing = make_basis(outgoing_edge);
+        vector2 const incoming = make_basis(incoming_edge);
         double const turn_sine = std::fabs(cross(outgoing, incoming));
         sine_bar const bar = compute_min_weight_turn_sine(
             floor, weight_difference{std::fabs(incoming_weight - outgoing_weight) / slowest});

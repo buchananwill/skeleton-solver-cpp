@@ -55,12 +55,12 @@ boundary_outcome prepare_once(skeleton_solver_oracle::case_input const& input)
     {
         holes.push_back({.vertices = input.loops[at].vertices, .weights = view_weights(input.loops[at])});
     }
-    return skeleton_solver::detail::prepare_boundary(input.loops.front().vertices,
-                                                     {.weights = view_weights(input.loops.front()),
-                                                      .holes = holes,
-                                                      .perceptual_floor = input.perceptual_floor,
-                                                      .noise_floor = input.noise_floor,
-                                                      .winding = input.winding});
+    skeleton_solver::solve_options const options{.weights = view_weights(input.loops.front()),
+                                                 .holes = holes,
+                                                 .perceptual_floor = input.perceptual_floor,
+                                                 .noise_floor = input.noise_floor,
+                                                 .winding = input.winding};
+    return skeleton_solver::detail::prepare_boundary(input.loops.front().vertices, options);
 }
 
 std::span<double const> view_weights(skeleton_solver_oracle::case_loop const& given)
@@ -77,8 +77,8 @@ void expect_same_preparation(boundary_outcome const& actual, boundary_outcome co
                             std::get<skeleton_solver::input_refusal>(expected));
         return;
     }
-    prepared_boundary const& left = std::get<prepared_boundary>(actual);
-    prepared_boundary const& right = std::get<prepared_boundary>(expected);
+    auto const& left = std::get<prepared_boundary>(actual);
+    auto const& right = std::get<prepared_boundary>(expected);
     expect_same_normalisation(left.normalisation, right.normalisation);
     expect_same_table(left.loops, right.loops);
     expect_same_maps(left.loop_maps, right.loop_maps);

@@ -9,18 +9,19 @@
 #include <skeleton_solver/canonicalise_for_solve.h>
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/input_refusal.h>
-#include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <optional>
 #include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/boundary_record.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <span>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -108,7 +109,7 @@ std::optional<deviation> place_record(boundary_record const& record)
                    ? std::optional{refuse_everywhere("diff_68", skeleton_solver::refusal_kind::extent_out_of_range)}
                    : std::nullopt;
     }
-    boundary_result const& result = std::get<boundary_result>(record.outcome);
+    auto const& result = std::get<boundary_result>(record.outcome);
     return result.outline.empty() ? std::nullopt : std::optional{place_outline(result.outline)};
 }
 
