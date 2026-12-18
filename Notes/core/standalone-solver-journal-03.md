@@ -732,3 +732,17 @@ For the lead:
     agrees).
   - Unmeasured: the one-ulp threshold rows assume the switch is monotone and were checked only by reading four
     neighbours.
+- **F67. The merge of job (b1) and job (c) at d86b582 is red in tooling: 306 tests run, 3 fail, all in
+  Scripts/test_dev.py, while `check` itself passes on the same clean commit; no build ran, because the brief stopped at
+  the first non-PASS.** (the cpp-verifier's record unit-2-verify-1.md on d86b582, 2026-12-18; the lead read the report
+  and the three failing names, and re-ran nothing)
+  - The failures: `test_a_finding_fails_lint_and_changes_no_file` (findings 4 against the expected 2),
+    `test_check_passes_a_clean_tree_and_fails_one_with_a_finding` and `test_check_says_that_the_tree_is_not_clean`
+    (`check: FAIL` where PASS is expected). They run dev.py on a planted scratch repository, so the likely cause is that
+    the scratch seed no longer matches what the merged lint reads (job (b1) changed cmake/development_flags.json and
+    Scripts/lint_waivers.py, and added `solver/` and `tests/` that a seed may now see). Not diagnosed.
+  - 306 tests is now a measured count (234 at 25804a1). Neither branch was tested with the other: that is the class of
+    defect a merged run exists to find.
+  - The brief's rule "stop at the first non-PASS" was the lead's error for this run: `configure` and `build` do not
+    depend on the tooling tests. The build steps are re-dispatched on the same commit, and the tooling repair goes to a
+    delegate in its own worktree.
