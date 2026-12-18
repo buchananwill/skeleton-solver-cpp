@@ -786,3 +786,13 @@ For the lead:
     agent-written report or patch is sent to SDL.
   - spike/REPORT.md was not written, as the harness refused it: next work's mention of that file means e10aafd's
     message.
+- **F57. Node 3's exporter is green on its first run at cb82cd4: 64 tests pass and none fail, export proves 1,071 cases,
+  check passes against that export, and upstream is unchanged.** (a Haiku verifier, verify-1.md in node 3's worktree,
+  its commit and status claims corrected by the lead, 2026-12-18)
+  - The verifier's record and report name b190086. That is the main tree's commit of the moment, read because its cd did
+    not persist. It ran the tool by the worktree's absolute path, and the lead found that worktree at cb82cd4, with only
+    the exported tests/ untracked and nothing of the export in the main tree.
+  - A cd does not persist between a subagent's Bash calls, as three delegates found this session (node 4's and node 5's
+    writers and this verifier): a brief for a worktree gives `git -C` and absolute paths, never a cd.
+  - The second safety review found two small defects (safety-2), neither on the export's output. The corpus is committed
+    after their fix is verified.
