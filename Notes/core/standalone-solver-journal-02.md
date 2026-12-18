@@ -71,22 +71,26 @@ is standalone-solver-roadmap.md, all beside this journal.
    `journal.py brief`, `git status` and `git worktree list`, and re-measure each branch below before relying on it. A
    new context opens the next session's journal. Worktrees hold untracked reports and notes under their own Saved/:
    remove none before its branch is merged and those are read.
-2. **Node 1, unit 1 (main tree, feature/standalone-solver):** first drafted at 1f964da and eb0e969, with the implementer
-   still committing at 23:45 UTC. Unreviewed: next are both cpp reviewers on its whole range, a revision, then a
-   verifier on check and tooling. Its note is Saved/Reviews/feature-standalone-solver/unit-1-note.md. Units 2 and 3
-   follow (SSC.D84), closing by SSC.D86's tiers, then the Opus audit.
-3. **Node 3 (Saved/worktrees/node3, feature/oracle):** draft 03f96fa..0f1e85e, unrun. Both first reviews are ruled
-   (SSC.D105, SSC.D106) and a reviser is answering all 59 findings in Saved/Reviews/feature-oracle/answers-1.md. Next:
-   rule on rebuttals, review again, verify, and only then generate and commit the corpus (SSC.D96). Its operations join
-   dev.py after node 1's unit 2.
-4. **Node 4's spec (Saved/worktrees/node4, docs/headless-demo)** and **node 5's (Saved/worktrees/node5,
-   docs/numeric-foundation):** an Opus writer on each, uncommitted until the lead reviews it, then approval or questions
-   to the user, and a merge into the arc's branch.
-5. **The viewer spike (Saved/worktrees/viewer-spike, feature/viewer-spike, SSC.D104):** evidence, never merged. Record
+2. **Node 1, unit 1 (main tree, feature/standalone-solver):** draft 1f964da, eb0e969, d118512, 31e14f7. Both first
+   reviews are in (59 and 14 findings, SSC.D107) and a reviser is answering them in
+   Saved/Reviews/feature-standalone-solver/unit-1-answers-1.md. Next: rule on rebuttals, review again, then a verifier
+   on check and tooling. Units 2 and 3 follow (SSC.D84), closing by SSC.D86's tiers, then the Opus audit. Before unit
+   2's brief, settle the -Wmissing-prototypes convention and name the scratch GoogleTest to vendor from (SSC.F52,
+   SSC.D78).
+3. **Node 3 (Saved/worktrees/node3, feature/oracle):** revised at cb82cd4, all 59 findings fixed. A verifier
+   (verify-1.md) and a second safety review (safety-2) were out at 00:01 UTC, both under that worktree's
+   Saved/Reviews/feature-oracle/. Next: when both are clean, commit the generated corpus (SSC.D96) and merge into the
+   arc's branch. Its operations join dev.py with node 1's unit 2.
+4. **Node 4's spec is approved and merged** (SSC.D110). Its implementation waits on node 1, and its completion on node
+   3's corpus.
+5. **Node 5's spec (Saved/worktrees/node5, docs/numeric-foundation):** an Opus writer, uncommitted until the lead
+   reviews it, then approval or questions to the user (the sort's permutation the likeliest, SSC.D69) and a merge. It
+   takes vector2 from node 4 (SSC.D109).
+6. **The viewer spike (Saved/worktrees/viewer-spike, feature/viewer-spike, SSC.D104):** evidence, never merged. Record
    the findings of spike/REPORT.md here for node 9's spec.
-6. **Node 2 is completed** (SSC.D99). **Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and
+7. **Node 2 is completed** (SSC.D99). **Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and
    10 run in parallel (SSC.D103).
-7. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+8. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
@@ -140,6 +144,7 @@ For the lead:
     copy of the registry. Register both before the next TypeScript review.
 20. **Waiting on the user, blocking node 4's approval (SSC.D108):** may node 4 land scope §1's public output types,
     declarations alone, ahead of node 6, in place of copies in the reader and the demo?
+21. **Closed by SSC.D109 and SSC.D110:** the question blocking node 4's approval.
 
 ## Decisions
 
