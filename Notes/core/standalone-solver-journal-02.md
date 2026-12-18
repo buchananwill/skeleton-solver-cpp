@@ -147,6 +147,8 @@ For the lead:
 21. **Closed by SSC.D109 and SSC.D110:** the question blocking node 4's approval.
 22. **Waiting on the user, blocking node 5's approval (SSC.D111):** the sort from 64 items (B recommended, A the
     writer's), one fetch of PNPOLY's licence text, and about 7 MB of committed numeric vectors.
+23. **Closed by SSC.D112 and SSC.D113:** node 5's three questions. What remains is folding them in, the fetched licence
+    text and the lead's approval.
 
 ## Decisions
 
@@ -548,6 +550,9 @@ For the lead:
   DIFF-67.**
   - Below 64 items the measured rule stands, and no third-party sort is ported.
   - The other two questions of SSC.D111, the PNPOLY fetch and the 7 MB of vectors, are still open.
+- **113. The user, 2026-12-18: A delegate may fetch W. R. Franklin's PNPOLY page once for its licence text, and about 7
+  MB of numeric vectors may be committed.**
+  - Both answer SSC.D111's questions as put, and leave node 5's spec with no question open.
 
 ## Findings
 
