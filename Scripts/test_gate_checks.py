@@ -6,6 +6,7 @@ The plants are `gate_plants`'; what is here is each reading on its own, and the 
 from __future__ import annotations
 
 import unittest
+from collections.abc import Callable, Sequence
 
 import gate_checks
 import gate_plants
@@ -224,34 +225,44 @@ class UnwaivableTest(test_support.ScratchDirectory):
 class HostileTextTest(unittest.TestCase):
     """Each text is large and shaped to make a pattern or a line count run over the text again and again."""
 
-    def assert_linear(self, probes: list[str], read) -> None:
-        test_support.assert_scanned_in_linear_time(self, probes, read)
+    def assert_linear(self, probes_of: Callable[[int], Sequence[str]], read) -> None:
+        test_support.assert_scanned_in_linear_time(self, probes_of, HUGE, read)
 
     def test_a_solver_source(self):
-        probes = ['#include "a.h"\n' * HUGE, '#include <a>\n#define A \\\n' * HUGE, 'R"(' * HUGE, "/*" * HUGE,
-                  "// a\n" * HUGE, '"" ' * HUGE, "google" + " " * 2 * HUGE, "google " * HUGE, "gtest\n" * HUGE,
-                  "#" * 2 * HUGE, "#include" + " " * 2 * HUGE, "#include MACRO\n" * HUGE,
-                  "oracle" + " " * 2 * HUGE, "demo" * HUGE, "oracle " * HUGE]
+        def probes(size: int) -> list[str]:
+            return ['#include "a.h"\n' * size, '#include <a>\n#define A \\\n' * size, 'R"(' * size, "/*" * size,
+                    "// a\n" * size, '"" ' * size, "google" + " " * 2 * size, "google " * size, "gtest\n" * size,
+                    "#" * 2 * size, "#include" + " " * 2 * size, "#include MACRO\n" * size,
+                    "oracle" + " " * 2 * size, "demo" * size, "oracle " * size]
+
         self.assert_linear(probes, lambda text: solver_findings(text))
 
     def test_cmake(self):
-        probes = ["#[[" * HUGE, "[[" * HUGE, "#[=" * HUGE, '"' * HUGE, '"\\' * HUGE, "a(" * HUGE,
-                  "add_library(a " * HUGE, "a;" * HUGE, "(" * 2 * HUGE,
-                  "add_library(b x.cpp)\n" * HUGE, "\\" * 2 * HUGE]
+        def probes(size: int) -> list[str]:
+            return ["#[[" * size, "[[" * size, "#[=" * size, '"' * size, '"\\' * size, "a(" * size,
+                    "add_library(a " * size, "a;" * size, "(" * 2 * size,
+                    "add_library(b x.cpp)\n" * size, "\\" * 2 * size]
+
         self.assert_linear(probes, lambda text: gate_checks.cmake_commands(text))
 
     def test_the_cmake_checks_over_what_the_reading_returns(self):
-        text = "add_library(Bad x.cpp)\n" * HUGE
-        self.assert_linear([text], lambda read: gate_checks.target_name_findings("CMakeLists.txt",
+        def probes(size: int) -> list[str]:
+            return ["add_library(Bad x.cpp)\n" * size]
+
+        self.assert_linear(probes, lambda read: gate_checks.target_name_findings("CMakeLists.txt",
                                                                                  gate_checks.cmake_commands(read)))
-        self.assert_linear([text], lambda read: gate_checks.source_list_findings(
+        self.assert_linear(probes, lambda read: gate_checks.source_list_findings(
             SOLVER_CMAKE_LISTED, gate_checks.cmake_commands(read)))
 
     def test_a_version_header_and_a_changelog(self):
-        probes = ["version_major = 1;\n" * HUGE, "version_string" + " " * 2 * HUGE, "version_string = " * HUGE,
-                  "/*" * HUGE]
-        self.assert_linear(probes, gate_checks.declared_version)
-        changelog = ["## a\n" * HUGE, "```\n" * HUGE, "#" * 2 * HUGE + " ", "### a\n## b\n" * HUGE, " " * 2 * HUGE]
+        def header(size: int) -> list[str]:
+            return ["version_major = 1;\n" * size, "version_string" + " " * 2 * size, "version_string = " * size,
+                    "/*" * size]
+
+        def changelog(size: int) -> list[str]:
+            return ["## a\n" * size, "```\n" * size, "#" * 2 * size + " ", "### a\n## b\n" * size, " " * 2 * size]
+
+        self.assert_linear(header, gate_checks.declared_version)
         self.assert_linear(changelog, lambda text: gate_checks.changelog_text_findings(text, "1.2.3"))
 
 

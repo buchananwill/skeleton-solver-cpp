@@ -13,6 +13,7 @@ from typing import NamedTuple
 import programs
 from programs import Refusal
 
+PUBLIC_INCLUDE = "solver/include"  # the root of the headers a host includes
 VENDORED = "tests/third_party/googletest/"
 SMOKE = "tests/smoke/unity_smoke.cpp"  # the unity build of every library source
 NOT_LINTED = frozenset({

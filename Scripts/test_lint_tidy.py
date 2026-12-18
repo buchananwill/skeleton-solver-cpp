@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
+from unittest import mock
 
 import lint_files
 import lint_tidy
+import programs
 from test_support import ScratchRepository
 from programs import Refusal
-from toolchains import TARGETS
+from toolchains import TARGETS, Toolchain
 
 TARGET = TARGETS[0]
 OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
@@ -64,6 +67,24 @@ class CompileFlagsTest(ScratchRepository):
                 path.write_bytes(broken)
             with self.subTest(broken=broken), self.assertRaisesRegex(Refusal, "development_flags.json"):
                 self.flags("solver/src/a.cpp")
+
+
+class ExitCodeTest(ScratchRepository):
+    def analysed(self, code: int, output: bytes) -> list[str]:
+        done = subprocess.CompletedProcess([], code, output, b"")
+        toolchain = mock.Mock(spec=Toolchain, clang_tidy="clang-tidy", environment={})
+        with mock.patch.object(programs, "run", return_value=done):
+            return [finding.check for finding in lint_tidy.tidy_findings(toolchain, self.root, "solver/src/a.cpp")]
+
+    def test_a_run_that_ends_otherwise_than_with_success_or_diagnostics_did_not_finish(self):
+        diagnostic = b"a.cpp:1:1: error: refused [google-runtime-int,-warnings-as-errors]\n"
+        for code, output in ((0, diagnostic), (1, diagnostic)):
+            with self.subTest(code=code):
+                self.assertEqual(self.analysed(code, output), ["google-runtime-int"])
+        self.assertEqual(self.analysed(0, b""), [])
+        for code, output in ((1, b""), (3, diagnostic), (-11, diagnostic), (0xC0000005, diagnostic)):
+            with self.subTest(code=code), self.assertRaisesRegex(Refusal, "clang-tidy failed"):
+                self.analysed(code, output)
 
 
 if __name__ == "__main__":
