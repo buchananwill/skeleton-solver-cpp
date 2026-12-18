@@ -9,11 +9,19 @@ add_executable(skeleton_solver_tests
     environment_listener.cpp
     version_tests.cpp
     same_bits_tests.cpp
-    fp_environment_tests.cpp)
+    fp_environment_tests.cpp
+    pun_check_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../solver/src")
 target_link_libraries(skeleton_solver_tests PRIVATE skeleton_solver::core skeleton_solver_googletest)
+
+# The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
+add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)
+target_compile_features(skeleton_solver_smoke PRIVATE cxx_std_20)
+target_include_directories(skeleton_solver_smoke PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../solver/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../solver/src")
 
 set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")

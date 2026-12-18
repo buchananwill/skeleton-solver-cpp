@@ -13,3 +13,14 @@ skeleton.fp_environment.downward
 skeleton.fp_environment.toward_zero
 skeleton.fp_environment.flushed.ftz
 skeleton.fp_environment.flushed.daz
+skeleton.pun_check.aggregate_wrapper.pun
+skeleton.pun_check.aggregate_wrapper.distinct_wrappers
+skeleton.pun_check.optional.pun
+skeleton.pun_check.optional.distinct_kinds
+skeleton.pun_check.strong_value.same_role
+skeleton.pun_check.strong_value.distinct_roles
+skeleton.pun_check.strong_value.beside_raw_scalar
+skeleton.pun_check.exempt_point.exempted
+skeleton.pun_check.exempt_point.unexempted
+skeleton.pun_check.parameters.pun
+skeleton.pun_check.parameters.distinct_roles
