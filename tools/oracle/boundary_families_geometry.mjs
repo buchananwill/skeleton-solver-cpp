@@ -129,6 +129,7 @@ export const EXTENT_ROWS = {
     zeroFour: 'zero_side_four_points',
     zeroThree: 'zero_side_three_points',
     besideCrossing: 'beside_a_holed_crossing',
+    holed: 'holed_without_a_conflict',
 };
 
 function extent(upstream) {
@@ -148,6 +149,7 @@ function extent(upstream) {
         make(EXTENT_ROWS.zeroThree, ring([[0, 0], [0, 0], [0, 0]])),
         make(EXTENT_ROWS.besideCrossing, half(1e308),
             withHoles([widdershinsBox(8e307, -1e307, 1.2e308, 1e307)])),
+        make(EXTENT_ROWS.holed, half(4.4e307), withHoles([widdershinsBox(-1e307, -1e307, 1e307, 1e307)])),
     ];
 }
 

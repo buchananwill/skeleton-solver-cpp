@@ -1,4 +1,3 @@
-#include "fp_control_register.h"
 #include "fp_environment.h"
 #include "fp_environment_scope.h"
 #include "probe_result.h"
@@ -8,9 +7,6 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <cfenv>
-#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -18,8 +14,6 @@ namespace skeleton_solver_tests
 {
 namespace detail
 {
-std::function<bool()> make_rounding_change(int mode);
-std::function<bool()> make_control_bit_change(std::uint64_t bit);
 probe_result probe_after(std::function<bool()> const& change);
 void add_refused_test(refused_change const& row);
 }
@@ -30,14 +24,7 @@ void add_fp_environment_tests()
     add_test("skeleton.fp_environment.default",
              [] { EXPECT_TRUE(skeleton_solver::detail::is_fp_environment_supported()); });
 
-    std::array<refused_change, 5> const refused_changes{{
-        {.name = "upward", .apply = detail::make_rounding_change(FE_UPWARD)},
-        {.name = "downward", .apply = detail::make_rounding_change(FE_DOWNWARD)},
-        {.name = "toward_zero", .apply = detail::make_rounding_change(FE_TOWARDZERO)},
-        {.name = "flushed.ftz", .apply = detail::make_control_bit_change(flush_results_bit)},
-        {.name = "flushed.daz", .apply = flush_subnormal_inputs},
-    }};
-    for (auto const& row : refused_changes)
+    for (auto const& row : detail::make_refused_changes())
     {
         detail::add_refused_test(row);
     }
@@ -45,16 +32,6 @@ void add_fp_environment_tests()
 
 namespace detail
 {
-std::function<bool()> make_rounding_change(int mode)
-{
-    return [mode] { return std::fesetround(mode) == 0; };
-}
-
-std::function<bool()> make_control_bit_change(std::uint64_t bit)
-{
-    return [bit] { return set_control_bits(bit); };
-}
-
 probe_result probe_after(std::function<bool()> const& change)
 {
     fp_environment_scope const scope;

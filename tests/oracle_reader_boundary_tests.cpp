@@ -24,7 +24,7 @@ void check_committed_boundary_index();
 void check_boundary_corpus_case(skeleton_solver_oracle::boundary_case_entry const& entry);
 [[nodiscard]] std::vector<skeleton_solver_oracle::boundary_case_entry> read_committed_boundary_cases();
 
-inline constexpr std::size_t committed_boundary_count = 354;
+inline constexpr std::size_t committed_boundary_count = 355;
 }
 
 void add_oracle_reader_boundary_tests()
@@ -61,8 +61,7 @@ void check_boundary_corpus_case(skeleton_solver_oracle::boundary_case_entry cons
 
 std::vector<skeleton_solver_oracle::boundary_case_entry> read_committed_boundary_cases()
 {
-    std::optional<skeleton_solver_oracle::boundary_index> index =
-        read_parsed("boundary/index.txt", skeleton_solver_oracle::read_boundary_index);
+    std::optional<skeleton_solver_oracle::boundary_index> index = read_committed_boundary_index();
     if (!index)
     {
         return {};

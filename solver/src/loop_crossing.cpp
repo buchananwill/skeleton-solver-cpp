@@ -7,6 +7,7 @@
 #include "geometry_roles.h"
 #include "number_semantics.h"
 #include "planar_geometry.h"
+#include "ring.h"
 #include "segment.h"
 #include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/vector2.h"
@@ -19,9 +20,7 @@ namespace skeleton_solver::detail
 {
 [[nodiscard]] std::optional<loop_crossing> find_later_crossing(std::span<vector2 const> ring, std::size_t first,
                                                                perceptual_floor_length floor);
-[[nodiscard]] segment get_ring_edge(std::span<vector2 const> ring, std::size_t index);
 [[nodiscard]] segment_length get_edge_length(segment edge);
-[[nodiscard]] bool is_crossing_away_from_ends(segment first, segment second, perceptual_floor_length floor);
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(loop_crossing_avoids_fusion)
 
@@ -65,11 +64,6 @@ std::optional<loop_crossing> find_later_crossing(std::span<vector2 const> ring, 
         }
     }
     return std::nullopt;
-}
-
-segment get_ring_edge(std::span<vector2 const> ring, std::size_t index)
-{
-    return segment{.start = segment_start{ring[index]}, .end = segment_end{ring[get_next_index(index, ring.size())]}};
 }
 
 segment_length get_edge_length(segment edge)

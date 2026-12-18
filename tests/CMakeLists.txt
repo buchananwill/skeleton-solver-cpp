@@ -21,6 +21,7 @@ add_executable(skeleton_solver_tests
     same_bits_tests.cpp
     strong_value_tests.cpp
     fp_environment_tests.cpp
+    refused_change.cpp
     pun_check_tests.cpp
     oracle_reader_tests.cpp
     oracle_reader_planted_tests.cpp
@@ -42,6 +43,14 @@ add_executable(skeleton_solver_tests
     numeric_sort_tests.cpp
     numeric_pun_checks.cpp
     numeric_reader_tests.cpp
+    boundary_checks.cpp
+    boundary_tests.cpp
+    boundary_rows.cpp
+    boundary_corpus_tests.cpp
+    boundary_record_tests.cpp
+    boundary_public_tests.cpp
+    boundary_front_tests.cpp
+    boundary_pun_checks.cpp
     corpus_read.cpp
     demo_scenes.cpp
     picture_reading.cpp

@@ -3,6 +3,7 @@
 #include "expect_read.h"
 
 #include <optional>
+#include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <string>
 #include <string_view>
@@ -14,6 +15,8 @@ namespace skeleton_solver_tests::detail
 [[nodiscard]] std::optional<std::string> read_oracle_file(std::string_view relative);
 // Every case the committed index names, or none and a test failure.
 [[nodiscard]] std::vector<skeleton_solver_oracle::index_entry> read_committed_index();
+// The committed boundary index, or nothing and a test failure.
+[[nodiscard]] std::optional<skeleton_solver_oracle::boundary_index> read_committed_boundary_index();
 
 // What `parse` makes of the oracle's file, or nothing and a test failure.
 template <typename Parse>

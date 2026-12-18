@@ -4,6 +4,7 @@
 #include "expect_read.h"
 
 #include <optional>
+#include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <skeleton_solver_oracle/read_text.h>
 #include <string>
@@ -23,5 +24,10 @@ std::vector<skeleton_solver_oracle::index_entry> read_committed_index()
     std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries =
         read_parsed("index.txt", skeleton_solver_oracle::read_index);
     return std::move(entries).value_or(std::vector<skeleton_solver_oracle::index_entry>{});
+}
+
+std::optional<skeleton_solver_oracle::boundary_index> read_committed_boundary_index()
+{
+    return read_parsed("boundary/index.txt", skeleton_solver_oracle::read_boundary_index);
 }
 }

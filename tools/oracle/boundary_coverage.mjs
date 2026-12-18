@@ -21,7 +21,7 @@ const OBSERVED_FACTS = ['self-crossing', 'degenerate-hole', 'crossing', 'contact
     'hole-inside-hole', AS_GIVEN_DEGENERATE_HOLE, PINNED_UNDER_FLOOR];
 /** The rows the extent family places by name (decision 55): refused as the extent kind, or prepared and not set. */
 const EXTENT_REFUSED_ROWS = [EXTENT_ROWS.issueNarrow, EXTENT_ROWS.issueInfinite, EXTENT_ROWS.issueSubnormal,
-    EXTENT_ROWS.firstFlagged];
+    EXTENT_ROWS.firstFlagged, EXTENT_ROWS.holed];
 const EXTENT_PREPARED_ROWS = [EXTENT_ROWS.ceiling, EXTENT_ROWS.belowFirstFlagged];
 const ZERO_SIDE_ROWS = [EXTENT_ROWS.zeroFour, EXTENT_ROWS.zeroThree];
 

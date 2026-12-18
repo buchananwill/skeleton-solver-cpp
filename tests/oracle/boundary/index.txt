@@ -15,7 +15,7 @@ blocking holed_equal_time_violation 1
 blocking holed_time_order_violation 1
 blocking holed_planarity_violation 1
 blocking holed_unculled_self_loop 0
-cases 354
+cases 355
 case vertex_checks outline_0_vertices
 case vertex_checks outline_1_vertices
 case vertex_checks outline_2_vertices
@@ -246,6 +246,7 @@ case extent side_first_flagged
 case extent zero_side_four_points
 case extent zero_side_three_points
 case extent beside_a_holed_crossing
+case extent holed_without_a_conflict
 case outline_rules figure_eight
 case outline_rules pinch_touching
 case outline_rules near_contact_below_2
