@@ -1,8 +1,7 @@
 #pragma once
 
-#include <skeleton_solver/strong_value.h>
-
 #include <cstddef>
+#include <string>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -17,24 +16,27 @@ concept list_initialises = requires(From& from) { accept<To>({from}); } || requi
     accept<To>({from});
 } || requires { accept<To>({std::declval<From>()}); };
 
-template <typename Owner, std::size_t From, std::size_t To>
+template <typename From, typename To>
 inline constexpr bool is_exempt = false;
 
 namespace detail
 {
-template <typename Owner, typename Fields, std::size_t From, std::size_t To>
+template <typename Type>
+struct field_types;
+
+template <typename Fields, std::size_t From, std::size_t To>
 constexpr bool is_pair_clear()
 {
     using from_type = std::remove_cvref_t<std::tuple_element_t<From, Fields>>;
     using to_type = std::remove_cvref_t<std::tuple_element_t<To, Fields>>;
     bool const is_other_field = From != To;
-    return !is_other_field || is_exempt<Owner, From, To> || !list_initialises<to_type, from_type>;
+    return !is_other_field || is_exempt<from_type, to_type> || !list_initialises<to_type, from_type>;
 }
 
-template <typename Owner, typename Fields, std::size_t Count, std::size_t... Pairs>
+template <typename Fields, std::size_t Count, std::size_t... Pairs>
 constexpr bool are_pairs_clear(std::index_sequence<Pairs...>)
 {
-    return (is_pair_clear<Owner, Fields, Pairs / Count, Pairs % Count>() && ...);
+    return (is_pair_clear<Fields, Pairs / Count, Pairs % Count>() && ...);
 }
 
 template <typename Result, typename... Parameters>
@@ -44,40 +46,37 @@ template <typename Result, typename... Parameters>
 std::tuple<Parameters...> parameter_tuple(std::type_identity<Result(Parameters...) noexcept>);
 }
 
-template <typename Owner, typename Fields>
-constexpr bool check_all_pairs()
+template <typename Signature>
+using parameters_of = decltype(detail::parameter_tuple(std::type_identity<Signature>{}));
+
+template <typename Fields>
+constexpr bool are_all_pairs_clear()
 {
     constexpr std::size_t count = std::tuple_size_v<Fields>;
-    return detail::are_pairs_clear<Owner, Fields, count>(std::make_index_sequence<count * count>{});
+    return detail::are_pairs_clear<Fields, count>(std::make_index_sequence<count * count>{});
 }
 }
 
 #define SKELETON_SOLVER_CHECK_FIELDS(Type, ...)                                                                        \
-    static_assert(skeleton_solver_tests::check_all_pairs<Type, decltype([](Type& skeleton_solver_pun_object) {         \
-                                                             auto& [__VA_ARGS__] = skeleton_solver_pun_object;         \
-                                                             return std::tie(__VA_ARGS__);                             \
-                                                         }(std::declval<Type&>()))>(),                                 \
+    template <>                                                                                                        \
+    struct skeleton_solver_tests::detail::field_types<Type>                                                            \
+    {                                                                                                                  \
+        static auto tie_fields(Type& object)                                                                           \
+        {                                                                                                              \
+            auto& [__VA_ARGS__] = object;                                                                              \
+            return std::tie(__VA_ARGS__);                                                                              \
+        }                                                                                                              \
+    };                                                                                                                 \
+    static_assert(                                                                                                     \
+        skeleton_solver_tests::are_all_pairs_clear<                                                                    \
+            decltype(skeleton_solver_tests::detail::field_types<Type>::tie_fields(std::declval<Type&>()))>(),          \
+        "accidental type pun")
+
+#define SKELETON_SOLVER_CHECK_PARAMETERS(...)                                                                          \
+    static_assert(skeleton_solver_tests::are_all_pairs_clear<skeleton_solver_tests::parameters_of<__VA_ARGS__>>(),     \
                   "accidental type pun")
 
-#define SKELETON_SOLVER_CHECK_PARAMETERS(Function)                                                                     \
-    static_assert(skeleton_solver_tests::check_all_pairs<decltype(Function),                                           \
-                                                         decltype(skeleton_solver_tests::detail::parameter_tuple(      \
-                                                             std::type_identity<decltype(Function)>{}))>(),            \
-                  "accidental type pun")
+using pun_check_own_fields = std::pair<std::string, double>;
 
-namespace skeleton_solver_tests
-{
-using pun_check_own_count = skeleton_solver::strong_value<struct pun_check_own_count_tag, int>;
-using pun_check_own_index = skeleton_solver::strong_value<struct pun_check_own_index_tag, int>;
-
-struct pun_check_own_type
-{
-    pun_check_own_count count;
-    pun_check_own_index index;
-};
-
-void pun_check_own_function(pun_check_own_count count, pun_check_own_index index);
-
-SKELETON_SOLVER_CHECK_FIELDS(pun_check_own_type, count, index);
-SKELETON_SOLVER_CHECK_PARAMETERS(pun_check_own_function);
-}
+SKELETON_SOLVER_CHECK_FIELDS(pun_check_own_fields, first, second);
+SKELETON_SOLVER_CHECK_PARAMETERS(void(std::string, double));

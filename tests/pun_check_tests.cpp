@@ -1,20 +1,28 @@
 #include "pun_check.h"
-#include "pun_sample_point.h"
+#include "pun_expectation.h"
+#include "pun_samples.h"
 #include "suites.h"
 #include "test_registry.h"
-
-#include <skeleton_solver/strong_value.h>
 
 #include <gtest/gtest.h>
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
-#include <type_traits>
 
 namespace skeleton_solver_tests
 {
-SKELETON_SOLVER_CHECK_FIELDS(pun_sample_point, x, y);
+template <>
+inline constexpr bool is_exempt<std::optional<int>, std::optional<long>> = true;
+
+namespace detail
+{
+std::string pun_row_name(std::string_view subject, pun_expectation expected);
+
+template <typename Fields>
+void add_pun_row(std::string_view subject, pun_expectation expected);
+}
 
 void add_pun_check_tests()
 {
@@ -26,61 +34,42 @@ void add_pun_check_tests()
     {
         int value;
     };
-    struct unexempted_owner;
-    using first_role = skeleton_solver::strong_value<struct first_role_tag, int>;
-    using second_role = skeleton_solver::strong_value<struct second_role_tag, int>;
-    struct strong_owner
-    {
-        first_role first;
-        second_role second;
-    };
-    SKELETON_SOLVER_CHECK_FIELDS(strong_owner, first, second);
 
-    add_test("skeleton.pun_check.aggregate_wrapper.pun", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<aggregate_id, int>>();
-        EXPECT_FALSE(is_clear);
+    detail::add_pun_row<std::tuple<aggregate_id, int>>("aggregate_wrapper", pun_expectation::pun);
+    detail::add_pun_row<std::tuple<aggregate_id, other_aggregate_id>>("aggregate_wrapper", pun_expectation::clear);
+    detail::add_pun_row<std::tuple<int, std::optional<int>>>("optional", pun_expectation::pun);
+    detail::add_pun_row<std::tuple<std::optional<int>, std::string>>("optional", pun_expectation::clear);
+    detail::add_pun_row<std::tuple<pun_sample_first_role, pun_sample_first_role>>("strong_value", pun_expectation::pun);
+    detail::add_pun_row<std::tuple<pun_sample_first_role, pun_sample_second_role>>("strong_value",
+                                                                                   pun_expectation::clear);
+    detail::add_pun_row<std::tuple<pun_sample_first_role, int>>("strong_value_beside_scalar", pun_expectation::clear);
+    detail::add_pun_row<std::tuple<double, double>>("point_exemption", pun_expectation::clear);
+    detail::add_pun_row<std::tuple<float, float>>("unexempted_scalars", pun_expectation::pun);
+    detail::add_pun_row<std::tuple<std::optional<int>, std::optional<long>>>("one_direction_exemption",
+                                                                             pun_expectation::pun);
+    detail::add_pun_row<parameters_of<void(int, int)>>("parameters", pun_expectation::pun);
+    detail::add_pun_row<parameters_of<void(pun_sample_first_role, pun_sample_second_role)>>("parameters",
+                                                                                            pun_expectation::clear);
+}
+
+namespace detail
+{
+template <typename Fields>
+void add_pun_row(std::string_view subject, pun_expectation expected)
+{
+    bool const is_clear = are_all_pairs_clear<Fields>();
+    add_test(detail::pun_row_name(subject, expected), [is_clear, expected] {
+        bool const wants_clear = expected == pun_expectation::clear;
+        EXPECT_EQ(is_clear, wants_clear);
     });
-    add_test("skeleton.pun_check.aggregate_wrapper.distinct_wrappers", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<aggregate_id, other_aggregate_id>>();
-        EXPECT_TRUE(is_clear);
-    });
-    add_test("skeleton.pun_check.optional.pun", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<int, std::optional<int>>>();
-        EXPECT_FALSE(is_clear);
-    });
-    add_test("skeleton.pun_check.optional.distinct_kinds", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<std::optional<int>, std::string>>();
-        EXPECT_TRUE(is_clear);
-    });
-    add_test("skeleton.pun_check.strong_value.same_role", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<first_role, first_role>>();
-        EXPECT_FALSE(is_clear);
-    });
-    add_test("skeleton.pun_check.strong_value.distinct_roles", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<first_role, second_role>>();
-        EXPECT_TRUE(is_clear);
-    });
-    add_test("skeleton.pun_check.strong_value.beside_raw_scalar", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<first_role, int>>();
-        EXPECT_TRUE(is_clear);
-    });
-    add_test("skeleton.pun_check.exempt_point.exempted", [] {
-        bool const is_clear = check_all_pairs<pun_sample_point, std::tuple<double, double>>();
-        EXPECT_TRUE(is_clear);
-    });
-    add_test("skeleton.pun_check.exempt_point.unexempted", [] {
-        bool const is_clear = check_all_pairs<unexempted_owner, std::tuple<double, double>>();
-        EXPECT_FALSE(is_clear);
-    });
-    add_test("skeleton.pun_check.parameters.pun", [] {
-        using parameters = decltype(detail::parameter_tuple(std::type_identity<void(int, int)>{}));
-        bool const is_clear = check_all_pairs<unexempted_owner, parameters>();
-        EXPECT_FALSE(is_clear);
-    });
-    add_test("skeleton.pun_check.parameters.distinct_roles", [] {
-        using parameters = decltype(detail::parameter_tuple(std::type_identity<void(first_role, second_role)>{}));
-        bool const is_clear = check_all_pairs<unexempted_owner, parameters>();
-        EXPECT_TRUE(is_clear);
-    });
+}
+
+std::string pun_row_name(std::string_view subject, pun_expectation expected)
+{
+    std::string name{"skeleton.pun_check."};
+    name.append(subject);
+    name.append(expected == pun_expectation::clear ? ".clear" : ".pun");
+    return name;
+}
 }
 }

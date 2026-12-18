@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.24)
 
+get_target_property(core_include_directories skeleton_solver_core INTERFACE_INCLUDE_DIRECTORIES)
+get_target_property(core_compile_features skeleton_solver_core INTERFACE_COMPILE_FEATURES)
+get_target_property(core_extensions skeleton_solver_core CXX_EXTENSIONS)
+get_target_property(core_sources skeleton_solver_core SOURCES)
+get_target_property(core_source_directory skeleton_solver_core SOURCE_DIR)
+string(REPLACE "cxx_std_" "" core_standard "${core_compile_features}")
+set(core_private_directory "${core_source_directory}/src")
+
 add_executable(skeleton_solver_tests
     test_main.cpp
     test_registry.cpp
@@ -13,15 +21,65 @@ add_executable(skeleton_solver_tests
     pun_check_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../solver/src")
+    "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests PRIVATE skeleton_solver::core skeleton_solver_googletest)
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
 add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)
-target_compile_features(skeleton_solver_smoke PRIVATE cxx_std_20)
+target_compile_features(skeleton_solver_smoke PRIVATE ${core_compile_features})
 target_include_directories(skeleton_solver_smoke PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../solver/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../solver/src")
+    ${core_include_directories}
+    "${core_private_directory}")
+
+# The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing.
+set(smoke_source "${CMAKE_CURRENT_SOURCE_DIR}/smoke/unity_smoke.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${smoke_source}")
+file(READ "${smoke_source}" smoke_text)
+foreach(directory IN LISTS core_include_directories)
+    file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS RELATIVE "${directory}" "${directory}/*.h")
+    foreach(header IN LISTS public_headers)
+        string(FIND "${smoke_text}" "#include <${header}>" position)
+        if(position EQUAL -1)
+            message(FATAL_ERROR "unity_smoke.cpp does not include the public header <${header}>")
+        endif()
+    endforeach()
+endforeach()
+foreach(source IN LISTS core_sources)
+    cmake_path(GET source FILENAME source_name)
+    string(FIND "${smoke_text}" "#include \"${source_name}\"" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "unity_smoke.cpp does not include the library source \"${source_name}\"")
+    endif()
+endforeach()
+
+# A probe is compiled alone, as a static library so that it needs no main, with the preset's own compiler.
+function(expect_pun_probe probe expectation diagnostic)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    try_compile(probe_compiled "${CMAKE_CURRENT_BINARY_DIR}/probes/${probe}"
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.cpp"
+        CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${CMAKE_CURRENT_SOURCE_DIR};${core_include_directories}"
+        CXX_STANDARD "${core_standard}"
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS "${core_extensions}"
+        OUTPUT_VARIABLE probe_output)
+    if(expectation STREQUAL "compiles")
+        if(NOT probe_compiled)
+            message(FATAL_ERROR "pun probe ${probe} must compile:\n${probe_output}")
+        endif()
+    else()
+        if(probe_compiled)
+            message(FATAL_ERROR "pun probe ${probe} must fail to compile")
+        endif()
+        if(NOT probe_output MATCHES "${diagnostic}")
+            message(FATAL_ERROR "pun probe ${probe} must fail with '${diagnostic}':\n${probe_output}")
+        endif()
+    endif()
+endfunction()
+
+expect_pun_probe(pun_good compiles "")
+expect_pun_probe(pun_field fails "accidental type pun")
+expect_pun_probe(pun_parameter fails "accidental type pun")
+expect_pun_probe(pun_missed_field fails "decomposes into|names provided|number of identifiers")
 
 set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")

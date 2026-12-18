@@ -1,12 +1,3 @@
-#include "pun_check.h"
+#include "pun_samples.h"
 
-int main()
-{
-    struct counted_index
-    {
-        int count;
-        int index;
-    };
-    SKELETON_SOLVER_CHECK_FIELDS(counted_index, count, index);
-    return 0;
-}
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::pun_sample_counts, count, index);
