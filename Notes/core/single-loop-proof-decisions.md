@@ -1,0 +1,254 @@
+---
+title: "Single-Loop Proof: Fixed Design Decisions"
+type: decision-spec
+area: core
+status: proposed
+date: 2026-12-18
+part_of: [single-loop-decisions.md]
+---
+
+# Single-Loop Proof
+
+This spec narrows node 7's [single-loop solver](./single-loop-decisions.md) ("node 7 n") to what proves it: the oracle
+data the corpus lacks, the tests, the parity check that SSC.D76 and oracle 50 give to this node, and the demo's move to
+the C++ solver. It fixes declarations (§1) and behaviour (§2), without function bodies.
+[Oracle](./oracle-decisions.md) is "oracle n", [headless demo](./headless-demo-decisions.md) "node 4 n" and
+[boundary](./boundary-decisions.md) "node 6 n". *(measured)* is a tally read from the committed oracle by text search
+on 2026-12-18, *(inferred)* a reading not run, and *(unmeasured)* what was not tried.
+
+The corpus holds 714 single-loop cases *(measured)*: 2 refused, 7 of the known-defect roster, and 29 whose upstream
+record signals trouble, one of those on the roster: 2 incomplete and 27 complete with a causality violation.
+
+## 1. Type Roster
+
+```text
+tests/                        solve_steps_tests, solve_sound_tests, solve_stages_tests, single_loop_tests: each .cpp
+                              solve_comparison, solve_invariants, wavefront_invariants, case_solve: each {h,cpp}
+tests/parity/main.cpp         skeleton_solver_parity, outside CTest
+tests/oracle/solve/           index.txt, <family>/<name>.case, <family>/<name>.trace
+tools/oracle/                 solve_corpus.mjs, solve_format.mjs, solve_proof.mjs
+tools/oracle_reader/          gains solve_index, its header and source
+demo/source/                  solve_source.cpp: read_scene by the solve; no reader
+demo/replay/                  replay_source.{h,cpp}: skeleton_solver_demo_replay, node 4's oracle source renamed
+Scripts/dev.py                the parity check inside `test`, `verify` and `gate`
+```
+
+```cpp
+namespace skeleton_solver_oracle // solve_index.h
+{
+using solve_family_name = strong_value<struct solve_family_name_tag, std::string>;
+using deviation_name = strong_value<struct deviation_name_tag, std::string>; // "diff_67"
+struct solve_case_entry { solve_family_name family; case_name name; std::optional<deviation_name> deviation; };
+[[nodiscard]] read_result<std::vector<solve_case_entry>> read_solve_index(std::string_view text);
+[[nodiscard]] std::string make_solve_case_path(solve_case_entry const& entry);  // relative to tests/oracle
+[[nodiscard]] std::string make_solve_trace_path(solve_case_entry const& entry);
+}
+namespace skeleton_solver_tests // case_solve.h, solve_comparison.h, solve_invariants.h, wavefront_invariants.h
+{
+[[nodiscard]] skeleton_solver::stepped_solve_outcome solve_case(skeleton_solver_oracle::case_input const& input);
+[[nodiscard]] std::vector<std::string> find_outcome_differences(
+    skeleton_solver::stepped_solve_outcome const& actual, skeleton_solver::stepped_solve_outcome const& expected);
+[[nodiscard]] std::vector<std::string> find_trace_differences(
+    skeleton_solver_oracle::case_input const& input, skeleton_solver_oracle::trace const& expected);
+[[nodiscard]] std::vector<std::string> find_unsoundness(skeleton_solver::solve_result const& result,
+                                                        skeleton_solver::perceptual_floor_length floor);
+[[nodiscard]] std::vector<std::string> find_wavefront_breaches(
+    skeleton_solver::detail::solver_state const& state,
+    std::span<skeleton_solver::detail::step_input const> inputs);
+}
+namespace skeleton_solver_demo
+{
+[[nodiscard]] std::variant<scene, source_failure> read_scene(std::string const& path);        // was: the oracle's
+[[nodiscard]] std::variant<scene, source_failure> read_replay_scene(std::string const& path); // that answer, renamed
+}
+```
+
+```ts
+// tools/oracle, in TypeScript's notation
+export interface SolveCase { family: string; name: string; deviation: string | null; vertices: Vector2[];
+                             options: SolveSkeletonOptions }
+export function gatherSolveCases(upstream: Upstream): SolveCase[];        // solve_corpus.mjs
+export function formatSolveIndex(cases: readonly SolveCase[]): string;    // solve_format.mjs
+export function proveSolveData(upstream: Upstream, directory: string): string[]; // solve_proof.mjs
+```
+
+```text
+tests/oracle/solve/index.txt
+  skeleton_solve_index 1                     then oracle index.txt's upstream, runtime and compiler lines
+  cases <count>
+  case <family> <name> diff_<nn>|-           *
+  end
+<name>.case, <name>.trace                    oracle §1's grammar, unchanged
+```
+
+## 2. Decisions / Specification
+
+### Data
+
+1. **Node 3's exporter writes and checks this data through its two operations** (oracle 52, SSC.D70), under an index of
+   its own, so the corpus keeps its 1,071 cases and counts (SSC.D106) and the case and trace readers serve unchanged.
+2. **The families supply what the corpus lacks**:
+
+   | Family | Contents |
+   |---|---|
+   | `exhibits` | the four single-loop exhibits absent from the corpus, as their notes' literal numbers: seed 795, the collinear samples, fuzz 147 and fuzz 138 |
+   | `roster_reversed` | the 72 single and weighted roster cases wound the other way, weights following their edges, which brings `winding_normalised` |
+   | `weighted_rosters` | the 53 clean single fixtures under weights cycling 1, 1.5, 2, 1.25 from edge 0, as the corpus has 10 solved weighted cases *(measured)* |
+   | `unwound` | the triangle, the square and one L wound widdershins under `as_given` |
+   | `sort` | node 5 §5's two weighted witnesses: the regular 23-gon, which must equal upstream, and the 27-gon, marked `diff_67` |
+   | `branches` | the fewest further inputs, from integers and upstream's own constants, that reach what the coverage proof finds unreached |
+
+3. **The other node 7 exhibits are corpus cases already and are not repeated**: the cross junction, the near-floor plus
+   and the three far translations *(measured)*.
+4. **Upstream computes every expectation, and the tool restates none of its conditions** (CT.R4, oracle 22): the index
+   names a deviation and judges nothing else.
+5. **The export fails unless the data proves itself**:
+   - each case passes node 3's assertions and proofs, and none meets an outline predicate of DIFF-02, DIFF-03 or
+     DIFF-66;
+   - no single-loop input at any boundary, the corpus's included, is a step of several rings, by upstream's
+     `ringsOfWavefront` observed at that boundary;
+   - every block of upstream's functions that node 7 ports is observed reached, by the block coverage node 5's exporter
+     uses, or is on a reviewed list of unreached blocks with the stage test that covers it.
+6. **About 2 MB is committed on the user's agreement** *(unmeasured: 134 cases at the rosters' mean of 14 KB, and the
+   `branches` family)*, and an export over 3 MB returns to the user before it is committed, as under SSC.D113.
+
+### What is expected of a case
+
+7. **A case's bits are a green test's expectation only where nothing marks it wrong** (oracle 49, SSC.D77): it is not
+   on the known-defect roster, no issue note names it, and upstream's record passes the soundness rules below. A
+   refused case's expectation is its refusal.
+8. **The expected green step rows of the corpus number 679**: 714 less the roster's 7 and the 28 other cases that
+   signal trouble *(inferred; a case that upstream records as clean and that fails soundness lowers it)*.
+9. **A sound result is all of these, derived by the test from the public result and never from the solver's
+   diagnostics alone** (CT.R8):
+   - `complete`, and no diagnostic but `winding_normalised` and `vertices_canonicalised`;
+   - finite positions, ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that
+     node's `in_edges`, which ascend;
+   - every culled edge ends at its source and no other edge does;
+   - the arcs, one per node pair, culled edges left out, form one tree that reaches every exterior node;
+   - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
+   - the test's own copy of the four causality oracles finds nothing at the solve's floor.
+10. **A case that fails soundness with no issue note naming it stops the work and goes to the lead** (CT.R12): it is
+    given no waiver, exclusion or pinned count. Only the rule on diagnostics was measured over the corpus, and whether
+    the structural rules find more there is *(unmeasured)*.
+
+### Tests
+
+11. **The suites are these, one named row per case or table entry** (oracle 35, CT.R3), with corpus ids as
+    `<suite>_<name>` and family ids as `<family>_<name>`:
+
+    | Test | Rows | Asserts |
+    |---|---|---|
+    | `skeleton.solve_steps.corpus.<id>`, `.family.<id>` | the cases whose bits are expectations | the whole stepped outcome but `detail`, the trace at every boundary, W1 to W4 at every boundary, the last snapshot equal to the graph, `solve_skeleton` equal to the stepped result and a second solve identical |
+    | `skeleton.solve_sound.corpus.<id>`, `.family.<id>` | every solved single-loop case but `unwound` | soundness, and an exhibit's note's own correct result |
+    | `skeleton.single_loop.unwound.<name>` | 3 | `complete` false, a blocking diagnostic and, with a failed step, its snapshot named |
+    | `skeleton.single_loop.several_rings.<id>` | the 21 holed roster cases | snapshot 0 and trace boundary 0 bit for bit, then the named refusal, `step_failure`, `unresolved_edges` and incomplete |
+    | `skeleton.single_loop.diff_67.regular_27` | 1 | complete, sound and identical twice; no upstream bits |
+    | `skeleton.single_loop.diff_07.<row>` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
+    | `skeleton.single_loop.demo.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
+    | `skeleton.solve_stages.<feature>.<row>` | hand-written | below |
+
+12. **Every comparison is by bits, with NaN equal by being NaN and no tolerance** (oracle 27): topology, counts, every
+    order, flags, loop maps, normalisation, each diagnostic's kind, element and magnitude, and the first failed
+    snapshot.
+13. **The trace is read through the production pipeline's observer** (CT.R2, CT.R13): the test passes `solve_observed`
+    a reader of its own and reimplements neither the loop nor what precedes it. A token standing in a slot at a boundary
+    is a difference, as the trace cannot say one.
+14. **Stage tests call the private headers with exact hand-written states** (CT.R1, foundation 13), and have a row for:
+    - each worked example of the node's three specs;
+    - each comparator at equality, at each side of its bar, on both zeros and on NaN;
+    - each link writer on a ring of two and of four, and a layer with a stale token;
+    - each step failure kind, with exactly the state changed before it and nothing after;
+    - each causality oracle, `rate` among them, which no single-loop case of the corpus reports *(measured)*.
+15. **A branch that no public or private path can show is an issue note named at the weaker assertion** (CT.R15), and
+    no seam is added.
+16. **A suite that cannot finish within foundation 22's limit is split by feature and the limit is not raised.**
+
+### Known reds
+
+17. **Each known defect fails by its row's name, and its note contains that name** (foundation 30, scope 34). These 33
+    rows of `skeleton.solve_sound` are red, and no step row exists for any of them:
+
+    | Note, after `ISSUE-` | Rows after `skeleton.solve_sound.` |
+    |---|---|
+    | `coaxial-completion-dead-end` | `corpus.single_offset_cross_junction`, `corpus.sweep_corpus_corpus_0_000001_offset_cross_junction` |
+    | `far-translation-causality` | `corpus.sweep_fine_fine_circle48_<t>` for `t` of 2e11, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, and `corpus.sweep_fine_fine_rosette40_<t>` for 4e10, 5e10, 6e10, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, each `t` written out in digits |
+    | `near-floor-jitter-backwards` | `corpus.sweep_offedge_offedge_l_` then `k2_s55433`, `k8_s47514`; `corpus.sweep_offedge_offedge_plus_` then `k10_s15838`, `k10_s23757`, `k10_s63352`, `k4_s47514`, `k4_s7919`, `k6_s15838`, `k8_s63352`, `k9_s63352` |
+    | `collinear-samples-backwards` | `family.exhibits_collinear_samples` |
+    | `weighted-split-missed` | `family.exhibits_fuzz_147`, `family.exhibits_fuzz_138` |
+    | `straight-bisector-collinear-walls` | `family.exhibits_seed_795` |
+    | `jittered-ring-clearance`, a new note | `corpus.sweep_ladder_ladder_10x_s4` |
+
+18. **`ladder_10x_s4` gets a note of its own**: a jittered 32-gon at its own place completes with node 49 past its
+    clearance by 1.73e-6 in unit space *(measured)*, which is neither the far-translation defect nor samples off an
+    edge. That the other cells above share their note's cause is *(inferred)* from their family and oracle.
+19. **An exhibit's row also asserts its note's "Correct result"**: for the weighted two
+    `T(target) >= T(source) - 1e-9 * extent`, for seed 795 no two arcs crossing or overlapping, and for the collinear
+    samples the bare shape's eight arcs, divided only where a sample's arc meets one, with one arc from each sample.
+20. **The six other cases of the known-defect roster keep a green soundness row and no step row**: their root solves
+    signal nothing *(measured)*, their recorded defects are recursion's, node 11's, and translation's, which the
+    far-translation cells carry, and their bits are the parity check's.
+21. **A family case that fails soundness is red only under a note the lead has seen**, and `unwound` is no defect, as
+    a widdershins loop given as it stands is outside the solve's contract and is signalled.
+
+### The parity check
+
+22. **The parity check compares every single-loop case of the corpus and the families with upstream, sound or not**
+    (SSC.D76, SSC.D77): the whole stepped outcome and trace, by the comparison the step rows use.
+23. **It excuses a difference only on a case the index marks with a deviation**, names that deviation, and fails where
+    such a mark is on no known row.
+24. **The 357 holed cases are counted apart as awaiting node 8 and never as compared**, which node 8 ends
+    *(interpretation of SSC.D77, for the lead)*.
+25. **It runs where the picture check does**, after the suites of an unfiltered `test`, in `verify` and in the gate,
+    on every preset and under its emulator. It prints `parity <compared> equal <n> excused <n> awaiting <n>` and each
+    differing id, a difference fails the operation, and none of it enters a suite's figure.
+26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's, and a
+    missing case each fail it.
+
+### The demo
+
+27. **`skeleton_svg` draws the C++ solver's own result through the public API** (node 4 2, scope 38), and its one form,
+    its exits and the drawing are unchanged.
+28. **Its input is a case file's leading input records**, read by the demo's own small parser up to `outcome` or
+    `end`, so `render` and the picture check keep their files, a person can write one by hand, and `skeleton_svg`
+    depends on the library alone as scope §1 says and SSC.D108 allowed only until this node.
+29. **That parser is held to the development reader's over all 1,071 cases by a test**, as it is the one thing the two
+    write twice.
+30. **The replay stays as a source of its own for the tests, the viewer and divergence hunting** (SSC.D103), and node
+    4's render rows move to it, as a holed solve differs from its record until node 8.
+31. **The picture check's byte comparison across presets now covers the solver**, since each picture is of a solve made
+    on that preset.
+
+### Tiers and waits
+
+32. **Each unit closes on `verify all`**, as each adds a fusion probe to the environment check or computes pinned bits
+    ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop.
+33. **The node exits on `gate` and `oracle check`** with the reds exactly the named list and parity at no unexcused
+    difference, and completes with `verified_by: [skeleton.solve_steps, skeleton.solve_sound, skeleton.solve_stages,
+    skeleton.single_loop]`.
+34. **The parts wait as follows, and on nothing else** (SSC.D116):
+
+    | Part | Waits on |
+    |---|---|
+    | the data | the user's agreement to its size |
+    | the solver and its stage tests | node 5's primitives and node 6's boundary stage, each merged and verified |
+    | the step and soundness suites, the known reds | the data, and the notes naming their rows |
+    | the demo's move | node 4's drawing slice, merged |
+    | the node's completion | node 1's gate, and the user's ruling on node 7 4 |
+
+35. **The implementing change carries its standing texts**: the issue notes gain their rows' names, the core index the
+    new note, node 4's spec the replay's target, and the lead puts `CLAUDE.md`'s parity line to the user (SSC.D118).
+
+## 3. Deferred (explicitly out of scope)
+
+- Faces that tile the outline's area: node 10, whose strips are what upstream measures it with. Until then closed
+  faces and the tree stand in.
+- Holed parity, the holed exhibits and the sweep's holed cells: node 8.
+- Recursion's root-floor exhibits: node 11.
+- A cross-platform fuzz of deviating inputs: node 14.
+
+## 4. Retirement
+
+- `demo/source/oracle_source.cpp`, renamed into the replay.
+- `skeleton_svg`'s link to the oracle reader (SSC.D108).
+- The parity check's `awaiting` count, by node 8.
