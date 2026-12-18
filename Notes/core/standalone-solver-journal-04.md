@@ -564,3 +564,12 @@ For the lead:
   - Its spec line budget is spent: boundary-decisions.md is at 500 lines.
   - `get_next_index` moved to ring.h and takes a `ring_size`, so numeric-foundation-decisions.md shows its old
     declaration until the merge, when it takes the edit.
+- **F99. Node 6's first build fails at link on the sanitised Windows preset: `check_corpus_case` is defined in both
+  tests/oracle_reader_tests.cpp and tests/boundary_corpus_tests.cpp.** (a cpp-verifier's record
+  feature-boundary-stage/verify-1.md on 89db5e6, 2026-12-18; the lead read its report) `check`, `tooling` (389 tests)
+  and `oracle check` pass; no C++ test ran and no other preset was tried.
+- **F100. Node 4's drawing and command are green and merged: 2,895 passed, none red, on `windows_msvc`,
+  `windows_msvc_fma`, `windows_clang_sanitised`, `linux_arm64_gcc` and `linux_gcc_fma`; `check`, `tooling` and `verify`
+  PASS, with the pictures byte-identical across `verify`'s presets.** (a cpp-verifier's record
+  feature-demo-drawing/verify-3.md on a26142b, 2026-12-18; the lead read its report)
+  - The verifier overwrote two logs that verify-1.md cites (log-1-check.txt and log-2-tooling.txt).
