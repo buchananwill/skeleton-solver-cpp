@@ -516,3 +516,9 @@ For the lead:
   PASS, with the pictures byte-identical across `verify`'s presets.** (a cpp-verifier's record
   feature-demo-drawing/verify-3.md on a26142b, 2026-12-18; the lead read its report)
   - The verifier overwrote two logs that verify-1.md cites (log-1-check.txt and log-2-tooling.txt).
+- **F101. Node 6's C++ stage is green and merged: 4,541 passed, none red, on `windows_clang_sanitised`, `windows_msvc`,
+  `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`; `check` PASS.** (a cpp-verifier's record
+  feature-boundary-stage/verify-2.md on f257ef5, 2026-12-18; the lead read its report)
+  - Its `tooling` and `oracle check` passed on the branch before the last merge (verify-1.md), and nothing they cover
+    changed since.
+  - On the sanitised preset skeleton.boundary takes 35 s and skeleton.headless_demo 122 s of the 270 s suite limit.
