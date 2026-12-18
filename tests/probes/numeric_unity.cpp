@@ -1,8 +1,6 @@
 // Numeric decision 28: a host that loosens contraction, then builds every library source in one unit. Compiled
-// for ARM64 at -Os, its object must hold no fused instruction.
+// for ARM64 at -Os, its object must hold no fused instruction. The standard headers precede the sources.
 #pragma GCC optimize("fp-contract=fast")
-
-#include "fp_environment.cpp"
 
 #include <algorithm>
 #include <array>
@@ -16,6 +14,8 @@
 #include <numeric>
 #include <optional>
 #include <span>
+#pragma GCC optimize("fp-contract=fast")
+#include "fp_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "number_semantics.cpp"
 #pragma GCC optimize("fp-contract=fast")
