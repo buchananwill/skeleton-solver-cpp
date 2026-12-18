@@ -5,7 +5,6 @@ area: core
 status: approved
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
-depends_on: [foundation-decisions.md, oracle-decisions.md, headless-demo-decisions.md]
 ---
 
 # Numeric Foundation
@@ -407,13 +406,14 @@ values, in the declaration's order of parameters and fields:
 
 ### What waits
 
-39. **The parts wait as follows, and on nothing else**:
+39. **The parts wait as follows, and on nothing else** (SSC.D116):
 
     | Part | Waits on |
     |---|---|
-    | all C++, the manifest, every verification | node 1's build, guard, harness and gate, and node 4's public headers |
-    | the vectors | node 3's exporter, which exists on its branch |
+    | the vector exporter and the vectors | node 3's exporter, merged into the arc's branch |
+    | all C++, the manifest, `verify all` | node 1's unit 2, and node 4's public headers |
     | the differential tests | node 4's reader (oracle 51, node 4 14) |
+    | the unity probe's place in the gate, and the node's completion | node 1's gate |
 
 ## 3. Deferred (explicitly out of scope)
 

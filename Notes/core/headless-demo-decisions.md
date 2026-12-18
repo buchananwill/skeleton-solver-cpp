@@ -5,7 +5,6 @@ area: core
 status: approved
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
-depends_on: [foundation-decisions.md]
 ---
 
 # Headless Demo
@@ -287,6 +286,11 @@ struct source_failure { std::string message; };                               //
     SSC.D108). The node closes on `gate`.
 42. **The implementing change edits `CLAUDE.md`'s Commands** to add `render` and the picture check, and the node
     completes with `verified_by: [skeleton.oracle_reader, skeleton.headless_demo]`.
+
+### What waits
+
+43. **The node starts once node 1's unit 2 has closed, and finishes only after node 1's gate and node 3's committed
+    corpus** (SSC.D116). Its first slice is §1's public headers and the reader, which node 5 also waits on.
 
 ## 3. Deferred (explicitly out of scope)
 

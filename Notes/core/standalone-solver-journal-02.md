@@ -153,6 +153,7 @@ For the lead:
     node 3.** Node 4 would start after node 1's unit 2. Node 5's C++ would start after that and node 4's headers and
     reader, its JavaScript vector exporter as soon as node 3 merges. Each node would still finish only after node 1's
     gate, and after what its spec names.
+25. **Closed by SSC.D116:** the proposal to narrow nodes 4 and 5's start edges is accepted and done.
 
 ## Decisions
 
@@ -537,6 +538,8 @@ For the lead:
   arc's branch.**
   - Foundation decision 23's pun check runs in the node that lands a public type, so node 4 runs it for these.
   - The spec waits on node 1 to start, by its depends_on edge, and on node 3's committed corpus to finish.
+  - **AMENDED by decision SSC.D116:** Node 4 waits on node 1's unit 2 to start, and on node 1's gate and node 3's corpus
+    to finish.
 - **111. The lead's review of node 5's spec rules its question 3 and the interpretations of question 4, and puts three
   points to the user.**
   - Question 3: node 4's decision 14 holds, so node 5's spec declares the skeleton_numeric reader over node 4's parsers.
@@ -563,11 +566,19 @@ For the lead:
     at the register, as that row would otherwise contradict the user's ruling.
   - The fold's reader names and types are confirmed.
   - The spec waits on nodes 1, 3 and 4, by its depends_on edges.
+  - **AMENDED by decision SSC.D116:** Node 5's vector exporter waits on node 3's merge to start and its C++ on unit 2
+    and node 4's first slice. The node finishes after node 1's gate.
 - **115. The user, 2026-12-18: Both updates are acceptable: SDL's ban on AI-generated contributions, and PNPOLY's
   licence with its notice condition on binary distributions (SSC.F55, SSC.F56).**
   - The lead's reading, not the user's words: SDL stays node 9's library, with no agent-written report or patch ever
     sent to it, and the PNPOLY-form routine stays, with solver/THIRD_PARTY_NOTICES.md and node 17's vendoring guide
     stating what a host that ships a binary owes.
+- **116. The user, 2026-12-18: The start edges of nodes 4 and 5 are narrowed as proposed: each starts on what it needs,
+  and finishes only after node 1's gate has proved it.**
+  - Node 4 starts after node 1's unit 2. Node 5's vector exporter starts once node 3 merges, and its C++ after unit 2
+    and node 4's first slice, the public headers and the reader.
+  - It supersedes the waiting stated in SSC.D110 and SSC.D114, and follows SSC.D96's pattern: the edges go and the specs
+    state the waiting.
 
 ## Findings
 
