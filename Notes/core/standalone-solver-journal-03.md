@@ -509,6 +509,20 @@ For the lead:
     `export`, `check` or the package's tests, which are the verifier's. The data is estimated at 2 MB; above 4 MB it
     stops and goes to the user before it is committed (decision 58).
   - SSC.D102 is not lifted for node 7: the user answered only the dispatch.
+- **152. Job (b1) at 9097969 goes to both reviews, and the names it fixed where the spec was silent are the interface
+  job (c) joins to, until a review rules otherwise.**
+  - The names: the CTest test is `skeleton.<suite>`; the report is `<build dir>/test_reports/<suite>.xml`, written as
+    `<report>.pending` and renamed when it qualifies; the runner is
+    `cmake -DEXECUTABLE= -DSUITE= -DREPORT= -DEMULATOR= -P tests/run_suite.cmake`, with the emulator's words joined by
+    `|`; a suite the `SKELETON_SOLVER_TEST_FILTER` does not select fails the runner, so `test` selects suites by
+    `ctest -R`; nine hidden presets carry shared settings by `inherits` and the 15 named presets are the spec's table.
+    Job (c) has been sent them (SSC.D150's interface).
+  - The reviewers also weigh the implementer's departures: the framework's warnings handled by order in the root CMake
+    file, not by the spec's "takes those warnings out of what it inherits"; `build_mode_check.h` assuming 0 with no
+    expectation macro; three control-register helpers in fp_environment_scope.h; one `.flushed` test setting both FTZ
+    and DAZ where the spec says "separately"; no test for `strong_value`, whose pun check is job (b2).
+  - The unmeasured items go to the verifier: UCRT's `fesetenv` and the MXCSR flush bits, the `SHELL:` force-include
+    quoting, clang on Windows' `LINKER:/WX`, and the ARM64 flags and assembly.
 
 ## Findings
 
