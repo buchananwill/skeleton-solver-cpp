@@ -38,8 +38,9 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
   probes/                           pun_{good,field,parameter,missed_field}.cpp,
                                     planted_{results,faults}_{main.cpp,manifest.txt}
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
-Scripts/  (modules, no command line) toolchains.py (environment, pins, reach), programs.py, builds.py, lint.py,
-                                    lint_{files,source,text_rules,tidy}.py, lint_waivers.py, lint_samples.py,
+Scripts/  (modules, no command line) toolchains.py (pins, developer environment, search paths), programs.py (Refusal,
+                                    bare_environment, reach), builds.py, lint.py, lint_{files,source,text_rules,tidy}.py,
+                                    lint_waivers.py, lint_samples.py, value_parameters.py (the by-value list),
                                     lint_proof.py, gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}
@@ -192,12 +193,10 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 1. **Headers are `.h` and sources `.cpp`**, the forms the repository's rules and notes tooling already read.
 2. **`solver/` defines one static target, with no option, test or compile flag**: C++20 required publicly, extensions
    off, sources listed, `include/` exported. Geometry and Parcels arrive with their nodes.
-3. **CMake 3.24 is the minimum in every CMake file**, for CTest's truncation control; both installed CMakes meet it, and
-   3.24 itself is *(unmeasured)*.
+3. **CMake 3.24 is the minimum in every CMake file**, for CTest's truncation control; 3.24 itself is *(unmeasured)*.
 4. **Warnings are errors in the top-level build alone**, set once ahead of `solver/` so that no host inherits them:
    the sets of the [warning spec](./warnings-decisions.md) with `/WX` or `-Werror`, and linker warnings are fatal.
-   They stay on the test files; the framework's target takes those warnings alone out of what it inherits, adds `/w`
-   or `-w` (SSC.D64), and exports system headers.
+   They stay on the test files; the framework's target alone adds `/w` or `-w` (SSC.D64) and exports system headers.
 5. **`demo/` is created by node 4** *(interpretation)*, as node 1 has nothing to draw; scope 44 is enforced from now.
 
 ### Floating point
@@ -212,9 +211,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
    definition escapes the guard: `std::inner_product` fused in a unity build and, by link order, in a separate one, and
    `std::isnan` failed under `-fno-honor-nans`, with the canary passing. `std::sqrt` and `std::fabs` held and are
    allowed; the node that first needs another measures it *(interpretation of scope 28)*. Node 5's test of this rule
-   covers ARM64 GCC at `-Os` in a unity build, where `std::inner_product` fused after a pop with the canary passing.
-10. **The guard is pushed and popped within each source** (SSC.D71), so host code later in a unity build keeps its own
-    floating-point mode; only a standard template shared by link order crossed that line, and no pragma reaches it.
+   covers ARM64 GCC at `-Os` in a unity build, where `std::inner_product` fused after a pop.
+10. **The guard is pushed and popped within each source** (SSC.D71), so later host code in a unity build keeps its mode.
 
 ### The environment check
 
@@ -228,10 +226,9 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
       expression `ax * by - ay * bx == 0` has **no `volatile` intermediate**, which would hide fusion. Fused, it is
       non-zero, so the check is false and the solve is refused.
 13. **Its tests need no seam**: they include the private header, set the real environment inside an
-    `fp_environment_scope`, take the answer, and assert only after the scope has restored (SSC.D64), as decimals
-    formatted under a changed mode were wrong. `skeleton.fp_environment.default` expects true; `.upward`, `.downward`
-    and `.toward_zero` set that rounding and `.flushed` sets FTZ and DAZ separately on x64 or FPCR.FZ on ARM64, and
-    these expect false.
+    `fp_environment_scope`, take the answer, and assert only after the scope has restored (SSC.D64).
+    `skeleton.fp_environment.default` expects true; `.upward`, `.downward` and `.toward_zero` set that rounding and
+    `.flushed` sets FTZ and DAZ separately on x64 or FPCR.FZ on ARM64, and these expect false.
 
 ### Version, changelog and notices
 
@@ -240,8 +237,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 15. **`solver/CHANGELOG.md` stands alone**: the policy of scope 57–61 and 69–78 in words without note references, then
     `## 0.1.0-dev` with `### API changes` (the two headers), `### Output changes` and `### Upgrade steps` (both "none").
 16. **`solver/LICENSE` is a byte copy of the root's**, as scope 45 needs.
-17. **`solver/THIRD_PARTY_NOTICES.md` cites the paper as the README does and says no third-party code is included yet**
-    *(interpretation)*; each notice of scope 5 arrives with its routine, from that routine's licence.
+17. **`solver/THIRD_PARTY_NOTICES.md` cites the paper and says no third-party code is included yet** *(interpretation)*.
 
 ### Tests
 
@@ -292,7 +288,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     with the probed `PATH` of `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, `LANG` and `TMPDIR`.
 26. **It tests a snapshot and deletes only `build/gate/`**: `git ls-files --cached --others --exclude-standard` over the
     two root CMake files, `cmake`, the tool configurations, `.gitattributes`, `LICENSE`, `solver`, `tests`, every other
-    C++ file and `Notes/**/ISSUE-*.md`. It reports the commit and whether those paths and `Scripts` are clean.
+    C++ file and `Notes/**/ISSUE-*.md`; it reports the commit and whether those paths and `Scripts` are clean.
 27. **A skipped platform never passes**: preflight proves each tool, WSL and `unshare -rn`, the rest still runs, and
     every operation's last line is `<operation>: ` and `PASS` (exit 0), `FAIL` (1: a check failed or a plant went
     undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused), so that no partial run
@@ -347,7 +343,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 
 36. **`CLAUDE.md`'s Commands section is the operations of `python Scripts/dev.py` and nothing beneath them**: `check`
     before review, `test <preset> [filter]` for a verifier, `gate` with `PASS` on a clean tree for a merge. It names
-    both tools, the vendored framework and the manifest with its known reds, and says no agent types a tool's flags.
+    both tools, the framework and the manifest, and says no agent types a tool's flags.
 
 ### Suite integrity
 
@@ -399,18 +395,16 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
     ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
 47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,
-    east const, no namespace-end comment, the guard's include first. It holds wherever §1's C++ is laid out otherwise.
+    east const, no namespace-end comment, the guard's include first.
 48. **No configuration from outside the repository applies, and none beside the two root files exists**: both tools are
-    given theirs by path, clang gets `--no-default-config`, and any other configuration or ignore file in the tree
-    fails. Left to discovery, both tools were disabled by a file one directory above.
+    given theirs by path, clang gets `--no-default-config`, and any other configuration or ignore file fails.
 49. **clang-tidy needs no build or compile database**: each `.cpp`, and each header as a file of its own, is analysed
     with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
     vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
-    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
-    linting a test file with RTTI off, are *(unmeasured)*.
+    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`. That, and linting a test file
+    with RTTI off, are *(unmeasured)*.
 50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
-    target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every
-    branch, and a Linux-only branch has no analysis beyond them.
+    target compiles is `skeleton-unreached-branch` and stands only by a waiver. Text rules read every branch.
 51. **A deviation is one entry in `Scripts/lint_waivers.py`**, outside the source so that `solver/` names no tool: one
     file, one check, one line and a reason. An entry that matches no line, or two, fails, and every run prints the
     entries. Compiler errors, formatting and suppressions cannot be waived.
@@ -434,14 +428,16 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 
     | Rule | Enforced by | Left to review |
     |---|---|---|
-    | CPS.R62, R64 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | type-kind prefixes, verbs, whether privacy is earned |
+    | CPS.R62 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | type-kind prefixes, verbs |
+    | CPS.R64 naming (scope 62) | `readability-identifier-naming` | whether privacy is earned |
     | CPS.R65 host macro names | `skeleton-host-macro-name` (scope 62's list unqualified; `::min` and `::max` unparenthesised) | other hosts' macros |
-    | CPS.R5; R7, R8 and LE.R21 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | host types, forward declaration, weight |
+    | CPS.R5; R7 and LE.R21 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | host types; forward declaration |
+    | CPS.R8 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | weight |
     | CPS.R16 enums | `skeleton-enum-class` | bitmask operators |
     | CPS.R19 variadics; R27 one declaration | `cert-dcl50-cpp`; `readability-isolate-declaration` | undefined declarations; members and globals |
     | CPS.R21 member initialisers; R35 braces | `modernize-use-default-member-init`; `modernize-use-designated-initializers` | whether a list was needed; default-then-poke |
     | CPS.R23 five parameters; R28 bool parameter | `readability-function-size`; `skeleton-bool-parameter` (named ones) | the params struct; unnamed parameters |
-    | CPS.R30 integer types; R33 concepts; CPS.R38, R40, R43 auto and const | `google-runtime-int`; `modernize-use-constraints`; `modernize-use-auto`, `performance-for-range-copy`, `misc-const-correctness`, `readability-make-member-function-const`, `readability-non-const-parameter` | where width matters; SFINAE beyond `enable_if`; other visible types, deliberate copies |
+    | CPS.R30 integer types; R33 concepts; CPS.R38, R40, R43 auto and const | `google-runtime-int`; `modernize-use-constraints`; `modernize-use-auto`, `performance-for-range-copy`, `misc-const-correctness`, `readability-make-member-function-const`, `readability-non-const-parameter` | where width matters; SFINAE beyond `enable_if`; other visible types; deliberate copies; returns by reference |
     | CPS.R53, R54 comments | `skeleton-section-comment` (ruled, region); `skeleton-commented-code` (ends `;`, `{`, `}`) | other wordings |
     | CPS.R61, LE.R15 library calls; LE.R16 dead code | `modernize-use-ranges`, `readability-use-anyofallof`; `misc-unused-alias-decls`, `misc-unused-parameters`, `misc-unused-using-decls`, `readability-redundant-declaration`, compiler warnings | hand-rolled loops, ties; unused public code |
     | CPS.R71 explicit constructors; CSAFE.R1, R5, R12 lifetimes | `google-explicit-constructor`; `clang-analyzer-cplusplus.InnerPointer`, `bugprone-dangling-handle`, `readability-redundant-smartptr-get`, `bugprone-use-after-move` | the strong type's form; containers, other `.get()`, other paths |
@@ -450,6 +446,13 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     | CSAFE.R19 ties (scope 31); R21 ambient state | `skeleton-unstable-sort` (the standard sorts in `solver/`); `skeleton-ambient-header` (clock, random, locale, thread), `cert-msc50-cpp` | tie-breaks; addresses |
     | CSAFE.R23 conversions; CSAFE.R24 bounded loops | `bugprone-narrowing-conversions`, `bugprone-implicit-widening-of-multiplication-result`, `bugprone-misplaced-widening-cast`, `bugprone-too-small-loop-variable`, `google-readability-casting`; `bugprone-infinite-loop`, `clang-analyzer-security.FloatLoopCounter` | range checks; every bound |
     | CT.R6, R7; R11; R13 | `skeleton-hidden-tolerance`, `skeleton-hidden-red` (20's forms); `skeleton-test-seam` (R13's names, `FRIEND_TEST`) | other comparisons, pinned wrong output, other seams |
+    | CSAFE.R25 by-value parameters | `skeleton-value-parameter` (the list below) | types off the list, as CSAFE.R25 words them |
+
+    The by-value list (SSC.D122) is the data of `Scripts/value_parameters.py` alone, read by that rule and cited by
+    reviewers: the builtin arithmetic and character types, `std::size_t`, `std::ptrdiff_t`, the fixed-width integers,
+    `std::byte`, `std::string_view`, `std::span` and `vector2`, plus every `enum class` and every alias of a listed type.
+    A const or rvalue reference, or a pointer but `char const*`, to one is a finding; a mutable reference passes. It
+    stops at two words, so a segment or ray stays with reviewers. Samples and waivers are as for the rest, in `lint`.
 
 56. **These are enabled for named defect classes, with compiler warnings**:
 
@@ -460,19 +463,16 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     | wrong arithmetic; misread conditions; unchecked or lost values; disagreeing declarations | `bugprone-{incorrect-roundings,integer-division,sizeof-container}`; `bugprone-{assert-side-effect,assignment-in-if-condition,chained-comparison,suspicious-semicolon}`, `misc-redundant-expression`; `bugprone-{optional-value-conversion,unchecked-optional-access}`, `cppcoreguidelines-slicing`; `readability-inconsistent-declaration-parameter-name` |
     | unity-build, inclusion and macro collisions | `bugprone-{macro-parentheses,suspicious-include}`, `google-build-using-namespace`, `misc-definitions-in-headers`, `skeleton-pragma-once` |
 
-57. **No other check is enabled**: in particular none that wants anonymous namespaces (against CSAFE.R13) or `std::min`
-    for a comparison (against CSAFE.R16), and no analyser leak check, which false-fired inside the framework's
-    registration and adds nothing while `new` is refused.
-58. **`Scripts/lint_samples.py` is the one machine-readable list of what lint owns**: each entry has the rule's serial
-    or defect, its check, a violating sample and any conforming one, and a check or text rule without a firing sample
-    fails the gate.
+57. **No other check is enabled**: none that wants anonymous namespaces (against CSAFE.R13) or `std::min` for a
+    comparison (against CSAFE.R16), and no analyser leak check, which false-fired in the framework's registration.
+58. **`Scripts/lint_samples.py` is the one machine-readable list of what lint owns**: each entry has a serial or defect,
+    its check, a violating sample and any conforming one; a check or text rule without a firing sample fails the gate.
 59. **Line endings are LF in the index and in this Windows checkout**: `.gitattributes`'s `eol=lf` overrode the
     installed `core.autocrlf=true` on checkout, lint refuses a CRLF file, and `format` writes LF.
 60. **A hook formats as agents write**: after a `Write` or `Edit` of a C++ file it runs `dev.py format` on that file
     alone and hands a refusal back to the agent; what a shell command wrote is caught by `check`.
 61. **`check` passes before review** (SSC.D59, SSC.D60): it builds nothing and reports the commit and whether the tree
-    is clean. An implementer returns a draft or revision only with its `PASS` on a clean commit, and the lead
-    dispatches no reviewer without it.
+    is clean. A draft or revision returns only with its `PASS` on a clean commit; no reviewer is dispatched without it.
 
 ### Standing texts
 
