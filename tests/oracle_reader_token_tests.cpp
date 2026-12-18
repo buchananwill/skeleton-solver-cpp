@@ -43,6 +43,13 @@ void check_count_and_bit_forms()
     }
     EXPECT_EQ(skeleton_solver_oracle::parse_count("0").value_or(-1), 0);
     EXPECT_EQ(skeleton_solver_oracle::parse_count("2147483647").value_or(-1), 2147483647);
+    for (std::string_view const refused : {"", "-", "--1", "+1", "01", "-01", "1.0", "1 ", "2147483648", "-2147483649"})
+    {
+        EXPECT_FALSE(skeleton_solver_oracle::parse_integer(refused).has_value()) << refused;
+    }
+    EXPECT_EQ(skeleton_solver_oracle::parse_integer("-1022").value_or(0), -1022);
+    EXPECT_EQ(skeleton_solver_oracle::parse_integer("-2147483648").value_or(0), -2147483647 - 1);
+    EXPECT_EQ(skeleton_solver_oracle::parse_integer("7").value_or(0), 7);
     for (std::string_view const refused : {"3FF0000000000000", "3ff000000000000", "3ff00000000000000"})
     {
         EXPECT_FALSE(skeleton_solver_oracle::parse_bits(refused).has_value()) << refused;

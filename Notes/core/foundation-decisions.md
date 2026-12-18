@@ -28,7 +28,8 @@ CMakeLists.txt, CMakePresets.json   development build: warnings, exceptions and 
 .clang-format, .clang-tidy          the only configuration of either tool
 solver/                             CMakeLists.txt, LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md
   include/skeleton_solver/          version.h, strong_value.h (exactly as scope §1 declares it)
-  src/                              fp_guard.h, fp_guard_end.h, fp_environment.h, fp_environment.cpp
+  src/                              fp_guard.h, fp_guard_end.h, fusion_probe.h, fusion_probe_definition.h,
+                                    fp_environment.h, fp_environment.cpp
 tests/                              CMakeLists.txt, run_suite.cmake, test_manifest.txt, build_mode_check.h,
                                     test_registry.{h,cpp}, registered_test.h, same_bits.{h,cpp},
                                     fp_control_register.{h,cpp}, fp_environment_scope.{h,cpp},
@@ -222,12 +223,11 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
    a host pragma between two sources of a unity build undid the guard on every toolchain tried.
 7. **Compilation is refused for fast and finite-only maths (scope 28), x87 evaluation and single-precision constants**;
    the last two gave wrong bits through the guard, passed the canary and are detectable *(interpretation)*.
-8. **Fusion that escapes the guard with no macro is refused at run time where a canary's own source shows it**: with
-   FMA available, clang's `-ffp-contract=fast`, and its unsafe and fast models, fused through the guard, and the canary
-   caught each. A canary proves the code generation of its own translation unit alone, and a host may compile sources
-   with other options, per file or in another unity chunk, so **each library source that does floating-point arithmetic
-   carries its own fusion probe** (SSC.D175). `fp_environment.cpp` is the one such source today, so node 5's first new
-   library source brings the per-source probe.
+8. **What escapes the guard with no macro is refused at run time**: with FMA available, clang's `-ffp-contract=fast`,
+   and its unsafe and fast models, fused through the guard, and the canary caught each. **Each library source that
+   does floating-point arithmetic carries its own fusion probe** (SSC.D175), decision 12's expression stamped into it
+   by the macro of `fusion_probe_definition.h`, so that a source which a host compiles with other options, per file or
+   in another unity chunk, is refused too.
 9. **Library code never computes or classifies a `double` through a standard template or inline function**, whose
    definition escapes the guard: `std::inner_product` fused in a unity build and, by link order, in a separate one, and
    `std::isnan` failed under `-fno-honor-nans`, with the canary passing. `std::sqrt` and `std::fabs` held and are
@@ -240,8 +240,9 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
 
 11. **The check is the private `skeleton_solver::detail::is_fp_environment_supported`**, uncached, as a thread can
     change its environment; scope §1 gives it no public name, and node 6 makes it the first act of every solve.
-12. **It holds only if all four probes hold**, with `one`, `half = 0x1p-53`, `next = 1 + 0x1p-52`, the smallest normal,
-    `0.5`, the smallest subnormal, `0x1p60`, `x = 1 + 0x1p-30` and `y = 1 + 0x1p-29` read from `volatile` locals:
+12. **It holds only if all four probes hold, the fourth in `fp_environment.cpp` and in every source of decision 8**,
+    with `one`, `half = 0x1p-53`, `next = 1 + 0x1p-52`, the smallest normal, `0.5`, the smallest subnormal, `0x1p60`,
+    `x = 1 + 0x1p-30` and `y = 1 + 0x1p-29` read from `volatile` locals:
     - rounding: `one + half == 1` and `next + half == 1 + 0x1p-51`, each sum stored in a `volatile` before comparing;
     - no flushing: the smallest normal times `0.5`, stored in a `volatile`, has a bit set; it is read as bits, as a
       comparison reads a subnormal as zero wherever inputs are flushed, which would hide the next probe's mode;

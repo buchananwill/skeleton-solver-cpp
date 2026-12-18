@@ -29,6 +29,14 @@ void add_same_bits_tests()
     detail::add_different_test("signed_zero", 0.0, -0.0);
     detail::add_different_test("nan_payload", quiet_nan, other_nan);
 
+    add_test("skeleton.same_bits.number_matches_any_nan", [] {
+        double const nan = std::numeric_limits<double>::quiet_NaN();
+        auto const payload = std::bit_cast<double>(std::bit_cast<std::uint64_t>(nan) + 1);
+        EXPECT_TRUE(have_same_number("left", "right", nan, payload));
+        EXPECT_FALSE(have_same_number("left", "right", nan, 1.0));
+        EXPECT_FALSE(have_same_number("left", "right", 1.0, nan));
+        EXPECT_FALSE(have_same_number("left", "right", 0.0, -0.0));
+    });
     add_test("skeleton.same_bits.message_pads_bits_and_signs_zero", [] {
         auto const result = have_same_bits("left", "right", 0.0, -0.0);
         EXPECT_FALSE(result);
