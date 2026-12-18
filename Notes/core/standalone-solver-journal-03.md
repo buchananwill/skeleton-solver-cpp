@@ -218,5 +218,21 @@ For the lead:
     review.py needs to accept their citations here (open item 1), or reviews it with the style and safety reviewers'
     nearest rules named in the brief.
   - Its size is unmeasured: the brief asks for the figure by group and a stop above 9 MB (decision 35 estimates 7 MB).
+- **131. The by-value rule at 88e35b7 is ruled on its interpretations and goes to review, with the spec amended by one
+  sentence still to come.**
+  - **Found types stay:** every `enum class` and every alias of a listed type or of a `strong_value` over one is on the
+    list, because CSAFE.R25 names ids and `node_id const&` goes unseen otherwise. The paragraph of SSC.D129 dropped this
+    when it stopped repeating the list's contents, so the spec's sentence is added, with pointers and the next limit.
+  - **Pointers stay:** `T const*` for a listed T is refused, `char const*` and `char const* const` are exempt, and
+    `int*` passes.
+  - **`&&` is dropped as the implementer did:** a mutable reference passes, as D122 says.
+  - **The per-file limit is accepted and stated:** the rule reads one file, so an alias declared in a header does not
+    reach a source that uses it, and reviewers cover that case. A tree pre-pass in lint.py is not added now.
+  - The implementer's parameter test (innermost bracket is `(`, then an optional name and one of `, ) = [`) is accepted,
+    with `sizeof(int const&)`, `std::function<void(int const&)>` and `if (int const& r = f())` as known false positives
+    for waivers.
+  - The scanner takes lint_text_rules.py from 257 to about 320 lines and is left for the shape reviewer to rule on under
+    LE.R17.
+  - Review runs both reviewers on 6fc41e5..88e35b7 and checks that the second revision's answers hold (D122).
 
 ## Findings
