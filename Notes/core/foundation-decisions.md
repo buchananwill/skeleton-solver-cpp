@@ -34,8 +34,9 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     test_registry.{h,cpp}, registered_test.h, same_bits.{h,cpp},
                                     fp_control_register.{h,cpp}, fp_environment_scope.{h,cpp},
                                     environment_listener.{h,cpp}, probe_result.h, refused_change.h, test_main.cpp,
-                                    suites.h, version_tests.cpp, same_bits_tests.cpp, fp_environment_tests.cpp,
-                                    pun_check.h, pun_expectation.h, pun_samples.h, pun_check_tests.cpp
+                                    fail_run.{h,cpp}, suites.h, version_tests.cpp, same_bits_tests.cpp,
+                                    strong_value_tests.cpp, fp_environment_tests.cpp, pun_check.h,
+                                    pun_expectation.h, pun_samples.h, pun_check_tests.cpp
   third_party/                      CMakeLists.txt; googletest/: LICENSE, include/, src/, unmodified
   smoke/                            unity_smoke.cpp (the host-like translation unit), host_macros.h
   probes/vendor_host/               CMakeLists.txt, main.cpp: a host of a copied solver/
@@ -107,14 +108,19 @@ void add_test(std::string_view name, test_body body, std::source_location locati
 struct fp_environment_scope                                                  // fp_environment_scope.h
 {
     std::fenv_t saved{};
+    std::uint64_t saved_control = read_control_register();
     fp_environment_scope();                                                  // saves
     fp_environment_scope(fp_environment_scope const&) = delete;
     fp_environment_scope& operator=(fp_environment_scope const&) = delete;
     ~fp_environment_scope();                                                 // restores
 };
 void add_fp_environment_listener();
+[[noreturn]] void fail_run(std::string_view reason);                         // fail_run.h
 void add_version_tests();                                                    // suites.h
+void add_same_bits_tests();
+void add_strong_value_tests();
 void add_fp_environment_tests();
+void add_pun_check_tests();
 template <typename To> void accept(To);                                      // pun_check.h
 template <typename To, typename From>
 concept list_initialises = requires(From& from) { accept<To>({from}); }
@@ -238,7 +244,8 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
     with `one`, `half = 0x1p-53`, `next = 1 + 0x1p-52`, the smallest normal, `0.5`, the smallest subnormal, `0x1p60`,
     `x = 1 + 0x1p-30` and `y = 1 + 0x1p-29` read from `volatile` locals:
     - rounding: `one + half == 1` and `next + half == 1 + 0x1p-51`, each sum stored in a `volatile` before comparing;
-    - no flushing: the smallest normal times `0.5`, stored in a `volatile`, is `> 0`;
+    - no flushing: the smallest normal times `0.5`, stored in a `volatile`, has a bit set; it is read as bits, as a
+      comparison reads a subnormal as zero wherever inputs are flushed, which would hide the next probe's mode;
     - no zeroed inputs: the smallest subnormal times `0x1p60`, stored in a `volatile`, is `> 0`; the product is normal,
       so only reading a subnormal input as zero (DAZ) can make it zero;
     - no fusion: `x` is read twice, into `ax` and `bx`, and `y` into `ay` and `by`, all four plain locals, and the one
@@ -247,15 +254,17 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
 13. **Its tests need no seam**: they include the private header, set the real environment inside an
     `fp_environment_scope`, take the answer, and assert only after the scope has restored (SSC.D64), as decimals
     formatted under a changed mode were wrong. `skeleton.fp_environment.default` expects true; `.upward`, `.downward`
-    and `.toward_zero` set that rounding, and `.flushed.ftz` and `.flushed.daz` set FTZ alone and DAZ alone on x64, or
-    FPCR.FZ, which flushes both, on ARM64; these expect false.
+    and `.toward_zero` set that rounding; `.flushed.ftz` sets FTZ alone on x64 and FPCR.FZ, which flushes both, on
+    ARM64; `.flushed.daz` sets DAZ alone on x64, and on ARM64 FPCR.FIZ, which flushes inputs alone, where the bit reads
+    back (FEAT_AFP), and FPCR.FZ where it does not; these expect false.
 
 ### Version, changelog and notices
 
 14. **`version.h` alone holds the version** (scope 56, 60), and `skeleton.version.consistent` holds its string equal to
     the three numbers, optionally followed by `-dev`.
 15. **`solver/CHANGELOG.md` stands alone**: the policy of scope 57–61 and 69–78 in words without note references, then
-    `## 0.1.0-dev` with `### API changes` (the two headers), `### Output changes` and `### Upgrade steps` (both "none").
+    `## 0.1.0-dev` with `### API changes` (the two headers, and that `strong_value` has no floating-point `==`, scope
+    30), `### Output changes` and `### Upgrade steps` (both "none").
 16. **`solver/LICENSE` is a byte copy of the root's**, as scope 45 needs.
 17. **`solver/THIRD_PARTY_NOTICES.md` cites the paper as the README does and says no third-party code is included yet**
     *(interpretation)*; each notice of scope 5 arrives with its routine, from that routine's licence.

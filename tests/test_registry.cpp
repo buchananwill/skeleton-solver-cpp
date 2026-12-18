@@ -1,11 +1,10 @@
 #include "test_registry.h"
 
+#include "fail_run.h"
 #include "registered_test.h"
 
 #include <gtest/gtest.h>
 
-#include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <source_location>
 #include <string>
@@ -20,8 +19,11 @@ void add_test(std::string_view name, test_body body, std::source_location locati
     auto const suite_end = first_dot == std::string_view::npos ? first_dot : name.find('.', first_dot + 1);
     if (suite_end == std::string_view::npos)
     {
-        std::cerr << "skeleton_solver_tests: the test name '" << name << "' has fewer than two dots\n";
-        std::abort();
+        fail_run("the test name '" + std::string{name} + "' has fewer than two dots");
+    }
+    if (!std::in_range<int>(location.line()))
+    {
+        fail_run("the line of '" + std::string{name} + "' does not fit an int");
     }
     std::string const suite{name.substr(0, suite_end)};
     std::string const feature{name.substr(suite_end + 1)};
