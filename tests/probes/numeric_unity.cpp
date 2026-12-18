@@ -39,6 +39,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "planar_geometry.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "ring.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "loop_crossing.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "refusal.cpp"
@@ -56,6 +58,12 @@
 #include "loop_relations.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "outline_rules.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "boundary_settings.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "input_checks.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "loop_winding.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "boundary.cpp"
 #pragma GCC optimize("fp-contract=fast")

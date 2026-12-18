@@ -1,55 +1,22 @@
 #include "boundary_rows.h"
+#include "oracle_indexes.h"
 #include "suites.h"
 
-#include <skeleton_solver/input_refusal.h>
-
-#include <algorithm>
 #include <optional>
-#include <skeleton_solver_oracle/outline_predicate.h>
-#include <string>
-#include <utility>
-#include <vector>
+#include <skeleton_solver_oracle/boundary_index.h>
 
 namespace skeleton_solver_tests
 {
-namespace detail
-{
-[[nodiscard]] deviation refuse_outline(std::string group, skeleton_solver::refusal_kind kind);
-}
-
 void add_boundary_tests()
 {
-    detail::add_stage_corpus_rows();
-    detail::add_stage_record_rows();
-    detail::add_stage_public_rows();
-}
-
-namespace detail
-{
-// In the order the outline rules run (boundary decision 39).
-deviation place_outline(std::vector<skeleton_solver_oracle::outline_predicate> const& holding)
-{
-    using skeleton_solver_oracle::outline_predicate;
-    if (std::ranges::count(holding, outline_predicate::crossing) > 0)
+    // With no index there is no row of its cases, and the manifest's names then go missing.
+    std::optional<skeleton_solver_oracle::boundary_index> const index = detail::read_committed_boundary_index();
+    if (index)
     {
-        return refuse_outline("diff_02", skeleton_solver::refusal_kind::self_intersecting);
+        detail::add_corpus_rows(*index);
+        detail::add_record_rows(*index);
+        detail::add_public_rows(*index);
     }
-    if (std::ranges::count(holding, outline_predicate::degenerate) > 0)
-    {
-        return refuse_outline("diff_03", skeleton_solver::refusal_kind::outline_without_area);
-    }
-    if (std::ranges::count(holding, outline_predicate::zero_perimeter) > 0)
-    {
-        return refuse_outline("diff_66", skeleton_solver::refusal_kind::outline_without_area);
-    }
-    return refuse_outline("diff_03", skeleton_solver::refusal_kind::outline_touches_itself);
-}
-
-deviation refuse_outline(std::string group, skeleton_solver::refusal_kind kind)
-{
-    return deviation{
-        .group = std::move(group),
-        .refusal = {.kind = kind, .loop = skeleton_solver::loop_index{0}, .index = std::nullopt, .detail = {}}};
-}
+    detail::add_front_rows();
 }
 }

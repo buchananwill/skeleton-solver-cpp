@@ -7,6 +7,7 @@
 #include "geometry_roles.h"
 #include "hypotenuse.h"
 #include "number_semantics.h"
+#include "ring.h"
 #include "segment.h"
 #include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
@@ -64,7 +65,7 @@ double compute_signed_area(std::span<vector2 const> ring)
     vector2 const origin = ring[0];
     for (std::size_t at = 0; at < count; ++at)
     {
-        std::size_t const next = get_next_index(at, count);
+        std::size_t const next = get_next_index(at, ring_size{count});
         area += cross(subtract(ring[at], origin), subtract(ring[next], origin));
     }
     return area / 2;
@@ -75,7 +76,7 @@ perimeter_length compute_ring_perimeter(std::span<vector2 const> ring)
     double perimeter = 0;
     for (std::size_t at = 0; at < ring.size(); ++at)
     {
-        perimeter += compute_distance(ring[at], ring[get_next_index(at, ring.size())]);
+        perimeter += compute_distance(ring[at], ring[get_next_index(at, ring_size{ring.size()})]);
     }
     return perimeter_length{perimeter};
 }
@@ -132,11 +133,6 @@ double compute_distance_to_segment(vector2 point, segment target)
     }
     double const along = minimum(1, maximum(0, dot(subtract(point, start), step) / length_squared));
     return compute_distance(add(start, scale(step, scale_factor{along})), point);
-}
-
-std::size_t get_next_index(std::size_t index, std::size_t count)
-{
-    return (index + 1) % count;
 }
 
 double compute_distance(vector2 from, vector2 to)

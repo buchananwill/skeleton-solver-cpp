@@ -15,12 +15,16 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <set>
+#include <skeleton_solver_oracle/boundary_record.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <span>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -29,9 +33,13 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::detail::boundary_outcome;
 using skeleton_solver::detail::prepared_boundary;
 
+// canonicalisation.ts SKELETON_NOISE_FLOOR, stated here so that the library's default is not its own expectation.
+inline constexpr double upstream_default_floor = 1e-6;
+
 [[nodiscard]] boundary_outcome prepare_once(skeleton_solver_oracle::case_input const& input);
-[[nodiscard]] std::span<double const> view_weights(skeleton_solver_oracle::case_loop const& given);
 void expect_same_preparation(boundary_outcome const& actual, boundary_outcome const& expected);
+[[nodiscard]] skeleton_solver_oracle::boundary_result view_result(prepared_boundary const& prepared);
+void check_floor(prepared_boundary const& prepared, skeleton_solver_oracle::case_input const& input);
 void check_invariants(prepared_boundary const& prepared);
 void check_table_tiles(prepared_boundary const& prepared);
 void check_map_in_span(skeleton_solver::loop_map const& map, skeleton_solver::loop span);
@@ -44,6 +52,7 @@ boundary_outcome prepare_case(skeleton_solver_oracle::case_input const& input)
     if (std::holds_alternative<prepared_boundary>(first))
     {
         check_invariants(std::get<prepared_boundary>(first));
+        check_floor(std::get<prepared_boundary>(first), input);
     }
     return first;
 }
@@ -79,13 +88,40 @@ void expect_same_preparation(boundary_outcome const& actual, boundary_outcome co
     }
     auto const& left = std::get<prepared_boundary>(actual);
     auto const& right = std::get<prepared_boundary>(expected);
-    expect_same_normalisation(left.normalisation, right.normalisation);
-    expect_same_table(left.loops, right.loops);
-    expect_same_maps(left.loop_maps, right.loop_maps);
-    expect_same_vertices(left.vertices, right.vertices);
-    expect_same_numbers(left.weights, right.weights);
-    EXPECT_TRUE(std::ranges::equal(left.diagnostics, right.diagnostics, {}, &skeleton_solver::diagnostic::kind,
-                                   &skeleton_solver::diagnostic::kind));
+    expect_same_result(left, view_result(right));
+    EXPECT_TRUE(have_same_number("actual.perceptual_floor", "expected.perceptual_floor", left.perceptual_floor.value,
+                                 right.perceptual_floor.value));
+}
+
+skeleton_solver_oracle::boundary_result view_result(prepared_boundary const& prepared)
+{
+    std::vector<skeleton_solver::diagnostic_kind> kinds;
+    std::ranges::transform(prepared.diagnostics, std::back_inserter(kinds), &skeleton_solver::diagnostic::kind);
+    return skeleton_solver_oracle::boundary_result{.normalisation = prepared.normalisation,
+                                                   .loops = prepared.loops,
+                                                   .loop_maps = prepared.loop_maps,
+                                                   .unit_vertices = prepared.vertices,
+                                                   .weights = prepared.weights,
+                                                   .diagnostics = std::move(kinds),
+                                                   .outline = {}};
+}
+
+void expect_same_result(prepared_boundary const& actual, skeleton_solver_oracle::boundary_result const& expected)
+{
+    expect_same_normalisation(actual.normalisation, expected.normalisation);
+    expect_same_table(actual.loops, expected.loops);
+    expect_same_maps(actual.loop_maps, expected.loop_maps);
+    expect_same_vertices(actual.vertices, expected.unit_vertices);
+    expect_same_numbers(actual.weights, expected.weights);
+    std::vector<skeleton_solver::diagnostic_kind> const kinds = view_result(actual).diagnostics;
+    EXPECT_EQ(kinds, expected.diagnostics);
+}
+
+void check_floor(prepared_boundary const& prepared, skeleton_solver_oracle::case_input const& input)
+{
+    double const expected = input.perceptual_floor ? input.perceptual_floor->value : upstream_default_floor;
+    EXPECT_TRUE(have_same_number("actual.perceptual_floor", "expected.perceptual_floor",
+                                 prepared.perceptual_floor.value, expected));
 }
 
 void check_invariants(prepared_boundary const& prepared)
@@ -143,6 +179,12 @@ void check_weights(std::span<double const> weights)
     EXPECT_EQ(*std::ranges::min_element(weights), 1.0);
 }
 
+skeleton_solver::input_refusal make_expected_refusal(skeleton_solver::refusal_kind kind,
+                                                     std::optional<skeleton_solver::loop_index> loop)
+{
+    return skeleton_solver::input_refusal{.kind = kind, .loop = loop, .index = std::nullopt, .detail = {}};
+}
+
 void expect_same_refusal(skeleton_solver::input_refusal const& actual, skeleton_solver::input_refusal const& expected)
 {
     EXPECT_EQ(actual.kind, expected.kind);
@@ -172,7 +214,7 @@ void expect_same_numbers(std::span<double const> actual, std::span<double const>
 
 void expect_same_normalisation(skeleton_solver::normalisation actual, skeleton_solver::normalisation expected)
 {
-    expect_same_vertices(std::span{&actual.centre, 1}, std::span{&expected.centre, 1});
+    expect_same_vertices(std::array{actual.centre}, std::array{expected.centre});
     EXPECT_TRUE(have_same_number("actual.to_unit_scale", "expected.to_unit_scale", actual.to_unit_scale.value,
                                  expected.to_unit_scale.value));
     EXPECT_TRUE(have_same_number("actual.from_unit_scale", "expected.from_unit_scale", actual.from_unit_scale.value,

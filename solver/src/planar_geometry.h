@@ -4,7 +4,6 @@
 #include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 
-#include <cstddef>
 #include <optional>
 #include <span>
 
@@ -23,7 +22,6 @@ struct segment_intersection
     vector2 point;
 };
 
-[[nodiscard]] std::size_t get_next_index(std::size_t index, std::size_t count); // around a ring
 [[nodiscard]] double compute_distance(vector2 from, vector2 to);
 [[nodiscard]] std::optional<segment_intersection> intersect_segments(segment first, segment second);
 [[nodiscard]] double compute_signed_area(std::span<vector2 const> ring);

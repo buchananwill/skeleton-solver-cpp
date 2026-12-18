@@ -7,6 +7,7 @@
 #include "number_semantics.h"
 #include "skeleton_solver/normalisation.h"
 #include "skeleton_solver/normalisation_conversions.h"
+#include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
@@ -14,22 +15,25 @@
 #include <algorithm>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <vector>
 
 namespace skeleton_solver::detail
 {
+using low_corner = strong_value<struct low_corner_tag, vector2>;
+using high_corner = strong_value<struct high_corner_tag, vector2>;
+
 struct bounding_box
 {
-    vector2 low;
-    vector2 high;
+    low_corner low;
+    high_corner high;
 };
 
 inline constexpr int least_exact_scale_exponent = -1022;
 inline constexpr int greatest_exact_scale_exponent = 1022;
 
 [[nodiscard]] std::optional<bounding_box> find_bounding_box(std::span<std::span<vector2 const> const> loops);
-void widen_to_hold_ring(std::optional<bounding_box>& box, std::span<vector2 const> ring);
 void widen_to_hold(bounding_box& box, vector2 vertex);
 [[nodiscard]] normalisation make_identity_normalisation(vector2 centre);
 
@@ -41,8 +45,8 @@ normalisation make_normalisation(std::span<std::span<vector2 const> const> loops
         return make_identity_normalisation(vector2{});
     }
     // Halved before summing, so that a box across most of the double range does not overflow.
-    vector2 const centre = add(scale(box->low, scale_factor{0.5}), scale(box->high, scale_factor{0.5}));
-    vector2 const spans = subtract(box->high, box->low);
+    vector2 const centre = add(scale(box->low.value, scale_factor{0.5}), scale(box->high.value, scale_factor{0.5}));
+    vector2 const spans = subtract(box->high.value, box->low.value);
     double const longest_side = maximum(spans.x, spans.y);
 
     bool const is_usable = is_finite(longest_side) && longest_side >= smallest_normal_double;
@@ -75,44 +79,35 @@ std::vector<vector2> normalise_ring(std::span<vector2 const> ring, normalisation
 std::optional<bounding_box> find_bounding_box(std::span<std::span<vector2 const> const> loops)
 {
     std::optional<bounding_box> box;
-    for (auto const& ring : loops)
-    {
-        widen_to_hold_ring(box, ring);
-    }
-    return box;
-}
-
-// The box starts at the first vertex there is.
-void widen_to_hold_ring(std::optional<bounding_box>& box, std::span<vector2 const> ring)
-{
-    for (auto const& vertex : ring)
+    for (auto const& vertex : loops | std::views::join)
     {
         if (!box)
         {
-            box = bounding_box{.low = vertex, .high = vertex};
+            box = bounding_box{.low = low_corner{vertex}, .high = high_corner{vertex}};
         }
         widen_to_hold(*box, vertex);
     }
+    return box;
 }
 
 // Strict comparisons, which keep the first of two zeros of either sign.
 void widen_to_hold(bounding_box& box, vector2 vertex)
 {
-    if (vertex.x < box.low.x)
+    if (vertex.x < box.low.value.x)
     {
-        box.low.x = vertex.x;
+        box.low.value.x = vertex.x;
     }
-    if (vertex.y < box.low.y)
+    if (vertex.y < box.low.value.y)
     {
-        box.low.y = vertex.y;
+        box.low.value.y = vertex.y;
     }
-    if (vertex.x > box.high.x)
+    if (vertex.x > box.high.value.x)
     {
-        box.high.x = vertex.x;
+        box.high.value.x = vertex.x;
     }
-    if (vertex.y > box.high.y)
+    if (vertex.y > box.high.value.y)
     {
-        box.high.y = vertex.y;
+        box.high.value.y = vertex.y;
     }
 }
 

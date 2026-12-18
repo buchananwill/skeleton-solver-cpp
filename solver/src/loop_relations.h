@@ -25,7 +25,6 @@ struct loop_conflict
 {
     loop_conflict_kind kind{};
     std::vector<loop_index> loops;
-    std::vector<input_edge_index> edges; // loop-local, one per entry of `loops` for the kinds that name edges
 };
 
 // Loop 0 is the outline and each later loop a hole.

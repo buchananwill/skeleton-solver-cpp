@@ -1,5 +1,6 @@
 #include "corpus_path.h"
 #include "hex_digits.h"
+#include "oracle_indexes.h"
 #include "read_parsed.h"
 #include "same_bits.h"
 #include "suites.h"
@@ -145,8 +146,7 @@ void check_trace_against(skeleton_solver_oracle::index_entry const& entry,
 
 std::vector<skeleton_solver_oracle::index_entry> read_committed_index()
 {
-    std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries =
-        read_parsed("index.txt", skeleton_solver_oracle::read_index);
+    std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries = read_committed_case_index();
     return std::move(entries).value_or(std::vector<skeleton_solver_oracle::index_entry>{});
 }
 }

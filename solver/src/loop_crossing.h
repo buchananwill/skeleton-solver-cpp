@@ -5,7 +5,6 @@
 #include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 
-#include <cstddef>
 #include <optional>
 #include <span>
 
@@ -24,7 +23,6 @@ struct loop_crossing
     second_edge_index second;
 };
 
-[[nodiscard]] segment get_ring_edge(std::span<vector2 const> ring, std::size_t index);
 [[nodiscard]] bool is_crossing_away_from_ends(segment first, segment second, perceptual_floor_length floor);
 [[nodiscard]] bool is_endpoint_touch(double parameter, segment_length length, perceptual_floor_length floor);
 [[nodiscard]] std::optional<loop_crossing> find_first_crossing(std::span<vector2 const> ring,

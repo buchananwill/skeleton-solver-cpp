@@ -1,6 +1,8 @@
 #include "boundary.h"
 #include "boundary_checks.h"
 #include "boundary_rows.h"
+#include "deviation.h"
+#include "oracle_indexes.h"
 #include "read_parsed.h"
 #include "test_registry.h"
 
@@ -17,6 +19,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/case_record.h>
@@ -32,27 +35,23 @@ using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver_oracle::index_entry;
 
 void add_corpus_row(index_entry const& entry, std::vector<skeleton_solver_oracle::corpus_outline_entry> const& changed);
-void check_prepared_corpus_case(index_entry const& entry);
+void check_corpus_case(index_entry const& entry);
 void check_changed_corpus_case(index_entry const& entry, skeleton_solver::input_refusal const& expected);
 void check_solved_case(prepared_boundary const& prepared, skeleton_solver::solve_result const& solved);
 void check_unit_vertices(prepared_boundary const& prepared, skeleton_solver::graph const& solved);
 void check_leading_diagnostics(prepared_boundary const& prepared,
                                std::vector<skeleton_solver::diagnostic> const& solved);
 
-void add_stage_corpus_rows()
+void add_corpus_rows(skeleton_solver_oracle::boundary_index const& index)
 {
-    // With no index there is no row, and the manifest's names then go missing.
-    std::optional<std::vector<index_entry>> const entries =
-        read_parsed("index.txt", skeleton_solver_oracle::read_index);
-    std::optional<skeleton_solver_oracle::boundary_index> const boundary =
-        read_parsed("boundary/index.txt", skeleton_solver_oracle::read_boundary_index);
-    if (!entries || !boundary)
+    std::optional<std::vector<index_entry>> const entries = read_committed_case_index();
+    if (!entries)
     {
         return;
     }
     for (auto const& entry : *entries)
     {
-        add_corpus_row(entry, boundary->corpus_outlines);
+        add_corpus_row(entry, index.corpus_outlines);
     }
 }
 
@@ -60,18 +59,19 @@ void add_stage_corpus_rows()
 void add_corpus_row(index_entry const& entry, std::vector<skeleton_solver_oracle::corpus_outline_entry> const& changed)
 {
     std::string const id = skeleton_solver_oracle::make_case_id(entry);
-    auto const found = std::ranges::find(changed, id, &skeleton_solver_oracle::corpus_outline_entry::case_id);
-    if (found == changed.end())
+    std::ptrdiff_t const offset =
+        std::ranges::find(changed, id, &skeleton_solver_oracle::corpus_outline_entry::case_id) - changed.begin();
+    if (offset == std::ssize(changed))
     {
-        add_test("skeleton.boundary.corpus." + id, [entry] { check_prepared_corpus_case(entry); });
+        add_test("skeleton.boundary.corpus." + id, [entry] { check_corpus_case(entry); });
         return;
     }
-    deviation const moved = place_outline(found->holding);
+    deviation const moved = place_outline(changed[static_cast<std::size_t>(offset)].holding);
     add_test("skeleton.boundary." + moved.group + "." + id,
              [entry, expected = moved.refusal] { check_changed_corpus_case(entry, expected); });
 }
 
-void check_prepared_corpus_case(index_entry const& entry)
+void check_corpus_case(index_entry const& entry)
 {
     std::optional<skeleton_solver_oracle::case_record> const record =
         read_parsed(skeleton_solver_oracle::make_case_path(entry), skeleton_solver_oracle::read_case);
@@ -82,9 +82,7 @@ void check_prepared_corpus_case(index_entry const& entry)
     boundary_outcome const outcome = prepare_case(record->input);
     if (std::holds_alternative<skeleton_solver::input_refusal>(record->outcome))
     {
-        ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(outcome));
-        expect_same_refusal(std::get<skeleton_solver::input_refusal>(outcome),
-                            std::get<skeleton_solver::input_refusal>(record->outcome));
+        expect_refused_as(outcome, std::get<skeleton_solver::input_refusal>(record->outcome));
         return;
     }
     ASSERT_TRUE(std::holds_alternative<prepared_boundary>(outcome));
@@ -100,9 +98,7 @@ void check_changed_corpus_case(index_entry const& entry, skeleton_solver::input_
     {
         return;
     }
-    boundary_outcome const outcome = prepare_case(record->input);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(outcome));
-    expect_same_refusal(std::get<skeleton_solver::input_refusal>(outcome), expected);
+    expect_refused_as(prepare_case(record->input), expected);
 }
 
 void check_solved_case(prepared_boundary const& prepared, skeleton_solver::solve_result const& solved)

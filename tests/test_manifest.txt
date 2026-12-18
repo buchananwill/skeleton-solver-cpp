@@ -1426,6 +1426,7 @@ skeleton.oracle_reader.boundary_corpus.extent_side_first_flagged
 skeleton.oracle_reader.boundary_corpus.extent_zero_side_four_points
 skeleton.oracle_reader.boundary_corpus.extent_zero_side_three_points
 skeleton.oracle_reader.boundary_corpus.extent_beside_a_holed_crossing
+skeleton.oracle_reader.boundary_corpus.extent_holed_without_a_conflict
 skeleton.oracle_reader.boundary_corpus.outline_rules_figure_eight
 skeleton.oracle_reader.boundary_corpus.outline_rules_pinch_touching
 skeleton.oracle_reader.boundary_corpus.outline_rules_near_contact_below_2
@@ -3216,6 +3217,7 @@ skeleton.boundary.for_solve.extent_zero_side_four_points
 skeleton.boundary.diff_66.extent_zero_side_three_points
 skeleton.boundary.for_solve.extent_zero_side_three_points
 skeleton.boundary.oracle.extent_beside_a_holed_crossing
+skeleton.boundary.diff_68.extent_holed_without_a_conflict
 skeleton.boundary.diff_02.outline_rules_figure_eight
 skeleton.boundary.for_solve.outline_rules_figure_eight
 skeleton.boundary.diff_03.outline_rules_pinch_touching
@@ -3427,6 +3429,8 @@ skeleton.boundary.diff_05.vertex_sum_over_bound
 skeleton.boundary.diff_05.outline_over_bound
 skeleton.boundary.diff_05.loop_count_at_bound
 skeleton.boundary.diff_05.loop_count_over_bound
+skeleton.boundary.diff_05.for_solve_at_bound
+skeleton.boundary.diff_05.for_solve_over_bound
 skeleton.boundary.diff_06.upward
 skeleton.boundary.diff_06.downward
 skeleton.boundary.diff_06.toward_zero

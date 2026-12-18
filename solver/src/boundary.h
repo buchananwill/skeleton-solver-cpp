@@ -8,7 +8,6 @@
 #include "skeleton_solver/normalisation.h"
 #include "skeleton_solver/vector2.h"
 
-#include <cstddef>
 #include <span>
 #include <variant>
 #include <vector>
@@ -34,10 +33,6 @@ struct prepared_boundary
 
 using boundary_outcome = std::variant<prepared_boundary, input_refusal>;
 
-// Of loops and of vertices (DIFF-05).
-inline constexpr std::size_t max_input_vertices = std::size_t{1} << 20;
-
 [[nodiscard]] boundary_outcome prepare_boundary(std::span<vector2 const> outline, solve_options options);
-[[nodiscard]] bool is_valid_perceptual_floor(perceptual_floor_length floor);
 }
 }

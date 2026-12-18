@@ -31,7 +31,8 @@ std::optional<refusal_kind> find_outline_refusal(std::span<vector2 const> outlin
     }
     std::array<std::vector<vector2>, 1> const alone{std::vector<vector2>{outline.begin(), outline.end()}};
     std::optional<loop_conflict> const conflict = find_loop_conflict(alone, floor);
-    if (conflict && conflict->kind == loop_conflict_kind::contact)
+    bool const is_in_contact = conflict && conflict->kind == loop_conflict_kind::contact;
+    if (is_in_contact)
     {
         return refusal_kind::outline_touches_itself;
     }

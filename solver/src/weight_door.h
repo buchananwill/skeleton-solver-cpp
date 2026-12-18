@@ -20,7 +20,8 @@ struct caller_loop
 };
 
 // Each loop's weights divided by the slowest of every loop.
-using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusal>;
+using divided_weights = std::vector<std::vector<double>>;
+using door_outcome = std::variant<divided_weights, input_refusal>;
 
 // `unit_loops` and `caller_loops` hold the same loops in the same order.
 [[nodiscard]] door_outcome pass_weight_door(std::span<std::vector<vector2> const> unit_loops,

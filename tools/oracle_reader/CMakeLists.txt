@@ -9,6 +9,7 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/case_input_records.cpp
     src/case_paths.cpp
     src/case_record.cpp
+    src/diagnostic_names.cpp
     src/first_word.cpp
     src/index_entry.cpp
     src/number_vector.cpp

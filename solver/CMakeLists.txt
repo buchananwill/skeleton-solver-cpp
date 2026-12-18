@@ -10,6 +10,7 @@ add_library(skeleton_solver_core STATIC
     src/vector_math.cpp
     src/ray_intersection.cpp
     src/planar_geometry.cpp
+    src/ring.cpp
     src/loop_crossing.cpp
     src/refusal.cpp
     src/skeleton_normalisation.cpp
@@ -19,6 +20,9 @@ add_library(skeleton_solver_core STATIC
     src/loop_maps.cpp
     src/loop_relations.cpp
     src/outline_rules.cpp
+    src/boundary_settings.cpp
+    src/input_checks.cpp
+    src/loop_winding.cpp
     src/boundary.cpp
     src/canonicalise_for_solve.cpp
     src/diagnostic_blocking.cpp

@@ -34,9 +34,9 @@ solver/include/skeleton_solver/   declarations alone; no floating-point arithmet
   normalisation_conversions.h     the six conversions across a normalisation
   diagnostic_blocking.h           is_blocking, exactly as scope §1
   skeleton_hole_count.h           count_skeleton_holes
-solver/src/                       boundary, weight_door, skeleton_normalisation, canonicalisation, loop_maps,
-                                  loop_relations, outline_rules: each {h,cpp}; and one .cpp per public header above
-                                  that declares a function
+solver/src/                       boundary, boundary_settings, input_checks, loop_winding, weight_door, canonicalisation,
+                                  skeleton_normalisation, loop_maps, loop_relations, outline_rules, ring, refusal:
+                                  each {h,cpp}; and one .cpp per public header above that declares a function
 solver/CHANGELOG.md               one line under `### API changes` naming the new headers and functions
 tests/                            boundary_tests.cpp (add_boundary_tests in suites.h)
 tests/oracle/boundary/            index.txt, <family>/<name>.boundary
@@ -101,7 +101,7 @@ struct prepared_boundary
 };
 using boundary_outcome = std::variant<prepared_boundary, input_refusal>;
 [[nodiscard]] boundary_outcome prepare_boundary(std::span<vector2 const> outline, solve_options options);
-inline constexpr std::size_t max_input_vertices = std::size_t{1} << 20;   // DIFF-05's bound, of loops and of vertices
+inline constexpr std::size_t max_input_vertices = std::size_t{1} << 20;   // input_checks.h: DIFF-05's bound
 // weight_door.h: weightsAtTheDoorForLoops and weightChangeVertexIndices
 struct caller_loop { std::span<vector2 const> vertices; std::span<double const> weights; loop_index loop; };
 using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusal>;      // each loop's divided weights
@@ -116,12 +116,12 @@ using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusa
                                                      std::span<input_vertex_index const> pins);
 // loop_maps.h: the loop table and buildLoopMap
 enum class winding_reversal { kept, reversed };
-[[nodiscard]] std::vector<loop> build_loop_table(std::span<std::vector<vector2> const> solved_loops);
+[[nodiscard]] std::vector<loop> build_loop_table(std::span<std::vector<vector2> const> wound_rings);
 [[nodiscard]] loop_map build_loop_map(std::span<std::optional<canonical_vertex_index> const> index_remap,
-                                      int solved_count, exterior_id start, winding_reversal reversal);
+                                      int wound_count, exterior_id start, winding_reversal reversal);
 // loop_relations.h: skeleton-loops.ts
 enum class loop_conflict_kind { self_crossing, degenerate_hole, crossing, contact, hole_outside_outline, hole_inside_hole };
-struct loop_conflict { loop_conflict_kind kind{}; std::vector<loop_index> loops; std::vector<input_edge_index> edges; };
+struct loop_conflict { loop_conflict_kind kind{}; std::vector<loop_index> loops; };
 [[nodiscard]] std::optional<loop_conflict> find_loop_conflict(std::span<std::vector<vector2> const> loops,
                                                               perceptual_floor_length floor);
 [[nodiscard]] bool is_degenerate_ring(std::span<vector2 const> ring, perceptual_floor_length floor); // isDegenerateHole
@@ -218,8 +218,7 @@ tests/oracle/boundary/<family>/<name>.boundary
 5. **Every refusal is a value**: `prepare_boundary` and `canonicalise_for_solve` return an `input_refusal` and never
    throw, assert, abort or write output (scope 13, 14, SSC.F40, DIFF-01). The first rule broken stops the stage, as
    upstream's throw does, and nothing after it runs.
-6. **Upstream's ten kinds go as follows** (`types.ts` `SkeletonInputRefusalKind`). Loop and index are upstream's
-   `SkeletonInputRefusal` fields, set where each site sets them:
+6. **Upstream's ten kinds** (`types.ts` `SkeletonInputRefusalKind`) go as follows, loop and index being upstream's:
 
    | Upstream kind | Raised in `boundary-stage.ts` | C++ | Loop | Index |
    |---|---|---|---|---|
@@ -244,7 +243,7 @@ tests/oracle/boundary/<family>/<name>.boundary
 9. **`detail` is one fixed sentence per kind, built with no stream, locale or `printf`** (scope 20, DIFF-12), and its
    wording is patch (scope 74). `extent_out_of_range`'s is "The extent of the loops cannot be scaled into the unit
    square."
-10. **The stage runs in this order, and each step runs only if every step before it passed**:
+10. **The stage runs in this order, each step only if every step before it passed**:
     1. the environment check (DIFF-06);
     2. the options (DIFF-04);
     3. the size (DIFF-05);
@@ -385,10 +384,10 @@ tests/oracle/boundary/<family>/<name>.boundary
 
 ### Public helpers
 
-45. **`canonicalise_for_solve` is upstream's `canonicaliseForSolve` with the library's three front checks**
-    (DIFF-35): the environment, then the floor (decision 12), then, without count or finiteness checks, the vertices
-    normalised alone, the weight door for loop 0 only when weights are given, and `canonicalise_polygon` at the
-    perceptual floor with the weight-change pins. Its vertices are in unit space, as upstream returns them.
+45. **`canonicalise_for_solve` is upstream's `canonicaliseForSolve` with the library's three front checks** (DIFF-35):
+    the environment, the floor (decision 12) and the size (decision 14); then, with no count or finiteness check, the
+    vertices normalised alone, the weight door for loop 0 only when weights are given, and `canonicalise_polygon` at the
+    perceptual floor with the weight-change pins. Its vertices are in unit space, as upstream's are.
 46. **`is_blocking` is false for exactly `winding_normalised`, `vertices_canonicalised`, `coaxial_completion`,
     `causality_violation` and `holed_unculled_self_loop`** (`diagnostic-kinds.ts` `INFORMATIONAL_DIAGNOSTIC_KINDS`, less
     `self-intersecting`, which scope §1 lacks), by a switch over every enumerator with no `default`, so a new kind fails
@@ -434,7 +433,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     | `loop_conflicts` | each of the six kinds, its first loop the outline and a later hole, after removals and after reversal |
     | `canonicalisation` | collinear samples, a staircase above the floor as a run, pins under weights, a ring held at three, equal deviations, noise floors 0 and above and below the perceptual floor |
     | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out (2^1022 and the next double out are prepared), node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
-    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal |
+    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal; a holed input of half side 4.4e307 with no conflict, refused |
     | `options` | perceptual floors 0, -1, NaN, infinity, 1e-300 and 0.5; noise floors -1, NaN and infinity |
     | `outline_rules` | a figure eight, a pinch, near contact one ulp either side of the floor, a zero-area triangle, three and four coincident points |
     | `roster_reversed` | the 93 roster cases with every loop reversed under `normalise`, and the 21 holed ones again under `as_given` |
@@ -461,7 +460,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     | `diff_02.<id>`, `diff_03.<id>`, `diff_04.<id>`, `diff_66.<id>`, `diff_68.<id>` | the cases, corpus ones included, that the record's options or outline predicates place under that row | the deviation's refusal with decision 8's places |
     | `for_solve.<id>` | the single-loop boundary cases | `canonicalise_for_solve` against the record |
     | `blocking.<kind>` | 13 | `is_blocking` against the index |
-    | `diff_05.*`, `diff_06.*`, `conversions.*` | hand-written | a loop count and a vertex sum each one over the bound, and both at it; each non-default rounding mode and flush mode inside `fp_environment_scope` (foundation 13); the six conversions on power-of-two scales, whose results are exact |
+    | `diff_05.*`, `diff_06.*`, `conversions.*` | hand-written | a loop count, a vertex sum and `canonicalise_for_solve`'s vertices each one over the bound and at it; each non-default rounding mode and flush mode inside `fp_environment_scope` (foundation 13); the six conversions on power-of-two scales, whose results are exact |
 
 60. **Every row that prepares asserts decision 35's invariants and an identical second preparation** (CT.R8, CT.R9).
 61. **The extreme-extent issue's test is this node's at the boundary** (node 5 34): decision 44's refusal turns it
