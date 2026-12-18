@@ -476,6 +476,26 @@ For the lead:
     raw text, and they stay as code until a review asks for a sentence.
   - The verifier runs `check` and tooling on the head, whose code is 9b75fe9 and whose only later commits are this spec
     correction, journals and merges of the approved node 6 spec.
+- **150. The user, 2026-12-18: Unit 2's job (b) is sliced and run with job (c) in parallel, as the lead proposed and the
+  user approved on 2026-12-18, with two corrections: the manifest and the suite runner move into (b1), and decision 34's
+  source checks move to a follow-on (c2).**
+  - **(b1), the build skeleton and the library, in Saved/worktrees/unit2-b1 on feature/skeleton-build:** foundation
+    decisions 1 to 22 and 37 to 39: the root CMake files and presets with the warning sets
+    (Notes/core/warnings-decisions.md), the vendored GoogleTest 1.17.0 (the download approved by SSC.D143), the
+    `solver/` tree, and the tests that prove the loop, with `tests/test_manifest.txt`, `run_suite.cmake` and
+    `build_mode_check.h`. The `test` operation reads the manifest and the reports (decisions 29, 30, 41), so they cannot
+    wait for (b2).
+  - **(c), the dev.py operations, in Saved/worktrees/unit2-c on feature/dev-operations:** `builds.py` and `configure`,
+    `build`, `test` and `verify` (decisions 40 to 44, 29, 30 and 41), and node 3's two oracle operations (oracle
+    decision 53). Decision 34's source checks read `solver/` and CMake files that (c) will not have until (b1) merges,
+    so they are (c2).
+  - **(b2), after the first verified loop:** the pun check and its probes (decision 23) and the unity smoke target
+    (decision 24). The gate and the vendor host are unit 3.
+  - **Verification:** both branches go through both reviews and their loops, then merge into the arc branch, and one
+    cpp-verifier runs `configure`, `build` and `test` on the merged result, on the sanitised Windows preset first
+    (SSC.D86). That is the first C++ built in this repository.
+  - `CLAUDE.md`'s command table and its "no C++ build yet" line change when (c) lands (decision 36): a patch put to the
+    user (SSC.D118).
 
 ## Findings
 
