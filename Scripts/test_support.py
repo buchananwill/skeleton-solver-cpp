@@ -9,6 +9,7 @@ import time
 import unittest
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from unittest import mock
 
 import lint_proof
 import programs
@@ -27,6 +28,18 @@ def assert_scanned_in_linear_time(test: unittest.TestCase, probes: Sequence[str]
             started = time.perf_counter()
             scan(probe)
             test.assertLess(time.perf_counter() - started, PROBE_SECONDS)
+
+
+def report_xml(suite: str, body: str) -> str:
+    """A report as the framework writes it: one suite holding the cases in `body`."""
+    return f'<testsuites><testsuite name="{suite}">{body}</testsuite></testsuites>'
+
+
+def accept_every_tool(test: unittest.TestCase) -> None:
+    """Let `programs.require_tool` pass any path for the test, which has no real tool to name."""
+    patch = mock.patch.object(programs, "require_tool", side_effect=lambda tool, _roots: tool)
+    patch.start()
+    test.addCleanup(patch.stop)
 
 
 def seed_repository(root: Path) -> None:

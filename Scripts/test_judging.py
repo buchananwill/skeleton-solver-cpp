@@ -5,20 +5,17 @@ from __future__ import annotations
 import unittest
 
 import judging
-from judging import LEAK_TEXT, ReportedCase
+from judging import LEAK_TEXT, CaseState, ReportedCase
 from programs import Refusal
-from test_support import ScratchDirectory
+from test_support import ScratchDirectory, report_xml
 
-GREEN = ReportedCase("", True, False, ())
+GREEN = ReportedCase("", CaseState.RAN, ())
 RED_NAME = "skeleton.suite.broken"
+ISSUE = "Notes/ISSUE-broken.md"
 
 
 def case(name: str, **changes) -> ReportedCase:
     return GREEN._replace(name=name, **changes)
-
-
-def report_text(suite: str, body: str) -> str:
-    return f'<testsuites><testsuite name="{suite}">{body}</testsuite></testsuites>'
 
 
 class ManifestTest(unittest.TestCase):
@@ -38,11 +35,11 @@ class ManifestTest(unittest.TestCase):
 
 class SelectionTest(unittest.TestCase):
     def test_a_filter_is_leading_components_and_never_a_prefix_of_one(self):
-        self.assertTrue(judging.selects("skeleton.a.b", "skeleton.a.b"))
-        self.assertTrue(judging.selects("skeleton.a.b", "skeleton.a.b.row"))
-        self.assertFalse(judging.selects("skeleton.a.b", "skeleton.a.bc"))
-        self.assertFalse(judging.selects("skeleton.a.b", "skeleton.a"))
-        self.assertTrue(judging.selects(None, "skeleton.a.b"))
+        names = ["skeleton.a.b", "skeleton.a.b.row", "skeleton.a.bc", "skeleton.a", "skeleton.c.b"]
+        self.assertEqual(judging.select("skeleton.a.b", names), ["skeleton.a.b", "skeleton.a.b.row"])
+        self.assertEqual(judging.select("skeleton.a", names), names[:4])
+        self.assertEqual(judging.select(None, names), names)
+        self.assertEqual(judging.select("skeleton.d", names), [])
 
     def test_a_filter_that_is_not_components_is_refused(self):
         for bad in ("", "skeleton.", "a.b", "skeleton.a*", "skeleton.A", "-x"):
@@ -60,16 +57,17 @@ class ListAndReportTest(ScratchDirectory):
         self.assertEqual(judging.listed_names(output), ["skeleton.a.one", "skeleton.a.two.row", "skeleton.b.DISABLED_c"])
 
     def test_a_report_gives_each_case_its_failures_skip_and_run(self):
-        text = report_text("skeleton.a", '<testcase name="ok" status="run" result="completed"/>'
+        text = report_xml("skeleton.a", '<testcase name="ok" status="run" result="completed"/>'
                            '<testcase name="bad" status="run" result="completed"><failure message="m"/></testcase>'
                            '<testcase name="skip" status="run" result="skipped"><skipped/></testcase>'
                            '<testcase name="off" status="notrun" result="suppressed"/>')
         self.assertEqual(judging.parse_report(text), [
-            ReportedCase("skeleton.a.ok", True, False, ()), ReportedCase("skeleton.a.bad", True, False, ("m",)),
-            ReportedCase("skeleton.a.skip", True, True, ()), ReportedCase("skeleton.a.off", False, False, ())])
+            ReportedCase("skeleton.a.ok", CaseState.RAN, ()), ReportedCase("skeleton.a.bad", CaseState.RAN, ("m",)),
+            ReportedCase("skeleton.a.skip", CaseState.SKIPPED, ()),
+            ReportedCase("skeleton.a.off", CaseState.NOT_RUN, ())])
 
     def test_every_report_is_read_and_an_unreadable_one_is_a_problem(self):
-        self.write("one.xml", report_text("skeleton.a", '<testcase name="x" status="run"/>'))
+        self.write("one.xml", report_xml("skeleton.a", '<testcase name="x" status="run"/>'))
         self.write("two.xml", "<testsuites")
         cases, problems = judging.read_reports(self.root)
         self.assertEqual([each.name for each in cases], ["skeleton.a.x"])
@@ -87,15 +85,16 @@ class ListAndReportTest(ScratchDirectory):
 class JudgementTest(ScratchDirectory):
     def setUp(self):
         super().setUp()
-        self.write("Notes/issue.md", f"# {RED_NAME}\n")
-        self.write("Notes/other.md", "nothing\n")
-        self.manifest = {"skeleton.suite.one": None, "skeleton.suite.two": None, RED_NAME: "Notes/issue.md"}
+        self.write(ISSUE, f"# {RED_NAME}\n")
+        self.write("Notes/core/ISSUE-other.md", "nothing\n")
+        self.manifest = {"skeleton.suite.one": None, "skeleton.suite.two": None, RED_NAME: ISSUE}
         self.listed = list(self.manifest)
         self.reported = [case("skeleton.suite.one"), case("skeleton.suite.two"), case(RED_NAME, failures=("x",))]
 
     def judge(self, filter_=None, manifest=None, listed=None, reported=None) -> judging.Judgement:
-        return judging.judge(self.root, manifest or self.manifest, filter_, listed or self.listed,
-                             reported or self.reported)
+        manifest = manifest or self.manifest
+        return judging.judge(self.root, manifest, judging.select(filter_, manifest),
+                             judging.select(filter_, listed or self.listed), reported or self.reported)
 
     def problems(self, **arguments) -> list[str]:
         return list(self.judge(**arguments).problems)
@@ -107,10 +106,6 @@ class JudgementTest(ScratchDirectory):
         judgement = self.judge("skeleton.suite.one", listed=["skeleton.suite.one"],
                                reported=[case("skeleton.suite.one")])
         self.assertEqual(judgement, judging.Judgement(1, (), ()))
-
-    def test_a_filter_that_selects_nothing_fails(self):
-        self.assertEqual(self.problems(filter_="skeleton.other"),
-                         ["the filter selects no test of the manifest: skeleton.other"])
 
     def test_a_missing_report_is_a_problem_and_never_a_known_red(self):
         problems = self.problems(reported=self.reported[:1])
@@ -132,8 +127,8 @@ class JudgementTest(ScratchDirectory):
 
     def test_an_unmarked_test_that_fails_skips_or_did_not_run_is_a_problem(self):
         cases = ((case("skeleton.suite.one", failures=("boom",)), "skeleton.suite.one: failed: boom"),
-                 (case("skeleton.suite.one", skipped=True), "skeleton.suite.one: skipped"),
-                 (case("skeleton.suite.one", ran=False), "skeleton.suite.one: did not run"))
+                 (case("skeleton.suite.one", state=CaseState.SKIPPED), "skeleton.suite.one: skipped"),
+                 (case("skeleton.suite.one", state=CaseState.NOT_RUN), "skeleton.suite.one: did not run"))
         for changed, expected in cases:
             with self.subTest(expected=expected):
                 self.assertEqual(self.problems(reported=[changed, *self.reported[1:]]), [expected])
@@ -147,12 +142,29 @@ class JudgementTest(ScratchDirectory):
     def test_a_known_red_must_fail_and_have_a_note_that_names_it(self):
         passing = [*self.reported[:2], case(RED_NAME)]
         self.assertEqual(self.problems(reported=passing), [f"{RED_NAME}: a known red that passes"])
-        unnamed = self.manifest | {RED_NAME: "Notes/other.md"}
-        self.assertEqual(self.problems(manifest=unnamed), [f"{RED_NAME}: Notes/other.md does not name it"])
-        for issue in ("Notes/missing.md", "../outside.md"):
+        other = "Notes/core/ISSUE-other.md"
+        unnamed = self.manifest | {RED_NAME: other}
+        self.assertEqual(self.problems(manifest=unnamed), [f"{RED_NAME}: {other} does not name it"])
+
+    def test_a_note_that_is_no_issue_note_of_the_notes_tree_is_refused(self):
+        self.write("ISSUE-out.md", f"{RED_NAME}\n")
+        self.write("Notes/plain.md", f"{RED_NAME}\n")
+        for issue in ("Notes/ISSUE-missing.md", "../outside.md", "Notes/plain.md", "Notes/../ISSUE-out.md"):
             with self.subTest(issue=issue):
                 self.assertEqual(self.problems(manifest=self.manifest | {RED_NAME: issue}),
                                  [f"{RED_NAME}: no issue note at {issue}"])
+
+    def test_a_note_names_the_test_as_a_whole_name_only(self):
+        for text, holds in ((f"see {RED_NAME}.\n", True), (f"`{RED_NAME}`", True), (f"{RED_NAME}_two\n", False),
+                            (f"{RED_NAME}.row\n", False), (f"x{RED_NAME}\n", False)):
+            with self.subTest(text=text):
+                self.write(ISSUE, text)
+                self.assertEqual(self.problems(), [] if holds else [f"{RED_NAME}: {ISSUE} does not name it"])
+
+    def test_an_issue_note_that_cannot_be_read_is_a_problem(self):
+        (self.root / ISSUE).write_bytes(b"\xff\xfe")
+        self.assertEqual(len(self.problems()), 1)
+        self.assertTrue(self.problems()[0].startswith(f"{RED_NAME}: {ISSUE} cannot be read"))
 
     def test_a_disabled_test_fails(self):
         manifest = {"skeleton.suite.one": None}

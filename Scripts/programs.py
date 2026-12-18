@@ -31,6 +31,15 @@ class Refusal(Exception):
     """What could not run or was refused: the operation that meets it is INCOMPLETE."""
 
 
+class Timeout(Refusal):
+    """A program that ran past its limit and was stopped with everything it started: a stage that meets it fails
+    (verification decision 11), and any other caller treats it as a refusal."""
+
+
+def refusal_line(reason: object) -> str:
+    return f"refused: {reason}"
+
+
 # -- reach -------------------------------------------------------------------------------------------------------------
 
 
@@ -78,13 +87,27 @@ def with_git(environment: Mapping[str, str]) -> dict[str, str]:
     return dict(environment) | {"PATH": f"{environment['PATH']};{GIT.parent}"}
 
 
+def kill_tree(process: subprocess.Popen[bytes]) -> None:
+    """Stop a program and everything it started, so that no grandchild is left holding its pipes."""
+    subprocess.run([SYSTEM32 / "taskkill.exe", "/T", "/F", "/PID", str(process.pid)], env=bare_environment(),
+                   capture_output=True, check=False)
+    process.kill()
+
+
 def run(command: Sequence[str | Path] | str, environment: Mapping[str, str], *, cwd: Path | None = None,
         data: bytes = b"", seconds: float = 600) -> subprocess.CompletedProcess[bytes]:
     arguments = command if isinstance(command, str) else [str(part) for part in command]
     try:
-        return subprocess.run(arguments, env=dict(environment), cwd=cwd, input=data, capture_output=True,
-                              timeout=seconds, check=False)
-    except (OSError, subprocess.TimeoutExpired) as error:
+        with subprocess.Popen(arguments, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as process:
+            try:
+                output, errors = process.communicate(data, timeout=seconds)
+            except subprocess.TimeoutExpired as expired:
+                kill_tree(process)
+                process.communicate()
+                raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
+            return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
+    except OSError as error:
         raise Refusal(f"could not run {arguments}: {error}") from error
 
 
@@ -97,10 +120,17 @@ def run_or_refuse(what: str, command: Sequence[str | Path] | str, environment: M
     return done
 
 
-def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: Path) -> int:
+def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: Path, seconds: float | None = None) -> int:
     """Run a program that writes where this one does, after what this one has written; return its exit code."""
     sys.stdout.flush()
-    return subprocess.run([str(part) for part in command], cwd=cwd, env=dict(environment), check=False).returncode
+    arguments = [str(part) for part in command]
+    with subprocess.Popen(arguments, cwd=cwd, env=dict(environment)) as process:
+        try:
+            return process.wait(timeout=seconds)
+        except subprocess.TimeoutExpired as expired:
+            kill_tree(process)
+            process.wait()
+            raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
 
 
 def parallel_map(function: Callable[[Item], Result], items: Iterable[Item]) -> list[Result]:

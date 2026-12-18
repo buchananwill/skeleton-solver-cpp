@@ -18,7 +18,7 @@ import programs
 from lint_files import Finding
 from lint_waivers import Waiver
 from programs import Refusal
-from toolchains import Toolchain, Verdict
+from toolchains import Toolchain, Verdict, worst
 
 FORMAT_CHECK = "format"
 OWN_CHECKS = lint_text_rules.CHECKS | {lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK}  # lint's, not clang-tidy's
@@ -151,8 +151,7 @@ def report_findings(report: Report) -> Verdict:
     for finding in report.findings:
         print(f"{finding.path}:{finding.line}: {finding.check}: {finding.message}")
     for refusal in report.refusals:
-        print(f"refused: {refusal}")
+        print(programs.refusal_line(refusal))
     print(f"findings: {len(report.findings)}")
-    if report.findings:
-        return Verdict.FAIL
-    return Verdict.INCOMPLETE if report.refusals else Verdict.PASS
+    return worst([Verdict.FAIL if report.findings else Verdict.PASS,
+                  Verdict.INCOMPLETE if report.refusals else Verdict.PASS])

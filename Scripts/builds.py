@@ -1,9 +1,10 @@
-"""The presets' operations: configure, build, test and verify (foundation decisions 28 to 30, 40 to 44 and 41;
-verification decisions 7 to 10).
+"""The presets' operations: configure, build, test and verify (foundation decisions 28 to 30, 40 to 44;
+verification decisions 7 to 11).
 
-Windows presets run in the environment `toolchains.resolve` built. Linux presets run in WSL, by `wsl.exe` at its fixed
-path, in an environment of three variables. Nothing here reads the caller's PATH, and no tool is reached but by an
-absolute path inside the allowed roots, or in WSL by a name its own `PATH` resolves under `/usr`.
+Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
+one. Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage
+adds. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
+in WSL by a name its own `PATH` resolves under `/usr`.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import NamedTuple
 import judging
 import programs
 from programs import SYSTEM32, WINDOWS, Refusal
-from toolchains import REPOSITORY, Toolchain, Verdict
+from toolchains import REPOSITORY, Toolchain, Verdict, worst
 
 PRESETS = (
     "windows_msvc", "windows_clang", "linux_gcc", "linux_clang", "windows_msvc_fma", "windows_clang_fma",
@@ -27,24 +28,31 @@ PRESETS = (
     "linux_arm64_clang", "windows_msvc_exceptions_rtti", "linux_gcc_exceptions_rtti", "windows_clang_exceptions_rtti",
 )
 CLOSING_PRESETS = ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma")
-LOOP_PRESET = "windows_clang_sanitised"
+DEBUG_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # every other preset is Release
 
 CMAKE_DIRECTORY = Path("Common7") / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
+CMAKE_BIN = CMAKE_DIRECTORY / "CMake" / "bin"
+NINJA_DIRECTORY = CMAKE_DIRECTORY / "Ninja"
 WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
 LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
 LINUX_ROOT = "/usr"
 ARM_EMULATOR = ("qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
-STAGE_SECONDS = 1800
+STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
+BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
 SHOWN_LINES = 200  # of a failed stage's output, from its end
 
-REPORT_DIRECTORY = "test_reports"  # under a preset's build directory, where run_suite.cmake publishes <suite>.xml
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
-CACHED_TOOLS = re.compile(r"CMAKE_(CXX_COMPILER(_AR|_RANLIB)?|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|RC_COMPILER|MT"
-                          r"|MAKE_PROGRAM|COMMAND)")
+CACHE_NAME = "CMakeCache.txt"
+CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER)?"
+                          r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"
+                          r"|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|READELF|ADDR2LINE|DLLTOOL|GCOV|MT"
+                          r"|MAKE_PROGRAM|COMMAND|CTEST_COMMAND|CPACK_COMMAND|CROSSCOMPILING_EMULATOR)")
 CACHE_ENTRY = re.compile(r"(?P<name>[A-Za-z0-9_]+):[A-Z]+=(?P<value>.*)")
+
+Done = subprocess.CompletedProcess[bytes]
 
 
 class BuildFailure(Exception):
@@ -62,9 +70,15 @@ class PresetReport(NamedTuple):
     notes: tuple[str, ...]
 
 
-def worst(verdicts: Sequence[Verdict]) -> Verdict:
-    """FAIL outranks INCOMPLETE, which outranks PASS (foundation decision 27)."""
-    return next((each for each in (Verdict.FAIL, Verdict.INCOMPLETE) if each in verdicts), Verdict.PASS)
+class Session(NamedTuple):
+    """A preset, the toolchain it runs in and, for a test, the filter."""
+
+    preset: str
+    toolchain: Toolchain
+    test_filter: str | None = None
+
+
+Goal = Callable[[Session], str]
 
 
 def require_preset(preset: str) -> None:
@@ -72,83 +86,99 @@ def require_preset(preset: str) -> None:
         raise Refusal(f"no preset named {preset}; the presets are {' '.join(PRESETS)}")
 
 
+def is_linux(session: Session) -> bool:
+    return session.preset.startswith("linux_")
+
+
+def build_directory(session: Session) -> Path:
+    return REPOSITORY / "build" / session.preset
+
+
 def wsl_path(path: Path) -> str:
     return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
 
 
-def tail_of(done: subprocess.CompletedProcess[bytes]) -> list[str]:
+def tail_of(done: Done) -> list[str]:
     lines = (programs.text_of(done.stdout) + programs.text_of(done.stderr)).splitlines()
     return lines[-SHOWN_LINES:]
 
 
-def checked(what: str, done: subprocess.CompletedProcess[bytes]) -> None:
+def require_success(what: str, done: Done) -> None:
     if done.returncode != 0:
         raise BuildFailure([f"{what} failed with exit code {done.returncode}", *tail_of(done)])
 
 
-# -- one preset's place ------------------------------------------------------------------------------------------------
+# -- where a stage runs ------------------------------------------------------------------------------------------------
 
 
-class Session(NamedTuple):
-    """A preset and the toolchain it runs in: where its programs run, and how."""
-
-    preset: str
-    toolchain: Toolchain
-
-    @property
-    def linux(self) -> bool:
-        return self.preset.startswith("linux_")
-
-    @property
-    def build_directory(self) -> Path:
-        return REPOSITORY / "build" / self.preset
-
-    def tool(self, name: str) -> str:
-        """Visual Studio's CMake tool by its absolute path, or in WSL its name."""
-        if self.linux:
-            return name
-        return str(programs.require_tool(self.toolchain.installation / CMAKE_DIRECTORY / "CMake" / "bin" / f"{name}.exe",
-                                         self.toolchain.roots))
-
-    def launch(self, words: Sequence[str], windows: Mapping[str, str], variables: Mapping[str, str] | None = None):
-        extra = dict(variables or {})
-        if not self.linux:
-            return programs.run(words, dict(windows) | extra, cwd=REPOSITORY, seconds=STAGE_SECONDS)
-        programs.require_tool(WSL, [WINDOWS])
-        inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in extra.items()), *words]
-        command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(REPOSITORY), "--exec", "timeout", str(STAGE_SECONDS),
-                   *inside]
-        return programs.run(command, programs.bare_environment(), cwd=REPOSITORY, seconds=STAGE_SECONDS)
-
-    def build_tool(self, name: str, *arguments: str, variables: Mapping[str, str] | None = None):
-        """CMake or CTest, in the environment the toolchain built, with CMake's Ninja beside it."""
-        directory = self.toolchain.installation / CMAKE_DIRECTORY
-        path = ";".join([str(directory / "CMake" / "bin"), str(directory / "Ninja"), self.toolchain.environment["PATH"]])
-        environment = self.toolchain.environment | {"PATH": path}
-        return self.launch([self.tool(name), *arguments], environment, variables)
-
-    def built(self, executable: Path, *arguments: str):
-        """A program this preset built, at run time: the bare environment, and the emulator of an ARM64 preset."""
-        emulator = ARM_EMULATOR if "_arm64_" in self.preset else ()
-        program = wsl_path(executable) if self.linux else str(executable)
-        return self.launch([*emulator, program, *arguments], programs.bare_environment())
-
-    def find(self, target: str) -> Path:
-        name = target if self.linux else f"{target}.exe"
-        found = [path for path in self.build_directory.rglob(name) if path.is_file()]
-        if len(found) != 1:
-            raise BuildFailure([f"expected one {name} under {self.build_directory}, found {len(found)}"])
-        return found[0]
+def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], seconds: float) -> Done:
+    """A timeout fails the stage as verification decision 11 says."""
+    try:
+        return programs.run(command, environment, cwd=REPOSITORY, seconds=seconds)
+    except programs.Timeout as timeout:
+        raise BuildFailure([str(timeout)]) from timeout
 
 
-# -- the stages --------------------------------------------------------------------------------------------------------
+def run_wsl(words: Sequence[str], variables: Mapping[str, str]) -> Done:
+    programs.require_tool(WSL, [WINDOWS])
+    inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
+    command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(REPOSITORY), "--exec", "timeout", str(STAGE_SECONDS), *inside]
+    return run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
+
+
+def cmake_tool(session: Session, name: str) -> Path:
+    """Visual Studio's CMake or CTest by its absolute path."""
+    path = session.toolchain.installation / CMAKE_BIN / f"{name}.exe"
+    return programs.require_tool(path, session.toolchain.roots)
+
+
+def run_cmake(session: Session, *arguments: str) -> Done:
+    """CMake in the environment the toolchain built, with CMake's Ninja beside it."""
+    if is_linux(session):
+        return run_wsl(["cmake", *arguments], {})
+    installation = session.toolchain.installation
+    path = ";".join([str(installation / CMAKE_BIN), str(installation / NINJA_DIRECTORY),
+                     session.toolchain.environment["PATH"]])
+    return run_stage([cmake_tool(session, "cmake"), *arguments], session.toolchain.environment | {"PATH": path},
+                     STAGE_SECONDS)
+
+
+def run_ctest(session: Session, arguments: Sequence[str], variables: Mapping[str, str]) -> Done:
+    """CTest in the bare environment, as every program a preset built runs (foundation decision 43)."""
+    if is_linux(session):
+        return run_wsl(["ctest", *arguments], variables)
+    return run_stage([cmake_tool(session, "ctest"), *arguments], programs.bare_environment() | dict(variables),
+                     STAGE_SECONDS)
+
+
+def run_built(session: Session, executable: Path, *arguments: str) -> Done:
+    """A program this preset built, at run time: the bare environment, and the emulator of an ARM64 preset."""
+    if is_linux(session):
+        emulator = ARM_EMULATOR if "_arm64_" in session.preset else ()
+        return run_wsl([*emulator, wsl_path(executable), *arguments], {})
+    return run_stage([executable, *arguments], programs.bare_environment(), STAGE_SECONDS)
+
+
+def find_target(session: Session, target: str) -> Path:
+    name = target if is_linux(session) else f"{target}.exe"
+    found = [path for path in build_directory(session).rglob(name) if path.is_file()]
+    if len(found) != 1:
+        raise BuildFailure([f"expected one {name} under {build_directory(session)}, found {len(found)}"])
+    return found[0]
+
+
+# -- the cache ---------------------------------------------------------------------------------------------------------
+
+
+def is_inside_linux_roots(value: str) -> bool:
+    normal = posixpath.normpath(value)
+    roots = [LINUX_ROOT, wsl_path(REPOSITORY)]
+    return posixpath.isabs(value) and any(normal == root or normal.startswith(f"{root}/") for root in roots)
 
 
 def require_cached_path(session: Session, name: str, value: str) -> None:
-    if session.linux:
-        inside = [LINUX_ROOT, wsl_path(REPOSITORY)]
-        normal = posixpath.normpath(value)
-        if not posixpath.isabs(value) or not any(normal == root or normal.startswith(f"{root}/") for root in inside):
+    if is_linux(session):
+        if not is_inside_linux_roots(value):
             raise Refusal(f"outside /usr and the snapshot, not opened: {name} is {value}")
     elif not os.path.isabs(value):
         raise Refusal(f"relative path in the cache: {name} is {value}")
@@ -156,86 +186,138 @@ def require_cached_path(session: Session, name: str, value: str) -> None:
         programs.require_inside(value, session.toolchain.roots)
 
 
-def check_cache(session: Session) -> None:
-    """Refuse a compiler, linker or tool path that the configured cache holds outside the allowed roots (decision 44)."""
-    cache = session.build_directory / "CMakeCache.txt"
+def cache_entries(cache: Path) -> list[tuple[str, str]]:
+    """Each entry of the cache as its name and value."""
+    lines = cache.read_text(encoding="utf-8", errors="replace").splitlines()
+    return [(entry["name"], entry["value"]) for entry in map(CACHE_ENTRY.fullmatch, lines) if entry]
+
+
+def cached_tools(cache: Path) -> list[tuple[str, str]]:
+    """Each tool the cache names, with the program of its value: a launcher's or an emulator's value is a list."""
+    return [(name, value.split(";")[0]) for name, value in cache_entries(cache)
+            if CACHED_TOOLS.fullmatch(name) and value and not value.endswith("NOTFOUND")]
+
+
+def expected_build_type(session: Session) -> str:
+    return "Debug" if session.preset in DEBUG_PRESETS else "Release"
+
+
+def require_build_type(session: Session, cache: Path) -> None:
+    """The configured preset has the build type the spec names for it."""
+    found = dict(cache_entries(cache)).get("CMAKE_BUILD_TYPE", "none")
+    if found != expected_build_type(session):
+        raise BuildFailure([f"{session.preset} is configured as {found}, and its build type is "
+                            f"{expected_build_type(session)}"])
+
+
+def resolved_in_wsl(values: Sequence[str]) -> list[str]:
+    """The values with their links followed, by `realpath` (which opens nothing); run on values already inside."""
+    done = run_wsl(["realpath", "-m", "--", *values], {})
+    resolved = programs.text_of(done.stdout).splitlines()
+    if done.returncode != 0 or len(resolved) != len(values):
+        raise Refusal("WSL could not resolve the cached tool paths")
+    return resolved
+
+
+def check_cache(session: Session, cache: Path) -> None:
+    """Refuse a compiler, linker or tool that the cache holds outside the allowed roots, links followed (decision 44)."""
+    tools = cached_tools(cache)
+    for name, value in tools:
+        require_cached_path(session, name, value)
+    if is_linux(session) and tools:
+        for (name, _), value in zip(tools, resolved_in_wsl([value for _, value in tools])):
+            require_cached_path(session, name, value)
+
+
+# -- the stages --------------------------------------------------------------------------------------------------------
+
+
+def configure(session: Session) -> str:
+    """An existing cache is checked before CMake reads it, and the cache CMake writes before anything is built."""
+    cache = build_directory(session) / CACHE_NAME
+    if cache.is_file():
+        check_cache(session, cache)
+    require_success("configure", run_cmake(session, "--preset", session.preset))
     if not cache.is_file():
         raise BuildFailure([f"configure left no {cache}"])
-    for line in cache.read_text(encoding="utf-8", errors="replace").splitlines():
-        entry = CACHE_ENTRY.fullmatch(line)
-        if entry and CACHED_TOOLS.fullmatch(entry["name"]) and entry["value"] and not entry["value"].endswith("NOTFOUND"):
-            require_cached_path(session, entry["name"], entry["value"])
-
-
-def configure(session: Session, _filter: str | None) -> str:
-    checked("configure", session.build_tool("cmake", "--preset", session.preset))
-    check_cache(session)
+    check_cache(session, cache)
+    require_build_type(session, cache)
     return ""
 
 
-def build(session: Session, _filter: str | None) -> str:
-    configure(session, None)
-    checked("build", session.build_tool("cmake", "--build", f"build/{session.preset}"))
+def build(session: Session) -> str:
+    configure(session)
+    require_success("build", run_cmake(session, "--build", f"build/{session.preset}"))
     return ""
 
 
 def smoke_problems(session: Session) -> list[str]:
-    done = session.built(session.find(SMOKE_TARGET))
+    done = run_built(session, find_target(session, SMOKE_TARGET))
     return [f"the smoke exited with {done.returncode}", *tail_of(done)] if done.returncode != 0 else []
 
 
-def run_suites(session: Session, filter_: str | None, suites: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
+def list_tests(session: Session) -> list[str]:
+    done = run_built(session, find_target(session, TESTS_TARGET), "--gtest_list_tests")
+    require_success("the test list", done)
+    return judging.listed_names(programs.text_of(done.stdout))
+
+
+def run_suites(session: Session, suites: Sequence[str]) -> Done:
     pattern = "^(" + "|".join(re.escape(suite) for suite in suites) + ")$"
-    variables = {} if filter_ is None else {FILTER_VARIABLE: filter_}
+    variables = {} if session.test_filter is None else {FILTER_VARIABLE: session.test_filter}
     arguments = ["--test-dir", f"build/{session.preset}", "--no-tests=error", "--output-on-failure",
                  "--test-output-truncation", "head", "-R", pattern]
-    return session.build_tool("ctest", *arguments, variables=variables)
+    return run_ctest(session, arguments, variables)
 
 
-def test(session: Session, filter_: str | None) -> str:
+def test(session: Session) -> str:
     """The preset's tests, judged as foundation decisions 29, 30 and 41 say; the figure is the count and the reds."""
+    filter_ = session.test_filter
     if filter_ is not None:
         judging.require_filter(filter_)
-    reports = session.build_directory / REPORT_DIRECTORY
+    reports = judging.report_directory(build_directory(session))
     judging.clear_reports(reports)
-    build(session, None)
+    build(session)
     manifest = judging.read_manifest(REPOSITORY)
-    suites = sorted({judging.suite_of(name) for name in manifest if judging.selects(filter_, name)})
-    if not suites:
+    selected = judging.select(filter_, manifest)
+    if not selected:
         raise BuildFailure([f"the filter selects no test of the manifest: {filter_}"])
-    ran = run_suites(session, filter_, suites)
-    listed = judging.listed_names(programs.text_of(session.built(session.find(TESTS_TARGET), "--gtest_list_tests").stdout))
+    ran = run_suites(session, sorted({judging.suite_of(name) for name in selected}))
+    listed = judging.select(filter_, list_tests(session))
     reported, unread = judging.read_reports(reports)
-    judgement = judging.judge(REPOSITORY, manifest, filter_, listed, reported)
-    problems = [*unread, *judgement.problems, *(smoke_problems(session) if filter_ is None else [])]
+    judgement = judging.judge(REPOSITORY, manifest, selected, listed, reported)
+    smoke = smoke_problems(session) if filter_ is None else []
+    problems = [*unread, *judgement.problems, *smoke]
     if problems:
         raise BuildFailure([f"{judgement.passed} passed", *problems, *tail_of(ran)])
     return f"{judgement.passed} passed, red: {' '.join(judgement.red) or 'none'}"
 
 
-GOALS: dict[str, Callable[[Session, str | None], str]] = {"configure": configure, "build": build, "test": test}
-
-
 # -- the operations ----------------------------------------------------------------------------------------------------
 
 
-def perform(goal: str, preset: str, toolchain: Toolchain, filter_: str | None) -> PresetReport:
+def perform(goal: Goal, session: Session) -> PresetReport:
     """One preset's goal, to its report: a failed stage fails it, and what could not run leaves it incomplete."""
     try:
-        return PresetReport(preset, Verdict.PASS, GOALS[goal](Session(preset, toolchain), filter_), ())
+        figure = goal(session)
     except BuildFailure as failure:
-        return PresetReport(preset, Verdict.FAIL, "", failure.lines)
-    except Refusal as refusal:
-        return PresetReport(preset, Verdict.INCOMPLETE, "", (f"refused: {refusal}",))
+        return PresetReport(preset=session.preset, verdict=Verdict.FAIL, figure="", notes=failure.lines)
+    except (Refusal, OSError, UnicodeDecodeError) as stopped:
+        notes = (programs.refusal_line(stopped),)
+        return PresetReport(preset=session.preset, verdict=Verdict.INCOMPLETE, figure="", notes=notes)
+    return PresetReport(preset=session.preset, verdict=Verdict.PASS, figure=figure, notes=())
 
 
-def run_goal(goal: str, presets: Sequence[str], toolchain: Toolchain, filter_: str | None = None) -> Verdict:
-    """The goal on each preset in parallel, printed in the presets' order, and the worst of their verdicts."""
+def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filter: str | None = None) -> Verdict:
+    """The goal on each preset in turn, each printed as it ends, and the worst of their verdicts: a concurrency bound
+    waits for a measurement (verification decision 11)."""
     for preset in presets:
         require_preset(preset)
-    reports = programs.parallel_map(lambda preset: perform(goal, preset, toolchain, filter_), presets)
-    for report in reports:
+    verdicts: list[Verdict] = []
+    for preset in presets:
+        report = perform(goal, Session(preset, toolchain, test_filter))
         for note in report.notes:
             print(f"  {note}")
         print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
-    return worst([report.verdict for report in reports])
+        verdicts.append(report.verdict)
+    return worst(verdicts)

@@ -15,6 +15,7 @@ import programs
 import toolchains
 from test_support import resolved_toolchain
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
+from toolchains import Verdict
 
 HOSTILE = ("PATH", "INCLUDE", "LIB", "LIBPATH", "CL", "CC", "CXX", "VCINSTALLDIR", "VCToolsInstallDir",
            "UE_SDKS_ROOT", "UE_ROOT", "LLVM_PATH", "CCC_OVERRIDE_OPTIONS")
@@ -24,6 +25,20 @@ FOREIGN = r"C:\Program Files\LLVM\include"
 def setUpModule() -> None:
     global TOOLCHAIN
     TOOLCHAIN = resolved_toolchain()
+
+
+class VerdictTest(unittest.TestCase):
+    def test_the_worst_verdict_is_fail_then_incomplete_then_pass(self):
+        P, F, I = Verdict.PASS, Verdict.FAIL, Verdict.INCOMPLETE
+        for verdicts, expected in (([P, P], P), ([P, I], I), ([I, F, P], F), ([F, I], F), ([], P)):
+            with self.subTest(verdicts=verdicts):
+                self.assertEqual(toolchains.worst(verdicts), expected)
+
+    def test_an_exit_code_is_its_verdict_and_any_other_code_fails(self):
+        for code, expected in ((0, Verdict.PASS), (1, Verdict.FAIL), (2, Verdict.INCOMPLETE), (3, Verdict.FAIL),
+                               (-1, Verdict.FAIL), (124, Verdict.FAIL)):
+            with self.subTest(code=code):
+                self.assertEqual(toolchains.verdict_of(code), expected)
 
 
 class ResolveTest(unittest.TestCase):

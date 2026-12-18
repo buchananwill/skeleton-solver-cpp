@@ -77,7 +77,8 @@ class PresetOperationsTest(unittest.TestCase):
             self.assertEqual(self.dispatch("test", ["windows_msvc", "skeleton.version"]), Verdict.PASS)
             self.assertEqual(self.dispatch("build", ["linux_gcc"]), Verdict.PASS)
         goals = [(call.args[0], call.args[1], call.args[3:]) for call in run_goal.call_args_list]
-        self.assertEqual(goals, [("test", ["windows_msvc"], ("skeleton.version",)), ("build", ["linux_gcc"], ())])
+        self.assertEqual(goals, [(builds.test, ["windows_msvc"], ("skeleton.version",)),
+                                 (builds.build, ["linux_gcc"], (None,))])
 
     def test_a_goal_without_its_preset_or_with_a_third_argument_is_refused(self):
         for name, targets in (("configure", []), ("build", ["a", "b"]), ("test", ["a", "b", "c"])):
@@ -89,7 +90,7 @@ class PresetOperationsTest(unittest.TestCase):
             with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
                     mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
                 self.assertEqual(self.dispatch("verify", targets), Verdict.PASS)
-                self.assertEqual(run_goal.call_args.args[:2], ("test", presets))
+                self.assertEqual(run_goal.call_args.args[:2], (builds.test, presets))
 
     def test_verify_takes_no_other_target(self):
         with self.assertRaisesRegex(Refusal, "verify takes no argument or all, not windows_msvc"):
@@ -106,23 +107,44 @@ class PresetOperationsTest(unittest.TestCase):
                 run_goal.assert_called_once()
 
 
-class OracleOperationTest(unittest.TestCase):
-    def perform(self, targets: list[str], code: int) -> tuple[Verdict, list]:
-        with mock.patch.object(programs, "require_tool", side_effect=lambda tool, _roots: tool), \
-                mock.patch.object(programs, "stream", return_value=code) as stream:
-            return dev.oracle_operation(test_support.resolved_toolchain(), targets), stream.call_args.args
+class OracleOperationTest(test_support.ScratchDirectory):
+    def setUp(self):
+        super().setUp()
+        test_support.accept_every_tool(self)
+        self.upstream = self.root / "upstream"
+        self.upstream.mkdir()
 
-    def test_it_runs_the_exporter_by_node_at_its_fixed_path_with_git_reachable(self):
-        verdict, (command, environment, cwd) = self.perform(["check", "../upstream"], 0)
+    def perform(self, targets: list[str], code: int = 0) -> tuple[Verdict, list]:
+        with mock.patch.object(programs, "stream", return_value=code) as stream:
+            verdict = dev.oracle_operation(test_support.resolved_toolchain(), targets)
+        return verdict, stream.call_args.args if stream.call_args else []
+
+    def test_it_runs_the_exporter_by_node_at_its_fixed_path_with_git_reachable_and_a_limit(self):
+        verdict, (command, environment, cwd, seconds) = self.perform(["check", str(self.upstream)])
         self.assertEqual(verdict, Verdict.PASS)
         self.assertEqual([str(part) for part in command],
-                         [str(programs.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check", "../upstream"])
-        self.assertEqual((environment["PATH"], cwd), (f"{programs.SYSTEM32};{programs.GIT.parent}", REPOSITORY))
+                         [str(programs.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
+                          str(self.upstream.resolve())])
+        self.assertEqual((environment["PATH"], cwd, seconds),
+                         (f"{programs.SYSTEM32};{programs.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
+
+    def test_a_relative_root_is_read_from_the_repository(self):
+        _, (command, *_rest) = self.perform(["check", "Scripts"])
+        self.assertEqual(str(command[-1]), str((REPOSITORY / "Scripts").resolve()))
+
+    def test_a_root_that_is_no_directory_is_refused_before_node_runs(self):
+        with self.assertRaisesRegex(Refusal, "no upstream directory at nowhere"):
+            self.perform(["export", "nowhere"])
 
     def test_the_exit_code_is_the_verdict(self):
         for code, expected in ((0, Verdict.PASS), (1, Verdict.FAIL), (2, Verdict.INCOMPLETE), (3, Verdict.FAIL)):
             with self.subTest(code=code):
                 self.assertEqual(self.perform(["export"], code)[0], expected)
+
+    def test_a_run_past_its_limit_fails(self):
+        with mock.patch.object(programs, "stream", side_effect=programs.Timeout("ran past it")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dev.oracle_operation(test_support.resolved_toolchain(), ["export"]), Verdict.FAIL)
 
     def test_another_mode_is_refused(self):
         with self.assertRaisesRegex(Refusal, "oracle does not take emit: export or check"):
