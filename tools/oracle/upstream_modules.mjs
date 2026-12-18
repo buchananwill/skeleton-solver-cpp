@@ -18,6 +18,10 @@ export const ENTRIES = {
     fixtures: 'packages/test-fixtures/src/index.ts',
     sweep: 'packages/core/tests/sweep-harness/sweep.ts',
 };
+/** The six modules whose exports are the numeric primitives' expectations (numeric decision 30), loaded as one. */
+export const NUMERIC_MODULES = [
+    'core-functions', 'planar-geometry', 'intersection-edges', 'constants', 'normalisation', 'polygon-decomposition',
+].map(name => `packages/core/src/straight-skeleton/${name}.ts`);
 const CLEARED = new Set(['NODE_OPTIONS', 'NODE_COMPILE_CACHE']);
 
 const none = () => {};
@@ -122,5 +126,16 @@ export function loadUpstream(root, sources) {
         return module.exports;
     }
 
-    return Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
+    const entries = Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
+    return {...entries, numeric: mergedExports(NUMERIC_MODULES.map(load))};
+}
+
+/** The exports of several modules as one object; two modules exporting one name is an error. */
+function mergedExports(modules) {
+    const merged = {};
+    for (const [name, value] of modules.flatMap(exports => Object.entries(exports))) {
+        if (Object.hasOwn(merged, name)) throw new Error(`two numeric modules export ${name}`);
+        merged[name] = value;
+    }
+    return merged;
 }

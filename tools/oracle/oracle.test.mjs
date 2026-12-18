@@ -11,9 +11,14 @@ import {fileURLToPath} from 'node:url';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {doubleFromBits, parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
+import {gatherNumericGroups} from './numeric_corpus.mjs';
+import {
+    NUMERIC_DIRECTORY, formatNumericIndex, formatVectors, numericPath, parseVectors,
+} from './numeric_format.mjs';
 import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
 import {
-    DIGEST_TEST, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, readGoldens, readIndex, readPinnedDigests,
+    DIGEST_TEST, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, proveNumeric, readGoldens, readIndex,
+    readPinnedDigests,
 } from './proof.mjs';
 import {recordCase} from './solve_record.mjs';
 import {
@@ -620,5 +625,111 @@ describe('the record and the proofs of an export', () => {
         assert.deepEqual(compareTrees(subset, golden), {failures: [], reports: [`differs: ${SQUARE_CASE}`]});
         rewrite(golden, SQUARE_TRACE, dropFirst('position'));
         assert.deepEqual(compareTrees(subset, golden).failures, [`differs: ${SQUARE_TRACE}`]);
+    });
+});
+
+describe('the numeric vectors', () => {
+    const WINDOW = 1024;
+    const SQUARE_ROOT = 'constants/square_root_of_two.vectors';
+    const HYPOTENUSE = 'hypotenuse/hostile.vectors';
+    let upstream;
+    let groups;
+    let written;
+
+    function writeNumeric(directory) {
+        const root = join(directory, NUMERIC_DIRECTORY);
+        for (const group of groups) writeUnder(root, numericPath(group), formatVectors(group));
+        writeUnder(root, 'index.txt', formatNumericIndex(groups));
+    }
+
+    before(() => {
+        upstream = loadUpstream(ROOT, readPinnedSources(ROOT, UPSTREAM_COMMIT));
+        groups = gatherNumericGroups(upstream, WINDOW);
+        written = emptyDirectory('numeric');
+        writeNumeric(written);
+    });
+
+    function planted(plant) {
+        const copy = emptyDirectory('numeric-plant');
+        cpSync(written, copy, {recursive: true});
+        plant(copy);
+        return copy;
+    }
+
+    const failuresOf = copy => proveNumeric(upstream, copy, WINDOW);
+    const plantedFile = (path, change) => failuresOf(planted(directory =>
+        rewrite(directory, `${NUMERIC_DIRECTORY}/${path}`, change)));
+
+    it('proves the unplanted vectors, and gives the same groups for any window', () => {
+        assert.deepEqual(failuresOf(written), []);
+        assert.deepEqual(gatherNumericGroups(upstream, 4 * WINDOW), groups);
+    });
+
+    it('fails on a changed result, a dropped vector and a changed index', () => {
+        const changed = plantedFile(HYPOTENUSE, text => text.replace(/^(vector 40 .*) = .*$/m, '$1 = 7'));
+        assert.ok(changed.some(failure => /^numeric\/hypotenuse\/hostile\.vectors: differs/.test(failure)));
+        const dropped = plantedFile(HYPOTENUSE, text => text.replace('vectors 1521', 'vectors 1520'));
+        assert.ok(dropped.some(failure => failure.startsWith('numeric/hypotenuse/hostile.vectors: ')));
+        const indexed = plantedFile('index.txt',
+            text => text.replace(/^files (\d+)$/m, (_line, count) => `files ${count - 1}`));
+        assert.deepEqual(indexed, ['numeric/index.txt: differs from the live gather']);
+    });
+
+    it('fails on a missing file and a surplus file', () => {
+        const missing = failuresOf(planted(directory => rmSync(join(directory, NUMERIC_DIRECTORY, SQUARE_ROOT))));
+        assert.ok(missing.includes('missing: numeric/constants/square_root_of_two.vectors'));
+        const surplus = failuresOf(planted(directory =>
+            writeUnder(directory, `${NUMERIC_DIRECTORY}/cross/planted.vectors`, 'planted\n')));
+        assert.deepEqual(surplus, ['surplus: numeric/cross/planted.vectors']);
+    });
+
+    it('compares equal as a tree with its own copy', () => {
+        assert.deepEqual(compareTrees(written, planted(() => {}), new Map()), {failures: [], reports: []});
+    });
+
+    const SAMPLE = formatVectors({
+        primitive: 'cross',
+        group: 'sample',
+        vectors: [{inputs: ['1', '0'], results: ['0']}, {inputs: ['0', '1'], results: ['0']}],
+    });
+    const CUTS = {
+        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
+        'an unknown format number': text => text.replace('skeleton_numeric 1', 'skeleton_numeric 2'),
+        'a missing result': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 ='),
+        'no equals sign': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 0'),
+        'two equals signs': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = = 0'),
+        'a spelling that is no value': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = 0x1'),
+        'a vector out of order': text => text.replace('vector 1 ', 'vector 2 '),
+        'a missing vector': text => text.replace('vector 1 0 1 = 0\n', ''),
+        'a file without end': text => text.replace('end\n', ''),
+        'a record after end': text => `${text}end\n`,
+    };
+    for (const [what, cut] of Object.entries(CUTS)) {
+        it(`refuses ${what}`, () => {
+            const text = cut(SAMPLE);
+            assert.notEqual(text, SAMPLE);
+            assert.throws(() => parseVectors(text), Error);
+        });
+    }
+
+    it('reads with LF or CRLF, and a constant with no input', () => {
+        const constant = {primitive: 'constants', group: 'one', vectors: [{inputs: [], results: ['1']}]};
+        assert.deepEqual(parseVectors(formatVectors(constant)), constant);
+        assert.deepEqual(parseVectors(formatVectors(constant).replaceAll('\n', '\r\n')), constant);
+    });
+
+    it('fails the gather where a branch has no vector', () => {
+        const never = {...upstream, numeric: {...upstream.numeric, isEndpointTouch: () => false}};
+        assert.throws(() => gatherNumericGroups(never, WINDOW), /is_endpoint_touch: no vector for the answer 1/);
+    });
+
+    it('fails where a threshold is not decision 16\'s', () => {
+        const log2 = Math.log2;
+        Math.log2 = value => log2(value) + (value === Math.SQRT2 ? 1 : 0);
+        try {
+            assert.throws(() => gatherNumericGroups(upstream, WINDOW), /binade/);
+        } finally {
+            Math.log2 = log2;
+        }
     });
 });

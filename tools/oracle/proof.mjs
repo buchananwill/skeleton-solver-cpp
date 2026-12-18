@@ -5,6 +5,8 @@ import {join, relative} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {caseId, casePath, gatherCases} from './corpus.mjs';
 import {doubleFromBits, parseCase, parseIndex, parseNumbers, parseTrace} from './format_reader.mjs';
+import {gatherNumericGroups} from './numeric_corpus.mjs';
+import {NUMERIC_DIRECTORY, formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
 import {recordCase} from './solve_record.mjs';
 
 export const DIGEST_TEST = 'packages/core/tests/straight-skeleton/full-graph-digest.test.ts';
@@ -25,6 +27,8 @@ const SUITES = {
     sweep_holed: {count: 336},
 };
 const CASE_COUNT = 1071;
+/** Where the numeric vectors' paths begin, which the case proof leaves to {@link proveNumeric}. */
+const NUMERIC_PREFIX = `${NUMERIC_DIRECTORY}/`;
 const PINNED = Object.entries(SUITES).filter(([, {pinTable}]) => pinTable !== undefined);
 export const PINNED_SUITES = new Set(PINNED.map(([suite]) => suite));
 /** Decision 26's 19 values as IEEE 754 bit patterns, held apart from the writer's list. */
@@ -94,8 +98,7 @@ function expectedBytes(directory, path, goldens) {
  * Compares `otherDirectory` with a fresh export, byte for byte and file for file. A golden's differing case file is
  * reported and fails nothing (decision 47); a fresh export holds no golden.
  */
-export function compareTrees(freshDirectory, otherDirectory) {
-    const goldens = readGoldens(otherDirectory);
+export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory)) {
     const fresh = new Set(filesUnder(freshDirectory));
     const other = new Set(filesUnder(otherDirectory));
     const differing = [...fresh].filter(path => other.has(path)
@@ -310,6 +313,24 @@ export function proveExport(upstream, sources, directory) {
         ...countFailures(rows),
         ...proofs.flatMap(proof => proof.failures),
         ...pinFailures(sources, rows, directory),
-        ...fileSetFailures(named, new Set(filesUnder(directory))),
+        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => !path.startsWith(NUMERIC_PREFIX)))),
+    ];
+}
+
+/**
+ * Proves the numeric vectors of an export from their text (numeric decision 29): the index, and every file read back
+ * against a fresh gather from upstream, bit for bit. Answers with the failures; empty: proved.
+ */
+export function proveNumeric(upstream, directory, window) {
+    const groups = gatherNumericGroups(upstream, window);
+    const indexPath = `${NUMERIC_PREFIX}index.txt`;
+    const named = new Set([indexPath, ...groups.map(group => `${NUMERIC_PREFIX}${numericPath(group)}`)]);
+    return [
+        ...fileFailures(directory, indexPath, text =>
+            text === formatNumericIndex(groups) ? [] : [`${indexPath}: differs from the live gather`]),
+        ...groups.flatMap(group =>
+            difference(directory, `${NUMERIC_PREFIX}${numericPath(group)}`, parseVectors, group)),
+        ...fileSetFailures(named, new Set(
+            filesUnder(join(directory, NUMERIC_DIRECTORY)).map(path => `${NUMERIC_PREFIX}${path}`))),
     ];
 }
