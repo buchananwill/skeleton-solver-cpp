@@ -165,7 +165,9 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     a function whether `constexpr`, `inline` or a template, which no compiler warning reports, as a `static` function
     has internal linkage; it also refuses `static int count(0);` at namespace scope, which reads the same and which
     `skeleton-mutable-static` skips as a function. A `static` member function and a `static` in a function body are
-    not its concern.
+    not its concern. The first `(` is read as decision 73 reads it: an `operator` name's symbol is no `=` or `(`, and
+    the parentheses of `decltype`, an attribute or an all-capitals macro hold no parameter list, so
+    `static decltype(read(4)) limit = 4;` is no function.
 65. **The samples that encode the retired `detail::<file>_file` form take CPS.R72's**: in `FRAMEWORK_SOURCE`,
     `namespace detail::sample_tests_file` becomes `namespace detail`, and its two uses become `detail::registered_test`
     and `detail::leak_listener`, as a helper sits directly in its namespace's `detail` under a name as simple as it is.
@@ -193,12 +195,17 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     justification; an alias's own declaration fires, so no alias declared in the repository hides one. It reads the
     formatted spelling, since lint fails any file the formatter would change: under `PointerAlignment: Left` a
     declarator's `*` stands against its type (`int* p`, `T const* p`, `std::vector<int>* p`), so a `*` straight after a
-    word or a `>` is a pointer type *(unmeasured for each case; the samples prove it)*.
-68. **A function-pointer type is a raw pointer and is refused**: `(*`, an optional name, `)` and then `(`, following a
-    word or a `>` other than `return`, `co_return`, `co_yield`, `throw` or `case`, as in `void (*callback)(int)` and
-    `using callback = void (*)(int);`. A function reference, `void (&callback)(int)`, borrows a function that cannot
+    word or a `>`, or after the parentheses of a `decltype`, is a pointer type *(unmeasured for each case; the samples
+    prove it)*.
+68. **A function-pointer type is a raw pointer and is refused**: `(*`, an optional name, `)` and then `(` or `[`,
+    following a word, a `>` or a reference's `&`, other than a keyword that takes an expression (`alignof`, `and`,
+    `and_eq`, `bitand`, `bitor`, `case`, `catch`, `co_await`, `co_return`, `co_yield`, `compl`, `constexpr`,
+    `decltype`, `delete`, `do`, `else`, `for`, `if`, `new`, `noexcept`, `not`, `not_eq`, `or`, `or_eq`, `requires`,
+    `return`, `sizeof`, `static_assert`, `switch`, `throw`, `typeid`, `while`, `xor`, `xor_eq`), as in
+    `void (*callback)(int)`, `int& (*make)();`, `int (*table)[3];` and `using callback = void (*)(int);`. A function reference, `void (&callback)(int)`, borrows a function that cannot
     be null, and a template parameter takes any callable.
-69. **What spells no pointer type passes**: a multiplication, which the formatter spaces (`a * b`); a dereference,
+69. **What spells no pointer type passes**: a multiplication, which the formatter spaces (`a * b`) but for a
+    parenthesised factor it leaves bare (`(a)*b`); a dereference,
     whose `*` follows a space, `(`, `[` or an operator (`*p`, `(*this)`, `[*this]`); `operator*` and `operator*=`; a
     pointer to member (`int s::*`), which reviewers keep; and a pointer that no `*` spells, such as a deduced return or
     a vendored header's alias.
@@ -237,8 +244,8 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     there is stale noise, so the sample proves its waiver too. `FRAMEWORK_SOURCE` keeps its factory's
     `-> testing::Test*` and carries the waiver that decision 75 expects of the registry.
 77. **The raw-pointer samples**: `skeleton-raw-pointer`, entered as CPS.R73, fires on each of the first group, the last
-    two planted at `HEADER_PATH` after `#pragma once`; `skeleton-raw-pointer-member`, entered as CSAFE.R4, fires on the
-    second group at both `SOURCE_PATH` and `HEADER_PATH`. Both are silent on `RAW_POINTER_SOURCE` and on
+    four planted at `HEADER_PATH` after `#pragma once`; `skeleton-raw-pointer-member`, entered as CSAFE.R4, fires on
+    the second group at both `SOURCE_PATH` and `HEADER_PATH`. Both are silent on `RAW_POINTER_SOURCE` and on
     `VALUE_PARAMETER_SOURCE`, which moves to `HEADER_PATH` after `#pragma once` so that its `char const*` parameter
     stands at the boundary. `RAW_POINTER_SOURCE` holds a multiplication, a dereference of a `std::unique_ptr`, an
     `operator*`, a `std::unique_ptr<T> const&` parameter, a `std::optional<std::reference_wrapper<T>>` parameter and a
@@ -251,10 +258,18 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     "char const* read_name();"
     "void f(void (*callback)(int));"
     "using callback = void (*)(int);"
+    "int& (*make)();"
+    "int (*table)[3];"
+    "decltype(f())* p;"
     "namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}"
     "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}"
+    "inline void (*hook)(int) = nullptr;"
+    "typedef void (*callback)(int);"
     # the second group
     "struct node\n{\n    node* next{};\n};"
+    "struct node\n{\n    void (*callback)(int);\n};"
+    "struct node\n{\n    int (*table)[3];\n};"
+    "struct __declspec(dllexport) node\n{\n    node* next{};\n};"
     ```
 
 ### Rows of decision 55
@@ -276,8 +291,9 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 ### Suppressions read through line continuations (SSC.F52, SSC.D117, SSC.D142)
 
 80. **The suppression rule joins line continuations before it matches**: each of its three patterns is matched
-    against its reading with every backslash that ends a line removed together with that newline, as translation phase
-    2 splices them, and a match is reported at the line where it starts in the file. A split pragma is then refused like
+    against its reading with every backslash that ends a line, with any blanks or tabs between it and the newline,
+    removed together with that newline, as translation phase 2 splices them (GCC and clang splice the blanks too, with
+    a warning), and a match is reported at the line where it starts in the file. A split pragma is then refused like
     an unsplit one; these are its samples, and the guards stay silent:
 
     ```python
@@ -285,6 +301,8 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     "#\\\npragma warning(disable : 4100)"
     "_Pra\\\ngma(\"warning(disable : 4100)\")"
     "int x; // NOL\\\nINT"
+    "#pra\\ \ngma warning(disable : 4100)"
+    "int x; // NOL\\\t\nINT"
     ```
 
 81. **Only the suppression rule joins**: an evasion of it silences the compiler and clang-tidy, which then miss what
