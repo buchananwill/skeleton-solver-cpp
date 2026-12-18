@@ -243,3 +243,19 @@ For the lead:
     to keep current at each session's close, with §4's next work.
 
 ## Findings
+
+- **F61. Node 5's vector exporter is drafted at 6832170 on feature/numeric-vectors, unreviewed and with its checks never
+  run: the vectors measure 8,328,784 bytes against decision 35's estimate of 7 MB.** (node 5's vector-exporter
+  implementer, 2026-12-18; the lead read the report and re-ran nothing)
+  - By group: short_answers 4,228,824 (the estimate was 1.7 MB: 65,536 four-item answer matrices), random 1,621,779,
+    hostile 1,510,596, boundary 253,913, fusion 209,832, thresholds 168,067, binade_ends 167,680, powers 82,716, keys
+    76,586, and 17 constants 1,786. The scalar groups total about 3.7 MB against an estimate of 5 MB. The index is 7,005
+    bytes.
+  - The implementer's own emit ran three times, twice over the full window and once under `--jitless`, with identical
+    bytes, and `proveNumeric` found no failures. The package's `export`, `check` and tests have not been run, and
+    tests/oracle/numeric/ is not committed.
+  - It split five modules beyond the spec's two (inputs, primitives, sort, corpus and format) and departs from the spec
+    in four places it lists: the `--jitless` threshold search evaluates 1,024 ulps each side where the spec measured
+    65,536 with identical bytes, fusion operands are not checked against a fused evaluation, an empty answer matrix is
+    written `-`, and no `parseNumericIndex` exists.
+  - The user agreed to about 7 MB (SSC.D113); the figure is the user's to rule on.
