@@ -145,6 +145,8 @@ For the lead:
 20. **Waiting on the user, blocking node 4's approval (SSC.D108):** may node 4 land scope §1's public output types,
     declarations alone, ahead of node 6, in place of copies in the reader and the demo?
 21. **Closed by SSC.D109 and SSC.D110:** the question blocking node 4's approval.
+22. **Waiting on the user, blocking node 5's approval (SSC.D111):** the sort from 64 items (B recommended, A the
+    writer's), one fetch of PNPOLY's licence text, and about 7 MB of committed numeric vectors.
 
 ## Decisions
 
@@ -527,6 +529,19 @@ For the lead:
   arc's branch.**
   - Foundation decision 23's pun check runs in the node that lands a public type, so node 4 runs it for these.
   - The spec waits on node 1 to start, by its depends_on edge, and on node 3's committed corpus to finish.
+- **111. The lead's review of node 5's spec rules its question 3 and the interpretations of question 4, and puts three
+  points to the user.**
+  - Question 3: node 4's decision 14 holds, so node 5's spec declares the skeleton_numeric reader over node 4's parsers.
+    The brief predated that approval.
+  - Question 4: decisions 4, 34 and 36 are confirmed as written.
+  - DIFF-16's figures are corrected in the register when the answers are folded in, marked as computed from the table.
+    Its ruling is unchanged.
+  - The sort from 64 items, the user's by SSC.D69: the lead recommends option B, a textbook stable sort as DIFF-67,
+    against the writer's A. The vision keeps the library free of other people's terms, the gap was not reached by the
+    oracle, and parity's end retires the obligation. B would replace SSC.D69's follow ruling for that range alone.
+  - PNPOLY's licence text needs one fetch of its author's page, and about 7 MB of vectors exceeds what SSC.D73 agreed:
+    both are the user's, both recommended yes.
+  - The spec stays proposed on docs/numeric-foundation until the three are answered.
 
 ## Findings
 
@@ -716,3 +731,14 @@ For the lead:
     undo a preset's /fp:contract.
   - Two slips, disclosed by the writer: the ignored arc pointer in the main tree was rewritten with the same value, and
     one probe resolved the banned clang on PATH, failed at link with no output seen, and was re-run by explicit path.
+- **F54. The pinned runtime's sort is reproducible from measurement below 64 items and not above, and the gap can change
+  a complete solve in rare weighted input.** (node 5's spec writer, its report and spec, 2026-12-18; the lead read the
+  spec in full and re-ran nothing)
+  - The rule matched every answer path for 2 to 10 items and 1,152,000 runs to 63, and first fails at 64.
+  - The oracle's 1,071 cases and 360 recursion trees never reach the gap among the lists checked (114 over 1,024 items
+    were not checked). Over 144,158 accepted solves of weighted regular polygons built to reach it, a merge sort from 64
+    changed 1 complete result and the short rule 2, the latter's exhibited difference being at most 2.2e-16 in two node
+    positions.
+  - The owned hypot and the exponent's table reproduced Node exactly in everything measured.
+  - The register's DIFF-16 row understates its candidate: up to 251 ulps from a half step and 341,982 doubles, computed
+    from the table and not run.
