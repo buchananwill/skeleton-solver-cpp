@@ -433,3 +433,10 @@ For the lead:
   drawing reviser's report, 2026-12-18) job (c2)'s follow-up, the C++ reviser (stopped before a result) and the drawing
   reviser. None counted as a record; each tree was or will be verified.
   - The definition is where the line belongs if it keeps happening, and editing it needs the user's approval (SSC.D118).
+- **F89. A second configure of an existing build directory writes a preset's cache values verbatim over CMake's resolved
+  ones, so a bare compiler name (`cl`, `g++`, `clang++`, the cross g++) is refused from then on; e0998d6 on
+  fix/reconfigure-refusal makes the four names absolute, unverified.** (the reconfigure fix's implementer report,
+  2026-12-18; unbuilt)
+  - A directory already holding a bare name stays refused until deleted.
+  - **A gap for unit 3 or an issue note:** `check_cache` reads only CMakeCache.txt, while the compiler CMake actually
+    uses is recorded in CMakeFiles/<version>/CMakeCXXCompiler.cmake, which the reach check never reads.
