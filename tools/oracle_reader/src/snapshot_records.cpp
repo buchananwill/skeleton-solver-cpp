@@ -45,9 +45,9 @@ struct snapshot_tables
 
 struct block_ids
 {
-    id_range nodes;
-    id_range edges;
-    id_range interiors;
+    node_range nodes;
+    edge_range edges;
+    interior_range interiors;
 };
 
 block_ids read_snapshot_header(record_reader& reader, int place, int num_exterior_nodes);
@@ -92,23 +92,24 @@ block_ids read_snapshot_header(record_reader& reader, int place, int num_exterio
     {
         reader.fail(read_fault::inconsistent_count);
     }
-    return block_ids{.nodes = {.first = first_live_id{0}, .end = live_id_end{node_count}},
-                     .edges = {.first = first_live_id{0}, .end = live_id_end{edge_count}},
-                     .interiors = {.first = first_live_id{num_exterior_nodes}, .end = live_id_end{edge_count}}};
+    return block_ids{.nodes = node_range{{.first = first_live_id{0}, .end = live_id_end{node_count}}},
+                     .edges = edge_range{{.first = first_live_id{0}, .end = live_id_end{edge_count}}},
+                     .interiors =
+                         interior_range{{.first = first_live_id{num_exterior_nodes}, .end = live_id_end{edge_count}}}};
 }
 
 void apply_snapshot(record_reader& reader, block_ids const& live, snapshot_tables& tables)
 {
-    apply_block(reader, live.nodes, tables.positions, read_point);
-    apply_block(reader, live.nodes, tables.in_edges,
+    apply_block(reader, live.nodes.value, tables.positions, read_point);
+    apply_block(reader, live.nodes.value, tables.in_edges,
                 [](record_reader& from) { return skeleton_solver::incoming_edge_ids{read_edge_ids(from)}; });
-    apply_block(reader, live.nodes, tables.out_edges,
+    apply_block(reader, live.nodes.value, tables.out_edges,
                 [](record_reader& from) { return skeleton_solver::outgoing_edge_ids{read_edge_ids(from)}; });
-    apply_block(reader, live.edges, tables.starts, read_edge_start);
-    apply_block(reader, live.edges, tables.targets, read_target);
-    apply_block(reader, live.interiors, tables.sides, read_sides);
-    apply_block(reader, live.interiors, tables.max_offsets, read_offset);
-    apply_block(reader, live.interiors, tables.culled, is_flag_set);
+    apply_block(reader, live.edges.value, tables.starts, read_edge_start);
+    apply_block(reader, live.edges.value, tables.targets, read_target);
+    apply_block(reader, live.interiors.value, tables.sides, read_sides);
+    apply_block(reader, live.interiors.value, tables.max_offsets, read_offset);
+    apply_block(reader, live.interiors.value, tables.culled, is_flag_set);
 }
 
 // The whole state is checked after every block, as a count that falls can leave a carried record pointing past it.
@@ -118,28 +119,28 @@ void check_references(record_reader& reader, block_ids const& live, snapshot_tab
     {
         for (edge_id const id : entry.value.value)
         {
-            require_id(reader, id.value, live.edges, entry.line);
+            require_id(reader, id.value, live.edges.value, entry.line);
         }
     }
     for (auto const& entry : tables.out_edges.entries)
     {
         for (edge_id const id : entry.value.value)
         {
-            require_id(reader, id.value, live.edges, entry.line);
+            require_id(reader, id.value, live.edges.value, entry.line);
         }
     }
     for (auto const& entry : tables.starts.entries)
     {
-        require_id(reader, entry.value.source.value, live.nodes, entry.line);
+        require_id(reader, entry.value.source.value, live.nodes.value, entry.line);
     }
     for (auto const& entry : tables.targets.entries)
     {
         if (entry.value)
         {
-            require_id(reader, entry.value->value, live.nodes, entry.line);
+            require_id(reader, entry.value->value, live.nodes.value, entry.line);
         }
     }
-    id_range const exterior_edges{.first = first_live_id{0}, .end = live_id_end{live.interiors.first.value}};
+    id_range const exterior_edges{.first = first_live_id{0}, .end = live_id_end{live.interiors.value.first.value}};
     for (auto const& entry : tables.sides.entries)
     {
         require_id(reader, entry.value.clockwise_parent.value.value, exterior_edges, entry.line);

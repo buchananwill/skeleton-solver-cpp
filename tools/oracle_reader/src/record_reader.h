@@ -23,6 +23,17 @@ struct located
     source_line line{};
 };
 
+template <typename Value>
+[[nodiscard]] std::vector<Value> values_of(std::vector<located<Value>> records)
+{
+    std::vector<Value> values;
+    for (auto& each : records)
+    {
+        values.push_back(std::move(each.value));
+    }
+    return values;
+}
+
 // Walks a file's records in order. The first fault sticks: after it every read gives an empty value and no record is
 // next, so that a reader's loops end and it need not test each read.
 class record_reader

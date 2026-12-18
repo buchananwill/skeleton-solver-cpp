@@ -23,6 +23,11 @@ struct id_range
     live_id_end end;
 };
 
+using node_range = skeleton_solver::strong_value<struct node_range_tag, id_range>;
+using edge_range = skeleton_solver::strong_value<struct edge_range_tag, id_range>;
+using interior_range = skeleton_solver::strong_value<struct interior_range_tag, id_range>;
+using accepted_range = skeleton_solver::strong_value<struct accepted_range_tag, id_range>;
+
 // What one kind of record has said of each live id, carried from block to block.
 template <typename Value>
 struct block_table
@@ -72,16 +77,5 @@ void apply_block(record_reader& reader, id_range live, block_table<Value>& table
     {
         reader.fail(read_fault::inconsistent_count);
     }
-}
-
-template <typename Value>
-[[nodiscard]] std::vector<Value> values_of(block_table<Value> const& table)
-{
-    std::vector<Value> values;
-    for (auto const& entry : table.entries)
-    {
-        values.push_back(entry.value);
-    }
-    return values;
 }
 }

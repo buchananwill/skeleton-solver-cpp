@@ -29,7 +29,8 @@ bool record_reader::has_failed() const
 
 bool record_reader::next_is(std::string_view kind) const
 {
-    return !has_failed() && next_record_ < records_.size() && split_tokens(records_[next_record_].text).front() == kind;
+    return !has_failed() && next_record_ < records_.size()
+           && records_[next_record_].text.substr(0, records_[next_record_].text.find(' ')) == kind;
 }
 
 bool record_reader::next_word_is(std::string_view word) const

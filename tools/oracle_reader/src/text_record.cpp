@@ -30,7 +30,7 @@ read_result<std::vector<text_record>> read_records(std::string_view text, file_f
     for (std::size_t at = 1; at < lines.size(); ++at)
     {
         int const line = static_cast<int>(at) + 1;
-        if (split_tokens(lines[at]).front() != "end")
+        if (lines[at].substr(0, lines[at].find(' ')) != "end")
         {
             records.push_back(text_record{.line = line, .text = lines[at]});
             continue;

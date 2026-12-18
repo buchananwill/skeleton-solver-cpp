@@ -29,6 +29,9 @@ using skeleton_solver::refusal_kind;
 
 std::optional<refusal_place> read_refusal_place(record_reader& reader, refusal_kind kind);
 skeleton_solver::loop_map read_loop_map(record_reader& reader, case_loop const& input, int place);
+std::vector<std::optional<skeleton_solver::node_id>> read_vertex_map(record_reader& reader);
+std::vector<skeleton_solver::edge_id> read_edge_map(record_reader& reader, int place);
+bool read_reversed(record_reader& reader, int place);
 skeleton_solver::diagnostic read_diagnostic(record_reader& reader);
 skeleton_solver::causality_detail read_causality(record_reader& reader);
 
@@ -181,47 +184,65 @@ std::optional<refusal_place> read_refusal_place(record_reader& reader, refusal_k
 
 skeleton_solver::loop_map read_loop_map(record_reader& reader, case_loop const& input, int place)
 {
-    skeleton_solver::loop_map map;
     expect_place(reader, place);
-    int const vertex_count = read_count(reader);
-    for (int at = 0; at < vertex_count && !reader.has_failed(); ++at)
+    auto vertex_to_node = read_vertex_map(reader);
+    if (vertex_to_node.size() != input.vertices.size())
+    {
+        reader.fail(read_fault::inconsistent_count);
+    }
+    auto edge_to_edge = read_edge_map(reader, place);
+    if (edge_to_edge.size() != input.vertices.size())
+    {
+        reader.fail(read_fault::inconsistent_count);
+    }
+    return skeleton_solver::loop_map{.vertex_to_node = std::move(vertex_to_node),
+                                     .edge_to_edge = std::move(edge_to_edge),
+                                     .reversed = read_reversed(reader, place)};
+}
+
+std::vector<std::optional<skeleton_solver::node_id>> read_vertex_map(record_reader& reader)
+{
+    int const count = read_count(reader);
+    std::vector<std::optional<skeleton_solver::node_id>> nodes;
+    for (int at = 0; at < count && !reader.has_failed(); ++at)
     {
         std::optional<skeleton_solver::node_id> node;
         if (!is_absent(reader))
         {
             node = skeleton_solver::node_id{read_count(reader)};
         }
-        map.vertex_to_node.push_back(node);
+        nodes.push_back(node);
     }
-    if (map.vertex_to_node.size() != input.vertices.size())
-    {
-        reader.fail(read_fault::inconsistent_count);
-    }
+    return nodes;
+}
+
+std::vector<skeleton_solver::edge_id> read_edge_map(record_reader& reader, int place)
+{
     reader.take("edge_to_edge");
     expect_place(reader, place);
+    std::vector<skeleton_solver::edge_id> edges;
     for (int const id : read_id_list(reader))
     {
-        map.edge_to_edge.push_back(skeleton_solver::edge_id{id});
+        edges.push_back(skeleton_solver::edge_id{id});
     }
-    if (map.edge_to_edge.size() != input.vertices.size())
-    {
-        reader.fail(read_fault::inconsistent_count);
-    }
+    return edges;
+}
+
+bool read_reversed(record_reader& reader, int place)
+{
     reader.take("reversed");
     expect_place(reader, place);
-    map.reversed = is_flag_set(reader);
-    return map;
+    return is_flag_set(reader);
 }
 
 skeleton_solver::diagnostic read_diagnostic(record_reader& reader)
 {
-    skeleton_solver::diagnostic diagnostic{
-        .kind = read_named(reader, diagnostic_names), .detail = {}, .causality = std::nullopt};
-    if (diagnostic.kind == diagnostic_kind::causality_violation)
-    {
-        diagnostic.causality = read_causality(reader);
-    }
-    return diagnostic;
+    diagnostic_kind const kind = read_named(reader, diagnostic_names);
+    return skeleton_solver::diagnostic{.kind = kind,
+                                       .detail = {},
+                                       .causality = kind == diagnostic_kind::causality_violation
+                                                        ? std::optional{read_causality(reader)}
+                                                        : std::nullopt};
 }
 
 skeleton_solver::causality_detail read_causality(record_reader& reader)

@@ -9,7 +9,9 @@
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/loop_map.h>
+#include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/strong_value.h>
 
 #include <cstddef>
 #include <optional>
@@ -26,16 +28,19 @@ namespace skeleton_solver_oracle
 {
 namespace detail
 {
-// The parts of a solved case's result, with the lines of those whose references the graph's counts bound.
-struct solved_records
+using snapshot_count = skeleton_solver::strong_value<struct snapshot_count_tag, int>;
+
+// What the `snapshots` record states ahead of its blocks.
+struct snapshot_header
 {
-    std::vector<located<skeleton_solver::loop_map>> loop_maps;
-    std::vector<located<skeleton_solver::diagnostic>> diagnostics;
-    std::vector<skeleton_solver::graph> snapshots;
+    snapshot_count count{};
+    std::optional<std::size_t> first_failed;
 };
 
+skeleton_solver::stepped_solve_outcome read_outcome(record_reader& reader, case_input const& input);
 skeleton_solver::stepped_solve_result read_solved(record_reader& reader, case_input const& input);
 graph_constants read_graph_constants(record_reader& reader);
+snapshot_header read_snapshot_count(record_reader& reader);
 void check_mapped_vertices(record_reader& reader, located<skeleton_solver::loop_map> const& map, id_range exterior);
 void check_loop_maps(record_reader& reader, std::vector<located<skeleton_solver::loop_map>> const& maps,
                      int num_exterior_nodes);
@@ -46,80 +51,84 @@ void check_elements(record_reader& reader, std::vector<located<skeleton_solver::
 read_result<case_record> read_case(std::string_view text)
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_case 1"})};
-    case_record record{.input = detail::read_case_input(reader), .outcome = {}};
-    reader.take("outcome");
-    std::string_view const word = reader.word();
-    if (word == "refused")
-    {
-        record.outcome = detail::read_refusal(reader, record.input);
-    }
-    else if (word == "solved")
-    {
-        record.outcome = detail::read_solved(reader, record.input);
-    }
-    else
-    {
-        reader.fail(read_fault::invalid_value);
-    }
-    return detail::finish_read(reader, std::move(record));
+    case_input input = detail::read_case_input(reader);
+    skeleton_solver::stepped_solve_outcome outcome = detail::read_outcome(reader, input);
+    return detail::finish_read(reader, case_record{.input = std::move(input), .outcome = std::move(outcome)});
 }
 
 namespace detail
 {
+skeleton_solver::stepped_solve_outcome read_outcome(record_reader& reader, case_input const& input)
+{
+    reader.take("outcome");
+    std::string_view const word = reader.word();
+    if (word == "refused")
+    {
+        return read_refusal(reader, input);
+    }
+    if (word != "solved")
+    {
+        reader.fail(read_fault::invalid_value);
+    }
+    return read_solved(reader, input);
+}
+
 skeleton_solver::stepped_solve_result read_solved(record_reader& reader, case_input const& input)
 {
-    skeleton_solver::stepped_solve_result stepped;
     reader.take("complete");
-    stepped.result.complete = is_flag_set(reader);
-    stepped.result.normalisation = read_normalisation(reader);
-    solved_records records{
-        .loop_maps = read_loop_maps(reader, input), .diagnostics = read_diagnostics(reader), .snapshots = {}};
+    bool const is_complete = is_flag_set(reader);
+    skeleton_solver::normalisation const normalisation = read_normalisation(reader);
+    auto loop_maps = read_loop_maps(reader, input);
+    auto diagnostics = read_diagnostics(reader);
     graph_constants const constants = read_graph_constants(reader);
+    snapshot_header const header = read_snapshot_count(reader);
+    std::vector<skeleton_solver::graph> snapshots = read_snapshots(reader, header.count.value, constants);
+    if (reader.has_failed())
+    {
+        return {};
+    }
+    check_loop_maps(reader, loop_maps, constants.num_exterior_nodes);
+    check_elements(reader, diagnostics, snapshots.back());
+    skeleton_solver::graph graph = snapshots.back();
+    return skeleton_solver::stepped_solve_result{.snapshots = std::move(snapshots),
+                                                 .result = {.graph = std::move(graph),
+                                                            .diagnostics = values_of(std::move(diagnostics)),
+                                                            .loop_maps = values_of(std::move(loop_maps)),
+                                                            .normalisation = normalisation,
+                                                            .complete = is_complete},
+                                                 .first_failed_snapshot = header.first_failed};
+}
+
+graph_constants read_graph_constants(record_reader& reader)
+{
+    reader.take("exterior_nodes");
+    int const num_exterior_nodes = read_count(reader);
+    reader.take("exterior_weights");
+    std::vector<double> weights = read_number_list(reader);
+    if (std::cmp_not_equal(weights.size(), num_exterior_nodes))
+    {
+        reader.fail(read_fault::inconsistent_count);
+    }
+    return graph_constants{.exterior_weights = std::move(weights),
+                           .loops = read_loop_table(reader, num_exterior_nodes),
+                           .num_exterior_nodes = num_exterior_nodes};
+}
+
+snapshot_header read_snapshot_count(record_reader& reader)
+{
     reader.take("snapshots");
     int const count = read_count(reader);
     if (count == 0)
     {
         reader.fail(read_fault::inconsistent_count);
     }
-    if (!is_absent(reader))
+    if (is_absent(reader))
     {
-        int const failed = read_count(reader);
-        require_id(reader, failed, {.first = first_live_id{0}, .end = live_id_end{count}}, reader.line());
-        stepped.first_failed_snapshot = static_cast<std::size_t>(failed);
+        return snapshot_header{.count = snapshot_count{count}, .first_failed = std::nullopt};
     }
-    records.snapshots = read_snapshots(reader, count, constants);
-    if (reader.has_failed())
-    {
-        return stepped;
-    }
-    check_loop_maps(reader, records.loop_maps, constants.num_exterior_nodes);
-    check_elements(reader, records.diagnostics, records.snapshots.back());
-    for (auto& map : records.loop_maps)
-    {
-        stepped.result.loop_maps.push_back(std::move(map.value));
-    }
-    for (auto& diagnostic : records.diagnostics)
-    {
-        stepped.result.diagnostics.push_back(std::move(diagnostic.value));
-    }
-    stepped.result.graph = records.snapshots.back();
-    stepped.snapshots = std::move(records.snapshots);
-    return stepped;
-}
-
-graph_constants read_graph_constants(record_reader& reader)
-{
-    graph_constants constants;
-    reader.take("exterior_nodes");
-    constants.num_exterior_nodes = read_count(reader);
-    reader.take("exterior_weights");
-    constants.exterior_weights = read_number_list(reader);
-    if (std::cmp_not_equal(constants.exterior_weights.size(), constants.num_exterior_nodes))
-    {
-        reader.fail(read_fault::inconsistent_count);
-    }
-    constants.loops = read_loop_table(reader, constants.num_exterior_nodes);
-    return constants;
+    int const failed = read_count(reader);
+    require_id(reader, failed, {.first = first_live_id{0}, .end = live_id_end{count}}, reader.line());
+    return snapshot_header{.count = snapshot_count{count}, .first_failed = static_cast<std::size_t>(failed)};
 }
 
 void check_loop_maps(record_reader& reader, std::vector<located<skeleton_solver::loop_map>> const& maps,
