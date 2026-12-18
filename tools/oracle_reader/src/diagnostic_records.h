@@ -1,5 +1,6 @@
 #pragma once
 
+#include "record_reader.h"
 #include "record_runs.h"
 
 #include <skeleton_solver/diagnostic.h>
