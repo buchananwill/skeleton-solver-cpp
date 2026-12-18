@@ -57,7 +57,8 @@ const CROSSING = optional(crossing => [String(crossing.edgeI), String(crossing.e
 
 /**
  * A primitive. `also` names the upstream functions that it reaches besides the one it calls, and the vectors must run
- * every block of them all (decision 32). `fusion` names the sites of its sum of products (decision 31), `groups`
+ * every block of them all (decision 32). `fusion` names the sites of its sum of products (decision 31),
+ * `fusionOperand` picks the generator's draw for those operands where unit-space ones cannot differ, `groups`
  * replaces the generic groups, and `check` holds an answer to a second reading of upstream.
  */
 const primitive = (name, params, call, answer, extras = {}) => ({name, params, call, answer, ...extras});
@@ -130,7 +131,11 @@ export function numericPrimitives(upstream, window) {
         primitive('min_weight_turn_sine', [NUMBER, NUMBER], up.minWeightTurnSine, SCALAR),
         primitive('basis_sum_rounding_bound', [NUMBER, NUMBER], up.basisSumRoundingBound, SCALAR),
         primitive('weighted_rate_sum_rounding_bound', [NUMBER, NUMBER, NUMBER, NUMBER],
-            up.weightedRateSumRoundingBound, SCALAR, {fusion: sites.weightedRateSum}),
+            up.weightedRateSumRoundingBound, SCALAR, {
+                fusion: sites.weightedRateSum,
+                // Both coefficients are powers of two, so only a product that underflows can round.
+                fusionOperand: generator => generator.lowFusion,
+            }),
         primitive('determinant3_triple_sum', [ROW, ROW, ROW], up.determinant3TripleSum, SCALAR,
             {fusion: sites.triples}),
         primitive('determinant3_rounding_bound', [NUMBER], up.determinant3RoundingBound, SCALAR),

@@ -71,6 +71,11 @@ export function makeGenerator(seed) {
         },
         /** A full 53-bit fraction in [1, 2) with a random sign: its products round. */
         fusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()),
+        /**
+         * A full 53-bit fraction with a random sign in the lowest 40 binades: its product with a power of two near
+         * 2^-52 lands in the subnormals and rounds, where a unit-space operand's product with it is exact.
+         */
+        lowFusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()) * 2 ** (-1022 + below(40)),
     };
 }
 
@@ -132,7 +137,8 @@ const isVector = value => typeof value?.x === 'number' && typeof value?.y === 'n
  */
 function fusionArguments(primitive) {
     const generator = makeGenerator(seedOf(`${primitive.name}/fusion`));
-    const context = contextOf(generator.fusion, () => 3 + generator.below(4), () => 2 + generator.below(4));
+    const operand = primitive.fusionOperand?.(generator) ?? generator.fusion;
+    const context = contextOf(operand, () => 3 + generator.below(4), () => 2 + generator.below(4));
     const nearParallel = args => args.map((arg, i) => {
         if (i === 0 || !isVector(arg) || !isVector(args[i - 1]) || !generator.chance(0.5)) return arg;
         const factor = generator.fusion();
