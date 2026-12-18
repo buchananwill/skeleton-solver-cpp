@@ -37,6 +37,11 @@ This directory is vendored by copying it alone, and this file says what each ver
 - Added the declarations of the input and output types, with no function, in the public headers `vector2.h`,
   `floor_lengths.h`, `winding_policy.h`, `element_ids.h`, `graph.h`, `loop_map.h`, `normalisation.h`, `diagnostic.h`,
   `input_refusal.h`, `solve_result.h` and `stepped_solve_result.h` under `skeleton_solver/`.
+- Added `refusal_kind::extent_out_of_range`, and the public headers `hole.h`, `solve_options.h`, `canonical_polygon.h`,
+  `canonicalise_for_solve.h`, `normalisation_conversions.h`, `diagnostic_blocking.h` and `skeleton_hole_count.h` under
+  `skeleton_solver/`, which declare `canonicalise_for_solve`, the six conversions across a normalisation
+  (`normalise_position`, `denormalise_position`, `normalise_length`, `denormalise_length`, `normalise_area` and
+  `denormalise_area`), `is_blocking` and `count_skeleton_holes`, with their types.
 
 ### Output changes
 

@@ -2,7 +2,7 @@
 title: "Headless Demo: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
 ---
