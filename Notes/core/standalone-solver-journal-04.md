@@ -359,6 +359,10 @@ For the lead:
     projection operands are renamed, as node 5's revision has done.
   - Node 5's revision renamed functions and operands after the spec was written (SSC.D185): the spec takes the new names
     before it merges.
+- **192. The user, 2026-12-18: Node 6's C++ stage starts now on node 5's unmerged branch, and node 9's decision spec is
+  written now.** (amends SSC.D102 for node 9, and boundary decision 65's wait for the start of unit three)
+  - Node 6's C++ merges only after node 5 is merged and verified. A repair to node 5 may force rework in it.
+  - Node 9 starts on oracle replay, over node 6's merged public types, and completes only once it runs on node 7.
 
 ## Findings
 
