@@ -4,12 +4,16 @@ project(skeleton_solver_oracle_reader LANGUAGES CXX)
 add_library(skeleton_solver_oracle_reader STATIC
     src/block_ids.cpp
     src/block_table.cpp
+    src/boundary_index.cpp
+    src/boundary_record.cpp
     src/case_input_records.cpp
     src/case_record.cpp
     src/first_word.cpp
     src/index_entry.cpp
     src/number_vector.cpp
+    src/outline_records.cpp
     src/parse_token.cpp
+    src/provenance.cpp
     src/read_fault.cpp
     src/read_text.cpp
     src/record_reader.cpp

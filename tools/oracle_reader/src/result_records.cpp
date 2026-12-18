@@ -62,22 +62,6 @@ inline constexpr std::array<std::pair<std::string_view, refusal_kind>, 15> refus
     {"extent_out_of_range", refusal_kind::extent_out_of_range},
 }};
 
-inline constexpr std::array<std::pair<std::string_view, diagnostic_kind>, 13> diagnostic_names{{
-    {"winding_normalised", diagnostic_kind::winding_normalised},
-    {"vertices_canonicalised", diagnostic_kind::vertices_canonicalised},
-    {"step_failure", diagnostic_kind::step_failure},
-    {"unresolved_edges", diagnostic_kind::unresolved_edges},
-    {"coaxial_completion", diagnostic_kind::coaxial_completion},
-    {"causality_violation", diagnostic_kind::causality_violation},
-    {"simultaneous_across_rings", diagnostic_kind::simultaneous_across_rings},
-    {"multi_ring_step_refused", diagnostic_kind::multi_ring_step_refused},
-    {"holed_topology_violation", diagnostic_kind::holed_topology_violation},
-    {"holed_equal_time_violation", diagnostic_kind::holed_equal_time_violation},
-    {"holed_time_order_violation", diagnostic_kind::holed_time_order_violation},
-    {"holed_planarity_violation", diagnostic_kind::holed_planarity_violation},
-    {"holed_unculled_self_loop", diagnostic_kind::holed_unculled_self_loop},
-}};
-
 inline constexpr std::array<std::pair<std::string_view, skeleton_solver::causality_oracle>, 4> oracle_names{{
     {"offset", skeleton_solver::causality_oracle::offset},
     {"clearance", skeleton_solver::causality_oracle::clearance},
@@ -134,15 +118,10 @@ std::vector<located<skeleton_solver::diagnostic>> read_diagnostics(record_reader
 {
     reader.take("diagnostics");
     int const count = read_count(reader);
-    std::vector<located<skeleton_solver::diagnostic>> diagnostics;
-    for (int place = 0; place < count && !reader.has_failed(); ++place)
-    {
-        reader.take("diagnostic", read_fault::inconsistent_count);
-        expect_place(reader, place);
-        source_line const line = reader.get_line();
-        diagnostics.push_back(located<skeleton_solver::diagnostic>{.value = read_diagnostic(reader), .line = line});
-    }
-    return diagnostics;
+    return read_numbered(reader, "diagnostic", count, [](record_reader& from) {
+        source_line const line = from.get_line();
+        return located<skeleton_solver::diagnostic>{.value = read_diagnostic(from), .line = line};
+    });
 }
 
 std::vector<skeleton_solver::loop> read_loop_table(record_reader& reader, int num_exterior_nodes)

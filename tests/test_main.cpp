@@ -22,5 +22,6 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_oracle_reader_planted_tests();
     skeleton_solver_tests::add_oracle_reader_token_tests();
     skeleton_solver_tests::add_oracle_reader_value_tests();
+    skeleton_solver_tests::add_oracle_reader_boundary_tests();
     return RUN_ALL_TESTS();
 }

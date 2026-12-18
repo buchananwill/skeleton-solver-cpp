@@ -10,6 +10,7 @@
 #include <optional>
 #include <skeleton_solver_oracle/parse_token.h>
 #include <skeleton_solver_oracle/read_fault.h>
+#include <string>
 #include <string_view>
 
 namespace skeleton_solver_oracle::detail
@@ -76,6 +77,16 @@ bool did_consume_dash(record_reader& reader)
     }
     static_cast<void>(reader.read_word());
     return true;
+}
+
+std::string read_path_word(record_reader& reader)
+{
+    std::string_view const word = reader.read_word();
+    if (word.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string_view::npos)
+    {
+        reader.fail(read_fault::invalid_value);
+    }
+    return std::string{word};
 }
 
 void expect_word(record_reader& reader, std::string_view word)

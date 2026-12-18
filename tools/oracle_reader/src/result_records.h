@@ -2,14 +2,17 @@
 
 #include "located.h"
 
+#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 
+#include <array>
 #include <optional>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver
 {
-struct diagnostic;
 struct graph;
 struct input_refusal;
 struct loop;
@@ -25,6 +28,23 @@ struct case_input;
 namespace skeleton_solver_oracle::detail
 {
 class record_reader;
+
+// Every diagnostic kind by the word the files spell it with, in the order the kinds are declared.
+inline constexpr std::array<std::pair<std::string_view, skeleton_solver::diagnostic_kind>, 13> diagnostic_names{{
+    {"winding_normalised", skeleton_solver::diagnostic_kind::winding_normalised},
+    {"vertices_canonicalised", skeleton_solver::diagnostic_kind::vertices_canonicalised},
+    {"step_failure", skeleton_solver::diagnostic_kind::step_failure},
+    {"unresolved_edges", skeleton_solver::diagnostic_kind::unresolved_edges},
+    {"coaxial_completion", skeleton_solver::diagnostic_kind::coaxial_completion},
+    {"causality_violation", skeleton_solver::diagnostic_kind::causality_violation},
+    {"simultaneous_across_rings", skeleton_solver::diagnostic_kind::simultaneous_across_rings},
+    {"multi_ring_step_refused", skeleton_solver::diagnostic_kind::multi_ring_step_refused},
+    {"holed_topology_violation", skeleton_solver::diagnostic_kind::holed_topology_violation},
+    {"holed_equal_time_violation", skeleton_solver::diagnostic_kind::holed_equal_time_violation},
+    {"holed_time_order_violation", skeleton_solver::diagnostic_kind::holed_time_order_violation},
+    {"holed_planarity_violation", skeleton_solver::diagnostic_kind::holed_planarity_violation},
+    {"holed_unculled_self_loop", skeleton_solver::diagnostic_kind::holed_unculled_self_loop},
+}};
 
 // A loop map with the line of each of its id records, whose references are checked once the counts are known.
 struct located_loop_map

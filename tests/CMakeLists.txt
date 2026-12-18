@@ -24,6 +24,7 @@ add_executable(skeleton_solver_tests
     oracle_reader_planted_tests.cpp
     oracle_reader_token_tests.cpp
     oracle_reader_value_tests.cpp
+    oracle_reader_boundary_tests.cpp
     planted_text.cpp
     public_types_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE

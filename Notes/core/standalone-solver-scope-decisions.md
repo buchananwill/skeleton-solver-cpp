@@ -448,6 +448,9 @@ nodes' specs.
     - The one form of strong type is `strong_value<Tag, Value>`, because brace elision puns through an aggregate
       wrapper.
     - A point's `(x, y)` and a directed edge's `(source, target)` are exempt, as ubiquitous conventions.
+    - A `vector2` and a `double` against a `normalisation` are exempt, beside the public types' checks alone (SSC.D178).
+      Both reach it only by brace elision into its centre, the reverse directions do not compile, so a swapped call is
+      still refused, and changing the public type would cost the settled surface to guard against a braced argument.
     - Compile-time checks over every ordered pair of fields prove it.
     - Convenience accessors over strong types are left to hardening and later, because the code starts out simple and
       readable and an accessor is easy to add.
