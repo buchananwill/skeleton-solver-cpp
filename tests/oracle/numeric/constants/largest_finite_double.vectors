@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group largest_finite_double
+vectors 1
+vector 0 = 1.7976931348623157e+308
+end

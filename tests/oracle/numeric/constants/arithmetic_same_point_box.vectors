@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group arithmetic_same_point_box
+vectors 1
+vector 0 = 1e-8
+end

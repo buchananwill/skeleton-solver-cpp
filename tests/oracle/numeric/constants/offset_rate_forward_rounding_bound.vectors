@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group offset_rate_forward_rounding_bound
+vectors 1
+vector 0 = 8.881784197001252e-16
+end

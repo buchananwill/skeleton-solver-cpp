@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group zero_rate_sine_bar
+vectors 1
+vector 0 = 1e-8
+end

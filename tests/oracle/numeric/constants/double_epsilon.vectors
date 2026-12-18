@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group double_epsilon
+vectors 1
+vector 0 = 2.220446049250313e-16
+end

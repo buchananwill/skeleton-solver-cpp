@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group cross_product_rounding_units
+vectors 1
+vector 0 = 2
+end

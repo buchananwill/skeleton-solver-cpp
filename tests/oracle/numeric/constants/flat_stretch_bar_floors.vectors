@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group flat_stretch_bar_floors
+vectors 1
+vector 0 = 4
+end
