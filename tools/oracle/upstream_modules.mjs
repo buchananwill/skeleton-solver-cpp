@@ -110,6 +110,9 @@ function compilerOptions(ts, sources) {
     return options;
 }
 
+/** Counts the instances that `freshNumeric` gave, each of which names its scripts apart. */
+let freshInstances = 0;
+
 export function loadUpstream(root, sources) {
     assertClearedProcess();
     const refusal = toolchainRefusal(root);
@@ -117,23 +120,27 @@ export function loadUpstream(root, sources) {
     // An absolute path, because `require` reads a relative one against this module and not the working directory.
     const ts = require(compilerPath(root));
     const options = compilerOptions(ts, sources);
-    const loaded = new Map();
+    /** A loader of one instance of the modules, which names each script by its path and `suffix`. */
+    function loaderOf(suffix) {
+        const loaded = new Map();
+        const requireFrom = (importer, specifier) =>
+            SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
 
-    function requireFrom(importer, specifier) {
-        return SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
+        function load(path) {
+            const known = loaded.get(path);
+            if (known !== undefined) return known.exports;
+            const module = {exports: {}};
+            loaded.set(path, module);
+            const {outputText} = ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path});
+            const run = compileFunction(outputText, ['require', 'module', 'exports'], {filename: `${path}${suffix}`});
+            run(specifier => requireFrom(path, specifier), module, module.exports);
+            return module.exports;
+        }
+
+        return load;
     }
 
-    function load(path) {
-        const known = loaded.get(path);
-        if (known !== undefined) return known.exports;
-        const module = {exports: {}};
-        loaded.set(path, module);
-        const {outputText} = ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path});
-        const run = compileFunction(outputText, ['require', 'module', 'exports'], {filename: path});
-        run(specifier => requireFrom(path, specifier), module, module.exports);
-        return module.exports;
-    }
-
+    const load = loaderOf('');
     const entries = Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
     // `loops` and `canonicalisation` are the module objects that `boundary-stage` calls `findLoopConflict`,
     // `isDegenerateHole` and `canonicalisePolygon` through, so that each can be observed where upstream reads it
@@ -141,6 +148,8 @@ export function loadUpstream(root, sources) {
     return {
         ...entries,
         numeric: mergedExports(NUMERIC_MODULES.map(load)),
+        // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
+        freshNumeric: () => mergedExports(NUMERIC_MODULES.map(loaderOf(`?instance=${++freshInstances}`))),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),

@@ -6,8 +6,13 @@ import {NUMERIC_MODULES} from './upstream_modules.mjs';
 
 const EXTREMES = ['min', 'max'];
 
-/** Runs `evaluate` under precise block coverage, and answers with the coverage of the numeric modules' scripts. */
-function coverageOf(evaluate) {
+/**
+ * Runs `run` under one session of precise block coverage, handing it `coverageOf(evaluate)`, which answers with the
+ * coverage of the numeric modules' scripts over that evaluation alone. V8 reports the blocks of the functions that it
+ * compiles while such a session is open, and drops them when it closes: so `run` loads what it observes, and one
+ * session spans it all.
+ */
+export function underBlockCoverage(run) {
     const session = new Session();
     session.connect();
     // A session of this process answers each call before `post` returns.
@@ -19,11 +24,17 @@ function coverageOf(evaluate) {
         });
         return answer;
     };
+    const take = () => post('Profiler.takePreciseCoverage').result
+        .filter(script => NUMERIC_MODULES.includes(script.url.split('?')[0]));
     post('Profiler.enable');
     post('Profiler.startPreciseCoverage', {callCount: true, detailed: true});
     try {
-        evaluate();
-        return post('Profiler.takePreciseCoverage').result.filter(script => NUMERIC_MODULES.includes(script.url));
+        return run(evaluate => {
+            // Taking resets the counts.
+            take();
+            evaluate();
+            return take();
+        });
     } finally {
         post('Profiler.stopPreciseCoverage');
         post('Profiler.disable');
@@ -53,22 +64,27 @@ function extremeSidesOf(evaluate) {
     return taken;
 }
 
-/** The blocks of each named function that no call reached, and the functions that no call reached at all. */
+/**
+ * The blocks of each named function that no call reached, the functions that no call reached at all, and those whose
+ * blocks V8 did not report, of which nothing is known.
+ */
 function unreachedBlocks(scripts, names) {
     const functions = scripts.flatMap(script => script.functions);
     return names.flatMap(name => {
         const found = functions.filter(held => held.functionName === name);
         if (found.length === 0) return [`${name} never called`];
+        if (!found.every(held => held.isBlockCoverage)) return [`no block coverage of ${name}`];
         const unreached = found.flatMap(held => held.ranges).filter(range => range.count === 0);
         return unreached.length === 0 ? [] : [`${unreached.length} blocks of ${name} never run`];
     });
 }
 
 /**
- * Evaluates, and answers with what it did not reach: each named function's blocks, and each side of `Math.min` and
- * `Math.max` that no two-operand call gave back. Empty: every branch was taken.
+ * Evaluates under `coverageOf` of {@link underBlockCoverage}, and answers with what it did not reach: each named
+ * function's blocks, and each side of `Math.min` and `Math.max` that no two-operand call gave back. Empty: every branch
+ * was taken.
  */
-export function unreachedBy(evaluate, names) {
+export function unreachedBy(coverageOf, evaluate, names) {
     let sides;
     const scripts = coverageOf(() => {
         sides = extremeSidesOf(evaluate);

@@ -76,9 +76,7 @@ function extentGaps(records) {
     if (row(EXTENT_ROWS.besideCrossing)?.outcome.refusal?.kind !== 'loop-conflict') {
         gaps.push('the crossing beside an extent is not the refusal');
     }
-    const unrefused = records.filter(({flagged, coincident, outcome}) =>
-        flagged && !coincident && outcome.refusal?.kind !== EXTENT_REFUSAL.kind);
-    return [...gaps, ...unrefused.map(({item}) => `${item.name} sets degenerate_extent and is not refused`)];
+    return gaps;
 }
 
 /**

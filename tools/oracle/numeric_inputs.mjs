@@ -72,10 +72,24 @@ export function makeGenerator(seed) {
         /** A full 53-bit fraction in [1, 2) with a random sign: its products round. */
         fusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()),
         /**
-         * A full 53-bit fraction with a random sign in the lowest 40 binades: its product with a power of two near
-         * 2^-52 lands in the subnormals and rounds, where a unit-space operand's product with it is exact.
+         * Gives, in turn, the four operands of two pairs, each pair to be summed and scaled by 2^-52 and the two
+         * results added. One pair, either at random, lies in the lowest 40 binades, so that its product lands in the
+         * subnormals and rounds. The other's product is exact and in the binade from 2^-1021, whose unit is twice the
+         * subnormals': a fused sum of the two can round differently there, which it cannot where the whole sum is
+         * subnormal.
          */
-        lowFusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()) * 2 ** (-1022 + below(40)),
+        underflowingPairs: () => {
+            const queued = [];
+            const low = () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()) * 2 ** (-1022 + below(40));
+            const high = () => (1 + fraction()) * 2 ** -970;
+            return () => {
+                if (queued.length === 0) {
+                    const [first, second] = word() % 2 === 0 ? [low, high] : [high, low];
+                    queued.push(first(), first(), second(), second());
+                }
+                return queued.shift();
+            };
+        },
     };
 }
 

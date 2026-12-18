@@ -13,6 +13,22 @@ const notched = (apexY, offset = 0) =>
     ring([[0, 0], [0, 10], [10, 10], [10, 0], [6, 0], [5, apexY], [4, 0]]
         .map(([x, y]) => [x + offset, y + offset]));
 
+/**
+ * A square of ten units about the origin, a slot in its top whose floor lies at 0, and below it a spike whose apex lies
+ * `gap` under that floor. The floor runs through the centre, so that normalisation leaves `gap` all of its bits and one
+ * ulp of it moves the apex's distance by one ulp of the distance.
+ */
+const slotted = gap => ring([
+    [-5, -5], [-5, 5], [-1, 5], [-1, 0], [1, 0], [1, 5], [5, 5], [5, -5], [1, -5], [0, -gap], [-1, -5],
+]);
+
+/**
+ * Two vertices of the top edge, pushed in by the same amount and mirrored: their deviations are bit-identical and under
+ * the floor, and each is above it once the other is gone. So which of the two survives is the tie rule's alone.
+ */
+const TIED_DEPTH = 5 * 2 ** -19;
+const TIED_RING = ring([[0, 0], [0, 10], [3, 10 - TIED_DEPTH], [7, 10 - TIED_DEPTH], [10, 10], [10, 0]]);
+
 const BOW_TIE = ring([[0, 0], [10, 10], [0, 10], [10, 0]]);
 
 /** Each conflict kind's input, with the loop that upstream names first: an outline, then holes (decision 55). */
@@ -40,7 +56,7 @@ function loopConflicts() {
     ]);
 }
 
-/** A square with its midpoints pushed out by `bump` on every side, so that every vertex deviates by the same. */
+/** A square with its midpoints pushed out by `bump` on every side. */
 const bumpedSquare = bump => ring([
     [0, 0], [-bump, 5], [0, 10], [5, 10 + bump], [10, 10], [10 + bump, 5], [10, 0], [5, -bump],
 ]);
@@ -69,7 +85,7 @@ function canonicalisation() {
         make('pinned_twin_unweighted', pinnedRing, {perceptualFloor: 1e-3}),
         make('held_at_three', OUTLINE, {perceptualFloor: 10}),
         make('triangle', ring([[0, 0], [0, 10], [10, 0]])),
-        make('equal_deviations', bumpedSquare(4e-6)),
+        make('equal_deviations', TIED_RING),
         make('noise_floor_default', bumpy),
         make('noise_floor_zero', bumpy, {noiseFloor: 0}),
         make('noise_floor_above_perceptual', bumpy, {noiseFloor: 1e-3}),
@@ -149,15 +165,16 @@ export const NEAR_CONTACT_PREFIX = 'near_contact_';
 
 function outlineRules(upstream) {
     const make = caseOf('outline_rules');
-    const touching = y => {
-        const raw = prepareRaw(upstream, {vertices: notched(y), options: {}});
-        return outlineOf(upstream, raw)?.includes('contact') === true;
+    const clear = gap => {
+        const raw = prepareRaw(upstream, {vertices: slotted(gap), options: {}});
+        return outlineOf(upstream, raw)?.includes('contact') === false;
     };
-    const nearest = leastHolding(9.999, nextDown(10), touching);
+    const nearest = leastHolding(1e-9, 1e-2, clear);
     return [
         make('figure_eight', ring([[0, 0], [0, 10], [10, 0], [10, 10]])),
         make('pinch_touching', notched(10)),
-        ...aroundTwoBelowNamed(nearest).map(([place, y]) => make(`${NEAR_CONTACT_PREFIX}${place}`, notched(y))),
+        ...aroundTwoBelowNamed(nearest)
+            .map(([place, gap]) => make(`${NEAR_CONTACT_PREFIX}${place}`, slotted(gap))),
         make('zero_area_triangle', ring([[0, 0], [5, 0], [10, 0]])),
         make('thin_sliver', ring([[0, 0], [0, 10], [1e-7, 5]])),
         make('three_coincident_points', ring([[3, 3], [3, 3], [3, 3]])),

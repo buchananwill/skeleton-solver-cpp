@@ -1,5 +1,5 @@
 // The sites of a primitive where a product is summed (numeric decision 31): each `[p, q, r, s]` is the sum `p·q + r·s`
-// that a fused evaluation rounds once. A site is named from the arguments, with upstream's own functions giving the
+// that a compiler may contract. A site is named from the arguments, with upstream's own functions giving the
 // intermediate vectors; whether fusing changes it is `numeric_fusion.mjs`'s, by exact arithmetic.
 const sizeSites = vector => [[vector.x, vector.x, vector.y, vector.y]];
 const dotSites = (a, b) => [[a.x, b.x, a.y, b.y]];

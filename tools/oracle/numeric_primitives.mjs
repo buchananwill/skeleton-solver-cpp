@@ -134,7 +134,7 @@ export function numericPrimitives(upstream, window) {
             up.weightedRateSumRoundingBound, SCALAR, {
                 fusion: sites.weightedRateSum,
                 // Both coefficients are powers of two, so only a product that underflows can round.
-                fusionOperand: generator => generator.lowFusion,
+                fusionOperand: generator => generator.underflowingPairs(),
             }),
         primitive('determinant3_triple_sum', [ROW, ROW, ROW], up.determinant3TripleSum, SCALAR,
             {fusion: sites.triples}),

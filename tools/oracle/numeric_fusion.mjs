@@ -1,9 +1,13 @@
-// Whether a fused evaluation of `p·q + r·s` differs from the unfused one, by exact arithmetic (numeric decision 31):
-// the sum is held exactly as an integer times a power of two and rounded once. No upstream is consulted here.
-import {doubleBits} from './double_bits.mjs';
+// Whether a contracted evaluation of `p·q + r·s` differs from the unfused one (numeric decision 31). A compiler that
+// contracts the sum fuses one of its products with the other product's double, so each fused multiply-add is held
+// exactly, as an integer times a power of two, and rounded once. No upstream is consulted here.
+import {doubleBits, sameDouble} from './double_bits.mjs';
 
 const FRACTION_BITS = 52n;
+const SIGNIFICAND_BITS = 53;
 const EXPONENT_BIAS_AND_FRACTION = 1075;
+/** The exponent of a subnormal's unit in the last place, below which no double has a bit. */
+const LEAST_EXPONENT = -1074;
 
 /** A finite double as an integer mantissa times 2^exponent. */
 function partsOf(value) {
@@ -15,17 +19,40 @@ function partsOf(value) {
     return {mantissa: bits >> 63n === 1n ? -mantissa : mantissa, exponent};
 }
 
-/** `p·q + r·s` rounded once, from its exact value. */
-export function fusedSum([p, q, r, s]) {
-    const [first, second] = [partsOf(p), partsOf(q)];
-    const [third, fourth] = [partsOf(r), partsOf(s)];
-    const [firstExponent, secondExponent] = [first.exponent + second.exponent, third.exponent + fourth.exponent];
-    const exponent = Math.min(firstExponent, secondExponent);
-    const exact = first.mantissa * second.mantissa * (1n << BigInt(firstExponent - exponent))
-        + third.mantissa * fourth.mantissa * (1n << BigInt(secondExponent - exponent));
-    // `Number` rounds a `BigInt` to nearest, ties to even, and the scaling by a power of two is exact for these operands.
-    return Number(exact) * 2 ** exponent;
+/** `magnitude` without its lowest `count` bits, rounded to nearest, ties to even. */
+function roundedShift(magnitude, count) {
+    const kept = magnitude >> count;
+    const dropped = magnitude & ((1n << count) - 1n);
+    const half = 1n << (count - 1n);
+    return dropped > half || (dropped === half && (kept & 1n) === 1n) ? kept + 1n : kept;
 }
 
-/** A site is `[p, q, r, s]`, the sum `p·q + r·s`: it differs where fusing the first product changes the double. */
-export const fusionDiffers = site => fusedSum(site) !== site[0] * site[1] + site[2] * site[3];
+/** `integer · 2^exponent`, the integer not zero, rounded once to a double, subnormal or infinite as it falls. */
+function roundedDouble(integer, exponent) {
+    const magnitude = integer < 0n ? -integer : integer;
+    const unit = Math.max(exponent + magnitude.toString(2).length - SIGNIFICAND_BITS, LEAST_EXPONENT);
+    const shift = BigInt(unit - exponent);
+    const kept = shift <= 0n ? magnitude << -shift : roundedShift(magnitude, shift);
+    // At most 2^53, so the conversion is exact, and so is the scaling short of overflow.
+    const value = Number(kept) * 2 ** unit;
+    return integer < 0n ? -value : value;
+}
+
+/** `p·q + addend` rounded once, as a fused multiply-add gives it. */
+export function fusedMultiplyAdd(p, q, addend) {
+    if (![p, q, addend].every(Number.isFinite)) return p * q + addend;
+    const [first, second, third] = [partsOf(p), partsOf(q), partsOf(addend)];
+    const productExponent = first.exponent + second.exponent;
+    const exponent = Math.min(productExponent, third.exponent);
+    const exact = first.mantissa * second.mantissa * (1n << BigInt(productExponent - exponent))
+        + third.mantissa * (1n << BigInt(third.exponent - exponent));
+    // An exact zero has the sign that the two rounded operations give it.
+    return exact === 0n ? p * q + addend : roundedDouble(exact, exponent);
+}
+
+/** A site is `[p, q, r, s]`, the sum `p·q + r·s`: it differs where fusing either product changes the double. */
+export function fusionDiffers([p, q, r, s]) {
+    const [first, second] = [p * q, r * s];
+    const unfused = first + second;
+    return !sameDouble(fusedMultiplyAdd(p, q, second), unfused) || !sameDouble(fusedMultiplyAdd(r, s, first), unfused);
+}

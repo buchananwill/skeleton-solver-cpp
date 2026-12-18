@@ -6,6 +6,14 @@ import {answerOrRefusal} from './solve_record.mjs';
 /** The four outline predicates, in the order a record states them (boundary decision 57). */
 export const OUTLINE_PREDICATES = ['crossing', 'degenerate', 'zero_perimeter', 'contact'];
 
+/** Scope §1's thirteen diagnostic kinds, in its order, as upstream spells them: the `blocking` lines of the index. */
+export const DIAGNOSTIC_KINDS = [
+    'winding-normalised', 'vertices-canonicalised', 'step-failure', 'unresolved-edges', 'coaxial-completion',
+    'causality-violation', 'simultaneous-across-rings', 'multi-ring-step-refused', 'holed-topology-violation',
+    'holed-equal-time-violation', 'holed-time-order-violation', 'holed-planarity-violation',
+    'holed-unculled-self-loop',
+];
+
 /** What a prepared boundary whose extent upstream could not scale is refused as (DIFF-68, boundary decision 44). */
 export const EXTENT_REFUSAL = Object.freeze({kind: 'extent-out-of-range'});
 

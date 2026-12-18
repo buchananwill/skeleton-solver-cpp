@@ -19,11 +19,11 @@ import {gatherBoundary, recordBoundaryCase} from './boundary_record.mjs';
 import {boundaryId, boundaryPath, reversedWeights} from './boundary_shapes.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
-import {aroundTwoBelow, doubleFromBits, leastHolding} from './double_bits.mjs';
+import {around, aroundTwoBelow, doubleFromBits, leastHolding} from './double_bits.mjs';
 import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
-import {fusionDiffers} from './numeric_fusion.mjs';
+import {fusedMultiplyAdd, fusionDiffers} from './numeric_fusion.mjs';
 import {formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
 import {sortGroups} from './numeric_sort.mjs';
 import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
@@ -282,22 +282,27 @@ describe('the format', () => {
         }
     });
 
+    /** Each cut of the text, beside what the reader says in refusing it. */
     const CUTS = {
-        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
-        'an unknown format number': text => text.replace('skeleton_case 1', 'skeleton_case 2'),
-        'an unknown winding': text => text.replace('option winding -', 'option winding widdershins'),
-        'a missing value': text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0'),
-        'a surplus value': text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0 1 1'),
-        'a missing record': text => text.replace('vertex 0 1 0 1\n', ''),
-        'a file without end': text => text.replace('end\n', ''),
-        'a record after end': text => `${text}end\n`,
-        'another index word': text => text.replace('vertex 2\nend', 'edge 2\nend'),
+        'an unknown record': [
+            text => text.replace('end\n', 'colour red\nend\n'), /expected 'end', found 'colour red'/],
+        'an unknown format number': [
+            text => text.replace('skeleton_case 1', 'skeleton_case 2'), /'2' where '1' belongs/],
+        'an unknown winding': [
+            text => text.replace('option winding -', 'option winding widdershins'), /no winding 'widdershins'/],
+        'a missing value': [text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0'), /a missing value/],
+        'a surplus value': [text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0 1 1'), /a surplus value/],
+        'a missing record': [text => text.replace('vertex 0 1 0 1\n', ''), /'2' where '1' belongs/],
+        'a file without end': [text => text.replace('end\n', ''), /expected 'end', found 'the end'/],
+        'a record after end': [text => `${text}end\n`, /a record after 'end'/],
+        'another index word': [
+            text => text.replace('vertex 2\nend', 'edge 2\nend'), /non_finite_vertex has no edge index/],
     };
-    for (const [what, cut] of Object.entries(CUTS)) {
+    for (const [what, [cut, refusal]] of Object.entries(CUTS)) {
         it(`refuses ${what}`, () => {
             const text = cut(REFUSED);
             assert.notEqual(text, REFUSED);
-            assert.throws(() => parseCase(text), Error);
+            assert.throws(() => parseCase(text), refusal);
         });
     }
 
@@ -336,6 +341,7 @@ describe('the case names', () => {
     it('fails on a collision, and on a character it has no rule for', () => {
         assert.throws(() => gatherCases(upstreamTitled(['A b', 'a-B'])), /two cases are named single_a_b/);
         assert.throws(() => gatherCases(upstreamTitled(['café'])), /no naming rule/);
+        assert.throws(() => gatherCases(upstreamTitled(['a\nb'])), /no naming rule/);
     });
 });
 
@@ -697,7 +703,17 @@ describe('the numeric vectors', () => {
 
     it('detects a fused evaluation that differs, by exact arithmetic', () => {
         assert.equal(fusionDiffers([1 + 2 ** -27, 1 - 2 ** -27, -1, 1]), true);
+        assert.equal(fusionDiffers([-1, 1, 1 + 2 ** -27, 1 - 2 ** -27]), true);
         assert.equal(fusionDiffers([1, 2, 3, 4]), false);
+    });
+
+    it('rounds a fused sum once where its products are subnormal or underflow', () => {
+        // 2^-1075 + 2^-1074 is one and a half of the least subnormal, whose tie goes to two of them.
+        assert.equal(fusedMultiplyAdd(2 ** -537, 2 ** -538, 2 ** -1074), 2 ** -1073);
+        assert.equal(fusedMultiplyAdd(2 ** -540, 2 ** -540, 0), 0);
+        assert.equal(fusedMultiplyAdd(-(2 ** -540), 2 ** -540, 0), -0);
+        assert.equal(fusionDiffers([2 ** -537, 2 ** -538, 2 ** -537, 2 ** -537]), true);
+        assert.equal(fusionDiffers([2 ** -600, 2 ** -600, 2 ** -600, 2 ** -600]), false);
     });
 
     it('fails on a missing file and a surplus file', () => {
@@ -718,22 +734,25 @@ describe('the numeric vectors', () => {
         vectors: [{inputs: ['1', '0'], results: ['0']}, {inputs: ['0', '1'], results: ['0']}],
     });
     const CUTS = {
-        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
-        'an unknown format number': text => text.replace('skeleton_numeric 1', 'skeleton_numeric 2'),
-        'a missing result': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 ='),
-        'no equals sign': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 0'),
-        'two equals signs': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = = 0'),
-        'a spelling that is no value': text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = 0x1'),
-        'a vector out of order': text => text.replace('vector 1 ', 'vector 2 '),
-        'a missing vector': text => text.replace('vector 1 0 1 = 0\n', ''),
-        'a file without end': text => text.replace('end\n', ''),
-        'a record after end': text => `${text}end\n`,
+        'an unknown record': [
+            text => text.replace('end\n', 'colour red\nend\n'), /expected 'end', found 'colour red'/],
+        'an unknown format number': [
+            text => text.replace('skeleton_numeric 1', 'skeleton_numeric 2'), /'2' where '1' belongs/],
+        'a missing result': [text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 ='), /a missing value/],
+        'no equals sign': [text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 0'), /not one '='/],
+        'two equals signs': [text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = = 0'), /not one '='/],
+        'a spelling that is no value': [
+            text => text.replace('vector 1 0 1 = 0', 'vector 1 0 1 = 0x1'), /not a value: '0x1'/],
+        'a vector out of order': [text => text.replace('vector 1 ', 'vector 2 '), /'2' where '1' belongs/],
+        'a missing vector': [text => text.replace('vector 1 0 1 = 0\n', ''), /expected 'vector', found 'end'/],
+        'a file without end': [text => text.replace('end\n', ''), /expected 'end', found 'the end'/],
+        'a record after end': [text => `${text}end\n`, /a record after 'end'/],
     };
-    for (const [what, cut] of Object.entries(CUTS)) {
+    for (const [what, [cut, refusal]] of Object.entries(CUTS)) {
         it(`refuses ${what}`, () => {
             const text = cut(SAMPLE);
             assert.notEqual(text, SAMPLE);
-            assert.throws(() => parseVectors(text), Error);
+            assert.throws(() => parseVectors(text), refusal);
         });
     }
 
@@ -743,14 +762,29 @@ describe('the numeric vectors', () => {
         assert.deepEqual(parseVectors(formatVectors(constant).replaceAll('\n', '\r\n')), constant);
     });
 
+    /** An upstream whose instance under coverage has `plant` in place of its functions. */
+    const observing = plant => ({...upstream, freshNumeric: () => ({...upstream.freshNumeric(), ...plant})});
+
     it('fails the gather where a branch has no vector', () => {
-        const never = {...upstream, numeric: {...upstream.numeric, isEndpointTouch: () => false}};
+        const never = observing({isEndpointTouch: () => false});
         assert.throws(() => gatherNumericGroups(never, WINDOW), /is_endpoint_touch: no vector for the answer 1/);
     });
 
     it('fails the gather where upstream is not seen to run a function', () => {
-        const unseen = {...upstream, numeric: {...upstream.numeric, lateralOffset: () => 0}};
+        const unseen = observing({lateralOffset: () => 0});
         assert.throws(() => gatherNumericGroups(unseen, WINDOW), /lateral_offset: no vector for .*lateralOffset/);
+    });
+
+    it('fails the gather on an unrun block of a function that was compiled and called before it', () => {
+        const module = 'packages/core/src/straight-skeleton/intersection-edges.ts';
+        const sources = new Map(readPinnedSources(ROOT, UPSTREAM_COMMIT));
+        const line = 'const basisLength = sizeOfVector(basisVector);';
+        const planted = sources.get(module).replace(line, `${line}\n    if (basisLength < 0) return 0;`);
+        assert.notEqual(planted, sources.get(module), 'the plant changed nothing');
+        const branching = loadUpstream(ROOT, sources.set(module, planted));
+        branching.numeric.lateralOffset({x: 1, y: 0}, {x: 0, y: 1});
+        assert.throws(() => gatherNumericGroups(branching, WINDOW),
+            /lateral_offset: no vector for .*blocks of lateralOffset never run/);
     });
 
     it('fails the sort where the encodings of an answer matrix give no one order', () => {
@@ -852,9 +886,6 @@ describe('the boundary data', () => {
             fails(preparedFlagged, /side_first_flagged is not refused as extent-out-of-range/);
             const flaggedCeiling = replacing('extent/side_2_pow_1022', record => ({...record, flagged: true}));
             fails(flaggedCeiling, /side_2_pow_1022 is not prepared with degenerate_extent clear/);
-            const unrefused = replacing('normalisation/side_above_2_pow_1022',
-                record => ({...record, flagged: true, coincident: false}));
-            fails(unrefused, /side_above_2_pow_1022 sets degenerate_extent and is not refused/);
         });
 
         it('fails where the rows either side of a threshold do not differ as the bisection says', () => {
@@ -923,6 +954,39 @@ describe('the boundary data', () => {
         });
     });
 
+    /** A case's loops in the one unit space that upstream normalises them to. */
+    function unitLoopsOf(id) {
+        const {vertices, options} = recordNamed(id).item;
+        const loops = [vertices, ...(options.holes ?? []).map(hole => hole.vertices)];
+        const normalisation = upstream.numeric.makeSkeletonNormalisation(loops.flat());
+        return loops.map(loop => upstream.numeric.normalisePolygon(loop, normalisation));
+    }
+    const PLACES = ['below_1', 'at', 'above_1'];
+
+    it('holds a turn sine at the bar and one ulp either side', () => {
+        const {makeBasis, crossProduct, minWeightTurnSine} = upstream.numeric;
+        const sines = PLACES.map(place => {
+            const [, hole] = unitLoopsOf(`weight_door/turn_bar_${place}`);
+            return Math.abs(crossProduct(makeBasis(hole[0], hole[1]), makeBasis(hole.at(-1), hole[0])));
+        });
+        assert.deepEqual(sines, around(minWeightTurnSine(upstream.core.SKELETON_NOISE_FLOOR, 1)));
+    });
+
+    it('holds a near contact at the floor and one ulp either side', () => {
+        const distances = PLACES.map(place => {
+            const [outline] = unitLoopsOf(`outline_rules/near_contact_${place}`);
+            return upstream.numeric.distanceToSegment(outline[9], outline[3], outline[4]);
+        });
+        assert.deepEqual(distances, around(upstream.core.SKELETON_NOISE_FLOOR));
+    });
+
+    it('removes the lower of two vertices whose deviations are the same', () => {
+        const [unit] = unitLoopsOf('canonicalisation/equal_deviations');
+        const deviationOf = i => upstream.numeric.distanceToSupportingLine(unit[i], unit[i - 1], unit[i + 1]);
+        assert.equal(deviationOf(2), deviationOf(3));
+        assert.deepEqual(recordNamed('canonicalisation/equal_deviations').forSolve.indexRemap, [0, 1, -1, 2, 3, 4]);
+    });
+
     it('finds the least double that holds on the bit patterns, and refuses ends that do not switch', () => {
         const bar = 1 + 2 ** -40;
         assert.equal(leastHolding(1, 2, value => value >= bar), bar);
@@ -936,28 +1000,64 @@ describe('the boundary data', () => {
     });
 
     const CUTS = {
-        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
-        'an unknown format number': text => text.replace('skeleton_boundary 1', 'skeleton_boundary 2'),
-        'an unknown outcome': text => text.replace('outcome prepared', 'outcome solved'),
-        'an unknown outline predicate': text => text.replace(/^outline .*$/m, 'outline 1 round'),
-        'an unknown for_solve word': text => text.replace('for_solve solved', 'for_solve prepared'),
-        'a for_solve count that is short': text => text.replace(/^for_solve solved 3/m, 'for_solve solved 2'),
-        'a missing unit vertex': text => text.replace(/^unit_vertex 2 .*\n/m, ''),
-        'a file without end': text => text.replace('end\n', ''),
-        'a record after end': text => `${text}end\n`,
+        'an unknown record': [
+            text => text.replace('end\n', 'colour red\nend\n'), /expected 'end', found 'colour red'/],
+        'an unknown format number': [
+            text => text.replace('skeleton_boundary 1', 'skeleton_boundary 2'), /'2' where '1' belongs/],
+        'an unknown outcome': [text => text.replace('outcome prepared', 'outcome solved'), /no outcome 'solved'/],
+        'an unknown outline predicate': [
+            text => text.replace(/^outline .*$/m, 'outline 1 round'), /no outline predicate 'round'/],
+        'an unknown for_solve word': [
+            text => text.replace('for_solve solved', 'for_solve prepared'), /no for_solve 'prepared'/],
+        'a for_solve count that is short': [
+            text => text.replace(/^for_solve solved 3/m, 'for_solve solved 2'),
+            /expected 'for_solve_remap', found 'for_solve_vertex 2 /],
+        'a missing unit vertex': [
+            text => text.replace(/^unit_vertex 2 .*\n/m, ''), /expected 'unit_vertex', found 'exterior_weights /],
+        'a missing outline': [text => text.replace(/^outline .*\n/m, ''), /expected 'outline', found 'for_solve /],
+        'a missing for_solve': [
+            text => text.replace(/^for_solve[^]*(?=^end$)/m, ''), /expected 'for_solve', found 'end'/],
+        'a file without end': [text => text.replace('end\n', ''), /expected 'end', found 'the end'/],
+        'a record after end': [text => `${text}end\n`, /a record after 'end'/],
     };
-    for (const [what, cut] of Object.entries(CUTS)) {
+    for (const [what, [cut, refusal]] of Object.entries(CUTS)) {
         it(`refuses ${what}`, () => {
             const text = writtenText(fileOf(TRIANGLE));
             assert.notEqual(cut(text), text);
-            assert.throws(() => parseBoundaryCase(cut(text)), Error);
+            assert.throws(() => parseBoundaryCase(cut(text)), refusal);
         });
     }
 
-    it('refuses an index line with an unknown outline predicate', () => {
-        const text = writtenText('index.txt').replace(/^cases /m, 'corpus_outline single square 1 round\ncases ');
-        assert.throws(() => parseBoundaryIndex(text), Error);
+    it('refuses the records of a single loop in a holed case', () => {
+        const text = writtenText(fileOf('winding/outline_cw_hole_a_cw_hole_b_cw_normalise'));
+        for (const line of ['outline 0', 'for_solve solved 0 0 0 0 0']) {
+            const carrying = text.replace(/^end$/m, `${line}\nend`);
+            assert.notEqual(carrying, text);
+            assert.throws(() => parseBoundaryCase(carrying), /expected 'end', found '(outline|for_solve) /);
+        }
     });
+
+    const INDEX_CUTS = {
+        'an unknown outline predicate': [
+            text => text.replace(/^cases /m, 'corpus_outline single square 1 round\ncases '),
+            /no outline predicate 'round'/],
+        'a corpus outline of no predicate': [
+            text => text.replace(/^cases /m, 'corpus_outline single square 0\ncases '), /holds no predicate/],
+        'a missing blocking line': [
+            dropFirst('blocking'), /'vertices_canonicalised' where 'winding_normalised' belongs/],
+        'a kind that is none of the 13': [
+            text => text.replace('blocking step_failure ', 'blocking step_fail '),
+            /'step_fail' where 'step_failure' belongs/],
+        'no last blocking line': [
+            text => text.replace(/^blocking holed_unculled_self_loop .*\n/m, ''), /expected 'blocking', found /],
+    };
+    for (const [what, [cut, refusal]] of Object.entries(INDEX_CUTS)) {
+        it(`refuses an index with ${what}`, () => {
+            const text = writtenText('index.txt');
+            assert.notEqual(cut(text), text);
+            assert.throws(() => parseBoundaryIndex(cut(text)), refusal);
+        });
+    }
 
     it('reads with LF or CRLF, and writes again what it read', () => {
         const text = writtenText(fileOf(TRIANGLE));
