@@ -229,6 +229,20 @@ For the lead:
   - **Operations F1, a spec rule:** the ARM64 presets name their emulator by absolute path, `/usr/bin/qemu-aarch64`.
     **F14:** verification decision 10 is amended to serial `verify` until the concurrency bound is measured (decision
     11).
+- **168. The user, 2026-12-18: The regenerated numeric and boundary vectors may be committed under tests/oracle on
+  fix/oracle-audit, at about these sizes: numeric 8,338,937 to 8,338,038 bytes, boundary 366,983 to 368,370 bytes.**
+  (SSC.D113)
+  - The figures are the oracle implementer's, unverified when the user agreed. A materially different result goes back
+    to the user.
+- **169. The oracle audit's F13 is ruled: the temporary swap in `noting` (boundary_probe.mjs) is a waived TSAFE.R20
+  deviation, and the global `Math.min`/`Math.max` patch in numeric_observation.mjs is not waived.**
+  - Boundary decision 56 needs upstream's `findLoopConflict` observed; the swap is synchronous, restored in `finally`
+    and tested.
+  - Each gather compiles its own numeric instance, so it can be given its own `Math`: the global need not change (the
+    safety review of c9284b8, F1).
+- **170. Until the concurrency bound is measured, the gate is serial as `verify` is (verification decision 10), which
+  widens SSC.D167's F14 ruling.** The bound is one measurement and the gate is not built yet (unit 3), so nothing is
+  slowed by it today.
 
 ## Findings
 
