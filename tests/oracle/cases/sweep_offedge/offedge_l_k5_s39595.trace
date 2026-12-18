@@ -1,0 +1,463 @@
+skeleton_trace 1
+boundaries 21
+exterior 26
+boundary 0 26 52 52
+inputs 1
+input 0 26 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51
+position 0 -0.5859382866840168 -0.5859373328236633
+position 1 -0.5859398034695277 -0.35156169839924944
+position 2 -0.5859369653957527 -0.11718464862793365
+position 3 -0.5859362053541279 0.11718466368950076
+position 4 -0.585939978539367 0.35156075326217795
+position 5 -0.5859382866840168 0.5859376671763367
+position 6 -0.4687540407020605 0.5859357523297949
+position 7 -0.3515666947173739 0.5859406002001087
+position 8 -0.23437629809883576 0.5859345725240782
+position 9 -0.11718749276467855 0.5859380980758834
+position 10 -7.866840168180289e-7 0.5859376671763367
+position 11 -0.0000033803477034188845 0.46874744242456845
+position 12 9.914338863215022e-7 0.3515601208981588
+position 13 -7.866840168180289e-7 1.6717633666285536e-7
+position 14 0.2343729316309764 0.0000037131994504724375
+position 15 0.468749323700111 -0.000003035773875947889
+position 16 0.5859367133159832 1.6717633666285536e-7
+position 17 0.5859366040565748 -0.11718909938783872
+position 18 0.5859396335743932 -0.234371035307
+position 19 0.5859352930170298 -0.35156355715278
+position 20 0.5859399785393671 -0.4687535619711579
+position 21 0.5859367133159832 -0.5859373328236633
+position 22 0.3515607907734122 -0.5859406002001086
+position 23 0.1171879038141197 -0.5859346413371458
+position 24 -0.11719041041365186 -0.5859402479015079
+position 25 -0.351566330232883 -0.5859398534779465
+max_offset 26 0.5859438017486188
+max_offset 27 1.1718750964983917
+max_offset 28 1.171873569592826
+max_offset 29 0.585936011368935
+max_offset 30 0.5859409698185586
+max_offset 31 1.1718558516823998
+max_offset 32 1.1718743452236065
+max_offset 33 1.171880452363944
+max_offset 34 1.1718746222895682
+max_offset 35 1.1718783454726487
+max_offset 36 0.5859228308477784
+max_offset 37 0.5859357520669477
+max_offset 38 0.5859409697556957
+max_offset 39 0.5859286349794315
+max_offset 40 0.5859413337026553
+max_offset 41 0.5859359305054428
+max_offset 42 0.5859215968518829
+max_offset 43 1.1718735696689142
+max_offset 44 1.1718780173407224
+max_offset 45 1.1718750955956736
+max_offset 46 1.1718790228912233
+max_offset 47 0.5859456683617233
+max_offset 48 0.5859409387218752
+max_offset 49 0.5859365813812335
+max_offset 50 1.171878345474023
+max_offset 51 1.1718804532950653
+accepted 0 0
+accepted 1 0
+accepted 2 0
+accepted 3 0
+accepted 4 0
+accepted 5 0
+accepted 6 0
+accepted 7 0
+accepted 8 0
+accepted 9 0
+accepted 10 0
+accepted 11 0
+accepted 12 0
+accepted 13 0
+accepted 14 0
+accepted 15 0
+accepted 16 0
+accepted 17 0
+accepted 18 0
+accepted 19 0
+accepted 20 0
+accepted 21 0
+accepted 22 0
+accepted 23 0
+accepted 24 0
+accepted 25 0
+accepted 26 0
+accepted 27 0
+accepted 28 0
+accepted 29 0
+accepted 30 0
+accepted 31 0
+accepted 32 0
+accepted 33 0
+accepted 34 0
+accepted 35 0
+accepted 36 0
+accepted 37 0
+accepted 38 0
+accepted 39 0
+accepted 40 0
+accepted 41 0
+accepted 42 0
+accepted 43 0
+accepted 44 0
+accepted 45 0
+accepted 46 0
+accepted 47 0
+accepted 48 0
+accepted 49 0
+accepted 50 0
+accepted 51 0
+link 26 27 51
+link 27 28 26
+link 28 29 27
+link 29 30 28
+link 30 31 29
+link 31 32 30
+link 32 33 31
+link 33 34 32
+link 34 35 33
+link 35 36 34
+link 36 37 35
+link 37 38 36
+link 38 39 37
+link 39 40 38
+link 40 41 39
+link 41 42 40
+link 42 43 41
+link 43 44 42
+link 44 45 43
+link 45 46 44
+link 46 47 45
+link 47 48 46
+link 48 49 47
+link 49 50 48
+link 50 51 49
+link 51 26 50
+boundary 1 27 53 53
+inputs 1
+input 0 25 26 27 28 29 30 31 32 33 34 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52
+position 26 -0.1171859455246225 0.468755532742127
+max_offset 52 0.5859228305488464
+accepted 9 1
+accepted 35 1
+accepted 36 1
+accepted 52 0
+link 34 52 33
+link 35 - -
+link 36 - -
+link 37 38 52
+link 52 37 34
+boundary 2 28 54 54
+inputs 1
+input 0 24 26 27 28 29 30 31 32 33 34 37 38 39 40 41 42 43 44 45 48 49 50 51 52 53
+position 27 0.4687552840664517 -0.4687542720017983
+max_offset 53 1.1718360979452591
+accepted 20 1
+accepted 46 1
+accepted 47 1
+accepted 53 0
+link 45 53 44
+link 46 - -
+link 47 - -
+link 48 49 53
+link 53 48 45
+boundary 3 29 55 55
+inputs 1
+input 0 23 26 27 28 29 30 33 34 37 38 39 40 41 42 43 44 45 48 49 50 51 52 53 54
+position 28 -0.46875257422513245 0.46874919390656283
+max_offset 54 0.5859417295599477
+accepted 5 1
+accepted 31 1
+accepted 32 1
+accepted 54 0
+link 30 54 29
+link 31 - -
+link 32 - -
+link 33 34 54
+link 54 33 30
+boundary 4 30 56 56
+inputs 1
+input 0 22 26 27 28 29 30 33 34 37 38 39 40 43 44 45 48 49 50 51 52 53 54 55
+position 29 0.4687492379436553 -0.11719040193164522
+max_offset 55 0.585947907038443
+accepted 15 1
+accepted 41 1
+accepted 42 1
+accepted 55 0
+link 40 55 39
+link 41 - -
+link 42 - -
+link 43 44 55
+link 55 43 40
+boundary 5 31 57 57
+inputs 1
+input 0 21 26 27 28 29 30 33 34 37 38 39 40 44 45 48 49 50 51 52 53 54 56
+position 30 0.46874908028087003 -0.11719055958974359
+max_offset 56 0.5859479063765299
+accepted 16 1
+accepted 43 1
+accepted 55 1
+accepted 56 0
+link 40 56 39
+link 43 - -
+link 44 45 56
+link 55 - -
+link 56 44 40
+boundary 6 32 58 58
+inputs 1
+input 0 20 26 27 28 29 30 33 34 38 39 40 44 45 48 49 50 51 53 54 56 57
+position 31 -0.11719492489381018 0.4687465533015325
+max_offset 57 0.5859506927596284
+accepted 10 1
+accepted 37 1
+accepted 52 1
+accepted 57 0
+link 34 57 33
+link 37 - -
+link 38 39 57
+link 52 - -
+link 57 38 34
+boundary 7 33 59 59
+inputs 1
+input 0 19 26 27 28 29 30 33 34 38 39 40 45 48 49 50 51 53 54 57 58
+position 32 0.35156957046507886 -0.2343697246245986
+max_offset 58 0.5859479075421813
+accepted 17 1
+accepted 44 1
+accepted 56 1
+accepted 58 0
+link 40 58 39
+link 44 - -
+link 45 53 58
+link 56 - -
+link 58 45 40
+boundary 8 34 60 60
+inputs 1
+input 0 18 26 27 28 29 30 34 38 39 40 45 48 49 50 51 53 57 58 59
+position 33 -0.3515678743530337 0.35156849582642463
+max_offset 59 1.1718297145956547
+accepted 6 1
+accepted 33 1
+accepted 54 1
+accepted 59 0
+link 30 59 29
+link 33 - -
+link 34 57 59
+link 54 - -
+link 59 34 30
+boundary 9 35 61 61
+inputs 1
+input 0 17 26 27 28 29 30 34 38 39 40 45 49 50 51 57 58 59 60
+position 34 0.35156213653967167 -0.3515674437131538
+max_offset 60 1.1718360962033796
+accepted 21 1
+accepted 48 1
+accepted 53 1
+accepted 60 0
+link 45 60 58
+link 48 - -
+link 49 50 60
+link 53 - -
+link 60 49 45
+boundary 10 36 62 62
+inputs 1
+input 0 16 27 28 29 30 34 38 39 40 45 49 50 57 58 59 60 61
+position 35 -0.3515648726771901 -0.3515649227135045
+max_offset 61 0.5859412919490787
+accepted 25 1
+accepted 26 1
+accepted 51 1
+accepted 61 0
+link 26 - -
+link 27 28 61
+link 50 61 49
+link 51 - -
+link 61 27 50
+boundary 11 37 63 63
+inputs 1
+input 0 15 27 28 29 30 34 38 39 40 49 50 57 58 59 61 62
+position 36 0.35155859498106856 -0.3515639022061067
+max_offset 62 0.5859318295359068
+accepted 19 1
+accepted 45 1
+accepted 60 1
+accepted 62 0
+link 45 - -
+link 49 50 62
+link 58 62 40
+link 60 - -
+link 62 49 58
+boundary 12 38 64 64
+inputs 1
+input 0 14 28 29 30 34 38 39 40 49 50 57 58 59 62 63
+position 37 -0.3515623090157213 -0.3515623590397589
+max_offset 63 0.5859406123899951
+accepted 0 1
+accepted 27 1
+accepted 61 1
+accepted 63 0
+link 27 - -
+link 28 29 63
+link 50 63 49
+link 61 - -
+link 63 28 50
+boundary 13 39 65 65
+inputs 1
+input 0 13 28 29 30 34 39 40 49 50 58 59 62 63 64
+position 38 -0.23437723921015113 0.3515563417677756
+max_offset 64 0.5859357986611873
+accepted 11 1
+accepted 38 1
+accepted 57 1
+accepted 64 0
+link 34 64 59
+link 38 - -
+link 39 40 64
+link 57 - -
+link 64 39 34
+boundary 14 40 66 66
+inputs 1
+input 0 12 28 29 34 39 40 49 50 58 62 63 64 65
+position 39 -0.3515611728610938 0.3515617939414078
+max_offset 65 1.1718297131666293
+accepted 4 1
+accepted 30 1
+accepted 59 1
+accepted 65 0
+link 29 65 28
+link 30 - -
+link 34 64 65
+link 59 - -
+link 65 34 29
+boundary 15 41 67 67
+inputs 1
+input 0 11 28 29 39 40 49 50 58 62 63 65 66
+position 40 -0.23437880016443757 0.35155478077442337
+max_offset 66 0.5859357987131985
+accepted 8 1
+accepted 34 1
+accepted 64 1
+accepted 66 0
+link 34 - -
+link 39 40 66
+link 64 - -
+link 65 66 29
+link 66 39 65
+boundary 16 42 69 69
+inputs 2
+input 0 4 29 65 66 67
+input 1 8 39 40 49 50 58 62 63 68
+position 41 -0.2929691723986638 -0.11718689743905746
+max_offset 67 0.2929684310430499
+max_offset 68 0.2929694456420438
+accepted 28 1
+accepted 67 0
+accepted 68 0
+link 28 - -
+link 29 65 67
+link 39 40 68
+link 63 68 50
+link 66 67 65
+link 67 29 66
+link 68 39 63
+boundary 17 44 72 72
+inputs 3
+input 0 3 65 66 69
+input 1 6 40 49 50 58 62 70
+input 2 3 63 68 71
+position 42 -0.2929681996648252 0.11718654687731754
+position 43 -0.2929701118153292 -0.2929721087531087
+max_offset 69 0.2929729642808698
+max_offset 70 0.29297523171619233
+max_offset 71 0.5859357986759648
+accepted 2 1
+accepted 29 1
+accepted 39 1
+accepted 67 1
+accepted 69 0
+accepted 70 0
+accepted 71 0
+link 29 - -
+link 39 - -
+link 40 58 70
+link 50 70 49
+link 63 68 71
+link 65 66 69
+link 66 69 65
+link 67 - -
+link 68 71 63
+link 69 65 66
+link 70 40 50
+link 71 63 68
+boundary 18 47 74 74
+inputs 2
+input 0 4 40 58 62 72
+input 1 3 50 70 73
+position 44 -0.29296917006959583 0.2929677207034739
+position 45 0.11718812408412632 -0.29296635053132714
+position 46 -0.2929706812288309 -0.29297153933576875
+max_offset 72 0.29297779566251897
+max_offset 73 0.29297138139034445
+accepted 1 1
+accepted 3 1
+accepted 7 1
+accepted 12 1
+accepted 49 1
+accepted 63 1
+accepted 65 1
+accepted 66 1
+accepted 68 1
+accepted 69 1
+accepted 71 1
+accepted 72 0
+accepted 73 0
+link 40 58 72
+link 49 - -
+link 50 70 73
+link 62 72 58
+link 63 - -
+link 65 - -
+link 66 - -
+link 68 - -
+link 69 - -
+link 70 73 50
+link 71 - -
+link 72 40 62
+link 73 50 70
+boundary 19 49 75 75
+inputs 1
+input 0 3 40 72 74
+position 47 0.29296689494307504 -0.2929685422670017
+position 48 -0.1171936679669265 -0.29297092692773835
+max_offset 74 0.2929720493861366
+accepted 18 1
+accepted 23 1
+accepted 24 1
+accepted 50 1
+accepted 58 1
+accepted 62 1
+accepted 70 1
+accepted 73 1
+accepted 74 0
+link 40 74 72
+link 50 - -
+link 58 - -
+link 62 - -
+link 70 - -
+link 72 40 74
+link 73 - -
+link 74 72 40
+boundary 20 50 75 75
+inputs 0
+position 49 0.23437092981134072 -0.2929669537257084
+accepted 13 1
+accepted 14 1
+accepted 22 1
+accepted 40 1
+accepted 72 1
+accepted 74 1
+link 40 - -
+link 72 - -
+link 74 - -
+end
