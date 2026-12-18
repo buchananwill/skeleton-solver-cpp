@@ -385,6 +385,14 @@ For the lead:
     finds nothing on 120, and that as written the spec would fail all eight clang presets on one diagnostic's wording
     (F1).
   - The CLAUDE.md wording its decision 51 changes is the user's (SSC.D118) and is not yet approved.
+- **199. The user, 2026-12-18: The LLVM 22 job may make its three CLAUDE.md changes, and node 9's viewer solves on a
+  worker thread from the start, with the old skeleton dimmed while a new one is solving.**
+  - CLAUDE.md: the pinned LLVM 22.1.8's clang-format and clang-tidy replace Visual Studio 2022's; `verify all`'s list
+    gains "or a toolchain pin"; the WSL line says its clang is the pinned install.
+  - The design put to the user: one std::jthread, a one-slot request box where the newest input wins, a one-slot result
+    box polled each frame, a generation number on each, in the demo's library half. No mid-solve cancel, which would
+    change solver/'s API; no coroutines.
+  - Node 9's eleven questions are still with the user.
 
 ## Findings
 
