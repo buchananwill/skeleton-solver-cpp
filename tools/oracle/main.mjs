@@ -2,11 +2,15 @@
 //   main.mjs export|check [upstream-root]
 //   main.mjs emit <upstream-root> <directory> forward|reverse
 //   main.mjs numeric <upstream-root> <directory> <window>
+//   main.mjs boundary <upstream-root> <directory>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {BOUNDARY_DIRECTORY, writeBoundary} from './boundary_format.mjs';
+import {proveBoundary} from './boundary_proof.mjs';
+import {gatherBoundary} from './boundary_record.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
@@ -62,7 +66,13 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
-/** Solves every case and writes the export, in list order or its reverse, and the numeric vectors. */
+/** The boundary data alone, which fails unless it proves its coverage (boundary decision 56). */
+function emitBoundary(root, directory) {
+    const {upstream} = openUpstream(root);
+    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
+}
+
+/** Solves every case and writes the export, in list order or its reverse, the numeric vectors and the boundary data. */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
@@ -76,6 +86,7 @@ function emit(root, directory, order) {
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
+    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
 }
 
 function prove(root, directory) {
@@ -83,6 +94,7 @@ function prove(root, directory) {
     assertNoFailures('the proof', [
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
+        ...proveBoundary(upstream, directory),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -147,6 +159,7 @@ const MODES = {
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
+    boundary: {fewest: 2, most: 2, run: emitBoundary},
     prove: {fewest: 2, most: 2, run: prove},
 };
 

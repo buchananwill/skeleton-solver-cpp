@@ -7,6 +7,7 @@ import {caseId, casePath, gatherCases} from './corpus.mjs';
 import {doubleFromBits, sameDouble} from './double_bits.mjs';
 import {parseCase, parseIndex, parseNumbers, parseNumber, parseTrace} from './format_reader.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
+import {BOUNDARY_DIRECTORY} from './boundary_format.mjs';
 import {NUMERIC_DIRECTORY, formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
 import {recordCase} from './solve_record.mjs';
 
@@ -30,7 +31,9 @@ const SUITES = {
 const CASE_COUNT = 1071;
 /** Where the numeric vectors' paths begin, which the case proof leaves to {@link proveNumeric}. */
 const NUMERIC_PREFIX = `${NUMERIC_DIRECTORY}/`;
-const underNumeric = path => path.startsWith(NUMERIC_PREFIX);
+/** Where the boundary data's begin, which it leaves to `proveBoundary`. */
+const BOUNDARY_PREFIX = `${BOUNDARY_DIRECTORY}/`;
+const underOtherData = path => path.startsWith(NUMERIC_PREFIX) || path.startsWith(BOUNDARY_PREFIX);
 /** The goldens of a directory that has no case index, as the numeric vectors' `index.txt` is not one. */
 export const NO_GOLDENS = new Map();
 const PINNED = Object.entries(SUITES).filter(([, {pinTable}]) => pinTable !== undefined);
@@ -47,7 +50,7 @@ const NUMBER_BITS = [0x7ff8000000000000n, ...POSITIVE_BITS, ...POSITIVE_BITS.map
 /** The presence byte upstream writes before `acceptedEdges`: 1, a solve with a context. A merged result has none. */
 const CONTEXT_PRESENT = 1;
 
-const readText = (directory, path) => readFileSync(join(directory, path), 'utf8');
+export const readText = (directory, path) => readFileSync(join(directory, path), 'utf8');
 
 export function readIndex(directory) {
     const cases = parseIndex(readText(directory, 'index.txt'));
@@ -56,7 +59,7 @@ export function readIndex(directory) {
 }
 
 /** Every file under `directory`, as sorted `/`-separated relative paths; none where it does not exist. */
-function filesUnder(directory) {
+export function filesUnder(directory) {
     if (!existsSync(directory)) return [];
     return readdirSync(directory, {recursive: true, withFileTypes: true})
         .filter(entry => entry.isFile())
@@ -65,7 +68,7 @@ function filesUnder(directory) {
 }
 
 /** The files `actual` lacks of `expected`, then those it holds beyond them. */
-function fileSetFailures(expected, actual) {
+export function fileSetFailures(expected, actual) {
     return [
         ...[...expected].filter(path => !actual.has(path)).map(path => `missing: ${path}`),
         ...[...actual].filter(path => !expected.has(path)).map(path => `surplus: ${path}`),
@@ -207,7 +210,7 @@ export function digestFromText(caseText, traceText) {
 }
 
 /** `check`'s failures of the text at `path`, where no text, or one the reader refuses, is a failure. */
-function fileFailures(directory, path, check) {
+export function fileFailures(directory, path, check) {
     try {
         return check(readText(directory, path));
     } catch (error) {
@@ -269,7 +272,7 @@ function asParsed({item, outcome}) {
 }
 
 /** Without the keys whose value is undefined, which say nothing. */
-function canonical(value) {
+export function canonical(value) {
     if (Array.isArray(value)) return value.map(canonical);
     if (value === null || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value)
@@ -278,7 +281,7 @@ function canonical(value) {
 }
 
 /** The file at `path`, read back, against what the live solve gave: bit for bit, by `Object.is`. */
-function difference(directory, path, parse, expected) {
+export function difference(directory, path, parse, expected) {
     return fileFailures(directory, path, text =>
         isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : [`${path}: differs from the live solve`]);
 }
@@ -317,7 +320,7 @@ export function proveExport(upstream, sources, directory) {
         ...countFailures(rows),
         ...proofs.flatMap(proof => proof.failures),
         ...pinFailures(sources, rows, directory),
-        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => !underNumeric(path)))),
+        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => !underOtherData(path)))),
     ];
 }
 

@@ -80,7 +80,7 @@ function solveOnACopy({vertices, options}, solve) {
     return answer;
 }
 
-function refusalOf({kind, loop, index}) {
+export function refusalOf({kind, loop, index}) {
     if (index !== undefined && !Object.hasOwn(REFUSAL_INDEX_WORDS, kind)) {
         throw new Error(`an index on the refusal kind ${kind}`);
     }
@@ -131,13 +131,13 @@ function solveCase(upstream, item) {
     return outcome;
 }
 
-/** `run`'s answer, where its failure names the case (decision 19). */
-export function namingCase(item, run) {
+/** `run`'s answer, where its failure names the case, by `identify` (decision 19). */
+export function namingCase(item, run, identify = caseId) {
     try {
         return run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`case ${caseId(item)}: ${reason}`, {cause: error});
+        throw new Error(`case ${identify(item)}: ${reason}`, {cause: error});
     }
 }
 

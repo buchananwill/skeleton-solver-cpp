@@ -8,6 +8,12 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {after, before, describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {assertBoundaryCoverage} from './boundary_coverage.mjs';
+import {
+    BOUNDARY_DIRECTORY, formatBoundaryCase, parseBoundaryCase, parseBoundaryIndex, writeBoundary,
+} from './boundary_format.mjs';
+import {proveBoundary} from './boundary_proof.mjs';
+import {gatherBoundary, recordBoundaryCase} from './boundary_record.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {doubleFromBits} from './double_bits.mjs';
 import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
@@ -767,5 +773,111 @@ describe('the numeric vectors', () => {
         } finally {
             Math.log2 = log2;
         }
+    });
+});
+
+describe('the boundary data', () => {
+    const TRIANGLE = 'canonicalisation/triangle.boundary';
+    const SQUARE_SIDE = 'extent/side_2_pow_1022.boundary';
+    let upstream;
+    let gathered;
+    let written;
+
+    before(() => {
+        upstream = loadUpstream(ROOT, readPinnedSources(ROOT, UPSTREAM_COMMIT));
+        gathered = gatherBoundary(upstream);
+        written = emptyDirectory('boundary');
+        writeBoundary(gathered, join(written, BOUNDARY_DIRECTORY));
+    });
+
+    function planted(plant) {
+        const copy = emptyDirectory('boundary-plant');
+        cpSync(written, copy, {recursive: true});
+        plant(copy);
+        return copy;
+    }
+
+    const failuresOf = copy => proveBoundary(upstream, copy);
+    const recordNamed = name => gathered.records.find(({item}) => `${item.family}/${item.name}` === name);
+    const without = keep => gathered.records.filter(keep);
+
+    it('proves the unplanted data', () => {
+        assert.deepEqual(failuresOf(written), []);
+    });
+
+    it('classes the 13 diagnostic kinds as decision 46 does', () => {
+        const informational = gathered.index.blocking.filter(({blocking}) => !blocking).map(({kind}) => kind);
+        assert.deepEqual(informational, ['winding_normalised', 'vertices_canonicalised', 'coaxial_completion',
+            'causality_violation', 'holed_unculled_self_loop']);
+        assert.equal(gathered.index.blocking.length, 13);
+    });
+
+    it('fails on a changed result, a missing file, a surplus file and a changed index', () => {
+        const changed = failuresOf(planted(directory => rewrite(directory,
+            `${BOUNDARY_DIRECTORY}/${SQUARE_SIDE}`, text => text.replace(/^unit_vertex 0 .*$/m, 'unit_vertex 0 7 7'))));
+        assert.ok(changed.includes(`boundary/${SQUARE_SIDE}: differs from the live solve`));
+        const missing = failuresOf(planted(directory => rmSync(join(directory, BOUNDARY_DIRECTORY, SQUARE_SIDE))));
+        assert.ok(missing.includes(`missing: boundary/${SQUARE_SIDE}`));
+        const surplus = failuresOf(planted(directory =>
+            writeUnder(directory, `${BOUNDARY_DIRECTORY}/extent/planted.boundary`, 'planted\n')));
+        assert.ok(surplus.includes('surplus: boundary/extent/planted.boundary'));
+        const indexed = failuresOf(planted(directory => rewrite(directory, `${BOUNDARY_DIRECTORY}/index.txt`,
+            text => text.replace(/^cases (\d+)$/m, (_line, count) => `cases ${count - 1}`))));
+        assert.ok(indexed.some(failure => failure.startsWith('boundary/index.txt: ')));
+    });
+
+    it('fails the gather where a fact of decision 56 has no case', () => {
+        const reversedHole = ({outcome}) => 'prepared' in outcome
+            && outcome.prepared.loopMaps.some(({reversed}, k) => reversed && k > 0);
+        const fails = (records, pattern) => assert.throws(() => assertBoundaryCoverage(records), pattern);
+        fails(without(({outcome}) => outcome.refusal?.kind !== 'weight-ratio'), /no refusal weight-ratio none/);
+        fails(without(({item}) => item.family !== 'extent'), /issue_half_side_4_4e307 is not refused as extent-out/);
+        fails(without(({conflicts}) => !conflicts.includes('contact')), /findLoopConflict never gave contact/);
+        fails(without(({forSolve}) => !(forSolve?.pinnedUnderFloorCount > 0)), /no pinned vertex survives/);
+        fails(without(record => !reversedHole(record)), /no hole is reversed/);
+    });
+
+    it('fails where the solve disagrees with the boundary', () => {
+        const solving = solve => ({...upstream, core: {...upstream.core, solveSkeleton: solve}});
+        const refusing = solving(() => {
+            throw new upstream.core.SkeletonInputRefusal('weight-count', 'planted');
+        });
+        const ratio = recordNamed('weight_door/ratio_floor_default_above').item;
+        assert.throws(() => recordBoundaryCase(refusing, ratio), /refuse differently/);
+        const weighing = solving((vertices, options) =>
+            ({...upstream.core.solveSkeleton(vertices, options), weights: [7]}));
+        assert.throws(() => recordBoundaryCase(weighing, recordNamed(TRIANGLE.replace('.boundary', '')).item),
+            /the solve has other weights/);
+    });
+
+    const CUTS = {
+        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
+        'an unknown format number': text => text.replace('skeleton_boundary 1', 'skeleton_boundary 2'),
+        'an unknown outcome': text => text.replace('outcome prepared', 'outcome solved'),
+        'an unknown outline predicate': text => text.replace(/^outline .*$/m, 'outline 1 round'),
+        'a missing unit vertex': text => text.replace(/^unit_vertex 2 .*\n/m, ''),
+        'a file without end': text => text.replace('end\n', ''),
+        'a record after end': text => `${text}end\n`,
+    };
+    for (const [what, cut] of Object.entries(CUTS)) {
+        it(`refuses ${what}`, () => {
+            const text = readFileSync(join(written, BOUNDARY_DIRECTORY, TRIANGLE), 'utf8');
+            assert.notEqual(cut(text), text);
+            assert.throws(() => parseBoundaryCase(cut(text)), Error);
+        });
+    }
+
+    it('refuses an index line with an unknown outline predicate', () => {
+        const text = readFileSync(join(written, BOUNDARY_DIRECTORY, 'index.txt'), 'utf8')
+            .replace(/^cases /m, 'corpus_outline single square 1 round\ncases ');
+        assert.throws(() => parseBoundaryIndex(text), Error);
+    });
+
+    it('reads with LF or CRLF, and writes again what it read', () => {
+        const text = readFileSync(join(written, BOUNDARY_DIRECTORY, TRIANGLE), 'utf8');
+        const read = parseBoundaryCase(text);
+        assert.deepEqual(parseBoundaryCase(text.replaceAll('\n', '\r\n')), read);
+        const {vertices, options, outcome, forSolve} = read;
+        assert.equal(formatBoundaryCase({item: {vertices, options}, outcome, forSolve}), text);
     });
 });
