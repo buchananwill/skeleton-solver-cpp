@@ -133,6 +133,11 @@ itself).**
     refused by the cache check, so no ARM64 preset can configure: the spec needs a rule for a WSL emulator), F4 (verify
     must keep a FAIL and finish the later presets) and F7 (verification decision 10 still says parallel); F9 and F13 are
     the unconfirmed two.
+11. **Job (c2)'s revision has landed (SSC.F73):** commit 862c8f6 on feature/source-checks (worktree
+    Saved/worktrees/unit2-c2), unverified and unmerged. Rule on its four rebuttals and four interpretations (SSC.F73),
+    dispatch a verifier on check and tooling on the merged head (it reports 344 tests; the last measured count is 306),
+    merge it with --no-ff -n, then make the smoke-include check required in a follow-up (SSC.D164). The unmeasured
+    quadratic call of `line_of` (once per hit) in lint_text_rules.text_findings goes to the lint audit's fix cycle.
 
 ## 5. Open items
 
@@ -997,3 +1002,24 @@ For the lead:
     in System32. Held: a result is the report, a stale report is deleted first, the build type is read from the cache,
     the oracle's Node exception, and the three-versus-fifteen tiering.
   - The mutants.py and planted.py that proved F1 to F3 are in the scratchpad of this session and are not kept.
+- **F73. Job (c2)'s revision is committed at 862c8f6 on feature/source-checks, unverified and unmerged: the reviser
+  reports `check` PASS and `tooling` PASS with 344 tests, 32 more than the 312 of the draft, with four rebuttals and
+  four interpretations for the lead to rule on.** (job (c2)'s reviser, 2026-12-18; the lead read its report and re-ran
+  nothing)
+  - **What changed:** gate_checks.py is rewritten; new Scripts/gate_plants.py and Scripts/vendored_digest.py; a
+    line-table helper, the `lint_source.scan` stall fix and test_lint_source.py touch lint_source.py; lint.py gains
+    `joined_with`; dev.py's `lint_and_report` serves both `lint` and `check`; foundation's roster gains a line for
+    vendored_digest.py. The answers are in Saved/Reviews/feature-standalone-solver/unit-2c2-answers-1.md.
+  - **Rebuttals to rule on:** shape F4 (gate_checks.py against the roster's word "detectors") and F8 (the include rules
+    as lint text rules; source findings stay unwaivable); shape F10 (`seed_source_inputs` also copies directories,
+    unlike lint_proof's copy); shape F16 and F17 (the shared `SMOKE` constant and the snake-case stem would need edits
+    to lint_files.py and lint_text_rules.py, outside its roster); safety F19 in part (the smoke check stays conditional
+    per SSC.D164).
+  - **Interpretations to confirm:** a "breaking marker" in a changelog heading is the version string, a space and the
+    word "breaking" in any case; the plants run on a small synthetic tree that gate_plants.py builds, so nothing pins
+    the live library's text, and only the three `check` tests in `CheckOperationTest` seed the real solver/ and vendored
+    tree; the smoke check resolves an include beside the smoke or under `solver/include` or `solver/src`, as job (b2)'s
+    smoke uses `#include "fp_environment.cpp"`; in `lint_source.scan` an unclosed block comment or raw literal now runs
+    to the end of the file, which changes what lint sees only in ill-formed code.
+  - **Open, out of its mandate:** `lint_text_rules.text_findings` still calls `line_of` once per hit, which is quadratic
+    on a file with a very large number of findings.
