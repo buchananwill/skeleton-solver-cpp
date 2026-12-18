@@ -11,6 +11,7 @@ set(core_private_directory "${core_source_directory}/src")
 add_executable(skeleton_solver_tests
     test_main.cpp
     test_registry.cpp
+    fail_run.cpp
     same_bits.cpp
     fp_control_register.cpp
     fp_environment_scope.cpp

@@ -9,6 +9,13 @@
 
 namespace skeleton_solver_tests
 {
+namespace detail
+{
+struct length_tag;
+template <typename Value>
+using length = skeleton_solver::strong_value<length_tag, Value>;
+}
+
 void add_strong_value_tests()
 {
     add_test("skeleton.strong_value.equality.compares", [] {
@@ -20,12 +27,9 @@ void add_strong_value_tests()
         EXPECT_FALSE(first == other);
     });
     add_test("skeleton.strong_value.equality.floating_point_absent", [] {
-        using single_length = skeleton_solver::strong_value<struct single_length_tag, float>;
-        using double_length = skeleton_solver::strong_value<struct double_length_tag, double>;
-        using extended_length = skeleton_solver::strong_value<struct extended_length_tag, long double>;
-        EXPECT_FALSE(std::equality_comparable<single_length>);
-        EXPECT_FALSE(std::equality_comparable<double_length>);
-        EXPECT_FALSE(std::equality_comparable<extended_length>);
+        EXPECT_FALSE(std::equality_comparable<detail::length<float>>);
+        EXPECT_FALSE(std::equality_comparable<detail::length<double>>);
+        EXPECT_FALSE(std::equality_comparable<detail::length<long double>>);
     });
 }
 }

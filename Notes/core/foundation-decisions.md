@@ -33,8 +33,9 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     test_registry.{h,cpp}, registered_test.h, same_bits.{h,cpp},
                                     fp_control_register.{h,cpp}, fp_environment_scope.{h,cpp},
                                     environment_listener.{h,cpp}, probe_result.h, refused_change.h, test_main.cpp,
-                                    suites.h, version_tests.cpp, same_bits_tests.cpp, strong_value_tests.cpp, fp_environment_tests.cpp,
-                                    pun_check.h, pun_expectation.h, pun_samples.h, pun_check_tests.cpp
+                                    fail_run.{h,cpp}, suites.h, version_tests.cpp, same_bits_tests.cpp,
+                                    strong_value_tests.cpp, fp_environment_tests.cpp, pun_check.h,
+                                    pun_expectation.h, pun_samples.h, pun_check_tests.cpp
   third_party/                      CMakeLists.txt; googletest/: LICENSE, include/, src/, unmodified
   smoke/                            unity_smoke.cpp (the host-like translation unit), host_macros.h
   probes/vendor_host/               CMakeLists.txt, main.cpp: a host of a copied solver/
@@ -113,6 +114,7 @@ struct fp_environment_scope                                                  // 
     ~fp_environment_scope();                                                 // restores
 };
 void add_fp_environment_listener();
+[[noreturn]] void fail_run(std::string_view reason);                         // fail_run.h
 void add_version_tests();                                                    // suites.h
 void add_same_bits_tests();
 void add_strong_value_tests();
@@ -220,10 +222,12 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
    a host pragma between two sources of a unity build undid the guard on every toolchain tried.
 7. **Compilation is refused for fast and finite-only maths (scope 28), x87 evaluation and single-precision constants**;
    the last two gave wrong bits through the guard, passed the canary and are detectable *(interpretation)*.
-8. **Fusion that escapes the guard with no macro is refused at run time where the canary's own source shows it**: with
+8. **Fusion that escapes the guard with no macro is refused at run time where a canary's own source shows it**: with
    FMA available, clang's `-ffp-contract=fast`, and its unsafe and fast models, fused through the guard, and the canary
-   caught each. The canary proves the code generation of `fp_environment.cpp`'s translation unit alone: a library
-   source that a host compiles with other options, per file or in another unity chunk, can fuse with the check true.
+   caught each. A canary proves the code generation of its own translation unit alone, and a host may compile sources
+   with other options, per file or in another unity chunk, so **each library source that does floating-point arithmetic
+   carries its own fusion probe** (SSC.D175). `fp_environment.cpp` is the one such source today, so node 5's first new
+   library source brings the per-source probe.
 9. **Library code never computes or classifies a `double` through a standard template or inline function**, whose
    definition escapes the guard: `std::inner_product` fused in a unity build and, by link order, in a separate one, and
    `std::isnan` failed under `-fno-honor-nans`, with the canary passing. `std::sqrt` and `std::fabs` held and are
@@ -258,7 +262,8 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
 14. **`version.h` alone holds the version** (scope 56, 60), and `skeleton.version.consistent` holds its string equal to
     the three numbers, optionally followed by `-dev`.
 15. **`solver/CHANGELOG.md` stands alone**: the policy of scope 57–61 and 69–78 in words without note references, then
-    `## 0.1.0-dev` with `### API changes` (the two headers), `### Output changes` and `### Upgrade steps` (both "none").
+    `## 0.1.0-dev` with `### API changes` (the two headers, and that `strong_value` has no floating-point `==`, scope
+    30), `### Output changes` and `### Upgrade steps` (both "none").
 16. **`solver/LICENSE` is a byte copy of the root's**, as scope 45 needs.
 17. **`solver/THIRD_PARTY_NOTICES.md` cites the paper as the README does and says no third-party code is included yet**
     *(interpretation)*; each notice of scope 5 arrives with its routine, from that routine's licence.

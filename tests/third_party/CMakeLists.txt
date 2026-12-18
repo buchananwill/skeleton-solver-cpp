@@ -11,6 +11,4 @@ target_include_directories(skeleton_solver_googletest SYSTEM PUBLIC googletest/i
 target_link_libraries(skeleton_solver_googletest PUBLIC Threads::Threads)
 
 skeleton_solver_read_flag_list(framework_options framework_warnings ${flag_style})
-skeleton_solver_read_flag_list(framework_interface_options framework_interface_warnings ${flag_style})
 target_compile_options(skeleton_solver_googletest PRIVATE ${framework_options})
-target_compile_options(skeleton_solver_googletest PUBLIC ${framework_interface_options})
