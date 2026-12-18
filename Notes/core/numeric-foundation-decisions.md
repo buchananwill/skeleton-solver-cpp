@@ -167,7 +167,7 @@ struct ray_intersection { first_ray_distance first; second_ray_distance second; 
 using first_segment_parameter = strong_value<struct first_segment_parameter_tag, double>;
 using second_segment_parameter = strong_value<struct second_segment_parameter_tag, double>;
 struct segment_intersection { first_segment_parameter first; second_segment_parameter second; vector2 point; };
-[[nodiscard]] std::size_t get_next_index(std::size_t index, std::size_t count); // around a ring
+[[nodiscard]] std::size_t get_next_index(std::size_t index, ring_size count);   // ring.h, around a ring
 [[nodiscard]] double compute_distance(vector2 from, vector2 to);                // compute_hypotenuse of to - from
 [[nodiscard]] std::optional<segment_intersection> intersect_segments(segment first, segment second);
 [[nodiscard]] double compute_signed_area(std::span<vector2 const> ring);

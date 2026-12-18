@@ -26,21 +26,18 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Measured at session 4's bootstrap, 2026-12-18.** The arc branch feature/standalone-solver was at 2f76d74, clean,
-nothing pushed or merged to main. Its last verified code is 819d714
-(Saved/Reviews/feature-standalone-solver/unit-2-verify-4.md, read by the lead, not re-run): on `windows_clang_sanitised`
-26 passed, none red; `check` PASS; `tooling` PASS with 306 tests.
-
-**Dispatched this session, each in its own worktree under Saved/worktrees/:**
-- unit2-c2 (feature/source-checks, arc branch merged in): the required-smoke follow-up of SSC.D166.
-- node4 (feature/demo-headers): node 4's first slice.
-- msvc-probe (detached 2f76d74): a verifier builds `windows_msvc` and `windows_msvc_fma` for SSC.D167's C++ F1 and F2.
-- fix-operations (fix/operations-audit): the operations audit fixes and C++ F8.
-- fix-oracle (fix/oracle-audit): the oracle audit fixes, generator only; no data is committed before the user hears its
-  size.
-
-**Not yet dispatched:** the lint audit fixes (after job (c2) merges, as they share files; they include the quadratic
-`line_of` in lint_text_rules) and the C++ audit fixes (after the MSVC record).
+**Measured at the close of session 4, 2026-12-18, by verifiers' records the lead read (the lead re-ran nothing itself,
+but for one `dev.py render` at the user's request).**
+- **Branch:** feature/standalone-solver, nothing pushed or merged to main, no remote configured. The last verified code
+  is f257ef5, node 6's branch with the whole arc branch in it (SSC.F101); the arc head adds that merge and notes.
+- **Measured there:** `check` PASS; 4,541 passed, none red, on `windows_clang_sanitised`, `windows_msvc`,
+  `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`. `tooling` and `verify` PASS on node 4's head (SSC.F100).
+  `linux_clang` last passed before node 6's C++ (SSC.F94). The other nine presets have never been built.
+- **`dev.py render` on the arc head:** 93 cases drawn into build/render/index.html.
+- **Merged this session:** all four fix areas of the first Opus audit, the reconfigure fix, nodes 4 (both slices), 5 and
+  6 (all three units), and the specs of nodes 7, 9 and LLVM 22. Node 3 is complete.
+- **Nothing is running.** Upstream is at the pin 206b78d9c5604c3f42eea67ad9ea30da7d26be00, unchanged.
+- **Installed outside the repository:** LLVM 22.1.8 (SSC.F85), not yet used by any build.
 
 ## 3. Operational manual
 
