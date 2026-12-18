@@ -278,7 +278,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
       `--gtest_fail_if_no_test_selected`: 1.17.0 lacks it, and given it runs nothing and exits 0 (SSC.F48).
 23. **The pun check is compile-time** (scope 68), failing with `accidental type pun` on any ordered pair that
     `is_exempt` does not specialise. Its test file proves it both ways on an aggregate wrapper, an optional,
-    a `strong_value` and an exempt point; node 6 applies it to the public roster.
+    a `strong_value` and an exempt point; the node that lands a public type applies it to that type (SSC.D110).
 24. **`skeleton_solver_smoke` proves the unity build beside a host's macros and mode, in every preset**: one translation
     unit of `<windows.h>` on Windows, scope 62's example macros undefined first (`min` and `max` on Windows alone, as
     they break libstdc++), public headers, scope §1's standard headers, then every library source, under the flags of

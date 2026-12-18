@@ -515,6 +515,13 @@ For the lead:
   their changelog line.**
   - It answers node 4's question 2 as SSC.D108 recommends: node 6 keeps validation, behaviour and any change to those
     types.
+  - **AMENDED by decision SSC.D109:** The lead narrowed the user's words in recording them. The sentence the user quoted
+    and approved reads 'node 4 adds the types scope §1 already fixes, as declarations only, with their changelog line',
+    so the two floors and winding_policy, which the reader needs, are within it.
+- **110. Node 4's spec is approved under the roadmap rule, as amended for SSC.D108 and SSC.D109, and merges into the
+  arc's branch.**
+  - Foundation decision 23's pun check runs in the node that lands a public type, so node 4 runs it for these.
+  - The spec waits on node 1 to start, by its depends_on edge, and on node 3's committed corpus to finish.
 
 ## Findings
 
