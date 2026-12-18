@@ -1,6 +1,7 @@
 // The two operations (oracle decisions 38 to 42 and 47), and the two child modes they run:
 //   main.mjs export|check [upstream-root]
 //   main.mjs emit <upstream-root> <directory> forward|reverse
+//   main.mjs numeric <upstream-root> <directory> <window>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
@@ -8,8 +9,11 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
+import {gatherNumericGroups} from './numeric_corpus.mjs';
+import {NUMERIC_DIRECTORY, writeNumeric} from './numeric_format.mjs';
+import {THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
-import {assertNoGoldens, compareTrees, proveExport, readIndex} from './proof.mjs';
+import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
 import {recordCase} from './solve_record.mjs';
 import {
     DEFAULT_UPSTREAM, REPOSITORY, assertCheckoutUnchanged, checkoutRefusal, readCheckoutState, readPinnedSources,
@@ -22,6 +26,11 @@ const CORPUS = join(REPOSITORY, 'tests', 'oracle');
 const USAGE = 'usage: main.mjs export|check [upstream-root]';
 /** The case list in each order `emit` takes (decision 40). */
 const ORDERS = {forward: cases => cases, reverse: cases => cases.toReversed()};
+/**
+ * The ulps each side of a threshold that the `--jitless` child evaluates: the width measured under that mode (numeric
+ * decision 33), the thresholds it writes being the same as the full window's.
+ */
+const JITLESS_WINDOW = 1024;
 
 /** Refuses the checkout before anything of it is loaded (decision 1). */
 function assertPinnedCheckout(root) {
@@ -39,7 +48,21 @@ function assertNoFailures(what, failures) {
     if (failures.length > 0) throw new Error(`${what} failed:\n${failures.join('\n')}`);
 }
 
-/** Solves every case and writes the export, in list order or its reverse. */
+/** The ulps of a window argument, which is a whole number of one or more. */
+function ulpsOf(text) {
+    if (!/^[1-9][0-9]*$/.test(text) || !Number.isSafeInteger(Number(text))) {
+        throw new Error(`not a window in ulps: '${text}'`);
+    }
+    return Number(text);
+}
+
+/** The numeric vectors alone, which a child under another mode of Node writes. */
+function emitNumeric(root, directory, window) {
+    const {upstream} = openUpstream(root);
+    writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
+}
+
+/** Solves every case and writes the export, in list order or its reverse, and the numeric vectors. */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
@@ -52,11 +75,15 @@ function emit(root, directory, order) {
     }
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
+    writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
 }
 
 function prove(root, directory) {
     const {sources, upstream} = openUpstream(root);
-    assertNoFailures('the proof', proveExport(upstream, sources, directory));
+    assertNoFailures('the proof', [
+        ...proveExport(upstream, sources, directory),
+        ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
+    ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
 
@@ -67,6 +94,11 @@ function proveFreshExport(root, scratch) {
     runNode([SCRIPT, 'emit', root, first, 'forward']);
     runNode([SCRIPT, 'emit', root, second, 'reverse']);
     assertNoFailures('determinism', compareTrees(first, second).failures);
+    // The numeric vectors are the same bytes under `--jitless` (numeric decision 33); they hold no golden.
+    const jitless = join(scratch, 'jitless');
+    runNode(['--jitless', SCRIPT, 'numeric', root, jitless, String(JITLESS_WINDOW)]);
+    assertNoFailures('determinism under --jitless',
+        compareTrees(join(first, NUMERIC_DIRECTORY), jitless, NO_GOLDENS).failures);
     runNode([SCRIPT, 'prove', root, first]);
     // Each detector fires on a plant before any success is reported (decision 42).
     runNode([TEST, root, first]);
@@ -114,6 +146,7 @@ const MODES = {
     export: {fewest: 0, most: 1, run: operation('export', () => assertNoGoldens(CORPUS), replaceCorpus)},
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
+    numeric: {fewest: 3, most: 3, run: emitNumeric},
     prove: {fewest: 2, most: 2, run: prove},
 };
 

@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group default_perceptual_floor
+vectors 1
+vector 0 = 0.000001
+end

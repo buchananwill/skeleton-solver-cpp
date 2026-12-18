@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group point_on_ray_sine_bar
+vectors 1
+vector 0 = 1e-8
+end

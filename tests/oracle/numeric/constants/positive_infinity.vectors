@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group positive_infinity
+vectors 1
+vector 0 = inf
+end

@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group determinant3_rounding_units
+vectors 1
+vector 0 = 5
+end

@@ -1,5 +1,6 @@
-// Text to records, sharing no code with the writer: it owes the writer nothing but the format (oracle decisions 27,
-// 28, 30 and 31). It refuses an unknown record or format number, a missing or surplus value and a file without `end`.
+// Text to records, sharing no code with the writer but the bits of a double (double_bits.mjs): it owes the writer
+// nothing but the format (oracle decisions 27, 28, 30 and 31). It refuses an unknown record or format number, a missing
+// or surplus value and a file without `end`.
 
 const WHOLE = /^(0|[1-9][0-9]*)$/;
 const DECIMAL = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?(e[+-][0-9]+)?$/;
@@ -23,13 +24,6 @@ export function parseNumber(token) {
     const value = DECIMAL.test(token) ? Number(token) : NaN;
     if (!Number.isFinite(value)) throw new Error(`not a number: '${token}'`);
     return value;
-}
-
-/** The double whose IEEE 754 bit pattern is `bits`. */
-export function doubleFromBits(bits) {
-    const view = new DataView(new ArrayBuffer(8));
-    view.setBigUint64(0, bits);
-    return view.getFloat64(0);
 }
 
 /** The values of one record, read left to right. */
@@ -86,7 +80,7 @@ function fieldsOf(tokens, line) {
     };
 }
 
-function recordsOf(text) {
+export function recordsOf(text) {
     const lines = text.split(/\r?\n/);
     if (lines.at(-1) === '') lines.pop();
     let at = 0;

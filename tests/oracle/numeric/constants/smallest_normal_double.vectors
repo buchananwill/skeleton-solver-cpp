@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group smallest_normal_double
+vectors 1
+vector 0 = 2.2250738585072014e-308
+end

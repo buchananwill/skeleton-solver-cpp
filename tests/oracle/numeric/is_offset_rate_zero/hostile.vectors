@@ -1,0 +1,44 @@
+skeleton_numeric 1
+primitive is_offset_rate_zero
+group hostile
+vectors 39
+vector 0 nan = 0
+vector 1 0 = 1
+vector 2 5e-324 = 1
+vector 3 2.225073858507201e-308 = 1
+vector 4 2.2250738585072014e-308 = 1
+vector 5 1.7976931348623157e+308 = 0
+vector 6 inf = 0
+vector 7 0.1 = 0
+vector 8 0.3333333333333333 = 0
+vector 9 0.5000000000000001 = 0
+vector 10 1 = 0
+vector 11 1.0000000000000002 = 0
+vector 12 9007199254740992 = 0
+vector 13 9007199254740994 = 0
+vector 14 1e-7 = 0
+vector 15 0.000001 = 0
+vector 16 1e+21 = 0
+vector 17 999999999999999900000 = 0
+vector 18 1e+23 = 0
+vector 19 9e-322 = 1
+vector 20 -0 = 1
+vector 21 -5e-324 = 1
+vector 22 -2.225073858507201e-308 = 1
+vector 23 -2.2250738585072014e-308 = 1
+vector 24 -1.7976931348623157e+308 = 0
+vector 25 -inf = 0
+vector 26 -0.1 = 0
+vector 27 -0.3333333333333333 = 0
+vector 28 -0.5000000000000001 = 0
+vector 29 -1 = 0
+vector 30 -1.0000000000000002 = 0
+vector 31 -9007199254740992 = 0
+vector 32 -9007199254740994 = 0
+vector 33 -1e-7 = 0
+vector 34 -0.000001 = 0
+vector 35 -1e+21 = 0
+vector 36 -999999999999999900000 = 0
+vector 37 -1e+23 = 0
+vector 38 -9e-322 = 1
+end

@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group unit_cross_product_rounding_bound
+vectors 1
+vector 0 = 2.220446049250313e-16
+end

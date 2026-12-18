@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group square_root_of_two
+vectors 1
+vector 0 = 1.4142135623730951
+end

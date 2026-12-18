@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group unit_roundoff
+vectors 1
+vector 0 = 1.1102230246251565e-16
+end

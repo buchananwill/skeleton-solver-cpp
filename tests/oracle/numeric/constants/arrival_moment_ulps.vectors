@@ -1,0 +1,6 @@
+skeleton_numeric 1
+primitive constants
+group arrival_moment_ulps
+vectors 1
+vector 0 = 64
+end

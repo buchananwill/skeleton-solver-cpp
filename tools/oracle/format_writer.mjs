@@ -1,4 +1,6 @@
-// Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this.
+// Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this
+// but the bits of a double (double_bits.mjs).
+import {doubleBits} from './double_bits.mjs';
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
 import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
 
@@ -13,14 +15,22 @@ export function formatNumber(value) {
     return Number.isNaN(value) ? 'nan' : String(value);
 }
 
-const token = word => word.replaceAll('-', '_');
+/** A kebab-case word as a token. */
+export const token = word => word.replaceAll('-', '_');
 const optional = (value, format) => value === undefined || value === null ? '-' : format(value);
 /** A negative id is upstream's none: a removed vertex, or no neighbour. */
 const idOrAbsent = id => id < 0 ? '-' : String(id);
 const list = (values, format) => [values.length, ...values.map(format)].join(' ');
-const flag = value => value ? '1' : '0';
+export const flag = value => value ? '1' : '0';
 const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
-const fileText = lines => `${lines.join('\n')}\n`;
+export const fileText = lines => `${lines.join('\n')}\n`;
+
+/** The lines that say what an index was exported from, under its first line (oracle decision 6). */
+export const provenanceLines = () => [
+    `upstream ${UPSTREAM_COMMIT}`,
+    `runtime node ${RUNTIME.node} v8 ${RUNTIME.v8} ${RUNTIME.platform} ${RUNTIME.arch}`,
+    `compiler typescript ${COMPILER.version} ${COMPILER.sha256}`,
+];
 
 /**
  * Turns each block's records, as `[key, text]` pairs, into the lines that are new or differ from the previous block
@@ -147,9 +157,7 @@ export function formatTrace({outcome}) {
 export function formatIndex(cases) {
     return fileText([
         'skeleton_index 1',
-        `upstream ${UPSTREAM_COMMIT}`,
-        `runtime node ${RUNTIME.node} v8 ${RUNTIME.v8} ${RUNTIME.platform} ${RUNTIME.arch}`,
-        `compiler typescript ${COMPILER.version} ${COMPILER.sha256}`,
+        ...provenanceLines(),
         `cases ${cases.length}`,
         // An export's authority is always upstream (decisions 45 and 47).
         ...cases.map(({suite, name, roster, title}) => `case ${suite} ${name} upstream ${roster} ${title}`),
@@ -157,24 +165,23 @@ export function formatIndex(cases) {
     ]);
 }
 
+const MIN_NORMAL = 2 ** -1022;
+/** Decision 26's 19 values, positive. */
+export const POSITIVE_NUMBERS = [
+    0, Number.MIN_VALUE, MIN_NORMAL - Number.MIN_VALUE, MIN_NORMAL, Number.MAX_VALUE, Infinity,
+    0.1, 1 / 3, 0.5 + 2 ** -53, 1, 1 + 2 ** -52, 2 ** 53, 2 ** 53 + 2,
+    1e-7, 1e-6, 1e21, 999999999999999900000, 1e23, 9e-322,
+];
+
 /** `numbers.txt`: NaN, then decision 26's 19 values positive, then the same 19 negated. */
 export function formatNumbers() {
-    const view = new DataView(new ArrayBuffer(8));
-    const bits = value => {
-        view.setFloat64(0, value);
-        return view.getBigUint64(0).toString(16).padStart(16, '0');
-    };
-    const minNormal = 2 ** -1022;
-    const positive = [
-        0, Number.MIN_VALUE, minNormal - Number.MIN_VALUE, minNormal, Number.MAX_VALUE, Infinity,
-        0.1, 1 / 3, 0.5 + 2 ** -53, 1, 1 + 2 ** -52, 2 ** 53, 2 ** 53 + 2,
-        1e-7, 1e-6, 1e21, 999999999999999900000, 1e23, 9e-322,
-    ];
+    const bits = value => doubleBits(value).toString(16).padStart(16, '0');
     return fileText([
         'skeleton_numbers 1',
         // A NaN's payload is no contract, so its line states the canonical one.
         'number nan 7ff8000000000000',
-        ...[...positive, ...positive.map(value => -value)].map(value => `number ${formatNumber(value)} ${bits(value)}`),
+        ...[...POSITIVE_NUMBERS, ...POSITIVE_NUMBERS.map(value => -value)]
+            .map(value => `number ${formatNumber(value)} ${bits(value)}`),
         'end',
     ]);
 }
