@@ -111,8 +111,10 @@ even though references to elements survive. An index or key re-resolved after th
   `{4, 12, 16}` and not `{4, 6, 8}`. Every access is valid, so no sanitizer reports it.
 - The compiler must allow for both, so it reloads the input or guards its vectorised loop with an overlap test.
 
-No clang-tidy check or compiler warning reports this, so writers and reviewers own it. TypeScript passes a number by
-value and an object by reference, so a number parameter is always ported by value.
+`python Scripts/dev.py check` refuses a parameter of a type on the list in
+[`Scripts/value_parameters.py`](../../../Scripts/value_parameters.py) that is taken by reference to const or pointer to
+const; no check or compiler warning reports the cases off the list, so writers and reviewers own those. TypeScript
+passes a number by value and an object by reference, so a number parameter is always ported by value.
 
 ### [CSAFE.R13 no-anonymous-namespace]
 

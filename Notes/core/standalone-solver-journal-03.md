@@ -294,6 +294,15 @@ For the lead:
     decisions 17, 30 and 33.
   - The vectors' size is not touched: group counts stay as they are until the user rules on SSC.F61's 8.3 MB.
   - The arc branch is merged into feature/numeric-vectors again so that its journal carries these rulings.
+- **137. The user, 2026-12-18: The by-value patch is approved and applied: CSAFE.R25's reason in cpp-safety is narrowed
+  to the cases off the list, and the cpp-safety-correctness-reviewer's definition says a listed type's parameter is
+  check's and never a finding.**
+  - The user approved it on 2026-12-18 (SSC.D118's permission, for this patch alone). The lead applied it, reflowed the
+    one line past 120 columns, and ran `check`: PASS, findings 0.
+  - Node 1's unit 1 is closed at a3ce757 plus this docs commit: its reviews are answered (SSC.D134), its figures
+    measured (SSC.F62) and its two text edits applied. No further review round is held, and the Opus audit of the node
+    covers its range.
+  - The by-value rule's wording is now in place before unit 2 writes the first C++ (SSC.D122).
 
 ## Findings
 
