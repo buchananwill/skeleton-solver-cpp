@@ -2,7 +2,7 @@
 title: "Headless Demo: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
 depends_on: [foundation-decisions.md]
@@ -13,19 +13,35 @@ depends_on: [foundation-decisions.md]
 This spec traverses node 4, Headless demo, of the [roadmap](./standalone-solver-roadmap.md) under the
 [scope spec](./standalone-solver-scope-decisions.md), cited as "scope n", [Foundation](./foundation-decisions.md) as
 "foundation n" and the [oracle](./oracle-decisions.md) as "oracle n". A command draws a solve as SVG, and a development
-library reads the oracle's files for it and for the tests (SSC.D70). §1 fixes declarations and §2 behaviour, without
-function bodies. *(measured)* means probed as §5 records, *(inferred)* not run, *(interpretation)* this writer's
-reading of an approved text, and *(unmeasured)* not tried.
+library reads the oracle's files for it and for the tests (SSC.D70), and both speak in the public types that this node
+declares in `solver/` (SSC.D109). §1 fixes declarations and §2 behaviour, without function bodies. *(measured)* means
+probed as §5 records, *(inferred)* not run, *(interpretation)* this writer's reading of an approved text, and
+*(unmeasured)* not tried.
 
 ## 1. Type Roster
 
 ```text
+solver/include/skeleton_solver/    declarations alone, each exactly as scope §1 declares it
+  vector2.h                vector2
+  floor_lengths.h          perceptual_floor_length, noise_floor_length
+  winding_policy.h         winding_policy
+  element_ids.h            node_id, edge_id, exterior_id
+  graph.h                  incoming_edge_ids, outgoing_edge_ids, clockwise_parent_id, widdershins_parent_id, length,
+                           offset_time, node, edge, interior_edge, loop, graph
+  loop_map.h               loop_map
+  normalisation.h          to_unit_factor, from_unit_factor, normalisation
+  diagnostic.h             diagnostic_kind, causality_oracle, causality_detail, diagnostic
+  input_refusal.h          refusal_kind, loop_index, input_vertex_index, input_edge_index, input_refusal
+  solve_result.h           solve_result, solve_outcome
+  stepped_solve_result.h   stepped_solve_result, stepped_solve_outcome
+solver/CHANGELOG.md        one line under `### API changes`, naming these headers
+
 tools/oracle_reader/   skeleton_solver_oracle_reader: include/skeleton_solver_oracle/, src/; a header per primary type
 demo/                  CMakeLists.txt
   drawing/             skeleton_solver_demo_drawing: include/skeleton_solver_demo/{scene,panel_view,svg}.h, src/
   source/              skeleton_solver_demo_source: source.h, oracle_source.cpp
   skeleton_svg/        skeleton_svg: main.cpp
-tests/                 oracle_reader_tests.cpp, headless_demo_tests.cpp
+tests/                 oracle_reader_tests.cpp, headless_demo_tests.cpp, public_types_pun_checks.cpp
 
 skeleton_svg <case file> <svg file>       0 written | 1 input unread or malformed | 2 usage | 3 output not written
 python Scripts/dev.py render [case id]    build, draw into build/render, with one page that shows what was drawn
@@ -37,8 +53,6 @@ python Scripts/dev.py render [case id]    build, draw into build/render, with on
 namespace skeleton_solver_oracle
 {
 using skeleton_solver::strong_value;
-// Declared exactly as scope §1 spells them, a namesake qualified by this namespace: vector2, perceptual_floor_length,
-// noise_floor_length, winding_policy, and everything under "Core, public output" but solve_outcome and the functions.
 enum class read_fault { unreadable_file, wrong_format, unexpected_record, wrong_value_count, invalid_value,
                         out_of_range, inconsistent_count, missing_end, text_after_end };
 struct read_failure { read_fault fault{}; int line{}; };                      // from 1; 0: the file as a whole
@@ -61,20 +75,23 @@ using case_authority = strong_value<struct case_authority_tag, std::string>;
 using case_title = strong_value<struct case_title_tag, std::string>;
 struct index_entry { suite_name suite; case_name name; case_authority authority; case_roster roster{};
                      case_title title; };
-struct case_loop { std::vector<vector2> vertices; std::optional<std::vector<double>> weights; }; // empty optional: `-`
-struct case_input { std::vector<case_loop> loops; std::optional<perceptual_floor_length> perceptual_floor;
-                    std::optional<noise_floor_length> noise_floor; winding_policy winding{}; };
-struct case_record { case_input input; stepped_solve_outcome outcome; };
+struct case_loop { std::vector<skeleton_solver::vector2> vertices;
+                   std::optional<std::vector<double>> weights; };             // empty optional: `-`
+struct case_input { std::vector<case_loop> loops;
+                    std::optional<skeleton_solver::perceptual_floor_length> perceptual_floor;
+                    std::optional<skeleton_solver::noise_floor_length> noise_floor;
+                    skeleton_solver::winding_policy winding{}; };
+struct case_record { case_input input; skeleton_solver::stepped_solve_outcome outcome; };
 
-using clockwise_neighbour = strong_value<struct clockwise_neighbour_tag, edge_id>;
-using widdershins_neighbour = strong_value<struct widdershins_neighbour_tag, edge_id>;
+using clockwise_neighbour = strong_value<struct clockwise_neighbour_tag, skeleton_solver::edge_id>;
+using widdershins_neighbour = strong_value<struct widdershins_neighbour_tag, skeleton_solver::edge_id>;
 struct wavefront_link { std::optional<clockwise_neighbour> clockwise;
                         std::optional<widdershins_neighbour> widdershins; };
 struct boundary                                                               // unit space, whole after its block
 {
-    std::vector<std::vector<edge_id>> inputs;
-    std::vector<vector2> positions;                                           // by node id
-    std::vector<std::optional<offset_time>> max_offsets;                      // by interior edge, from the first
+    std::vector<std::vector<skeleton_solver::edge_id>> inputs;
+    std::vector<skeleton_solver::vector2> positions;                          // by node id
+    std::vector<std::optional<skeleton_solver::offset_time>> max_offsets;     // by interior edge, from the first
     std::vector<bool> accepted;                                               // by id, below the accepted count
     std::vector<wavefront_link> links;                                        // by interior edge, from the first
 };
@@ -88,9 +105,6 @@ struct trace { int num_exterior_edges{}; std::vector<boundary> boundaries; };
 [[nodiscard]] std::string make_case_path(index_entry const& entry);           // relative to tests/oracle
 [[nodiscard]] std::string make_trace_path(index_entry const& entry);
 [[nodiscard]] std::string_view spell(read_fault fault);
-[[nodiscard]] std::string_view spell(diagnostic_kind kind);
-[[nodiscard]] std::string_view spell(causality_oracle oracle);
-[[nodiscard]] std::string_view spell(refusal_kind kind);
 }
 ```
 
@@ -100,31 +114,14 @@ struct trace { int num_exterior_edges{}; std::vector<boundary> boundaries; };
 namespace skeleton_solver_demo
 {
 using skeleton_solver::strong_value;
-using scene_node_id = strong_value<struct scene_node_id_tag, int>;
-using scene_edge_id = strong_value<struct scene_edge_id_tag, int>;            // the solve's own edge id
-using loop_number = strong_value<struct loop_number_tag, int>;
-using vertex_number = strong_value<struct vertex_number_tag, int>;
-using input_edge_number = strong_value<struct input_edge_number_tag, int>;
-enum class edge_state { live, culled };
-enum class solve_status { complete, incomplete };
-struct scene_point { double x{}; double y{}; };                               // the caller's coordinates
-struct scene_edge { scene_node_id source{}; std::optional<scene_node_id> target; scene_point basis;
-                    edge_state state{}; };
-struct scene_snapshot { std::vector<scene_point> nodes; std::vector<scene_edge> edges; }; // interior edges alone
-struct scene_violation { std::string oracle; std::variant<scene_node_id, scene_edge_id> element; double magnitude{}; };
-struct scene_diagnostic { std::string kind; std::optional<scene_violation> violation; };
-struct scene_refusal { std::string kind; std::optional<loop_number> loop;
-                       std::optional<std::variant<vertex_number, input_edge_number>> index; };
-struct scene_solve { solve_status status{}; std::optional<std::size_t> first_failed;
-                     scene_edge_id first_edge{};                              // the id of each snapshot's edges[0]
-                     std::vector<scene_snapshot> snapshots; std::vector<scene_diagnostic> diagnostics; };
-struct scene { std::vector<std::vector<scene_point>> loops; std::variant<scene_solve, scene_refusal> outcome; };
+struct scene { std::vector<std::vector<skeleton_solver::vector2>> loops;      // as the caller gave them, 0 the outline
+               skeleton_solver::stepped_solve_outcome outcome; };
 
 struct panel_point { int x{}; int y{}; };                                     // a panel is 10000 units square, y down
 using view_unit = strong_value<struct view_unit_tag, double>;                 // caller's length per panel unit
-struct panel_view { scene_point top_left; panel_point inset; view_unit unit{1}; };
+struct panel_view { skeleton_solver::vector2 top_left; panel_point inset; view_unit unit{1}; };
 [[nodiscard]] std::optional<panel_view> fit_view(scene const& drawn);
-[[nodiscard]] std::optional<panel_point> map_point(panel_view const& view, scene_point point);
+[[nodiscard]] std::optional<panel_point> map_point(panel_view const& view, skeleton_solver::vector2 point);
 [[nodiscard]] std::string draw_svg(scene const& drawn);
 
 struct source_failure { std::string message; };                               // source.h
@@ -138,21 +135,28 @@ struct source_failure { std::string message; };                               //
 
 1. **The demo has three targets in one direction**: `skeleton_svg` links the source, the source links the drawing and
    the reader, and the drawing links `skeleton_solver::core` alone.
-2. **The `scene` is what both eras share**: drawing, mapping and formatting know neither the oracle nor a solver. Node 7
-   replaces `read_scene` in `skeleton_svg` with one that fills a `scene` from the public API (scope 38) and changes no
-   drawing. Whether the oracle's source stays as a replay is for the specs of nodes 7 and 9 (SSC.D103).
-3. **"No dependency" means nothing from outside this repository but the standard library** *(interpretation of scope
-   36 and §1)*: until node 7 the roadmap has the demo draw the oracle's files and SSC.D70 lets it use the reader for
-   that, while the drawing keeps scope §1's "the library and nothing else" to the letter.
-4. **Nothing in `solver/` changes or learns of this node** (scope 44, 78): the top-level build alone adds `demo/` and
-   `tools/oracle_reader/`, and the source check on `solver/` also refuses the names of both and of their targets.
+2. **The drawing takes the public types as they are**, so node 7's solve and node 9's replay (SSC.D103) hand it a
+   `stepped_solve_outcome` with no mapping. The `scene` adds only what that cannot say, the caller's loops, which a
+   refusal does not hold and a result holds only canonicalised. Node 7 replaces `read_scene` in `skeleton_svg` and
+   changes no drawing.
+3. **"No dependency" means nothing from outside this repository but the standard library** (scope 36, SSC.D108):
+   until node 7 the roadmap has the demo draw the oracle's files and SSC.D70 lets it use the reader for that, while
+   the drawing keeps scope §1's "the library and nothing else" to the letter.
+4. **`solver/` gains §1's declarations and learns nothing of this node** (SSC.D109, scope 44):
+   - they are scope §1's public output types, the `vector2` those need, and the two floors and `winding_policy` that
+     the reader needs (SSC.D109 as amended);
+   - they bring no function of the API, no behaviour and no enumerator that scope §1 lacks, and any change to them is
+     node 6's;
+   - the changelog's line lists them, the version stays `0.1.0-dev`, and the smoke includes each new header;
+   - the top-level build alone adds `demo/` and `tools/oracle_reader/`, and the source check on `solver/` also refuses
+     the names of both and of their targets.
 
 ### The reader
 
-5. **The reader is standard library only plus `skeleton_solver/strong_value.h`**, the one form of strong type (scope
-   68) *(interpretation of SSC.D70)*. It links `skeleton_solver::core` for that header and is never installed.
-6. **Its records are scope §1's declarations in its own namespace**, as node 6 owns the public types. Node 6's spec
-   rules whether the public types replace these copies.
+5. **The reader is standard library and `solver/`'s public headers only** (SSC.D70, SSC.D108): it links
+   `skeleton_solver::core` for them and is never installed.
+6. **The reader returns the public types and copies none** (SSC.D109). It declares only what scope §1 has no type for:
+   the case's owned input, the index, the numbers and the trace.
 7. **The grammar is oracle §1's as amended by SSC.D105**: in a trace `exterior <count>` follows `boundaries <count>`.
    A trace's interior edges start at that count, which is stated and never inferred from the records present.
 8. **Every read returns a `read_result`, with no exception, assertion, output or exit**: the first fault stops it and
@@ -172,7 +176,8 @@ struct source_failure { std::string message; };                               //
     one row per line, compared by bits and a NaN by being NaN (oracle 26).
 14. **Node 5 and later nodes link the reader into tests and tools, never into `solver/`**: a node's data has a first
     line of its own (oracle 32) and is read through `read_records`, `split_tokens` and the parsers, by a reader that
-    node's spec adds to this library.
+    node's spec adds to this library. Where a public type of §1 says the value, that reader returns it and declares no
+    copy.
 
 ### The command
 
@@ -185,7 +190,7 @@ struct source_failure { std::string message; };                               //
 
 ### The picture
 
-17. **One file shows the whole solve**: the result in a 640 px panel, a report and a key beside it, then one 240 px
+17. **One file shows the whole solve**: `result.graph` in a 640 px panel, a report and a key beside it, then one 240 px
     panel per snapshot, five to a row and labelled `step <s>`. The width is 1280 and the height grows.
 18. **All panels of a file share one view, fitted to the finite input vertices alone**, so steps are comparable and a
     stray node cannot shrink the shape. The larger extent spans 8000 of the panel's 10000 units and the shape is
@@ -199,7 +204,9 @@ struct source_failure { std::string message; };                               //
     - a unit that is zero becomes 1, so a shape with no extent is a dot at the centre;
     - with no finite vertex or a non-finite extent nothing is drawn, and the report says `no drawable extent`;
     - a point that is non-finite or maps beyond 1,000,000 units in either axis is not drawn, nor a line to it, and a
-      point merely outside the panel is clipped. The panel's label counts both as `not drawn <n>` and `outside <n>`.
+      point merely outside the panel is clipped. The panel's label counts both as `not drawn <n>` and `outside <n>`;
+    - an id or index outside what the outcome or the loops hold is never followed: its element is not drawn and is
+      counted as `not drawn`, as a replay may hand the drawing a broken result.
 21. **Each element has one look and one SVG class**, which the key names:
 
     | Class | Drawn as |
@@ -212,8 +219,9 @@ struct source_failure { std::string message; };                               //
     | `mark` | in the large panel alone, one for each diagnostic's element and for a refusal's index where it has one: a red ring on the node, the vertex or the edge's source |
     | `failed` | the ground of the first failed snapshot's panel, pale red |
 22. **The report is a line for the outcome, then one per diagnostic in order**: `solved, complete` or
-    `solved, incomplete, first failed step <s>`; `refused <kind>` with its loop and index; each diagnostic's number and
-    kind, with oracle, element and magnitude where it has them.
+    `solved, incomplete`, with `, first failed step <s>` where there is one; `refused <kind>` with its loop and index;
+    each diagnostic's number and kind, with oracle, element and magnitude where it has them. The drawing spells each
+    enumerator itself, as scope §1 does, since it cannot link the reader and no API function spells one.
 23. **A refusal is drawn from its input**, with the one large panel, no steps and the mark of its loop and index.
 24. **No detail, title or path enters a picture**, only fixed words, enumerators' spellings and numbers, so nothing
     needs escaping and moving a file changes no byte.
@@ -240,11 +248,13 @@ struct source_failure { std::string message; };                               //
     - one panel per snapshot and the result, or one for a refusal;
     - in each, one line per input edge and per interior edge with a target, in its class;
     - in the large panel, one mark per diagnostic element and per refusal index;
+    - each diagnostic's and refusal's kind in the report as the case file spells it;
     - the larger input extent spans 8000 units, within one, and every vertex and node lies inside the panel;
     - the same bytes from a second drawing (CT.R9).
 31. **Hand-written scenes cover what the corpus lacks** (CT.R10): the worked example, a shape with no extent, an
-    overflowing one, non-finite and far points, each class, each refusal index, and an integer shape that gives
-    identical bytes when translated by 2^40 and, separately, when scaled by 2^-1000 and by 2^900.
+    overflowing one, non-finite and far points, ids out of range, each class, each refusal index, every enumerator of
+    the three kinds it spells, and an integer shape that gives identical bytes when translated by 2^40 and,
+    separately, when scaled by 2^-1000 and by 2^900.
 32. **A green row says that a record was drawn, never that it is right**: a known-defect case renders green and is no
     expectation of a solve (oracle 49), and no picture is committed as a golden (CT.R4, CT.R11).
 33. **The picture check runs after the suites of an unfiltered `test`, in `verify` and in the gate**, outside CTest as
@@ -257,32 +267,34 @@ struct source_failure { std::string message; };                               //
     and the journal records what was said. No test waits on it, and a later change of drawing does not repeat it
     unless the lead asks.
 36. **The exit is unprovable until node 3's corpus is committed**: so are the rows of decision 13, the index and corpus
-    rows, every render row, the picture check and the viewing. The planted and hand-written rows, mapping, formatting
-    and layering are provable before. The node completes only on the committed corpus, and no prototype export enters
-    the tree.
+    rows, every render row, the picture check and the viewing. The public declarations, the planted and hand-written
+    rows, mapping, formatting and layering are provable before. The node completes only on the committed corpus, and no
+    prototype export enters the tree.
 
 ### Joining the build
 
 37. **All four targets build in all fifteen presets with no option of their own**, in the preset's exception and RTTI
     mode, under the forced mode check, each compiler's whole warning set and fatal linker warnings. None uses `catch`.
 38. **`check` covers them as it covers tests**: format, text rules and clang-tidy with both new include roots. The pun
-    check of foundation 23 runs over every struct and parameter list of §1, with scope 68's two exemptions alone.
+    check of foundation 23 runs over every struct and parameter list of §1, the public types in this node rather than
+    node 6, with scope 68's two exemptions alone.
 39. **The tests find `tests/oracle` by one compile definition on the test target** and register each case's rows from
     the index (oracle 37). Every row is a manifest line, and an unreadable index loses them and so fails.
 40. **The gate's snapshot and cleanliness report add `demo/` and `tools/oracle_reader/`** beside what foundation 26
     names.
 41. **The tiers are node 1's**: the loop is `test windows_clang_sanitised`, a unit closes on `verify`, and on
-    `verify all` where it writes number reading, mapping or formatting, which differ by platform *(interpretation of
-    verification 4)*. The node closes on `gate`.
+    `verify all` where it writes number reading, mapping or formatting, which differ by platform (verification 4,
+    SSC.D108). The node closes on `gate`.
 42. **The implementing change edits `CLAUDE.md`'s Commands** to add `render` and the picture check, and the node
     completes with `verified_by: [skeleton.oracle_reader, skeleton.headless_demo]`.
 
 ## 3. Deferred (explicitly out of scope)
 
 - Drawing the C++ solver's results and where `skeleton_svg` then takes its input: node 7's spec.
-- The public types: node 6's spec (decision 6).
+- `hole`, `solve_options`, the API's functions, validation, every behaviour and any change to the public types: node
+  6's spec, or node 7's for the solve (decision 4).
 - Weights, ids, zoom and selection in the picture: node 9's inspector, as they crowd a static one.
-- Offsets, faces and trees: nodes 10 and 11 bring the data and extend the `scene`.
+- Offsets, faces and trees: nodes 10 and 11 bring the public types and what the drawing then takes.
 - Primitive vectors and their readers: node 5's spec (decision 14).
 - A legible shape beyond the double range's extent: none is in the corpus, and decision 20 names it in the picture.
 
@@ -304,7 +316,8 @@ A throwaway C++ reader and drawing ran on 2026-12-17 over node 3's prototype exp
   from the origin, the farthest stray node and the largest case. The key was not drawn.
 - **Refusals:** a Python check of decision 9's ranges, order and completeness over every case and trace found none to
   refuse, and five planted faults each fired it.
-- **Declarations:** §1's two blocks, with scope §1's records, compiled on MSVC and VS clang with exceptions and RTTI
-  off, and the pun check held on 260 ordered pairs of fields.
-- **Not run:** a C++ trace reader and its cost, a trace with `exterior`, the refusals in C++, the parameter lists' pun
-  check, lint and the whole warning sets, the render operation, the picture check and its process cost, other viewers.
+- **Declarations:** §1's two C++ blocks over scope §1's public types, as one file, compiled on MSVC and VS clang with
+  exceptions and RTTI off, and the pun check held on 214 ordered pairs of fields.
+- **Not run:** a C++ trace reader and its cost, a trace with `exterior`, the refusals in C++, each public header by
+  itself and in the smoke, a drawing over the public types, the parameter lists' pun check, lint and the whole warning
+  sets, the render operation, the picture check and its process cost, other viewers.
