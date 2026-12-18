@@ -40,7 +40,13 @@ add_executable(skeleton_solver_tests
     numeric_sort_evaluations.cpp
     numeric_sort_tests.cpp
     numeric_pun_checks.cpp
-    numeric_reader_tests.cpp)
+    numeric_reader_tests.cpp
+    boundary_checks.cpp
+    boundary_tests.cpp
+    boundary_corpus_tests.cpp
+    boundary_record_tests.cpp
+    boundary_public_tests.cpp
+    boundary_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

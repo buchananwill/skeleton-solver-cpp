@@ -19,9 +19,7 @@ namespace skeleton_solver::detail
 {
 [[nodiscard]] std::optional<loop_crossing> find_later_crossing(std::span<vector2 const> ring, std::size_t first,
                                                                perceptual_floor_length floor);
-[[nodiscard]] segment get_ring_edge(std::span<vector2 const> ring, std::size_t index);
 [[nodiscard]] segment_length get_edge_length(segment edge);
-[[nodiscard]] bool is_crossing_away_from_ends(segment first, segment second, perceptual_floor_length floor);
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(loop_crossing_avoids_fusion)
 

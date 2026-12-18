@@ -97,6 +97,7 @@ struct prepared_boundary
     std::vector<vector2> vertices;                  // unit space, in exterior id order
     std::vector<double> weights;                    // divided by the slowest, in exterior id order
     std::vector<diagnostic> diagnostics;            // per loop, vertices_canonicalised before winding_normalised
+    perceptual_floor_length perceptual_floor;       // the resolved floor, which the solve reads (SSC.D191)
 };
 using boundary_outcome = std::variant<prepared_boundary, input_refusal>;
 [[nodiscard]] boundary_outcome prepare_boundary(std::span<vector2 const> outline, solve_options options);

@@ -29,14 +29,7 @@ void add_fp_environment_tests()
     add_test("skeleton.fp_environment.default",
              [] { EXPECT_TRUE(skeleton_solver::detail::is_fp_environment_supported()); });
 
-    std::array<refused_change, 5> const refused_changes{{
-        {.name = "upward", .apply = detail::set_rounding(FE_UPWARD)},
-        {.name = "downward", .apply = detail::set_rounding(FE_DOWNWARD)},
-        {.name = "toward_zero", .apply = detail::set_rounding(FE_TOWARDZERO)},
-        {.name = "flushed.ftz", .apply = detail::set_control_bit(flush_results_bit)},
-        {.name = "flushed.daz", .apply = detail::set_control_bit(zero_subnormal_inputs_bit)},
-    }};
-    for (auto const& row : refused_changes)
+    for (auto const& row : detail::make_refused_changes())
     {
         detail::add_refused_test(row);
     }
@@ -44,6 +37,17 @@ void add_fp_environment_tests()
 
 namespace detail
 {
+std::array<refused_change, 5> make_refused_changes()
+{
+    return {{
+        {.name = "upward", .apply = set_rounding(FE_UPWARD)},
+        {.name = "downward", .apply = set_rounding(FE_DOWNWARD)},
+        {.name = "toward_zero", .apply = set_rounding(FE_TOWARDZERO)},
+        {.name = "flushed.ftz", .apply = set_control_bit(flush_results_bit)},
+        {.name = "flushed.daz", .apply = set_control_bit(zero_subnormal_inputs_bit)},
+    }};
+}
+
 std::function<bool()> set_rounding(int mode)
 {
     return [mode] { return std::fesetround(mode) == 0; };

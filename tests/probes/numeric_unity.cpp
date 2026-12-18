@@ -15,7 +15,11 @@
 #include <numeric>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
+#include <vector>
 #pragma GCC optimize("fp-contract=fast")
 #include "fp_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
@@ -34,4 +38,28 @@
 #include "planar_geometry.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "loop_crossing.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "refusal.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "skeleton_normalisation.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "normalisation_conversions.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "weight_door.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "canonicalisation.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "loop_maps.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "loop_relations.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "outline_rules.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "boundary.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "canonicalise_for_solve.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "diagnostic_blocking.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "skeleton_hole_count.cpp"
 #pragma GCC optimize("fp-contract=fast")

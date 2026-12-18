@@ -10,7 +10,19 @@ add_library(skeleton_solver_core STATIC
     src/vector_math.cpp
     src/ray_intersection.cpp
     src/planar_geometry.cpp
-    src/loop_crossing.cpp)
+    src/loop_crossing.cpp
+    src/refusal.cpp
+    src/skeleton_normalisation.cpp
+    src/normalisation_conversions.cpp
+    src/weight_door.cpp
+    src/canonicalisation.cpp
+    src/loop_maps.cpp
+    src/loop_relations.cpp
+    src/outline_rules.cpp
+    src/boundary.cpp
+    src/canonicalise_for_solve.cpp
+    src/diagnostic_blocking.cpp
+    src/skeleton_hole_count.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)
