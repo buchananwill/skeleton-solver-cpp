@@ -744,6 +744,22 @@ For the lead:
     does not borrow lint's reserved `skeleton-` text-rule names (lint decision 53); and the plants for an added, renamed
     and CRLF-changed vendored file, a missing licence and a missing version header, and a `check` that fails on a source
     finding, are added (safety F15, F17).
+- **165. The arc's first Opus safety audit is dispatched, over d736cb1..1d1f2ee, in four parts on a pinned detached
+  worktree, Saved/worktrees/audit-1, because it was overdue under the arc-lead rule and the lead had not run it.**
+  - **Why now:** an audit runs at three triggers, whichever comes first: a node's work is complete (node 3's is, since
+    job (c) brought its two `dev.py` operations, SSC.F58), three work units have completed since the last audit (unit 1,
+    jobs (a), (b1) and (c), node 5's exporter and node 6's exporter all have, and no audit has ever run in this arc),
+    and before any merge to main. The lead's omission is recorded here and not hidden.
+  - **The four parts, each an Opus reviewer with the audit mandate** (interplay across units, the specs' own claims
+    checked against the code, vacuous tests): A, C++ and CMake (solver/, tests/ without the vendored framework and the
+    oracle data, the root CMake files, presets and cmake/); B1, the lint family and its flag file; B2, the build, test
+    and verify operations; C, the oracle JavaScript and the committed data under tests/oracle. Reports:
+    Saved/Reviews/feature-standalone-solver/audit-1-cpp, audit-1-lint, audit-1-operations and audit-1-oracle.
+  - **The head is pinned** at 1d1f2ee in a detached worktree so that merging jobs (b2) and (c2) meanwhile does not
+    change what is read; those two jobs, and everything after 1d1f2ee, fall to the next audit. Node 3's completion waits
+    on the audit's outcome (an upheld safety or correctness finding blocks it until fixed, through the normal review
+    loop), and so does any merge of the arc branch to main.
+  - Node 3's `dev.py` operations are in (job (c)): what node 3 still needs to complete is this audit and its fixes.
 
 ## Findings
 
