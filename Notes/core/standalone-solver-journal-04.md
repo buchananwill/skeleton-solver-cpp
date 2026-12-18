@@ -336,6 +336,16 @@ For the lead:
   `multi_ring_step_refused` (node 7 decision 4, option A); up to 3 MB of new oracle data may be committed for node 7
   (proof decision 6); and write access to the LLVM 22 Windows install is restricted to administrators and the user's
   account.** (SSC.F84, SSC.F85)
+- **187. tests/probes/numeric_unity.cpp alone may use a pragma: lint's pragma refusal exempts that one file, and lint
+  decision 52 takes the amendment.** Numeric decision 28's plant loosens with `#pragma GCC optimize("fp-contract=fast")`
+  and was measured in that form; the flag form was not. The file is a planted probe that nothing in the library
+  includes.
+- **188. The user, 2026-12-18: The user has read node 7's core spec, single-loop-decisions.md (97bf4db), and finds it
+  acceptable.** The events and proof components are not covered by this, and the lead's approval of the three, with the
+  seven points waiting on it, is still to come.
+- **189. The user, 2026-12-18: A decision spec's type roster has one code block per file, each headed by the file's
+  path.** The user asked it of node 7's spec (applied at de9a099 on docs/single-loop-spec) and approved the line in the
+  global planning-session skill, which the lead has edited.
 
 ## Findings
 
@@ -406,3 +416,7 @@ For the lead:
     power, so the guard needs no change.
   - Both MSVC presets and `linux_gcc_fma` pass for the first time, so five of the fifteen presets have now passed.
   - The tree did not hold node 6's second unit, merged after it: the combined head is verified before the merge.
+- **F88. Implementers have run `tooling` themselves three times this session, against their definition:** (the node 4
+  drawing reviser's report, 2026-12-18) job (c2)'s follow-up, the C++ reviser (stopped before a result) and the drawing
+  reviser. None counted as a record; each tree was or will be verified.
+  - The definition is where the line belongs if it keeps happening, and editing it needs the user's approval (SSC.D118).
