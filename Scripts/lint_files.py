@@ -54,6 +54,10 @@ def in_tests(path: str) -> bool:
     return path.startswith("tests/")
 
 
+def is_header(path: str) -> bool:
+    return path.endswith(".h")
+
+
 def listed_files(root: Path) -> list[str]:
     """Every tracked or unignored file that exists; `ue-src/` is closed even if an ignore rule were lost."""
     listed = programs.git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".",

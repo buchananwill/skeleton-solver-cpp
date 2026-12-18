@@ -214,14 +214,19 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     `EXPECT_PRED_FORMAT2` convert *(unmeasured)*. The by-value rule's `char const*` exception speaks for that rule
     alone, and that rule still refuses `T const*` for a listed `T` at the host boundary, where this one is silent.
 73. **The host boundary is exempt**: a `*` in a `.h` under `solver/`, outside every function body and every namespace
-    whose qualified name has the component `detail`, in a declaration whose first `(` comes before any `=` — the
+    whose qualified name has the component `detail`, in the declaration of a function — one whose first `(` comes
+    before any `=` and opens no function pointer's declarator (`(*`, an optional name and `)`, then `(` or `[`) — the
     parameter or return type of a function a host calls, as CPS.R73 defines the boundary. A declaration runs from its
     statement's start to its `;` or `{`. A data member, a namespace-scope object and a local in an inline body stay
-    refused in that header.
+    refused in that header, as does an object or an alias of a function pointer, such as
+    `inline void (*hook)(int) = nullptr;` and `typedef void (*callback)(int);`.
 74. **A data member's pointer is `skeleton-raw-pointer-member`, which no exemption reaches and no waiver can name**,
     as CSAFE.R4 and SSC.D140 rule that a type's members are never raw pointers: a written pointer type in a class body,
-    outside parentheses and member-function bodies, in a declaration with no `(` before any `=`. It joins lint's
-    unwaivable checks, and a member is reported by it alone, never also as `skeleton-raw-pointer`.
+    outside parentheses and member-function bodies, in a declaration that declares no function (decision 73) and is no
+    alias. A function-pointer member (`void (*callback)(int);`), an array of pointers (`int* data[n];`) and a pointer
+    to an array (`int (*table)[3];`) are members, and so is `decltype(f())* next;`. A class head that holds a
+    parenthesis, such as `__declspec(dllexport)`, does not turn its members waivable. It joins lint's unwaivable
+    checks, and a member is reported by it alone, never also as `skeleton-raw-pointer`.
 75. **A justification is a waiver, and its reason is the justification** (SSC.D135): `Waiver(path,
     "skeleton-raw-pointer", line, reason)` in `Scripts/lint_waivers.py`, whose reason is one sentence naming what
     dictates the pointer, a third-party API or the language, and why no form of CPS.R73 serves; never a comment in

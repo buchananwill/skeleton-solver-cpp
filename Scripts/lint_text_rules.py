@@ -1,7 +1,7 @@
 """The `skeleton-` rules that read the source as text, for what clang-tidy has no check for.
 
 Lint decisions 52 to 56 and 63 to 81. The by-value rule is `lint_value_parameters`, the raw-pointer rules are
-`lint_raw_pointers`.
+`lint_raw_pointers` and the static rules are `lint_statics`.
 """
 
 from __future__ import annotations
@@ -13,17 +13,19 @@ from functools import partial
 from itertools import accumulate
 from typing import NamedTuple
 
-from lint_files import GUARDS, Finding, in_solver, in_tests
+from lint_files import GUARDS, Finding, in_solver, in_tests, is_header
 from lint_raw_pointers import beyond_boundary_offsets, raw_pointer_member_offsets, raw_pointer_offsets
-from lint_scopes import ATTRIBUTES, at_namespace_scope, in_function_body, without_arguments
+from lint_scopes import ATTRIBUTES
 from lint_source import DIRECTIVE, Source, blank, line_of
+from lint_statics import mutable_static_offsets, static_function_offsets
 from lint_value_parameters import value_parameter_offsets
 
 PRAGMA_ONCE_CHECK = "skeleton-pragma-once"
 FILE_NAME_CHECK = "skeleton-file-name"
 SUPPRESSION = "suppression"
 SUPPRESSION_CHECK = f"skeleton-{SUPPRESSION}"
-RAW_POINTER_MEMBER = "raw-pointer-member"
+RAW_POINTER = "raw-pointer"
+RAW_POINTER_MEMBER = f"{RAW_POINTER}-member"
 RAW_POINTER_MEMBER_CHECK = f"skeleton-{RAW_POINTER_MEMBER}"
 
 
@@ -40,7 +42,7 @@ def outside_guard(path: str) -> bool:
 
 
 def in_solver_header(path: str) -> bool:
-    return in_solver(path) and path.endswith(".h")
+    return in_solver(path) and is_header(path)
 
 
 def outside_solver_header(path: str) -> bool:
@@ -88,63 +90,43 @@ TEMPLATE_OPENING = re.compile(r"(?:\btemplate\s*|\]\s*)(?=<)")  # a template's l
 ANGLE_TOKEN = re.compile(r"->|[<>();{}]")
 
 
-def closing_angle(text: str, opening: int) -> int | None:
-    """Past the `>` that closes the `<` at `opening`, parentheses skipped; None where the statement ends first."""
-    angles = parentheses = 0
-    for match in ANGLE_TOKEN.finditer(text, opening):
+def angle_ends(text: str) -> dict[int, int]:
+    """Past the `>` that closes each `<`, parentheses skipped; a `<` whose statement ends first has none.
+
+    A parenthesis opens a level of its own, and a statement's end, or a `)` that closes the level, ends each `<` open
+    in it.
+    """
+    ends: dict[int, int] = {}
+    levels: list[list[int]] = [[]]
+    for match in ANGLE_TOKEN.finditer(text):
         token = match[0]
         if token == "(":
-            parentheses += 1
-        elif token == ")" and parentheses:
-            parentheses -= 1
-        elif token in (")", ";", "{", "}") and not parentheses:
-            return None
-        elif token in ("<", ">") and not parentheses:
-            angles += 1 if token == "<" else -1
-            if not angles:
-                return match.end()
-    return None
+            levels.append([])
+        elif token == ")":
+            if len(levels) > 1:
+                levels.pop()
+            else:
+                levels[0].clear()
+        elif token in (";", "{", "}"):
+            levels[-1].clear()
+        elif token == "<":
+            levels[-1].append(match.start())
+        elif token == ">" and levels[-1]:
+            ends[levels[-1].pop()] = match.end()
+    return ends
 
 
 def template_lists(text: str) -> Iterator[tuple[int, int]]:
+    ends = angle_ends(text)
     for opening in TEMPLATE_OPENING.finditer(text):
-        end = closing_angle(text, opening.end())
-        if end is not None:
-            yield opening.end(), end
-
-
-# -- static state ------------------------------------------------------------------------------------------------------
-
-# `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
-CONSTANT = re.compile(r"\bconstexpr\b|\bconst\b(?![^*]*\*)")
-STATEMENT_START = r"(?<![^;{}])"
-STATIC_DECLARATION = re.compile(
-    STATEMENT_START + r"(?P<before>[^;{}]*?)(?P<hit>\bstatic\b)\s*" + ATTRIBUTES
-    + r"(?P<after>[^;={(]*)(?P<end>[;={(])")
-THREAD_LOCAL = re.compile(r"\bthread_local\b")
-
-
-def mutable_static_offsets(code: str) -> Iterator[int]:
-    """`thread_local`, and each `static` that declares an object which can change."""
-    yield from matched_offsets(THREAD_LOCAL, (), code)
-    for declaration in STATIC_DECLARATION.finditer(code):
-        if CONSTANT.search(without_arguments(f"{declaration['before']} {declaration['after']}")):
-            continue
-        # A parenthesis opens a parameter list, but within a function body it opens an initialiser.
-        if declaration["end"] != "(" or in_function_body(code, declaration.start("hit")):
-            yield declaration.start("hit")
-
-
-def static_function_offsets(code: str) -> Iterator[int]:
-    """Each `static` at namespace scope whose first parenthesis comes before any `=`: a function of internal linkage."""
-    for declaration in STATIC_DECLARATION.finditer(code):
-        if declaration["end"] == "(" and at_namespace_scope(code, declaration.start("hit")):
-            yield declaration.start("hit")
+        if opening.end() in ends:
+            yield opening.end(), ends[opening.end()]
 
 
 # -- line continuations ------------------------------------------------------------------------------------------------
 
-LINE_CONTINUATION = re.compile(r"\\\n")
+# GCC and clang splice a backslash, blanks and a newline too, with a warning.
+LINE_CONTINUATION = re.compile(r"\\[ \t]*\n")
 
 
 def joined(offsets: Offsets) -> Offsets:
@@ -153,9 +135,10 @@ def joined(offsets: Offsets) -> Offsets:
     def offsets_of_joined(text: str) -> Iterator[int]:
         pieces = LINE_CONTINUATION.split(text)
         joined_starts = list(accumulate((len(piece) for piece in pieces[:-1]), initial=0))
+        removed_before = list(accumulate((len(splice[0]) for splice in LINE_CONTINUATION.finditer(text)), initial=0))
         for offset in offsets("".join(pieces)):
-            # The piece holding the offset starts that many continuations further on in the original.
-            yield offset + 2 * (bisect_right(joined_starts, offset) - 1)
+            # The piece holding the offset starts after the continuations before it, which took what they spanned.
+            yield offset + removed_before[bisect_right(joined_starts, offset) - 1]
 
     return offsets_of_joined
 
@@ -191,8 +174,8 @@ CODE_RULES = (
     rule("anonymous-namespace", everywhere, matching(r"\bnamespace\s*\{")),
     rule("mutable-static", everywhere, mutable_static_offsets),
     rule("static-function", everywhere, static_function_offsets),
-    rule("raw-pointer", outside_solver_header, raw_pointer_offsets),
-    rule("raw-pointer", in_solver_header, beyond_boundary_offsets),
+    rule(RAW_POINTER, outside_solver_header, raw_pointer_offsets),
+    rule(RAW_POINTER, in_solver_header, beyond_boundary_offsets),
     rule(RAW_POINTER_MEMBER, everywhere, raw_pointer_member_offsets),
     rule("forced-inline", everywhere, matching(r"\b__forceinline\b|\bforceinline\b|\balways_inline\b")),
     rule("float-type", in_solver, matching(r"\bfloat\b|\blong\s+double\b")),
@@ -213,7 +196,8 @@ CODE_RULES = (
     rule(SUPPRESSION, everywhere,
          joined(matching(r"__clang_analyzer__|__clang_tidy__|\b(?:clang|gsl)::suppress\b"
                          r"|\[\[\s*using\s+(?:clang|gsl)\s*:[^\]]*\bsuppress\b"
-                         r"|__attribute__\s*\(\(\s*(?:__)?suppress|__declspec\s*\([^;{}]*?\bsuppress\b"
+                         r"|__attribute__\s*\(\(\s*(?:__)?suppress"
+                         r"|__declspec\s*\((?:(?!__declspec)[^;{}])*?\bsuppress\b"
                          r"|\b(?:__)?no_sanitize|\b_Pragma\b|\b__pragma\b"))),
     rule(SUPPRESSION, outside_guard, joined(matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}"))),
 )
@@ -235,7 +219,7 @@ PATH_PART = re.compile(r"[a-z][a-z0-9_]*(?:\.h|\.cpp)?")
 
 def pragma_once_findings(relative: str, code: str) -> list[Finding]:
     """Every header includes once but the two guards, which each source of a unity build applies again."""
-    if not relative.endswith(".h"):
+    if not is_header(relative):
         return []
     guarded = PRAGMA_ONCE.search(code)
     if relative in GUARDS:

@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, relative_to_root
+from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, is_header,
+                        relative_to_root)
 from lint_source import Source
 from programs import Refusal
 from toolchains import TARGETS, Toolchain
@@ -52,7 +53,7 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
                   str(root / VENDORED / "include")]
-    if relative.endswith(".h"):
+    if is_header(relative):
         flags += ["-x", "c++-header"]
     if relative == GUARD_END:
         flags += ["-include", str(root / GUARD)]

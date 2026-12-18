@@ -688,16 +688,21 @@ def defect_samples() -> Iterator[Sample]:
 def raw_pointer_samples() -> Iterator[Sample]:
     once = "#pragma once\n"
     for violating in ("void f(int* p);", "int* f();", "void f(int& value)\n{\n    auto* p = &value;\n}",
-                      "char const* read_name();", "void f(void (*callback)(int));", "using callback = void (*)(int);"):
+                      "char const* read_name();", "void f(void (*callback)(int));", "using callback = void (*)(int);",
+                      "int& (*make)();", "int (*table)[3];", "decltype(f())* p;"):
         yield Sample("CPS.R73", "skeleton-raw-pointer", violating, conforming=RAW_POINTER_SOURCE)
     for violating in ("namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}",
-                      "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}"):
+                      "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}",
+                      "inline void (*hook)(int) = nullptr;", "typedef void (*callback)(int);"):
         yield Sample("CPS.R73", "skeleton-raw-pointer", once + violating, conforming=VALUE_PARAMETER_SOURCE,
                      path=HEADER_PATH)
-    yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", "struct node\n{\n    node* next{};\n};",
-                 conforming=RAW_POINTER_SOURCE)
-    yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", once + "struct node\n{\n    node* next{};\n};",
-                 conforming=VALUE_PARAMETER_SOURCE, path=HEADER_PATH)
+    for path, prefix, conforming in ((SOURCE_PATH, "", RAW_POINTER_SOURCE),
+                                     (HEADER_PATH, once, VALUE_PARAMETER_SOURCE)):
+        for violating in ("struct node\n{\n    node* next{};\n};", "struct node\n{\n    void (*callback)(int);\n};",
+                          "struct node\n{\n    int (*table)[3];\n};",
+                          "struct __declspec(dllexport) node\n{\n    node* next{};\n};"):
+            yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", prefix + violating, conforming=conforming,
+                         path=path)
 
 
 def suppression_samples() -> Iterator[Sample]:
@@ -707,6 +712,7 @@ def suppression_samples() -> Iterator[Sample]:
                       "_Pragma(\"warning(disable : 4100)\")", "#ifdef __clang_analyzer__\n#endif",
                       "#pra\\\ngma warning(disable : 4100)", "#\\\npragma warning(disable : 4100)",
                       "_Pra\\\ngma(\"warning(disable : 4100)\")", "int x; // NOL\\\nINT",
+                      "#pra\\ \ngma warning(disable : 4100)", "int x; // NOL\\\t\nINT",
                       "[[clang::suppress]] int x;", "[[gsl::suppress(\"bounds\")]] int x;",
                       "__attribute__((no_sanitize(\"address\"))) void f();",
                       "__attribute__((__no_sanitize__(\"address\"))) void f();",
@@ -729,17 +735,17 @@ def branch_samples() -> Iterator[Sample]:
 
 
 def framework_samples() -> Iterator[Sample]:
-    path = FRAMEWORK_PATH
     yield Sample("foundation 19", "skeleton-static-registration", "TEST_F(suite, name) {}",
-                 conforming=FRAMEWORK_SOURCE, path=path, needs=VENDORED, waivers=(FRAMEWORK_WAIVER,))
+                 conforming=FRAMEWORK_SOURCE, path=FRAMEWORK_PATH, needs=VENDORED, waivers=(FRAMEWORK_WAIVER,))
     for violating in ("TEST(suite, name) {}", "INSTANTIATE_TEST_SUITE_P(prefix, suite, values);"):
-        yield Sample("foundation 19", "skeleton-static-registration", violating, path=path)
+        yield Sample("foundation 19", "skeleton-static-registration", violating, path=FRAMEWORK_PATH)
 
 
 SAMPLES: tuple[Sample, ...] = tuple(
     sample
     for family in (layout_samples, naming_samples, whole_rule_samples, part_rule_samples, safety_samples,
-                   testing_samples, defect_samples, raw_pointer_samples, suppression_samples, branch_samples, framework_samples)
+                   testing_samples, defect_samples, raw_pointer_samples, suppression_samples, branch_samples,
+                   framework_samples)
     for sample in family())
 
 # What stays a reviewer's of each rule that lint owns in part (lint decision 55). Any other rule with a sample is

@@ -5,7 +5,9 @@ from __future__ import annotations
 import functools
 import shutil
 import tempfile
+import time
 import unittest
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import lint_proof
@@ -13,7 +15,18 @@ import programs
 import toolchains
 from toolchains import REPOSITORY
 
+PROBE_SECONDS = 3.0  # a linear scan of a probe takes a fraction of one; a quadratic one takes many
 resolved_toolchain = functools.cache(toolchains.resolve)
+
+
+def assert_scanned_in_linear_time(test: unittest.TestCase, probes: Sequence[str],
+                                  scan: Callable[[str], object]) -> None:
+    """Each hostile probe is scanned within `PROBE_SECONDS`, whatever its shape."""
+    for probe in probes:
+        with test.subTest(probe=probe[:40], size=len(probe)):
+            started = time.perf_counter()
+            scan(probe)
+            test.assertLess(time.perf_counter() - started, PROBE_SECONDS)
 
 
 def seed_repository(root: Path) -> None:

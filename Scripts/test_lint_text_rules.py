@@ -116,7 +116,9 @@ class TextRuleTest(unittest.TestCase):
 
     def test_a_static_function_at_namespace_scope_is_refused_as_one_and_never_as_static_state(self):
         for text in ("static int count_sides(int corners);", "static inline int count_sides(int corners);",
-                     "static constexpr int count_sides(int corners);", "template <typename Value>\nstatic Value twice(Value);",
+                     "static constexpr int count_sides(int corners);",
+                     "template <typename Value>\nstatic Value twice(Value);",
+                     "static bool operator==(point left, point right);", "static decltype(auto) read(int seed);",
                      "namespace a::b\n{\nstatic int count_sides(int corners)\n{\n    return corners;\n}\n}",
                      "extern \"C\"\n{\nstatic int count_sides(int corners);\n}",
                      "#if defined(A)\nnamespace a\n{\n#endif\nstatic int count_sides(int corners);",
@@ -135,15 +137,23 @@ class TextRuleTest(unittest.TestCase):
             "static constexpr int limit = 4;",
             "static int limit{4};",
             "static int limit = read(4);",
+            "static decltype(read(4)) limit = 4;",
             "static_assert(true);",
             "auto const x = static_cast<int>(y);"))
 
     def test_a_split_suppression_is_refused_at_the_line_where_it_starts(self):
-        self.assertEqual(findings("int a;\nint b;\n#pra\\\ngma warning(disable : 4100)\n"), [(3, "skeleton-suppression")])
+        self.assertEqual(findings("int a;\nint b;\n#pra\\\ngma warning(disable : 4100)\n"),
+                         [(3, "skeleton-suppression")])
         self.assertEqual(findings("#define A \\\n    1 \\\n    2\n#\\\npragma pack()\n"), [(4, "skeleton-suppression")])
         self.assert_fires("skeleton-suppression", (
             "_Pra\\\ngma(\"warning(disable : 4100)\")", "int x; // NOL\\\nINT", "int x; // clang-format \\\n off",
             "[[clang::sup\\\npress]] int x;"))
+
+    def test_a_backslash_then_blanks_then_a_newline_splices_as_a_bare_one_does(self):
+        self.assert_fires("skeleton-suppression", (
+            "#pra\\ \ngma warning(disable : 4100)", "int x; // NOL\\\t\nINT", "_Pra\\ \t \ngma(\"x\")",
+            "[[clang::sup\\  \npress]] int x;"))
+        self.assertEqual(findings("int a;\n#pra\\ \n\\\ngma warning(disable : 4100)\n"), [(2, "skeleton-suppression")])
 
     def test_a_split_pragma_once_and_the_guards_stay_silent(self):
         self.assertEqual(findings("#pragma once\n#pragma on\\\nce\n", "solver/src/a.h"), [])
@@ -154,7 +164,7 @@ class TextRuleTest(unittest.TestCase):
         self.assert_silent("skeleton-enum-class", ("en\\\num k { a };",))
 
     def test_joined_gives_offsets_in_the_text_it_was_given(self):
-        text = "ab\\\ncd\\\n\\\nXY"
+        text = "ab\\\ncd\\ \t\n\\\nXY"
         for wanted in "acdXY":
             with self.subTest(wanted=wanted):
                 offsets = lint_text_rules.joined(lambda joined, wanted=wanted: iter([joined.index(wanted)]))

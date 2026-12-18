@@ -60,8 +60,11 @@ class WaiverTest(ScratchRepository):
         return Waiver(self.PATH, check, line, "the host's type")
 
     def test_a_waiver_drops_the_one_line_it_names(self):
-        self.assertEqual(self.left([self.waiver("long host_width();"), self.waiver("long host_width_again();")]), [])
-        self.assertEqual(self.left([self.waiver("long host_width_again();")]), [(1, "google-runtime-int")])
+        for check in ("google-runtime-int", "skeleton-raw-pointer"):
+            with self.subTest(check=check):
+                both = [self.waiver("long host_width();", check), self.waiver("long host_width_again();", check)]
+                self.assertEqual(self.left(both, check=check), [])
+                self.assertEqual(self.left(both[1:], check=check), [(1, check)])
 
     def test_a_stale_waiver_fails(self):
         self.assertEqual(self.left([self.waiver("long gone();")]),
@@ -71,18 +74,12 @@ class WaiverTest(ScratchRepository):
         self.assertEqual(self.left([self.waiver("long f();")], text="long f();\nlong f();\n"),
                          [(1, "google-runtime-int"), (2, "google-runtime-int"), (0, "waiver")])
 
-    def test_compiler_diagnostics_formatting_and_suppressions_cannot_be_waived(self):
+    def test_compiler_diagnostics_formatting_suppressions_and_pointer_members_cannot_be_waived(self):
         for check in ("clang-diagnostic-error", "clang-diagnostic-shadow", "format", "skeleton-suppression",
                       "skeleton-raw-pointer-member"):
             with self.subTest(check=check):
                 left = self.left([self.waiver("long host_width();", check)], check=check)
                 self.assertEqual(left, [(1, check), (2, check), (0, "waiver")])
-
-
-    def test_a_raw_pointer_stands_by_a_waiver_and_a_pointer_member_by_none(self):
-        self.assertEqual(self.left([self.waiver("long host_width();", "skeleton-raw-pointer"),
-                                    self.waiver("long host_width_again();", "skeleton-raw-pointer")],
-                                   check="skeleton-raw-pointer"), [])
 
 
 class WholeTreeTest(ScratchRepository):

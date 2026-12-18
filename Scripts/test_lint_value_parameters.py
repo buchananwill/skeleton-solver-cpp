@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import time
 import unittest
 
 import lint_source
 import lint_value_parameters
+from test_support import assert_scanned_in_linear_time
 
 PROBE_SIZE = 50_000
-PROBE_SECONDS = 3.0  # a linear scan of a probe takes a few hundredths of one
 PROBES = (
     "using a = strong_value<x, " + " " * PROBE_SIZE,
     "using a = strong_value<x, y" + " " * PROBE_SIZE,
@@ -120,11 +119,7 @@ class ValueParameterTest(unittest.TestCase):
             "void f()\n{\n    if (int const& r = g())\n    {\n    }\n}"))
 
     def test_hostile_text_is_scanned_in_linear_time(self):
-        for probe in PROBES:
-            with self.subTest(probe=probe[:40], size=len(probe)):
-                started = time.perf_counter()
-                refused(probe)
-                self.assertLess(time.perf_counter() - started, PROBE_SECONDS)
+        assert_scanned_in_linear_time(self, PROBES, refused)
 
 
 if __name__ == "__main__":
