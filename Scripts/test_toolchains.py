@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import os
 import sys
 import tempfile
@@ -81,6 +82,15 @@ class ResolveRefusalTest(unittest.TestCase):
     def test_no_visual_studio(self):
         silent = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""))
         self.assertEqual(self.refused("run", silent), "vswhere found no Visual Studio")
+
+    def test_a_tool_outside_the_roots(self):
+        with mock.patch.object(toolchains, "developer_environment", return_value=toolchains.bare_environment()):
+            self.assertRegex(self.refused("allowed_roots", mock.Mock(return_value=())),
+                             r"outside the allowed roots.*clang\+\+\.exe")
+
+    def test_a_git_outside_its_root(self):
+        elsewhere = Path(r"C:\tools\git.exe")
+        self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere))
 
     def test_clang_s_resource_directory_is_held_to_the_roots(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(toolchains, "reported_paths",
@@ -162,11 +172,10 @@ class RootsTest(unittest.TestCase):
         foreign = (r"C:\Program Files\Epic Games\UE_5.6\Engine", r"C:\AutoSDK\Win64",
                    r"C:\Program Files\LLVM\bin", r"\mnt\c\tools", ".")
         bare = toolchains.bare_environment()
-        for name in toolchains.SEARCH_PATHS:
-            for path in foreign:
-                with self.subTest(name=name, path=path), self.assertRaises(Refusal) as refused:
-                    toolchains.check_search_paths(bare, {name: f"{SYSTEM32};{path}"}, TOOLCHAIN.roots)
-                self.assertIn(path, str(refused.exception))
+        for name, path in itertools.product(toolchains.SEARCH_PATHS, foreign):
+            with self.subTest(name=name, path=path), self.assertRaises(Refusal) as refused:
+                toolchains.check_search_paths(bare, {name: f"{SYSTEM32};{path}"}, TOOLCHAIN.roots)
+            self.assertIn(path, str(refused.exception))
 
     def test_git_is_allowed_for_git_alone(self):
         self.assertFalse(toolchains.is_inside(GIT, TOOLCHAIN.roots))

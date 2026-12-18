@@ -55,7 +55,7 @@ class TextRuleTest(unittest.TestCase):
             "void f(const bool inward);",
             "void f(int width, bool inward = true);",
             "void f(bool inward = default_mode);",
-            "void f(bool inward = defaults().inward, int width = 1);",
+            "void f(bool inward = defaults(make()).inward, int width = 1);",
             "void f([[maybe_unused]] bool inward);",
             "auto const l = [](bool inward) { return inward; };"))
 

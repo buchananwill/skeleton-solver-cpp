@@ -80,16 +80,15 @@ def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
     enclosing: list[int] = []
     for first, physical, line in logical_lines(uncommented):
         marked += physical
-        directive = CONDITIONAL.match(line)
-        if directive and directive[1] == "endif":
+        found = CONDITIONAL.match(line)
+        directive = found[1] if found else ""
+        if directive and not directive.startswith("if"):  # it closes the branch before it
             del enclosing[-1:]
-        elif directive:
-            if not directive[1].startswith("if"):
-                del enclosing[-1:]
+        if directive and directive != "endif":
             enclosing.append(len(opened))
             marked.append(f"{BRANCH_MARKER} {len(opened)}")
             opened.append(first)
-        elif enclosing and line.strip() and not CODELESS_DIRECTIVE.match(line):
+        elif not directive and enclosing and line.strip() and not CODELESS_DIRECTIVE.match(line):
             holds_code.add(enclosing[-1])
     return "\n".join(marked), [Branch(opened[index], index) for index in sorted(holds_code)]
 

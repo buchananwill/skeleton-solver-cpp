@@ -112,9 +112,8 @@ DELETED_FUNCTION = r"=\s*delete\b"
 NEW_HEADER = r"<new>"
 TEMPLATE_PARAMETERS = r"\btemplate\s*<(?:[^<>;{}]|<[^<>;{}]*>)*>"
 CONDITION_DECLARATION = r"\b(?:if|while|for|switch)\s*(?:constexpr\s*)?\(\s*(?:const\s+)?bool\b"
-DEFAULT_ARGUMENT = r"=(?:->|<[^<>;(){}]*>|\([^;(){}]*\)|\{[^;{}]*\}|[^,;<>(){}])*"
 BOOL_PARAMETER = (r"[(,]\s*" + ATTRIBUTES + r"(?:const\s+)?(?P<hit>bool)(?:\s+const)?\s+" + ATTRIBUTES
-                  + r"[a-z_]\w*\s*" + ATTRIBUTES + rf"(?:[,)]|{DEFAULT_ARGUMENT}[,)])")
+                  + r"[a-z_]\w*\s*" + ATTRIBUTES + r"[,)=]")
 MATH = "a?(?:sin|cos|tan)h?|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|hypot|cbrt|erf|erfc|lgamma|tgamma"
 NOT_A_MEMBER_OR_QUALIFIED = r"(?<![\w.:>])"
 AMBIENT_HEADERS = r"chrono|ctime|time\.h|random|locale|clocale|locale\.h|thread|future|execution"

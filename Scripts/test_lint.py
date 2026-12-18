@@ -131,8 +131,7 @@ class VerdictTest(unittest.TestCase):
         for report, verdict in cases:
             with self.subTest(report=report), contextlib.redirect_stdout(io.StringIO()) as printed:
                 self.assertEqual(lint.report_findings(report), verdict)
-                for refusal in report.refusals:
-                    self.assertIn(f"refused: {refusal}", printed.getvalue())
+            self.assertEqual(printed.getvalue().count("refused: "), len(report.refusals))
 
 
 if __name__ == "__main__":
