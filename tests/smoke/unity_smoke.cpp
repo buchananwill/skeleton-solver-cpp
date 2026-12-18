@@ -1,3 +1,4 @@
+#include "fusion_probe_definition.h"
 #include "host_macros.h"
 
 #include <skeleton_solver/canonical_polygon.h>
@@ -21,9 +22,14 @@
 #include <skeleton_solver/version.h>
 #include <skeleton_solver/winding_policy.h>
 
+#include <algorithm>
+#include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <span>
@@ -36,13 +42,8 @@
 #define SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(name)                                                                \
     double skeleton_solver_smoke::detail::name()                                                                       \
     {                                                                                                                  \
-        double const volatile x = 1.0 + 0x1p-30;                                                                       \
-        double const volatile y = 1.0 + 0x1p-29;                                                                       \
-        double const ax = x;                                                                                           \
-        double const bx = x;                                                                                           \
-        double const ay = y;                                                                                           \
-        double const by = y;                                                                                           \
-        return ax * by - ay * bx;                                                                                      \
+        SKELETON_SOLVER_DECLARE_FUSION_DIFFERENCE(difference);                                                         \
+        return difference;                                                                                             \
     }
 
 namespace skeleton_solver_smoke::detail
@@ -54,7 +55,15 @@ bool have_same_bits(double left, double right);
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 
+#include "binary_exponent.cpp"
 #include "fp_environment.cpp"
+#include "hypotenuse.cpp"
+#include "loop_crossing.cpp"
+#include "number_semantics.cpp"
+#include "planar_geometry.cpp"
+#include "ray_intersection.cpp"
+#include "tolerances.cpp"
+#include "vector_math.cpp"
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_after_sources)
 

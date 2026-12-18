@@ -76,9 +76,11 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 ### Formatting and lint, and when each runs
 
 45. **Both tools cover every tracked or unignored C++ file but `tests/third_party/googletest/`**, and another C++
-    extension is refused. Seven files are formatted but not linted, by exact name, as violating is their job: the
-    smoke, its host macros header, the three negative pun probes and the two planted mains. Those are still refused a suppression (decision 52), as
-    an exemption by name holds for whatever is later written under it. `solver/` neither names nor needs either tool.
+    extension is refused. Nine files are formatted but not linted, by exact name. Violating is the job of eight:
+    the smoke, its host macros header, the numeric unity probe, the three negative pun probes and the two planted mains.
+    The ninth, `solver/src/fusion_probe_definition.h`, holds macros for other files alone, which linted alone is
+    `-Wunused-macros` (SSC.D185). All nine are still refused a suppression (decision 52), as an exemption by name holds
+    for whatever is later written under it. `solver/` neither names nor needs either tool.
 46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
     ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
 47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,
@@ -99,10 +101,12 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     entries. Compiler errors, formatting, suppressions and lint's reports of the waivers themselves cannot be waived.
 52. **Every suppression in source is refused, as `skeleton-suppression`**: `NOLINT` in any form, `clang-format off`,
     IWYU pragmas, suppression attributes, analyser-detecting macros, token pasting (`##`), which can spell any of
-    them, and any pragma but `#pragma once` outside `fp_guard.h` and `fp_guard_end.h`. Those two alone carry no include
-    guard, and hold only the pragmas that set and restore the floating-point mode: `float_control`, `fp_contract`,
-    `clang fp`, and `GCC push_options`, `pop_options` and `optimize`. A paste through a vendored concatenation macro,
-    such as GoogleTest's in `tests/`, spells no `##` and is not seen.
+    them, and any pragma but `#pragma once` outside `fp_guard.h` and `fp_guard_end.h`, and outside
+    `tests/probes/numeric_unity.cpp`, whose plant is a host's pragma (SSC.D187); that probe is still refused every other
+    suppression. The two guards alone carry no include guard, and hold only the pragmas that set and restore the
+    floating-point mode: `float_control`, `fp_contract`, `clang fp`, and `GCC push_options`, `pop_options` and
+    `optimize`. A paste through a vendored concatenation macro, such as GoogleTest's in `tests/`, spells no `##` and is
+    not seen.
 53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy 19 has no check for: it reads code with
     comments and literals blanked, unless the rule is about comments or about a name a string can give. Every text rule
     reads the source as translation phases 2 and 3 leave it (decisions 80 and 81). 20, 50, 52 and 54 to 56 declare them

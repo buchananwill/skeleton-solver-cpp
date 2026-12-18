@@ -1,0 +1,14 @@
+#pragma once
+
+// One probe for each library source that does floating-point arithmetic, as a host can compile each with options of its
+// own.
+namespace skeleton_solver::detail
+{
+[[nodiscard]] bool fp_environment_avoids_fusion();
+[[nodiscard]] bool hypotenuse_avoids_fusion();
+[[nodiscard]] bool loop_crossing_avoids_fusion();
+[[nodiscard]] bool planar_geometry_avoids_fusion();
+[[nodiscard]] bool ray_intersection_avoids_fusion();
+[[nodiscard]] bool tolerances_avoids_fusion();
+[[nodiscard]] bool vector_math_avoids_fusion();
+}

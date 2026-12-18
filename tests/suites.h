@@ -14,4 +14,7 @@ void add_oracle_reader_value_tests();
 void add_oracle_reader_boundary_tests();
 void add_oracle_reader_boundary_planted_tests();
 void add_oracle_reader_boundary_value_tests();
+void add_numeric_tests();
+void add_numeric_sort_tests();
+void add_numeric_reader_tests();
 }

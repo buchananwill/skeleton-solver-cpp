@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import KW_ONLY, dataclass
 
-from lint_files import GUARD, GUARD_END, VENDORED
+from lint_files import GUARD, GUARD_END, UNITY_PROBE, VENDORED
 from lint_waivers import Waiver
 
 SOURCE_PATH = "solver/src/sample.cpp"
@@ -742,6 +742,9 @@ def suppression_samples() -> Iterator[Sample]:
                  conforming=GUARD_SOURCE, path=GUARD)
     yield Sample("lint 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_END_SOURCE, path=GUARD_END,
                  companions=((GUARD, GUARD_SOURCE),))
+    plant = "#pragma GCC optimize(\"fp-contract=fast\")\n"
+    yield Sample("lint 52", "skeleton-suppression", plant, conforming=plant, path="tests/probes/sample.cpp",
+                 conforming_path=UNITY_PROBE)
 
 
 def branch_samples() -> Iterator[Sample]:

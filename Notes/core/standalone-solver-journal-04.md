@@ -363,6 +363,36 @@ For the lead:
   written now.** (amends SSC.D102 for node 9, and boundary decision 65's wait for the start of unit three)
   - Node 6's C++ merges only after node 5 is merged and verified. A repair to node 5 may force rework in it.
   - Node 9 starts on oracle replay, over node 6's merged public types, and completes only once it runs on node 7.
+- **193. The user, 2026-12-18: The LLVM 22 spec is reviewed by a delegate rather than waiting on the lead's own read.**
+  A fresh Opus reviewer, not its writer, reports a verdict, and the lead approves or returns the spec on that report.
+- **194. Node 5's safety F6 is an upheld rebuttal:** `find_first_crossing` needs no local bound, as boundary decision 14
+  caps input at 2^20 vertices and a local bound could only answer "no crossing".
+- **195. The user, 2026-12-18: All three open questions of the LLVM 22 spec (section 5) are approved as recommended:**
+  no preset keeps an older clang; the install locations and privileges stand as section 1 has them; and 22 stands
+  although 23.1.8 is current. (confirms SSC.D180)
+  - Since the spec was written the Windows install's write access has been restricted to administrators and the user's
+    account (SSC.D186), so section 5's account of who can write it is out of date.
+- **196. Verifiers run one at a time from here.** Several at once have cut suites off at their time limit and doubled
+  `tooling`'s duration, and the concurrency bound is unmeasured (verification decision 11).
+- **197. Node 6's C++ review is ruled: `canonicalise_for_solve` refuses input above `max_input_vertices` as the other
+  boundary paths do (safety F1 and F2), and the unconfirmed shape F59 is upheld.**
+  - Boundary decision 45 announces three front checks and names two: the size refusal of decision 14 is the third, and
+    the decision is amended to say so. Past INT_MAX vertices the pins index out of bounds.
+  - F59: `edges` in loop_relations has no reader, so it goes, and the spec's roster with it.
+- **198. The LLVM 22 spec is approved with the named edits of its delegate review (F1 to F19), and takes status approved
+  once they are applied.** (SSC.D193)
+  - The review measured on the installed toolchain that clang-format 22 changes none of 125 files and clang-tidy 22
+    finds nothing on 120, and that as written the spec would fail all eight clang presets on one diagnostic's wording
+    (F1).
+  - The CLAUDE.md wording its decision 51 changes is the user's (SSC.D118) and is not yet approved.
+- **199. The user, 2026-12-18: The LLVM 22 job may make its three CLAUDE.md changes, and node 9's viewer solves on a
+  worker thread from the start, with the old skeleton dimmed while a new one is solving.**
+  - CLAUDE.md: the pinned LLVM 22.1.8's clang-format and clang-tidy replace Visual Studio 2022's; `verify all`'s list
+    gains "or a toolchain pin"; the WSL line says its clang is the pinned install.
+  - The design put to the user: one std::jthread, a one-slot request box where the newest input wins, a one-slot result
+    box polled each frame, a generation number on each, in the demo's library half. No mid-solve cancel, which would
+    change solver/'s API; no coroutines.
+  - Node 9's eleven questions are still with the user.
 
 ## Findings
 
@@ -451,3 +481,32 @@ For the lead:
   - A second `windows_msvc` run on the same directory was refused, `CMAKE_CXX_COMPILER is cl`, which confirms SSC.F89's
     diagnosis.
   - With all four audit areas merged, the block of SSC.D165 on node 3's completion is cleared.
+- **F91. Node 9's spec is committed as proposed at c97feca on docs/interactive-demo-spec, in three documents, with
+  eleven questions for the user (interactive-demo-decisions.md section 5).** (the node 9 spec writer's report,
+  2026-12-18; the lead read the report, not the spec)
+  - It uses SDL 3.4.22 (zlib) and Dear ImGui 1.93.1 (MIT), fetched by pinned SHA-256; nothing was configured or built.
+  - Its question 4 amends node 4's spec and node 7's approved proof spec, and is best ruled before node 7's demo or
+    comparison code is written.
+  - The core index on the arc branch still names journal 2 as the head.
+- **F92. The drawing passes `check`, `tooling` and `windows_clang_sanitised` (2,676 passed, none red), and on
+  `linux_arm64_gcc` the oracle_reader and headless_demo suites were cut off at the 270 s suite limit with no result.**
+  (a cpp-verifier's record feature-demo-drawing/verify-1.md on 02b657f, 2026-12-18; the lead read its report)
+  - The headless_demo suite takes 221 s on the sanitised Windows preset.
+  - Other verifiers were building at the same time, which is the likely cause for oracle_reader; neither figure is a
+    measurement until the preset is run alone.
+- **F93. Node 5's numeric primitives are green on their first build and are merged: 1,795 passed, none red, on
+  `windows_clang_sanitised`, `windows_msvc`, `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`; `check` and
+  `tooling` PASS.** (a cpp-verifier's record feature-numeric-foundation/verify-1.md on 38e3798, 2026-12-18; the lead
+  read its report)
+  - Each primitive matches upstream's vectors bit for bit on those five presets. Ten presets are still unbuilt (node 5's
+    exit asks every supported platform).
+- **F94. The reconfigure fix holds on four presets run twice each, all 1,578 passed, and `linux_clang` passes for the
+  first time; `tooling` fails on the fix's own new test, which iterates a string `inherits` by character.** (a
+  cpp-verifier's record fix-reconfigure/verify-1.md on 832c420, 2026-12-18; the lead read its report)
+  - Six of the fifteen presets have now passed: the three Windows ones run so far, `linux_gcc_fma`, `linux_clang` and
+    `linux_arm64_gcc`.
+  - `tooling` took 1,336 s with another verifier running, against about 400 s earlier in the day.
+- **F95. Alone on the machine, the drawing passes `linux_arm64_gcc`, 2,676 passed and none red: oracle_reader takes 44 s
+  and headless_demo 66 s, so the earlier cut-offs at 270 s came from verifiers running at once.** (a cpp-verifier's
+  record feature-demo-drawing/verify-2.md on 02b657f, 2026-12-18; the lead read its report) (SSC.F92, SSC.D196)
+  - A reused build directory was refused first by the second-configure defect (SSC.F89).
