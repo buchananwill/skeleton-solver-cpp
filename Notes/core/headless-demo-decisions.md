@@ -289,7 +289,8 @@ struct source_failure { std::string message; };                               //
 
 ### What waits
 
-43. **The node starts once node 1's unit 2 has closed, and finishes only after node 1's gate and node 3's committed
+43. **The node starts once node 1's unit 2 has a first verified loop and its pun check built (SSC.D158, amending
+    SSC.D116's "closed"), and finishes only after node 1's gate and node 3's committed
     corpus** (SSC.D116). Its first slice is §1's public headers and the reader, which node 5 also waits on.
 
 ## 3. Deferred (explicitly out of scope)

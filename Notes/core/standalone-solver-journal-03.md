@@ -668,6 +668,15 @@ For the lead:
     unit tests on planted scratch copies; their plants in the full gate are unit 3's (decision 35). SSC.D84 had left
     them to unit 2.
   - The lead writes nothing into the main tree while the verifier measures it.
+- **161. The three approved specs that name the wait on node 1's unit 2 now say what SSC.D158 rules, unit 2's first
+  verified loop: node 4's decision 43, node 5's order-of-work table and node 6's decision 65.**
+  - The user's ruling changed the edge from a closed unit 2 to a first verified loop and the pun check built; the specs
+    still carried SSC.D116's "closed" and would have sent a delegate to wait for the 15-preset close. The lead aligned
+    the wording of the three and changed no design.
+  - Node 4 needs no edit for `extent_out_of_range`: its header list names types, and the enumerators come from scope §1,
+    which SSC.D147 amended; its decision 31's "every enumerator of the three kinds it spells" now covers one more.
+  - Node 4's first slice, the public headers and the reader, can start in its own worktree when job (b2) is verified:
+    its edge is met when the pun check is built, not when (b2) first commits.
 
 ## Findings
 
