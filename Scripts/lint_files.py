@@ -16,6 +16,7 @@ from programs import Refusal
 VENDORED = "tests/third_party/googletest/"
 NOT_LINTED = frozenset({
     "tests/smoke/unity_smoke.cpp",
+    "tests/smoke/host_macros.h",
     "tests/probes/pun_field.cpp",
     "tests/probes/pun_parameter.cpp",
     "tests/probes/pun_missed_field.cpp",
