@@ -276,6 +276,24 @@ For the lead:
   - Open for the user: what a nullable borrow is when its owner is a plain value in a container. The skill and lint
     edits wait for the user's approval (SSC.D118) and come as an unapplied patch.
   - The by-value rule's pointer behaviour (SSC.D131) is unchanged and not a raw-pointer policy.
+  - **AMENDED by the user, 2026-12-18:** The open question is answered on 2026-12-18: a nullable borrow whose owner is
+    not a smart pointer is a std::optional<std::reference_wrapper<T>>, where a standing sentinel or a smart pointer is
+    not appropriate; std::optional<T&> replaces it when the library moves to C++26.
+- **136. Node 5's exporter draft at 6832170 goes to a fresh reviser under both reports, with decision 30 read as
+  forbidding a second source of expectations and not a check that an input has the property the spec requires of it.**
+  - Every finding of unit-5-exporter-shape-1.md (29) and unit-5-exporter-safety-1 (7) stands. Shape F10 is confirmed,
+    and so is the unconfirmed safety F5: decision 32 covers every fallback of the six modules' functions, not a
+    hand-picked subset. Shape F9 and safety F4 are one defect and are confirmed.
+  - **The reading of decision 30:** a check on an input may compute what the spec says the input must have, only from
+    exact arithmetic or by observing upstream itself, and never by restating an upstream condition. Branch coverage is
+    therefore observed from upstream, and the fusion group's operands are checked against an exact-arithmetic fused
+    evaluation (safety F1, F2). A rebuttal must show that decision 32 or 31 cannot be met that way, and goes back to the
+    lead and the user as a spec question.
+  - The proof decodes tokens to doubles and compares bits (safety F3). The spec gains the sentence that `--jitless`
+    evaluates 1,024 ulps each side in the threshold search with identical bytes, and one for the reading above, on
+    decisions 17, 30 and 33.
+  - The vectors' size is not touched: group counts stay as they are until the user rules on SSC.F61's 8.3 MB.
+  - The arc branch is merged into feature/numeric-vectors again so that its journal carries these rulings.
 
 ## Findings
 
