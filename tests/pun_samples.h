@@ -1,5 +1,6 @@
 #pragma once
 
+#include "point_exemption.h"
 #include "pun_check.h"
 
 #include <skeleton_solver/strong_value.h>
@@ -34,9 +35,6 @@ struct pun_sample_counts
     int count;
     int index;
 };
-
-template <>
-inline constexpr bool is_exempt<double, double> = true;
 }
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::pun_sample_point, x, y);

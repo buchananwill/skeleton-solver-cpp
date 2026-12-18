@@ -33,6 +33,9 @@ This directory is vendored by copying it alone, and this file says what each ver
 ### API changes
 
 - Added the public headers `skeleton_solver/version.h` and `skeleton_solver/strong_value.h`.
+- Added the declarations of the input and output types, with no function, in the public headers `vector2.h`,
+  `floor_lengths.h`, `winding_policy.h`, `element_ids.h`, `graph.h`, `loop_map.h`, `normalisation.h`, `diagnostic.h`,
+  `input_refusal.h`, `solve_result.h` and `stepped_solve_result.h` under `skeleton_solver/`.
 
 ### Output changes
 

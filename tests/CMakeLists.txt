@@ -18,11 +18,17 @@ add_executable(skeleton_solver_tests
     version_tests.cpp
     same_bits_tests.cpp
     fp_environment_tests.cpp
-    pun_check_tests.cpp)
+    pun_check_tests.cpp
+    oracle_reader_tests.cpp
+    oracle_reader_planted_tests.cpp
+    public_types_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
-target_link_libraries(skeleton_solver_tests PRIVATE skeleton_solver::core skeleton_solver_googletest)
+target_link_libraries(skeleton_solver_tests
+    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_googletest)
+target_compile_definitions(skeleton_solver_tests
+    PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
 add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)

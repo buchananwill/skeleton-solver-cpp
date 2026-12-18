@@ -18,5 +18,7 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_same_bits_tests();
     skeleton_solver_tests::add_fp_environment_tests();
     skeleton_solver_tests::add_pun_check_tests();
+    skeleton_solver_tests::add_oracle_reader_tests();
+    skeleton_solver_tests::add_oracle_reader_planted_tests();
     return RUN_ALL_TESTS();
 }
