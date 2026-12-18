@@ -588,6 +588,31 @@ For the lead:
     computed once (F2, F3); the report patterns live with the report directory (F4); one way to turn an exit code into a
     verdict (F14) and one refusal line (F15).
   - The unapplied CLAUDE.md patch of decision 36 stays with the reviser, to be regenerated if its wording changes.
+- **156. Both reviews of node 6's exporter at a0df9be are ruled: every finding of unit-6a-shape-1 (53) and
+  unit-6a-safety-1 (11) goes to a fresh reviser, the three unconfirmed findings are all confirmed, the dead `boundary`
+  child mode is used for the `--jitless` comparison, and decision 55's boundary row is corrected in the same commit.**
+  - **Confirmed:** shape F41 (the `for_solve` line carries a count as the loop-table and diagnostics blocks do, one
+    form); safety F7 (the pinned-vertex fact is read from the single-loop `canonicaliseForSolve` and not from
+    `prepareBoundary`, and nothing shows the `as_given` degenerate-hole conflict branch fires: coverage shows it);
+    safety F8 (decision 55's staircase above the floor: the family holds a case whose per-vertex deviation upstream's
+    own report shows above the floor and so kept, or, if canonicalisation cannot hold a staircase, the row is corrected
+    and the reviser reports).
+  - **The proof's undeclared name (shape F1, safety F1) stopped every operation:** `proof.mjs` calls `underNumeric`,
+    which the change renamed `underOtherData`. The reviser runs the boundary emit and then `prove` on the emitted
+    scratch directory, which the first smoke omitted, and never `export`, `check` or the package's tests (extending
+    SSC.D151's smoke).
+  - **The `boundary` child mode (shape F6, safety F3):** the `--jitless` byte comparison calls it, as node 5's numeric
+    comparison calls its own, so the boundary searches are compared under `--jitless` and the mode is no longer dead
+    code.
+  - **Duplication goes (shape F2, F3, F7 to F12, F24, F25, F32, F34, F35):** one write and one prove for each data set,
+    parameterised by directory and prefix; the case proof lists the other data directories in one place; the threshold
+    index, window, smallest-normal constant and `around` are node 5's and double_bits.mjs's, not copies; the loop-table
+    and diagnostics blocks have one writer and one reader. The coverage check that cannot fire (safety F2) is made able
+    to fail and tested.
+  - **Spec correction in the same commit:** decision 55's `normalisation` and `extent` rows say what the two new rows
+    pin: sides 2^1022 and the next double out are prepared, and the first side that sets `degenerate_extent` is about
+    2^1022.5, because the exponent is the rounded log (SSC.F66).
+  - The vectors are 0.35 MB and unchanged by this ruling except where the corrections add rows.
 
 ## Findings
 
