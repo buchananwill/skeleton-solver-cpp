@@ -328,6 +328,21 @@ For the lead:
     `export`, `check` or the package's tests, which stay the verifier's.
   - The repair is not sent back to review, since the findings of both reports are answered (SSC.D136, SSC.D138); the
     verifier reruns on its commit.
+- **140. The user, 2026-12-18: The user's parameter and pointer discipline, 2026-12-18, sharpens SSC.D135: a type's
+  members are never raw pointers, a nullable-borrow parameter is a function to split and not a form to bless, and a
+  parameter is taken by value unless copying allocates, copying is deleted, the type is polymorphic, or its identity or
+  mutation is the point.**
+  - **Members:** CSAFE.R4 stands as written.
+  - **Nullable borrows:** a parameter that might be absent is usually two functions, one with the argument and one
+    without. The `std::optional<std::reference_wrapper<T>>` form of SSC.D135's amendment stays as the rare last resort,
+    and `std::optional<T&>` at C++26.
+  - **By value is the default for any parameter that is not a container,** with the four exceptions above. A
+    never-plural parameter that seems too big to copy prompts an architecture question before a profiler. The by-value
+    list (SSC.D122) is the mechanical, lint-enforced part for small types, and the broader default is a style rule that
+    reviewers own, since lint cannot know a type's size or whether it allocates.
+  - **The standard behind it:** Rust sets the modern standard on ownership, and where this language cannot enforce the
+    rules they are still right: code that would not compile in Rust is mostly code not to write.
+  - The patch of SSC.D135 is revised to carry all of this and goes back to the user unapplied (SSC.D118).
 
 ## Findings
 
