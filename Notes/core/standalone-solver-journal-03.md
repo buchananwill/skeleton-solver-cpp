@@ -634,3 +634,24 @@ For the lead:
   - Job (a) is complete: decisions 63 to 85 of lint-decisions.md are built, the tooling citations repointed, and
     warnings-decisions.md has its decision 18. Jobs (b), the first C++ with builds, and (c), the dev.py operations, have
     not started.
+- **F66. Node 6's exporter families are drafted at a0df9be on feature/boundary-vectors, unreviewed and with `export`,
+  `check` and the package tests never run: 352 case files and an index, 0.35 MB against the spec's 2 MB estimate, and a
+  measurement that contradicts decision 55's boundary row.** (node 6's exporter implementer, 2026-12-18; smoke only (the
+  boundary emit three times, byte-identical), and the lead re-ran nothing)
+  - **Spec decision 55's row "2^1022 prepared, next double out refused" is false:** sides 2^1022 and the next double out
+    are both prepared, and the first side that sets `degenerate_extent` is about 2^1022.5, found by bisection. The draft
+    pins it with the rows `side_below_first_flagged` and `side_first_flagged`; the row in the spec, an inference from
+    decision 22's ceiling (SSC.D148), needs correcting.
+  - **Groups by bytes:** roster_reversed 192K in 114 files (93 reversed under `normalise` and 21 holed under
+    `as_given`), winding 29K, canonicalisation 29K, normalisation 26K, weight_door 20K, vertex_checks 17K,
+    loop_conflicts 14K, outline_rules 7.7K, extent 5.3K, options 5.1K, index 18.8K.
+  - **Smoke:** the boundary emit alone ran three times in 2.5 s each with identical bytes, its coverage assertion and
+    the per-case `solveSkeleton` agreement passed, and a scratch script re-parsed and re-formatted every file with no
+    difference. Nine modules were added under tools/oracle and no second writer, reader, proof or loader.
+  - **Departures:** the index format takes the computed index data; `Upstream` gains `loops`, patched during a prepare
+    so `findLoopConflict` is observed; DIFF-68's rule is stated once, as `degenerate_extent` set and not every vertex
+    coincident; boundary-stage refusals are also checked against `solveSkeleton`, the extent refusals alone skipped. The
+    index holds no `corpus_outline` line because no corpus outline meets any outline predicate (oracle §4's probe
+    agrees).
+  - Unmeasured: the one-ulp threshold rows assume the switch is monotone and were checked only by reading four
+    neighbours.
