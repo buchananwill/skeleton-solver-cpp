@@ -138,6 +138,10 @@ itself).**
     dispatch a verifier on check and tooling on the merged head (it reports 344 tests; the last measured count is 306),
     merge it with --no-ff -n, then make the smoke-include check required in a follow-up (SSC.D164). The unmeasured
     quadratic call of `line_of` (once per hit) in lint_text_rules.text_findings goes to the lint audit's fix cycle.
+12. **The audit's C++ part has landed (SSC.F74, audit-1-cpp.md):** five of its ten findings are unconfirmed, among them
+    two predictions for presets not yet built, the MSVC smoke under `/w14668 /WX` with the SDK headers not external (F1)
+    and `fp_contract` not restored by `float_control(pop)` on MSVC (F2): rule on all of them in the one ruling decision,
+    and let the 15-preset close of unit 2 test F1 and F2 for real.
 
 ## 5. Open items
 
@@ -1023,3 +1027,29 @@ For the lead:
     to the end of the file, which changes what lint sees only in ill-formed code.
   - **Open, out of its mandate:** `lint_text_rules.text_findings` still calls `line_of` once per hit, which is quadratic
     on a file with a very large number of findings.
+- **F74. The C++ and CMake audit finds 10 issues, 5 unconfirmed, and predicts failures on two of the fourteen presets
+  nobody has built: the three MSVC presets and the MSVC FMA preset.** (Opus audit part A, audit-1-cpp.md on the pinned
+  tree 1d1f2ee, 2026-12-18; the lead read the report's summary and ruled nothing yet)
+  - **F1 (unconfirmed), `windows_msvc` and its two MSVC siblings:** the smoke that decision 24 requires includes
+    `<windows.h>` under `/w14668 /WX`, and the Windows SDK headers are not treated as external
+    (`/external:anglebrackets` is off, and nothing names `/external:env:INCLUDE`), so warning C4668 should fail those
+    builds.
+  - **F2 (unconfirmed), `windows_msvc_fma`:** on MSVC `float_control(pop)` does not restore `fp_contract`, so the
+    guard's `fp_contract(off)` outlives each library source; in a unity build, host code after the sources loses
+    contraction, which decision 10 says cannot happen, and the smoke's fusion comparison should fail there.
+  - **F3 (unconfirmed):** `strong_value`'s defaulted `operator==` is a public template; for the `double` instantiations
+    scope §1 declares it is a floating-point comparison built under the host's flags, which scope 30 and decision 9 do
+    not cover.
+  - **F4 (unconfirmed, and a vacuous test):** on ARM64 `.flushed.daz` sets the same FPCR.FZ bit as `.flushed.ftz`, so no
+    ARM64 test fails if `reads_subnormals` is removed from the check; and FEAT_AFP's FPCR.FIZ flushes inputs alone, so
+    decision 13's premise that FZ is ARM64's only flush mode is incomplete.
+  - **F6:** the fusion canary proves only its own translation unit, and decision 8 claims more. **The rest:** CT.R14,
+    because the environment tests assert on a `detail` function with no CT.R15 issue note (F5); SF.R20, because the
+    manifest regex accepts names `judging.py` refuses (F7); when CTest's timeout fires it kills only the `cmake -P`
+    runner and leaves a hung test executable or `qemu-aarch64` running (F8, unconfirmed); foundation §1 no longer lists
+    the declarations SSC.D154 and SSC.D157 added (F9); CSAFE.R23, two narrowing casts with no range check (F10).
+  - **Joins that hold:** the guard's push and pop on clang and GCC, `run_suite.cmake` against the manifest and
+    `judging.py`, the listener with the `.flushed` tests and the scope's restore order, every preset's mode against
+    `build_mode_check.h`, and the probe arithmetic of decision 12, all four probes. The auditor found nothing predicting
+    a failure on GCC, Linux clang or the two ARM64 presets, which the operations audit contradicts for ARM64 (SSC.F72,
+    F1).
