@@ -197,5 +197,13 @@ For the lead:
     lint decisions then move to a spec of their own, which the lead rules.
   - The R8 and R64 rows reuse the checks of the cells they were split from, and the implementer verifies them against
     lint_samples.py. The implementer also splits the prototype's scanner out of the data module (the delegate's report).
+- **129. Foundation-decisions.md may run to about 510 lines for now: no reason is trimmed and the lint decisions 45 to
+  61 do not move to a spec of their own, because the schema's limit is "about 500", a warning and no error.**
+  - The lead's "keeping to 500 lines" in SSC.D122's brief was stricter than Notes/_schema.md, which says above about 500
+    the approver cannot review with confidence and warns over 500. The restore of SSC.D128 puts the file near 508.
+  - A move would repoint five citations of those decision numbers (hooks/format-cpp.py, lint_proof.py, lint_samples.py
+    twice, lint_waivers.py) and need a new spec approved. The split is still the right shape if the file grows again:
+    the lint decisions are their own change reason (LE.R17), and node 1's unit 2 or 3 spec is the place to do it.
+  - If `dev.py check` or `notes_schema.py check` fails on the length alone, the delegate reports and does not trim.
 
 ## Findings
