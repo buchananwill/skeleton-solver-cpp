@@ -1,5 +1,7 @@
 #pragma once
 
+#include "located.h"
+
 #include <skeleton_solver/strong_value.h>
 
 #include <cstddef>
@@ -13,29 +15,11 @@
 
 namespace skeleton_solver_oracle::detail
 {
-using source_line = skeleton_solver::strong_value<struct source_line_tag, int>;
+using record_index = skeleton_solver::strong_value<struct record_index_tag, std::size_t>;
+using token_index = skeleton_solver::strong_value<struct token_index_tag, std::size_t>;
 
-// A value with the line it was read from, for a check that can only be made later.
-template <typename Value>
-struct located
-{
-    Value value{};
-    source_line line{};
-};
-
-template <typename Value>
-[[nodiscard]] std::vector<Value> values_of(std::vector<located<Value>> records)
-{
-    std::vector<Value> values;
-    for (auto& each : records)
-    {
-        values.push_back(std::move(each.value));
-    }
-    return values;
-}
-
-// Walks a file's records in order. The first fault sticks: after it every read gives an empty value and no record is
-// next, so that a reader's loops end and it need not test each read.
+// Walks a file's records in order, and after the first fault every read gives an empty value and no record is next, so
+// that a reader's loops end without testing each read.
 class record_reader
 {
 public:
@@ -45,9 +29,9 @@ public:
     [[nodiscard]] bool next_is(std::string_view kind) const;
     [[nodiscard]] bool next_word_is(std::string_view word) const;
     void take(std::string_view kind, read_fault if_absent = read_fault::unexpected_record);
-    [[nodiscard]] std::string_view word();
-    [[nodiscard]] std::string_view rest(); // every value left, as the one text they were
-    [[nodiscard]] source_line line() const;
+    [[nodiscard]] std::string_view read_word();
+    [[nodiscard]] std::string_view read_rest(); // every value left, as the one text they were
+    [[nodiscard]] source_line get_line() const;
     void fail(read_fault fault);
     void fail(read_fault fault, source_line at);
     [[nodiscard]] std::optional<read_failure> finish();
@@ -57,15 +41,15 @@ private:
 
     std::vector<text_record> records_;
     std::vector<std::string_view> tokens_; // of the record last taken
-    std::size_t next_record_{};
-    std::size_t next_token_{};
+    record_index next_record_{};
+    token_index next_token_{};
     std::optional<read_failure> failure_;
 };
 
 template <typename Value>
 [[nodiscard]] read_result<Value> finish_read(record_reader& reader, Value value)
 {
-    if (auto const failure = reader.finish())
+    if (std::optional<read_failure> const failure = reader.finish())
     {
         return *failure;
     }

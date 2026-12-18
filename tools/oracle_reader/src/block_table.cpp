@@ -1,5 +1,7 @@
 #include "block_table.h"
 
+#include "block_ids.h"
+#include "located.h"
 #include "record_reader.h"
 #include "record_values.h"
 
@@ -9,7 +11,8 @@ namespace skeleton_solver_oracle::detail
 {
 void require_id(record_reader& reader, int id, id_range live, source_line line)
 {
-    if (id < live.first.value || id >= live.end.value)
+    bool const is_outside = id < live.first.value || id >= live.end.value;
+    if (is_outside)
     {
         reader.fail(read_fault::out_of_range, line);
     }
@@ -18,7 +21,7 @@ void require_id(record_reader& reader, int id, id_range live, source_line line)
 int read_block_id(record_reader& reader, id_range live, int previous)
 {
     int const id = read_count(reader);
-    require_id(reader, id, live, reader.line());
+    require_id(reader, id, live, reader.get_line());
     if (id <= previous)
     {
         reader.fail(read_fault::unexpected_record);

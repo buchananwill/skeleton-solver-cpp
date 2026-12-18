@@ -1,13 +1,13 @@
 #pragma once
 
-#include "record_reader.h"
-
 #include <skeleton_solver/graph.h>
 
 #include <vector>
 
 namespace skeleton_solver_oracle::detail
 {
+class record_reader;
+
 // What a case file says once for every snapshot.
 struct graph_constants
 {

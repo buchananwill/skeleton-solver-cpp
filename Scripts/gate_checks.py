@@ -56,6 +56,10 @@ INCLUDING_DIRECTIVE = re.compile(rf"{DIRECTIVE}[ \t]*(?P<keyword>include\w*|impo
                                  r"(?:<(?P<angle>[^>\n]*)>|\"(?P<quoted>[^\"\n]*)\")?", re.MULTILINE)
 DIRECTIVE_WITH_CONTINUATIONS = re.compile(rf"{DIRECTIVE}(?:\\\n|[^\n])*", re.MULTILINE)
 NAMED_THING = re.compile(r"gtest|gmock|google[\s_-]*(?:test|mock)|clang[\s_-]*(?:format|tidy)", re.IGNORECASE)
+# The layers built on solver/ (headless demo decision 4): their directories, targets and namespaces.
+LATER_LAYER = re.compile(r"(?<![a-z])demo(?![a-z])|oracle[\s_-]*reader|skeleton_solver_oracle|skeleton_svg",
+                         re.IGNORECASE)
+FORBIDDEN_NAMES = ((NAMED_THING, "the framework or a tool"), (LATER_LAYER, "the demo or the reader"))
 VERSION_NUMBER = re.compile(r"\bversion_(major|minor|patch)\s*=\s*(\d+)")
 VERSION_STRING = re.compile(r'\bversion_string\s*=\s*"([^"]*)"')
 HEADING = re.compile(r"(#{2,3}) (.+)")
@@ -134,10 +138,10 @@ def guard_findings(relative: str, source: Source, line_at: Callable[[int], int])
 
 
 def name_findings(relative: str, text: str, line_at: Callable[[int], int]) -> list[Finding]:
-    """The framework and the tools are named nowhere in solver/; lint refuses a suppression itself."""
+    """solver/ names no framework, tool, demo or reader; lint refuses a suppression itself."""
     return [Finding(relative, line_at(found.start()), FORBIDDEN_NAME_CHECK,
-                    f"names the framework or a tool: {' '.join(found[0].split())}")
-            for found in NAMED_THING.finditer(text)]
+                    f"names {what}: {' '.join(found[0].split())}")
+            for pattern, what in FORBIDDEN_NAMES for found in pattern.finditer(text)]
 
 
 def solver_text_findings(listed: Sequence[str], relative: str, text: str) -> list[Finding]:

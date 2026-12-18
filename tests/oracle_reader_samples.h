@@ -4,7 +4,7 @@
 
 namespace skeleton_solver_tests
 {
-// Hand-written files of the oracle's grammar. Their values are chosen to be told apart, not solved.
+// Hand-written files of the oracle's grammar, with values chosen to be told apart rather than solved.
 inline constexpr std::string_view sample_solved_case = R"(skeleton_case 1
 loops 1
 loop 0 3
@@ -126,6 +126,11 @@ accepted 5 1
 link 3 - -
 link 4 - -
 link 5 - -
+end
+)";
+
+inline constexpr std::string_view sample_numbers = R"(skeleton_numbers 1
+number 1 3ff0000000000000
 end
 )";
 }

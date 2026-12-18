@@ -1,7 +1,8 @@
+#include <array>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <ios>
-#include <iterator>
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/read_text.h>
@@ -24,7 +25,14 @@ read_result<std::string> read_text(std::string const& path)
     {
         return unreadable;
     }
-    std::string text{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    std::string text;
+    std::array<char, 4096> chunk{};
+    // Read through the stream, which records a failed read; reading its buffer directly records none.
+    while (file)
+    {
+        file.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        text.append(chunk.data(), static_cast<std::size_t>(file.gcount()));
+    }
     if (file.bad())
     {
         return unreadable;

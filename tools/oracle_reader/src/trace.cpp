@@ -1,9 +1,12 @@
+#include "block_ids.h"
 #include "block_table.h"
+#include "located.h"
 #include "record_reader.h"
 #include "record_values.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
 #include <optional>
@@ -19,6 +22,8 @@ namespace skeleton_solver_oracle
 {
 namespace detail
 {
+using accepted_range = skeleton_solver::strong_value<struct accepted_range_tag, id_range>;
+
 struct boundary_tables
 {
     block_table<skeleton_solver::vector2> positions{.kind = "position"};
@@ -29,20 +34,21 @@ struct boundary_tables
 
 struct boundary_ids
 {
-    node_range nodes;
-    edge_range edges;
-    interior_range interiors;
+    block_ids elements;
     accepted_range accepted;
 };
 
-boundary_ids read_boundary_header(record_reader& reader, int place, int num_exterior_edges);
-std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reader& reader, id_range interiors);
-void apply_boundary(record_reader& reader, boundary_ids const& live, boundary_tables& tables);
+[[nodiscard]] std::vector<boundary> read_boundaries(record_reader& reader, int count, exterior_count exterior);
+[[nodiscard]] boundary_ids read_boundary_ids(record_reader& reader, block_place place, exterior_count exterior);
+[[nodiscard]] std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reader& reader,
+                                                                                  id_range interiors);
+void apply_boundary(record_reader& reader, boundary_ids live, boundary_tables& tables);
 void check_links(record_reader& reader, id_range edges, block_table<wavefront_link> const& links);
-std::optional<skeleton_solver::offset_time> read_bound(record_reader& reader);
-wavefront_link read_link(record_reader& reader);
+[[nodiscard]] boundary compose_boundary(boundary_tables const& tables,
+                                        std::vector<std::vector<skeleton_solver::edge_id>> inputs);
+[[nodiscard]] wavefront_link read_link(record_reader& reader);
 template <typename Neighbour>
-std::optional<Neighbour> read_neighbour(record_reader& reader);
+[[nodiscard]] std::optional<Neighbour> read_neighbour(record_reader& reader);
 }
 
 read_result<trace> read_trace(std::string_view text)
@@ -55,45 +61,50 @@ read_result<trace> read_trace(std::string_view text)
         reader.fail(read_fault::inconsistent_count);
     }
     reader.take("exterior");
-    trace read{.num_exterior_edges = detail::read_count(reader), .boundaries = {}};
-    detail::boundary_tables tables;
-    for (int place = 0; place < count && !reader.has_failed(); ++place)
-    {
-        detail::boundary_ids const live = detail::read_boundary_header(reader, place, read.num_exterior_edges);
-        if (reader.has_failed())
-        {
-            break;
-        }
-        auto inputs = detail::read_step_inputs(reader, live.interiors.value);
-        detail::apply_boundary(reader, live, tables);
-        detail::check_links(reader, live.edges.value, tables.links);
-        read.boundaries.push_back(boundary{.inputs = std::move(inputs),
-                                           .positions = detail::values_of(tables.positions.entries),
-                                           .max_offsets = detail::values_of(tables.max_offsets.entries),
-                                           .accepted = detail::values_of(tables.accepted.entries),
-                                           .links = detail::values_of(tables.links.entries)});
-    }
-    return detail::finish_read(reader, std::move(read));
+    detail::exterior_count const exterior{detail::read_count(reader)};
+    std::vector<boundary> boundaries = detail::read_boundaries(reader, count, exterior);
+    return detail::finish_read(reader,
+                               trace{.num_exterior_edges = exterior.value, .boundaries = std::move(boundaries)});
 }
 
 namespace detail
 {
-boundary_ids read_boundary_header(record_reader& reader, int place, int num_exterior_edges)
+std::vector<boundary> read_boundaries(record_reader& reader, int count, exterior_count exterior)
+{
+    boundary_tables tables;
+    std::vector<boundary> boundaries;
+    for (int place = 0; place < count && !reader.has_failed(); ++place)
+    {
+        boundary_ids const live = read_boundary_ids(reader, block_place{place}, exterior);
+        if (reader.has_failed())
+        {
+            break;
+        }
+        std::vector<std::vector<skeleton_solver::edge_id>> inputs =
+            read_step_inputs(reader, live.elements.interiors.value);
+        apply_boundary(reader, live, tables);
+        check_links(reader, live.elements.edges.value, tables.links);
+        if (reader.has_failed())
+        {
+            break;
+        }
+        boundaries.push_back(compose_boundary(tables, std::move(inputs)));
+    }
+    return boundaries;
+}
+
+boundary_ids read_boundary_ids(record_reader& reader, block_place place, exterior_count exterior)
 {
     reader.take("boundary", read_fault::inconsistent_count);
-    expect_place(reader, place);
-    int const node_count = read_count(reader);
-    int const edge_count = read_count(reader);
-    int const accepted_count = read_count(reader);
-    if (num_exterior_edges > edge_count)
+    expect_place(reader, place.value);
+    node_range const nodes{make_ids_below(read_count(reader))};
+    edge_range const edges{make_ids_below(read_count(reader))};
+    accepted_range const accepted{make_ids_below(read_count(reader))};
+    if (exterior.value > edges.value.end.value)
     {
         reader.fail(read_fault::inconsistent_count);
     }
-    return boundary_ids{
-        .nodes = node_range{{.first = first_live_id{0}, .end = live_id_end{node_count}}},
-        .edges = edge_range{{.first = first_live_id{0}, .end = live_id_end{edge_count}}},
-        .interiors = interior_range{{.first = first_live_id{num_exterior_edges}, .end = live_id_end{edge_count}}},
-        .accepted = accepted_range{{.first = first_live_id{0}, .end = live_id_end{accepted_count}}}};
+    return boundary_ids{.elements = make_block_ids(nodes, edges, exterior), .accepted = accepted};
 }
 
 std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reader& reader, id_range interiors)
@@ -105,23 +116,22 @@ std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reade
     {
         reader.take("input", read_fault::inconsistent_count);
         expect_place(reader, place);
-        std::vector<skeleton_solver::edge_id> edges;
-        for (int const id : read_id_list(reader))
+        std::vector<skeleton_solver::edge_id> edges = read_list(reader, read_edge_id);
+        for (auto const& edge : edges)
         {
-            require_id(reader, id, interiors, reader.line());
-            edges.push_back(skeleton_solver::edge_id{id});
+            require_id(reader, edge.value, interiors, reader.get_line());
         }
         inputs.push_back(std::move(edges));
     }
     return inputs;
 }
 
-void apply_boundary(record_reader& reader, boundary_ids const& live, boundary_tables& tables)
+void apply_boundary(record_reader& reader, boundary_ids live, boundary_tables& tables)
 {
-    apply_block(reader, live.nodes.value, tables.positions, read_point);
-    apply_block(reader, live.interiors.value, tables.max_offsets, read_bound);
-    apply_block(reader, live.accepted.value, tables.accepted, is_flag_set);
-    apply_block(reader, live.interiors.value, tables.links, read_link);
+    apply_block(reader, live.elements.nodes.value, tables.positions, read_point);
+    apply_block(reader, live.elements.interiors.value, tables.max_offsets, read_offset);
+    apply_block(reader, live.accepted.value, tables.accepted, read_flag);
+    apply_block(reader, live.elements.interiors.value, tables.links, read_link);
 }
 
 void check_links(record_reader& reader, id_range edges, block_table<wavefront_link> const& links)
@@ -139,13 +149,13 @@ void check_links(record_reader& reader, id_range edges, block_table<wavefront_li
     }
 }
 
-std::optional<skeleton_solver::offset_time> read_bound(record_reader& reader)
+boundary compose_boundary(boundary_tables const& tables, std::vector<std::vector<skeleton_solver::edge_id>> inputs)
 {
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return skeleton_solver::offset_time{read_number(reader)};
+    return boundary{.inputs = std::move(inputs),
+                    .positions = copy_values(tables.positions.entries),
+                    .max_offsets = copy_values(tables.max_offsets.entries),
+                    .accepted = copy_values(tables.accepted.entries),
+                    .links = copy_values(tables.links.entries)};
 }
 
 wavefront_link read_link(record_reader& reader)
@@ -157,11 +167,7 @@ wavefront_link read_link(record_reader& reader)
 template <typename Neighbour>
 std::optional<Neighbour> read_neighbour(record_reader& reader)
 {
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return Neighbour{skeleton_solver::edge_id{read_count(reader)}};
+    return read_optional(reader, [](record_reader& from) { return Neighbour{read_edge_id(from)}; });
 }
 }
 }

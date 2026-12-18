@@ -2,6 +2,8 @@
 
 #include "record_reader.h"
 
+#include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
 #include <cstdint>
@@ -9,32 +11,32 @@
 #include <skeleton_solver_oracle/parse_token.h>
 #include <skeleton_solver_oracle/read_fault.h>
 #include <string_view>
-#include <vector>
 
 namespace skeleton_solver_oracle::detail
 {
 template <typename Value>
-Value require_parsed(record_reader& reader, std::optional<Value> parsed);
+[[nodiscard]] Value require_parsed(record_reader& reader, std::optional<Value> parsed);
 
 int read_count(record_reader& reader)
 {
-    return require_parsed(reader, parse_count(reader.word()));
+    return require_parsed(reader, parse_count(reader.read_word()));
 }
 
 double read_number(record_reader& reader)
 {
-    return require_parsed(reader, parse_number(reader.word()));
+    return require_parsed(reader, parse_number(reader.read_word()));
 }
 
 std::uint64_t read_bits(record_reader& reader)
 {
-    return require_parsed(reader, parse_bits(reader.word()));
+    return require_parsed(reader, parse_bits(reader.read_word()));
 }
 
-bool is_flag_set(record_reader& reader)
+bool read_flag(record_reader& reader)
 {
-    std::string_view const word = reader.word();
-    if (word != "0" && word != "1")
+    std::string_view const word = reader.read_word();
+    bool const is_flag = word == "0" || word == "1";
+    if (!is_flag)
     {
         reader.fail(read_fault::invalid_value);
     }
@@ -43,45 +45,42 @@ bool is_flag_set(record_reader& reader)
 
 skeleton_solver::vector2 read_point(record_reader& reader)
 {
-    double const x = read_number(reader);
-    double const y = read_number(reader);
-    return skeleton_solver::vector2{.x = x, .y = y};
+    return skeleton_solver::vector2{.x = read_number(reader), .y = read_number(reader)};
 }
 
-std::vector<int> read_id_list(record_reader& reader)
+skeleton_solver::node_id read_node_id(record_reader& reader)
 {
-    int const count = read_count(reader);
-    std::vector<int> ids;
-    for (int at = 0; at < count && !reader.has_failed(); ++at)
-    {
-        ids.push_back(read_count(reader));
-    }
-    return ids;
+    return skeleton_solver::node_id{read_count(reader)};
 }
 
-std::vector<double> read_number_list(record_reader& reader)
+skeleton_solver::edge_id read_edge_id(record_reader& reader)
 {
-    int const count = read_count(reader);
-    std::vector<double> numbers;
-    for (int at = 0; at < count && !reader.has_failed(); ++at)
-    {
-        numbers.push_back(read_number(reader));
-    }
-    return numbers;
+    return skeleton_solver::edge_id{read_count(reader)};
 }
 
-bool is_absent(record_reader& reader)
+std::optional<skeleton_solver::node_id> read_optional_node(record_reader& reader)
+{
+    return read_optional(reader, read_node_id);
+}
+
+std::optional<skeleton_solver::offset_time> read_offset(record_reader& reader)
+{
+    return read_optional(reader, [](record_reader& from) { return skeleton_solver::offset_time{read_number(from)}; });
+}
+
+bool did_consume_dash(record_reader& reader)
 {
     if (!reader.next_word_is("-"))
     {
         return false;
     }
-    return reader.word() == "-";
+    static_cast<void>(reader.read_word());
+    return true;
 }
 
 void expect_word(record_reader& reader, std::string_view word)
 {
-    if (reader.word() != word)
+    if (reader.read_word() != word)
     {
         reader.fail(read_fault::unexpected_record);
     }

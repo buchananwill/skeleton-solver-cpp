@@ -6,6 +6,10 @@
 
 namespace skeleton_solver_tests
 {
+// The exemption the sample point stands for.
+template <>
+inline constexpr bool is_exempt<double, double> = true;
+
 struct pun_sample_point
 {
     double x;

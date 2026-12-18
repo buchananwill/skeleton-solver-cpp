@@ -1,5 +1,6 @@
 #include "snapshot_records.h"
 
+#include "block_ids.h"
 #include "block_table.h"
 #include "record_reader.h"
 #include "record_values.h"
@@ -43,22 +44,14 @@ struct snapshot_tables
     block_table<bool> culled{.kind = "culled"};
 };
 
-struct block_ids
-{
-    node_range nodes;
-    edge_range edges;
-    interior_range interiors;
-};
-
-block_ids read_snapshot_header(record_reader& reader, int place, int num_exterior_nodes);
-void apply_snapshot(record_reader& reader, block_ids const& live, snapshot_tables& tables);
-void check_references(record_reader& reader, block_ids const& live, snapshot_tables const& tables);
-skeleton_solver::graph compose_graph(snapshot_tables const& tables, graph_constants const& constants);
-std::vector<edge_id> read_edge_ids(record_reader& reader);
-edge_start read_edge_start(record_reader& reader);
-std::optional<node_id> read_target(record_reader& reader);
-interior_sides read_sides(record_reader& reader);
-std::optional<skeleton_solver::offset_time> read_offset(record_reader& reader);
+[[nodiscard]] block_ids read_snapshot_ids(record_reader& reader, block_place place, exterior_count exterior);
+void apply_snapshot(record_reader& reader, block_ids live, snapshot_tables& tables);
+void check_references(record_reader& reader, block_ids live, snapshot_tables const& tables);
+template <typename Adjacency>
+void require_edges(record_reader& reader, block_table<Adjacency> const& table, id_range edges);
+[[nodiscard]] skeleton_solver::graph compose_graph(snapshot_tables const& tables, graph_constants const& constants);
+[[nodiscard]] edge_start read_edge_start(record_reader& reader);
+[[nodiscard]] interior_sides read_sides(record_reader& reader);
 
 std::vector<skeleton_solver::graph> read_snapshots(record_reader& reader, int count, graph_constants const& constants)
 {
@@ -66,7 +59,8 @@ std::vector<skeleton_solver::graph> read_snapshots(record_reader& reader, int co
     std::vector<skeleton_solver::graph> snapshots;
     for (int place = 0; place < count && !reader.has_failed(); ++place)
     {
-        block_ids const live = read_snapshot_header(reader, place, constants.num_exterior_nodes);
+        block_ids const live =
+            read_snapshot_ids(reader, block_place{place}, exterior_count{constants.num_exterior_nodes});
         if (reader.has_failed())
         {
             break;
@@ -82,53 +76,39 @@ std::vector<skeleton_solver::graph> read_snapshots(record_reader& reader, int co
     return snapshots;
 }
 
-block_ids read_snapshot_header(record_reader& reader, int place, int num_exterior_nodes)
+block_ids read_snapshot_ids(record_reader& reader, block_place place, exterior_count exterior)
 {
     reader.take("snapshot", read_fault::inconsistent_count);
-    expect_place(reader, place);
-    int const node_count = read_count(reader);
-    int const edge_count = read_count(reader);
-    if (num_exterior_nodes > node_count || num_exterior_nodes > edge_count)
+    expect_place(reader, place.value);
+    node_range const nodes{make_ids_below(read_count(reader))};
+    edge_range const edges{make_ids_below(read_count(reader))};
+    bool const has_too_few_elements = exterior.value > nodes.value.end.value || exterior.value > edges.value.end.value;
+    if (has_too_few_elements)
     {
         reader.fail(read_fault::inconsistent_count);
     }
-    return block_ids{.nodes = node_range{{.first = first_live_id{0}, .end = live_id_end{node_count}}},
-                     .edges = edge_range{{.first = first_live_id{0}, .end = live_id_end{edge_count}}},
-                     .interiors =
-                         interior_range{{.first = first_live_id{num_exterior_nodes}, .end = live_id_end{edge_count}}}};
+    return make_block_ids(nodes, edges, exterior);
 }
 
-void apply_snapshot(record_reader& reader, block_ids const& live, snapshot_tables& tables)
+void apply_snapshot(record_reader& reader, block_ids live, snapshot_tables& tables)
 {
     apply_block(reader, live.nodes.value, tables.positions, read_point);
     apply_block(reader, live.nodes.value, tables.in_edges,
-                [](record_reader& from) { return skeleton_solver::incoming_edge_ids{read_edge_ids(from)}; });
+                [](record_reader& from) { return skeleton_solver::incoming_edge_ids{read_list(from, read_edge_id)}; });
     apply_block(reader, live.nodes.value, tables.out_edges,
-                [](record_reader& from) { return skeleton_solver::outgoing_edge_ids{read_edge_ids(from)}; });
+                [](record_reader& from) { return skeleton_solver::outgoing_edge_ids{read_list(from, read_edge_id)}; });
     apply_block(reader, live.edges.value, tables.starts, read_edge_start);
-    apply_block(reader, live.edges.value, tables.targets, read_target);
+    apply_block(reader, live.edges.value, tables.targets, read_optional_node);
     apply_block(reader, live.interiors.value, tables.sides, read_sides);
     apply_block(reader, live.interiors.value, tables.max_offsets, read_offset);
-    apply_block(reader, live.interiors.value, tables.culled, is_flag_set);
+    apply_block(reader, live.interiors.value, tables.culled, read_flag);
 }
 
 // The whole state is checked after every block, as a count that falls can leave a carried record pointing past it.
-void check_references(record_reader& reader, block_ids const& live, snapshot_tables const& tables)
+void check_references(record_reader& reader, block_ids live, snapshot_tables const& tables)
 {
-    for (auto const& entry : tables.in_edges.entries)
-    {
-        for (edge_id const id : entry.value.value)
-        {
-            require_id(reader, id.value, live.edges.value, entry.line);
-        }
-    }
-    for (auto const& entry : tables.out_edges.entries)
-    {
-        for (edge_id const id : entry.value.value)
-        {
-            require_id(reader, id.value, live.edges.value, entry.line);
-        }
-    }
+    require_edges(reader, tables.in_edges, live.edges.value);
+    require_edges(reader, tables.out_edges, live.edges.value);
     for (auto const& entry : tables.starts.entries)
     {
         require_id(reader, entry.value.source.value, live.nodes.value, entry.line);
@@ -140,11 +120,23 @@ void check_references(record_reader& reader, block_ids const& live, snapshot_tab
             require_id(reader, entry.value->value, live.nodes.value, entry.line);
         }
     }
-    id_range const exterior_edges{.first = first_live_id{0}, .end = live_id_end{live.interiors.value.first.value}};
+    id_range const exterior_edges = make_ids_below(live.interiors.value.first.value);
     for (auto const& entry : tables.sides.entries)
     {
         require_id(reader, entry.value.clockwise_parent.value.value, exterior_edges, entry.line);
         require_id(reader, entry.value.widdershins_parent.value.value, exterior_edges, entry.line);
+    }
+}
+
+template <typename Adjacency>
+void require_edges(record_reader& reader, block_table<Adjacency> const& table, id_range edges)
+{
+    for (auto const& entry : table.entries)
+    {
+        for (auto const& id : entry.value.value)
+        {
+            require_id(reader, id.value, edges, entry.line);
+        }
     }
 }
 
@@ -182,46 +174,15 @@ skeleton_solver::graph compose_graph(snapshot_tables const& tables, graph_consta
     return graph;
 }
 
-std::vector<edge_id> read_edge_ids(record_reader& reader)
-{
-    std::vector<edge_id> ids;
-    for (int const id : read_id_list(reader))
-    {
-        ids.push_back(edge_id{id});
-    }
-    return ids;
-}
-
 edge_start read_edge_start(record_reader& reader)
 {
-    node_id const source{read_count(reader)};
-    return edge_start{.source = source, .basis = read_point(reader)};
-}
-
-std::optional<node_id> read_target(record_reader& reader)
-{
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return node_id{read_count(reader)};
+    return edge_start{.source = read_node_id(reader), .basis = read_point(reader)};
 }
 
 interior_sides read_sides(record_reader& reader)
 {
-    skeleton_solver::clockwise_parent_id const clockwise{edge_id{read_count(reader)}};
-    skeleton_solver::widdershins_parent_id const widdershins{edge_id{read_count(reader)}};
-    return interior_sides{.clockwise_parent = clockwise,
-                          .widdershins_parent = widdershins,
+    return interior_sides{.clockwise_parent = skeleton_solver::clockwise_parent_id{read_edge_id(reader)},
+                          .widdershins_parent = skeleton_solver::widdershins_parent_id{read_edge_id(reader)},
                           .length = skeleton_solver::length{read_number(reader)}};
-}
-
-std::optional<skeleton_solver::offset_time> read_offset(record_reader& reader)
-{
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return skeleton_solver::offset_time{read_number(reader)};
 }
 }

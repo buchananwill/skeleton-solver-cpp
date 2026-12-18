@@ -65,6 +65,15 @@ skeleton.oracle_reader.numbers.bits_c44b1ae4d6e2ef4f
 skeleton.oracle_reader.numbers.bits_c4b52d02c7e14af6
 skeleton.oracle_reader.numbers.bits_80000000000000b6
 skeleton.oracle_reader.index.committed
+skeleton.oracle_reader.faults.in_edge_beyond
+skeleton.oracle_reader.faults.out_edge_beyond
+skeleton.oracle_reader.faults.edge_source_beyond
+skeleton.oracle_reader.faults.diagnostic_node_beyond
+skeleton.oracle_reader.faults.snapshot_nodes_below_exterior
+skeleton.oracle_reader.faults.snapshot_edges_below_exterior
+skeleton.oracle_reader.faults.span_empty_beyond
+skeleton.oracle_reader.faults.trace_clockwise_beyond
+skeleton.oracle_reader.faults.number_token_malformed
 skeleton.oracle_reader.faults.unreadable_file
 skeleton.oracle_reader.tokens.number_forms
 skeleton.oracle_reader.tokens.count_and_bit_forms
@@ -72,6 +81,7 @@ skeleton.oracle_reader.case.solved
 skeleton.oracle_reader.case.refused
 skeleton.oracle_reader.blocks.add_and_change
 skeleton.oracle_reader.blocks.forget
+skeleton.oracle_reader.blocks.stale_reference
 skeleton.oracle_reader.blocks.trace
 skeleton.oracle_reader.index.planted
 skeleton.oracle_reader.crlf.case_and_trace

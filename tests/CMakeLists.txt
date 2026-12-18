@@ -12,6 +12,7 @@ add_executable(skeleton_solver_tests
     test_main.cpp
     test_registry.cpp
     same_bits.cpp
+    hex_digits.cpp
     fp_control_register.cpp
     fp_environment_scope.cpp
     environment_listener.cpp
@@ -21,6 +22,9 @@ add_executable(skeleton_solver_tests
     pun_check_tests.cpp
     oracle_reader_tests.cpp
     oracle_reader_planted_tests.cpp
+    oracle_reader_token_tests.cpp
+    oracle_reader_value_tests.cpp
+    planted_text.cpp
     public_types_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

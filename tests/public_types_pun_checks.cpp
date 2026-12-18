@@ -20,7 +20,10 @@
 
 namespace skeleton_solver_tests
 {
-// A directed edge's (source, target).
+// Scope 68's two exemptions, a point's (x, y) and a directed edge's (source, target): the check sees types alone, so
+// every pair of doubles and every node id beside an optional one is exempt in this file.
+template <>
+inline constexpr bool is_exempt<double, double> = true;
 template <>
 inline constexpr bool is_exempt<skeleton_solver::node_id, std::optional<skeleton_solver::node_id>> = true;
 }

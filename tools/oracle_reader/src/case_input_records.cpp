@@ -17,13 +17,13 @@
 
 namespace skeleton_solver_oracle::detail
 {
-std::vector<case_loop> read_loops(record_reader& reader);
-case_loop read_loop(record_reader& reader, int place);
-std::vector<skeleton_solver::vector2> read_vertices(record_reader& reader, int place);
-std::optional<std::vector<double>> read_weights(record_reader& reader, int place);
-skeleton_solver::winding_policy read_winding(record_reader& reader);
+[[nodiscard]] std::vector<case_loop> read_loops(record_reader& reader);
+[[nodiscard]] case_loop read_loop(record_reader& reader, int place);
+[[nodiscard]] std::vector<skeleton_solver::vector2> read_vertices(record_reader& reader, int place);
+[[nodiscard]] std::optional<std::vector<double>> read_weights(record_reader& reader, int place);
+[[nodiscard]] skeleton_solver::winding_policy read_winding(record_reader& reader);
 template <typename Floor>
-std::optional<Floor> read_floor(record_reader& reader, std::string_view name);
+[[nodiscard]] std::optional<Floor> read_floor(record_reader& reader, std::string_view name);
 
 inline constexpr std::array<std::pair<std::string_view, skeleton_solver::winding_policy>, 2> winding_names{{
     {"normalise", skeleton_solver::winding_policy::normalise},
@@ -80,11 +80,7 @@ std::optional<std::vector<double>> read_weights(record_reader& reader, int place
 {
     reader.take("weights");
     expect_place(reader, place);
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return read_number_list(reader);
+    return read_optional(reader, [](record_reader& from) { return read_list(from, read_number); });
 }
 
 template <typename Floor>
@@ -92,21 +88,14 @@ std::optional<Floor> read_floor(record_reader& reader, std::string_view name)
 {
     reader.take("option");
     expect_word(reader, name);
-    if (is_absent(reader))
-    {
-        return std::nullopt;
-    }
-    return Floor{read_number(reader)};
+    return read_optional(reader, [](record_reader& from) { return Floor{read_number(from)}; });
 }
 
 skeleton_solver::winding_policy read_winding(record_reader& reader)
 {
     reader.take("option");
     expect_word(reader, "winding");
-    if (is_absent(reader))
-    {
-        return skeleton_solver::winding_policy{};
-    }
-    return read_named(reader, winding_names);
+    return read_optional(reader, [](record_reader& from) { return read_named(from, winding_names); })
+        .value_or(skeleton_solver::winding_policy::normalise);
 }
 }

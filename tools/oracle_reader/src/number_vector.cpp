@@ -21,7 +21,7 @@ read_result<std::vector<number_vector>> read_numbers(std::string_view text)
     while (reader.next_is("number"))
     {
         reader.take("number");
-        std::string token{reader.word()};
+        std::string token{reader.read_word()};
         if (!parse_number(token))
         {
             reader.fail(read_fault::invalid_value);
