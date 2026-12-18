@@ -278,6 +278,9 @@ For the lead:
   - **Safety F4, the entry warnings decision 2 requires:** the MSVC set silences warnings from headers found through
     `INCLUDE` (`/external:env:INCLUDE`, `/external:W0`), because the Windows SDK's winioctl.h raises C4668 and the smoke
     must include windows.h. The library's own headers and sources keep the full set.
+- **176. Node 4's merge starts three jobs in parallel: node 5's C++ (feature/numeric-foundation), node 6's second unit
+  (feature/boundary-types) and the rest of node 4 (feature/demo-drawing).** (SSC.D158)
+  - Node 7's spec writer is dispatched when node 5's first draft commits (SSC.D163).
 
 ## Findings
 
