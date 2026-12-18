@@ -559,6 +559,11 @@ For the lead:
     at the register, as that row would otherwise contradict the user's ruling.
   - The fold's reader names and types are confirmed.
   - The spec waits on nodes 1, 3 and 4, by its depends_on edges.
+- **115. The user, 2026-12-18: Both updates are acceptable: SDL's ban on AI-generated contributions, and PNPOLY's
+  licence with its notice condition on binary distributions (SSC.F55, SSC.F56).**
+  - The lead's reading, not the user's words: SDL stays node 9's library, with no agent-written report or patch ever
+    sent to it, and the PNPOLY-form routine stays, with solver/THIRD_PARTY_NOTICES.md and node 17's vendoring guide
+    stating what a host that ships a binary owes.
 
 ## Findings
 
