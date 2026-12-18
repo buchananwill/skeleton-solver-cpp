@@ -1,0 +1,68 @@
+skeleton_boundary 1
+loops 1
+loop 0 16
+vertex 0 0 -51 -202
+vertex 0 1 -26 -204
+vertex 0 2 -1 -205
+vertex 0 3 24 -204
+vertex 0 4 49 -202
+vertex 0 5 74 -199
+vertex 0 6 78 -99
+vertex 0 7 80 1
+vertex 0 8 78 101
+vertex 0 9 74 201
+vertex 0 10 24 203
+vertex 0 11 -26 205
+vertex 0 12 -76 201
+vertex 0 13 -80 101
+vertex 0 14 -78 -99
+vertex 0 15 -76 -199
+weights 0 16 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1
+option perceptual_floor -
+option noise_floor -
+option winding normalise
+outcome prepared
+normalisation 0 0 0.001953125 512 0
+loop_table 1
+loop_span 0 0 15
+vertex_to_node 0 16 14 13 12 11 10 9 8 7 6 5 - 4 3 2 1 0
+edge_to_edge 0 16 13 12 11 10 9 8 7 6 5 4 4 3 2 1 0 14
+reversed 0 1
+unit_vertex 0 -0.1484375 -0.388671875
+unit_vertex 1 -0.15234375 -0.193359375
+unit_vertex 2 -0.15625 0.197265625
+unit_vertex 3 -0.1484375 0.392578125
+unit_vertex 4 -0.05078125 0.400390625
+unit_vertex 5 0.14453125 0.392578125
+unit_vertex 6 0.15234375 0.197265625
+unit_vertex 7 0.15625 0.001953125
+unit_vertex 8 0.15234375 -0.193359375
+unit_vertex 9 0.14453125 -0.388671875
+unit_vertex 10 0.095703125 -0.39453125
+unit_vertex 11 0.046875 -0.3984375
+unit_vertex 12 -0.001953125 -0.400390625
+unit_vertex 13 -0.05078125 -0.3984375
+unit_vertex 14 -0.099609375 -0.39453125
+exterior_weights 15 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1
+diagnostics 2
+diagnostic 0 vertices_canonicalised
+diagnostic 1 winding_normalised
+outline 0
+for_solve solved 15 1 0 2 0
+for_solve_vertex 0 -0.099609375 -0.39453125
+for_solve_vertex 1 -0.05078125 -0.3984375
+for_solve_vertex 2 -0.001953125 -0.400390625
+for_solve_vertex 3 0.046875 -0.3984375
+for_solve_vertex 4 0.095703125 -0.39453125
+for_solve_vertex 5 0.14453125 -0.388671875
+for_solve_vertex 6 0.15234375 -0.193359375
+for_solve_vertex 7 0.15625 0.001953125
+for_solve_vertex 8 0.15234375 0.197265625
+for_solve_vertex 9 0.14453125 0.392578125
+for_solve_vertex 10 -0.05078125 0.400390625
+for_solve_vertex 11 -0.1484375 0.392578125
+for_solve_vertex 12 -0.15625 0.197265625
+for_solve_vertex 13 -0.15234375 -0.193359375
+for_solve_vertex 14 -0.1484375 -0.388671875
+for_solve_remap 16 0 1 2 3 4 5 6 7 8 9 - 10 11 12 13 14
+end

@@ -24,3 +24,25 @@ export const around = value => [nextDown(value), value, nextUp(value)];
 /** Two doubles that are the same bits, any NaN being the same as any other. */
 export const sameDouble = (first, second) =>
     Number.isNaN(first) ? Number.isNaN(second) : doubleBits(first) === doubleBits(second);
+
+/** The two doubles below a positive one, the one itself and the one above it. */
+export const aroundTwoBelow = value => {
+    const bits = doubleBits(value);
+    return [-2n, -1n, 0n, 1n].map(step => doubleFromBits(bits + step));
+};
+
+/**
+ * The least positive double in [`low`, `high`] at which `holds` is true, where it is false at `low` and true at `high`:
+ * found on the bit patterns, which order the positive doubles. Fails where the two ends do not switch. The bisection
+ * assumes `holds` switches once; the boundary coverage check compares the rows either side of each switch it finds.
+ */
+export function leastHolding(low, high, holds) {
+    if (holds(low) || !holds(high)) throw new Error(`no switch between ${low} and ${high}`);
+    let [below, above] = [doubleBits(low), doubleBits(high)];
+    while (above - below > 1n) {
+        const middle = (below + above) / 2n;
+        if (holds(doubleFromBits(middle))) above = middle;
+        else below = middle;
+    }
+    return doubleFromBits(above);
+}

@@ -1,0 +1,47 @@
+skeleton_boundary 1
+loops 2
+loop 0 7
+vertex 0 0 19.5 -0.3
+vertex 0 1 20 5.8
+vertex 0 2 11 6.2
+vertex 0 3 10 4.5
+vertex 0 4 9 6.3
+vertex 0 5 0.5 6
+vertex 0 6 0 0
+weights 0 -
+loop 1 4
+vertex 1 0 1.6993346653975308 2.5099667110793793
+vertex 1 1 1.1099667110793794 2.9006653346024693
+vertex 1 2 1.5006653346024694 3.4900332889206207
+vertex 1 3 2.090033288920621 3.0993346653975307
+weights 1 -
+option perceptual_floor -
+option noise_floor -
+option winding normalise
+outcome prepared
+normalisation 10 3 0.0625 16 0
+loop_table 2
+loop_span 0 0 7
+loop_span 1 7 4
+vertex_to_node 0 7 6 5 4 3 2 1 0
+edge_to_edge 0 7 5 4 3 2 1 0 6
+reversed 0 1
+vertex_to_node 1 4 10 9 8 7
+edge_to_edge 1 4 9 8 7 10
+reversed 1 1
+unit_vertex 0 -0.625 -0.1875
+unit_vertex 1 -0.59375 0.1875
+unit_vertex 2 -0.0625 0.20625
+unit_vertex 3 0 0.09375
+unit_vertex 4 0.0625 0.2
+unit_vertex 5 0.625 0.175
+unit_vertex 6 0.59375 -0.20625
+unit_vertex 7 -0.4943729194424612 0.0062084165873456665
+unit_vertex 8 -0.5312084165873456 0.030627080557538794
+unit_vertex 9 -0.5556270805575387 -0.0062084165873456665
+unit_vertex 10 -0.5187915834126543 -0.030627080557538794
+exterior_weights 11 1 1 1 1 1 1 1 1 1 1 1
+diagnostics 2
+diagnostic 0 winding_normalised
+diagnostic 1 winding_normalised
+end

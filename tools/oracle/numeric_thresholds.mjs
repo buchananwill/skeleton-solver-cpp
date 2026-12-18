@@ -5,6 +5,11 @@ import {range} from './numeric_inputs.mjs';
 
 /** Doubles on each side of √2·2^k that are evaluated, in units in the last place (decision 17). */
 export const THRESHOLD_WINDOW = 65536;
+/**
+ * The ulps each side of a threshold that a `--jitless` child evaluates, and that the boundary data's thresholds use: the
+ * width measured under that mode (numeric decision 33), the thresholds being the same as the full window's.
+ */
+export const JITLESS_WINDOW = 1024;
 const LEAST_BINADE = -1022;
 const GREATEST_BINADE = 1023;
 const FRACTION_BITS = 52n;
@@ -54,15 +59,20 @@ function roundingThreshold(k, window) {
 /** The binade's greatest double: its least with a full fraction. */
 const binadeHigh = k => doubleFromBits(doubleBits(2 ** k) + (1n << FRACTION_BITS) - 1n);
 
-/** Decision 18's four doubles of each binade, as the argument lists of `thresholds` and `binade_ends`. */
-export function thresholdGroups(window) {
-    const binades = range(LEAST_BINADE, GREATEST_BINADE).map(k => {
+/** Each binade's least and greatest double and the first that rounds up to the next exponent, from `k` ascending. */
+export function thresholdBinades(window) {
+    return range(LEAST_BINADE, GREATEST_BINADE).map(k => {
         const [low, high] = [2 ** k, binadeHigh(k)];
         if (Math.round(Math.log2(low)) !== k || Math.round(Math.log2(high)) !== k + 1) {
             throw new Error(`binade ${k}: its ends do not give ${k} and ${k + 1}`);
         }
-        return {low, high, threshold: roundingThreshold(k, window)};
+        return {k, low, high, threshold: roundingThreshold(k, window)};
     });
+}
+
+/** Decision 18's four doubles of each binade, as the argument lists of `thresholds` and `binade_ends`. */
+export function thresholdGroups(window) {
+    const binades = thresholdBinades(window);
     const asArguments = values => values.map(value => [value]);
     return [
         ['thresholds', asArguments(binades.flatMap(({threshold}) => [nextDown(threshold), threshold]))],

@@ -1,11 +1,8 @@
 // The numeric vectors' files (numeric decision 29, oracle decisions 23 to 25, 30, 31 and 32). `parseVectors` shares no
 // code with the two writers: it reads through the case reader's records, which know nothing of what is written.
-import {writeUnder} from './corpus.mjs';
+import {writeDataSet} from './data_sets.mjs';
 import {parseNumber, recordsOf} from './format_reader.mjs';
 import {fileText, formatNumber, provenanceLines} from './format_writer.mjs';
-
-/** Where the numeric vectors lie under an export's directory, and under `tests/oracle`. */
-export const NUMERIC_DIRECTORY = 'numeric';
 
 /** A group's file under that directory. */
 export const numericPath = ({primitive, group}) => `${primitive}/${group}.vectors`;
@@ -37,8 +34,8 @@ export function formatNumericIndex(groups) {
 
 /** Writes the numeric vectors and their index under `directory`. */
 export function writeNumeric(groups, directory) {
-    for (const group of groups) writeUnder(directory, numericPath(group), formatVectors(group));
-    writeUnder(directory, 'index.txt', formatNumericIndex(groups));
+    const files = groups.map(group => ({path: numericPath(group), text: formatVectors(group)}));
+    writeDataSet({files, index: formatNumericIndex(groups)}, directory);
 }
 
 const WORD = /^[a-z][a-z0-9_]*$/;

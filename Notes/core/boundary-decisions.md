@@ -185,7 +185,7 @@ tests/oracle/boundary/<family>/<name>.boundary
   diagnostics <count>, then diagnostic <i> <diagnostic_kind>                  *
   outline <count> (crossing|degenerate|zero_perimeter|contact)*                single loop only
   for_solve refused <refusal_kind> <loop>|- (vertex <i>|edge <i>|-)           single loop only, or the three below
-  for_solve <removed> <max deviation> <pinned> <pinned under floor>
+  for_solve solved <vertex count> <removed> <max deviation> <pinned> <pinned under floor>
   for_solve_vertex <i> <x> <y>               *
   for_solve_remap <ids, a removed vertex as ->
   end
@@ -432,8 +432,8 @@ tests/oracle/boundary/<family>/<name>.boundary
     | `winding` | an outline and up to two holes, each wound either way, weighted and not, under both policies; a single loop wound widdershins under `as_given`; a degenerate hole wound clockwise under `as_given` |
     | `loop_conflicts` | each of the six kinds, its first loop the outline and a later hole, after removals and after reversal |
     | `canonicalisation` | collinear samples, a staircase above the floor as a run, pins under weights, a ring held at three, equal deviations, noise floors 0 and above and below the perceptual floor |
-    | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out, node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
-    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared and one of the next double out that is refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal |
+    | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out (2^1022 and the next double out are prepared), node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
+    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal |
     | `options` | perceptual floors 0, -1, NaN, infinity, 1e-300 and 0.5; noise floors -1, NaN and infinity |
     | `outline_rules` | a figure eight, a pinch, near contact one ulp either side of the floor, a zero-area triangle, three and four coincident points |
     | `roster_reversed` | the 93 roster cases with every loop reversed under `normalise`, and the 21 holed ones again under `as_given` |

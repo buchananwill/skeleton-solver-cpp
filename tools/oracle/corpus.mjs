@@ -33,6 +33,16 @@ export function writeUnder(directory, path, text) {
     writeFileSync(target, text);
 }
 
+/** Fails where two items of a list have one id, by `identify`. */
+export function assertUniqueIds(items, identify) {
+    const ids = new Set();
+    for (const item of items) {
+        const id = identify(item);
+        if (ids.has(id)) throw new Error(`two cases are named ${id}`);
+        ids.add(id);
+    }
+}
+
 export function gatherCases(upstream) {
     const {fixtures, sweep} = upstream;
     const enrolment = title => fixtures.isKnownDefectPolygon(title) ? 'known_defect' : 'clean';
@@ -45,11 +55,6 @@ export function gatherCases(upstream) {
         ...[...sweep.allCells(), ...sweep.holedCells()].map(cell =>
             oracleCase(`sweep_${cell.group}`, '-', cell.name, cell.vertices, cell.options)),
     ];
-    const ids = new Set();
-    for (const item of cases) {
-        const id = caseId(item);
-        if (ids.has(id)) throw new Error(`two cases are named ${id}`);
-        ids.add(id);
-    }
+    assertUniqueIds(cases, caseId);
     return cases;
 }

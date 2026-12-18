@@ -1,0 +1,21 @@
+skeleton_boundary 1
+loops 2
+loop 0 4
+vertex 0 0 16 -1
+vertex 0 1 14 13
+vertex 0 2 -1 12
+vertex 0 3 0 0
+weights 0 -
+loop 1 6
+vertex 1 0 4.723581579180717 7.678665890924886
+vertex 1 1 6.701123735052802 7.977542155872085
+vertex 1 2 7 6
+vertex 1 3 8.977542155872085 6.298876264947198
+vertex 1 4 9.276418420819283 4.321334109075114
+vertex 1 5 5.321334109075114 3.723581579180717
+weights 1 -
+option perceptual_floor -
+option noise_floor -
+option winding as_given
+outcome refused mis_wound_loop 0 -
+end

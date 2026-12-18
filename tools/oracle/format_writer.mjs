@@ -19,10 +19,10 @@ export function formatNumber(value) {
 export const token = word => word.replaceAll('-', '_');
 const optional = (value, format) => value === undefined || value === null ? '-' : format(value);
 /** A negative id is upstream's none: a removed vertex, or no neighbour. */
-const idOrAbsent = id => id < 0 ? '-' : String(id);
-const list = (values, format) => [values.length, ...values.map(format)].join(' ');
+export const idOrAbsent = id => id < 0 ? '-' : String(id);
+export const list = (values, format) => [values.length, ...values.map(format)].join(' ');
 export const flag = value => value ? '1' : '0';
-const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
+export const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
 export const fileText = lines => `${lines.join('\n')}\n`;
 
 /** The lines that say what an index was exported from, under its first line (oracle decision 6). */
@@ -45,7 +45,7 @@ function changedRecords() {
     };
 }
 
-function inputLines({vertices, options}) {
+export function inputLines({vertices, options}) {
     const loops = [{vertices, weights: options.weights}, ...(options.holes ?? [])];
     return [
         `loops ${loops.length}`,
@@ -60,12 +60,15 @@ function inputLines({vertices, options}) {
     ];
 }
 
-function refusalLine({kind, loop, index}) {
+/** What a refusal says after the word that introduces it: `refused`, its kind, its loop and its place. */
+export function refusalWords({kind, loop, index}) {
     const place = optional(index, at => `${REFUSAL_INDEX_WORDS[kind]} ${at}`);
-    return `outcome refused ${token(kind)} ${optional(loop, String)} ${place}`;
+    return `refused ${token(kind)} ${optional(loop, String)} ${place}`;
 }
 
-function diagnosticLine(diagnostic, i) {
+export const refusalLine = refusal => `outcome ${refusalWords(refusal)}`;
+
+export function diagnosticLine(diagnostic, i) {
     const line = `diagnostic ${i} ${token(diagnostic.kind)}`;
     if (diagnostic.kind !== 'causality-violation') return line;
     const {oracle, elementId, magnitude} = diagnostic;
@@ -88,25 +91,41 @@ function snapshotRecords({nodes, edges, interiorEdges}) {
     ];
 }
 
+export function normalisationLine({centre, toUnitScale, fromUnitScale, degenerateExtent}) {
+    return `normalisation ${point(centre)} ${formatNumber(toUnitScale)} ${formatNumber(fromUnitScale)} ${flag(degenerateExtent)}`;
+}
+
+/** The loop table: its count, then each loop's span. */
+export const loopTableLines = loops => [
+    `loop_table ${loops.length}`,
+    ...loops.map(({start, count}, k) => `loop_span ${k} ${start} ${count}`),
+];
+
+/** The diagnostics: their count, then one line each. */
+export const diagnosticsLines = diagnostics => [
+    `diagnostics ${diagnostics.length}`,
+    ...diagnostics.map(diagnosticLine),
+];
+
+/** Each loop's map, in the grammar's order. */
+export const loopMapLines = loopMaps => loopMaps.flatMap((map, k) => [
+    `vertex_to_node ${k} ${list(map.vertexToNode, idOrAbsent)}`,
+    `edge_to_edge ${k} ${list(map.edgeToEdge, String)}`,
+    `reversed ${k} ${flag(map.reversed)}`,
+]);
+
 function solvedLines({result, snapshots, firstFailedSnapshot}) {
     const {graph, normalisation} = result;
-    const {centre, toUnitScale, fromUnitScale, degenerateExtent} = normalisation;
     const changed = changedRecords();
     return [
         'outcome solved',
         `complete ${flag(result.complete)}`,
-        `normalisation ${point(centre)} ${formatNumber(toUnitScale)} ${formatNumber(fromUnitScale)} ${flag(degenerateExtent)}`,
-        ...result.loopMaps.flatMap((map, k) => [
-            `vertex_to_node ${k} ${list(map.vertexToNode, idOrAbsent)}`,
-            `edge_to_edge ${k} ${list(map.edgeToEdge, String)}`,
-            `reversed ${k} ${flag(map.reversed)}`,
-        ]),
-        `diagnostics ${result.diagnostics.length}`,
-        ...result.diagnostics.map(diagnosticLine),
+        normalisationLine(normalisation),
+        ...loopMapLines(result.loopMaps),
+        ...diagnosticsLines(result.diagnostics),
         `exterior_nodes ${graph.numExteriorNodes}`,
         `exterior_weights ${list(graph.exteriorWeights, formatNumber)}`,
-        `loop_table ${graph.loops.length}`,
-        ...graph.loops.map(({start, count}, k) => `loop_span ${k} ${start} ${count}`),
+        ...loopTableLines(graph.loops),
         `snapshots ${snapshots.length} ${optional(firstFailedSnapshot, String)}`,
         ...snapshots.flatMap((snapshot, s) => [
             `snapshot ${s} ${snapshot.nodes.length} ${snapshot.edges.length}`,

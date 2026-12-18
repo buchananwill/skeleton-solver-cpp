@@ -4,10 +4,11 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {caseId, casePath, gatherCases} from './corpus.mjs';
+import {DATA_DIRECTORIES, NUMERIC_DIRECTORY, dataPrefix} from './data_sets.mjs';
 import {doubleFromBits, sameDouble} from './double_bits.mjs';
 import {parseCase, parseIndex, parseNumbers, parseNumber, parseTrace} from './format_reader.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
-import {NUMERIC_DIRECTORY, formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
+import {formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
 import {recordCase} from './solve_record.mjs';
 
 export const DIGEST_TEST = 'packages/core/tests/straight-skeleton/full-graph-digest.test.ts';
@@ -28,9 +29,8 @@ const SUITES = {
     sweep_holed: {count: 336},
 };
 const CASE_COUNT = 1071;
-/** Where the numeric vectors' paths begin, which the case proof leaves to {@link proveNumeric}. */
-const NUMERIC_PREFIX = `${NUMERIC_DIRECTORY}/`;
-const underNumeric = path => path.startsWith(NUMERIC_PREFIX);
+/** What the case proof leaves to each data set's own proof: every path under a data directory. */
+const underOtherData = path => DATA_DIRECTORIES.some(name => path.startsWith(dataPrefix(name)));
 /** The goldens of a directory that has no case index, as the numeric vectors' `index.txt` is not one. */
 export const NO_GOLDENS = new Map();
 const PINNED = Object.entries(SUITES).filter(([, {pinTable}]) => pinTable !== undefined);
@@ -317,19 +317,39 @@ export function proveExport(upstream, sources, directory) {
         ...countFailures(rows),
         ...proofs.flatMap(proof => proof.failures),
         ...pinFailures(sources, rows, directory),
-        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => !underNumeric(path)))),
+        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => !underOtherData(path)))),
+    ];
+}
+
+/** What a data set's file says of itself against the live gather: nothing where it reads back as `expected`. */
+export const matchesLive = (parse, expected) => text =>
+    isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : ['differs from the live gather'];
+
+/**
+ * Proves one data set from its text: its index by `index`, each file by its `check`, both answering the reasons they
+ * fail, and that the directory holds those files and no other. Answers with the failures; empty: proved.
+ */
+export function proveDataSet(directory, dataDirectory, {index, files}) {
+    const prefix = dataPrefix(dataDirectory);
+    const entries = [{path: 'index.txt', check: index}, ...files]
+        .map(({path, check}) => ({path: `${prefix}${path}`, check}));
+    const named = new Set(entries.map(({path}) => path));
+    return [
+        ...entries.flatMap(({path, check}) =>
+            fileFailures(directory, path, text => check(text).map(reason => `${path}: ${reason}`))),
+        ...fileSetFailures(named, new Set(filesUnder(directory).filter(path => path.startsWith(prefix)))),
     ];
 }
 
 /** A file's vectors against a group's: each double by its bits once decoded, and each other token by its text. */
-function vectorFailures(path, group) {
+function vectorFailures(group) {
     return text => {
         const read = parseVectors(text);
         const same = read.primitive === group.primitive && read.group === group.group
             && read.vectors.length === group.vectors.length
             && read.vectors.every(({inputs, results}, i) => tokensMatch(inputs, group.vectors[i].inputs)
                 && tokensMatch(results, group.vectors[i].results));
-        return same ? [] : [`${path}: differs from the live gather`];
+        return same ? [] : ['differs from the live gather'];
     };
 }
 
@@ -345,13 +365,8 @@ const tokensMatch = (read, live) => read.length === live.length
  */
 export function proveNumeric(upstream, directory, window) {
     const groups = gatherNumericGroups(upstream, window);
-    const filed = group => `${NUMERIC_PREFIX}${numericPath(group)}`;
-    const indexPath = `${NUMERIC_PREFIX}index.txt`;
-    const named = new Set([indexPath, ...groups.map(filed)]);
-    return [
-        ...fileFailures(directory, indexPath, text =>
-            text === formatNumericIndex(groups) ? [] : [`${indexPath}: differs from the live gather`]),
-        ...groups.flatMap(group => fileFailures(directory, filed(group), vectorFailures(filed(group), group))),
-        ...fileSetFailures(named, new Set(filesUnder(directory).filter(underNumeric))),
-    ];
+    return proveDataSet(directory, NUMERIC_DIRECTORY, {
+        index: text => text === formatNumericIndex(groups) ? [] : ['differs from the live gather'],
+        files: groups.map(group => ({path: numericPath(group), check: vectorFailures(group)})),
+    });
 }
