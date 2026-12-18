@@ -395,6 +395,23 @@ For the lead:
     decided.
   - The lead approves the spec as a numbered decision, as the schema allows for a node of an approved roadmap, or puts
     it to the user.
+- **145. The lint spec, Notes/core/lint-decisions.md at b5fc38b, is approved by the lead: decisions 63 to 85 stand as
+  written, and the writer's open question is ruled: a type is never defined in a `.cpp` at namespace scope, which CPS.R9
+  already says, and no new lint rule enforces it.**
+  - Approval is the lead's, as the schema allows for a spec that traverses a node of an approved roadmap (node 1). The
+    spec is `implementing` because its moved decisions 45 to 61 are built; decisions 63 to 85 are new and unbuilt. The
+    notes check's one warning, that it depends on an unfinished foundation, is the dependency the brief asked for.
+  - **The file-local class:** CPS.R72 gives a function's two forms, and a class defined differently in two sources is a
+    silent one-definition-rule violation outside unity. CPS.R9 puts a new data type in a new header, so a file-local
+    type goes to an internal header like a shared helper, and reviewers own the rule: lint's rule set stays as written
+    (LE.R7 counts the system, and a seventh check for a rare case adds more than it removes). It is revisited if a
+    review finds one.
+  - Decision 83 states a decision the warning spec needs, to be made when job (a) is built: -Wmissing-declarations for
+    GCC beside -Wmissing-prototypes for clang, in Notes/core/warnings-decisions.md and cmake/development_flags.json.
+  - Foundation's `have_same_bits` taking `std::string_view` (the writer's §1 edit, from decision 72) is accepted as a
+    consequence of that decision.
+  - Job (a) of unit 2 is the implementation of decisions 63 to 85, the repointing of the tooling citations (decision 85)
+    and the warning spec's amendment.
 
 ## Findings
 
