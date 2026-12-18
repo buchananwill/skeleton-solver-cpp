@@ -372,6 +372,8 @@ For the lead:
   although 23.1.8 is current. (confirms SSC.D180)
   - Since the spec was written the Windows install's write access has been restricted to administrators and the user's
     account (SSC.D186), so section 5's account of who can write it is out of date.
+- **196. Verifiers run one at a time from here.** Several at once have cut suites off at their time limit and doubled
+  `tooling`'s duration, and the concurrency bound is unmeasured (verification decision 11).
 
 ## Findings
 
@@ -460,3 +462,16 @@ For the lead:
   - A second `windows_msvc` run on the same directory was refused, `CMAKE_CXX_COMPILER is cl`, which confirms SSC.F89's
     diagnosis.
   - With all four audit areas merged, the block of SSC.D165 on node 3's completion is cleared.
+- **F91. Node 9's spec is committed as proposed at c97feca on docs/interactive-demo-spec, in three documents, with
+  eleven questions for the user (interactive-demo-decisions.md section 5).** (the node 9 spec writer's report,
+  2026-12-18; the lead read the report, not the spec)
+  - It uses SDL 3.4.22 (zlib) and Dear ImGui 1.93.1 (MIT), fetched by pinned SHA-256; nothing was configured or built.
+  - Its question 4 amends node 4's spec and node 7's approved proof spec, and is best ruled before node 7's demo or
+    comparison code is written.
+  - The core index on the arc branch still names journal 2 as the head.
+- **F92. The drawing passes `check`, `tooling` and `windows_clang_sanitised` (2,676 passed, none red), and on
+  `linux_arm64_gcc` the oracle_reader and headless_demo suites were cut off at the 270 s suite limit with no result.**
+  (a cpp-verifier's record feature-demo-drawing/verify-1.md on 02b657f, 2026-12-18; the lead read its report)
+  - The headless_demo suite takes 221 s on the sanitised Windows preset.
+  - Other verifiers were building at the same time, which is the likely cause for oracle_reader; neither figure is a
+    measurement until the preset is run alone.
