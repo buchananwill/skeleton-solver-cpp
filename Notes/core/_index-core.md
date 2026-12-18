@@ -14,7 +14,9 @@ date: 2026-12-17
 - [Standalone solver roadmap](./standalone-solver-roadmap.md): the seventeen approved nodes from foundation, through
   parity, to the first release.
 - [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
-  formatting, lint, the one command and the local gate.
+  the one command and the local gate.
+- [Lint](./lint-decisions.md): node 1's lint spec, split from foundation: formatting, lint and when each runs, the text
+  rules, the waivers, and unit 2's helper, raw-pointer and suppression rules.
 - [Warning sets](./warnings-decisions.md): node 1's component spec: each compiler's warning set, fatal linker warnings
   and their plants.
 - [Verification tiers](./verification-decisions.md): node 1's component spec: what is verified in the loop, as a unit

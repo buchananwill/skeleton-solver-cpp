@@ -1,0 +1,339 @@
+---
+title: "Lint: Fixed Design Decisions"
+type: decision-spec
+area: core
+status: implementing
+date: 2026-12-18
+part_of: [standalone-solver-roadmap.md]
+depends_on: [foundation-decisions.md]
+---
+
+# Lint
+
+This spec traverses node 1, Foundation, of the [roadmap](./standalone-solver-roadmap.md), beside the
+[foundation spec](./foundation-decisions.md) it was split from (SSC.D142): formatting, lint and when each runs.
+Decisions 45 to 61 are foundation's, moved with every number and word kept, and unit 1 built them. In them "§1" is
+foundation's §1, which keeps the two tool configurations and the `Waiver` record, "scope n" is the
+[scope spec](./standalone-solver-scope-decisions.md), and a bare number is a decision of either spec, as the two share
+one numbering. Decisions 63 on amend them for unit 2's job (a), the lint sweep (SSC.D143); where one names a moved
+decision's words, it governs in their place. The spec fixes declarations (§1) and behaviour (§2), without function
+bodies. Nothing new here was probed: each new rule is proved by its samples, and a claim about a tool's behaviour that
+no sample yet shows is marked *(unmeasured)*.
+
+## 1. Type Roster
+
+```text
+Scripts/lint_raw_pointers.py        skeleton-raw-pointer and skeleton-raw-pointer-member, as lint_value_parameters.py
+                                    holds skeleton-value-parameter
+```
+
+```python
+# Scripts/lint_text_rules.py: CODE_RULES gains these entries beside its others
+rule("static-function", everywhere, static_function_offsets),            # CSAFE.R13
+rule("raw-pointer", outside_solver_header, raw_pointer_offsets),          # CPS.R73
+rule("raw-pointer", in_solver_header, beyond_boundary_offsets),           # CPS.R73, the host boundary exempt
+rule("raw-pointer-member", everywhere, raw_pointer_member_offsets),      # CSAFE.R4
+# and each of the three suppression entries reads through joined(...)
+def static_function_offsets(code: str) -> Iterator[int]: ...  # a `static` heading a function at namespace scope
+def in_solver_header(path: str) -> bool: ...                  # a .h under solver/
+def outside_solver_header(path: str) -> bool: ...
+def joined(offsets: Offsets) -> Offsets: ...  # matched with each backslash-newline removed, at original offsets
+
+# Scripts/lint_raw_pointers.py
+def raw_pointer_offsets(code: str) -> Iterator[int]: ...         # each written pointer type but a data member's
+def beyond_boundary_offsets(code: str) -> Iterator[int]: ...     # the same, less the host boundary
+def raw_pointer_member_offsets(code: str) -> Iterator[int]: ...  # each written pointer type of a data member
+
+# Scripts/lint.py
+UNWAIVABLE = frozenset({FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK, lint_files.REFUSED_CONFIGURATION,
+                        lint_files.REFUSED_EXTENSION, "skeleton-raw-pointer-member"})  # was: without the last
+
+# Scripts/lint_samples.py
+@dataclass(frozen=True)
+class Sample:                          # its fields stand, and it gains, last:
+    waivers: tuple[Waiver, ...] = ()   # applied when its conforming sample is proved
+HELPER_SOURCE: str       # conforming: a detail helper declared atop its .cpp and defined below; a static member
+RAW_POINTER_SOURCE: str  # conforming: multiplication, dereference, operator*, CPS.R73's forms
+
+# Scripts/lint_proof.py
+class Planting(NamedTuple):            # its fields stand, and it gains, last:
+    waivers: tuple[Waiver, ...] = ()
+```
+
+## 2. Decisions / Specification
+
+### Formatting and lint, and when each runs
+
+45. **Both tools cover every tracked or unignored C++ file but `tests/third_party/googletest/`**, and another C++
+    extension is refused. Six files are formatted but not linted, by exact name, as violating is their job: the smoke,
+    the three negative pun probes and the two planted mains. `solver/` neither names nor needs either tool.
+46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
+    ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
+47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,
+    east const, no namespace-end comment, the guard's include first. It holds wherever §1's C++ is laid out otherwise.
+48. **No configuration from outside the repository applies, and none beside the two root files exists**: both tools are
+    given theirs by path, clang gets `--no-default-config`, and any other configuration or ignore file in the tree
+    fails. Left to discovery, both tools were disabled by a file one directory above.
+49. **clang-tidy needs no build or compile database**: each `.cpp`, and each header as a file of its own, is analysed
+    with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
+    vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
+    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
+    linting a test file with RTTI off, are *(unmeasured)*.
+50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
+    target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every
+    branch, and a Linux-only branch has no analysis beyond them.
+51. **A deviation is one entry in `Scripts/lint_waivers.py`**, outside the source so that `solver/` names no tool: one
+    file, one check, one line and a reason. An entry that matches no line, or two, fails, and every run prints the
+    entries. Compiler errors, formatting and suppressions cannot be waived.
+52. **Every suppression in source is refused, as `skeleton-suppression`**: `NOLINT` in any form, `clang-format off`,
+    IWYU pragmas, suppression attributes, analyser-detecting macros, and any pragma but `#pragma once` outside
+    `fp_guard.h` and `fp_guard_end.h`, which alone carry no include guard.
+53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy 19 has no check for: it reads code with
+    comments and literals blanked, unless the rule is about comments. 20, 50, 52 and 54 to 56 declare them all. A rule
+    that proves noisy is retired by a decision, never waived repeatedly (SSC.D67).
+54. **A machine owns these rules whole, and no reviewer looks for them**:
+    - clang-format: layout, CPS.R42 east const, and CPS.R24 braces with `readability-braces-around-statements`;
+    - CPS.R3 `readability-identifier-naming`; R4 `modernize-use-using`; R13 `modernize-use-nullptr`;
+      R14 `cppcoreguidelines-avoid-const-or-ref-data-members` (also refusing const members, which are unassignable);
+      R15 `modernize-use-override`; R20 `readability-const-return-type`; R26 `cppcoreguidelines-pro-type-const-cast`;
+      R34 `modernize-avoid-bind`; R39 `readability-qualified-auto`; R45 `performance-move-const-arg` and warnings;
+      R46 `skeleton-implicit-capture` (`[&]`, `[=]`); R17 `skeleton-forced-inline`, waived only with a profile;
+    - LE.R23 `readability-function-size`; CSAFE.R2 `skeleton-new-delete`, `cppcoreguidelines-no-malloc`; CSAFE.R11 as
+      R45; decision 19 `skeleton-static-registration`; scope 13's exceptions and RTTI, the compiler under lint's flags.
+55. **A machine owns these rules in part, and a reviewer looks only for what is left**; a rule in neither 54 nor this
+    table stays wholly the reviewers':
+
+    | Rule | Enforced by | Left to review |
+    |---|---|---|
+    | CPS.R62 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | type-kind prefixes, verbs |
+    | CPS.R64 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | whether privacy is earned |
+    | CPS.R65 host macro names | `skeleton-host-macro-name` (scope 62's list unqualified; `::min` and `::max` unparenthesised) | other hosts' macros |
+    | CPS.R5; R7 and LE.R21 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | host types; forward declaration |
+    | CPS.R8 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | weight |
+    | CPS.R16 enums | `skeleton-enum-class` | bitmask operators |
+    | CPS.R19 variadics; R27 one declaration | `cert-dcl50-cpp`; `readability-isolate-declaration` | undefined declarations; members and globals |
+    | CPS.R21 member initialisers; R35 braces | `modernize-use-default-member-init`; `modernize-use-designated-initializers` | whether a list was needed; default-then-poke |
+    | CPS.R23 five parameters; R28 bool parameter | `readability-function-size`; `skeleton-bool-parameter` (named ones) | the params struct; unnamed parameters |
+    | CPS.R30 integer types; R33 concepts; CPS.R38, R40, R43 auto and const | `google-runtime-int`; `modernize-use-constraints`; `modernize-use-auto`, `performance-for-range-copy`, `misc-const-correctness`, `readability-make-member-function-const`, `readability-non-const-parameter` | where width matters; SFINAE beyond `enable_if`; other visible types; deliberate copies; returns by reference |
+    | CPS.R53, R54 comments | `skeleton-section-comment` (ruled, region); `skeleton-commented-code` (ends `;`, `{`, `}`) | other wordings |
+    | CPS.R61, LE.R15 library calls; LE.R16 dead code | `modernize-use-ranges`, `readability-use-anyofallof`; `misc-unused-alias-decls`, `misc-unused-parameters`, `misc-unused-using-decls`, `readability-redundant-declaration`, compiler warnings | hand-rolled loops, ties; unused public code |
+    | CPS.R71 explicit constructors; CSAFE.R1, R5, R12 lifetimes | `google-explicit-constructor`; `clang-analyzer-cplusplus.InnerPointer`, `bugprone-dangling-handle`, `readability-redundant-smartptr-get`, `bugprone-use-after-move` | the strong type's form; containers, other `.get()`, other paths |
+    | CSAFE.R9 static state; R13 namespaces | `cppcoreguidelines-avoid-non-const-global-variables`, `skeleton-mutable-static` (static, `thread_local`); `skeleton-anonymous-namespace` | state behind pointers; the file namespace's name |
+    | CSAFE.R15 strict doubles; R17 maths | `skeleton-float-type` (`float`, `long double` in `solver/`), `performance-type-promotion-in-math-fn`; `skeleton-platform-math` (R17's functions) | semantics; the one home |
+    | CSAFE.R19 ties (scope 31); R21 ambient state | `skeleton-unstable-sort` (the standard sorts in `solver/`); `skeleton-ambient-header` (clock, random, locale, thread), `cert-msc50-cpp` | tie-breaks; addresses |
+    | CSAFE.R23 conversions; CSAFE.R24 bounded loops | `bugprone-narrowing-conversions`, `bugprone-implicit-widening-of-multiplication-result`, `bugprone-misplaced-widening-cast`, `bugprone-too-small-loop-variable`, `google-readability-casting`; `bugprone-infinite-loop`, `clang-analyzer-security.FloatLoopCounter` | range checks; every bound |
+    | CT.R6, R7; R11; R13 | `skeleton-hidden-tolerance`, `skeleton-hidden-red` (20's forms); `skeleton-test-seam` (R13's names, `FRIEND_TEST`) | other comparisons, pinned wrong output, other seams |
+    | CSAFE.R25 by-value parameters | `skeleton-value-parameter` (the list below) | types off the list, as CSAFE.R25 words them |
+
+    The by-value list (SSC.D122) exists so that a parameter of a listed type is refused by one rule and judged by no
+    reviewer. `Scripts/value_parameters.py` alone holds it, and reviewers cite it. It stops at two words, so a longer
+    type, such as a segment or ray, stays with the reviewers. Samples and waivers are as for the other text rules.
+    The rule also lists every `enum class` and every alias of a listed type or of a `strong_value` over one, and
+    refuses `T const*` for a listed `T`, `char const*` excepted; it reads one file, so an alias declared in another
+    file is not seen, and reviewers cover it.
+
+56. **These are enabled for named defect classes, with compiler warnings**:
+
+    | Defect | Checks |
+    |---|---|
+    | undefined values and operations | `clang-analyzer-core.{BitwiseShift,CallAndMessage,DivideZero,NullDereference,StackAddressEscape,UndefinedBinaryOperatorResult,uninitialized.Assign,uninitialized.UndefReturn}`, `cppcoreguidelines-pro-type-member-init`, `bugprone-return-const-ref-from-parameter` |
+    | discarded or dead results | `clang-analyzer-deadcode.DeadStores`, `bugprone-{standalone-empty,unused-return-value,inaccurate-erase}` |
+    | wrong arithmetic; misread conditions; unchecked or lost values; disagreeing declarations | `bugprone-{incorrect-roundings,integer-division,sizeof-container}`; `bugprone-{assert-side-effect,assignment-in-if-condition,chained-comparison,suspicious-semicolon}`, `misc-redundant-expression`; `bugprone-{optional-value-conversion,unchecked-optional-access}`, `cppcoreguidelines-slicing`; `readability-inconsistent-declaration-parameter-name` |
+    | unity-build, inclusion and macro collisions | `bugprone-{macro-parentheses,suspicious-include}`, `google-build-using-namespace`, `misc-definitions-in-headers`, `skeleton-pragma-once` |
+
+57. **No other check is enabled**: in particular none that wants anonymous namespaces (against CSAFE.R13) or `std::min`
+    for a comparison (against CSAFE.R16), and no analyser leak check, which false-fired inside the framework's
+    registration and adds nothing while `new` is refused.
+58. **`Scripts/lint_samples.py` is the one machine-readable list of what lint owns**: each entry has the rule's serial
+    or defect, its check, a violating sample and any conforming one, and a check or text rule without a firing sample
+    fails the gate.
+59. **Line endings are LF in the index and in this Windows checkout**: `.gitattributes`'s `eol=lf` overrode the
+    installed `core.autocrlf=true` on checkout, lint refuses a CRLF file, and `format` writes LF.
+60. **A hook formats as agents write**: after a `Write` or `Edit` of a C++ file it runs `dev.py format` on that file
+    alone and hands a refusal back to the agent; what a shell command wrote is caught by `check`.
+61. **`check` passes before review** (SSC.D59, SSC.D60): it builds nothing and reports the commit and whether the tree
+    is clean. An implementer returns a draft or revision only with its `PASS` on a clean commit, and the lead
+    dispatches no reviewer without it.
+
+### The helper sweep (SSC.D124, SSC.D125)
+
+63. **A file-local `static` function is `skeleton-static-function`, a neighbour of `skeleton-mutable-static` and not an
+    extension of it**: the two share one scan of `static` declarations but report different rules, CSAFE.R13's linkage
+    and CSAFE.R9's mutable state, and a finding's check names the rule it breaks.
+64. **`skeleton-static-function` refuses a `static` that heads a declaration at namespace scope whose first `(` comes
+    before any `=`**: every brace open around it is a namespace's or an `extern` block's, or none is open. That covers
+    a function whether `constexpr`, `inline` or a template, which no compiler warning reports, as a `static` function
+    has internal linkage; it also refuses `static int count(0);` at namespace scope, which reads the same and which
+    `skeleton-mutable-static` skips as a function. A `static` member function and a `static` in a function body are
+    not its concern.
+65. **The samples that encode the retired `detail::<file>_file` form take CPS.R72's**: in `FRAMEWORK_SOURCE`,
+    `namespace detail::sample_tests_file` becomes `namespace detail`, and its two uses become `detail::registered_test`
+    and `detail::leak_listener`, as a helper sits directly in its namespace's `detail` under a name as simple as it is.
+    The CSAFE.R13 entry's conforming source becomes `HELPER_SOURCE`, and its `LEFT_TO_REVIEW` words, "the file
+    namespace's name", become those of the CSAFE.R13 row in decision 78.
+66. **The helper rules' samples**: `HELPER_SOURCE` holds a `detail` helper declared at the top of its `.cpp` and
+    defined below, and a struct with a `static` member function. `skeleton-static-function`, entered as CSAFE.R13,
+    fires on each of these and is silent on `HELPER_SOURCE`; `clang-diagnostic-missing-prototypes`, entered as CPS.R72,
+    fires on a `detail` helper defined with no declaration before it and is silent on `HELPER_SOURCE` *(unmeasured
+    under lint's flags)*:
+
+    ```python
+    "static int count_sides(int corners);"
+    "namespace skeleton_solver::detail\n{\nstatic int count_sides(int corners)\n{\n    return corners;\n}\n}"
+    "static inline int count_sides(int corners);"
+    "static constexpr int count_sides(int corners);"
+    "template <typename Value>\nstatic Value twice(Value value);"
+    "static int count(0);"
+    ```
+
+### Raw pointers (CPS.R73, CSAFE.R4)
+
+67. **`skeleton-raw-pointer` refuses each pointer type written in the code**, whether in a parameter, a return, a
+    local, an alias, a cast or a template argument, as CPS.R73 allows a raw pointer only at the host boundary or by a
+    justification; an alias's own declaration fires, so no alias declared in the repository hides one. It reads the
+    formatted spelling, since lint fails any file the formatter would change: under `PointerAlignment: Left` a
+    declarator's `*` stands against its type (`int* p`, `T const* p`, `std::vector<int>* p`), so a `*` straight after a
+    word or a `>` is a pointer type *(unmeasured for each case; the samples prove it)*.
+68. **A function-pointer type is a raw pointer and is refused**: `(*`, an optional name, `)` and then `(`, following a
+    word or a `>` other than `return`, `co_return`, `co_yield`, `throw` or `case`, as in `void (*callback)(int)` and
+    `using callback = void (*)(int);`. A function reference, `void (&callback)(int)`, borrows a function that cannot
+    be null, and a template parameter takes any callable.
+69. **What spells no pointer type passes**: a multiplication, which the formatter spaces (`a * b`); a dereference,
+    whose `*` follows a space, `(`, `[` or an operator (`*p`, `(*this)`, `[*this]`); `operator*` and `operator*=`; a
+    pointer to member (`int s::*`), which reviewers keep; and a pointer that no `*` spells, such as a deduced return or
+    a vendored header's alias.
+70. **A smart pointer's `get` is not read by this rule**: it fires where a written type receives the raw pointer, as in
+    `auto* raw = owner.get();` or a `T*` parameter. A call alone stays with `readability-redundant-smartptr-get` and
+    the reviewers under CSAFE.R5, because `std::reference_wrapper::get`, which CPS.R73's nullable form calls, and
+    `std::get` share the name.
+71. **`auto*` is a written pointer type and is refused, and `readability-qualified-auto` refuses a bare `auto` that
+    deduces a pointer** (CPS.R39, decision 54), so a local holding a raw pointer is refused in every spelling.
+72. **`char const*` is a raw pointer like any other**: a borrowed text is a `std::string_view`, and a C API's
+    null-terminated argument is a `std::string`'s `c_str()` passed straight, which declares nothing. Foundation's
+    `have_same_bits` therefore takes its two expression texts as `std::string_view`, to which the string literals of
+    `EXPECT_PRED_FORMAT2` convert *(unmeasured)*. The by-value rule's `char const*` exception speaks for that rule
+    alone, and that rule still refuses `T const*` for a listed `T` at the host boundary, where this one is silent.
+73. **The host boundary is exempt**: a `*` in a `.h` under `solver/`, outside every function body and every namespace
+    whose qualified name has the component `detail`, in a declaration whose first `(` comes before any `=` — the
+    parameter or return type of a function a host calls, as CPS.R73 defines the boundary. A declaration runs from its
+    statement's start to its `;` or `{`. A data member, a namespace-scope object and a local in an inline body stay
+    refused in that header.
+74. **A data member's pointer is `skeleton-raw-pointer-member`, which no exemption reaches and no waiver can name**,
+    as CSAFE.R4 and SSC.D140 rule that a type's members are never raw pointers: a written pointer type in a class body,
+    outside parentheses and member-function bodies, in a declaration with no `(` before any `=`. It joins lint's
+    unwaivable checks, and a member is reported by it alone, never also as `skeleton-raw-pointer`.
+75. **A justification is a waiver, and its reason is the justification** (SSC.D135): `Waiver(path,
+    "skeleton-raw-pointer", line, reason)` in `Scripts/lint_waivers.py`, whose reason is one sentence naming what
+    dictates the pointer, a third-party API or the language, and why no form of CPS.R73 serves; never a comment in
+    source. A reviewer judges each new reason. Unit 2's tests are expected to need two: `main`'s `char** argv`, which
+    the language fixes and GoogleTest's initialisation takes, and the registry's factory, whose written
+    `testing::Test*` return is what GoogleTest's `RegisterTest` adopts.
+76. **A sample may carry waivers, applied when its conforming source is proved**, and a waiver that matches no line
+    there is stale noise, so the sample proves its waiver too. `FRAMEWORK_SOURCE` keeps its factory's
+    `-> testing::Test*` and carries the waiver that decision 75 expects of the registry.
+77. **The raw-pointer samples**: `skeleton-raw-pointer`, entered as CPS.R73, fires on each of the first group, the last
+    two planted at `HEADER_PATH` after `#pragma once`; `skeleton-raw-pointer-member`, entered as CSAFE.R4, fires on the
+    second group at both `SOURCE_PATH` and `HEADER_PATH`. Both are silent on `RAW_POINTER_SOURCE` and on
+    `VALUE_PARAMETER_SOURCE`, which moves to `HEADER_PATH` after `#pragma once` so that its `char const*` parameter
+    stands at the boundary. `RAW_POINTER_SOURCE` holds a multiplication, a dereference of a `std::unique_ptr`, an
+    `operator*`, a `std::unique_ptr<T> const&` parameter, a `std::optional<std::reference_wrapper<T>>` parameter and a
+    function reference.
+
+    ```python
+    "void f(int* p);"
+    "int* f();"
+    "void f(int& value)\n{\n    auto* p = &value;\n}"
+    "char const* read_name();"
+    "void f(void (*callback)(int));"
+    "using callback = void (*)(int);"
+    "namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}"
+    "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}"
+    # the second group
+    "struct node\n{\n    node* next{};\n};"
+    ```
+
+### Rows of decision 55
+
+78. **Decision 55's table changes by these rows, and `LEFT_TO_REVIEW` in `Scripts/lint_samples.py` follows them**: the
+    first two replace the moved row "CSAFE.R9 static state; R13 namespaces", and the other three are added.
+
+    | Rule | Enforced by | Left to review |
+    |---|---|---|
+    | CSAFE.R9 static state | `cppcoreguidelines-avoid-non-const-global-variables`, `skeleton-mutable-static` (static, `thread_local`) | state behind pointers |
+    | CSAFE.R13 namespaces | `skeleton-anonymous-namespace`; `skeleton-static-function` (a `static` function at namespace scope) | a helper held by a namespace-scope constant, such as a lambda |
+    | CPS.R72 helper forms | `skeleton-anonymous-namespace`, `skeleton-static-function`; `-Wmissing-prototypes` (clang), `-Wmissing-declarations` (GCC), and clang's as `clang-diagnostic-missing-prototypes` under lint | the `detail` namespace; the declaration atop its `.cpp`; a helper another file re-declares; a padded name; a test that calls a helper |
+    | CPS.R73 raw pointers | `skeleton-raw-pointer` (written pointer types, the host boundary exempt); `readability-qualified-auto` (a deduced pointer local) | the form chosen instead; a pointer no `*` spells; each waiver's reason |
+    | CSAFE.R4 pointer members | `skeleton-raw-pointer-member` (unwaivable) | a member whose pointer type no `*` spells |
+
+79. **No clang-tidy check is added by decisions 63 to 78**: each new rule is lint's own text rule, and every other
+    check the rows name was already enabled.
+
+### Suppressions read through line continuations (SSC.F52, SSC.D117, SSC.D142)
+
+80. **The suppression rule joins line continuations before it matches**: each of its three patterns is matched
+    against its reading with every backslash that ends a line removed together with that newline, as translation phase
+    2 splices them, and a match is reported at the line where it starts in the file. A split pragma is then refused like
+    an unsplit one; these are its samples, and the guards stay silent:
+
+    ```python
+    "#pra\\\ngma warning(disable : 4100)"
+    "#\\\npragma warning(disable : 4100)"
+    "_Pra\\\ngma(\"warning(disable : 4100)\")"
+    "int x; // NOL\\\nINT"
+    ```
+
+81. **Only the suppression rule joins**: an evasion of it silences the compiler and clang-tidy, which then miss what
+    they own, while a splice that hides a token from another text rule still leaves the joined token to both of them.
+
+### The compiler's part of CPS.R72
+
+82. **The compiler's warnings own CPS.R72's rule that a helper is declared before it is defined**: a definition with
+    external linkage and no earlier declaration is `-Wmissing-prototypes` on clang and `-Wmissing-declarations` on
+    GCC, which fired on thirteen helpers in unit 1 (SSC.F52), and lint reports clang's as
+    `clang-diagnostic-missing-prototypes` under the clang set. The MSVC set holds no such warning and needs none beside
+    the other two builds. Neither warning reports internal linkage, which is why `skeleton-anonymous-namespace` and
+    `skeleton-static-function` stand beside them.
+83. **The [warning spec](./warnings-decisions.md) needs one decision under "What the code does to stay silent"**,
+    which this spec does not make: "18. **A helper is declared before it is defined**, at the top of its own `.cpp` or
+    in an internal header (CPS.R72): a definition with no declaration before it is `-Wmissing-prototypes` on clang and
+    `-Wmissing-declarations` on GCC, which fired on thirteen helpers in unit 1's file namespaces (SSC.F52), and those
+    two warnings own that part of CPS.R72."
+
+### JavaScript
+
+84. **`python Scripts/dev.py lint` covers C++ alone, and the JavaScript under `tools/oracle` stays outside it**, so
+    naming a `.mjs` file keeps its refusal as naming no covered C++ file (SSC.F63). Every rule lint owns is a C++
+    rule. A machine for JavaScript would be a linter installed as a package, which the
+    [oracle spec](./oracle-decisions.md) refuses by keeping `tools/oracle` plain modules with no `package.json` and no
+    `node_modules`, and whose download is the user's decision, as foundation §3 leaves formatting Python and CMake. The exporter is held by its own proofs,
+    `oracle.test.mjs` and `oracle check`, which fails on any byte against the committed tree, and its style by
+    reviewers under typescript-style and typescript-safety.
+
+### Citations
+
+85. **Each tooling citation of a moved decision names this spec**: a comment's "foundation decision n", for n from 45
+    to 61, becomes "lint decision n", and a sample's rule label "foundation 47", "foundation 49", "foundation 50" or
+    "foundation 52" becomes "lint n". "foundation 19" and every citation of decisions 40 to 44 stay. §4 lists the
+    places.
+
+## 3. Deferred (explicitly out of scope)
+
+- Joining line continuations for the text rules other than the suppression rule, which decision 81 rules unneeded.
+- A pre-pass over the tree, so that an alias declared in one file reaches the by-value and raw-pointer rules in
+  another (SSC.D131): each rule reads one file, and reviewers cover the rest.
+- Linting JavaScript: it needs a package, which is the user's decision.
+- File-local types: CPS.R72 speaks of helpers, and a class that two sources define differently in their `detail`, with
+  members defined inline, is an ODR violation that no build outside unity reports. Whether such a type takes CPS.R72's
+  form is the user's question; decision 65's sample structs follow the form until it is answered.
+
+## 4. Retirement
+
+- Foundation decisions 45 to 61 leave [foundation](./foundation-decisions.md), which says where they went.
+- The `detail::sample_tests_file` namespace of `FRAMEWORK_SOURCE`, and the CSAFE.R13 `LEFT_TO_REVIEW` words "the file
+  namespace's name".
+- These citations are repointed under decision 85: `.claude/hooks/format-cpp.py` (60); `Scripts/lint.py` (45 to 57);
+  `Scripts/lint_files.py` (45 and 48); `Scripts/lint_proof.py` (58); `Scripts/lint_samples.py` (58 in its docstring,
+  55 above `LEFT_TO_REVIEW`, and the labels "foundation 47", "49", "50" and "52"); `Scripts/lint_source.py` (53);
+  `Scripts/lint_text_rules.py` (52 to 56); `Scripts/lint_tidy.py` (49 and 50); `Scripts/lint_value_parameters.py`
+  and `Scripts/value_parameters.py` (55); `Scripts/lint_waivers.py` (51); and decision 1 of
+  [verification tiers](./verification-decisions.md), "(foundation 61)".
