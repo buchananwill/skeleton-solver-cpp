@@ -37,9 +37,10 @@ itself).**
   (b1) the build skeleton and library, (c) the dev.py operations, (b2) the pun check and smoke; node 5's vector exporter
   (200 files, 8,338,937 bytes, SSC.F63); node 6's exporter families (354 cases, SSC.F70) and node 6's approved spec
   (SSC.D148).
-- **In flight when the session wrapped:** job (c2), decision 34's source checks, in revision in Saved/worktrees/unit2-c2
-  on feature/source-checks (reviews ruled in SSC.D164); and the first Opus audit, four parts, on Saved/worktrees/audit-1
-  pinned at 1d1f2ee (SSC.D165). Their outcomes are recorded below if they landed before the close.
+- **Nothing was running at the close.** Job (c2)'s revision landed (862c8f6 on feature/source-checks in
+  Saved/worktrees/unit2-c2, SSC.F73) and all four parts of the first Opus audit landed (SSC.F72, F74, F75, F76, on
+  Saved/worktrees/audit-1 pinned at 1d1f2ee, SSC.D165). Each thread waits for its ruling and fix cycle in §4, and none
+  has started.
 - **Specs:** foundation, lint (split out as lint-decisions.md), warnings and verification are implementing or approved;
   node 4, node 5, node 6 are approved; node 7's spec waits for node 5's first C++ draft (SSC.D163). Upstream is at the
   pin 206b78d9c5604c3f42eea67ad9ea30da7d26be00, unchanged.
@@ -148,6 +149,15 @@ itself).**
     Fixing it regenerates data under tests/oracle/numeric, so the user hears of any change in size (SSC.D113) before it
     is committed. A web-team implementer in its own worktree, from the audit report by path; the fixes are reviewed and
     verified like node 5's exporter.
+14. **The audit's lint part has landed (SSC.F76, audit-1-lint.md), and with it all four parts are in** (SSC.F72,
+    SSC.F74, SSC.F75, SSC.F76: operations 14 findings, C++ 10, oracle 14, lint 27, with 15 unconfirmed between them).
+    Write one ruling decision over all four reports, then one fix cycle per area: lint (its decisions 80, 81 and 52 are
+    false as worded, several stalls are quadratic, and a waiver can delete another's stale report), operations (ARM64
+    cannot configure, a FAIL can be lost), C++ (MSVC presets, the `fp_contract` pop, `strong_value`'s `operator==`) and
+    oracle (the fusion data and the branch check, which change committed bytes). The first three touch the arc branch's
+    tooling and C++ and can run in parallel worktrees; the oracle fix is its own web-team job, and all four then go
+    through review and a verifier like any job. Node 3's completion and any merge to main wait for the upheld findings
+    to be fixed (SSC.D165).
 
 ## 5. Open items
 
@@ -1094,3 +1104,37 @@ For the lead:
     proofs of node 5's and node 6's exporters need a fix cycle, and regenerating the fusion data changes bytes and
     possibly the 8,338,937 bytes the user approved (SSC.D113), which the user is told. The verifications SSC.F63 and
     SSC.F70 stand for what they ran; this audit shows what they could not see.
+- **F76. The lint audit finds 27 issues, 4 unconfirmed, and shows that three claims of the lint spec are false: that
+  only the suppression rule needs to join continuations (decision 81), that the suppression rule cannot be got around
+  (decision 80), and that a linear-time test proves a rule is linear.** (Opus audit part B1, audit-1-lint.md on the
+  pinned tree 1d1f2ee, 2026-12-18; the auditor ran every case through lint's own code, the lead read the report's
+  summary and ruled nothing yet)
+  - **F1:** a word split by a backslash-newline passes every text rule that no other tool backs: `ne\` newline
+    `w int(1)`, `en\` newline `um`, `flo\` newline `at` and `stat\` newline `ic` in solver/ passed the whole of lint,
+    and `test_only_the_suppression_rule_joins_continuations` asserts the `new` and `enum` misses as intended.
+  - **F2 to F4, the unwaivable suppression rule can be got around:** three formatted spellings each silenced `-Wshadow`
+    in a planted file with no finding: a digraph directive split by a backslash-newline (`%\` newline `:pragma`), a
+    directive whose `#` and `pragma` are parted by a multi-line block comment, and a `_Pragma` built by token pasting.
+    **F5:** the guards may carry any pragma at all as decision 52 is worded, including `#pragma warning(disable ...)`
+    and `#pragma clang diagnostic ignored`, which would silence those warnings in every source that includes the guard.
+    **F6:** a waiver naming the check `waiver` itself deletes the stale and ambiguous reports of earlier waivers.
+    **F7:** the six files lint formats but never lints (`NOT_LINTED`) do not exist at this commit and nothing checks
+    that they do, so whatever is written there skips every rule.
+  - **F8 to F12, pointer and linkage rules:** an unnamed namespace with an attribute passes everything; a `__stdcall`
+    function-pointer member is the waivable rule and not the unwaivable member rule; a direct-initialised
+    namespace-scope object in a solver/ header gets the host-boundary exemption; a pointer inside a `#define` gets the
+    exemption when a function declaration follows it; `(*const cb)`, `(*&cb)` and a `__typeof__` member are missed by
+    both pointer rules. **F22 (unconfirmed):** the exemption covers the internal solver/src headers, not only the public
+    ones.
+  - **F14 to F17, stalls measured on this commit:** 2,000 chained `using` aliases (40 KB) take 13 s and 4,000 take 52 s;
+    20,000 unterminated `R"(` with a 16-character delimiter (380 KB) take 16 s; four more scans are quadratic. The
+    linear-time tests time one size against a fixed 3 s limit, so every one of them passes the tests.
+  - **The rest:** `skeleton-hidden-red` cannot see a `DISABLED_` name because tests are registered by string (F13);
+    false refusals on `a > (*p)[0]`, on a const static whose type holds a parenthesis and on a macro body's `w* h` (F18
+    to F20); an unqualified `sort(...)` reaching `std::sort` is missed (F21); a test asserts three known false positives
+    as expected output (F23); the sample proof runs only under `tooling`, never `check` (F24); float and long double
+    literals are missed (F25); the platform-math rule omits complex and special-function maths such as `std::arg` (F26);
+    a clang-tidy run that crashes after printing diagnostics is treated as complete (F27).
+  - **Held:** the format check is unwaivable, `LEFT_TO_REVIEW` matches the rows of decisions 55 and 78, every configured
+    check and text rule has a sample, and the formatter turns CRLF into LF while lint refuses CRLF. Baseline at 1d1f2ee:
+    `check` PASS with both real waivers, `tooling` PASS with 306 tests.
