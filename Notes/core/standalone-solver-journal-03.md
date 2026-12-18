@@ -453,3 +453,21 @@ For the lead:
     covered.
   - This is node 5's data half only: its C++, the primitives and the two readers, waits on node 1's unit 2 and node 4's
     first slice (SSC.D116).
+- **F64. Node 6's decision spec is drafted at 99c42c6 on docs/boundary-public-types, Notes/core/boundary-decisions.md,
+  proposed, 65 decisions in 499 lines, with one decision, 44, for the user: whether an extent the normalisation cannot
+  scale is refused by a new kind (SSC.D97).** (node 6's spec writer (Opus), 2026-12-18; the lead read the numbered
+  decisions, the roster, the order of work and the deferred list, and ran nothing)
+  - The writer's options: A, a new kind `extent_out_of_range` checked after upstream's own refusals, which amends scope
+    §1 and scope 21, adds DIFF-68 and turns the extreme-extent issue's test green on the refusal; B, no new kind before
+    parity, where two squares stay refused under other kinds and the test stays red; C, reuse `input_too_large`. It
+    recommends A, and all three squares arrive with `degenerate_extent` set (inferred from reading the TypeScript, not
+    run).
+  - The lead found three corrections before approval: the `depends_on` edges to nodes 4 and 5 go (SSC.D116's pattern
+    states the waiting in decision 65 and removes the edges), `findLoopConflict` and `groupLoopsByNesting` are assigned
+    to node 13's sanitiser, which the register already places beside the second, and decisions 44, 61 and 65 follow the
+    user's ruling.
+  - Readings of the TypeScript the writer marked as interpretations: `loop-table` has no C++ kind; an invalid option is
+    a perceptual floor not finite and positive or a noise floor not finite and at least 0; coincident points are a zero
+    perimeter (DIFF-66); the outline rules apply to inputs with no holes, in the order self_intersecting, without_area,
+    touches_itself.
+  - The boundary data is estimated at about 2 MB and goes to the user if the export passes 4 MB.
