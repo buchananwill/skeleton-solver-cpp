@@ -641,6 +641,20 @@ For the lead:
     registry's factory return.
   - Jobs (b1) and (c) are merged into the arc branch (merge commits of feature/skeleton-build and
     feature/dev-operations), unbuilt: the first real build is the verifier's next run.
+- **159. Node 6's exporter revision at f46e1ec goes to its verifier: the partial rebuttal of shape F17 is upheld and the
+  one spec line beyond the two named rows is accepted.**
+  - **F17 upheld:** the families read upstream's `SMALLEST_NORMAL_DOUBLE`, and `MIN_NORMAL` in format_writer.mjs stays,
+    since it is decision 26's number table, the proof checks it against bit patterns held apart, and the writer loads no
+    upstream.
+  - **The grammar line:** the `for_solve` line carries a count, `for_solve solved <vertex count> <removed> ...`, which
+    shape F41 (confirmed in SSC.D156) requires, so the spec's grammar line changes with it. The case files differ from
+    the draft's only in that line, and the data set gains two cases, `weight_door/second_hole_count_long` and
+    `canonicalisation/staircase_above_the_floor` (upstream's report: 0 removed, all 12 vertices kept), so it is now 354
+    cases.
+  - The reviser ran the boundary emit three times and under `--jitless` (byte-identical), a full `emit forward` that
+    matches tests/oracle byte for byte for the corpus, numeric and index files, and `prove` ("proved 1071 cases",
+    numeric and boundary proofs included) twice. It did not run `export`, `check` or oracle.test.mjs: the new and
+    renamed tests have never run, so the verifier runs `export` and then `check`, as for node 5.
 
 ## Findings
 
