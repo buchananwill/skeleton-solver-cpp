@@ -1,12 +1,19 @@
 #include "host_macros.h"
 
+#include <skeleton_solver/canonical_polygon.h>
+#include <skeleton_solver/canonicalise_for_solve.h>
 #include <skeleton_solver/diagnostic.h>
+#include <skeleton_solver/diagnostic_blocking.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
+#include <skeleton_solver/normalisation_conversions.h>
+#include <skeleton_solver/skeleton_hole_count.h>
+#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/strong_value.h>

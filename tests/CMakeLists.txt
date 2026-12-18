@@ -24,7 +24,12 @@ add_executable(skeleton_solver_tests
     oracle_reader_planted_tests.cpp
     oracle_reader_token_tests.cpp
     oracle_reader_value_tests.cpp
+    oracle_reader_boundary_tests.cpp
+    oracle_reader_boundary_planted_tests.cpp
+    oracle_reader_boundary_value_tests.cpp
+    planted_rows.cpp
     planted_text.cpp
+    read_parsed.cpp
     public_types_pun_checks.cpp
     numeric_tests.cpp
     numeric_tokens.cpp

@@ -1,5 +1,7 @@
 #include "located.h"
+#include "provenance.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <skeleton_solver_oracle/numeric_index.h>

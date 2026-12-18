@@ -1,10 +1,11 @@
-#include "located.h"
+#include "case_paths.h"
+#include "provenance.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <array>
 #include <skeleton_solver_oracle/index_entry.h>
-#include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <string>
@@ -30,25 +31,12 @@ read_result<std::vector<index_entry>> read_index(std::string_view text)
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_index 1"})};
     detail::read_provenance(reader);
-    reader.take("cases");
-    int const count = detail::read_count(reader);
-    detail::source_line const counted_at = reader.get_line();
-    std::vector<index_entry> entries;
-    while (reader.next_is("case"))
-    {
-        reader.take("case");
-        entries.push_back(detail::read_entry(reader));
-    }
-    if (std::cmp_not_equal(entries.size(), count))
-    {
-        reader.fail(read_fault::inconsistent_count, counted_at);
-    }
-    return detail::finish_read(reader, std::move(entries));
+    return detail::finish_read(reader, detail::read_counted_cases(reader, detail::read_entry));
 }
 
 std::string make_case_id(index_entry const& entry)
 {
-    return entry.suite.value + "_" + entry.name.value;
+    return detail::join_case_id(detail::case_group{entry.suite.value}, detail::case_leaf{entry.name.value});
 }
 
 std::string make_case_path(index_entry const& entry)
@@ -74,9 +62,8 @@ index_entry read_entry(record_reader& reader)
 
 std::string make_oracle_path(index_entry const& entry, std::string_view extension)
 {
-    std::string path = "cases/" + entry.suite.value + "/" + entry.name.value;
-    path.append(extension);
-    return path;
+    return join_case_path(path_directory{"cases"}, case_group{entry.suite.value}, case_leaf{entry.name.value},
+                          path_extension{extension});
 }
 }
 }

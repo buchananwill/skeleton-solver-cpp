@@ -1,5 +1,6 @@
 #include "located.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <algorithm>
