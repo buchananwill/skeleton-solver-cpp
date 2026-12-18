@@ -67,30 +67,28 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for node 3. Run
-   `journal.py brief`, `git status` and `git worktree list`, and re-measure each branch below before relying on it. A
-   new context opens the next session's journal. Worktrees hold untracked reports and notes under their own Saved/:
-   remove none before its branch is merged and those are read.
-2. **Node 1, unit 1 (main tree, feature/standalone-solver):** draft 1f964da, eb0e969, d118512, 31e14f7. Both first
-   reviews are in (59 and 14 findings, SSC.D107) and a reviser is answering them in
-   Saved/Reviews/feature-standalone-solver/unit-1-answers-1.md. Next: rule on rebuttals, review again, then a verifier
-   on check and tooling. Units 2 and 3 follow (SSC.D84), closing by SSC.D86's tiers, then the Opus audit. Before unit
-   2's brief, settle the -Wmissing-prototypes convention and name the scratch GoogleTest to vendor from (SSC.F52,
-   SSC.D78).
-3. **Node 3 (Saved/worktrees/node3, feature/oracle):** revised at cb82cd4, all 59 findings fixed. A verifier
-   (verify-1.md) and a second safety review (safety-2) were out at 00:01 UTC, both under that worktree's
-   Saved/Reviews/feature-oracle/. Next: when both are clean, commit the generated corpus (SSC.D96) and merge into the
-   arc's branch. Its operations join dev.py with node 1's unit 2.
-4. **Node 4's spec is approved and merged** (SSC.D110). Its implementation waits on node 1, and its completion on node
-   3's corpus.
-5. **Node 5's spec (Saved/worktrees/node5, docs/numeric-foundation):** an Opus writer, uncommitted until the lead
-   reviews it, then approval or questions to the user (the sort's permutation the likeliest, SSC.D69) and a merge. It
-   takes vector2 from node 4 (SSC.D109).
-6. **The viewer spike (Saved/worktrees/viewer-spike, feature/viewer-spike, SSC.D104):** evidence, never merged. Record
-   the findings of spike/REPORT.md here for node 9's spec.
-7. **Node 2 is completed** (SSC.D99). **Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and
-   10 run in parallel (SSC.D103).
-8. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for JavaScript.
+   Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. A new
+   context opens the next session's journal. A subagent's cd does not persist: briefs for worktrees give git -C and
+   absolute paths (SSC.F57).
+2. **Node 1, unit 1 (main tree):** draft 1f964da, eb0e969, d118512, 31e14f7, revised against 73 findings (SSC.D107;
+   answers in Saved/Reviews/feature-standalone-solver/unit-1-answers-1.md). If the tree is dirty under Scripts/ or
+   cmake/, that is the revision, cut off: hand it to a fresh reviser with the working note and lose none of it. Next:
+   rule on rebuttals, review again, then a verifier on check and tooling.
+3. **Node 1, unit 2, the bottleneck:** the first C++, with configure, build, test and verify, and node 3's two
+   operations in dev.py (oracle decision 53). Before its brief, settle the -Wmissing-prototypes convention and name the
+   GoogleTest 1.17.0 copy to vendor from (SSC.F52, SSC.D78). It closes on verify all (SSC.D86). Unit 3, the gate,
+   follows, then the Opus audit over the node.
+4. **Node 5's vector exporter can start now, in its own worktree** (SSC.D116): JavaScript in tools/oracle, so
+   standing-web-team.
+5. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
+   beside the rest of node 4 (SSC.D116).
+6. **Node 3:** merged at 3b13242 (SSC.F58). It completes after its dev.py operations and an Opus audit of its range.
+7. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
+   parallel (SSC.D103); node 9's spec starts from SSC.F56.
+8. **Worktrees left:** Saved/worktrees/node3 (merged, its records copied to the main tree's
+   Saved/Reviews/feature-oracle) and Saved/worktrees/viewer-spike (evidence, never merged; report in e10aafd's message).
+9. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
@@ -816,3 +814,10 @@ For the lead:
     writers and this verifier): a brief for a worktree gives `git -C` and absolute paths, never a cd.
   - The second safety review found two small defects (safety-2), neither on the export's output. The corpus is committed
     after their fix is verified.
+- **F58. Node 3's exporter and corpus are verified and merged into the arc's branch at 3b13242: oracle check passed with
+  64 tests and none failing, over 1,071 cases, with upstream unchanged.** (a Haiku verifier's record at ede65c1,
+  verify-2.md, read whole by the lead, 2026-12-18)
+  - The corpus passed the lead's search for engine, host and machine words before its commit.
+  - The node stays implementing: its two operations join Scripts/dev.py with node 1's unit 2 (oracle decision 53), and
+    the Opus audit of a completed node is still to run.
+  - Its review records are copied, untracked, to Saved/Reviews/feature-oracle in the main tree.
