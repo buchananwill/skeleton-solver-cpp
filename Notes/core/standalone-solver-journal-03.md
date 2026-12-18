@@ -496,6 +496,19 @@ For the lead:
     (SSC.D86). That is the first C++ built in this repository.
   - `CLAUDE.md`'s command table and its "no C++ build yet" line change when (c) lands (decision 36): a patch put to the
     user (SSC.D118).
+- **151. The user, 2026-12-18: Node 6's first unit, the exporter's families, index and proof with the committed data, is
+  dispatched on the user's word, 2026-12-18, in Saved/worktrees/node6-exporter on feature/boundary-vectors, to a Sonnet
+  implementer under the web brief.**
+  - Its waits are met: node 5's vector exporter is merged (SSC.F63) and the one open decision of node 6's spec is ruled
+    (SSC.D147). It delivers decisions 53 to 58 of Notes/core/boundary-decisions.md and the first unit of decision 64:
+    the refusal families the corpus lacks, 7 of 8 kinds, and the new `extent_out_of_range` kind, with the index and
+    proof and their data, as an extension of node 3's `export` and `check`.
+  - SSC.D136's reading of decision 30 binds it: every expectation is computed by upstream, branch and kind coverage is
+    observed from upstream and never restated.
+  - The implementer may run the boundary emit alone as a smoke, as SSC.D139 allowed the numeric repairer, and never
+    `export`, `check` or the package's tests, which are the verifier's. The data is estimated at 2 MB; above 4 MB it
+    stops and goes to the user before it is committed (decision 58).
+  - SSC.D102 is not lifted for node 7: the user answered only the dispatch.
 
 ## Findings
 
