@@ -363,6 +363,8 @@ For the lead:
   written now.** (amends SSC.D102 for node 9, and boundary decision 65's wait for the start of unit three)
   - Node 6's C++ merges only after node 5 is merged and verified. A repair to node 5 may force rework in it.
   - Node 9 starts on oracle replay, over node 6's merged public types, and completes only once it runs on node 7.
+- **193. The user, 2026-12-18: The LLVM 22 spec is reviewed by a delegate rather than waiting on the lead's own read.**
+  A fresh Opus reviewer, not its writer, reports a verdict, and the lead approves or returns the spec on that report.
 
 ## Findings
 
