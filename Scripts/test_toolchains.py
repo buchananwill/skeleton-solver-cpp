@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import itertools
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import ModuleType
 from unittest import mock
 
 import lint_proof
+import programs
 import toolchains
 from test_support import resolved_toolchain
-from toolchains import GIT, PROGRAM_FILES, SYSTEM32, Refusal
+from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 
 HOSTILE = ("PATH", "INCLUDE", "LIB", "LIBPATH", "CL", "CC", "CXX", "VCINSTALLDIR", "VCToolsInstallDir",
            "UE_SDKS_ROOT", "UE_ROOT", "LLVM_PATH", "CCC_OVERRIDE_OPTIONS")
@@ -23,15 +24,6 @@ FOREIGN = r"C:\Program Files\LLVM\include"
 def setUpModule() -> None:
     global TOOLCHAIN
     TOOLCHAIN = resolved_toolchain()
-
-
-class BareEnvironmentTest(unittest.TestCase):
-    def test_holds_only_the_named_variables(self):
-        bare = toolchains.bare_environment()
-        self.assertEqual(set(bare), {"SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "ProgramFiles",
-                                     "ProgramFiles(x86)", "ProgramW6432", "TEMP", "TMP", "PROCESSOR_ARCHITECTURE",
-                                     "NUMBER_OF_PROCESSORS"})
-        self.assertEqual(bare["PATH"], str(SYSTEM32))
 
 
 class ResolveTest(unittest.TestCase):
@@ -64,8 +56,8 @@ class ResolveTest(unittest.TestCase):
 class ResolveRefusalTest(unittest.TestCase):
     """Each check `resolve` makes, made to fail alone."""
 
-    def refused(self, name: str, replacement: object) -> str:
-        with mock.patch.object(toolchains, name, replacement), self.assertRaises(Refusal) as refusal:
+    def refused(self, name: str, replacement: object, module: ModuleType = toolchains) -> str:
+        with mock.patch.object(module, name, replacement), self.assertRaises(Refusal) as refusal:
             toolchains.resolve()
         return str(refusal.exception)
 
@@ -83,37 +75,23 @@ class ResolveRefusalTest(unittest.TestCase):
 
     def test_no_visual_studio(self):
         silent = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""))
-        self.assertEqual(self.refused("run", silent), "vswhere found no Visual Studio")
+        self.assertEqual(self.refused("run", silent, programs), "vswhere found no Visual Studio")
 
     def test_a_tool_outside_the_roots(self):
-        with mock.patch.object(toolchains, "developer_environment", return_value=toolchains.bare_environment()):
+        with mock.patch.object(toolchains, "developer_environment", return_value=programs.bare_environment()):
             self.assertRegex(self.refused("allowed_roots", mock.Mock(return_value=())),
                              r"outside the allowed roots.*clang\+\+\.exe")
 
     def test_a_git_outside_its_root(self):
         elsewhere = Path(r"C:\tools\git.exe")
-        self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere))
-
-    def test_clang_s_resource_directory_is_held_to_the_roots(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(toolchains, "reported_paths",
-                                                                        return_value=[]):
-            with self.assertRaisesRegex(Refusal, "outside the allowed roots.*clang"):
-                toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, [Path(folder)])
-
-    def test_a_tool_that_is_absent_or_outside_the_roots(self):
-        with tempfile.TemporaryDirectory() as folder:
-            with self.assertRaisesRegex(Refusal, "no such tool"):
-                toolchains.require_tool(Path(folder) / "clang.exe", [Path(folder)])
-            with self.assertRaisesRegex(Refusal, "outside the allowed roots"):
-                toolchains.require_tool(GIT, [Path(folder)])
-
+        self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere, programs))
 
 class DeveloperEnvironmentTest(unittest.TestCase):
     def refusal_of(self, batch: str) -> str:
         with tempfile.TemporaryDirectory() as folder:
             lint_proof.write(Path(folder), "VC/Auxiliary/Build/vcvars64.bat", batch)
             with self.assertRaises(Refusal) as refusal:
-                toolchains.developer_environment(Path(folder), toolchains.bare_environment())
+                toolchains.developer_environment(Path(folder), programs.bare_environment())
         return str(refusal.exception)
 
     def test_a_batch_file_that_fails_is_refused(self):
@@ -124,64 +102,25 @@ class DeveloperEnvironmentTest(unittest.TestCase):
                       self.refusal_of("@set VCToolsInstallDir=x\r\n"))
 
 
-class RunningTest(unittest.TestCase):
-    def test_a_program_that_fails_is_refused_with_what_it_said(self):
-        command = [SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"]
-        with self.assertRaisesRegex(Refusal, "the probe failed: broken"):
-            toolchains.run_or_refuse("the probe", command, toolchains.bare_environment())
-
-    def test_a_streamed_program_gives_its_exit_code(self):
-        command = [sys.executable, "-B", "-c", "raise SystemExit(3)"]
-        self.assertEqual(toolchains.stream(command, os.environ, toolchains.REPOSITORY), 3)
-
-    def test_results_come_back_in_the_items_order(self):
-        self.assertEqual(toolchains.parallel_map(str, range(64)), [str(number) for number in range(64)])
-
-    def test_git_joins_a_path_only_where_it_is_asked_for(self):
-        environment = toolchains.with_git({"PATH": str(SYSTEM32)})
-        self.assertEqual(environment["PATH"], f"{SYSTEM32};{GIT.parent}")
-
-
 class RootsTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.base = Path(self.tmp.name)
-        (self.base / "root").mkdir()
-        (self.base / "rootless").mkdir()
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def test_a_root_holds_itself_and_what_is_under_it(self):
-        root = self.base / "root"
-        self.assertTrue(toolchains.is_inside(root, [root]))
-        self.assertTrue(toolchains.is_inside(str(root).upper() + "\\deeper\\file", [root]))
-        self.assertFalse(toolchains.is_inside(self.base / "rootless", [root]))
-        self.assertFalse(toolchains.is_inside(root / ".." / "rootless", [root]))
-
-    def test_a_junction_is_followed(self):
-        root = self.base / "root"
-        link = root / "link"
-        command = [SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, self.base / "rootless"]
-        done = toolchains.run(command, toolchains.bare_environment())
-        self.assertEqual(done.returncode, 0, done.stderr)
-        try:
-            self.assertFalse(toolchains.is_inside(link / "tool.exe", [root]))
-        finally:
-            os.rmdir(link)
+    def test_clang_s_resource_directory_is_held_to_the_roots(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(toolchains, "reported_paths",
+                                                                        return_value=[]):
+            with self.assertRaisesRegex(Refusal, "outside the allowed roots.*clang"):
+                toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, [Path(folder)])
 
     def test_each_foreign_path_is_refused_in_each_search_path(self):
         foreign = (r"C:\Program Files\Epic Games\UE_5.6\Engine", r"C:\AutoSDK\Win64",
                    r"C:\Program Files\LLVM\bin", r"\mnt\c\tools", ".")
-        bare = toolchains.bare_environment()
+        bare = programs.bare_environment()
         for name, path in itertools.product(toolchains.SEARCH_PATHS, foreign):
             with self.subTest(name=name, path=path), self.assertRaises(Refusal) as refused:
                 toolchains.check_search_paths(bare, {name: f"{SYSTEM32};{path}"}, TOOLCHAIN.roots)
             self.assertIn(path, str(refused.exception))
 
     def test_git_is_allowed_for_git_alone(self):
-        self.assertFalse(toolchains.is_inside(GIT, TOOLCHAIN.roots))
-        self.assertTrue(toolchains.is_inside(GIT, [PROGRAM_FILES / "Git"]))
+        self.assertFalse(programs.is_inside(GIT, TOOLCHAIN.roots))
+        self.assertTrue(programs.is_inside(GIT, [GIT_ROOT]))
 
 
 class ReportTest(unittest.TestCase):

@@ -7,7 +7,6 @@ import io
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -15,7 +14,8 @@ from unittest import mock
 import dev
 import test_support
 import toolchains
-from toolchains import REPOSITORY, Refusal, Verdict
+from programs import Refusal
+from toolchains import REPOSITORY, Verdict
 
 
 def run_dev(*arguments: str, root: Path = REPOSITORY, variables: dict[str, str] | None = None) -> tuple[int, list[str]]:
@@ -63,16 +63,12 @@ class ArgumentsTest(unittest.TestCase):
                 self.assertEqual(dev.perform("probe", ["a", "b"]), Verdict.PASS)
 
 
-class WritingAndFailingTest(unittest.TestCase):
+class WritingAndFailingTest(test_support.ScratchDirectory):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
+        super().setUp()
         test_support.copy_tools(self.root)
         self.source = self.root / "solver" / "src" / "a.cpp"
         self.source.parent.mkdir(parents=True)
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_format_rewrites_the_named_file(self):
         self.source.write_bytes(b"int  f();\n")

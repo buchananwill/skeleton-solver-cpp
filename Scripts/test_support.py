@@ -9,10 +9,17 @@ import unittest
 from pathlib import Path
 
 import lint_proof
+import programs
 import toolchains
 from toolchains import REPOSITORY
 
 resolved_toolchain = functools.cache(toolchains.resolve)
+
+
+def seed_repository(root: Path) -> None:
+    """A repository holding what lint reads of the tree it judges, and nothing else."""
+    lint_proof.copy_configurations(REPOSITORY, root)
+    programs.git(root, "init", "-q")
 
 
 def copy_tools(root: Path) -> None:
@@ -20,28 +27,31 @@ def copy_tools(root: Path) -> None:
     (root / "Scripts").mkdir(parents=True)
     for script in (REPOSITORY / "Scripts").glob("*.py"):
         shutil.copy(script, root / "Scripts" / script.name)
-    lint_proof.copy_configurations(REPOSITORY, root)
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")
-    toolchains.git(root, "init", "-q")
+    seed_repository(root)
 
 
 def commit_all(root: Path) -> None:
-    toolchains.git(root, "add", "-A")
-    toolchains.git(root, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-q", "--allow-empty", "-m",
+    programs.git(root, "add", "-A")
+    programs.git(root, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-q", "--allow-empty", "-m",
                    "seed")
 
 
-class ScratchRepository(unittest.TestCase):
-    """An empty repository holding the configurations lint reads."""
+class ScratchDirectory(unittest.TestCase):
+    """An empty directory for each test, removed after it."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        lint_proof.copy_configurations(REPOSITORY, self.root)
-        toolchains.git(self.root, "init", "-q")
-
-    def tearDown(self):
-        self.tmp.cleanup()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
 
     def write(self, name: str, text: str) -> Path:
         return lint_proof.write(self.root, name, text)
+
+
+class ScratchRepository(ScratchDirectory):
+    """A scratch directory seeded as a repository."""
+
+    def setUp(self):
+        super().setUp()
+        seed_repository(self.root)

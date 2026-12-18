@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-import toolchains
-from toolchains import Refusal
+import programs
+from programs import Refusal
 
 VENDORED = "tests/third_party/googletest/"
 NOT_LINTED = frozenset({
@@ -53,7 +53,7 @@ def in_tests(path: str) -> bool:
 
 def listed_files(root: Path) -> list[str]:
     """Every tracked or unignored file that exists; `ue-src/` is closed even if an ignore rule were lost."""
-    listed = toolchains.git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".",
+    listed = programs.git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".",
                             ":(exclude,top)ue-src")
     return sorted({name for name in listed.split("\0") if name and (root / name).is_file()})
 

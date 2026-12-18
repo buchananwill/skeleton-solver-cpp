@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 
 import lint_files
-import toolchains
+import programs
 from test_support import ScratchRepository
-from toolchains import Refusal
+from programs import Refusal
 
 
 class CoveredFilesTest(ScratchRepository):
@@ -26,7 +26,7 @@ class CoveredFilesTest(ScratchRepository):
 
     def test_a_tracked_file_that_was_deleted_is_not_listed(self):
         path = self.write("solver/src/a.cpp", "")
-        toolchains.git(self.root, "add", "-A")
+        programs.git(self.root, "add", "-A")
         path.unlink()
         self.assertNotIn("solver/src/a.cpp", lint_files.listed_files(self.root))
 

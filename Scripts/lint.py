@@ -11,12 +11,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 import lint_files
+import lint_source
 import lint_text_rules
 import lint_tidy
-import toolchains
+import programs
 from lint_files import Finding
 from lint_waivers import Waiver
-from toolchains import Refusal, Toolchain, Verdict
+from programs import Refusal
+from toolchains import Toolchain, Verdict
 
 FORMAT_CHECK = "format"
 OWN_CHECKS = lint_text_rules.CHECKS | {lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK}  # lint's, not clang-tidy's
@@ -36,9 +38,9 @@ def read_and_format(toolchain: Toolchain, root: Path, relative: str) -> tuple[by
     original = (root / relative).read_bytes()
     command = [toolchain.clang_format, f"--style=file:{root / lint_files.FORMAT_CONFIG}",
                f"--assume-filename={root / relative}"]
-    done = toolchains.run_or_refuse(f"clang-format on {relative}", command, toolchain.environment, data=original)
+    done = programs.run_or_refuse(f"clang-format on {relative}", command, toolchain.environment, data=original)
     if done.stderr:
-        raise Refusal(f"clang-format complained of {relative}: {toolchains.text_of(done.stderr).strip()}")
+        raise Refusal(f"clang-format complained of {relative}: {programs.text_of(done.stderr).strip()}")
     return original, done.stdout
 
 
@@ -110,7 +112,7 @@ def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
     """Everything lint says of one .h or .cpp file, waivers aside; a pass that cannot run leaves the others standing."""
     passes = [partial(format_findings, toolchain, root, relative)]
     if relative not in lint_files.NOT_LINTED:
-        source = lint_text_rules.scan(lint_files.read_source(root / relative))
+        source = lint_source.scan(lint_files.read_source(root / relative))
         passes += [partial(lint_text_rules.text_findings, relative, source),
                    partial(lint_tidy.unreached_findings, toolchain, root, relative, source),
                    partial(lint_tidy.tidy_findings, toolchain, root, relative)]
@@ -128,7 +130,7 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     listed = lint_files.listed_files(root)
     selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
     judged = [name for name in selected if lint_files.has_house_suffix(name)]
-    reports = toolchains.parallel_map(partial(file_findings, toolchain, root), judged)
+    reports = programs.parallel_map(partial(file_findings, toolchain, root), judged)
     found = lint_files.tree_findings(listed) + [finding for report in reports for finding in report.findings]
     in_scope = [waiver for waiver in waivers if not paths or waiver.path in selected]
     unchecked = {name for name, report in zip(judged, reports) if report.refusals}

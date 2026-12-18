@@ -5,17 +5,18 @@ from __future__ import annotations
 import unittest
 
 import lint_files
+import lint_source
 import lint_text_rules
 
 
 def findings(text: str, path: str = "solver/src/a.cpp") -> list[tuple[int, str]]:
-    found = lint_text_rules.text_findings(path, lint_text_rules.scan(text))
+    found = lint_text_rules.text_findings(path, lint_source.scan(text))
     return sorted({(finding.line, finding.check) for finding in found})
 
 
 class ScanTest(unittest.TestCase):
     def test_blanks_comments_and_literals_but_keeps_include_paths_and_digit_separators(self):
-        source = lint_text_rules.scan(
+        source = lint_source.scan(
             '#include "a.h"\nint x = 1\'000; // new\n/* delete\n */ auto y = R"(float)" \'n\';\n')
         self.assertEqual(source.code,
                          '#include "a.h"\nint x = 1\'000;       \n         \n    auto y = R"       " \' \';\n')

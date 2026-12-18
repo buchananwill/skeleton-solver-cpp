@@ -11,6 +11,7 @@ from functools import partial
 from typing import NamedTuple
 
 from lint_files import GUARDS, Finding, in_solver, in_tests
+from lint_source import DIRECTIVE, Source, blank, line_of
 
 PRAGMA_ONCE_CHECK = "skeleton-pragma-once"
 FILE_NAME_CHECK = "skeleton-file-name"
@@ -32,10 +33,6 @@ class Rule(NamedTuple):
     check: str
     applies: Callable[[str], bool]
     offsets: Callable[[str], Iterator[int]]  # where in the text it reads the rule is broken
-
-
-def blank(text: str) -> str:
-    return re.sub(r"[^\n]", " ", text)
 
 
 Spans = Callable[[str], Iterator[tuple[int, int]]]  # where in a text something stands
@@ -223,41 +220,8 @@ CHECKS = frozenset({each.check for each in (*CODE_RULES, *COMMENT_RULES, *SOURCE
 
 PRAGMA_ONCE = re.compile(r"^[ \t]*#[ \t]*pragma[ \t]+once\b", re.MULTILINE)
 PATH_PART = re.compile(r"[a-z][a-z0-9_]*(?:\.h|\.cpp)?")
-DIGRAPH_HASH = re.compile(r"^([ \t]*)%:", re.MULTILINE)
-TOKEN = re.compile(
-    r"""(?P<comment>//(?:\\\n|[^\n])*|/\*.*?\*/)"""
-    r"""|(?P<literal>R"(?P<delimiter>[^()\\\s]{0,16})\(.*?\)(?P=delimiter)"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')"""
-    r"""|(?P<number>(?<!\w)\.?\d(?:[eEpP][+-]|'?[\w.])*)""",
-    re.DOTALL)
-
-
-class Source(NamedTuple):
-    text: str
-    uncommented: str  # comments blanked
-    code: str  # comments and literal contents blanked; include paths kept
-    comments: list[tuple[int, str]]  # each comment, with the line it starts on
-
-
-def line_of(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
-
-
-def scan(text: str) -> Source:
-    uncommented = list(text)
-    code = list(text)
-    comments = []
-    for match in TOKEN.finditer(text):
-        start, end = match.span()
-        before = text[text.rfind("\n", 0, start) + 1:start]
-        if match["comment"]:
-            uncommented[start:end] = code[start:end] = blank(match[0])
-            comments.append((line_of(text, start), match[0]))
-        elif match["literal"] and not re.fullmatch(r"\s*(?:#|%:)\s*include\s*", before):
-            inside = start + re.search(r"[\"']", match[0]).end()
-            code[inside:end - 1] = blank(text[inside:end - 1])
-    # `%:` is the digraph of `#`, and a directive spelt with it is read as one.
-    directives = [DIGRAPH_HASH.sub(r"\1 #", "".join(each)) for each in (uncommented, code)]
-    return Source(text, directives[0], directives[1], comments)
+PRAGMA_ONCE = re.compile(rf"{DIRECTIVE}[ \t]*pragma[ \t]+once\b", re.MULTILINE)
+PATH_PART = re.compile(r"[a-z][a-z0-9_]*(?:\.h|\.cpp)?")
 
 
 def pragma_once_findings(relative: str, code: str) -> list[Finding]:

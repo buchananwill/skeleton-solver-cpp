@@ -13,7 +13,8 @@ import lint_tidy
 from lint_files import Finding
 from lint_waivers import Waiver
 from test_support import ScratchRepository, resolved_toolchain
-from toolchains import Refusal, Verdict
+from programs import Refusal
+from toolchains import Verdict
 
 
 def setUpModule() -> None:

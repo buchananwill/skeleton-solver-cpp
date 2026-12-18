@@ -7,7 +7,7 @@ import unittest
 import lint_files
 import lint_tidy
 from test_support import ScratchRepository
-from toolchains import Refusal
+from programs import Refusal
 
 TARGET = "x86_64-pc-windows-msvc"
 

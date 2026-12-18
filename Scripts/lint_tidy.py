@@ -13,10 +13,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-import toolchains
+import programs
 from lint_files import DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, relative_to_root
-from lint_text_rules import Source
-from toolchains import TARGETS, Refusal, Toolchain
+from lint_source import Source
+from programs import Refusal
+from toolchains import TARGETS, Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 BRANCH_MARKER = "#pragma lint_branch"
@@ -99,7 +100,7 @@ def preprocessed(toolchain: Toolchain, root: Path, relative: str,
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder) / Path(relative).name
         copy.write_text(marked, encoding="utf-8")
-        return [toolchains.run([toolchain.clang, *compile_flags(root, relative, target), "-iquote",
+        return [programs.run([toolchain.clang, *compile_flags(root, relative, target), "-iquote",
                                 (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment)
                 for target in TARGETS]
 
@@ -112,8 +113,8 @@ def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: 
     reached: set[int] = set()
     for done in preprocessed(toolchain, root, relative, marked):
         if done.returncode != 0:
-            return [Finding(relative, 1, "clang-diagnostic-error", toolchains.text_of(done.stderr).strip())]
-        output = toolchains.text_of(done.stdout)
+            return [Finding(relative, 1, "clang-diagnostic-error", programs.text_of(done.stderr).strip())]
+        output = programs.text_of(done.stdout)
         reached |= {int(index) for index in re.findall(rf"{BRANCH_MARKER} (\d+)", output)}
     return [Finding(relative, branch.line, UNREACHED_BRANCH_CHECK, "neither lint target compiles this branch")
             for branch in branches if branch.index not in reached]
@@ -124,8 +125,8 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
     for target in TARGETS:
         command = [toolchain.clang_tidy, "--quiet", f"--config-file={root / TIDY_CONFIG}", root / relative, "--",
                    *compile_flags(root, relative, target)]
-        done = toolchains.run(command, toolchain.environment)
-        output = toolchains.text_of(done.stdout) + toolchains.text_of(done.stderr)
+        done = programs.run(command, toolchain.environment)
+        output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         diagnostics = list(DIAGNOSTIC.finditer(output))
         if done.returncode != 0 and not diagnostics:
             raise Refusal(f"clang-tidy failed on {relative} for {target}: {output.strip()}")

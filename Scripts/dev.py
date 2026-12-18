@@ -15,9 +15,11 @@ from typing import NamedTuple
 
 try:
     import lint
+    import programs
     import toolchains
     from lint_waivers import WAIVERS
-    from toolchains import REPOSITORY, Refusal, Toolchain, Verdict
+    from programs import Refusal
+    from toolchains import REPOSITORY, Toolchain, Verdict
 except Exception:  # a tool that cannot be loaded, hand-edited waivers among them, still ends with its verdict line
     if __name__ != "__main__":
         raise
@@ -39,14 +41,14 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
-    toolchains.report_tree(REPOSITORY)
+    programs.report_tree(REPOSITORY)
     return lint_operation(toolchain, [])
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     command = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "Scripts", "-p", "test_*.py"]
     # The journal's tests run git by name.
-    failed = toolchains.stream(command, toolchains.with_git(toolchain.environment), REPOSITORY)
+    failed = programs.stream(command, programs.with_git(toolchain.environment), REPOSITORY)
     return Verdict.FAIL if failed else Verdict.PASS
 
 

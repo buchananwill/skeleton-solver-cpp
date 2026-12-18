@@ -15,10 +15,11 @@ from typing import NamedTuple
 
 import lint
 import lint_files
-import toolchains
+import programs
 from lint_files import Finding
 from lint_samples import Sample
-from toolchains import Refusal, Toolchain
+from programs import Refusal
+from toolchains import Toolchain
 
 
 class Conforming(NamedTuple):
@@ -108,7 +109,7 @@ def configured_checks(repository: Path) -> set[str]:
 
 
 def prove(toolchain: Toolchain, repository: Path, samples: Sequence[Sample]) -> list[str]:
-    violating = toolchains.parallel_map(partial(prove_violating, toolchain, repository), samples)
-    conforming = toolchains.parallel_map(partial(prove_conforming, toolchain, repository),
+    violating = programs.parallel_map(partial(prove_violating, toolchain, repository), samples)
+    conforming = programs.parallel_map(partial(prove_conforming, toolchain, repository),
                                          conforming_sources(repository, samples).items())
     return [failure for failures in (*violating, *conforming) for failure in failures]
