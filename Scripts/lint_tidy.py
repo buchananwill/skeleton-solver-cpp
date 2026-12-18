@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, in_tests,
-                        is_header, relative_to_root)
+from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, Finding, in_solver,
+                        in_tests, is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
 from toolchains import TARGETS, Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
+ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
@@ -49,7 +50,7 @@ def read_flags(root: Path) -> list[str]:
 
 def compile_flags(root: Path, relative: str, target: str, development: Sequence[str]) -> list[str]:
     flags = ["--no-default-config", f"--target={target}", "-std=c++20", *development, "-I",
-             str(root / "solver" / "include")]
+             str(root / PUBLIC_INCLUDE)]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
                   str(root / VENDORED / "include"), "-I", str(root / "tools" / "oracle_reader" / "include")]
@@ -141,8 +142,9 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
         done = programs.run(command, toolchain.environment)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         diagnostics = list(DIAGNOSTIC.finditer(output))
-        if done.returncode != 0 and not diagnostics:
-            raise Refusal(f"clang-tidy failed on {relative} for {target}: {output.strip()}")
+        finished = done.returncode == 0 or (done.returncode == ERRORS_EXIT_CODE and diagnostics)
+        if not finished:
+            raise Refusal(f"clang-tidy failed on {relative} for {target}, exit {done.returncode}: {output.strip()}")
         for diagnostic in diagnostics:
             path = relative_to_root(root, diagnostic["path"]) or diagnostic["path"]
             check = diagnostic["checks"].split(",")[0]
