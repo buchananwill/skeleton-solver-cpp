@@ -14,9 +14,13 @@
 #include <skeleton_solver/version.h>
 #include <skeleton_solver/winding_policy.h>
 
+#include <algorithm>
+#include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <span>
@@ -47,7 +51,15 @@ bool have_same_bits(double left, double right);
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 
+#include "binary_exponent.cpp"
 #include "fp_environment.cpp"
+#include "hypotenuse.cpp"
+#include "loop_crossing.cpp"
+#include "number_semantics.cpp"
+#include "planar_geometry.cpp"
+#include "ray_intersection.cpp"
+#include "tolerances.cpp"
+#include "vector_math.cpp"
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_after_sources)
 

@@ -1,0 +1,39 @@
+#include "fp_guard.h"
+
+#include "hypotenuse.h"
+
+#include "fusion_probe.h"
+#include "number_semantics.h"
+#include "tolerance_constants.h"
+
+#include <cmath>
+
+namespace skeleton_solver::detail
+{
+SKELETON_SOLVER_DEFINE_FUSION_PROBE(hypotenuse_avoids_fusion)
+
+// V8's approach for two operands; see THIRD_PARTY_NOTICES.md.
+double hypotenuse(double first, double second)
+{
+    double const first_size = std::fabs(first);
+    double const second_size = std::fabs(second);
+    if (first_size == positive_infinity || second_size == positive_infinity)
+    {
+        return positive_infinity;
+    }
+    if (is_nan(first_size) || is_nan(second_size))
+    {
+        return quiet_nan;
+    }
+    double const larger = first_size > second_size ? first_size : second_size;
+    if (larger == 0)
+    {
+        return 0;
+    }
+    double const first_share = first_size / larger;
+    double const second_share = second_size / larger;
+    return std::sqrt(first_share * first_share + second_share * second_share) * larger;
+}
+}
+
+#include "fp_guard_end.h"

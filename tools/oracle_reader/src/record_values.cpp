@@ -7,15 +7,18 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <skeleton_solver_oracle/parse_token.h>
 #include <skeleton_solver_oracle/read_fault.h>
+#include <string>
 #include <string_view>
 
 namespace skeleton_solver_oracle::detail
 {
 template <typename Value>
 [[nodiscard]] Value require_parsed(record_reader& reader, std::optional<Value> parsed);
+void skip_words(record_reader& reader, std::initializer_list<std::string_view> named);
 
 int read_count(record_reader& reader)
 {
@@ -91,6 +94,38 @@ void expect_place(record_reader& reader, int place)
     if (read_count(reader) != place)
     {
         reader.fail(read_fault::unexpected_record);
+    }
+}
+
+void read_provenance(record_reader& reader)
+{
+    reader.take("upstream");
+    skip_words(reader, {"commit"});
+    reader.take("runtime");
+    expect_word(reader, "node");
+    skip_words(reader, {"node version"});
+    expect_word(reader, "v8");
+    skip_words(reader, {"v8 version", "platform", "architecture"});
+    reader.take("compiler");
+    expect_word(reader, "typescript");
+    skip_words(reader, {"typescript version", "options digest"});
+}
+
+std::string read_path_word(record_reader& reader)
+{
+    std::string_view const word = reader.read_word();
+    if (word.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string_view::npos)
+    {
+        reader.fail(read_fault::invalid_value);
+    }
+    return std::string{word};
+}
+
+void skip_words(record_reader& reader, std::initializer_list<std::string_view> named)
+{
+    for ([[maybe_unused]] auto const& name : named)
+    {
+        static_cast<void>(reader.read_word());
     }
 }
 

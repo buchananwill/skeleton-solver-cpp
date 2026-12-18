@@ -9,6 +9,8 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/first_word.cpp
     src/index_entry.cpp
     src/number_vector.cpp
+    src/numeric_group.cpp
+    src/numeric_index.cpp
     src/parse_token.cpp
     src/read_fault.cpp
     src/read_text.cpp

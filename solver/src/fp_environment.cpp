@@ -2,6 +2,8 @@
 
 #include "fp_environment.h"
 
+#include "fusion_probe.h"
+
 #include <limits>
 
 namespace skeleton_solver::detail
@@ -13,7 +15,9 @@ bool avoids_fusion();
 
 bool is_fp_environment_supported()
 {
-    return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && avoids_fusion();
+    return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && avoids_fusion()
+           && hypotenuse_avoids_fusion() && loop_crossing_avoids_fusion() && planar_geometry_avoids_fusion()
+           && ray_intersection_avoids_fusion() && tolerances_avoids_fusion() && vector_math_avoids_fusion();
 }
 
 bool rounds_to_nearest_even()
@@ -42,16 +46,7 @@ bool reads_subnormals()
     return scaled > 0.0;
 }
 
-bool avoids_fusion()
-{
-    double const volatile x = 1.0 + 0x1p-30;
-    double const volatile y = 1.0 + 0x1p-29;
-    double const ax = x;
-    double const bx = x;
-    double const ay = y;
-    double const by = y;
-    return ax * by - ay * bx == 0.0;
-}
+SKELETON_SOLVER_DEFINE_FUSION_PROBE(avoids_fusion)
 }
 
 #include "fp_guard_end.h"

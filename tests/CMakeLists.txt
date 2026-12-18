@@ -25,7 +25,15 @@ add_executable(skeleton_solver_tests
     oracle_reader_token_tests.cpp
     oracle_reader_value_tests.cpp
     planted_text.cpp
-    public_types_pun_checks.cpp)
+    public_types_pun_checks.cpp
+    numeric_tests.cpp
+    numeric_tokens.cpp
+    numeric_answers.cpp
+    numeric_scalar_evaluations.cpp
+    numeric_vector_evaluations.cpp
+    numeric_planar_evaluations.cpp
+    numeric_sort_tests.cpp
+    numeric_reader_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

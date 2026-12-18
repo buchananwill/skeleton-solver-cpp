@@ -17,6 +17,7 @@ VENDORED = "tests/third_party/googletest/"
 SMOKE = "tests/smoke/unity_smoke.cpp"  # the unity build of every library source
 NOT_LINTED = frozenset({
     SMOKE,
+    "tests/probes/numeric_unity.cpp",
     "tests/smoke/host_macros.h",
     "tests/probes/pun_field.cpp",
     "tests/probes/pun_parameter.cpp",

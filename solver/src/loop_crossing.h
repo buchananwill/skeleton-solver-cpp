@@ -1,0 +1,26 @@
+#pragma once
+
+#include "geometry_roles.h"
+#include "skeleton_solver/floor_lengths.h"
+#include "skeleton_solver/vector2.h"
+
+#include <optional>
+#include <span>
+
+// polygon-decomposition.ts
+namespace skeleton_solver::detail
+{
+using first_edge_index = strong_value<struct first_edge_index_tag, int>;
+using second_edge_index = strong_value<struct second_edge_index_tag, int>;
+
+// CrossingPoint's two edges.
+struct loop_crossing
+{
+    first_edge_index first;
+    second_edge_index second;
+};
+
+[[nodiscard]] bool is_endpoint_touch(double parameter, segment_length length, perceptual_floor_length floor);
+[[nodiscard]] std::optional<loop_crossing> find_first_crossing(std::span<vector2 const> ring,
+                                                               perceptual_floor_length floor);
+}

@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <optional>
 #include <skeleton_solver_oracle/read_fault.h>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -33,6 +34,11 @@ namespace skeleton_solver_oracle::detail
 [[nodiscard]] bool did_consume_dash(record_reader& reader);
 void expect_word(record_reader& reader, std::string_view word);
 void expect_place(record_reader& reader, int place); // the index a record names itself by
+// The three lines that open an index, held to their shape and not returned: no consumer of the reader asks where the
+// files came from.
+void read_provenance(record_reader& reader);
+// A word of [a-z0-9_] alone, as a consumer joins a path from it.
+[[nodiscard]] std::string read_path_word(record_reader& reader);
 
 // `-`, or what `read` gives.
 template <typename Read>
