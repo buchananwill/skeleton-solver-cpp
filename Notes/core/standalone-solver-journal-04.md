@@ -379,6 +379,12 @@ For the lead:
   - Boundary decision 45 announces three front checks and names two: the size refusal of decision 14 is the third, and
     the decision is amended to say so. Past INT_MAX vertices the pins index out of bounds.
   - F59: `edges` in loop_relations has no reader, so it goes, and the spec's roster with it.
+- **198. The LLVM 22 spec is approved with the named edits of its delegate review (F1 to F19), and takes status approved
+  once they are applied.** (SSC.D193)
+  - The review measured on the installed toolchain that clang-format 22 changes none of 125 files and clang-tidy 22
+    finds nothing on 120, and that as written the spec would fail all eight clang presets on one diagnostic's wording
+    (F1).
+  - The CLAUDE.md wording its decision 51 changes is the user's (SSC.D118) and is not yet approved.
 
 ## Findings
 
