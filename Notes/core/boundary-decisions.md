@@ -5,7 +5,6 @@ area: core
 status: proposed
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
-depends_on: [headless-demo-decisions.md, numeric-foundation-decisions.md]
 ---
 
 # Boundary and Public Types
@@ -202,11 +201,12 @@ tests/oracle/boundary/<family>/<name>.boundary
    |---|---|
    | `prepareBoundary` and all it calls; `canonicaliseForSolve`; the six conversions of `normalisation.ts`; `isBlockingDiagnosticKind`; `skeletonHoleCount`; the refusals of DIFF-02 to DIFF-06 and DIFF-66 | 6 |
    | `initBoundingPolygon` with its `loop-table` and `weight-count` refusals, `adjacentExteriorEdge`, `loopOfExteriorEdge`, `loopNeighbours`, denormalising graphs and snapshots, the solve entries and their results | 7 |
-   | `findLoopConflict` and `LoopConflict` as public names, `groupLoopsByNesting` (DIFF-20) | deferred (§3) |
+   | `findLoopConflict` and `LoopConflict` as public names, `groupLoopsByNesting` (DIFF-20) | 13's sanitiser (§3) |
 
-2. **`solver/` gains §1's public headers, for DIFF-35, DIFF-36, CAP-07 and CAP-08, and node 4's change only if
-   decision 44 adds a kind**. The changelog lists them with no output change, the version stays `0.1.0-dev`, and the
-   smoke includes each new header.
+2. **`solver/` gains §1's public headers, for DIFF-35, DIFF-36, CAP-07 and CAP-08, and `refusal_kind` gains
+   `extent_out_of_range` (decision 44), after which node 4's change is that its refusal-kind names include it**. The
+   changelog lists the headers with no output change and the kind as an addition, the version stays `0.1.0-dev`, and
+   the smoke includes each new header.
 3. **A new free function has a new header and source pair** (CPS.R6, CPS.R9, CPS.R10), so the widely included
    `diagnostic.h` and `normalisation.h` stay declarations of types alone.
 4. **The pun check covers every struct and parameter list of §1** (scope 68, CPS.R70, foundation 23), the public ones
@@ -239,9 +239,10 @@ tests/oracle/boundary/<family>/<name>.boundary
    construction takes `prepared_boundary`'s table, whose tiling decision 35 makes an invariant.
 8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself` and
    `outline_without_area` name loop 0 and no index, as upstream's `loop-conflict` names its loop alone; `invalid_option`,
-   `input_too_large` and `unsupported_floating_point_environment` name neither.
+   `input_too_large`, `unsupported_floating_point_environment` and `extent_out_of_range` (decision 44) name neither.
 9. **`detail` is one fixed sentence per kind, built with no stream, locale or `printf`** (scope 20, DIFF-12), and its
-   wording is patch (scope 74).
+   wording is patch (scope 74). `extent_out_of_range`'s is "The extent of the loops cannot be scaled into the unit
+   square."
 10. **The stage runs in this order, and each step runs only if every step before it passed**:
     1. the environment check (DIFF-06);
     2. the options (DIFF-04);
@@ -252,7 +253,7 @@ tests/oracle/boundary/<family>/<name>.boundary
        corner test;
     7. per loop in loop order, canonicalisation, then winding, with its `as_given` refusals;
     8. the loop table and loop maps, then, with holes, the loop relations;
-    9. with decision 44's ruling, the extent refusal if adopted;
+    9. the extent refusal (decision 44);
     10. with no holes, the outline rules (DIFF-02, DIFF-03, DIFF-66).
 
     Steps 4 to 8 are upstream's `prepareBoundary` in order; what reads the floor follows the option check, and step 10
@@ -365,24 +366,20 @@ tests/oracle/boundary/<family>/<name>.boundary
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and
     upstream's relations already refuse a holed input's crossing or pinched outline)*.
 
-### Extent: the user's ruling
+### Extent: the user's ruling (SSC.D147, 2026-12-18)
 
 42. **Every square of the extreme-extent issue reaches the stage with `degenerate_extent` set** *(inferred from
     `makeSkeletonNormalisation`)*: half side 4.4e307 has side 8.8e307 and exponent 1023, above the ceiling of 1022; half
     side 1e308 has an infinite side; side 1e-310 is subnormal. Upstream solves each in caller space.
-43. **Without a ruling the stage does what upstream does**: 1e308 is refused as `self_intersecting`, 1e-310 as
-    `outline_without_area`, and 4.4e307 passes to node 7, where upstream fails a step.
-44. **Open, for the user (SSC.D97): whether an extent the normalisation cannot scale is refused by a new kind.**
-    - **A.** Append `extent_out_of_range` to `refusal_kind`, raised at step 9 of decision 10 where `degenerate_extent`
-      is set and the side is not zero, with no loop and no index. It amends scope §1 and scope 21 and adds register row
-      DIFF-68, and the issue's test is green on the refusal, which deletes the issue as its fix.
-    - **B.** No new kind before parity: decision 43 stands, the issue's test stays red by name, and DIFF-68 is a
-      candidate holding A for after parity.
-    - **C.** Refuse it as `input_too_large`: no change to scope §1, but a subnormal square is not large and DIFF-05 is
-      about indexing.
-    - **Recommended: A.** It gives the issue's correct result by one test of a flag that already exists, a zero side
-      stays DIFF-66's, and after upstream's own refusals it moves only inputs that upstream solves in a space its
-      tolerances were not made for. Solving them by another scaling would move every input near the limits.
+43. **The stage refuses all three at step 9 of decision 10, before its outline rules**, so 1e308 is
+    `extent_out_of_range` and not `self_intersecting`, 1e-310 is `extent_out_of_range` and not `outline_without_area`,
+    and 4.4e307 never reaches node 7, where upstream fails a step.
+44. **A prepared boundary whose normalisation has `degenerate_extent` set and a side that is not zero is refused as
+    `extent_out_of_range`** (SSC.D97, ruled option A by SSC.D147), a kind appended to `refusal_kind` with no loop and no
+    index. It is checked after every refusal upstream makes, so an input upstream refuses keeps upstream's refusal, and
+    it applies to a single loop and to holes alike. A zero side stays DIFF-66's. It is deviation DIFF-68, and scope §1
+    and scope 21 are amended for it. The ruling moves only inputs that upstream solves in a space its tolerances were
+    not made for; solving them by another scaling would move every input near the limits.
 
 ### Public helpers
 
@@ -434,7 +431,8 @@ tests/oracle/boundary/<family>/<name>.boundary
     | `winding` | an outline and up to two holes, each wound either way, weighted and not, under both policies; a single loop wound widdershins under `as_given`; a degenerate hole wound clockwise under `as_given` |
     | `loop_conflicts` | each of the six kinds, its first loop the outline and a later hole, after removals and after reversal |
     | `canonicalisation` | collinear samples, a staircase above the floor as a run, pins under weights, a ring held at three, equal deviations, noise floors 0 and above and below the perceptual floor |
-    | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out, node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis, the issue's three squares |
+    | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out, node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
+    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared and one of the next double out that is refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal |
     | `options` | perceptual floors 0, -1, NaN, infinity, 1e-300 and 0.5; noise floors -1, NaN and infinity |
     | `outline_rules` | a figure eight, a pinch, near contact one ulp either side of the floor, a zero-area triangle, three and four coincident points |
     | `roster_reversed` | the 93 roster cases with every loop reversed under `normalise`, and the 21 holed ones again under `as_given` |
@@ -442,7 +440,7 @@ tests/oracle/boundary/<family>/<name>.boundary
 56. **The export fails unless the data proves itself**: every upstream kind of decision 6 but the two that decision 7
     and DIFF-10 retire is refused, with each loop and index form that the kind admits; every conflict kind fires, by
     `findLoopConflict` observed on the case; an outline and a hole are reversed; a pinned vertex survives where it would
-    have been removed; `degenerate_extent` is set; every refusal equals what `solveSkeleton` throws; and every prepared
+    have been removed; `degenerate_extent` is set, and `extent_out_of_range` is the kind of each `extent` row that sets it; every refusal equals what `solveSkeleton` throws; and every prepared
     case's normalisation, maps and weights equal `solveSkeleton`'s where it returns maps.
 57. **The index lists each corpus case whose prepared outline meets an outline predicate**, so a corpus row that a
     deviation changes is named for it, and holds upstream's classification of the 13 kinds.
@@ -458,15 +456,15 @@ tests/oracle/boundary/<family>/<name>.boundary
     |---|---|---|
     | `corpus.<id>` | the 1,071 cases | the refusal, or the case's normalisation, loop table, maps, exterior weights and hole count, `denormalise_position` of each unit vertex against the exterior node of that id, and the boundary's diagnostics as the case's leading ones, with neither kind later |
     | `oracle.<id>` | the boundary cases no deviation touches | the whole record, unit vertices included |
-    | `diff_02.<id>`, `diff_03.<id>`, `diff_04.<id>`, `diff_66.<id>` | the cases, corpus ones included, that the record's options or outline predicates place under that row | the deviation's refusal with decision 8's places |
+    | `diff_02.<id>`, `diff_03.<id>`, `diff_04.<id>`, `diff_66.<id>`, `diff_68.<id>` | the cases, corpus ones included, that the record's options or outline predicates place under that row | the deviation's refusal with decision 8's places |
     | `for_solve.<id>` | the single-loop boundary cases | `canonicalise_for_solve` against the record |
     | `blocking.<kind>` | 13 | `is_blocking` against the index |
     | `diff_05.*`, `diff_06.*`, `conversions.*` | hand-written | a loop count and a vertex sum each one over the bound, and both at it; each non-default rounding mode and flush mode inside `fp_environment_scope` (foundation 13); the six conversions on power-of-two scales, whose results are exact |
 
 60. **Every row that prepares asserts decision 35's invariants and an identical second preparation** (CT.R8, CT.R9).
-61. **The extreme-extent issue's test is this node's at the boundary** (node 5 34): under decision 44's option A it is
-    green on the refusal; under B the two squares refused by other kinds stay red by name in the known-red list, and
-    node 7 adds the solve's assertion for the third.
+61. **The extreme-extent issue's test is this node's at the boundary** (node 5 34): decision 44's refusal turns it
+    green on all three squares, and the issue is deleted in the commit of the fix that turns it green, with no name in
+    the known-red list.
 62. **Tests call `prepare_boundary` through its private header** (foundation 13): node 7's solve calls it (CT.R13).
 63. **Each unit closes on `verify all`**, as each computes doubles whose bits the oracle pins
     ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop. The node exits on
@@ -481,18 +479,20 @@ tests/oracle/boundary/<family>/<name>.boundary
 
     | Unit | Waits on |
     |---|---|
-    | the exporter's families and data | node 5's vector exporter, merged, and decision 44's ruling for the extent rows' names |
-    | the public headers and the reader | node 1's unit 2 and node 4's first slice |
+    | the exporter's families and data | node 5's vector exporter, merged |
+    | the public headers and the reader | node 1's unit 2 and node 4's first slice, merged, and node 4's change of decision 2 |
     | the C++ stage and suite | node 5's primitives, merged and verified |
     | the node's completion | node 1's gate |
 
 ## 3. Deferred (explicitly out of scope)
 
-- `findLoopConflict` and the conflict kinds as public names: upstream carries the kind only in a refusal's message, and
-  its function throws a `TypeError` on a hole with no vertex, so a total C++ form needs a ruling no node 6 caller needs.
-- `groupLoopsByNesting` (DIFF-20): no capability names it, and the register holds it beside node 13's sanitiser.
+- `findLoopConflict` and the conflict kinds as public names, assigned to node 13's sanitiser: upstream carries the kind
+  only in a refusal's message, and its function throws a `TypeError` on a hole with no vertex, so a total C++ form needs
+  a ruling no node 6 caller needs.
+- `groupLoopsByNesting` (DIFF-20), assigned to node 13's sanitiser: no capability names it, and the register holds it
+  beside that node.
 - Graph construction, its loop helpers and denormalising results: node 7 (decision 1).
-- Solving extents beyond the normalisation's range: after parity at the earliest (decision 44).
+- Solving extents beyond the normalisation's range: after parity at the earliest (decision 44 refuses them).
 
 ## 4. Retirement
 
