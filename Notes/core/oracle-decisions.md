@@ -291,7 +291,8 @@ numbers.txt
 ### Names
 
 33. **A case's name is upstream's name mechanically lowered**: `′` becomes `_prime`, ASCII letters fall to lower case,
-    each run of other characters becomes `_`, and outer `_` are trimmed. Another non-ASCII character fails the export.
+    each run of other characters becomes `_`, and outer `_` are trimmed. Another non-ASCII character fails the export, and so
+    does a control character, which would break the index line that the title ends.
 34. **A case's id is `<suite>_<name>`**, in `[a-z0-9_]`, and the export fails on a collision. All 1,071 are distinct,
     the longest 82 characters and the longest path under `tests/oracle` 93 *(measured)*.
 35. **A test over cases has one GoogleTest row per case, named `skeleton.<test suite>.<feature>.<id>`** (SSC.D56), the

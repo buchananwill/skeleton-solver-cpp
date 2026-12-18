@@ -79,8 +79,17 @@ class SolverTextTest(unittest.TestCase):
                 self.assertEqual([(each.check, each.line) for each in found],
                                  [(gate_checks.FORBIDDEN_NAME_CHECK, 2)])
 
+    def test_the_demo_and_the_reader_and_their_targets_are_named_in_any_spelling(self):
+        names = ("demo", "Demo/source", "skeleton_solver_demo_source", "oracle_reader", "Oracle Reader",
+                 "skeleton_solver_oracle_reader", "skeleton_solver_oracle::read_case", "skeleton_svg")
+        for name in names:
+            with self.subTest(name=name):
+                found = solver_findings(f"// a\n// {name}\n", "solver/notes.md")
+                self.assertEqual({(each.check, each.line) for each in found},
+                                 {(gate_checks.FORBIDDEN_NAME_CHECK, 2)})
+
     def test_text_that_only_resembles_a_name_is_silent(self):
-        self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\n", "solver/notes.md"), [])
+        self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\ndemonstrate\nmodemo\ncausality_oracle\n", "solver/notes.md"), [])
 
 
 class SmokeTest(unittest.TestCase):
@@ -223,7 +232,8 @@ class HostileTextTest(unittest.TestCase):
         def probes(size: int) -> list[str]:
             return ['#include "a.h"\n' * size, '#include <a>\n#define A \\\n' * size, 'R"(' * size, "/*" * size,
                     "// a\n" * size, '"" ' * size, "google" + " " * 2 * size, "google " * size, "gtest\n" * size,
-                    "#" * 2 * size, "#include" + " " * 2 * size, "#include MACRO\n" * size]
+                    "#" * 2 * size, "#include" + " " * 2 * size, "#include MACRO\n" * size,
+                    "oracle" + " " * 2 * size, "demo" * size, "oracle " * size]
 
         self.assert_linear(probes, lambda text: solver_findings(text))
 

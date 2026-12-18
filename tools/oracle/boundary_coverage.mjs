@@ -2,6 +2,7 @@
 // records, which hold what upstream answered and was seen to do.
 import {EXTENT_REFUSAL, AS_GIVEN_DEGENERATE_HOLE, PINNED_UNDER_FLOOR} from './boundary_probe.mjs';
 import {EXTENT_ROWS, NEAR_CONTACT_PREFIX, STAIRCASE_ROW} from './boundary_families_geometry.mjs';
+import {TWO_BELOW_PLACES} from './boundary_shapes.mjs';
 import {RATIO_FLOORS, TURN_BAR_PREFIX, ratioRowName} from './boundary_families_input.mjs';
 
 /** Decision 6's kinds that the library ports, and the places each admits: a loop (outline or hole) and an index. */
@@ -76,9 +77,7 @@ function extentGaps(records) {
     if (row(EXTENT_ROWS.besideCrossing)?.outcome.refusal?.kind !== 'loop-conflict') {
         gaps.push('the crossing beside an extent is not the refusal');
     }
-    const unrefused = records.filter(({flagged, coincident, outcome}) =>
-        flagged && !coincident && outcome.refusal?.kind !== EXTENT_REFUSAL.kind);
-    return [...gaps, ...unrefused.map(({item}) => `${item.name} sets degenerate_extent and is not refused`)];
+    return gaps;
 }
 
 /**
@@ -89,7 +88,7 @@ function thresholdGaps(records) {
     const triples = [
         ['weight_door', TURN_BAR_PREFIX],
         ['outline_rules', NEAR_CONTACT_PREFIX],
-    ].map(([family, prefix]) => [family, ['below_2', 'below_1', 'at'].map(place => `${prefix}${place}`)]);
+    ].map(([family, prefix]) => [family, TWO_BELOW_PLACES.slice(0, 3).map(place => `${prefix}${place}`)]);
     const bounds = RATIO_FLOORS.map(([word]) =>
         ['weight_door', [ratioRowName(word, 'below'), ratioRowName(word, 'above')]]);
     const extents = [['extent', [EXTENT_ROWS.belowFirstFlagged, EXTENT_ROWS.firstFlagged]]];

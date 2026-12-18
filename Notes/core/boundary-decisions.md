@@ -421,7 +421,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     longer names, and the reader refuses what oracle 31 and node 4 9 refuse.
 54. **Upstream computes every expectation** (CT.R4): `prepareBoundary`, `canonicaliseForSolve`, `findFirstCrossing`,
     `isDegenerateHole`, `ringPerimeter`, `findLoopConflict` and `isBlockingDiagnosticKind`. The exporter restates only
-    `solveSkeletonObserved`'s three defaults, which decision 56 proves against the solve.
+    `solveSkeletonObserved`'s three defaults, which decision 56 proves against the solve, and decision 44's refusal.
 55. **The families supply what the corpus lacks** (oracle 52: one refusal kind of eight, no reversed loop, no
     `as_given`), from integers and upstream's own constants:
 

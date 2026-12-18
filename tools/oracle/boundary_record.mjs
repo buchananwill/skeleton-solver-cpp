@@ -6,19 +6,13 @@
 import {gatherCases} from './corpus.mjs';
 import {assertBoundaryCoverage} from './boundary_coverage.mjs';
 import {gatherBoundaryCases} from './boundary_corpus.mjs';
+import {DIAGNOSTIC_KINDS} from './boundary_format.mjs';
 import {EXTENT_REFUSAL, degenerateExtentOf, outlineOf, prepareRaw} from './boundary_probe.mjs';
 import {boundaryId} from './boundary_shapes.mjs';
 import {answerOrRefusal, assertSame, namingCase} from './solve_record.mjs';
 
-/** Scope §1's thirteen diagnostic kinds, in its order, as upstream spells them: the `blocking` lines of the index. */
-const DIAGNOSTIC_KINDS = [
-    'winding-normalised', 'vertices-canonicalised', 'step-failure', 'unresolved-edges', 'coaxial-completion',
-    'causality-violation', 'simultaneous-across-rings', 'multi-ring-step-refused', 'holed-topology-violation',
-    'holed-equal-time-violation', 'holed-time-order-violation', 'holed-planarity-violation',
-    'holed-unculled-self-loop',
-];
-
-const loopsOf = ({vertices, options}) => [vertices, ...(options.holes ?? []).map(hole => hole.vertices)];
+/** The vertices of each loop of an input: the outline's, then each hole's. */
+export const loopsOf = ({vertices, options}) => [vertices, ...(options.holes ?? []).map(hole => hole.vertices)];
 const hasHoles = ({options}) => (options.holes ?? []).length > 0;
 
 /** Whether every vertex of every loop is one point: the zero side that DIFF-66 keeps (decision 44). */

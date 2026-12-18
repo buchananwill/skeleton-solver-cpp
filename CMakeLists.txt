@@ -82,4 +82,5 @@ add_link_options(${linker_options})
 
 enable_testing()
 add_subdirectory(solver)
+add_subdirectory(tools/oracle_reader)
 add_subdirectory(tests)

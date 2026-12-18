@@ -66,8 +66,8 @@ def without_continuations(text: str, continuations: Sequence[tuple[int, int]]) -
 
 
 def raw_literal_spans(text: str, continuations: Sequence[tuple[int, int]]) -> Iterator[tuple[int, int]]:
-    """Where each raw literal stands in the text. Its opening is read with the continuations removed, and its end as
-    the file has it, since translation reverts them there."""
+    """Where each raw literal stands in the text, from its initial double quote. Its opening is read with the
+    continuations removed, and its end as the file has it, since translation reverts them between its quotes."""
     spliced = without_continuations(text, continuations)
     ends = [end for _, end in continuations]
     removed_by = list(accumulate((end - start for start, end in continuations), initial=0))
@@ -76,7 +76,7 @@ def raw_literal_spans(text: str, continuations: Sequence[tuple[int, int]]) -> It
         at = token.end()
         if token["delimiter"] is None:
             continue
-        start = spliced.original_offset(token.start())
+        start = spliced.original_offset(token.start() + token[0].index('"'))
         closing = f'){token["delimiter"]}"'
         found = text.find(closing, start)
         end = len(text) if found == -1 else found + len(closing)
