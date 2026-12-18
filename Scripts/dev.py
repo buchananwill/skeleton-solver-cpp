@@ -161,8 +161,7 @@ def main(arguments: Sequence[str]) -> int:
         print(programs.refusal_line(refusal))
         verdict = Verdict.INCOMPLETE
     except Exception:  # every operation ends with its verdict line, whatever stopped it
-        traceback.print_exc(file=sys.stdout)
-        print(programs.refusal_line("the operation could not run to its end"))
+        print("\n".join(programs.unforeseen_lines("operation")))
         verdict = Verdict.INCOMPLETE
     print(f"{name or 'dev'}: {verdict.name}")
     return verdict.value

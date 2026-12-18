@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-foreach(required EXECUTABLE SUITE REPORT)
+foreach(required EXECUTABLE SUITE REPORT SUITE_SECONDS)
     if(NOT DEFINED ${required})
         message(FATAL_ERROR "run_suite.cmake: ${required} is not set")
     endif()
@@ -30,7 +30,8 @@ string(REPLACE "|" ";" emulator "${EMULATOR}")
 execute_process(
     COMMAND ${emulator} "${EXECUTABLE}" "--gtest_filter=${gtest_filter}" "--gtest_output=xml:${pending}"
         "--gtest_catch_exceptions=0"
-    RESULT_VARIABLE exit_code)
+    RESULT_VARIABLE exit_code
+    TIMEOUT ${SUITE_SECONDS})
 
 set(ran_count 0)
 set(has_failure FALSE)
