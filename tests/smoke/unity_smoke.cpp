@@ -1,7 +1,18 @@
 #include "host_macros.h"
 
+#include <skeleton_solver/diagnostic.h>
+#include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/floor_lengths.h>
+#include <skeleton_solver/graph.h>
+#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/loop_map.h>
+#include <skeleton_solver/normalisation.h>
+#include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/strong_value.h>
+#include <skeleton_solver/vector2.h>
 #include <skeleton_solver/version.h>
+#include <skeleton_solver/winding_policy.h>
 
 #include <bit>
 #include <cstddef>
