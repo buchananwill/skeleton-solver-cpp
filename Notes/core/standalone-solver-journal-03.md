@@ -613,6 +613,20 @@ For the lead:
     pin: sides 2^1022 and the next double out are prepared, and the first side that sets `degenerate_extent` is about
     2^1022.5, because the exponent is the rounded log (SSC.F66).
   - The vectors are 0.35 MB and unchanged by this ruling except where the corrections add rows.
+- **157. A preset's build type is proved by job (c)'s `configure` operation, and job (b1)'s CTest test
+  `presets.<preset>.build_type` is removed, so that CTest holds suites alone.**
+  - Foundation decision 30 requires the executable's list, the manifest and the reports to have the same unique names. A
+    CTest test outside the `skeleton.<suite>` family, with no report and no manifest line, either fails job (c)'s
+    judging or makes it ignore a name, which is a loophole. The build type is a property of the configuration, which
+    `configure` reads (`cmake --preset <name> -N` or the cache), so the check lives there and fails a preset whose build
+    type is not the one the spec names, Debug for the two sanitised presets (SSC.D154, safety F1).
+  - Job (b1) at e5c401e is otherwise accepted for the merge, with its other departures: the expectation macro carried by
+    lint's flag file as `-D` (so `#error` on an unset macro lints), the new suite `skeleton.same_bits` of seven tests,
+    `.flushed` split into `.flushed.ftz` and `.flushed.daz`, `have_same_bits` in `same_bits.h/.cpp`, new headers for the
+    types that left the `.cpp` files, and the nine hidden presets consolidated. The §1 roster needs lines for the new
+    files.
+  - Safety F7 and F9 stay declined for this unit (the gate plants those tests, and `strong_value`'s tests are job (b2)'s
+    pun check); safety F10's fix has no test, as `add_test` aborts and a death test would be needed.
 
 ## Findings
 
