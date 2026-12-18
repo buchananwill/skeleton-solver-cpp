@@ -753,3 +753,12 @@ For the lead:
   - The owned hypot and the exponent's table reproduced Node exactly in everything measured.
   - The register's DIFF-16 row understates its candidate: up to 251 ulps from a half step and 341,982 doubles, computed
     from the table and not run.
+- **F55. PNPOLY's licence is on file: the MIT grant with three conditions added, one of which binds whoever distributes
+  a binary.** (a Haiku delegate's single fetch under SSC.D113, 2026-12-18; the lead checked its key lines against the
+  saved page)
+  - Copyright (c) 1970-2003, Wm. Randolph Franklin, from https://wrfranklin.org/Research/Short_Notes/pnpoly.html. The
+    text is at Saved/Audits/session-2/pnpoly-licence/licence.txt, untracked, with the page and its SHA-256
+    (51e15ac8...e731).
+  - Binary distributions must reproduce the copyright notice in their documentation or materials, and the author's name
+    may not endorse derived products. So a host that ships a binary containing the routine owes that notice, as it does
+    under V8's BSD-3-Clause for hypot: solver/THIRD_PARTY_NOTICES.md and node 17's vendoring guide must say so.
