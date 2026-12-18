@@ -13,13 +13,17 @@ from collections.abc import Iterator, Sequence
 from enum import Enum
 from typing import NamedTuple
 
-from lint_source import DIRECTIVE
+from lint_source import DIRECTIVE, blank
 
 ATTRIBUTES = r"(?:\[\[(?:(?!\[\[)[^\]])*\]\]\s*|\balignas\s*\([^()]*\)\s*)*"
 ATTRIBUTE_LIST = re.compile(ATTRIBUTES)
 # The names and parentheses a requires-clause joins, each parenthesis collapsed to `#` first.
 REQUIRES_CLAUSE = re.compile(r"\brequires\b\s*(?:[\w:]+|#)(?:\s*(?:&&|\|\|)\s*(?:[\w:]+|#))*")
 PREPROCESSOR_LINE = re.compile(rf"{DIRECTIVE}.*$", re.MULTILINE)
+# What of a directive is no code: the whole line, but of a macro whose body opens a brace only its name and parameters,
+# so that the body's braces have the heads that stand in it.
+DIRECTIVE_NOT_CODE = re.compile(
+    rf"{DIRECTIVE}[ \t]*define[ \t]+\w++(?:\([^()\n]*\))?(?=[^\n]*\{{)|{DIRECTIVE}[^\n]*", re.MULTILINE)
 NAME_BEFORE_PARENTHESIS = re.compile(r"\b(\w+)\s*\(")
 # The parentheses after these hold no parameter list: an attribute's, a type's, or an export macro's.
 NOT_A_PARAMETER_LIST_AFTER = re.compile(
@@ -27,8 +31,9 @@ NOT_A_PARAMETER_LIST_AFTER = re.compile(
 BRACES_IN_AN_EXPRESSION = re.compile(r"\{\}(?=\s*[)>,])")  # they open no scope, and would cut a head in two
 SCOPE_TOKEN = re.compile(r"[;{}]")
 OPERATOR_NAME = re.compile(r"\boperator\s*(?:\(\s*\)|[^\w\s(]+)")  # its symbol is no `=` or `(` of the declaration
-# `(*`, an optional name and `)`: the declarator of a function pointer or of a pointer to an array.
-DECLARATOR = r"\(\s*\*+\s*(?:\w+\s*)?\)"
+# `(*`, its qualifiers and name, and `)`: the declarator of a function pointer or of a pointer to an array. A calling
+# convention stands against the `*`, and an array of such pointers has its bounds inside.
+DECLARATOR = r"\(\s*(?:\w+(?=\*))?\*(?:\s*(?:\*|&|\b\w+\b))*(?:\s*\[[^\[\]()]*\])*\s*\)"
 DECLARATOR_OF_A_POINTER = re.compile(DECLARATOR + r"\s*[(\[]")
 DETAIL = "detail"
 
@@ -145,6 +150,7 @@ def entered(head: str, enclosing: Scope) -> Scope:
 
 def segments_holding(code: str, offsets: Sequence[int]) -> Iterator[Segment]:
     """Each segment of the text that holds any of the offsets, which are in order, with the scope around it."""
+    code = DIRECTIVE_NOT_CODE.sub(lambda directive: blank(directive[0]), code)
     code = BRACES_IN_AN_EXPRESSION.sub("  ", code)
     open_scopes: list[Scope] = []
     start = taken = 0

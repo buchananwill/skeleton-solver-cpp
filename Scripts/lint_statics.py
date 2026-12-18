@@ -11,13 +11,14 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import NamedTuple
 
-from lint_scopes import ATTRIBUTES, Kind, Scope, declares_function, segments_holding, without_arguments
+from lint_scopes import (ATTRIBUTES, Kind, Scope, cleaned_head, declares_function, segments_holding,
+                         without_arguments)
 
-# `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
-CONSTANT = re.compile(r"\bconstexpr\b|\bconst\b(?![^*]*\*)")
+CONSTEXPR = re.compile(r"\bconstexpr\b")
+CONST = re.compile(r"\bconst\b")
 STATEMENT_START = r"(?<![^;{}])"
 STATIC_DECLARATION = re.compile(
-    STATEMENT_START + r"(?P<before>[^;{}]*?)(?P<hit>\bstatic\b)\s*" + ATTRIBUTES + r"(?P<after>[^;={(]*)(?:[;={(]|\Z)")
+    STATEMENT_START + r"(?P<before>[^;{}]*?)(?P<hit>\bstatic\b)\s*" + ATTRIBUTES + r"(?P<after>[^;={}]*)")
 THREAD_LOCAL = re.compile(r"\bthread_local\b")
 
 
@@ -29,7 +30,11 @@ class Static(NamedTuple):
 
 
 def is_constant(declaration: re.Match[str]) -> bool:
-    return bool(CONSTANT.search(without_arguments(f"{declaration['before']} {declaration['after']}")))
+    # A type's own parentheses are gone once its template arguments are, so the first left ends the declared name.
+    after = cleaned_head(declaration["after"]).partition("(")[0]
+    text = f"{without_arguments(declaration['before'])} {after}"
+    # `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
+    return bool(CONSTEXPR.search(text) or CONST.search(text.rpartition("*")[2]))
 
 
 @lru_cache(maxsize=1)  # the two rules read each text in turn

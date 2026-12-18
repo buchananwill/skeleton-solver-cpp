@@ -74,9 +74,14 @@ class WaiverTest(ScratchRepository):
         self.assertEqual(self.left([self.waiver("long f();")], text="long f();\nlong f();\n"),
                          [(1, "google-runtime-int"), (2, "google-runtime-int"), (0, "waiver")])
 
-    def test_compiler_diagnostics_formatting_suppressions_and_pointer_members_cannot_be_waived(self):
+    def test_a_waiver_of_the_waivers_reports_removes_none_of_them(self):
+        stale = self.waiver("long gone();")
+        left = self.left([stale, self.waiver("", "waiver")])
+        self.assertEqual(left, [(1, "google-runtime-int"), (2, "google-runtime-int"), (0, "waiver"), (0, "waiver")])
+
+    def test_compiler_diagnostics_formatting_suppressions_pointer_members_and_waivers_cannot_be_waived(self):
         for check in ("clang-diagnostic-error", "clang-diagnostic-shadow", "format", "skeleton-suppression",
-                      "skeleton-raw-pointer-member"):
+                      "skeleton-raw-pointer-member", "waiver"):
             with self.subTest(check=check):
                 left = self.left([self.waiver("long host_width();", check)], check=check)
                 self.assertEqual(left, [(1, check), (2, check), (0, "waiver")])
@@ -92,6 +97,13 @@ class WholeTreeTest(ScratchRepository):
         report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
         self.assertEqual({(finding.path, finding.check) for finding in report.findings},
                          {(name, "format") for name in lint_files.NOT_LINTED})
+
+    def test_a_file_that_is_not_linted_still_holds_no_suppression(self):
+        for name in lint_files.NOT_LINTED:
+            self.write(name, "int counter = 0; // NOLINT\n")
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+        self.assertEqual({(finding.path, finding.check) for finding in report.findings},
+                         {(name, "skeleton-suppression") for name in lint_files.NOT_LINTED})
 
     def test_a_partial_run_judges_only_the_waivers_of_its_files(self):
         self.write("solver/src/a.cpp", "long f();\n")

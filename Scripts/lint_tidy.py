@@ -21,6 +21,7 @@ from programs import Refusal
 from toolchains import TARGETS, Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
+FINISHED_EXIT_CODES = (0, 1)  # clang-tidy ends with 1 where it has printed an error, and every warning is one
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
@@ -138,8 +139,9 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
         done = programs.run(command, toolchain.environment)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         diagnostics = list(DIAGNOSTIC.finditer(output))
-        if done.returncode != 0 and not diagnostics:
-            raise Refusal(f"clang-tidy failed on {relative} for {target}: {output.strip()}")
+        finished = done.returncode in FINISHED_EXIT_CODES and (done.returncode == 0 or diagnostics)
+        if not finished:
+            raise Refusal(f"clang-tidy failed on {relative} for {target}, exit {done.returncode}: {output.strip()}")
         for diagnostic in diagnostics:
             path = relative_to_root(root, diagnostic["path"]) or diagnostic["path"]
             check = diagnostic["checks"].split(",")[0]

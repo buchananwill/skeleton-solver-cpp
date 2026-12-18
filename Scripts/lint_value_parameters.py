@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
+from collections import defaultdict
 from collections.abc import Iterator
 
 import value_parameters
@@ -19,7 +20,12 @@ TYPE_NAME = r"[\w:]+(?: +[\w:]+)*"
 ENUM_CLASS = re.compile(r"\benum\s+class\s+(\w+)")
 STRONG_ALIAS = re.compile(rf"\busing\s+(\w+)\s*=\s*(?:\w+::)*strong_value\s*<[^,;<>]*,\s*({TYPE_NAME})\s*>\s*;")
 PLAIN_ALIAS = re.compile(rf"\busing\s+(\w+)\s*=\s*({TYPE_NAME})\s*;")
-BRACKET = re.compile(r"->|\w\s*<|[(){}>]")  # an angle bracket opens only after a word, as a template's does
+# An angle bracket opens only after a word, as a template's does. A statement's parentheses hold a condition or an
+# operand, and an `operator`'s symbol is no bracket.
+BRACKET = re.compile(r"(?P<symbol>\boperator\s*(?:<=>|<<=?|<=?|>>=?|>=?|->))|->"
+                     r"|(?P<statement>\b(?:if|while|for|switch|sizeof|alignof)\b(?:\s*constexpr)?\s*\()"
+                     r"|(?P<lambda>\]\s*\()|\w\s*<|[(){}>;]")
+NO_PARAMETERS = "x"  # an open parenthesis that holds none
 
 
 def nested_arguments(depth: int) -> str:
@@ -38,59 +44,77 @@ def spelled(name: str) -> str:
 def declared_types(code: str) -> set[str]:
     """What this file declares of the listed kind: its enum classes, and its aliases of them or of a listed type."""
     declared = set(ENUM_CLASS.findall(code))
-    aliases = STRONG_ALIAS.findall(code) + PLAIN_ALIAS.findall(code)
-    while found := {alias for alias, target in aliases
-                    if spelled(target) in LISTED or spelled(target).rpartition("::")[2] in declared} - declared:
+    aliases_of: defaultdict[str, list[str]] = defaultdict(list)  # by the unqualified name of what they alias
+    for alias, target in STRONG_ALIAS.findall(code) + PLAIN_ALIAS.findall(code):
+        if spelled(target) in LISTED:
+            declared.add(alias)
+        else:
+            aliases_of[spelled(target).rpartition("::")[2]].append(alias)
+    # Each name is followed to its aliases once, so that a chain of them costs its length.
+    unfollowed = list(declared)
+    while unfollowed:
+        found = set(aliases_of.pop(unfollowed.pop(), ())) - declared
         declared |= found
+        unfollowed += found
     return declared
 
 
-def type_pattern(declared: set[str]) -> str:
-    """A listed or a view type, or one declared here under any qualification, which a nested enum is spelt with."""
+def type_pattern(side: str) -> str:
+    """A listed or a view type, or any other name, which may be one the file declares."""
     listed = "|".join(r"\s+".join(map(re.escape, name.split())) for name in sorted(LISTED, key=len, reverse=True))
     views = "|".join(map(re.escape, value_parameters.VIEW_TEMPLATES))
-    kinds = [rf"{OWN_NAMESPACES}(?:(?:{views})\s*{nested_arguments(3)}|{listed})"]
-    if declared:
-        kinds.append(rf"(?:\w+::)*(?:{'|'.join(map(re.escape, sorted(declared, key=len, reverse=True)))})")
-    return rf"(?:::)?(?:{'|'.join(kinds)})"
+    known = rf"{OWN_NAMESPACES}(?:(?:{views})\s*{nested_arguments(3)}|(?:{listed})\b)"
+    return rf"(?:::)?(?:(?P<{side}_known>{known})|(?:\w+::)*(?P<{side}_named>\w+))"
 
 
-def value_parameter_pattern(code: str) -> re.Pattern[str]:
-    kind = type_pattern(declared_types(code))
+def value_parameter_pattern() -> re.Pattern[str]:
     # What the rule refuses cannot be written through: a mutable reference is how a caller gets a result out.
     indirection = r"(?:&{1,2}|\*)(?:\s*const\b)?"
     parameter_end = r"(?=\s*(?:\w+\s*)?[,)=\[])"
-    return re.compile(rf"(?<![\w:])(?:(?P<east>{kind})\s+const\s*{indirection}|\bconst\s+(?P<west>{kind})\s*{indirection})"
-                      + parameter_end)
+    east = rf"(?P<east>{type_pattern('east')})\s+const\s*{indirection}"
+    west = rf"\bconst\s+(?P<west>{type_pattern('west')})\s*{indirection}"
+    return re.compile(rf"(?<![\w:])(?:{east}|{west}){parameter_end}")
+
+
+VALUE_PARAMETER = value_parameter_pattern()
 
 
 def close_bracket(opened: list[str], token: str) -> None:
-    """Pop what the closing token ends: a `)` or `}` takes the angle brackets unclosed inside it with it."""
+    """Pop what the closing token ends: a `)`, `}` or `;` takes the angle brackets unclosed inside it with it."""
     if token == ">":
         if opened and opened[-1] == "<":
             opened.pop()
-    elif token == ")":
-        while opened and opened[-1] == "<":
-            opened.pop()
-        if opened and opened[-1] == "(":
-            opened.pop()
-    else:
+    elif token == "}":
         while opened and opened[-1] != "{":
             opened.pop()
         if opened:
             opened.pop()
+    else:
+        while opened and opened[-1] == "<":
+            opened.pop()
+        if token == ")" and opened and opened[-1] in ("(", NO_PARAMETERS):
+            opened.pop()
 
 
 def innermost_brackets(code: str) -> tuple[list[int], list[bool]]:
-    """The offsets after which the innermost bracket changes, and whether it is then a parenthesis."""
+    """The offsets after which the innermost bracket changes, and whether it is then a parameter list's parenthesis."""
     offsets, inside, opened = [0], [False], []
     for match in BRACKET.finditer(code):
         token = match[0]
-        if token.endswith("<"):
+        if match["symbol"] or token == "->":
+            continue
+        if match["statement"]:
+            opened.append(NO_PARAMETERS)
+        elif match["lambda"]:
+            opened.append("(")
+        elif token == "(":
+            # Among a template's arguments it is a function type's, as in `std::function<void(int const&)>`.
+            opened.append(NO_PARAMETERS if opened and opened[-1] == "<" else "(")
+        elif token.endswith("<"):
             opened.append("<")
-        elif token in ("(", "{"):
+        elif token == "{":
             opened.append(token)
-        elif token != "->":
+        else:
             close_bracket(opened, token)
         offsets.append(match.end())
         inside.append(bool(opened) and opened[-1] == "(")
@@ -100,7 +124,10 @@ def innermost_brackets(code: str) -> tuple[list[int], list[bool]]:
 def value_parameter_offsets(code: str) -> Iterator[int]:
     """Where a parameter of a listed type is a reference or pointer to const, or a view of one."""
     offsets, inside = innermost_brackets(code)
-    for match in value_parameter_pattern(code).finditer(code):
-        pointer_exempt = "*" in match[0] and spelled(match["east"] or match["west"]) in value_parameters.POINTER_EXEMPT
-        if inside[bisect_right(offsets, match.start()) - 1] and not pointer_exempt:
+    declared = declared_types(code)
+    for match in VALUE_PARAMETER.finditer(code):
+        side = "east" if match["east"] else "west"
+        listed = match[f"{side}_known"] or match[f"{side}_named"] in declared
+        pointer_exempt = "*" in match[0] and spelled(match[side]) in value_parameters.POINTER_EXEMPT
+        if listed and inside[bisect_right(offsets, match.start()) - 1] and not pointer_exempt:
             yield match.start()

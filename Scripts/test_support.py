@@ -17,18 +17,35 @@ import programs
 import toolchains
 from toolchains import REPOSITORY
 
-PROBE_SECONDS = 3.0  # a linear scan of a probe takes a fraction of one; a quadratic one takes many
+GROWTH = 4  # how much larger the second probe of each shape is
+# A linear scan of the larger probe takes `GROWTH` times as long and a quadratic one the square of it, sixteen times.
+MOST_SLOWER = 9.0
+TIMING_FLOOR = 0.05  # seconds, below which a time is too small to take a ratio of
+PROBE_SECONDS = 20.0  # and no larger probe takes longer than this
 resolved_toolchain = functools.cache(toolchains.resolve)
 
 
-def assert_scanned_in_linear_time(test: unittest.TestCase, probes: Sequence[str],
+def seconds_to_scan(scan: Callable[[str], object], probe: str) -> float:
+    """The shorter of two runs, so that a pause of the machine's is not taken for the scan's."""
+    times = []
+    for attempt in range(2):
+        # A scan that keeps its last result would answer the second run from memory.
+        text = probe + "\n" * attempt
+        started = time.perf_counter()
+        scan(text)
+        times.append(time.perf_counter() - started)
+    return min(times)
+
+
+def assert_scanned_in_linear_time(test: unittest.TestCase, probes_of: Callable[[int], Sequence[str]], size: int,
                                   scan: Callable[[str], object]) -> None:
-    """Each hostile probe is scanned within `PROBE_SECONDS`, whatever its shape."""
-    for probe in probes:
+    """Each hostile shape is scanned in time in proportion to its size: `probes_of` gives the shapes at a size."""
+    for probe, larger in zip(probes_of(size), probes_of(GROWTH * size), strict=True):
         with test.subTest(probe=probe[:40], size=len(probe)):
-            started = time.perf_counter()
-            scan(probe)
-            test.assertLess(time.perf_counter() - started, PROBE_SECONDS)
+            smaller_seconds = seconds_to_scan(scan, probe)
+            larger_seconds = seconds_to_scan(scan, larger)
+            test.assertLess(larger_seconds, MOST_SLOWER * max(smaller_seconds, TIMING_FLOOR))
+            test.assertLess(larger_seconds, PROBE_SECONDS)
 
 
 def report_xml(suite: str, body: str) -> str:
