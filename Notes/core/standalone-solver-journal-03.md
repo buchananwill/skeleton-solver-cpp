@@ -294,6 +294,40 @@ For the lead:
     decisions 17, 30 and 33.
   - The vectors' size is not touched: group counts stay as they are until the user rules on SSC.F61's 8.3 MB.
   - The arc branch is merged into feature/numeric-vectors again so that its journal carries these rulings.
+- **137. The user, 2026-12-18: The by-value patch is approved and applied: CSAFE.R25's reason in cpp-safety is narrowed
+  to the cases off the list, and the cpp-safety-correctness-reviewer's definition says a listed type's parameter is
+  check's and never a finding.**
+  - The user approved it on 2026-12-18 (SSC.D118's permission, for this patch alone). The lead applied it, reflowed the
+    one line past 120 columns, and ran `check`: PASS, findings 0.
+  - Node 1's unit 1 is closed at a3ce757 plus this docs commit: its reviews are answered (SSC.D134), its figures
+    measured (SSC.F62) and its two text edits applied. No further review round is held, and the Opus audit of the node
+    covers its range.
+  - The by-value rule's wording is now in place before unit 2 writes the first C++ (SSC.D122).
+- **138. Node 5's exporter revision at 84c6ae2 is accepted for verification, with its one rebuttal upheld: shape F8, the
+  `--jitless` window, stays because decision 33 as amended by SSC.D136 makes the 1,024-ulp window part of the spec, and
+  its threading was cut from six signatures to four.**
+  - The reviser fixed everything else it was sent. Branch coverage is observed from upstream by V8 precise block
+    coverage, with `Math.min` and `Math.max` spied for which operand each call returns. The fusion group is checked
+    against an exact BigInt-rounded fused evaluation, and the proof decodes each token and compares doubles by bits.
+    Group counts, the vectors' size and the corpus export are untouched.
+  - Two things the reviser could not settle without running are for the verifier: whether the vectors reach every block
+    of every covered function, which fails the gather loudly, and whether the new tests pass.
+  - The verification runs `export` and then `check` on 84c6ae2 in its worktree, against
+    D:/Coding/procedural-geometry-ideas at the pin, because `check` cannot compare vectors that do not exist. `export`
+    writes tests/oracle/numeric/, which the lead commits after reading the record, as that is generated data and no
+    source.
+- **139. The first verification of node 5's exporter at 84c6ae2 is RED: `export` exits 1 with
+  "weighted_rate_sum_rounding_bound: no arguments in its domain" from drawArguments (numeric_inputs.mjs:112), so no
+  vectors were written and `check` did not run. The repair goes to a fresh implementer, who may run the numeric gather
+  alone.**
+  - The record is unit-5-verify-1.md. The tree and upstream's head match, and its note that upstream is "not clean" is
+    wrong: oracle decision 2 allows untracked paths under the checkout's Saved/, and the export loaded upstream without
+    refusing it.
+  - **The gather alone (about 15 s, as the first implementer ran it) is permitted to the repairer only, as a smoke
+    before it commits:** an unverified repair that fails the gather costs a verifier cycle each time. It never runs
+    `export`, `check` or the package's tests, which stay the verifier's.
+  - The repair is not sent back to review, since the findings of both reports are answered (SSC.D136, SSC.D138); the
+    verifier reruns on its commit.
 
 ## Findings
 
@@ -312,3 +346,12 @@ For the lead:
     65,536 with identical bytes, fusion operands are not checked against a fused evaluation, an empty answer matrix is
     written `-`, and no `parseNumericIndex` exists.
   - The user agreed to about 7 MB (SSC.D113); the figure is the user's to rule on.
+- **F62. Node 1's unit 1 is verified at a3ce757: `check` PASS with findings 0 and no waivers, and `tooling` PASS with
+  217 tests run and none failing.** (the first cpp-verifier (Haiku) on a3ce757, record unit-1-verify-1.md, 2026-12-18;
+  the lead checked the commit, the clean tree and the filters against the dispatch)
+  - It is the first verifier record for the unit, and the first measured figure: the 209, 213 and 217 of earlier reports
+    were the implementers' own, and only 217 was re-run, as 209 and 213 were not.
+  - The one notice in the run, "not yet provable: foundation 19 skeleton-static-registration, its conforming sample
+    needs tests/third_party/googletest/", was in the unit before this revision and clears when unit 2 vendors the
+    framework.
+  - No C++ exists, so no C++ build or test was run.

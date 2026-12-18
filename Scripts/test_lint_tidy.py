@@ -11,6 +11,12 @@ from programs import Refusal
 from toolchains import TARGETS
 
 TARGET = TARGETS[0]
+OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
+WRONG_TYPES = (
+    ('{"warnings": {"gnu_and_clang": "-Wall", "clang": []}, ' + OFF + "}").encode(),
+    ('{"warnings": {"gnu_and_clang": [1], "clang": []}, ' + OFF + "}").encode(),
+    ('{"warnings": {"gnu_and_clang": [], "clang": {}}, ' + OFF + "}").encode(),
+)
 
 
 class BranchTest(unittest.TestCase):
@@ -51,7 +57,7 @@ class CompileFlagsTest(ScratchRepository):
         path = self.root / lint_files.DEVELOPMENT_FLAGS
         path.write_bytes(path.read_bytes().replace(b'"-Wcomma"', b'"-Wextra-tokens"'))
         self.assertIn("-Wextra-tokens", self.flags("solver/src/a.cpp"))
-        for broken in (b"{", b"{}", b'{"warnings": [], "exceptions_and_rtti": {}}', None):
+        for broken in (b"{", b"{}", b'{"warnings": [], "exceptions_and_rtti": {}}', None, *WRONG_TYPES):
             if broken is None:
                 path.unlink()
             else:

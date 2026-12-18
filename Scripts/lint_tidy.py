@@ -27,14 +27,21 @@ DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fat
                         r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
 
 
+def flag_list(value: object) -> list[str]:
+    if not isinstance(value, list) or not all(isinstance(each, str) for each in value):
+        raise TypeError(f"{value!r} is no list of strings")
+    return value
+
+
 def read_flags(root: Path) -> list[str]:
     """The development build's flags that lint takes too: clang's warnings, with exceptions and RTTI off."""
     try:
         development = json.loads((root / DEVELOPMENT_FLAGS).read_text(encoding="utf-8"))
         warnings = development["warnings"]
         mode = development["exceptions_and_rtti"]["off"]
-        return [*warnings["gnu_and_clang"], *warnings["clang"], *mode["gnu_and_clang"],
-                *(f"-D{definition}" for definition in mode["windows_definitions"])]
+        return [*flag_list(warnings["gnu_and_clang"]), *flag_list(warnings["clang"]),
+                *flag_list(mode["gnu_and_clang"]),
+                *(f"-D{definition}" for definition in flag_list(mode["windows_definitions"]))]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise Refusal(f"could not read {DEVELOPMENT_FLAGS}: {error!r}") from error
 

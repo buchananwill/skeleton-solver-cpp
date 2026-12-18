@@ -113,7 +113,7 @@ journals and each spec's `status` stay the record: where they disagree with this
 
 | Node | Name | Spec (status) | State | Blocked on |
 |---|---|---|---|---|
-| 1 | Foundation | [foundation](./foundation-decisions.md) (implementing), with [warnings](./warnings-decisions.md) and [verification](./verification-decisions.md) (approved) | Unit 1, the Python lint tooling, is in review. Unit 2, the first C++ and its builds, and unit 3, the gate, have not started. | Unit 2 waits on unit 1's close; unit 3 on unit 2. |
+| 1 | Foundation | [foundation](./foundation-decisions.md) (implementing), with [warnings](./warnings-decisions.md) and [verification](./verification-decisions.md) (approved) | Unit 1, the Python lint tooling, is complete and verified. Unit 2, the first C++ and its builds, and unit 3, the gate, have not started. | Unit 2's brief: the lint sweep for the helper rule, the raw-pointer rule once approved, and GoogleTest's source. Unit 3 waits on unit 2. |
 | 2 | Retire the C++ reference | [reference-retirement](./reference-retirement-decisions.md) (completed) | Complete. | Nothing. |
 | 3 | Oracle | [oracle](./oracle-decisions.md) (implementing) | The exporter and corpus are merged and verified. Its two `dev.py` operations and an Opus audit of its range remain. | The operations wait on node 1's unit 2. |
 | 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (approved) | Not started. | Its first slice, the public headers and reader, waits on node 1's unit 2. |

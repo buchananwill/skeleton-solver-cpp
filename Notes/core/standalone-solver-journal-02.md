@@ -547,6 +547,8 @@ For the lead:
 - **113. The user, 2026-12-18: A delegate may fetch W. R. Franklin's PNPOLY page once for its licence text, and about 7
   MB of numeric vectors may be committed.**
   - Both answer SSC.D111's questions as put, and leave node 5's spec with no question open.
+  - **AMENDED by the user, 2026-12-18:** The user approved the measured 8,328,784 bytes of numeric vectors on 2026-12-18
+    (SSC.F61), against the 7 MB agreed here; the sort answers are the overage and keep their exhaustive coverage.
 - **114. Node 5's spec is approved under the roadmap rule, as amended for SSC.D111 to SSC.D113, and merges into the
   arc's branch with DIFF-67.**
   - The lead added DIFF-67's test to its decision 25, and amended the completed retirement spec's DIFF-24 row to point
