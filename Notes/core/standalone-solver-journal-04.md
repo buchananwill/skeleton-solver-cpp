@@ -204,6 +204,10 @@ For the lead:
     the CLAUDE.md wording that names the toolchain.**
 16. **Skill text awaiting the user's approval (SSC.D118):** CPS.R71 in cpp-style says defaulted equality, which scope
     decision 30 withholds for floating-point values.
+17. **Skill text awaiting the user's approval (SSC.D118):** CPS.R70's exception list in cpp-style does not name the
+    vector2 and double against normalisation exemption of SSC.D178.
+18. **For unit 3's gate:** a planted build per probed library source, fused alone, expecting refusal (node 5's safety
+    review, F3); and a check that numeric_unity.cpp lists every library source.
 
 ## Decisions
 
@@ -313,6 +317,37 @@ For the lead:
 - **182. The user, 2026-12-18: The CLAUDE.md command-table change on feature/demo-drawing (3bfc45b) is approved:** the
   picture check on an unfiltered `test`, the picture comparison in `verify`, and the `render` operation (headless-demo
   decision 42).
+- **183. Both unconfirmed findings on node 4's drawing are upheld:** the failed step's ground must not be hidden under
+  the region fill (safety F7, headless-demo decision 21), and the even-odd region carries its SVG class like every other
+  element (safety F9).
+- **184. Node 6 unit two's answers are accepted: `skeleton_hole_count` is renamed `count_skeleton_holes` (CPS.R2), and
+  shape F25 and F26 are upheld rebuttals.**
+  - F25 is a skill edit, outside a delegate's reach. F26's `boundary_*` names are the spec roster's.
+- **185. Node 5's review is ruled: shape F10 and F56 are upheld against the spec's own roster, the two projection
+  functions are renamed for the roles upstream passes them, and the unlinted fusion_probe_definition.h stands.**
+  - F10 (CPS.R74, by value) and F56 (CPS.R2, verb names) change declarations in numeric-foundation section 1, which
+    takes the same edits. Changing them now costs less than after node 6's C++ or node 7 builds on them.
+  - Upstream passes `project_to_perpendicular` and `project_from_perpendicular` a bisector or separation and a wall, not
+    a clockwise and a widdershins operand, and names that say otherwise invite a swapped sign (SSC.F84).
+  - **The test that a dropped fusion probe is caught (safety F3) goes to node 1's gate**, which holds the planted probes
+    and the host-flag builds: one build per probed source with fusion allowed for that source alone, expecting the
+    environment check to refuse.
+- **186. The user, 2026-12-18: Between nodes 7 and 8 a holed solve refuses its first multi-ring step as
+  `multi_ring_step_refused` (node 7 decision 4, option A); up to 3 MB of new oracle data may be committed for node 7
+  (proof decision 6); and write access to the LLVM 22 Windows install is restricted to administrators and the user's
+  account.** (SSC.F84, SSC.F85)
+- **187. tests/probes/numeric_unity.cpp alone may use a pragma: lint's pragma refusal exempts that one file, and lint
+  decision 52 takes the amendment.** Numeric decision 28's plant loosens with `#pragma GCC optimize("fp-contract=fast")`
+  and was measured in that form; the flag form was not. The file is a planted probe that nothing in the library
+  includes.
+- **188. The user, 2026-12-18: The user has read node 7's core spec, single-loop-decisions.md (97bf4db), and finds it
+  acceptable.** The events and proof components are not covered by this, and the lead's approval of the three, with the
+  seven points waiting on it, is still to come.
+- **189. The user, 2026-12-18: A decision spec's type roster has one code block per file, each headed by the file's
+  path.** The user asked it of node 7's spec (applied at de9a099 on docs/single-loop-spec) and approved the line in the
+  global planning-session skill, which the lead has edited.
+- **190. The user, 2026-12-18: The user finds node 7's events spec, single-loop-events-decisions.md, acceptable.** The
+  proof component is still with the user, and the lead's approval of the three follows it.
 
 ## Findings
 
@@ -357,3 +392,33 @@ For the lead:
   - This is also the merged-head record for node 3's audit fixes (SSC.F80).
   - `tooling` took 803 s against 394 to 431 s earlier in the day, with other jobs running; it is unexplained and worth
     timing alone.
+- **F84. Node 7's spec is committed as proposed at 97bf4db on docs/single-loop-spec, as one node spec and two
+  components: single-loop-decisions.md, -events- and -proof-.** (the node 7 spec writer's report, 2026-12-18; the lead
+  read the report, not the spec)
+  - Two questions wait on the user: what a holed solve returns between nodes 7 and 8 (node 7 decision 4), and about 2 MB
+    of new oracle data (proof decision 6).
+  - Seven points wait on the lead, ruled when the spec is read for approval. One bears on node 5's open revision: its
+    two projection functions name their operands clockwise and widdershins where upstream passes a bisector or
+    separation and a wall.
+- **F85. LLVM 22.1.8 is installed off PATH at C:/Toolchains/llvm-22.1.8 (4.1 GB) and in WSL Ubuntu at
+  /usr/local/lib/llvm-22.1.8 (12.1 GB), checksums and signatures verified, every tool reporting 22.1.8.** (the LLVM
+  install delegate's report, 2026-12-18; the lead read the report) (SSC.D180)
+  - **Any authenticated account on this machine can modify the Windows install** (inherited from the drive root), which
+    the spec understates. Tightening it is the user's decision.
+  - The default WSL distribution here is docker-desktop, so hand-typed WSL commands must name Ubuntu.
+- **F86. Node 6's second unit, the boundary public types and reader, is green on its first build and is merged: 1,576
+  passed, none red, on `windows_clang_sanitised` and `linux_arm64_gcc`; `check` PASS.** (a cpp-verifier's record
+  feature-boundary-types/verify-1.md on e001d25, 2026-12-18; the lead read its report)
+  - Its `tooling` was not run on the branch: it changes no script.
+  - Node 6's third unit, the C++ stage, waits on node 5's primitives.
+- **F87. The C++ audit fix is green: 1,195 passed, none red, on `windows_clang_sanitised`, `windows_msvc`,
+  `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`; `check` PASS; `tooling` PASS with 388 tests.** (a
+  cpp-verifier's record fix-cpp-audit/verify-1.md on a9f507a, 2026-12-18; the lead read its report)
+  - **The audit's C++ F2 is disproved:** the smoke passes on `windows_msvc_fma`, the preset where its fusion proof has
+    power, so the guard needs no change.
+  - Both MSVC presets and `linux_gcc_fma` pass for the first time, so five of the fifteen presets have now passed.
+  - The tree did not hold node 6's second unit, merged after it: the combined head is verified before the merge.
+- **F88. Implementers have run `tooling` themselves three times this session, against their definition:** (the node 4
+  drawing reviser's report, 2026-12-18) job (c2)'s follow-up, the C++ reviser (stopped before a result) and the drawing
+  reviser. None counted as a record; each tree was or will be verified.
+  - The definition is where the line belongs if it keeps happening, and editing it needs the user's approval (SSC.D118).

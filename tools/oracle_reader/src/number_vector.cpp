@@ -1,4 +1,5 @@
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <cstdint>
@@ -14,21 +15,29 @@
 
 namespace skeleton_solver_oracle
 {
+namespace detail
+{
+[[nodiscard]] number_vector read_number_vector(record_reader& reader);
+}
+
 read_result<std::vector<number_vector>> read_numbers(std::string_view text)
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_numbers 1"})};
-    std::vector<number_vector> vectors;
-    while (reader.next_is("number"))
-    {
-        reader.take("number");
-        std::string token{reader.read_word()};
-        if (!parse_number(token))
-        {
-            reader.fail(read_fault::invalid_value);
-        }
-        std::uint64_t const bits = detail::read_bits(reader);
-        vectors.push_back(number_vector{.token = std::move(token), .bits = bits});
-    }
+    std::vector<number_vector> vectors = detail::take_while(reader, "number", detail::read_number_vector);
     return detail::finish_read(reader, std::move(vectors));
+}
+
+namespace detail
+{
+number_vector read_number_vector(record_reader& reader)
+{
+    std::string token{reader.read_word()};
+    if (!parse_number(token))
+    {
+        reader.fail(read_fault::invalid_value);
+    }
+    std::uint64_t const bits = read_bits(reader);
+    return number_vector{.token = std::move(token), .bits = bits};
+}
 }
 }
