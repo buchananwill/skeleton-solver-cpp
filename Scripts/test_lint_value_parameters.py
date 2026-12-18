@@ -9,23 +9,31 @@ import lint_value_parameters
 from test_support import assert_scanned_in_linear_time
 
 PROBE_SIZE = 50_000
-PROBES = (
-    "using a = strong_value<x, " + " " * PROBE_SIZE,
-    "using a = strong_value<x, y" + " " * PROBE_SIZE,
-    "using a = x" + " " * PROBE_SIZE,
-    "using a = " + "x " * PROBE_SIZE,
-    "enum" + " " * PROBE_SIZE,
-    "void f(int" + " " * PROBE_SIZE,
-    "void f(unsigned" + " " * PROBE_SIZE + "long",
-    "void f(std::span<" * PROBE_SIZE,
-    "void f(std::span<int> const" + " " * PROBE_SIZE,
-    "void f(" + "std::span<" * PROBE_SIZE,
-    "void f(a::" * PROBE_SIZE,
-    "enum class a {}; void f(" + "a::" * PROBE_SIZE,
-    "template <" * PROBE_SIZE,
-    "{" * PROBE_SIZE + ")" * PROBE_SIZE,
-    "(" * PROBE_SIZE + "<" * PROBE_SIZE + "}",
-)
+
+
+def probes(size: int) -> tuple[str, ...]:
+    return (
+        "using a = strong_value<x, " + " " * size,
+        "using a = strong_value<x, y" + " " * size,
+        "using a = x" + " " * size,
+        "using a = " + "x " * size,
+        "enum" + " " * size,
+        "void f(int" + " " * size,
+        "void f(unsigned" + " " * size + "long",
+        "void f(std::span<" * size,
+        "void f(std::span<int> const" + " " * size,
+        "void f(" + "std::span<" * size,
+        "void f(a::" * size,
+        "enum class a {}; void f(" + "a::" * size,
+        "template <" * size,
+        "{" * size + ")" * size,
+        "(" * size + "<" * size + "}",
+        "".join(f"using a{i + 1} = a{i};\n" for i in range(size // 16)) + "using a0 = int;\nvoid f(a1 const& x);",
+        "void f(int const& x);\n" * (size // 8),
+        "operator<" * (size // 4),
+        "a<" * size + ">" * size,
+        "#define A <\n" * (size // 8),
+    )
 
 
 def refused(text: str) -> bool:
@@ -112,14 +120,34 @@ class ValueParameterTest(unittest.TestCase):
             "void f(int count)\n{\n    if (count < 2)\n    {\n    }\n    auto l = [](int const& x) { return x; };\n}",
             "void f(int count)\n{\n    cout << count;\n}\nvoid g(int const& count);"))
 
-    def test_the_known_false_positives_are_refused_until_waived(self):
-        self.assert_refused((
+    def test_a_condition_an_operand_or_a_function_type_is_no_parameter_list(self):
+        self.assert_allowed((
             "std::function<void(int const&)> callback;",
+            "std::vector<std::function<int(double const&, int)>> callbacks;",
             "auto size = sizeof(int const&);",
-            "void f()\n{\n    if (int const& r = g())\n    {\n    }\n}"))
+            "auto size = alignof(double const&);",
+            "void f()\n{\n    if (int const& r = g())\n    {\n    }\n}",
+            "void f()\n{\n    if constexpr (int const& r = g(); r > 0)\n    {\n    }\n}",
+            "void f()\n{\n    switch (int const& r = g(); r)\n    {\n    }\n}",
+            "void f()\n{\n    while (int const& r = g())\n    {\n    }\n}"))
+
+    def test_a_parameter_after_an_angle_that_opens_no_list_is_still_one(self):
+        self.assert_refused((
+            "inline constexpr int width = 1 << 2;\nvoid f(int const& count);",
+            "bool operator<(int const& left, point right);",
+            "std::ostream& operator<<(std::ostream& out, int const& count);",
+            "bool b = i < n && run([](int const& x) { return x; });",
+            "std::function<void()> f = [](int const& x) {};"))
+
+    def test_an_angle_left_open_in_a_directive_or_a_clause_hides_no_parameter(self):
+        self.assert_refused((
+            "#if LEVEL < 2\n#endif\nvoid f(int const& x);",
+            "#define SKELETON_SOLVER_MASK 1 << 2\nvoid f(int const& x);",
+            "#define SKELETON_SOLVER_LESS(a, b) a < b\nvoid f(int const& x);",
+            "template <int N>\n    requires N < 8\nvoid f(int const& x);"))
 
     def test_hostile_text_is_scanned_in_linear_time(self):
-        assert_scanned_in_linear_time(self, PROBES, refused)
+        assert_scanned_in_linear_time(self, probes, PROBE_SIZE, refused)
 
 
 if __name__ == "__main__":

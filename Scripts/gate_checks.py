@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import (GUARD, GUARD_END, SMOKE, VENDORED, Finding, has_house_suffix, in_solver, listed_files,
-                        read_source)
-from lint_source import DIRECTIVE, Source, line_finder, scan
+from lint_files import (GUARD, GUARD_END, PUBLIC_INCLUDE, SMOKE, VENDORED, Finding, has_house_suffix, in_solver,
+                        listed_files, read_source)
+from lint_source import CONTINUED_LINE, DIRECTIVE, Source, line_finder, scan
 from lint_text_rules import SNAKE_STEM
 from vendored_digest import RECORDED_DIGEST
 
@@ -49,12 +49,12 @@ SOURCE_INPUTS = (ROOT_CMAKE, ROOT_LICENCE, "tests/CMakeLists.txt", "tests/run_su
 POLICY_HEADING = "Versioning policy"
 BREAKING_MARKER = "breaking"
 CHANGELOG_SECTIONS = ("API changes", "Output changes", "Upgrade steps")
-PUBLIC_INCLUDES = ("solver/include",)
+PUBLIC_INCLUDES = (PUBLIC_INCLUDE,)
 SMOKE_INCLUDES = (*PUBLIC_INCLUDES, "solver/src")
 
 INCLUDING_DIRECTIVE = re.compile(rf"{DIRECTIVE}[ \t]*(?P<keyword>include\w*|import)\b[ \t]*"
                                  r"(?:<(?P<angle>[^>\n]*)>|\"(?P<quoted>[^\"\n]*)\")?", re.MULTILINE)
-DIRECTIVE_WITH_CONTINUATIONS = re.compile(rf"{DIRECTIVE}(?:\\\n|[^\n])*", re.MULTILINE)
+DIRECTIVE_WITH_CONTINUATIONS = re.compile(rf"{DIRECTIVE}{CONTINUED_LINE}", re.MULTILINE)
 NAMED_THING = re.compile(r"gtest|gmock|google[\s_-]*(?:test|mock)|clang[\s_-]*(?:format|tidy)", re.IGNORECASE)
 # The layers built on solver/ (headless demo decision 4): their directories, targets and namespaces.
 LATER_LAYER = re.compile(r"(?<![a-z])demo(?![a-z])|oracle[\s_-]*reader|skeleton_solver_oracle|skeleton_svg",
