@@ -392,7 +392,7 @@ void check_fault(planted_fault const& row)
         ADD_FAILURE() << "the planted file was read";
         return;
     }
-    EXPECT_EQ(skeleton_solver_oracle::spell(failure->fault), skeleton_solver_oracle::spell(row.fault));
+    EXPECT_TRUE(failure->fault == row.fault) << skeleton_solver_oracle::spell(failure->fault);
     EXPECT_EQ(failure->line, row.line);
 }
 
