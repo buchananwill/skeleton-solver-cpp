@@ -275,6 +275,8 @@ For the lead:
   - CAP-19 is put to the user, as scope 55 requires every capability: recommended that stepped output serves until
     parity, with a public observer held as candidate DIFF-23.
   - The spec stays proposed until both are answered, and is then amended and approved under the roadmap rule.
+  - **AMENDED by decision SSC.D112:** DIFF-24's follow ruling holds below 64 items and for every consistent comparator.
+    From 64 items an inconsistent comparator's permutation is the deviation DIFF-67, by the user's ruling.
 - **70. The lead's review of node 3's spec accepts its format and interpretations and rules its questions 4 and 5;
   questions 1 to 3 are the user's.**
   - Question 4: the C++ reader is one development-only library under tools/, standard library only, which the tests and
@@ -542,6 +544,10 @@ For the lead:
   - PNPOLY's licence text needs one fetch of its author's page, and about 7 MB of vectors exceeds what SSC.D73 agreed:
     both are the user's, both recommended yes.
   - The spec stays proposed on docs/numeric-foundation until the three are answered.
+- **112. The user, 2026-12-18: Node 5's sort takes option B: a textbook stable sort from 64 items, as deviation
+  DIFF-67.**
+  - Below 64 items the measured rule stands, and no third-party sort is ported.
+  - The other two questions of SSC.D111, the PNPOLY fetch and the 7 MB of vectors, are still open.
 
 ## Findings
 
