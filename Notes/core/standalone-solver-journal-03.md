@@ -462,6 +462,20 @@ For the lead:
     is merged; the public headers and reader wait on node 1's unit 2 and node 4's first slice; the C++ stage waits on
     node 5's primitives.
   - The merge waits because a merge writes into the main tree, where the lint revision's implementer is committing.
+- **149. The lint sweep's revision at 9b75fe9, with its spec corrections at a901c25, closes the review loop: 32 of 33
+  findings are fixed and the one partial rebuttal, safety F6, is upheld for the no-space spelling, so no further review
+  round is held and the first verifier runs.**
+  - **Safety F6 is upheld for `void(*cb)(int)`, `int(*table)[3]` and `int&(*cb)()`**, on the reviser's own measurement:
+    the project's formatter rewrites each to its spaced form, so lint fails the file as a format finding before the
+    pointer rule reads it. The spellings `decltype(g())* p`, `int& (*cb)()` and `int (*table)[3]` are fixed.
+  - The reviser's structure is accepted: one brace walk, `lint_scopes.segments_holding`; one `declares_function`; one
+    static scan in Scripts/lint_statics.py. Lines past 120 columns in Python that no finding named stand, as Python
+    layout is not owned by `check` (foundation §3).
+  - Lint-decisions.md's decisions 64, 67, 68, 69, 73, 74, 77 and 80 now describe what was built (a901c25). Two
+    behaviours have no decision that states them, `ATTRIBUTES` refusing a nested `[[` and the pointer patterns reading
+    raw text, and they stay as code until a review asks for a sentence.
+  - The verifier runs `check` and tooling on the head, whose code is 9b75fe9 and whose only later commits are this spec
+    correction, journals and merges of the approved node 6 spec.
 
 ## Findings
 
