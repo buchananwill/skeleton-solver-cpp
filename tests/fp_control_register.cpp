@@ -1,11 +1,11 @@
 #include "fp_control_register.h"
 
 #include <cstdint>
+
+#if defined(__x86_64__) || defined(_M_X64)
 #include <cstdlib>
 #include <iostream>
 #include <utility>
-
-#if defined(__x86_64__) || defined(_M_X64)
 #include <xmmintrin.h>
 #endif
 
