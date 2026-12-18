@@ -3,7 +3,6 @@
 #include "numeric_tokens.h"
 #include "ray.h"
 #include "ray_intersection.h"
-#include "segment.h"
 #include "vector_math.h"
 
 #include <skeleton_solver/vector2.h>
@@ -114,22 +113,22 @@ evaluation_table make_predicate_evaluations()
          [](token_reader& inputs) {
              auto const [first, second] = read_points<2>(inputs);
              numeric::same_point_box const box{read_number(inputs)};
-             return answer_flag(numeric::are_same_point(first, second, box));
+             return answers{numeric::are_same_point(first, second, box)};
          }},
         {"is_sine_below",
          [](token_reader& inputs) {
              auto const [first, second] = read_points<2>(inputs);
              numeric::sine_bar const bar{read_number(inputs)};
-             return answer_flag(numeric::is_sine_below(first, second, bar));
+             return answers{numeric::is_sine_below(first, second, bar)};
          }},
         {"are_directions_same",
          [](token_reader& inputs) {
              auto const [first, second] = read_points<2>(inputs);
              numeric::sine_bar const bar{read_number(inputs)};
-             return answer_flag(numeric::are_directions_same(first, second, bar));
+             return answers{numeric::are_directions_same(first, second, bar)};
          }},
         {"is_offset_rate_zero",
-         [](token_reader& inputs) { return answer_flag(numeric::is_offset_rate_zero(read_number(inputs))); }},
+         [](token_reader& inputs) { return answers{numeric::is_offset_rate_zero(read_number(inputs))}; }},
     };
 }
 

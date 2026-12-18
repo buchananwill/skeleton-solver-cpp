@@ -10,6 +10,28 @@ namespace skeleton_solver::detail
 // From this length the pinned runtime merges by a rule that is not ported, and a textbook merge sort stands in.
 inline constexpr std::size_t shortest_merged_count = 64;
 
+// Where the bisection puts `item` among those placed before it. Its probes are part of the result under an inconsistent
+// predicate, so no library search stands in.
+template <typename Element, typename Precedes>
+[[nodiscard]] std::size_t find_place(std::span<Element> placed, Element const& item, Precedes const& precedes)
+{
+    std::size_t low = 0;
+    std::size_t high = placed.size();
+    while (low < high)
+    {
+        std::size_t const middle = low + (high - low) / 2;
+        if (precedes(item, placed[middle]))
+        {
+            high = middle;
+        }
+        else
+        {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
+
 // The leading run, reversed where it descends, then each later item inserted by bisection. Needs two items.
 template <typename Element, typename Precedes>
 void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
@@ -26,21 +48,7 @@ void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
     }
     for (std::size_t next = run_length; next < items.size(); ++next)
     {
-        // The probes are part of the result under an inconsistent predicate, so no library search stands in.
-        std::size_t low = 0;
-        std::size_t high = next;
-        while (low < high)
-        {
-            std::size_t const middle = low + (high - low) / 2;
-            if (precedes(items[next], items[middle]))
-            {
-                high = middle;
-            }
-            else
-            {
-                low = middle + 1;
-            }
-        }
+        std::size_t const low = find_place(items.first(next), items[next], precedes);
         std::span<Element> const moved = items.subspan(low, next - low + 1);
         std::ranges::rotate(moved, moved.end() - 1);
     }

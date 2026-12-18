@@ -2,6 +2,7 @@
 
 #include "geometry_roles.h"
 #include "segment.h"
+#include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 
 #include <optional>

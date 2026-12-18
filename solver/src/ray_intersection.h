@@ -2,6 +2,7 @@
 
 #include "geometry_roles.h"
 #include "ray.h"
+#include "skeleton_solver/strong_value.h"
 
 // intersection-edges.ts
 namespace skeleton_solver::detail

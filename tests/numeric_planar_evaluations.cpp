@@ -34,11 +34,11 @@ evaluation_table make_ring_evaluations()
         {"signed_area", [](token_reader& inputs) { return answer_number(numeric::signed_area(read_ring(inputs))); }},
         {"ring_perimeter",
          [](token_reader& inputs) { return answer_number(numeric::ring_perimeter(read_ring(inputs)).value); }},
-        {"is_clockwise", [](token_reader& inputs) { return answer_flag(numeric::is_clockwise(read_ring(inputs))); }},
+        {"is_clockwise", [](token_reader& inputs) { return answers{numeric::is_clockwise(read_ring(inputs))}; }},
         {"is_point_in_polygon",
          [](token_reader& inputs) {
              skeleton_solver::vector2 const point = read_point(inputs);
-             return answer_flag(numeric::is_point_in_polygon(point, read_ring(inputs)));
+             return answers{numeric::is_point_in_polygon(point, read_ring(inputs))};
          }},
         {"find_first_crossing",
          [](token_reader& inputs) {
@@ -71,8 +71,8 @@ evaluation_table make_segment_evaluations()
         {"is_endpoint_touch",
          [](token_reader& inputs) {
              auto const [parameter, length, floor] = read_numbers<3>(inputs);
-             return answer_flag(numeric::is_endpoint_touch(parameter, numeric::segment_length{length},
-                                                           skeleton_solver::perceptual_floor_length{floor}));
+             return answers{numeric::is_endpoint_touch(parameter, numeric::segment_length{length},
+                                                       skeleton_solver::perceptual_floor_length{floor})};
          }},
     };
 }
@@ -81,17 +81,17 @@ answers answer_hit(std::optional<numeric::segment_intersection> const& hit)
 {
     if (!hit)
     {
-        return answer_flag(false);
+        return answers{false};
     }
-    return answers{std::string{"1"}, hit->first.value, hit->second.value, hit->point.x, hit->point.y};
+    return answers{true, hit->first.value, hit->second.value, hit->point.x, hit->point.y};
 }
 
 answers answer_crossing(std::optional<numeric::loop_crossing> const& crossing)
 {
     if (!crossing)
     {
-        return answer_flag(false);
+        return answers{false};
     }
-    return answers{std::string{"1"}, std::to_string(crossing->first.value), std::to_string(crossing->second.value)};
+    return answers{true, std::to_string(crossing->first.value), std::to_string(crossing->second.value)};
 }
 }

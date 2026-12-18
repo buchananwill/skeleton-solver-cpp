@@ -17,6 +17,9 @@
 
 namespace skeleton_solver::detail
 {
+// The first crossing of the edge at `first` with a later one.
+[[nodiscard]] std::optional<loop_crossing> find_crossing_from(std::span<vector2 const> ring, std::size_t first,
+                                                              perceptual_floor_length floor);
 [[nodiscard]] segment get_ring_edge(std::span<vector2 const> ring, std::size_t index);
 [[nodiscard]] segment_length get_edge_length(segment const& edge);
 // Whether the two edges cross elsewhere than at a shared end.
@@ -38,15 +41,26 @@ std::optional<loop_crossing> find_first_crossing(std::span<vector2 const> ring, 
     }
     for (std::size_t first = 0; first < count; ++first)
     {
-        for (std::size_t second = first + 2; second < count; ++second)
+        std::optional<loop_crossing> const found = find_crossing_from(ring, first, floor);
+        if (found)
         {
-            // The closing edge is the first edge's neighbour.
-            bool const is_adjacent = first == 0 && second == count - 1;
-            if (!is_adjacent && is_true_crossing(get_ring_edge(ring, first), get_ring_edge(ring, second), floor))
-            {
-                return loop_crossing{.first = first_edge_index{static_cast<int>(first)},
-                                     .second = second_edge_index{static_cast<int>(second)}};
-            }
+            return found;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<loop_crossing> find_crossing_from(std::span<vector2 const> ring, std::size_t first,
+                                                perceptual_floor_length floor)
+{
+    for (std::size_t second = first + 2; second < ring.size(); ++second)
+    {
+        // The closing edge is the first edge's neighbour.
+        bool const is_adjacent = first == 0 && second == ring.size() - 1;
+        if (!is_adjacent && is_true_crossing(get_ring_edge(ring, first), get_ring_edge(ring, second), floor))
+        {
+            return loop_crossing{.first = first_edge_index{static_cast<int>(first)},
+                                 .second = second_edge_index{static_cast<int>(second)}};
         }
     }
     return std::nullopt;

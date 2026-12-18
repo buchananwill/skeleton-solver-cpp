@@ -12,15 +12,14 @@
 
 namespace skeleton_solver_tests::detail
 {
-// A result token: a number compared by bits, or a flag, count or name compared as text.
-using answer = std::variant<double, std::string>;
+// A result token: a number compared by bits, a flag, or a count or name compared as text.
+using answer = std::variant<double, bool, std::string>;
 using answers = std::vector<answer>;
 using evaluation = std::function<answers(token_reader&)>;
 // Keyed by primitive, or by `<primitive>/<group>` where a group's inputs have a form of their own.
 using evaluation_table = std::map<std::string, evaluation, std::less<>>;
 
 [[nodiscard]] answers answer_number(double number);
-[[nodiscard]] answers answer_flag(bool flag);
 [[nodiscard]] answers answer_point(skeleton_solver::vector2 point);
 
 [[nodiscard]] evaluation_table make_scalar_evaluations();

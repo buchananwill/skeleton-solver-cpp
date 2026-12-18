@@ -35,9 +35,9 @@ evaluation_table make_scalar_evaluations()
 evaluation_table make_semantics_evaluations()
 {
     return evaluation_table{
-        {"is_nan", [](token_reader& inputs) { return answer_flag(numeric::is_nan(read_number(inputs))); }},
-        {"is_finite", [](token_reader& inputs) { return answer_flag(numeric::is_finite(read_number(inputs))); }},
-        {"is_truthy", [](token_reader& inputs) { return answer_flag(numeric::is_truthy(read_number(inputs))); }},
+        {"is_nan", [](token_reader& inputs) { return answers{numeric::is_nan(read_number(inputs))}; }},
+        {"is_finite", [](token_reader& inputs) { return answers{numeric::is_finite(read_number(inputs))}; }},
+        {"is_truthy", [](token_reader& inputs) { return answers{numeric::is_truthy(read_number(inputs))}; }},
         {"minimum",
          [](token_reader& inputs) {
              auto const [first, second] = read_numbers<2>(inputs);

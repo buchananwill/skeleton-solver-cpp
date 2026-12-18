@@ -23,10 +23,10 @@
 #include <skeleton_solver_oracle/numeric_group.h>
 #include <skeleton_solver_oracle/numeric_index.h>
 #include <skeleton_solver_oracle/parse_token.h>
-#include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/read_text.h>
 #include <span>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -150,6 +150,15 @@ testing::AssertionResult match_answer(answer const& actual, std::string const& e
     if (std::holds_alternative<double>(actual))
     {
         return match_number(std::get<double>(actual), expected);
+    }
+    if (std::holds_alternative<bool>(actual))
+    {
+        std::string const spelled = std::get<bool>(actual) ? "1" : "0";
+        if (spelled == expected)
+        {
+            return testing::AssertionSuccess();
+        }
+        return testing::AssertionFailure() << "the flag " << spelled << " and not " << expected;
     }
     if (std::get<std::string>(actual) == expected)
     {
