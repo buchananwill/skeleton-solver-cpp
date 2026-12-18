@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 try:
     import builds
+    import gate_checks
     import lint
     import programs
     import toolchains
