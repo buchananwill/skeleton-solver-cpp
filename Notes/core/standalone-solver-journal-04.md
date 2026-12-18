@@ -397,6 +397,16 @@ For the lead:
   dev.py has no operation for them.** The record goes where the spec names it.
   - The job starts once fix/reconfigure-refusal and feature/demo-drawing have merged, as the spec's decision 48 has it;
     it does not wait for node 6.
+- **201. The user, 2026-12-18: The viewer's starting input is the L scaled to screen-pixel units: (0,0), (0,800),
+  (400,800), (400,400), (800,400), (800,0).** The user's reason: 8 units is far too small for a default starting screen.
+  It amends node 9's proposed spec.
+- **202. The user, 2026-12-18: The viewer has zoom, a "show unit size" control (one unit to one screen point) and a "fit
+  shape" control, and the upstream demo and dashboard UI is mined for its day-one features.**
+  - The lead's reading, told to the user: it opens at unit size, centred, with a window large enough for the 800-unit L.
+  - The spec is amended once, with the upstream comparison
+    (Saved/Reviews/docs-interactive-demo-spec/upstream-features.md).
+  - **AMENDED by the user, 2026-12-18:** Upstream's UI is a check that nothing obvious and high-value is neglected on
+    day one, not a feature list to match.
 
 ## Findings
 
@@ -514,3 +524,15 @@ For the lead:
   and headless_demo 66 s, so the earlier cut-offs at 270 s came from verifiers running at once.** (a cpp-verifier's
   record feature-demo-drawing/verify-2.md on 02b657f, 2026-12-18; the lead read its report) (SSC.F92, SSC.D196)
   - A reused build directory was refused first by the second-configure defect (SSC.F89).
+- **F96. A new thread may not inherit its creator's floating-point rounding mode: it did in WSL x64 and did not on
+  Windows, which started round-to-nearest.** (the node 9 spec editor's report, 2026-12-18; its probe is Python on
+  C-runtime threads, rounding mode only)
+  - Untested with std::jthread, flush-to-zero or ARM64. Any host that solves on its own thread is affected, so it bears
+    on the library's documentation as well as the viewer's worker.
+  - Node 9's spec is amended at 426b0b9 (worker thread, the scaled L), now with a fourth component and two new
+    questions, 12 and 13.
+- **F97. The reconfigure fix is green and merged: `check` and `tooling` PASS, and `windows_msvc` passes twice on one
+  build directory, 1,795 passed with none red.** (a cpp-verifier's record fix-reconfigure/verify-2.md on 76d32a3,
+  2026-12-18; the lead read its report) (SSC.F89)
+  - `tooling` took 824 s alone, against about 400 s before the lint audit fix and the numeric work; part of its growth
+    is the tests added, and it has not been profiled.
