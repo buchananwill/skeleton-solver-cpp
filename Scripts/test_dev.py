@@ -11,7 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import builds
 import dev
+import programs
 import test_support
 import toolchains
 from programs import Refusal
@@ -40,8 +42,9 @@ class VerdictTest(unittest.TestCase):
     def test_without_an_operation_every_operation_is_listed(self):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
-        self.assertEqual(listed, ["format", "lint", "check", "tooling"])
-        self.assertIn("    python Scripts/dev.py format [path ...]  apply the formatter", lines)
+        self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "oracle", "tooling"])
+        formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
+        self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
     def test_check_reports_the_commit_the_tree_and_the_waivers(self):
         code, lines = run_dev("check")
@@ -61,6 +64,91 @@ class ArgumentsTest(unittest.TestCase):
                 dev.dispatch("probe", ["a", "b", "c"])
             with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain):
                 self.assertEqual(dev.dispatch("probe", ["a", "b"]), Verdict.PASS)
+
+
+class PresetOperationsTest(unittest.TestCase):
+    def dispatch(self, name: str, targets: list[str]) -> Verdict:
+        with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return dev.dispatch(name, targets)
+
+    def test_a_goal_is_given_its_preset_and_for_test_a_filter(self):
+        with mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
+            self.assertEqual(self.dispatch("test", ["windows_msvc", "skeleton.version"]), Verdict.PASS)
+            self.assertEqual(self.dispatch("build", ["linux_gcc"]), Verdict.PASS)
+        goals = [(call.args[0], call.args[1], call.args[3:]) for call in run_goal.call_args_list]
+        self.assertEqual(goals, [(builds.test, ["windows_msvc"], ("skeleton.version",)),
+                                 (builds.build, ["linux_gcc"], (None,))])
+
+    def test_a_goal_without_its_preset_or_with_a_third_argument_is_refused(self):
+        for name, targets in (("configure", []), ("build", ["a", "b"]), ("test", ["a", "b", "c"])):
+            with self.subTest(name=name), self.assertRaises(Refusal):
+                self.dispatch(name, targets)
+
+    def test_verify_runs_the_closing_presets_or_all_after_check(self):
+        for targets, presets in (([], builds.CLOSING_PRESETS), (["all"], builds.PRESETS)):
+            with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+                    mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
+                self.assertEqual(self.dispatch("verify", targets), Verdict.PASS)
+                self.assertEqual(run_goal.call_args.args[:2], (builds.test, presets))
+
+    def test_verify_takes_no_other_target(self):
+        with self.assertRaisesRegex(Refusal, "verify takes no argument or all, not windows_msvc"):
+            self.dispatch("verify", ["windows_msvc"])
+
+    def test_verify_goes_on_past_a_failed_check_and_reports_the_worst_verdict(self):
+        cases = ((Verdict.FAIL, Verdict.PASS, Verdict.FAIL), (Verdict.PASS, Verdict.INCOMPLETE, Verdict.INCOMPLETE),
+                 (Verdict.INCOMPLETE, Verdict.FAIL, Verdict.FAIL), (Verdict.PASS, Verdict.PASS, Verdict.PASS))
+        for checked, presets, expected in cases:
+            with self.subTest(checked=checked, presets=presets), \
+                    mock.patch.object(dev, "check_operation", return_value=checked), \
+                    mock.patch.object(builds, "run_goal", return_value=presets) as run_goal:
+                self.assertEqual(self.dispatch("verify", []), expected)
+                run_goal.assert_called_once()
+
+
+class OracleOperationTest(test_support.ScratchDirectory):
+    def setUp(self):
+        super().setUp()
+        test_support.accept_every_tool(self)
+        self.upstream = self.root / "upstream"
+        self.upstream.mkdir()
+
+    def perform(self, targets: list[str], code: int = 0) -> tuple[Verdict, list]:
+        with mock.patch.object(programs, "stream", return_value=code) as stream:
+            verdict = dev.oracle_operation(test_support.resolved_toolchain(), targets)
+        return verdict, stream.call_args.args if stream.call_args else []
+
+    def test_it_runs_the_exporter_by_node_at_its_fixed_path_with_git_reachable_and_a_limit(self):
+        verdict, (command, environment, cwd, seconds) = self.perform(["check", str(self.upstream)])
+        self.assertEqual(verdict, Verdict.PASS)
+        self.assertEqual([str(part) for part in command],
+                         [str(programs.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
+                          str(self.upstream.resolve())])
+        self.assertEqual((environment["PATH"], cwd, seconds),
+                         (f"{programs.SYSTEM32};{programs.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
+
+    def test_a_relative_root_is_read_from_the_repository(self):
+        _, (command, *_rest) = self.perform(["check", "Scripts"])
+        self.assertEqual(str(command[-1]), str((REPOSITORY / "Scripts").resolve()))
+
+    def test_a_root_that_is_no_directory_is_refused_before_node_runs(self):
+        with self.assertRaisesRegex(Refusal, "no upstream directory at nowhere"):
+            self.perform(["export", "nowhere"])
+
+    def test_the_exit_code_is_the_verdict(self):
+        for code, expected in ((0, Verdict.PASS), (1, Verdict.FAIL), (2, Verdict.INCOMPLETE), (3, Verdict.FAIL)):
+            with self.subTest(code=code):
+                self.assertEqual(self.perform(["export"], code)[0], expected)
+
+    def test_a_run_past_its_limit_fails(self):
+        with mock.patch.object(programs, "stream", side_effect=programs.Timeout("ran past it")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dev.oracle_operation(test_support.resolved_toolchain(), ["export"]), Verdict.FAIL)
+
+    def test_another_mode_is_refused(self):
+        with self.assertRaisesRegex(Refusal, "oracle does not take emit: export or check"):
+            self.perform(["emit"], 0)
 
 
 class WritingAndFailingTest(test_support.ScratchDirectory):

@@ -42,7 +42,8 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     planted_{results,faults}_{main.cpp,manifest.txt}
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
 Scripts/  (modules, no command line) toolchains.py (pins, developer environment, search paths), programs.py (Refusal,
-                                    bare_environment, reach), builds.py, lint.py,
+                                    bare_environment, reach), builds.py, judging.py (the manifest,
+                                    list and reports, judged: shared by test and gate), lint.py,
                                     lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
                                     lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,
                                     gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
@@ -396,7 +397,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 44. **A leak from outside the allowed roots is refused before use**: every built search path, tool, clang's resource,
     include and configuration-file report, and each CMake cache's compiler, linker and tool paths must resolve,
     junctions followed, inside Visual Studio and its installer, Windows Kits, Microsoft SDKs, Windows, Git for git
-    alone, or the repository; in WSL inside `/usr` or the snapshot. An offending path is printed and never opened.
+    alone, Node for the oracle alone, or the repository; in WSL inside `/usr` or the snapshot. An offending path is printed and never opened.
 
 ### Formatting and lint, and when each runs
 

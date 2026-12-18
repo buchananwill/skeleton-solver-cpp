@@ -14,12 +14,13 @@ from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 try:
+    import builds
     import lint
     import programs
     import toolchains
     from lint_waivers import WAIVERS
     from programs import Refusal
-    from toolchains import REPOSITORY, Toolchain, Verdict
+    from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
 except Exception:  # a tool that cannot be loaded, hand-edited waivers among them, still ends with its verdict line
     if __name__ != "__main__":
         raise
@@ -27,6 +28,9 @@ except Exception:  # a tool that cannot be loaded, hand-edited waivers among the
     print(traceback.format_exc().encode("ascii", "backslashreplace").decode())
     print(f"{sys.argv[1] if sys.argv[1:] else 'dev'}: INCOMPLETE")
     sys.exit(2)
+
+ORACLE_MODES = ("export", "check")
+ORACLE_SECONDS = 1800
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -49,7 +53,49 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     command = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "Scripts", "-p", "test_*.py"]
     # The journal's tests run git by name.
     failed = programs.stream(command, programs.with_git(toolchain.environment), REPOSITORY)
-    return Verdict.FAIL if failed else Verdict.PASS
+    return verdict_of(failed)
+
+
+def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Verdict]:
+    """configure, build or test: the preset it is given, and for test a filter."""
+
+    def perform(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+        preset, *filters = targets
+        test_filter = filters[0] if filters else None
+        return builds.run_goal(goal, [preset], toolchain, test_filter)
+
+    return perform
+
+
+def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    if targets not in ([], ["all"]):
+        raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
+    checked = check_operation(toolchain, [])
+    presets = builds.PRESETS if targets else builds.CLOSING_PRESETS
+    return worst([checked, builds.run_goal(builds.test, presets, toolchain)])
+
+
+def upstream_root(argument: str) -> str:
+    """The upstream checkout the argument names, relative to the repository as the exporter reads it."""
+    root = (REPOSITORY / argument).resolve()
+    if not root.is_dir():
+        raise Refusal(f"no upstream directory at {argument}")
+    return str(root)
+
+
+def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    mode, *roots = targets
+    if mode not in ORACLE_MODES:
+        raise Refusal(f"oracle does not take {mode}: {' or '.join(ORACLE_MODES)}")
+    node = programs.require_tool(programs.NODE, [programs.NODE_ROOT])
+    # The exporter reads upstream through git by name.
+    command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *map(upstream_root, roots)]
+    try:
+        code = programs.stream(command, programs.with_git(programs.bare_environment()), REPOSITORY, ORACLE_SECONDS)
+    except programs.Timeout as timeout:
+        print(timeout)
+        return Verdict.FAIL
+    return verdict_of(code)
 
 
 class Operation(NamedTuple):
@@ -64,6 +110,13 @@ OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
     "check": Operation(check_operation, "", "before review: lint everything"),
+    "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
+    "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
+    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, then test and judge a preset", fewest=1,
+                      most=2),
+    "verify": Operation(verify_operation, "[all]", "check, then test the closing presets, or all fifteen", most=1),
+    "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
+                        "compare tests/oracle", fewest=1, most=2),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 
@@ -98,11 +151,11 @@ def main(arguments: Sequence[str]) -> int:
     try:
         verdict = dispatch(name, targets)
     except Refusal as refusal:
-        print(f"refused: {refusal}")
+        print(programs.refusal_line(refusal))
         verdict = Verdict.INCOMPLETE
     except Exception:  # every operation ends with its verdict line, whatever stopped it
         traceback.print_exc(file=sys.stdout)
-        print("refused: the operation could not run to its end")
+        print(programs.refusal_line("the operation could not run to its end"))
         verdict = Verdict.INCOMPLETE
     print(f"{name or 'dev'}: {verdict.name}")
     return verdict.value

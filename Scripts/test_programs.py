@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -31,6 +32,27 @@ class RunningTest(unittest.TestCase):
     def test_a_streamed_program_gives_its_exit_code(self):
         command = [sys.executable, "-B", "-c", "raise SystemExit(3)"]
         self.assertEqual(programs.stream(command, os.environ, REPOSITORY), 3)
+
+    def test_a_program_that_runs_past_its_limit_is_stopped_with_what_it_started(self):
+        grandchild = "import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])"
+        command = [sys.executable, "-B", "-c", f"{grandchild}; import time; time.sleep(60)"]
+        started = time.perf_counter()
+        with self.assertRaisesRegex(programs.Timeout, "ran past 1 s and was stopped"):
+            programs.run(command, os.environ, seconds=1)
+        self.assertLess(time.perf_counter() - started, 30)
+
+    def test_a_timeout_is_a_refusal_to_a_caller_that_does_not_know_it(self):
+        self.assertTrue(issubclass(programs.Timeout, Refusal))
+
+    def test_a_streamed_program_that_runs_past_its_limit_is_stopped(self):
+        command = [sys.executable, "-B", "-c", "import time; time.sleep(60)"]
+        started = time.perf_counter()
+        with self.assertRaises(programs.Timeout):
+            programs.stream(command, os.environ, REPOSITORY, seconds=1)
+        self.assertLess(time.perf_counter() - started, 30)
+
+    def test_a_refusal_is_one_line(self):
+        self.assertEqual(programs.refusal_line(Refusal("no tool")), "refused: no tool")
 
     def test_results_come_back_in_the_items_order(self):
         self.assertEqual(programs.parallel_map(str, range(64)), [str(number) for number in range(64)])

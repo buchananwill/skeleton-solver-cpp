@@ -32,6 +32,16 @@ class Verdict(Enum):
     INCOMPLETE = 2
 
 
+def worst(verdicts: Sequence[Verdict]) -> Verdict:
+    """FAIL outranks INCOMPLETE, which outranks PASS (foundation decision 27)."""
+    return next((each for each in (Verdict.FAIL, Verdict.INCOMPLETE) if each in verdicts), Verdict.PASS)
+
+
+def verdict_of(exit_code: int) -> Verdict:
+    """The verdict a program's exit code is: its own for 0 to 2, and FAIL for any other."""
+    return Verdict(exit_code) if exit_code in {each.value for each in Verdict} else Verdict.FAIL
+
+
 class Toolchain(NamedTuple):
     environment: dict[str, str]
     installation: Path  # Visual Studio's
