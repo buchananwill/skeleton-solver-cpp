@@ -39,9 +39,10 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     planted_{results,faults}_{main.cpp,manifest.txt}
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
 Scripts/  (modules, no command line) toolchains.py (pins, developer environment, search paths), programs.py (Refusal,
-                                    bare_environment, reach), builds.py, lint.py, lint_{files,source,text_rules,tidy}.py,
-                                    lint_waivers.py, lint_samples.py, value_parameters.py (the by-value list),
-                                    lint_proof.py, gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
+                                    bare_environment, reach), builds.py, lint.py,
+                                    lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
+                                    lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,
+                                    gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}
 ```
@@ -458,6 +459,9 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     The by-value list (SSC.D122) exists so that a parameter of a listed type is refused by one rule and judged by no
     reviewer. `Scripts/value_parameters.py` alone holds it, and reviewers cite it. It stops at two words, so a longer
     type, such as a segment or ray, stays with the reviewers. Samples and waivers are as for the other text rules.
+    The rule also lists every `enum class` and every alias of a listed type or of a `strong_value` over one, and
+    refuses `T const*` for a listed `T`, `char const*` excepted; it reads one file, so an alias declared in another
+    file is not seen, and reviewers cover it.
 
 56. **These are enabled for named defect classes, with compiler warnings**:
 

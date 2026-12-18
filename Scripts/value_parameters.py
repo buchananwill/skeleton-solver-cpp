@@ -1,10 +1,8 @@
 """The types that are always taken by value (CSAFE.R25, foundation decision 55, SSC.D122): data, and nothing else.
 
-`skeleton-value-parameter` reads these lists, and reviewers cite them. A parameter of a listed type that is a reference
-to const, an rvalue reference to const, a pointer to const or a view of it is refused; a mutable reference is allowed.
-Every `enum class`, and every alias of a listed type or of a `strong_value` over one, declared in the same file is
-listed too. A project type stays here only up to two words, so a longer one, such as a segment or a ray, stays with the
-reviewers.
+`skeleton-value-parameter` reads these lists, and reviewers cite them. A project type stays here only up to two machine
+words, so a longer one, such as a segment or a ray, stays with the reviewers. A pointer to const of a type in
+`POINTER_EXEMPT` is not refused, because the type's pointer is how a text is passed.
 """
 
 from __future__ import annotations
@@ -20,3 +18,4 @@ STANDARD = (
 )
 VIEW_TEMPLATES = ("std::span",)
 PROJECT = ("vector2",)
+POINTER_EXEMPT = ("char",)
