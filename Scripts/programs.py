@@ -7,16 +7,17 @@ and the refusal of what could not run.
 from __future__ import annotations
 
 import contextlib
-import ctypes
 import os
 import subprocess
 import sys
 import tempfile
+import traceback
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from ctypes import wintypes
 from pathlib import Path
 from typing import TypeVar
+
+import windows_api
 
 WINDOWS = Path(r"C:\Windows")
 SYSTEM32 = WINDOWS / "System32"
@@ -26,17 +27,7 @@ GIT_ROOT = PROGRAM_FILES / "Git"
 GIT = GIT_ROOT / "cmd" / "git.exe"
 NODE_ROOT = PROGRAM_FILES / "nodejs"
 NODE = NODE_ROOT / "node.exe"
-KILL_SECONDS = 30  # how long a stopped tree has to let go of its pipes
-CREATE_SUSPENDED = 0x00000004
-KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
-KERNEL32.GetShortPathNameW.argtypes = (wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
-KERNEL32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
-KERNEL32.CreateJobObjectW.restype = wintypes.HANDLE
-KERNEL32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
-KERNEL32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
-KERNEL32.CloseHandle.argtypes = (wintypes.HANDLE,)
-NTDLL = ctypes.WinDLL("ntdll")
-NTDLL.NtResumeProcess.argtypes = (wintypes.HANDLE,)
+STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
 Item = TypeVar("Item")
 Result = TypeVar("Result")
 
@@ -54,23 +45,29 @@ def refusal_line(reason: object) -> str:
     return f"refused: {reason}"
 
 
+def unforeseen_lines(what: str) -> list[str]:
+    """The exception being handled, as its trace and a refusal of what it stopped."""
+    return [*traceback.format_exc().splitlines(), refusal_line(f"the {what} could not run to its end")]
+
+
+def stopped_line(seconds: float, what: object) -> str:
+    return f"ran past {seconds:g} s and was stopped: {what}"
+
+
 # -- reach -------------------------------------------------------------------------------------------------------------
-
-
-def short_name(path: Path) -> str:
-    """The last component's 8.3 name, or the component itself where it has none."""
-    buffer = ctypes.create_unicode_buffer(32768)
-    found = KERNEL32.GetShortPathNameW(str(path), buffer, len(buffer))
-    return Path(buffer.value).name if found else path.name
 
 
 def is_spelt_under(path: Path, root: Path) -> bool:
     """Whether the path's text starts with the root's, each component long or 8.3; only the root is looked up."""
     parts, root_parts = path.parts, root.parts
     return len(parts) >= len(root_parts) and all(
-        part.casefold() == wanted.casefold()
-        or part.casefold() == short_name(Path(*root_parts[:index + 1])).casefold()
+        is_spelling_of(part, wanted, Path(*root_parts[:index + 1]))
         for index, (part, wanted) in enumerate(zip(parts, root_parts)))
+
+
+def is_spelling_of(part: str, component: str, prefix: Path) -> bool:
+    """Whether the part is the prefix's last component, by its long name or its 8.3 one."""
+    return part.casefold() == component.casefold() or part.casefold() == windows_api.short_name(prefix).casefold()
 
 
 def is_inside(path: str | Path, roots: Iterable[Path]) -> bool:
@@ -78,12 +75,13 @@ def is_inside(path: str | Path, roots: Iterable[Path]) -> bool:
 
     A path whose text is under no root is answered from the text, so that what lies outside is never opened.
     """
-    real_roots = [(root, Path(os.path.realpath(root))) for root in roots]
+    given_roots = list(roots)
+    real_roots = [Path(os.path.realpath(root)) for root in given_roots]
     spelt = Path(os.path.abspath(path))
-    if not any(is_spelt_under(spelt, Path(os.path.abspath(form))) for pair in real_roots for form in pair):
+    if not any(is_spelt_under(spelt, Path(os.path.abspath(root))) for root in (*given_roots, *real_roots)):
         return False
     resolved = Path(os.path.realpath(path))
-    return any(resolved.is_relative_to(real) for _, real in real_roots)
+    return any(resolved.is_relative_to(root) for root in real_roots)
 
 
 def require_inside(path: str | Path, roots: Iterable[Path]) -> None:
@@ -125,42 +123,41 @@ def with_git(environment: Mapping[str, str]) -> dict[str, str]:
 
 
 @contextlib.contextmanager
-def process_tree(arguments: Sequence[str] | str,
-                 **keywords: object) -> Iterator[tuple[subprocess.Popen[bytes], Callable[[], object]]]:
-    """A started program, and what stops it with everything it started.
+def process_tree(arguments: Sequence[str] | str, seconds: float | None,
+                 **keywords: object) -> Iterator[subprocess.Popen[bytes]]:
+    """A started program, stopped with everything it started if the block leaves by an exception. The block's running
+    past `seconds` is a Timeout.
 
     A job object holds the tree, so a grandchild whose parent has ended is stopped too. The program starts suspended,
     so that it starts nothing before the job holds it.
     """
-    job = KERNEL32.CreateJobObjectW(None, None)
-    if not job:
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        process = subprocess.Popen(arguments, creationflags=CREATE_SUSPENDED, **keywords)
-        handle = int(process._handle)
-        if not KERNEL32.AssignProcessToJobObject(job, handle) or NTDLL.NtResumeProcess(handle):
+    with windows_api.job_object() as job:
+        # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
+        process = subprocess.Popen(arguments, creationflags=windows_api.CREATE_SUSPENDED, **keywords)
+        try:
+            windows_api.start_in_job(job, process)
+        except BaseException:
             process.kill()
-            raise OSError(f"could not hold the program in a job object: {arguments}")
-        yield process, lambda: KERNEL32.TerminateJobObject(job, 1)
-    finally:
-        KERNEL32.CloseHandle(job)
+            raise
+        try:
+            yield process
+        except BaseException as stopped:
+            windows_api.stop_job(job)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.communicate(timeout=STOP_SECONDS)
+            if isinstance(stopped, subprocess.TimeoutExpired):
+                raise Timeout(stopped_line(seconds, arguments)) from stopped
+            raise
 
 
 def run(command: Sequence[str | Path] | str, environment: Mapping[str, str], *, cwd: Path | None = None,
         data: bytes = b"", seconds: float = 600) -> subprocess.CompletedProcess[bytes]:
     arguments = command if isinstance(command, str) else [str(part) for part in command]
     try:
-        # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
-        with process_tree(arguments, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE) as (process, stop):
-            try:
-                output, errors = process.communicate(data, timeout=seconds)
-            except subprocess.TimeoutExpired as expired:
-                stop()
-                with contextlib.suppress(subprocess.TimeoutExpired):
-                    process.communicate(timeout=KILL_SECONDS)
-                raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
-            return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
+        with process_tree(arguments, seconds, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+            output, errors = process.communicate(data, timeout=seconds)
+        return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
     except OSError as error:
         raise Refusal(f"could not run {arguments}: {error}") from error
 
@@ -178,14 +175,8 @@ def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: P
     """Run a program that writes where this one does, after what this one has written; return its exit code."""
     sys.stdout.flush()
     arguments = [str(part) for part in command]
-    with process_tree(arguments, cwd=cwd, env=dict(environment)) as (process, stop):
-        try:
-            return process.wait(timeout=seconds)
-        except subprocess.TimeoutExpired as expired:
-            stop()
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                process.wait(timeout=KILL_SECONDS)
-            raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
+    with process_tree(arguments, seconds, cwd=cwd, env=dict(environment)) as process:
+        return process.wait(timeout=seconds)
 
 
 def parallel_map(function: Callable[[Item], Result], items: Iterable[Item]) -> list[Result]:

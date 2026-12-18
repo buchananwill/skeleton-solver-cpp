@@ -49,8 +49,8 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 
 ### The gate's speed
 
-10. **`verify` runs its presets one at a time until the bound of decision 11 is measured** (amended by SSC.D155 and
-    SSC.D167). The gate and `verify` then run presets in parallel, each in its own build directory, with output and
+10. **The gate and `verify` run their presets one at a time until the bound of decision 11 is measured** (amended by
+    SSC.D155 and SSC.D167). From then they run presets in parallel, each in its own build directory, with output and
     verdict in the presets' declared order, the same as a serial run's.
 11. **Concurrency is bounded so that load does not cause a timeout**, the bound is set from a measurement, and a
     timeout fails and is never retried.

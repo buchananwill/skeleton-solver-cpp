@@ -41,6 +41,11 @@ class VerdictTest(unittest.TestCase):
                 self.assertEqual(toolchains.verdict_of(code), expected)
 
 
+def vswhere_saying(stdout: bytes) -> mock.Mock:
+    """Stands for `programs.run` where `vswhere` succeeds and says this."""
+    return mock.Mock(return_value=mock.Mock(returncode=0, stdout=stdout, stderr=b""))
+
+
 class ResolveTest(unittest.TestCase):
     def test_hostile_caller_variables_change_nothing(self):
         with tempfile.TemporaryDirectory() as fake, mock.patch.dict(os.environ, {name: fake for name in HOSTILE}):
@@ -64,7 +69,7 @@ class ResolveTest(unittest.TestCase):
             self.assertEqual(tool.parent, llvm)
 
     def test_visual_studio_2022_alone_is_asked_for(self):
-        found = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"C:\\vs\r\n", stderr=b""))
+        found = vswhere_saying(b"C:\\vs\r\n")
         with mock.patch.object(programs, "run", found):
             toolchains.find_visual_studio(programs.bare_environment())
         command = found.call_args.args[0]
@@ -96,8 +101,7 @@ class ResolveRefusalTest(unittest.TestCase):
         self.assertIn(FOREIGN, self.refused("reported_paths", mock.Mock(return_value=[FOREIGN])))
 
     def test_no_visual_studio(self):
-        silent = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""))
-        self.assertEqual(self.refused("run", silent, programs), "vswhere found no Visual Studio 2022")
+        self.assertEqual(self.refused("run", vswhere_saying(b""), programs), "vswhere found no Visual Studio 2022")
 
     def test_a_tool_outside_the_roots(self):
         with mock.patch.object(toolchains, "developer_environment", return_value=programs.bare_environment()):

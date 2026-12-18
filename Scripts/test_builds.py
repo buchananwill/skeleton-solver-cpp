@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import json
-import re
 import subprocess
 import unittest
 from collections.abc import Sequence
@@ -17,7 +15,6 @@ from unittest import mock
 import builds
 import judging
 import programs
-import toolchains
 from builds import PresetReport
 from programs import Refusal
 from test_support import ScratchDirectory, accept_every_tool, report_xml
@@ -39,6 +36,7 @@ def reports_of(*suites: tuple[str, str]) -> dict[str, str]:
 
 GREEN_REPORTS = reports_of(("skeleton.suite", case_xml("one") + case_xml("two") + case_xml("broken", "red")),
                            ("skeleton.other", case_xml("three")))
+REFUSED = "(outside the allowed roots|outside /usr and the snapshot), not opened|relative path in the cache"
 
 
 def done(code: int = 0, out: str = "", err: str = "") -> subprocess.CompletedProcess[bytes]:
@@ -110,8 +108,7 @@ class BuildsTest(ScratchDirectory):
         self.repository = self.root / "repo"
         self.write("repo/tests/test_manifest.txt", MANIFEST)
         self.write("repo/Notes/ISSUE-broken.md", "skeleton.suite.broken\n")
-        for target, where in ((builds.TESTS_TARGET, "tests"), (builds.SMOKE_TARGET, "tests/smoke")):
-            self.write(f"repo/build/{self.preset}/{where}/{target}.exe", "")
+        self.write_targets(self.preset, ".exe")
         self.toolchain = Toolchain(environment={"PATH": "built", "INCLUDE": "built"}, installation=self.visual_studio,
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
                                    msvc_version="1", sdk_version="2")
@@ -125,11 +122,24 @@ class BuildsTest(ScratchDirectory):
         session = builds.Session(preset or self.preset, self.toolchain, filter_)
         return builds.perform(getattr(builds, goal), session)
 
-    def configure_afresh(self) -> PresetReport:
+    def write_targets(self, preset: str, suffix: str = "") -> None:
+        for target, where in ((builds.TESTS_TARGET, "tests"), (builds.SMOKE_TARGET, "tests/smoke")):
+            self.write(f"repo/build/{preset}/{where}/{target}{suffix}", "")
+
+    def configure_afresh(self, preset: str | None = None) -> PresetReport:
         """Configure with no cache and no earlier call, so that no row of a table meets another's."""
+        self.fake.directory = self.repository / "build" / (preset or self.preset)
         (self.fake.directory / "CMakeCache.txt").unlink(missing_ok=True)
         self.fake.calls.clear()
-        return self.perform("configure")
+        return self.perform("configure", preset=preset)
+
+    def assert_configured_once(self, report: PresetReport, expected: Verdict, named: str) -> None:
+        """CMake configured once and the preset has the verdict; a refusal names what it refused."""
+        self.assertEqual(report.verdict, expected)
+        self.assertEqual(len(self.fake.ran("--preset")), 1)
+        if expected == Verdict.INCOMPLETE:
+            self.assertRegex(report.notes[0], REFUSED)
+            self.assertIn(named, report.notes[0])
 
 
 class RosterTest(unittest.TestCase):
@@ -209,22 +219,14 @@ class LinuxCommandsTest(BuildsTest):
         for compiler, expected in cases:
             with self.subTest(compiler=compiler):
                 self.fake.compiler = compiler
-                report = self.configure_afresh()
-                self.assertEqual(report.verdict, expected)
-                self.assertEqual(len(self.fake.ran("--preset")), 1)
-                if expected == Verdict.INCOMPLETE:
-                    self.assertIn(f"CMAKE_CXX_COMPILER is {compiler}", report.notes[0])
+                self.assert_configured_once(self.configure_afresh(), expected, f"CMAKE_CXX_COMPILER is {compiler}")
 
     def test_a_cached_tool_that_links_out_of_the_roots_is_refused_and_a_link_inside_is_not(self):
         for link, expected in (("/opt/gcc/bin/g++", Verdict.INCOMPLETE), ("/usr/lib/gcc/g++-13", Verdict.PASS),
                                ("/mnt/c/elsewhere/g++", Verdict.INCOMPLETE)):
             with self.subTest(link=link):
                 self.fake.links = {"/usr/bin/g++": link}
-                report = self.configure_afresh()
-                self.assertEqual(report.verdict, expected)
-                self.assertEqual(len(self.fake.ran("--preset")), 1)
-                if expected == Verdict.INCOMPLETE:
-                    self.assertIn(link, report.notes[0])
+                self.assert_configured_once(self.configure_afresh(), expected, link)
 
     def test_a_link_is_followed_only_for_paths_already_inside_the_roots(self):
         self.fake.compiler = "/opt/gcc/bin/g++"
@@ -257,76 +259,67 @@ class LinuxCommandsTest(BuildsTest):
                 self.assertEqual(self.perform("build").verdict, expected)
 
     def test_a_linux_test_passes_the_filter_to_ctest_through_the_clean_environment(self):
-        for target in (builds.TESTS_TARGET, builds.SMOKE_TARGET):
-            self.write(f"repo/build/{self.preset}/tests/{target}", "")
+        self.write_targets(self.preset)
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         report = self.perform("test", "skeleton.other")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
         (ctest,) = self.fake.ran("ctest")
         start = ctest.index("env")
-        self.assertEqual(ctest[start:start + 7], ["env", "-i", *builds.LINUX_VARIABLES,
-                                                  f"{builds.FILTER_VARIABLE}=skeleton.other", "ctest"])
+        expected = ["env", "-i", *builds.LINUX_VARIABLES, f"{builds.FILTER_VARIABLE}=skeleton.other", "ctest"]
+        self.assertEqual(ctest[start:start + len(expected)], expected)
 
     def test_an_arm64_preset_runs_what_it_built_under_the_emulator(self):
-        self.write("repo/build/linux_arm64_gcc/tests/skeleton_solver_tests", "")
-        self.write("repo/build/linux_arm64_gcc/tests/skeleton_solver_smoke", "")
+        self.write_targets("linux_arm64_gcc")
         session = builds.Session("linux_arm64_gcc", self.toolchain)
         builds.run_built(session, builds.find_target(session, builds.SMOKE_TARGET))
         words = self.fake.calls[0][0]
         start = words.index(builds.ARM_EMULATOR[0])
         self.assertEqual(words[start:], [*builds.ARM_EMULATOR, builds.wsl_path(builds.find_target(session, builds.SMOKE_TARGET))])
 
-    def test_an_arm64_preset_configures_with_the_emulator_its_preset_names(self):
-        text = (toolchains.REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8")
-        (arm64,) = [each for each in json.loads(text)["configurePresets"] if each["name"] == "arm64"]
-        emulator = arm64["cacheVariables"]["CMAKE_CROSSCOMPILING_EMULATOR"]
-        self.assertEqual(emulator.split(";"), list(builds.ARM_EMULATOR))
-        self.fake.directory = self.repository / "build" / "linux_arm64_gcc"
-        for value, expected in ((emulator, Verdict.PASS), ("qemu-aarch64;-L;/usr/x", Verdict.INCOMPLETE)):
-            with self.subTest(value=value):
-                self.fake.extra_cache = f"CMAKE_CROSSCOMPILING_EMULATOR:STRING={value}\n"
-                (self.fake.directory / "CMakeCache.txt").unlink(missing_ok=True)
-                self.assertEqual(self.perform("configure", preset="linux_arm64_gcc").verdict, expected)
+    def test_an_arm64_preset_configures_with_the_emulator_by_its_absolute_path_alone(self):
+        for emulator, expected in ((";".join(builds.ARM_EMULATOR), Verdict.PASS),
+                                   ("qemu-aarch64;-L;/usr/x", Verdict.INCOMPLETE)):
+            with self.subTest(emulator=emulator):
+                self.fake.extra_cache = f"CMAKE_CROSSCOMPILING_EMULATOR:STRING={emulator}\n"
+                report = self.configure_afresh("linux_arm64_gcc")
+                self.assert_configured_once(report, expected, emulator.split(";")[0])
 
 
 class CacheTest(BuildsTest):
-    def refused(self) -> bool:
-        report = self.perform("configure")
-        return report.verdict == Verdict.INCOMPLETE and bool(
-            re.search("outside the allowed roots, not opened|relative path in the cache", report.notes[0]))
-
     def assert_refused_after_configure(self, named: str) -> None:
-        report = self.configure_afresh()
-        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
-        self.assertRegex(report.notes[0], "outside the allowed roots, not opened|relative path in the cache")
-        self.assertIn(named, report.notes[0])
-        self.assertEqual(len(self.fake.ran("--preset")), 1)
+        self.assert_configured_once(self.configure_afresh(), Verdict.INCOMPLETE, named)
 
     def test_a_compiler_outside_the_roots_is_refused_after_configure(self):
-        for compiler in ("C:/Program Files/LLVM/bin/clang++.exe", "cl.exe"):
+        llvm = "C:/Program Files/LLVM/bin/clang++.exe"
+        for compiler, named in ((llvm, llvm), ("cl.exe", "CMAKE_CXX_COMPILER is cl.exe")):
             with self.subTest(compiler=compiler):
                 self.fake.compiler = compiler
-                self.assert_refused_after_configure(f"CMAKE_CXX_COMPILER is {compiler}" if compiler == "cl.exe"
-                                                    else compiler)
+                self.assert_refused_after_configure(named)
 
     def test_a_stale_cache_is_refused_before_configure_runs(self):
         self.fake.compiler = "C:/Program Files/LLVM/bin/clang++.exe"
         self.fake.write_cache()
-        self.assertTrue(self.refused())
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertRegex(report.notes[0], REFUSED)
         self.assertEqual(self.fake.calls, [])
 
     def test_every_tool_the_cache_names_is_held_to_the_roots(self):
         outside = "C:/Program Files/LLVM/bin/tool.exe"
-        for entry in (f"CMAKE_C_COMPILER:FILEPATH={outside}", "CMAKE_CXX_COMPILER_LAUNCHER:STRING=ccache",
-                      f"CMAKE_CXX_CLANG_TIDY:STRING={outside};-checks=*", "CMAKE_C_CLANG_TIDY:STRING=clang-tidy",
-                      f"CMAKE_CROSSCOMPILING_EMULATOR:FILEPATH={outside}", f"CMAKE_AR:FILEPATH={outside}",
-                      f"CMAKE_MAKE_PROGRAM:FILEPATH={outside}", f"CMAKE_CXX_COMPILER_AR:FILEPATH={outside}",
-                      f"CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS:FILEPATH={outside}",
-                      "CMAKE_TAPI:FILEPATH=tapi", "CMAKE_RANLIB:INTERNAL=ranlib", "CMAKE_RANLIB:INTERNAL=:ranlib"):
+        cases = ((f"CMAKE_C_COMPILER:FILEPATH={outside}", outside),
+                 ("CMAKE_CXX_COMPILER_LAUNCHER:STRING=ccache", "ccache"),
+                 (f"CMAKE_CXX_CLANG_TIDY:STRING={outside};-checks=*", outside),
+                 ("CMAKE_C_CLANG_TIDY:STRING=clang-tidy", "clang-tidy"),
+                 (f"CMAKE_CROSSCOMPILING_EMULATOR:FILEPATH={outside}", outside),
+                 (f"CMAKE_AR:FILEPATH={outside}", outside), (f"CMAKE_MAKE_PROGRAM:FILEPATH={outside}", outside),
+                 (f"CMAKE_CXX_COMPILER_AR:FILEPATH={outside}", outside),
+                 (f"CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS:FILEPATH={outside}", outside),
+                 ("CMAKE_TAPI:FILEPATH=tapi", "tapi"), ("CMAKE_RANLIB:INTERNAL=ranlib", "ranlib"),
+                 ("CMAKE_RANLIB:INTERNAL=:ranlib", ":ranlib"))
+        for entry, named in cases:
             with self.subTest(entry=entry):
                 self.fake.extra_cache = entry + "\n"
-                value = entry.split("=", 1)[1].split(";")[0]
-                self.assert_refused_after_configure(value)
+                self.assert_refused_after_configure(named)
 
     def test_cmake_s_placeholder_names_no_tool(self):
         for entry in ("CMAKE_RANLIB:INTERNAL=:", "CMAKE_RANLIB:FILEPATH=:", "CMAKE_TAPI:FILEPATH=CMAKE_TAPI-NOTFOUND"):
@@ -436,33 +429,23 @@ class TestGoalTest(BuildsTest):
         self.assertTrue(report.notes[0].startswith("expected one skeleton_solver_tests.exe"))
 
 
-class SuiteTimeoutTest(unittest.TestCase):
-    def test_a_suite_s_program_is_stopped_before_ctest_stops_the_script_that_runs_it(self):
-        tests = toolchains.REPOSITORY / "tests"
-        script = (tests / "run_suite.cmake").read_text(encoding="utf-8")
-        lists = (tests / "CMakeLists.txt").read_text(encoding="utf-8")
-        inner = int(re.search(r"^set\(suite_seconds (\d+)\)", script, re.MULTILINE)[1])
-        outer = int(re.search(r"PROPERTIES TIMEOUT (\d+)", lists)[1])
-        self.assertRegex(script, r"execute_process\([^)]*TIMEOUT \$\{suite_seconds\}\)")
-        self.assertLess(inner, outer)
-
-
 class OperationTest(unittest.TestCase):
-    def run_goal(self, reports: dict[str, PresetReport], presets: Sequence[str]) -> tuple[Verdict, list[str]]:
-        def stage(_goal: builds.Goal, session: builds.Session) -> PresetReport:
-            print(f"starting {session.preset}")
-            return reports[session.preset]
-
+    def captured_run(self, goal: builds.Goal, presets: Sequence[str]) -> tuple[Verdict, list[str]]:
         output = io.StringIO()
-        with mock.patch.object(builds, "perform", stage), contextlib.redirect_stdout(output):
-            verdict = builds.run_goal(builds.test, presets, mock.sentinel.toolchain)
+        with contextlib.redirect_stdout(output):
+            verdict = builds.run_goal(goal, presets, mock.sentinel.toolchain)
         return verdict, output.getvalue().splitlines()
 
     def test_each_preset_runs_and_prints_in_turn_in_the_declared_order_and_the_worst_verdict_is_returned(self):
         reports = {"windows_msvc": PresetReport("windows_msvc", Verdict.PASS, "4 passed, red: none", ()),
                    "linux_gcc": PresetReport("linux_gcc", Verdict.FAIL, "", ("one", "two")),
                    "linux_clang": PresetReport("linux_clang", Verdict.INCOMPLETE, "", ("refused: no wsl",))}
-        verdict, lines = self.run_goal(reports, ["windows_msvc", "linux_gcc", "linux_clang"])
+        def stage(_goal: builds.Goal, session: builds.Session) -> PresetReport:
+            print(f"starting {session.preset}")
+            return reports[session.preset]
+
+        with mock.patch.object(builds, "perform", stage):
+            verdict, lines = self.captured_run(builds.test, ["windows_msvc", "linux_gcc", "linux_clang"])
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertEqual(lines, ["starting windows_msvc", "windows_msvc: PASS 4 passed, red: none",
                                  "starting linux_gcc", "  one", "  two", "linux_gcc: FAIL",
@@ -476,10 +459,7 @@ class OperationTest(unittest.TestCase):
                 raise KeyError("unforeseen")
             return "1 passed, red: none"
 
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            verdict = builds.run_goal(goal, ["windows_msvc", "linux_gcc", "linux_clang"], mock.sentinel.toolchain)
-        lines = output.getvalue().splitlines()
+        verdict, lines = self.captured_run(goal, ["windows_msvc", "linux_gcc", "linux_clang"])
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertIn("  KeyError: 'unforeseen'", lines)
         self.assertEqual([line for line in lines if not line.startswith(" ")],

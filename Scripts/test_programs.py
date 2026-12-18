@@ -2,18 +2,50 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 from unittest import mock
 
 import programs
+import windows_api
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 from test_support import ScratchDirectory
 from toolchains import REPOSITORY
+
+LIMIT_SECONDS = 4  # the program's, within which its grandchild has to have started
+GRANDCHILD_SECONDS = 8  # past the limit, so that a grandchild that was stopped never gets this far
+LOOK_SECONDS = 14  # past a surviving grandchild's end, so that its marker would be there
+
+
+def sleeper(seconds: int) -> list[str]:
+    return [sys.executable, "-B", "-c", f"import time; time.sleep({seconds})"]
+
+
+def run_and_stream(command: list[str], **keywords: float) -> Iterator[tuple[str, object]]:
+    """Each way of running a program, by name, as a call to make."""
+    yield "run", lambda: programs.run(command, os.environ, **keywords)
+    yield "stream", lambda: programs.stream(command, os.environ, REPOSITORY, **keywords)
+
+
+@contextlib.contextmanager
+def recorded_programs() -> Iterator[list[subprocess.Popen]]:
+    """Every program started while this holds."""
+    started: list[subprocess.Popen] = []
+
+    class Recorded(subprocess.Popen):
+        def __init__(self, *arguments, **keywords):
+            super().__init__(*arguments, **keywords)
+            started.append(self)
+
+    with mock.patch.object(subprocess, "Popen", Recorded):
+        yield started
 
 
 class BareEnvironmentTest(unittest.TestCase):
@@ -45,26 +77,52 @@ class RunningTest(unittest.TestCase):
 
     def test_a_timeout_stops_a_grandchild_whose_parent_has_ended(self):
         with tempfile.TemporaryDirectory() as folder:
-            started, survived = Path(folder) / "started", Path(folder) / "survived"
-            grandchild = (f"import pathlib, time; pathlib.Path({str(started)!r}).touch(); time.sleep(8); "
-                          f"pathlib.Path({str(survived)!r}).touch()")
+            begun, survived = Path(folder) / "begun", Path(folder) / "survived"
+            grandchild = (f"import pathlib, time; pathlib.Path({str(begun)!r}).touch(); "
+                          f"time.sleep({GRANDCHILD_SECONDS}); pathlib.Path({str(survived)!r}).touch()")
             child = f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
             parent = (f"import subprocess, sys, time; subprocess.run([sys.executable, '-c', {child!r}]); "
                       "time.sleep(60)")
-            began = time.perf_counter()
+            started = time.perf_counter()
             with self.assertRaises(programs.Timeout):
-                programs.run([sys.executable, "-B", "-c", parent], os.environ, seconds=4)
-            self.assertTrue(started.exists())
-            time.sleep(max(0.0, began + 14 - time.perf_counter()))
+                programs.run([sys.executable, "-B", "-c", parent], os.environ, seconds=LIMIT_SECONDS)
+            self.assertTrue(begun.exists())
+            time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
 
     def test_the_wait_after_the_stop_is_bounded(self):
-        command = [sys.executable, "-B", "-c", "import time; time.sleep(12)"]
-        started = time.perf_counter()
-        with mock.patch.object(programs.KERNEL32, "TerminateJobObject"), \
-                mock.patch.object(programs, "KILL_SECONDS", 1), self.assertRaises(programs.Timeout):
-            programs.run(command, os.environ, seconds=1)
-        self.assertLess(time.perf_counter() - started, 8)
+        for name, call in run_and_stream(sleeper(12), seconds=1):
+            with self.subTest(name):
+                started = time.perf_counter()
+                with mock.patch.object(windows_api.KERNEL32, "TerminateJobObject"), \
+                        mock.patch.object(programs, "STOP_SECONDS", 1), self.assertRaises(programs.Timeout):
+                    call()
+                self.assertLess(time.perf_counter() - started, 8)
+
+    def test_an_interrupted_wait_leaves_no_program_running(self):
+        for (name, call), method in zip(run_and_stream(sleeper(60)), ("communicate", "wait")):
+            with self.subTest(name):
+                real, interrupted = getattr(subprocess.Popen, method), []
+
+                def interrupt_once(process, *arguments, **keywords):
+                    if not interrupted:
+                        interrupted.append(process)
+                        raise KeyboardInterrupt
+                    return real(process, *arguments, **keywords)
+
+                with mock.patch.object(subprocess.Popen, method, interrupt_once), \
+                        self.assertRaises(KeyboardInterrupt):
+                    call()
+                self.assertIsNotNone(interrupted[0].poll())
+
+    def test_a_program_the_job_cannot_hold_is_killed_and_refused(self):
+        cases = ((windows_api.KERNEL32, "AssignProcessToJobObject", 0), (windows_api.NTDLL, "NtResumeProcess", -1))
+        for library, name, failure in cases:
+            with self.subTest(name):
+                with recorded_programs() as started, mock.patch.object(library, name, return_value=failure), \
+                        self.assertRaisesRegex(Refusal, "could not run"):
+                    programs.run(sleeper(60), os.environ)
+                started[0].wait(timeout=10)
 
     def test_a_timeout_is_a_refusal_to_a_caller_that_does_not_know_it(self):
         self.assertTrue(issubclass(programs.Timeout, Refusal))
