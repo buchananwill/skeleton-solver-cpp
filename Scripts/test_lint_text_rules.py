@@ -76,6 +76,67 @@ class TextRuleTest(unittest.TestCase):
             "template <typename T = a<b<c>>, bool wide = true>\nstruct s;",
             "template <int size = (4 > 2), bool wide = true>\nstruct s;"))
 
+    def test_a_listed_type_taken_by_reference_to_const_or_pointer_to_const_is_refused(self):
+        self.assert_fires("skeleton-value-parameter", (
+            "void f(int const& count);",
+            "void f(const double &factor);",
+            "void f(double const&& factor);",
+            "void f(unsigned long long const& count);",
+            "void f(unsigned  long long\n    const& count);",
+            "void f(std::size_t const& count);",
+            "void f(std::string_view const& text);",
+            "void f(skeleton_solver::vector2 const& anchor);",
+            "void f(vector2 const& anchor);",
+            "void f(std::span<double const> const& values);",
+            "void f(std::span<std::vector<int> const> const& rows);",
+            "void f(int const* maybe);",
+            "void f(int const* const maybe);",
+            "void f(char const& letter);",
+            "void f(int count,\n       double const& factor);",
+            "void f(double const& = 1.0);",
+            "auto const l = [](double const& a, double b) { return a < b; };",
+            "std::function<void(int const&)> callback;",
+            "enum class policy { first };\nvoid f(policy const& chosen);",
+            "using node_id = strong_value<struct node_id_tag, int>;\nvoid f(node_id const& id);",
+            "using parent_id = strong_value<struct parent_tag, node_id>;\n"
+            "using node_id = skeleton_solver::strong_value<struct node_tag, int>;\nvoid f(parent_id const& id);",
+            "using edge_count = int;\nusing edge_total = edge_count;\nvoid f(edge_total const& total);"))
+
+    def test_the_line_of_a_value_parameter_is_the_line_of_its_type(self):
+        self.assertEqual(findings("void f(int count,\n       double const& factor);\n"),
+                         [(2, "skeleton-value-parameter")])
+
+    def test_a_listed_type_taken_by_value_or_by_mutable_reference_is_allowed(self):
+        self.assert_silent("skeleton-value-parameter", (
+            "void f(double factor);",
+            "void f(double& out);",
+            "void f(double&& moved);",
+            "void f(int* out);",
+            "void f(char const* text);",
+            "void f(char const* const text);",
+            "void f(std::span<double const> values);",
+            "void f(std::string_view text);",
+            "void f(std::vector<int> const& values);",
+            "void f(std::vector<double> const& values);",
+            "void f(std::vector<int>& values, int factor);",
+            "void f(title const& text);",
+            "void f(interior_point const& point);",
+            "using title = strong_value<struct title_tag, std::string>;\nvoid f(title const& text);",
+            "void f(std::span<double const>& window);",
+            "int const& read_first(std::vector<int> const& values);",
+            "enum class kind { first };\nstruct s\n{\n    kind const& get() const;\n};",
+            "void f(not_vector2 const& anchor);",
+            "void f(other::vector2 const& anchor);"))
+
+    def test_a_const_reference_that_is_no_parameter_is_not_one(self):
+        self.assert_silent("skeleton-value-parameter", (
+            "void f()\n{\n    double const& first = values[0];\n}",
+            "void f()\n{\n    for (double const& value : values)\n    {\n        use(value);\n    }\n}",
+            "void f(int count)\n{\n    use([&values] { int const& first = values[0]; });\n}",
+            "auto x = static_cast<int const&>(y);",
+            "// void f(int const& x);",
+            'inline constexpr std::string_view words = "int const& x";'))
+
     def test_static_state_is_refused_however_it_is_declared(self):
         self.assert_fires("skeleton-mutable-static", (
             "int f()\n{\n    static std::vector<int> cache(size);\n}",

@@ -205,5 +205,65 @@ For the lead:
     twice, lint_waivers.py) and need a new spec approved. The split is still the right shape if the file grows again:
     the lint decisions are their own change reason (LE.R17), and node 1's unit 2 or 3 spec is the place to do it.
   - If `dev.py check` or `notes_schema.py check` fails on the length alone, the delegate reports and does not trim.
+- **130. Node 5's vector exporter is dispatched in its own worktree, Saved/worktrees/node5 on feature/numeric-vectors
+  cut from 6fc41e5, to a Sonnet general-purpose implementer under the standing web brief, beside unit 1's by-value lint
+  rule.**
+  - Its start edge is met: node 3 merged at 3b13242 (SSC.F58), the numeric spec is approved with no question open
+    (SSC.D113), and SSC.D116 starts the exporter on that alone. The scope is decisions 29 to 35 and tools/oracle's
+    `export` and `check`; the C++ readers and tests wait on unit 2 and node 4's first slice.
+  - The standing-web-team skill is written around BuffDeck (`npm run verify`, Postgres reviewers), so this brief takes
+    its implementer rules and the order of work only. Verification is oracle check and the oracle tests, named by the
+    lead on each commit, and no Postgres reviewer applies.
+  - **Before its review the lead registers the TS and TSAFE rulesets in Notes/meta/ruleset-registry.md**, which
+    review.py needs to accept their citations here (open item 1), or reviews it with the style and safety reviewers'
+    nearest rules named in the brief.
+  - Its size is unmeasured: the brief asks for the figure by group and a stop above 9 MB (decision 35 estimates 7 MB).
+- **131. The by-value rule at 88e35b7 is ruled on its interpretations and goes to review, with the spec amended by one
+  sentence still to come.**
+  - **Found types stay:** every `enum class` and every alias of a listed type or of a `strong_value` over one is on the
+    list, because CSAFE.R25 names ids and `node_id const&` goes unseen otherwise. The paragraph of SSC.D129 dropped this
+    when it stopped repeating the list's contents, so the spec's sentence is added, with pointers and the next limit.
+  - **Pointers stay:** `T const*` for a listed T is refused, `char const*` and `char const* const` are exempt, and
+    `int*` passes.
+  - **`&&` is dropped as the implementer did:** a mutable reference passes, as D122 says.
+  - **The per-file limit is accepted and stated:** the rule reads one file, so an alias declared in a header does not
+    reach a source that uses it, and reviewers cover that case. A tree pre-pass in lint.py is not added now.
+  - The implementer's parameter test (innermost bracket is `(`, then an optional name and one of `, ) = [`) is accepted,
+    with `sizeof(int const&)`, `std::function<void(int const&)>` and `if (int const& r = f())` as known false positives
+    for waivers.
+  - The scanner takes lint_text_rules.py from 257 to about 320 lines and is left for the shape reviewer to rule on under
+    LE.R17.
+  - Review runs both reviewers on 6fc41e5..88e35b7 and checks that the second revision's answers hold (D122).
+- **132. The user, 2026-12-18: The roadmap gains a "State of the nodes" table after its node list, with columns node,
+  name, spec and status, state and blocked on, and the arc lead updates it whenever a node changes state.**
+  - The user asked for it on 2026-12-18. It carries an "as of" stamp, and says the journals and each spec's `status` win
+    where they disagree with it.
+  - The schema leaves the roadmap's text unchanged when work goes out of order, and `notes_schema.py report` sees only
+    nodes that have specs. The table is the one place that shows nodes 6 to 17 and what blocks them, so it is the lead's
+    to keep current at each session's close, with §4's next work.
+- **133. The TS and TSAFE rulesets are registered in Notes/meta/ruleset-registry.md (typescript-style and
+  typescript-safety, both user-scope), so review.py accepts their citations on node 5's exporter, and the arc branch is
+  merged into feature/numeric-vectors so that its worktree carries the registration.**
+  - This closes the lead's open item 1 and meets SSC.D130's condition for review. The reviewers read review.py and the
+    registry from the tree they review, so a registration on the arc branch alone would not reach the worktree.
+  - A merge of the parent into a delegate's short branch is permitted by arc-lead's branch rules; the reverse, merging
+    that branch into the arc branch, waits for its review loop, verification and the user's agreement to the vectors'
+    size (SSC.F61).
 
 ## Findings
+
+- **F61. Node 5's vector exporter is drafted at 6832170 on feature/numeric-vectors, unreviewed and with its checks never
+  run: the vectors measure 8,328,784 bytes against decision 35's estimate of 7 MB.** (node 5's vector-exporter
+  implementer, 2026-12-18; the lead read the report and re-ran nothing)
+  - By group: short_answers 4,228,824 (the estimate was 1.7 MB: 65,536 four-item answer matrices), random 1,621,779,
+    hostile 1,510,596, boundary 253,913, fusion 209,832, thresholds 168,067, binade_ends 167,680, powers 82,716, keys
+    76,586, and 17 constants 1,786. The scalar groups total about 3.7 MB against an estimate of 5 MB. The index is 7,005
+    bytes.
+  - The implementer's own emit ran three times, twice over the full window and once under `--jitless`, with identical
+    bytes, and `proveNumeric` found no failures. The package's `export`, `check` and tests have not been run, and
+    tests/oracle/numeric/ is not committed.
+  - It split five modules beyond the spec's two (inputs, primitives, sort, corpus and format) and departs from the spec
+    in four places it lists: the `--jitless` threshold search evaluates 1,024 ulps each side where the spec measured
+    65,536 with identical bytes, fusion operands are not checked against a fused evaluation, an empty answer matrix is
+    written `-`, and no `parseNumericIndex` exists.
+  - The user agreed to about 7 MB (SSC.D113); the figure is the user's to rule on.

@@ -1,6 +1,6 @@
 """The `skeleton-` rules that read the source as text, for what clang-tidy has no check for.
 
-Foundation decisions 52 to 56.
+Foundation decisions 52 to 56, and the by-value list that decision 55 reads from `value_parameters`.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from typing import NamedTuple
 
+import value_parameters
 from lint_files import GUARDS, Finding, in_solver, in_tests
 from lint_source import DIRECTIVE, Source, blank, line_of
 
@@ -161,6 +162,64 @@ def mutable_static_offsets(code: str) -> Iterator[int]:
             yield declaration.start("hit")
 
 
+# -- by-value parameters -----------------------------------------------------------------------------------------------
+
+ENUM_CLASS = re.compile(r"\benum\s+class\s+(\w+)")
+STRONG_ALIAS = re.compile(r"\busing\s+(\w+)\s*=\s*(?:\w+::)*strong_value\s*<[^,;]+,\s*([^;]+?)\s*>\s*;")
+PLAIN_ALIAS = re.compile(r"\busing\s+(\w+)\s*=\s*([\w: ]+?)\s*;")
+OWN_NAMESPACES = r"(?:skeleton_solver\w*::)*(?:detail::)?"
+BRACKETS = re.compile(r"[(){}]")
+
+
+def spelled(name: str) -> str:
+    """The type's name as one run of single spaces, with the library's own namespaces dropped."""
+    return re.sub(rf"^{OWN_NAMESPACES}", "", " ".join(name.split()))
+
+
+def by_value_types(code: str) -> set[str]:
+    """The listed types, and what this file declares of the same kind: its enum classes and their aliases."""
+    names = {*value_parameters.BUILTINS, *value_parameters.STANDARD, *value_parameters.PROJECT}
+    names.update(ENUM_CLASS.findall(code))
+    aliases = STRONG_ALIAS.findall(code) + PLAIN_ALIAS.findall(code)
+    while found := {alias for alias, target in aliases if spelled(target) in names} - names:
+        names |= found
+    return names
+
+
+def within_parameter_lists(code: str) -> list[bool]:
+    """For each offset, whether the innermost bracket around it is a parenthesis, as in a parameter list."""
+    opened: list[str] = []
+    inside = []
+    for character in code:
+        inside.append(bool(opened) and opened[-1] == "(")
+        if character in "({":
+            opened.append(character)
+        elif character in ")}" and opened:
+            opened.pop()
+    return inside
+
+
+def value_parameter_pattern(code: str) -> re.Pattern[str]:
+    names = "|".join(r"\s+".join(map(re.escape, name.split()))
+                     for name in sorted(by_value_types(code), key=len, reverse=True))
+    views = "|".join(map(re.escape, value_parameters.VIEW_TEMPLATES))
+    kind = rf"{OWN_NAMESPACES}(?:(?:{views})\s*<[^;(){{}}]*?>|{names})"
+    # A parameter, named or not, that is a reference or pointer to const; an `&&` or a plain `&` without const passes.
+    indirection = r"(?:&{1,2}|\*)(?:\s*const\b)?"
+    parameter_end = r"(?=\s*(?:\w+\s*)?[,)=\[])"
+    return re.compile(rf"(?<![\w:])(?:(?P<east>{kind})\s+const\s*{indirection}|\bconst\s+(?P<west>{kind})\s*{indirection})"
+                      + parameter_end)
+
+
+def value_parameter_offsets(code: str) -> Iterator[int]:
+    """Where a parameter of a listed type is a reference or pointer to const, or a view of one."""
+    inside = within_parameter_lists(code)
+    for match in value_parameter_pattern(code).finditer(code):
+        is_c_string = "*" in match[0] and (match["east"] or match["west"]) == "char"
+        if inside[match.start()] and not is_c_string:
+            yield match.start()
+
+
 # -- the rules ---------------------------------------------------------------------------------------------------------
 
 HOST_MACROS = "check|verify|ensure|min|max|near|far|small|interface"
@@ -186,6 +245,7 @@ CODE_RULES = (
     rule("implicit-capture", everywhere, matching(r"\[\s*[&=]\s*[,\]]")),
     rule("bool-parameter", everywhere,
          matching(BOOL_PARAMETER, exempt=(template_lists, spans_of(CONDITION_DECLARATION)))),
+    rule("value-parameter", everywhere, value_parameter_offsets),
     rule("new-delete", everywhere,
          matching(r"\bnew\b|\bdelete\b", exempt=(spans_of(DELETED_FUNCTION), spans_of(NEW_HEADER)))),
     rule("anonymous-namespace", everywhere, matching(r"\bnamespace\s*\{")),

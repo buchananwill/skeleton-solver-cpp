@@ -257,7 +257,20 @@ CLOCK_OUTSIDE_SOURCE = """#include <chrono>
 using test_clock = std::chrono::steady_clock;
 """
 
-FRAMEWORK_SOURCE = """#include <gtest/gtest.h>
+VALUE_PARAMETER_SOURCE = """#include <cstddef>
+#include <span>
+#include <string_view>
+#include <vector>
+
+enum class edge_policy { first, second };
+
+void scale_values(std::vector<double>& values, double factor);
+void add_total(double& total, std::size_t count);
+void read_values(std::vector<double> const& values, std::span<double const> window, std::string_view label);
+void read_policy(edge_policy policy, char const* text);
+"""
+
+FRAMEWORK_SOURCE ="""#include <gtest/gtest.h>
 
 #include <functional>
 #include <memory>
@@ -449,6 +462,16 @@ def safety_samples() -> Iterator[Sample]:
     yield Sample("CSAFE.R12", "bugprone-use-after-move",
                  "#include <string>\n#include <utility>\n"
                  "std::string f(std::string a) { std::string b = std::move(a); return a + b; }")
+    for violating in ("void f(int const& count);", "void f(const double& factor);",
+                      "void f(unsigned long long const& count);", "void f(std::size_t const& count);",
+                      "void f(std::string_view const& text);", "void f(std::span<double const> const& values);",
+                      "enum class policy { first };\nvoid f(policy const& chosen);",
+                      "using edge_count = int;\nvoid f(edge_count const& count);",
+                      "using node_id = strong_value<struct node_id_tag, int>;\nvoid f(node_id const& id);",
+                      "void f(skeleton_solver::vector2 const& anchor);", "void f(int const* maybe);",
+                      "void f(int count,\n       double const& factor);", "void f(double const& = 1.0);",
+                      "auto const l = [](double const& a, double b) { return a < b; };"):
+        yield Sample("CSAFE.R25", "skeleton-value-parameter", violating, conforming=VALUE_PARAMETER_SOURCE)
     yield Sample("CSAFE.R9", "cppcoreguidelines-avoid-non-const-global-variables", "int counter = 0;")
     for violating in ("int f()\n{\n    static int count = 0;\n    return count;\n}", "thread_local int count;",
                       "struct s\n{\n    inline static char const* name = nullptr;\n};",
@@ -645,6 +668,7 @@ LEFT_TO_REVIEW = {
     "CSAFE.R21": "addresses",
     "CSAFE.R23": "range checks",
     "CSAFE.R24": "every bound",
+    "CSAFE.R25": "types off the list, as CSAFE.R25 words them",
     "CT.R6": TOLERANCE_LEFT,
     "CT.R7": TOLERANCE_LEFT,
     "CT.R11": "pinned wrong output",
