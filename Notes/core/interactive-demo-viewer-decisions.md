@@ -244,14 +244,14 @@ void draw_inspection_panel(viewer_state& state);
     | double click within 15 points of an input edge | inserts a vertex on that edge, at its closest point |
     | Delete | deletes the selected vertex |
     | Shift+Delete | deletes the hole that holds the selection |
-    | H over the canvas | adds a hole at the pointer, its half side a twentieth of the visible smaller extent |
-    | Escape | cancels a drag, else clears the selection |
+    | H over the canvas | adds a hole at the pointer, its half side a twentieth of the visible smaller extent, where it lands inside the shape (decision 37) |
+    | Escape | cancels a drag or an armed placement, else clears the selection |
     | middle or right drag; wheel | pans; zooms at the pointer |
     | `show unit size` button | one unit to one screen point, centred on the shape |
     | `fit shape` button, or F | fits the shape |
     | step bar: slider, position, first, back, forward, last | moves to and names the step (decision 35) |
     | Left, Right; Home, End | the step before or after; snapshot 0, the result |
-    | buttons: add hole, delete vertex, undo, redo | as H, Delete, Ctrl+Z and Ctrl+Y do (decision 36) |
+    | buttons: add hole, delete vertex, undo, redo | add hole arms a placement (decision 37); the others as Delete, Ctrl+Z and Ctrl+Y do |
     | Ctrl+Z; Ctrl+Y | undo; redo |
     | I | switches the id labels |
     | fields | coordinates, a weight, both floors, winding, filter, paths |
@@ -299,9 +299,12 @@ void draw_inspection_panel(viewer_state& state);
     last buttons. It moves through the outcome whose steps are drawn, an earlier one included. First and back are
     disabled at snapshot 0, forward and last at the result, and all of it without a snapshot. Worked: of fifteen
     snapshots the slider has sixteen positions, and back from `result` shows `step 14 / 14`.
-36. **Add hole, delete vertex, undo and redo are buttons too, each disabled where it would change nothing**, and add
-    hole puts the hole at the canvas's centre with H's half side. Worked: on the L as it opens that centre is the
-    reflex corner (400, 400), so that hole crosses the outline and from node 7 its refusal shows until it is moved.
+36. **Add hole, delete vertex, undo and redo are buttons too, each disabled where it would change nothing**; add hole
+    arms a placement, and the next primary click on the canvas places the hole there with H's half side (SSC.D206).
+37. **A hole is added only where all of it lands inside the shape**: its square lies inside the outline and clear of
+    every other hole, touching no edge. Elsewhere H and a placing click add nothing, and an armed placement stays armed
+    for the next click until Escape or the button disarms it (SSC.D206). Worked: on the starting L at unit size, half
+    side 44, a click at (200, 200) adds a hole and one at the reflex corner (400, 400) adds none.
 
 ## 3. Deferred (explicitly out of scope)
 

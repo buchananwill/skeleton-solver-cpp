@@ -420,6 +420,12 @@ For the lead:
 - **205. The user, 2026-12-18: All five of node 9's interactive demo specs are approved: the main spec and its viewer,
   exit, worker and canvas components.** (SSC.D204)
   - The canvas component was still being written when the user said so; the lead told the user.
+- **206. The user, 2026-12-18: A hole must land inside the shape, and adding one is by the pointer: the add-hole button
+  arms a placement and the next click places it.**
+  - The user's words: adding a hole will always be awkward without the pointer, and it does need to land inside the
+    shape.
+  - The lead's reading, told to the user: the same inside rule applies to H; outside, nothing is added and an armed
+    placement stays armed. Interactive demo viewer decisions 36 and 37.
 
 ## Findings
 
