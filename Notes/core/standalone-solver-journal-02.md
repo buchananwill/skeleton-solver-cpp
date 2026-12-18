@@ -14,13 +14,18 @@ and findings at F36, cited project-wide as SSC.D55 and SSC.F36.
 
 ## Reading order for a fresh context
 
-1. §2, §4 and §5 below, then §3 before running any command.
-2. **For node 1:** `python Scripts/journal.py show SSC.D66 SSC.D67 SSC.D71 SSC.D78 SSC.D80 SSC.F49`, and from
-   foundation-decisions.md only the decisions being changed.
-3. **For node 4:** node 4 of the roadmap, SSC.D70, and oracle-decisions.md's format and decision 51.
-4. **The vision,** in full, before any planning.
-5. Other entries only where cited, by `show <id>`. **Do not read any journal end to end**, this one included, nor
-   ue-src, nor the audits and probes under Saved/ unless a decision here sends you to one.
+1. §2, §4 and §5 below, then §3 before running any command. §4 is the state at session 2's close.
+2. **For node 1:** `python Scripts/journal.py show SSC.D84 SSC.D86 SSC.D107 SSC.D117 SSC.D119 SSC.F52`, and from the
+   three node 1 specs only the decisions of the unit in hand.
+3. **For node 5's exporter:** `show SSC.D111 SSC.D112 SSC.D113 SSC.D116`, and numeric-foundation-decisions.md's
+   decisions 29 to 35.
+4. **For node 4's first slice:** `show SSC.D108 SSC.D109 SSC.D116`, and headless-demo-decisions.md §1 and decisions 4
+   to 14.
+5. **The vision,** in full, before any planning.
+6. **How the user steered session 2,** in one call:
+   `show SSC.D57 SSC.D61 SSC.D66 SSC.D86 SSC.D94 SSC.D102 SSC.D103 SSC.D118`.
+7. Other entries only where cited, by `show <id>`. **Do not read any journal end to end**, this one included, nor the
+   audits and probes under Saved/ unless a decision here sends you to one. ue-src is retired and stays closed.
 
 ## 1. The arc's charter
 
@@ -69,93 +74,65 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for JavaScript.
    Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. A new
-   context opens the next session's journal. A subagent's cd does not persist: briefs for worktrees give git -C and
-   absolute paths (SSC.F57).
-2. **Node 1, unit 1 (main tree):** draft 1f964da, eb0e969, d118512, 31e14f7, revised against 73 findings (SSC.D107;
-   answers in Saved/Reviews/feature-standalone-solver/unit-1-answers-1.md). If the tree is dirty under Scripts/ or
-   cmake/, that is the revision, cut off: hand it to a fresh reviser with the working note and lose none of it. Next:
-   rule on rebuttals, review again, then a verifier on check and tooling.
-3. **Node 1, unit 2, the bottleneck:** the first C++, with configure, build, test and verify, and node 3's two
-   operations in dev.py (oracle decision 53). Before its brief, settle the -Wmissing-prototypes convention and name the
-   GoogleTest 1.17.0 copy to vendor from (SSC.F52, SSC.D78). It closes on verify all (SSC.D86). Unit 3, the gate,
-   follows, then the Opus audit over the node.
-4. **Node 5's vector exporter can start now, in its own worktree** (SSC.D116): JavaScript in tools/oracle, so
-   standing-web-team.
+   context opens the next session's journal, and re-measures the suites: §2 is session 2's bootstrap, when nothing was
+   built. A subagent's cd does not persist, so briefs for worktrees give git -C and absolute paths (SSC.F57).
+2. **Node 1, unit 1 (main tree), first job:** the second revision was dispatched at 00:28 UTC on 2026-12-18 against
+   unit-1-safety-2 (10 findings) and unit-1-shape-2 (28, SSC.D119), safety first. Read
+   Saved/Reviews/feature-standalone-solver/unit-1-answers-2.md, unit-1-note.md and the log since 92753df. A dirty tree
+   under Scripts/ or cmake/ is that revision, cut off: give it to a fresh reviser and lose none of it. Then rule on
+   rebuttals, close the review loop and dispatch a cpp-verifier on check and tooling. No verifier has yet run on unit 1.
+3. **Node 1, unit 2, the bottleneck:** the first C++, with builds.py, configure, build, test, verify, decision 34's
+   source checks, the texts unit 1 left (SSC.F52) and node 3's two operations in dev.py (oracle decision 53). Before its
+   brief, settle the -Wmissing-prototypes convention and the backslash-split pragma (SSC.F52, SSC.D117), and name the
+   GoogleTest 1.17.0 copy to vendor from: session 2's scratchpad copy is temporary, so confirm the commit 52eb8108 or
+   ask the user to allow a fetch. It closes on verify all (SSC.D86). Unit 3, the gate, follows, then the Opus audit over
+   the node.
+4. **Node 5's vector exporter can start now, beside unit 2, in its own worktree** (SSC.D116): JavaScript in
+   tools/oracle, so standing-web-team.
 5. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
    beside the rest of node 4 (SSC.D116).
-6. **Node 3:** merged at 3b13242 (SSC.F58). It completes after its dev.py operations and an Opus audit of its range.
+6. **Node 3:** merged at 3b13242 and verified (SSC.F58). It completes after its dev.py operations and an Opus audit of
+   its range.
 7. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
-   parallel (SSC.D103); node 9's spec starts from SSC.F56.
-8. **Worktrees left:** Saved/worktrees/node3 (merged, its records copied to the main tree's
-   Saved/Reviews/feature-oracle) and Saved/worktrees/viewer-spike (evidence, never merged; report in e10aafd's message).
+   parallel (SSC.D103). Node 9's spec starts from SSC.F56.
+8. **Worktrees left:** Saved/worktrees/node3 (merged, clean, its records copied to Saved/Reviews/feature-oracle,
+   removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in e10aafd's message).
 9. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
-Waiting on the user:
-- **Warning strictness, blocking node 1's approval (SSC.F49):** whether the raised sets and fatal linker warnings are
-  adopted.
-- **The LLVM PATH entry:** the trial passed (SSC.F43) and the removal, then a rebuild after signing in again, is the
-  user's. The backup is D:/Backups/LLVM-mixed-2026-12-17 and winget holds a blocking pin (SSC.D65).
-- **A deny rule for ue-src** in the project settings was offered and is unanswered.
+Waiting on the user, none of it blocking:
+- **The LLVM PATH entry:** the trial passed (SSC.F43). Removing the entry, then one watched Piste Perfect rebuild after
+  signing in again, is the user's, and its result is unreported. The backup is D:/Backups/LLVM-mixed-2026-12-17 and
+  winget holds a blocking pin (SSC.D65).
 - **Further white papers to cite** (SSC.D28, SSC.F29) and **further additions to the vision** (SSC.D13).
-- **Push and publication:** never without the user's word. The first push publishes this journal and the whole history
-  (SSC.D16).
+- **Push and publication:** never without the user's word. The first push publishes the journals and the whole history,
+  the 24 MB corpus with them (SSC.D16).
+- **Edits to CLAUDE.md, agent definitions and skills:** SSC.D118 was permission for one patch alone. Ask before the
+  next, unit 2's texts included.
 
 For the lead:
-1. **Reconcile the standing texts listed in SSC.F34,** CSAFE.R18 before node 5.
-2. **Node 5 tests spec decision 9 of node 1,** ARM64 GCC -Os in a unity build included (SSC.D67, SSC.D71), and returns
-   to the user if upstream's sort order needs third-party-derived code (SSC.D69).
-3. **Nodes 5 and 6 each add their oracle data in their own specs** (SSC.D70): the corpus reaches 1 of 8 ported refusal
-   kinds.
-4. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
+1. **Register the TS and TSAFE rulesets** in Notes/meta/ruleset-registry.md before the next TypeScript review: review.py
+   refuses their citations here.
+2. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's. R18 is done
+   (SSC.D101), and .gitignore (SSC.D99).
+3. **Node 6's spec settles the extreme-extent squares** (SSC.D97): a refusal kind for extent would be the user's, and
+   adds the oracle data of SSC.D70, as the corpus reaches 1 of 8 ported refusal kinds.
+4. **Node 10's atan2 and node 15's log, sin and cos:** sources and licences unexamined (SSC.F34).
+5. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into solver/THIRD_PARTY_NOTICES.md and node
+   17's vendoring guide (SSC.F55, SSC.D115). PNPOLY's text is at Saved/Audits/session-2/pnpoly-licence.
+6. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
    catching one.
-5. **Unmeasured until node 1 is built:** CMake and CTest around GoogleTest 1.17.0, 1.17.0 with both switches on, the FMA
-   presets, and the gate as a whole.
-6. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
+7. **Unmeasured until node 1 is built:** CMake and CTest around GoogleTest 1.17.0, 1.17.0 with both switches on, the FMA
+   presets, the gate as a whole, and whether WSL's own filesystem builds faster (SSC.D86).
+8. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
    and failing tests.
-7. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+9. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
    (SSC.D49).
-8. **Bit-exact parity is shown for primitives only** (SSC.F20), never yet for a whole solve in C++.
-9. **The bootstrap audits' findings are mostly the delegates' measurements:** the lead confirmed D1, D2 and D5 of
-   SSC.F10 in the sources and not the rest.
-10. **No build of SDL3, Dear ImGui or godot-cpp has been tried here** (SSC.F25, SSC.F28), godot-cpp's licence is
-    unconfirmed, and parcel-method patents are unsearched.
-11. **The cpp agents have never been test-dispatched** (SSC.D7).
-12. **Warning strictness is answered (SSC.D81),** so the item above that says it waits on the user is closed.
-13. **Waiting on the user, blocking warnings-decisions.md alone (SSC.D88):** keep every approved flag and adopt that
-    spec's decisions 7 to 11, or drop the flags concerned. **Also asked and unanswered:** whether to add truthiness and
-    empty extrema to CSAFE.R16's examples and to reword DIFF-29, so neither is done.
-14. **Both questions of the item above are answered (SSC.D90, SSC.D91)** and done: the warnings spec is approved and
-    CSAFE.R16's examples and DIFF-29 are amended.
-15. **Waiting on the user, for node 2's completion:** move ue-src out of the working directory and say so (reference
-    retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
-16. **Closed by SSC.D98 and SSC.D99:** the item waiting on the user to move ue-src, and the offered deny rule for it.
-    Node 2 is completed.
-17. **Put to the user, unanswered (SSC.D102):** the lead recommends (a) node 9 in parallel after node 6, its facade
-    being the oracle replayed as the public result types and kept afterwards as node 7's divergence debugger, with
-    completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
-    supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
-18. **The parallel-track item above is answered (SSC.D103):** a, b and c are all accepted.
-19. **Review tooling, found by node 3's reviewers:** Notes/meta/ruleset-registry.md registers no TS or TSAFE ruleset, so
-    review.py refuses those citations here. One reviewer cited a parent rule and the other validated against a scratch
-    copy of the registry. Register both before the next TypeScript review.
-20. **Waiting on the user, blocking node 4's approval (SSC.D108):** may node 4 land scope §1's public output types,
-    declarations alone, ahead of node 6, in place of copies in the reader and the demo?
-21. **Closed by SSC.D109 and SSC.D110:** the question blocking node 4's approval.
-22. **Waiting on the user, blocking node 5's approval (SSC.D111):** the sort from 64 items (B recommended, A the
-    writer's), one fetch of PNPOLY's licence text, and about 7 MB of committed numeric vectors.
-23. **Closed by SSC.D112 and SSC.D113:** node 5's three questions. What remains is folding them in, the fetched licence
-    text and the lead's approval.
-24. **Put to the user, unanswered: start nodes 4 and 5 earlier by narrowing their depends_on edges, as SSC.D96 did for
-    node 3.** Node 4 would start after node 1's unit 2. Node 5's C++ would start after that and node 4's headers and
-    reader, its JavaScript vector exporter as soon as node 3 merges. Each node would still finish only after node 1's
-    gate, and after what its spec names.
-25. **Closed by SSC.D116:** the proposal to narrow nodes 4 and 5's start edges is accepted and done.
-26. **Waiting on the user (SSC.D117):** may unit 1's text patch (CLAUDE.md, four cpp-* agent definitions,
-    standing-cpp-team) be applied? It is not applied.
-27. **Closed by SSC.D118:** unit 1's text patch is approved and applied, so review briefs no longer need to name
-    LEFT_TO_REVIEW themselves.
+10. **Bit-exact parity is shown for primitives only** (SSC.F20, SSC.F54), never yet for a whole solve in C++.
+11. **No godot-cpp build has been tried here** (SSC.F28), its licence is unconfirmed, and parcel-method patents are
+    unsearched.
+12. **No cpp-verifier has yet been dispatched:** the other three cpp agents have now been used.
 
 ## Decisions
 
