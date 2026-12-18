@@ -35,7 +35,7 @@ using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver_oracle::index_entry;
 
 void add_corpus_row(index_entry const& entry, std::vector<skeleton_solver_oracle::corpus_outline_entry> const& changed);
-void check_corpus_case(index_entry const& entry);
+void check_prepared_corpus_case(index_entry const& entry);
 void check_changed_corpus_case(index_entry const& entry, skeleton_solver::input_refusal const& expected);
 void check_solved_case(prepared_boundary const& prepared, skeleton_solver::solve_result const& solved);
 void check_unit_vertices(prepared_boundary const& prepared, skeleton_solver::graph const& solved);
@@ -63,7 +63,7 @@ void add_corpus_row(index_entry const& entry, std::vector<skeleton_solver_oracle
         std::ranges::find(changed, id, &skeleton_solver_oracle::corpus_outline_entry::case_id) - changed.begin();
     if (offset == std::ssize(changed))
     {
-        add_test("skeleton.boundary.corpus." + id, [entry] { check_corpus_case(entry); });
+        add_test("skeleton.boundary.corpus." + id, [entry] { check_prepared_corpus_case(entry); });
         return;
     }
     deviation const moved = place_outline(changed[static_cast<std::size_t>(offset)].holding);
@@ -71,7 +71,7 @@ void add_corpus_row(index_entry const& entry, std::vector<skeleton_solver_oracle
              [entry, expected = moved.refusal] { check_changed_corpus_case(entry, expected); });
 }
 
-void check_corpus_case(index_entry const& entry)
+void check_prepared_corpus_case(index_entry const& entry)
 {
     std::optional<skeleton_solver_oracle::case_record> const record =
         read_parsed(skeleton_solver_oracle::make_case_path(entry), skeleton_solver_oracle::read_case);
