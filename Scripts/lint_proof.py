@@ -22,13 +22,13 @@ from programs import Refusal
 from toolchains import Toolchain
 
 
-class Conforming(NamedTuple):
-    """A source that lint must say nothing about, and the tree it stands in."""
+class Planting(NamedTuple):
+    """A source to be linted, and the scratch tree it stands in."""
 
     source: str
     at: str
-    companions: tuple[tuple[str, str], ...]
-    needs: str
+    companions: tuple[tuple[str, str], ...] = ()
+    needs: str = ""  # a directory of the repository that the tree takes too
 
 
 def write(tree: Path, path: str, text: str) -> Path:
@@ -38,8 +38,8 @@ def write(tree: Path, path: str, text: str) -> Path:
     return written
 
 
-def copy_configurations(repository: Path, tree: Path) -> None:
-    for name in lint_files.CONFIGURATIONS:
+def copy_lint_inputs(repository: Path, tree: Path) -> None:
+    for name in lint_files.LINT_INPUTS:
         (tree / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(repository / name, tree / name)
 
@@ -49,44 +49,43 @@ def is_present(repository: Path, needs: str) -> bool:
     return not needs or (repository / needs).is_dir()
 
 
-def plant(toolchain: Toolchain, repository: Path, source: str, at: str,
-          companions: Sequence[tuple[str, str]] = (), needs: str = "") -> list[Finding]:
-    """What lint says of the source, in a scratch tree that holds the repository's configurations."""
+def plant(toolchain: Toolchain, repository: Path, planting: Planting) -> list[Finding]:
+    """What lint says of the source, in a scratch tree that holds what lint reads of the repository."""
     with tempfile.TemporaryDirectory() as folder:
         tree = Path(folder)
-        copy_configurations(repository, tree)
-        if needs and is_present(repository, needs):
-            shutil.copytree(repository / needs, tree / needs)
-        for path, text in (*companions, (at, source)):
+        copy_lint_inputs(repository, tree)
+        if planting.needs:
+            shutil.copytree(repository / planting.needs, tree / planting.needs)
+        for path, text in (*planting.companions, (planting.at, planting.source)):
             write(tree, path, text)
-        report = lint.file_findings(toolchain, tree, at)
+        report = lint.file_findings(toolchain, tree, planting.at)
     if report.refusals:
         raise Refusal("; ".join(report.refusals))
     return report.findings
 
 
 def prove_violating(toolchain: Toolchain, repository: Path, sample: Sample) -> list[str]:
-    found = plant(toolchain, repository, sample.violating, sample.path, sample.companions, sample.needs)
+    found = plant(toolchain, repository, Planting(sample.violating, sample.path, sample.companions))
     fired = {finding.check for finding in found}
     if sample.check in fired:
         return []
     return [f"silent: {sample.rule} {sample.check} on {sample.violating!r}; fired {sorted(fired)}"]
 
 
-def conforming_sources(repository: Path, samples: Sequence[Sample]) -> dict[Conforming, list[str]]:
+def conforming_sources(repository: Path, samples: Sequence[Sample]) -> dict[Planting, list[str]]:
     """Each distinct conforming source that this tree can be asked about, with the entries that give it."""
-    sources: dict[Conforming, list[str]] = {}
+    sources: dict[Planting, list[str]] = {}
     for sample in samples:
         if sample.conforming and is_present(repository, sample.needs):
-            source = Conforming(sample.conforming, sample.conforming_path or sample.path, sample.companions,
+            source = Planting(sample.conforming, sample.conforming_path or sample.path, sample.companions,
                                 sample.needs)
             sources.setdefault(source, []).append(f"{sample.rule} {sample.check}")
     return sources
 
 
-def prove_conforming(toolchain: Toolchain, repository: Path, entry: tuple[Conforming, list[str]]) -> list[str]:
+def prove_conforming(toolchain: Toolchain, repository: Path, entry: tuple[Planting, list[str]]) -> list[str]:
     source, given_by = entry
-    noise = plant(toolchain, repository, source.source, source.at, source.companions, source.needs)
+    noise = plant(toolchain, repository, source)
     return [f"noisy: conforming sample of {', '.join(given_by)} at {finding.path}:{finding.line}: {finding.check} "
             f"{finding.message}" for finding in noise]
 

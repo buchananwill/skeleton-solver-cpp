@@ -18,7 +18,7 @@ resolved_toolchain = functools.cache(toolchains.resolve)
 
 def seed_repository(root: Path) -> None:
     """A repository holding what lint reads of the tree it judges, and nothing else."""
-    lint_proof.copy_configurations(REPOSITORY, root)
+    lint_proof.copy_lint_inputs(REPOSITORY, root)
     programs.git(root, "init", "-q")
 
 

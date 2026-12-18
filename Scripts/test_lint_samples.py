@@ -38,7 +38,7 @@ class SampleTest(unittest.TestCase):
 
     def test_a_check_the_configuration_does_not_name_reports_nothing(self):
         source = "int f();\nint f()\n{\n    int x;\n    if (x)\n    {\n        return 1;\n    }\n    return 0;\n}\n"
-        fired = lint_proof.plant(TOOLCHAIN, REPOSITORY, source, lint_samples.SOURCE_PATH)
+        fired = lint_proof.plant(TOOLCHAIN, REPOSITORY, lint_proof.Planting(source, lint_samples.SOURCE_PATH))
         self.assertEqual([finding.check for finding in fired if finding.check.startswith("clang-analyzer-")], [])
 
     def test_every_violating_sample_fires_by_name_and_every_conforming_one_is_silent(self):

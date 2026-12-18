@@ -8,8 +8,9 @@ import lint_files
 import lint_tidy
 from test_support import ScratchRepository
 from programs import Refusal
+from toolchains import TARGETS
 
-TARGET = "x86_64-pc-windows-msvc"
+TARGET = TARGETS[0]
 
 
 class BranchTest(unittest.TestCase):
@@ -27,8 +28,11 @@ class BranchTest(unittest.TestCase):
 
 
 class CompileFlagsTest(ScratchRepository):
+    def flags(self, relative: str) -> list[str]:
+        return lint_tidy.compile_flags(self.root, relative, TARGET, lint_tidy.read_flags(self.root))
+
     def test_takes_the_clang_set_whole_with_exceptions_and_rtti_off(self):
-        flags = lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET)
+        flags = self.flags("solver/src/a.cpp")
         warnings = [flag for flag in flags if flag.startswith("-W")]
         # The warning spec's roster: nineteen shared by GCC and clang, and clang's eleven.
         self.assertEqual(len(set(warnings)), 30)
@@ -36,21 +40,24 @@ class CompileFlagsTest(ScratchRepository):
         self.assertLessEqual({"-fno-exceptions", "-fno-rtti", "-D_HAS_EXCEPTIONS=0"}, set(flags))
 
     def test_only_a_file_outside_solver_sees_the_tests_and_the_framework(self):
-        self.assertNotIn("-isystem", lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET))
-        self.assertIn("-isystem", lint_tidy.compile_flags(self.root, "tests/a.cpp", TARGET))
+        self.assertNotIn("-isystem", self.flags("solver/src/a.cpp"))
+        self.assertIn("-isystem", self.flags("tests/a.cpp"))
 
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
-        flags = lint_tidy.compile_flags(self.root, lint_files.GUARD_END, TARGET)
+        flags = self.flags(lint_files.GUARD_END)
         self.assertEqual(flags[-4:], ["-x", "c++-header", "-include", str(self.root / lint_files.GUARD)])
 
     def test_the_flags_come_from_the_tree_that_is_judged(self):
         path = self.root / lint_files.DEVELOPMENT_FLAGS
         path.write_bytes(path.read_bytes().replace(b'"-Wcomma"', b'"-Wextra-tokens"'))
-        self.assertIn("-Wextra-tokens", lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET))
+        self.assertIn("-Wextra-tokens", self.flags("solver/src/a.cpp"))
         for broken in (b"{", b"{}", b'{"warnings": [], "exceptions_and_rtti": {}}', None):
-            path.write_bytes(broken) if broken else path.unlink()
+            if broken is None:
+                path.unlink()
+            else:
+                path.write_bytes(broken)
             with self.subTest(broken=broken), self.assertRaisesRegex(Refusal, "development_flags.json"):
-                lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET)
+                self.flags("solver/src/a.cpp")
 
 
 if __name__ == "__main__":

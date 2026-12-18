@@ -21,7 +21,7 @@ LLVM_VERSION = "19.1.5"
 TARGETS = ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")
 INSTALLER = PROGRAM_FILES_X86 / "Microsoft Visual Studio" / "Installer"
 SEARCH_PATHS = ("PATH", "INCLUDE", "EXTERNAL_INCLUDE", "LIB", "LIBPATH")
-BUILT_VARIABLES = ("VCToolsInstallDir", "VCToolsVersion", "WindowsSDKVersion")
+BUILT_VARIABLES = ("VCToolsVersion", "WindowsSDKVersion")  # what resolve reads
 
 
 class Verdict(Enum):

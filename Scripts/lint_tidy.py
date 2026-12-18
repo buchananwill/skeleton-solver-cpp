@@ -9,7 +9,7 @@ import json
 import re
 import subprocess
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -39,8 +39,8 @@ def read_flags(root: Path) -> list[str]:
         raise Refusal(f"could not read {DEVELOPMENT_FLAGS}: {error!r}") from error
 
 
-def compile_flags(root: Path, relative: str, target: str) -> list[str]:
-    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *read_flags(root), "-I",
+def compile_flags(root: Path, relative: str, target: str, development: Sequence[str]) -> list[str]:
+    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *development, "-I",
              str(root / "solver" / "include")]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
@@ -76,7 +76,7 @@ def logical_lines(text: str) -> Iterator[tuple[int, list[str], str]]:
 def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
     """Put a marker after each conditional directive and name the branches that hold code of their own."""
     marked: list[str] = []
-    opened: list[int] = []  # the line of each branch's directive
+    directive_lines: list[int] = []  # of each branch, in the order the branches open
     holds_code: set[int] = set()
     enclosing: list[int] = []
     for first, physical, line in logical_lines(uncommented):
@@ -86,21 +86,22 @@ def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
         if directive and not directive.startswith("if"):  # it closes the branch before it
             del enclosing[-1:]
         if directive and directive != "endif":
-            enclosing.append(len(opened))
-            marked.append(f"{BRANCH_MARKER} {len(opened)}")
-            opened.append(first)
+            enclosing.append(len(directive_lines))
+            marked.append(f"{BRANCH_MARKER} {len(directive_lines)}")
+            directive_lines.append(first)
         elif not directive and enclosing and line.strip() and not CODELESS_DIRECTIVE.match(line):
             holds_code.add(enclosing[-1])
-    return "\n".join(marked), [Branch(opened[index], index) for index in sorted(holds_code)]
+    return "\n".join(marked), [Branch(directive_lines[index], index) for index in sorted(holds_code)]
 
 
 def preprocessed(toolchain: Toolchain, root: Path, relative: str,
                  marked: str) -> list[subprocess.CompletedProcess[bytes]]:
     """The marked text, standing in for the file, as each target's preprocessor leaves it."""
+    development = read_flags(root)
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder) / Path(relative).name
         copy.write_text(marked, encoding="utf-8")
-        return [programs.run([toolchain.clang, *compile_flags(root, relative, target), "-iquote",
+        return [programs.run([toolchain.clang, *compile_flags(root, relative, target, development), "-iquote",
                                 (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment)
                 for target in TARGETS]
 
@@ -122,9 +123,10 @@ def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: 
 
 def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Finding]:
     found: set[Finding] = set()
+    development = read_flags(root)
     for target in TARGETS:
         command = [toolchain.clang_tidy, "--quiet", f"--config-file={root / TIDY_CONFIG}", root / relative, "--",
-                   *compile_flags(root, relative, target)]
+                   *compile_flags(root, relative, target, development)]
         done = programs.run(command, toolchain.environment)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         diagnostics = list(DIAGNOSTIC.finditer(output))

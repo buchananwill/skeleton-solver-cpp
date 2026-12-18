@@ -56,11 +56,11 @@ class ArgumentsTest(unittest.TestCase):
         probe = dev.Operation(lambda _toolchain, _targets: Verdict.PASS, "<preset> [filter]", "", fewest=1, most=2)
         with mock.patch.dict(dev.OPERATIONS, {"probe": probe}), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(Refusal, r"probe needs <preset> \[filter\]"):
-                dev.perform("probe", [])
+                dev.dispatch("probe", [])
             with self.assertRaisesRegex(Refusal, "probe does not take a b c"):
-                dev.perform("probe", ["a", "b", "c"])
+                dev.dispatch("probe", ["a", "b", "c"])
             with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain):
-                self.assertEqual(dev.perform("probe", ["a", "b"]), Verdict.PASS)
+                self.assertEqual(dev.dispatch("probe", ["a", "b"]), Verdict.PASS)
 
 
 class WritingAndFailingTest(test_support.ScratchDirectory):
@@ -85,7 +85,6 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
         self.assertEqual(self.source.read_bytes(), b"long  f();\n")
 
     def test_check_passes_a_clean_tree_and_fails_one_with_a_finding(self):
-        self.source.write_bytes(b"int f();\n")
         for text, expected in ((b"int f();\n", (0, "check: PASS")), (b"long f();\n", (1, "check: FAIL"))):
             with self.subTest(text=text):
                 self.source.write_bytes(text)

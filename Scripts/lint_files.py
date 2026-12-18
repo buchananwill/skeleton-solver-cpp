@@ -32,8 +32,11 @@ HOUSE_SUFFIXES_ONLY = "C++ files are .h and .cpp"
 FORMAT_CONFIG = ".clang-format"
 TIDY_CONFIG = ".clang-tidy"
 DEVELOPMENT_FLAGS = "cmake/development_flags.json"
-CONFIGURATIONS = (FORMAT_CONFIG, TIDY_CONFIG, DEVELOPMENT_FLAGS)  # what lint reads from the tree it judges
-CONFIG_NAMES = frozenset({FORMAT_CONFIG, TIDY_CONFIG, "_clang-format", ".clang-format-ignore"})
+TOOL_CONFIGURATIONS = (FORMAT_CONFIG, TIDY_CONFIG)
+LINT_INPUTS = (*TOOL_CONFIGURATIONS, DEVELOPMENT_FLAGS)  # what lint reads from the tree it judges
+TOOL_CONFIGURATION_NAMES = frozenset({*TOOL_CONFIGURATIONS, "_clang-format", ".clang-format-ignore"})
+REFUSED_CONFIGURATION = "refused-configuration"
+REFUSED_EXTENSION = "refused-extension"
 
 
 class Finding(NamedTuple):
@@ -102,10 +105,10 @@ def select(root: Path, covered: Sequence[str], paths: Sequence[str]) -> list[str
 
 
 def tree_findings(listed: Sequence[str]) -> list[Finding]:
-    configs = [Finding(name, 1, "refused-configuration", "only the two root configurations may exist")
+    configs = [Finding(name, 1, REFUSED_CONFIGURATION, "only the two root configurations may exist")
                for name in listed
-               if Path(name).name.lower() in CONFIG_NAMES and name not in (FORMAT_CONFIG, TIDY_CONFIG)]
-    extensions = [Finding(name, 1, "refused-extension", HOUSE_SUFFIXES_ONLY)
+               if Path(name).name.lower() in TOOL_CONFIGURATION_NAMES and name not in TOOL_CONFIGURATIONS]
+    extensions = [Finding(name, 1, REFUSED_EXTENSION, HOUSE_SUFFIXES_ONLY)
                   for name in cpp_files(listed) if not has_house_suffix(name)]
     return configs + extensions
 

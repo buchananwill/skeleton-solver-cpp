@@ -98,8 +98,7 @@ class DeveloperEnvironmentTest(unittest.TestCase):
         self.assertIn("vcvars64.bat failed", self.refusal_of("@exit /b 1\r\n"))
 
     def test_a_variable_that_is_read_and_was_not_set_is_refused(self):
-        self.assertIn("vcvars64.bat set no VCToolsVersion, WindowsSDKVersion",
-                      self.refusal_of("@set VCToolsInstallDir=x\r\n"))
+        self.assertIn("vcvars64.bat set no WindowsSDKVersion", self.refusal_of("@set VCToolsVersion=1\r\n"))
 
 
 class RootsTest(unittest.TestCase):

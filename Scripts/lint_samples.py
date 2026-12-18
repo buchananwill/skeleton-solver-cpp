@@ -107,16 +107,22 @@ struct edge_record
     edge_count edge_index{};
 };
 
-class edge_counter
+class edge_average
 {
 public:
-    [[nodiscard]] int count_total() const
+    void add_edge(int length)
     {
-        return total_;
+        length_sum_ += length;
+        ++edge_count_;
+    }
+    [[nodiscard]] int read_average() const
+    {
+        return edge_count_ == 0 ? 0 : length_sum_ / edge_count_;
     }
 
 private:
-    int total_{};
+    int length_sum_{};
+    int edge_count_{};
 };
 }
 """
@@ -317,14 +323,6 @@ void add_sample_tests()
 # -- the samples -------------------------------------------------------------------------------------------------------
 
 
-def identifier(violating: str) -> Sample:
-    return Sample("CPS.R62", "readability-identifier-naming", violating)
-
-
-def text_rule(rule: str, name: str, violating: str, **fields) -> Sample:
-    return Sample(rule, f"skeleton-{name}", violating, **fields)
-
-
 def layout_samples() -> Iterator[Sample]:
     companions = ((HEADER_PATH, LAYOUT_HEADER), (GUARD, GUARD_SOURCE))
     yield Sample("CPS.R42", "format", "int f(const int& value);\n", conforming=LAYOUT_SOURCE, companions=companions)
@@ -345,17 +343,17 @@ def naming_samples() -> Iterator[Sample]:
                       "typedef int BadTypedef;", "void BadFunction();", "struct s { void BadMethod(); };",
                       "int f() { int BadLocal = 1; return BadLocal; }", "void f(int BadParameter);",
                       "struct s { int BadMember; };", "class s { public: int BadPublic; };",
-                      "inline constexpr int BadConstant = 1;", "class s { int value; };",
+                      "inline constexpr int BadConstant = 1;",
                       "class s { protected: int value; };", "struct s { static constexpr int BadStatic = 1; };",
                       "class s { static int BadShared; };", "template <typename value_type>\nstruct s {};"):
-        yield identifier(violating)
+        yield Sample("CPS.R62", "readability-identifier-naming", violating)
     yield Sample("CPS.R62", "readability-identifier-naming", "class BadClass {};", conforming=NAMING_SOURCE,
                  path=HEADER_PATH)
     yield Sample("CPS.R64", "readability-identifier-naming", "class s { int value; };")
-    yield text_rule("CPS.R62", "file-name", "int f();", conforming="int f();\n", path="solver/src/BadName.cpp",
-                    conforming_path="solver/src/fp_environment_2.cpp")
+    yield Sample("CPS.R62", "skeleton-file-name", "int f();", conforming="int f();\n", path="solver/src/BadName.cpp",
+                 conforming_path="solver/src/fp_environment_2.cpp")
     for violating in ("int small = 1;", "double d = std::numeric_limits<double>::min();", "int check(int value);"):
-        yield text_rule("CPS.R65", "host-macro-name", violating, conforming=HOST_NAME_SOURCE)
+        yield Sample("CPS.R65", "skeleton-host-macro-name", violating, conforming=HOST_NAME_SOURCE)
 
 
 def whole_rule_samples() -> Iterator[Sample]:
@@ -376,14 +374,14 @@ def whole_rule_samples() -> Iterator[Sample]:
                  "#include <string>\n#include <utility>\n"
                  "std::string f() { std::string const a = \"a\"; return std::move(a); }")
     for violating in ("auto l = [&] { };", "auto l = [=, &x] { };"):
-        yield text_rule("CPS.R46", "implicit-capture", violating, conforming=CAPTURE_SOURCE)
-    yield text_rule("CPS.R17", "forced-inline", "__forceinline int f();")
-    yield text_rule("CPS.R17", "forced-inline", "[[gnu::always_inline]] int f();")
+        yield Sample("CPS.R46", "skeleton-implicit-capture", violating, conforming=CAPTURE_SOURCE)
+    yield Sample("CPS.R17", "skeleton-forced-inline", "__forceinline int f();")
+    yield Sample("CPS.R17", "skeleton-forced-inline", "[[gnu::always_inline]] int f();")
     yield Sample("LE.R23", "readability-function-size",
                  "int f(int x) {\n if (x) {\n  if (x > 1) {\n   if (x > 2) {\n    return 1;\n   }\n  }\n }\n"
                  " return 0;\n}", conforming=THRESHOLD_SOURCE)
     for violating in ("int* p = new int;", "void f(int* p)\n{\n    delete p;\n}"):
-        yield text_rule("CSAFE.R2", "new-delete", violating, conforming=DEFAULTED_SOURCE)
+        yield Sample("CSAFE.R2", "skeleton-new-delete", violating, conforming=DEFAULTED_SOURCE)
     yield Sample("CSAFE.R2", "cppcoreguidelines-no-malloc", "#include <cstdlib>\nvoid* f() { return std::malloc(4); }")
     yield Sample("scope 13", "clang-diagnostic-error", "int f() { throw 1; }")
     yield Sample("scope 13", "clang-diagnostic-error",
@@ -397,7 +395,7 @@ def part_rule_samples() -> Iterator[Sample]:
     yield Sample("LE.R21", "misc-include-cleaner", "#include <vector>")
     yield Sample("LE.R21", "readability-duplicate-include", "#include <vector>\n#include <vector>")
     for violating in ("enum kind { one };", "enum struct kind { one };"):
-        yield text_rule("CPS.R16", "enum-class", violating, conforming=ENUM_SOURCE)
+        yield Sample("CPS.R16", "skeleton-enum-class", violating, conforming=ENUM_SOURCE)
     yield Sample("CPS.R19", "cert-dcl50-cpp", "void f(int n, ...) { (void)n; }")
     yield Sample("CPS.R27", "readability-isolate-declaration", "int f() { int a = 1, b = 2; return a + b; }")
     yield Sample("CPS.R21", "modernize-use-default-member-init", "struct s { int a; s() : a(1) {} };")
@@ -409,7 +407,7 @@ def part_rule_samples() -> Iterator[Sample]:
     for violating in ("void offset(int width, bool inward);", "void offset(int width,\n            bool inward);",
                       "void offset(bool inward = default_mode);", "void offset([[maybe_unused]] bool inward);",
                       "void offset(bool const& inward);"):
-        yield text_rule("CPS.R28", "bool-parameter", violating, conforming=FUNCTION_TYPE_SOURCE)
+        yield Sample("CPS.R28", "skeleton-bool-parameter", violating, conforming=FUNCTION_TYPE_SOURCE)
     yield Sample("CPS.R30", "google-runtime-int", "long f();")
     yield Sample("CPS.R33", "modernize-use-constraints",
                  "#include <type_traits>\ntemplate <typename T>\n"
@@ -423,9 +421,9 @@ def part_rule_samples() -> Iterator[Sample]:
                  "class s {\n  int v_ = 0;\n  int twice() { return v_ * 2; }\n};")
     yield Sample("CPS.R43", "readability-non-const-parameter", "int f(int* p) { return *p; }")
     for violating in ("// ---- helpers ----", "// region helpers", "int count; // ---- helpers ----"):
-        yield text_rule("CPS.R53", "section-comment", violating, conforming=COMMENT_SOURCE)
+        yield Sample("CPS.R53", "skeleton-section-comment", violating, conforming=COMMENT_SOURCE)
     for violating in ("// total += area;", "/* total += area; */", "    // }", "int read(); // int write();"):
-        yield text_rule("CPS.R54", "commented-code", violating, conforming=COMMENT_SOURCE)
+        yield Sample("CPS.R54", "skeleton-commented-code", violating, conforming=COMMENT_SOURCE)
     yield Sample("CPS.R61", "modernize-use-ranges",
                  "#include <algorithm>\n#include <vector>\n"
                  "bool f(std::vector<int>& v) { return std::find(v.begin(), v.end(), 1) != v.end(); }")
@@ -457,21 +455,21 @@ def safety_samples() -> Iterator[Sample]:
                       "int f()\n{\n    static int count(0);\n    return count;\n}",
                       "int f()\n{\n    [[maybe_unused]] static int count = 0;\n    return 0;\n}",
                       "int f()\n{\n    alignas(8) static int count = 0;\n    return count;\n}"):
-        yield text_rule("CSAFE.R9", "mutable-static", violating, conforming=STATIC_SOURCE)
-    yield text_rule("CSAFE.R13", "anonymous-namespace", "namespace {", conforming=ENUM_SOURCE)
+        yield Sample("CSAFE.R9", "skeleton-mutable-static", violating, conforming=STATIC_SOURCE)
+    yield Sample("CSAFE.R13", "skeleton-anonymous-namespace", "namespace {", conforming=ENUM_SOURCE)
     for violating in ("float x;", "long double x;"):
-        yield text_rule("CSAFE.R15", "float-type", violating, conforming=FLOAT_OUTSIDE_SOURCE,
-                        conforming_path=TEST_PATH)
+        yield Sample("CSAFE.R15", "skeleton-float-type", violating, conforming=FLOAT_OUTSIDE_SOURCE,
+                     conforming_path=TEST_PATH)
     yield Sample("CSAFE.R15", "performance-type-promotion-in-math-fn",
                  "#include <math.h>\nfloat f(float x) { return sqrt(x); }")
     yield Sample("CSAFE.R15", "clang-diagnostic-double-promotion", "double f(float x) { return x; }")
     for violating in ("double y = std::sin(x);", "double y = hypot(a, b);", "double y = ::pow(a, b);"):
-        yield text_rule("CSAFE.R17", "platform-math", violating, conforming=PLATFORM_MATH_SOURCE)
+        yield Sample("CSAFE.R17", "skeleton-platform-math", violating, conforming=PLATFORM_MATH_SOURCE)
     for violating in ("std::ranges::sort(values);", "std::stable_sort(values.begin(), values.end());"):
-        yield text_rule("CSAFE.R19", "unstable-sort", violating, conforming=SORT_OUTSIDE_SOURCE,
-                        conforming_path=TEST_PATH)
-    yield text_rule("CSAFE.R21", "ambient-header", "#include <chrono>", conforming=CLOCK_OUTSIDE_SOURCE,
-                    conforming_path=TEST_PATH)
+        yield Sample("CSAFE.R19", "skeleton-unstable-sort", violating, conforming=SORT_OUTSIDE_SOURCE,
+                     conforming_path=TEST_PATH)
+    yield Sample("CSAFE.R21", "skeleton-ambient-header", "#include <chrono>", conforming=CLOCK_OUTSIDE_SOURCE,
+                 conforming_path=TEST_PATH)
     yield Sample("CSAFE.R21", "cert-msc50-cpp", "#include <cstdlib>\nint f() { return std::rand(); }")
     yield Sample("CSAFE.R23", "bugprone-narrowing-conversions", "int f(double x) { int y = 0; y += x; return y; }")
     yield Sample("CSAFE.R23", "bugprone-implicit-widening-of-multiplication-result",
@@ -491,12 +489,12 @@ def safety_samples() -> Iterator[Sample]:
 
 def testing_samples() -> Iterator[Sample]:
     for rule, violating in (("CT.R6", "EXPECT_DOUBLE_EQ(a, b);"), ("CT.R7", "ASSERT_FLOAT_EQ(a, b);")):
-        yield text_rule(rule, "hidden-tolerance", violating, path=TEST_PATH)
+        yield Sample(rule, "skeleton-hidden-tolerance", violating, path=TEST_PATH)
     for violating in ("GTEST_SKIP();", "void DISABLED_solve();", "#include <gtest/gtest-spi.h>",
                       '#include "gtest/gtest-spi.h"', "EXPECT_NONFATAL_FAILURE(run(), \"\");"):
-        yield text_rule("CT.R11", "hidden-red", violating, conforming=COMMENT_SOURCE, path=TEST_PATH)
+        yield Sample("CT.R11", "skeleton-hidden-red", violating, conforming=COMMENT_SOURCE, path=TEST_PATH)
     for violating in ("void set_for_testing();", "#define SKELETON_SOLVER_TEST_ONLY", "FRIEND_TEST(suite, name);"):
-        yield text_rule("CT.R13", "test-seam", violating, conforming="int read_latest_only_value();\n")
+        yield Sample("CT.R13", "skeleton-test-seam", violating, conforming="int read_latest_only_value();\n")
 
 
 def defect_samples() -> Iterator[Sample]:
@@ -607,21 +605,17 @@ SAMPLES: tuple[Sample, ...] = tuple(
 
 # What stays a reviewer's of each rule that lint owns in part (foundation decision 55). Any other rule with a sample is
 # owned whole.
-NAMING_LEFT = "type-kind prefixes, verbs, whether privacy is earned"
-INCLUDES_LEFT = "host types, forward declaration, weight"
-LIFETIMES_LEFT = "containers, other `.get()`, other paths"
-AUTO_AND_CONST_LEFT = "other visible types, deliberate copies"
 COMMENTS_LEFT = "other wordings"
 LIBRARY_CALLS_LEFT = "hand-rolled loops, ties"
 TOLERANCE_LEFT = "other comparisons"
 LEFT_TO_REVIEW = {
-    "CPS.R62": NAMING_LEFT,
-    "CPS.R64": NAMING_LEFT,
+    "CPS.R62": "type-kind prefixes, verbs",
+    "CPS.R64": "whether privacy is earned",
     "CPS.R65": "other hosts' macros",
-    "CPS.R5": INCLUDES_LEFT,
-    "CPS.R7": INCLUDES_LEFT,
-    "CPS.R8": INCLUDES_LEFT,
-    "LE.R21": INCLUDES_LEFT,
+    "CPS.R5": "host types",
+    "CPS.R7": "forward declaration",
+    "CPS.R8": "weight",
+    "LE.R21": "forward declaration",
     "CPS.R16": "bitmask operators",
     "CPS.R19": "undefined declarations",
     "CPS.R27": "members and globals",
@@ -631,18 +625,18 @@ LEFT_TO_REVIEW = {
     "CPS.R28": "unnamed parameters",
     "CPS.R30": "where width matters",
     "CPS.R33": "SFINAE beyond `enable_if`",
-    "CPS.R38": AUTO_AND_CONST_LEFT,
-    "CPS.R40": AUTO_AND_CONST_LEFT,
-    "CPS.R43": AUTO_AND_CONST_LEFT,
+    "CPS.R38": "other visible types",
+    "CPS.R40": "deliberate copies",
+    "CPS.R43": "returns by reference",
     "CPS.R53": COMMENTS_LEFT,
     "CPS.R54": COMMENTS_LEFT,
     "CPS.R61": LIBRARY_CALLS_LEFT,
     "LE.R15": LIBRARY_CALLS_LEFT,
     "LE.R16": "unused public code",
     "CPS.R71": "the strong type's form",
-    "CSAFE.R1": LIFETIMES_LEFT,
-    "CSAFE.R5": LIFETIMES_LEFT,
-    "CSAFE.R12": LIFETIMES_LEFT,
+    "CSAFE.R1": "containers",
+    "CSAFE.R5": "other `.get()`",
+    "CSAFE.R12": "other paths",
     "CSAFE.R9": "state behind pointers",
     "CSAFE.R13": "the file namespace's name",
     "CSAFE.R15": "semantics",

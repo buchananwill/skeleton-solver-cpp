@@ -74,7 +74,7 @@ def usage_lines() -> list[str]:
     return [f"    {call:<{width}}  {OPERATIONS[name].summary}" for name, call in calls.items()]
 
 
-def perform(name: str, targets: Sequence[str]) -> Verdict:
+def dispatch(name: str, targets: Sequence[str]) -> Verdict:
     operation = OPERATIONS.get(name)
     if operation is None:
         print("\n".join(usage_lines()))
@@ -96,7 +96,7 @@ def main(arguments: Sequence[str]) -> int:
         output.reconfigure(errors="backslashreplace")
     name, *targets = arguments or [""]
     try:
-        verdict = perform(name, targets)
+        verdict = dispatch(name, targets)
     except Refusal as refusal:
         print(f"refused: {refusal}")
         verdict = Verdict.INCOMPLETE

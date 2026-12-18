@@ -22,7 +22,9 @@ from toolchains import Toolchain, Verdict
 
 FORMAT_CHECK = "format"
 OWN_CHECKS = lint_text_rules.CHECKS | {lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK}  # lint's, not clang-tidy's
-UNWAIVABLE = frozenset({FORMAT_CHECK, "skeleton-suppression", "refused-configuration", "refused-extension"})
+WAIVER_CHECK = "waiver"
+UNWAIVABLE = frozenset({FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK, lint_files.REFUSED_CONFIGURATION,
+                        lint_files.REFUSED_EXTENSION})
 
 
 class Report(NamedTuple):
@@ -91,7 +93,7 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
     remaining = list(findings)
     for waiver in waivers:
         if not can_be_waived(waiver.check):
-            remaining.append(Finding(waiver.path, 0, "waiver", f"{waiver.check} cannot be waived"))
+            remaining.append(Finding(waiver.path, 0, WAIVER_CHECK, f"{waiver.check} cannot be waived"))
             continue
         named = [each for each in remaining
                  if each.path == waiver.path and each.check == waiver.check and source_line(root, each) == waiver.line]
@@ -100,7 +102,7 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
             remaining = [each for each in remaining if each not in named]
         elif lines or waiver.path not in unchecked:
             problem = "stale" if not lines else "ambiguous"
-            remaining.append(Finding(waiver.path, 0, "waiver",
+            remaining.append(Finding(waiver.path, 0, WAIVER_CHECK,
                                      f"{problem}: {waiver.check} matches {len(lines)} lines reading: {waiver.line}"))
     return remaining
 
