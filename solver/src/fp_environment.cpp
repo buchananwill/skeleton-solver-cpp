@@ -3,6 +3,7 @@
 #include "fp_environment.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 
 #include <limits>
 

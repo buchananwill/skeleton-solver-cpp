@@ -18,6 +18,8 @@ SMOKE = "tests/smoke/unity_smoke.cpp"  # the unity build of every library source
 NOT_LINTED = frozenset({
     SMOKE,
     "tests/probes/numeric_unity.cpp",
+    # Linted alone, a header holding only a macro for other files is -Wunused-macros.
+    "solver/src/fusion_probe_definition.h",
     "tests/smoke/host_macros.h",
     "tests/probes/pun_field.cpp",
     "tests/probes/pun_parameter.cpp",

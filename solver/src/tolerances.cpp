@@ -3,6 +3,7 @@
 #include "tolerances.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "number_semantics.h"
 #include "skeleton_solver/floor_lengths.h"

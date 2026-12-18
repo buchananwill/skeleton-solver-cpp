@@ -3,6 +3,7 @@
 #include "loop_crossing.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "hypotenuse.h"
 #include "number_semantics.h"

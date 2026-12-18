@@ -3,6 +3,7 @@
 #include "ray_intersection.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "number_semantics.h"
 #include "ray.h"

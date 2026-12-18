@@ -3,6 +3,7 @@
 #include "hypotenuse.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 #include "number_semantics.h"
 #include "tolerance_constants.h"
 

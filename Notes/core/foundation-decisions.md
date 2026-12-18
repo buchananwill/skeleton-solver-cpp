@@ -28,7 +28,8 @@ CMakeLists.txt, CMakePresets.json   development build: warnings, exceptions and 
 .clang-format, .clang-tidy          the only configuration of either tool
 solver/                             CMakeLists.txt, LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md
   include/skeleton_solver/          version.h, strong_value.h (exactly as scope §1 declares it)
-  src/                              fp_guard.h, fp_guard_end.h, fusion_probe.h, fp_environment.h,
+  src/                              fp_guard.h, fp_guard_end.h, fusion_probe.h, fusion_probe_definition.h,
+                                    fp_environment.h,
                                     fp_environment.cpp
 tests/                              CMakeLists.txt, run_suite.cmake, test_manifest.txt, build_mode_check.h,
                                     test_registry.{h,cpp}, registered_test.h, same_bits.{h,cpp},
@@ -220,7 +221,7 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
 8. **What escapes the guard with no macro is refused at run time**: with FMA available, clang's `-ffp-contract=fast`,
    and its unsafe and fast models, fused through the guard, and the canary caught each. **Each library source that
    does floating-point arithmetic carries its own fusion probe** (SSC.D175), decision 12's expression stamped into
-   it by the macro of `fusion_probe.h`, so that a source which a host compiles with other options, per file or in
+   it by the macro of `fusion_probe_definition.h`, so that a source which a host compiles with other options, per file or in
    another unity chunk, is refused too.
 9. **Library code never computes or classifies a `double` through a standard template or inline function**, whose
    definition escapes the guard: `std::inner_product` fused in a unity build and, by link order, in a separate one, and

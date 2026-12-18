@@ -3,6 +3,7 @@
 #include "vector_math.h"
 
 #include "fusion_probe.h"
+#include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "ray.h"
 #include "segment.h"
