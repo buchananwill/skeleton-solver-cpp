@@ -538,6 +538,32 @@ For the lead:
     the verifier's first run is filtered, and decision 11's parallelism bound waits on a measurement.
   - Its CLAUDE.md patch (decision 36 and verification decision 14) is unapplied at
     Saved/Reviews/feature-standalone-solver/unit-2c-texts.patch and goes to the user when the loop closes.
+- **154. Both reviews of job (b1) at 9097969 are ruled: every finding of unit-2b1-shape-1 (29) and unit-2b1-safety-1
+  (11) goes to a fresh reviser, the environment check gains a DAZ probe, and the two unconfirmed safety findings are
+  decided as below.**
+  - **The check cannot see DAZ alone (safety F4, F5; a defect in foundation decisions 12 and 13):** the no-flushing
+    probe's operand is a normal number, so DAZ with FTZ off still passes. Decision 12 gains a probe whose operand is a
+    subnormal and whose result is nonzero when subnormal inputs are not read as zero, and "holds only if all three
+    probes hold" becomes four. Decision 13's `.flushed` tests set the two bits separately, as it says, on x64: one test
+    for FTZ alone, one for DAZ alone, each expecting false; on ARM64 FPCR.FZ flushes both. The spec text is amended in
+    the same commit.
+  - **Sanitised presets (safety F1):** `windows_clang_sanitised` and `linux_clang_sanitised` build Debug, as the spec
+    says, and a test or check proves the build type of each preset from `cmake --preset <name> -N`.
+  - **Safety F6 (unconfirmed) is decided without waiting for a measurement:** the environment scope restores the control
+    register's flush bits itself, through the helpers it already has, after `std::fesetenv`, so that no test depends on
+    whether UCRT's `fesetenv` restores MXCSR.
+  - **Safety F9 (unconfirmed) is declined for this unit:** no unit test can fail the fusion probe or prove the listener
+    fires, and decision 35 plants both in the gate, which is unit 3.
+  - **`run_suite.cmake` (safety F2, F10):** it counts only cases that ran, not `notrun` or skipped ones, so a suite
+    whose tests are all disabled fails; and a filter is validated to the plain leading-components form before it is
+    spliced into `--gtest_filter`. `add_test` refuses a name with fewer than two dots (F8). `have_same_bits` gets a test
+    (F7); `strong_value` gets none, as its tests are the pun check of job (b2) (F11).
+  - **Shape F1 is the first application of SSC.D145:** the four types defined in `.cpp` files (`registered_test`,
+    `environment_listener`, `probe_result`, `rounding_row`) go to headers, per CPS.R9. `build_mode_check.h` is an
+    `#error` when its macro is unset (shape F4, safety F3). The control-register helpers get a header and source pair of
+    their own, and the mask `0x8040` is named as its two bits (shape F2, F7, F8).
+  - **Spec amendments in the same commit:** foundation decision 4's sentence on the framework's warnings states the
+    order of the root CMake file, as built; decisions 12 and 13 as above.
 
 ## Findings
 
