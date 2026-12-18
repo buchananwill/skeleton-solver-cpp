@@ -56,9 +56,8 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
 
 ## Linkage and library semantics
 
-- **[CSAFE.R13 no-anonymous-namespace]** Never write an anonymous namespace; put file-local helpers in a named
-  namespace `detail::<file_name>_file`, inside the library's namespace; the suffix keeps it apart from the type the
-  file is named for.
+- **[CSAFE.R13 no-anonymous-namespace]** Never write an anonymous namespace or a file-local `static` function; a helper
+  has external linkage in a named namespace, in the form `CPS.R72 helper-forms` gives.
 - **[CSAFE.R14 explicit-like-neighbours]** Where neighbouring code is explicit about a library behaviour (a default
   argument, a container's order, a tie-break), be explicit about it too.
 
@@ -118,8 +117,9 @@ value and an object by reference, so a number parameter is always ported by valu
 ### [CSAFE.R13 no-anonymous-namespace]
 
 A host may compile several of the library's sources as one translation unit. Equal names in different files' anonymous
-namespaces then share one namespace and collide or change overload resolution. A namespace named for its file keeps
-them apart.
+namespaces or `static` functions then share one scope and collide or change overload resolution. External linkage in a
+named namespace reports a collision of equal signatures in every build; the same name with another signature is an
+overload wherever both declarations are visible, so the unity compile and review catch that case.
 
 ### [CSAFE.R15 strict-float-semantics]
 

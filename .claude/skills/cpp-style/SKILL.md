@@ -165,6 +165,13 @@ never whether the right design is made.
 - **[CPS.R50 private-sub-namespace]** *(retired: CPS.R63)* The implementation namespace is `detail`, since `private`
   is a keyword.
 - **[CPS.R63 detail-sub-namespace]** Put implementation details in a `detail` sub-namespace of the library's namespace.
+- **[CPS.R72 helper-forms]** Give a helper external linkage in the `detail` sub-namespace (`CPS.R63`), in one of two
+  forms, chosen by judgement: a file-local helper is declared at the top of its own `.cpp` with its definition below,
+  and a helper another file also calls is declared in an internal header.
+  - A file that re-declares another file's helper has made it shared: move the declaration to the internal header. A
+    test that calls an internal helper is a seam, which `CT.R13 no-test-seam` governs.
+  - Name a helper as simply as it is, never padded to be unique; a collision between two simple names means the helper
+    already exists, so reuse it or hoist it to the internal header.
 
 ## Comments
 
@@ -273,3 +280,13 @@ A plain aggregate wrapper such as `struct node_id { int value{}; };` is no stron
 from a bare `int`, positionally, by nested braces or by designator, so the only pun it rejects is one wrapper passed for
 another. An alias of the raw type rejects nothing. The explicit constructor stops the type being an aggregate, which
 closes all of these.
+
+### [CPS.R72 helper-forms]
+
+Internal linkage hides a helper from the linker, so two sources that define the same name build alone and collide as
+one redefinition in a unity build, which is how a host compiles a vendored library. External linkage in a named
+namespace fails loudly in every build for a second helper of the same name and signature, and the failure is the useful
+signal: probable duplication. The same name with another signature is an overload wherever both declarations are
+visible, as in unity, so the unity compile and review catch that case. Padding a name to avoid the collision hides the
+duplication and lets near-identical clones multiply. Declaring a helper before its definition keeps
+`-Wmissing-prototypes` (clang) and `-Wmissing-declarations` (GCC) reporting a helper that was never declared.
