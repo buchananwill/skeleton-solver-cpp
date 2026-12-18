@@ -172,24 +172,6 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
         self.assertTrue([line for line in lines if line.startswith("solver/src/a.cpp:1: format: ")])
         self.assertEqual(self.source.read_bytes(), b"long  f();\n")
 
-    def test_check_passes_a_clean_tree_and_fails_one_with_a_finding(self):
-        elsewhere = self.root / "demo" / "a.cpp"  # outside solver/, which the source checks hold to its own rules
-        elsewhere.parent.mkdir()
-        for text, expected in ((b"int f();\n", (0, "check: PASS")), (b"long f();\n", (1, "check: FAIL"))):
-            with self.subTest(text=text):
-                elsewhere.write_bytes(text)
-                test_support.commit_all(self.root)
-                code, lines = run_dev("check", root=self.root)
-                self.assertEqual((code, lines[-1]), expected)
-                self.assertIn("tree: clean", lines)
-
-    def test_check_says_that_the_tree_is_not_clean(self):
-        test_support.commit_all(self.root)
-        (self.root / "notes.txt").write_bytes(b"unsaved\n")
-        code, lines = run_dev("check", root=self.root)
-        self.assertEqual((code, lines[-1]), (0, "check: PASS"))
-        self.assertIn("tree: not clean", lines)
-
     def test_a_character_the_console_lacks_costs_neither_findings_nor_verdict(self):
         self.source.write_bytes('static_assert(sizeof(int) == 1, "\u0394");\n'.encode())
         code, lines = run_dev("lint", root=self.root, variables={"PYTHONIOENCODING": "cp1252"})
@@ -207,6 +189,46 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
         code, lines = run_dev("lint", root=self.root)
         self.assertEqual((code, lines[-1]), (2, "lint: INCOMPLETE"))
         self.assertIn("refused: the operation could not run to its end", lines)
+
+
+class CheckOperationTest(test_support.ScratchDirectory):
+    """`check` over a scratch tree that holds the real library and the files the source checks read."""
+
+    def setUp(self):
+        super().setUp()
+        test_support.copy_tools(self.root)
+        test_support.seed_source_inputs(self.root)
+        self.elsewhere = self.root / "demo" / "a.cpp"  # outside solver/, which the source checks hold to their rules
+        self.elsewhere.parent.mkdir()
+        self.notices = self.root / "solver" / "THIRD_PARTY_NOTICES.md"
+
+    def check(self) -> tuple[int, list[str]]:
+        test_support.commit_all(self.root)
+        return run_dev("check", root=self.root)
+
+    def test_check_passes_a_clean_tree_and_fails_one_with_a_lint_finding(self):
+        for text, expected in ((b"int f();\n", (0, "check: PASS")), (b"long f();\n", (1, "check: FAIL"))):
+            with self.subTest(text=text):
+                self.elsewhere.write_bytes(text)
+                code, lines = self.check()
+                self.assertEqual((code, lines[-1]), expected)
+                self.assertIn("tree: clean", lines)
+
+    def test_check_fails_on_a_source_finding_that_lint_does_not_see(self):
+        self.elsewhere.write_bytes(b"int f();\n")
+        self.notices.write_bytes(self.notices.read_bytes() + b"\nGoogleTest\n")
+        code, lines = self.check()
+        self.assertEqual((code, lines[-2:]), (1, ["findings: 1", "check: FAIL"]))
+        self.assertTrue([line for line in lines
+                         if line.startswith("solver/THIRD_PARTY_NOTICES.md:") and "source-forbidden-name" in line])
+
+    def test_check_says_that_the_tree_is_not_clean(self):
+        self.elsewhere.write_bytes(b"int f();\n")
+        test_support.commit_all(self.root)
+        (self.root / "notes.txt").write_bytes(b"unsaved\n")
+        code, lines = run_dev("check", root=self.root)
+        self.assertEqual((code, lines[-1]), (0, "check: PASS"))
+        self.assertIn("tree: not clean", lines)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from unittest import mock
 
+import gate_checks
 import lint_proof
 import programs
 import toolchains
@@ -49,12 +50,14 @@ def seed_repository(root: Path) -> None:
 
 
 def seed_source_inputs(root: Path) -> None:
-    """What the source checks read, copied from the real tree: they hold the tree to rules that it meets."""
-    for name in ("CMakeLists.txt", "LICENSE", "tests/CMakeLists.txt"):
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(REPOSITORY / name, root / name)
-    for name in ("solver", "tests/third_party"):
-        shutil.copytree(REPOSITORY / name, root / name)
+    """What the source checks read, copied from the real tree: for a test of `check` over a tree that meets them."""
+    for name in gate_checks.SOURCE_INPUTS:
+        source = REPOSITORY / name
+        if source.is_dir():
+            shutil.copytree(source, root / name)
+        else:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, root / name)
 
 
 def copy_tools(root: Path) -> None:
@@ -69,7 +72,6 @@ def copy_tools(root: Path) -> None:
                                                       encoding="utf-8")
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")
     seed_repository(root)
-    seed_source_inputs(root)
 
 
 def commit_all(root: Path) -> None:

@@ -19,6 +19,7 @@ try:
     import lint
     import programs
     import toolchains
+    from lint_files import Finding
     from lint_waivers import WAIVERS
     from programs import Refusal
     from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
@@ -40,17 +41,19 @@ def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
     return Verdict.PASS
 
 
-def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
+def lint_and_report(toolchain: Toolchain, paths: Sequence[str], unwaivable: Sequence[Finding] = ()) -> Verdict:
     lint.report_waivers(WAIVERS)
-    return lint.report_findings(lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS))
+    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS)
+    return lint.report_findings(lint.joined_with(linted, unwaivable))
+
+
+def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
+    return lint_and_report(toolchain, paths)
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     programs.report_tree(REPOSITORY)
-    lint.report_waivers(WAIVERS)
-    linted = lint.lint_paths(toolchain, REPOSITORY, [], WAIVERS)
-    sources = gate_checks.source_findings(REPOSITORY)
-    return lint.report_findings(lint.Report(sorted({*linted.findings, *sources}), linted.refusals))
+    return lint_and_report(toolchain, [], gate_checks.source_findings(REPOSITORY))
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
@@ -113,7 +116,7 @@ class Operation(NamedTuple):
 OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
-    "check": Operation(check_operation, "", "before review: lint everything"),
+    "check": Operation(check_operation, "", "before review: lint everything, then the source checks"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, then test and judge a preset", fewest=1,
