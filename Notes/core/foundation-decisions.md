@@ -34,9 +34,9 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     fp_control_register.{h,cpp}, fp_environment_scope.{h,cpp},
                                     environment_listener.{h,cpp}, probe_result.h, refused_change.h, test_main.cpp,
                                     suites.h, version_tests.cpp, same_bits_tests.cpp, fp_environment_tests.cpp,
-                                    pun_check.h, pun_check_tests.cpp
+                                    pun_check.h, pun_expectation.h, pun_samples.h, pun_check_tests.cpp
   third_party/                      CMakeLists.txt; googletest/: LICENSE, include/, src/, unmodified
-  smoke/unity_smoke.cpp             the host-like translation unit
+  smoke/                            unity_smoke.cpp (the host-like translation unit), host_macros.h
   probes/vendor_host/               CMakeLists.txt, main.cpp: a host of a copied solver/
   probes/                           pun_{good,field,parameter,missed_field}.cpp,
                                     planted_{results,faults}_{main.cpp,manifest.txt}
@@ -117,11 +117,13 @@ template <typename To> void accept(To);                                      // 
 template <typename To, typename From>
 concept list_initialises = requires(From& from) { accept<To>({from}); }
     || requires(From const& from) { accept<To>({from}); } || requires { accept<To>({std::declval<From>()}); };
-template <typename Owner, std::size_t From, std::size_t To> inline constexpr bool is_exempt = false;
-template <typename Owner, typename Fields> constexpr bool check_all_pairs(); // Fields is a std::tuple
+template <typename From, typename To> inline constexpr bool is_exempt = false; // the ordered pair of types
+template <typename Fields> constexpr bool are_all_pairs_clear();             // Fields is a std::tuple
+template <typename Signature> using parameters_of = /* std::tuple of the signature's parameters */;
 }
-// SKELETON_SOLVER_CHECK_FIELDS(Type, names...): binds every field, then checks every ordered pair
-// SKELETON_SOLVER_CHECK_PARAMETERS(Function): checks every ordered pair of parameters
+// SKELETON_SOLVER_CHECK_FIELDS(Type, names...): at global scope, binds every field, then checks every ordered pair
+// SKELETON_SOLVER_CHECK_PARAMETERS(Signature): checks every ordered pair of the parameters of an explicit function
+//   signature such as void(int, int), which an overload, a member function or a constructor can also be given
 ```
 
 ```python
@@ -286,13 +288,23 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     - fails and never publishes a report with no test case, which an absent name gives at exit 0. It does not pass
       `--gtest_fail_if_no_test_selected`: 1.17.0 lacks it, and given it runs nothing and exits 0 (SSC.F48).
 23. **The pun check is compile-time** (scope 68), failing with `accidental type pun` on any ordered pair that
-    `is_exempt` does not specialise. Its test file proves it both ways on an aggregate wrapper, an optional,
-    a `strong_value` and an exempt point; the node that lands a public type applies it to that type (SSC.D110).
+    `is_exempt` does not specialise. An exemption is keyed on the ordered pair of the two types, for a field and a
+    parameter alike. One samples header, `pun_samples.h`, holds the sample types and the point's check; the tests are
+    the rows of one helper, each named `<subject>.<clear|pun>`, and prove the check both ways on an aggregate wrapper,
+    an optional, a `strong_value`, an exempt pair and an exemption in one direction only. The macros' failure paths are
+    proved at configure: `tests/CMakeLists.txt` compiles the four probes with `try_compile` and the preset's own
+    compiler, as static libraries, and fails the configure unless `pun_good` compiles and each other probe fails with
+    its diagnostic, `accidental type pun` or, for `pun_missed_field`, the compiler's structured-binding count error
+    (SSC.D162). Unit 3's gate keeps decision 35's plants for its detectors and does not repeat that proof. The node
+    that lands a public type applies the check to that type (SSC.D110); the field macro is used at global scope.
 24. **`skeleton_solver_smoke` proves the unity build beside a host's macros and mode, in every preset**: one translation
-    unit of `<windows.h>` on Windows, scope 62's example macros undefined first (`min` and `max` on Windows alone, as
-    they break libstdc++), public headers, scope §1's standard headers, then every library source, under the flags of
-    every other target, with decision 12's fusion expression in host code before and after the sources. It exits 0 only
-    if the check holds and those two agree; an unfiltered test operation and the gate run it, outside CTest.
+    unit of `<windows.h>` on Windows, then the macros of scope 62's example (`min` and `max` on Windows alone, as they
+    break libstdc++), defined in `smoke/host_macros.h` and undefined first only where `<windows.h>` defines them, public
+    headers, scope §1's standard headers, then every library source, under the flags of every other target, with
+    decision 12's fusion expression in host code before and after the sources. The smoke takes its include path and
+    C++20 requirement from `skeleton_solver_core`, and the configure fails when it omits a public header or a library
+    source. It exits 0 only if the check holds and those two agree; an unfiltered test operation and the gate run it,
+    outside CTest.
 
 ### The gate
 

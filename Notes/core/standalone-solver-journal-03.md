@@ -26,11 +26,24 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Measured at the opening of session 3, 2026-12-18 (git status and git worktree list only; no suite re-run).** Branch
-feature/standalone-solver at 50e9fc7, clean before this journal was opened, nothing pushed. Node 1 unit 1's second
-revision is committed at 2b3d048, unreviewed against its answers and unverified (SSC.F60). Tooling: 209 tests passing
-and check PASS are the reviser's report, inherited and not re-run. No C++ exists. Worktrees: Saved/worktrees/node3 and
-Saved/worktrees/viewer-spike, as in session 2. Session 2 ended because the user went to sleep, not by compaction.
+**Measured at the close of session 3, 2026-12-18, by verifiers' records the lead read (the lead re-ran nothing
+itself).**
+- **Branch:** feature/standalone-solver, nothing pushed or merged to main. The last verified tree is 819d714 (SSC.F71);
+  later commits are journals and roadmap rows only.
+- **Measured:** `check` PASS with findings 0 and the two real waivers; `tooling` PASS with 306 tests (SSC.F69, again at
+  819d714); on `windows_clang_sanitised` `configure`, `build` and the unfiltered `test` PASS with 26 tests and none red,
+  smoke exit 0 (SSC.F68, SSC.F71). **No other preset has ever been built.**
+- **Merged into the arc branch and verified:** node 1's unit 1 (the lint tooling), unit 2's jobs (a) the lint sweep,
+  (b1) the build skeleton and library, (c) the dev.py operations, (b2) the pun check and smoke; node 5's vector exporter
+  (200 files, 8,338,937 bytes, SSC.F63); node 6's exporter families (354 cases, SSC.F70) and node 6's approved spec
+  (SSC.D148).
+- **Nothing was running at the close.** Job (c2)'s revision landed (862c8f6 on feature/source-checks in
+  Saved/worktrees/unit2-c2, SSC.F73) and all four parts of the first Opus audit landed (SSC.F72, F74, F75, F76, on
+  Saved/worktrees/audit-1 pinned at 1d1f2ee, SSC.D165). Each thread waits for its ruling and fix cycle in §4, and none
+  has started.
+- **Specs:** foundation, lint (split out as lint-decisions.md), warnings and verification are implementing or approved;
+  node 4, node 5, node 6 are approved; node 7's spec waits for node 5's first C++ draft (SSC.D163). Upstream is at the
+  pin 206b78d9c5604c3f42eea67ad9ea30da7d26be00, unchanged.
 
 ## 3. Operational manual
 
@@ -56,41 +69,95 @@ Saved/worktrees/viewer-spike, as in session 2. Session 2 ended because the user 
 - **A probe that shows no difference needs a control that does** before it is believed.
 - **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
 - **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
+- **Never write into the main tree while a verifier or implementer runs `check` there:** it needs a clean committed
+  tree. Delegates work in worktrees under Saved/worktrees (`git worktree add -b <branch> <path> <commit>`), and the
+  lead's journal edits are written and committed in one short step.
+- **Merge the arc branch into a delegate's branch before it reads new journal ids**
+  (`git -C <worktree> merge feature/standalone-solver`): `journal.py show SSC.Dn` resolves only ids in its own tree.
+  Merging a parent into a delegate's branch is allowed; merging a delegate's branch into the arc branch is the lead's,
+  with `--no-ff -n -m`.
+- **A verifier brief never says "stop at the first non-PASS"** where later steps do not depend on it (SSC.F67): name
+  what each step needs. Give verifiers 15 to 30 minutes: `tooling` takes about 2.5 minutes and `check` about 1.
+- **review.py resolves paths against its repo root:** reviewers of a worktree run it with `--root <worktree>` and write
+  the report into the main tree's Saved/Reviews.
+- **The Glob tool does not see Saved/worktrees:** read worktree files with Read and Grep by absolute path.
+- **Each `test` run deletes old reports** (foundation decision 29): only the last run's report survives, so a verifier's
+  record holds the rest. An unfiltered `test` needs the smoke target; filtered runs select suites by `ctest -R`.
+- **Spec wording follows a user ruling in the same session:** when a ruling changes an edge, the lead aligns every spec
+  that states it (SSC.D161).
+- **Worktrees left at the end of session 3:** audit-1 (detached at 1d1f2ee, the audit's pinned tree), unit2-c2 (job c2
+  in revision), and merged and removable: unit2-b1, unit2-b2, unit2-c, unit2-repair, node5, node6-spec, node6-exporter,
+  node3. viewer-spike is evidence, never merged.
 
 ## 4. Next work
 
 1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for JavaScript.
-   Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. A new
-   context opens the next session's journal, and re-measures the suites: §2 is session 2's bootstrap, when nothing was
-   built. A subagent's cd does not persist, so briefs for worktrees give git -C and absolute paths (SSC.F57).
-2. **The lead runs no probe and writes no script, prototype or measurement, however small: it dispatches, rules, reviews
-   and records** (SSC.D57, SSC.D121). **Never tell the user a session can close while an agent runs:** bring each to a
-   safe stop and check the tree first.
-3. **Node 1, unit 1, first job:** its second revision is complete at 2b3d048, clean and unverified (SSC.F60; answers in
-   Saved/Reviews/feature-standalone-solver/unit-1-answers-2.md). Rule on F60's partial answer and two flags, and have a
-   delegate fold what follows into foundation §1 and decision 55.
-4. **In the same unit, all delegated (SSC.D122):** a Sonnet delegate folds the always-by-value parameter list into
-   foundation §1 and decision 55, keeping to 500 lines, and a fresh cpp-implementer builds the rule from that and the
-   prototype. Review that change with a check that the second revision's answers hold, close the loop, then dispatch the
-   first cpp-verifier on check and tooling. Ask the user about the two text edits the rule needs.
-5. **Node 1, unit 2, the bottleneck:** the first C++, with builds.py, configure, build, test, verify, decision 34's
-   source checks, the texts unit 1 left (SSC.F52) and node 3's two operations in dev.py (oracle decision 53). Before its
-   brief, settle the -Wmissing-prototypes convention and the backslash-split pragma (SSC.F52, SSC.D117), and name the
-   GoogleTest 1.17.0 copy to vendor from: session 2's scratchpad copy is temporary, so confirm the commit 52eb8108 or
-   ask the user to allow a fetch. It closes on verify all (SSC.D86). Unit 3, the gate, follows, then the Opus audit over
-   the node.
-6. **Node 5's vector exporter can start now, beside unit 2, in its own worktree** (SSC.D116): JavaScript in
-   tools/oracle, so standing-web-team.
-7. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
-   beside the rest of node 4 (SSC.D116).
-8. **Node 3:** merged at 3b13242 and verified (SSC.F58). It completes after its dev.py operations and an Opus audit of
-   its range.
-9. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
-   parallel (SSC.D103). Node 9's spec starts from SSC.F56.
-10. **Worktrees left, both clean:** Saved/worktrees/node3 (merged, its records through safety-2 and verify-2 copied to
-    Saved/Reviews/feature-oracle, removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in
-    e10aafd's message).
-11. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+   Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. Open
+   session 4's journal with the true reason: session 3 ended because the user chose to wrap at a quiet point, not by
+   compaction. A subagent's cd does not persist, so briefs for worktrees give git -C and absolute paths (SSC.F57).
+2. **The lead runs no probe and writes no script, prototype or measurement: it dispatches, rules, reviews and records**
+   (SSC.D57, SSC.D121). **Never tell the user a session can close while an agent runs:** bring each to a safe stop and
+   check the tree first.
+3. **First, read what is waiting on disk** under Saved/Reviews/feature-standalone-solver/. (a) `unit-2-verify-4.md`: job
+   (b2) on the merged head, the first unfiltered `test`, the smoke, the `try_compile` of the pun probes. (b) The four
+   audit reports `audit-1-cpp`, `audit-1-lint`, `audit-1-operations` and `audit-1-oracle`: read only the count lines,
+   `python Scripts/review.py unconfirmed <report>` and any rebuttals (arc-lead). (c) Job (c2)'s answers
+   `unit-2c2-answers-1.md` and its commit on feature/source-checks (worktree Saved/worktrees/unit2-c2). If the session
+   ended with an agent running, any of these may be absent or partial: a `.draft` file beside a report means that part
+   is to be re-dispatched, and an audit part with no report is re-dispatched on the pinned worktree
+   Saved/worktrees/audit-1 (detached at 1d1f2ee, range d736cb1..1d1f2ee, SSC.D165).
+4. **If unit-2-verify-4 is green, dispatch node 4's first slice at once:** the public headers of headless-demo §1 and
+   the oracle reader, decisions 4 to 14 and 43 as amended by SSC.D158, to a cpp-implementer in its own worktree cut from
+   the arc head. If it is red, a repair loop: a fresh implementer, the record by path, then a rebuild.
+5. **Job (c2):** verify its revision (check and tooling), merge feature/source-checks, then make the smoke-include check
+   required in a follow-up commit, so a deleted or renamed smoke is a finding with a test (SSC.D164), then verify the
+   merged head.
+6. **Audit outcomes (SSC.D165):** an upheld safety or correctness finding blocks node 3's completion and any merge to
+   main until fixed through the normal loop; node 3 completes after that. Everything after 1d1f2ee falls to the next
+   audit.
+7. **Unit 2's close is `verify all` on all fifteen presets** (SSC.D86): only `windows_clang_sanitised` has ever been
+   built (SSC.F68). Take them in stages: the other Windows presets, then WSL Linux (GCC, clang, the FMA presets), then
+   ARM64 under QEMU. Expect trouble at the ARM64 control-register assembly, at a bare `qemu-aarch64` emulator name that
+   the WSL cache check refuses (job (c)'s note), at libstdc++ with the host macros defined before the standard headers,
+   and in the smoke's fusion proof, which has power only on the FMA and ARM64 presets. Measure the concurrency bound at
+   the first full run (verification decision 11): `verify` is serial until then. Then write unit 2's close entry. Unit
+   3, the gate (foundation decisions 25 to 35 and 38, the planted probes, the pun probes' plants, the vendor host),
+   follows, then the Opus audit over node 1.
+8. **Nodes 4 to 7 (SSC.D158, SSC.D163):** node 4's first slice runs when (b2) is green. Node 5's C++ and node 6's second
+   unit start when node 4's first slice merges, in parallel. **Node 7's decision spec is written by an Opus spec writer
+   in its own worktree as soon as node 5's first C++ draft commits** (the user's ruling). Nodes 8 to 10 stay unplanned
+   (SSC.D102).
+9. **A merge to main** needs the audit's fixes, `verify all` and the gate at exactly the known-red list, and the user's
+   agreement.
+10. **The audit's operations part has landed (SSC.F72, audit-1-operations.md):** read it with the other three reports,
+    then one ruling decision and one revision cycle for all four. Rule first on F1 (the ARM64 presets' emulator is
+    refused by the cache check, so no ARM64 preset can configure: the spec needs a rule for a WSL emulator), F4 (verify
+    must keep a FAIL and finish the later presets) and F7 (verification decision 10 still says parallel); F9 and F13 are
+    the unconfirmed two.
+11. **Job (c2)'s revision has landed (SSC.F73):** commit 862c8f6 on feature/source-checks (worktree
+    Saved/worktrees/unit2-c2), unverified and unmerged. Rule on its four rebuttals and four interpretations (SSC.F73),
+    dispatch a verifier on check and tooling on the merged head (it reports 344 tests; the last measured count is 306),
+    merge it with --no-ff -n, then make the smoke-include check required in a follow-up (SSC.D164). The unmeasured
+    quadratic call of `line_of` (once per hit) in lint_text_rules.text_findings goes to the lint audit's fix cycle.
+12. **The audit's C++ part has landed (SSC.F74, audit-1-cpp.md):** five of its ten findings are unconfirmed, among them
+    two predictions for presets not yet built, the MSVC smoke under `/w14668 /WX` with the SDK headers not external (F1)
+    and `fp_contract` not restored by `float_control(pop)` on MSVC (F2): rule on all of them in the one ruling decision,
+    and let the 15-preset close of unit 2 test F1 and F2 for real.
+13. **The audit's oracle part has landed (SSC.F75, audit-1-oracle.md), and it is the one that changes committed data:**
+    the numeric `fusion` vectors do not meet decision 31 (14 of 64 in one file differ under fusion; the check passes on
+    every low-binade draw), and the branch-coverage check of decision 32 mostly asks only whether a function was called.
+    Fixing it regenerates data under tests/oracle/numeric, so the user hears of any change in size (SSC.D113) before it
+    is committed. A web-team implementer in its own worktree, from the audit report by path; the fixes are reviewed and
+    verified like node 5's exporter.
+14. **The audit's lint part has landed (SSC.F76, audit-1-lint.md), and with it all four parts are in** (SSC.F72,
+    SSC.F74, SSC.F75, SSC.F76: operations 14 findings, C++ 10, oracle 14, lint 27, with 15 unconfirmed between them).
+    Write one ruling decision over all four reports, then one fix cycle per area: lint (its decisions 80, 81 and 52 are
+    false as worded, several stalls are quadratic, and a waiver can delete another's stale report), operations (ARM64
+    cannot configure, a FAIL can be lost), C++ (MSVC presets, the `fp_contract` pop, `strong_value`'s `operator==`) and
+    oracle (the fusion data and the branch check, which change committed bytes). The first three touch the arc branch's
+    tooling and C++ and can run in parallel worktrees; the oracle fix is its own web-team job, and all four then go
+    through review and a verifier like any job. Node 3's completion and any merge to main wait for the upheld findings
+    to be fixed (SSC.D165).
 
 ## 5. Open items
 
@@ -100,24 +167,26 @@ Waiting on the user, none of it blocking:
   winget holds a blocking pin (SSC.D65).
 - **Further white papers to cite** (SSC.D28, SSC.F29) and **further additions to the vision** (SSC.D13).
 - **Push and publication:** never without the user's word. The first push publishes the journals and the whole history,
-  the 24 MB corpus with them (SSC.D16).
-- **Edits to CLAUDE.md, agent definitions and skills:** SSC.D118 was permission for one patch alone. Ask before the
-  next, unit 2's texts included.
+  now with the oracle corpus and about 8.7 MB of numeric and boundary vectors (SSC.D16, SSC.D113).
+- **Edits to CLAUDE.md, agent definitions and skills each need the user's approval** (SSC.D118): this session's applied
+  patches were SSC.D125, SSC.D137, SSC.D141 and SSC.D158. Job (c)'s texts are applied; no patch is waiting.
+- **A second GoogleTest download:** SSC.D143 allowed one fetch of 1.17.0 at 52eb8108. The vendored tree has been
+  compared with upstream byte for byte on three files only, so a full comparison needs the first clone if it survives,
+  or a second fetch, which the user must allow.
 
 For the lead:
-1. **Register the TS and TSAFE rulesets** in Notes/meta/ruleset-registry.md before the next TypeScript review: review.py
-   refuses their citations here.
-2. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's. R18 is done
-   (SSC.D101), and .gitignore (SSC.D99).
-3. **Node 6's spec settles the extreme-extent squares** (SSC.D97): a refusal kind for extent would be the user's, and
-   adds the oracle data of SSC.D70, as the corpus reaches 1 of 8 ported refusal kinds.
-4. **Node 10's atan2 and node 15's log, sin and cos:** sources and licences unexamined (SSC.F34).
-5. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into solver/THIRD_PARTY_NOTICES.md and node
+1. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's.
+2. **Node 10's atan2 and node 15's log, sin and cos:** sources and licences unexamined (SSC.F34).
+3. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into solver/THIRD_PARTY_NOTICES.md and node
    17's vendoring guide (SSC.F55, SSC.D115). PNPOLY's text is at Saved/Audits/session-2/pnpoly-licence.
-6. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
+4. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
    catching one.
-7. **Unmeasured until node 1 is built:** CMake and CTest around GoogleTest 1.17.0, 1.17.0 with both switches on, the FMA
-   presets, the gate as a whole, and whether WSL's own filesystem builds faster (SSC.D86).
+5. **Unmeasured:** every preset but `windows_clang_sanitised`, the unfiltered `test` until (b2)'s verification,
+   `verify`, the concurrency bound, the FMA presets, the ARM64 assembly, and whether WSL's own filesystem builds faster
+   (SSC.D86).
+6. **Lint covers C++ alone** (lint decision 84): the JavaScript under tools/oracle has no linter (SSC.F63).
+7. **Pun-check exemptions are global where their header is included** (`is_exempt<double, double>` exempts every double
+   pair): node 4's real exemptions must be few and deliberate, and are reviewed as such.
 8. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
    and failing tests.
 9. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
@@ -125,7 +194,8 @@ For the lead:
 10. **Bit-exact parity is shown for primitives only** (SSC.F20, SSC.F54), never yet for a whole solve in C++.
 11. **No godot-cpp build has been tried here** (SSC.F28), its licence is unconfirmed, and parcel-method patents are
     unsearched.
-12. **No cpp-verifier has yet been dispatched:** the other three cpp agents have now been used.
+12. **The extreme-extent boundary is about 2^1022.5, not 2^1022** (SSC.F66): the exporter pins it by two rows, and node
+    6's C++ stage must match upstream there.
 
 ## Decisions
 
@@ -744,6 +814,22 @@ For the lead:
     does not borrow lint's reserved `skeleton-` text-rule names (lint decision 53); and the plants for an added, renamed
     and CRLF-changed vendored file, a missing licence and a missing version header, and a `check` that fails on a source
     finding, are added (safety F15, F17).
+- **165. The arc's first Opus safety audit is dispatched, over d736cb1..1d1f2ee, in four parts on a pinned detached
+  worktree, Saved/worktrees/audit-1, because it was overdue under the arc-lead rule and the lead had not run it.**
+  - **Why now:** an audit runs at three triggers, whichever comes first: a node's work is complete (node 3's is, since
+    job (c) brought its two `dev.py` operations, SSC.F58), three work units have completed since the last audit (unit 1,
+    jobs (a), (b1) and (c), node 5's exporter and node 6's exporter all have, and no audit has ever run in this arc),
+    and before any merge to main. The lead's omission is recorded here and not hidden.
+  - **The four parts, each an Opus reviewer with the audit mandate** (interplay across units, the specs' own claims
+    checked against the code, vacuous tests): A, C++ and CMake (solver/, tests/ without the vendored framework and the
+    oracle data, the root CMake files, presets and cmake/); B1, the lint family and its flag file; B2, the build, test
+    and verify operations; C, the oracle JavaScript and the committed data under tests/oracle. Reports:
+    Saved/Reviews/feature-standalone-solver/audit-1-cpp, audit-1-lint, audit-1-operations and audit-1-oracle.
+  - **The head is pinned** at 1d1f2ee in a detached worktree so that merging jobs (b2) and (c2) meanwhile does not
+    change what is read; those two jobs, and everything after 1d1f2ee, fall to the next audit. Node 3's completion waits
+    on the audit's outcome (an upheld safety or correctness finding blocks it until fixed, through the normal review
+    loop), and so does any merge of the arc branch to main.
+  - Node 3's `dev.py` operations are in (job (c)): what node 3 still needs to complete is this audit and its fixes.
 
 ## Findings
 
@@ -890,3 +976,165 @@ For the lead:
     failure. The generated data is committed in the worktree at 5f2c333, and the branch merges into the arc branch.
   - Unit one of decision 64 is complete. Units two and three, the public headers and reader and the C++ stage, wait as
     decision 65 says: unit 2's first verified loop (SSC.D158) and node 4's first slice, then node 5's primitives.
+- **F71. Job (b2) is verified on the merged head 819d714: `check` PASS with findings 0, `tooling` PASS with 306 tests,
+  and on `windows_clang_sanitised` `configure`, `build` and the first UNFILTERED `test` all PASS, 26 tests passing with
+  none red, the smoke target having run and exited 0.** (the cpp-verifier's record unit-2-verify-4.md on 819d714,
+  2026-12-18; the lead checked the commit, the clean tree, that 8818527 is in the head, and every figure against the
+  dispatch)
+  - The pun probes' `try_compile` works as ruled (SSC.D162): `pun_good` compiles, `pun_field` and `pun_parameter` fail
+    with `accidental type pun`, and `pun_missed_field` fails with the compiler's
+    `decomposes into 3 elements, but only 2 names were provided`, which the regex matches. The qualified explicit
+    specialisation of `detail::field_types` at global scope compiles on clang 19, and `host_macros.h` compiles beside
+    `windows.h`.
+  - The 26 tests are the manifest's 26 lines: version 1, same_bits 7, fp_environment 6, pun_check 12; reports are 552,
+    1,908, 1,710 and 3,077 bytes. The smoke prints nothing, so its fusion equality is inferred from exit 0 and proves
+    nothing about the guard on this preset, where no FMA is available without flags: its power is on the four FMA and
+    two ARM64 presets, as decision 35 plants.
+  - Unconfirmed: the library-source half of the smoke check in tests/CMakeLists.txt iterates core's `SOURCES`, and if
+    that property were empty the loop would pass silently; the include half was exercised. The verifier's reading that
+    CLAUDE.md "still says no C++ operation exists" is stale on its side: the patch of SSC.D158 is in the tree.
+  - With jobs (b1), (c) and (b2) verified, SSC.D158's first verified loop is complete: nodes 4, 5 and 6 may start on
+    their edges. Job (c2) and the 15-preset close remain for unit 2.
+- **F72. The operations audit (build, test and verify) finds 14 issues, 2 unconfirmed, and two of them block the plan:
+  the two ARM64 presets can never configure, so `verify all` can never PASS, and a FAIL can be turned into INCOMPLETE
+  and lost.** (Opus audit part B2, audit-1-operations.md on the pinned tree 1d1f2ee, 2026-12-18; the lead read the
+  report's summary and ruled nothing yet)
+  - **F1, ARM64:** the cache the arm64 preset writes holds
+    `CMAKE_CROSSCOMPILING_EMULATOR:UNINITIALIZED=qemu-aarch64;-L;/usr/aarch64-linux-gnu`, and `configure` refuses its
+    first element as a tool outside the roots ("CMAKE_CROSSCOMPILING_EMULATOR is qemu-aarch64"), proved on a planted
+    cache. This is the bare-emulator-name risk job (c) predicted; the spec's roots need a rule for a WSL emulator.
+  - **F4:** `verify` after `check` FAIL, then `windows_clang_sanitised` FAIL, then an unforeseen KeyError ends
+    INCOMPLETE (exit 2), skips `linux_gcc_fma` and loses both FAILs, though decision 27 says FAIL outranks everything.
+  - **F2 and F3, vacuous tests:** under a mutant that checks only `CMAKE_(C|CXX)_COMPILER` the test of every cached tool
+    still passes, because rows 2 to 8 hit row 1's leftover cache; the same leftover-cache problem hides rows in the
+    cached-path and after-configure tests.
+  - **The rest:** on Windows `realpath` opens an offending path before refusing it, against decision 44 (F6); a timeout
+    is FAIL from the outer timer and INCOMPLETE from the inner one, and an orphaned grandchild can leave a stage
+    unbounded (F10, F13 unconfirmed); a stage that could not run in WSL is FAIL, not INCOMPLETE (F11); verification
+    decision 10 still says parallel where the code is serial (F7, a spec amendment owed); there was no smoke target at
+    1d1f2ee, so every unfiltered `test` and `verify` failed there, which job (b2) has since fixed (F8); the cached-tool
+    list names tools one by one (F9 unconfirmed); `vswhere -latest` would switch to Visual Studio 2026 beside 2022
+    (F14).
+  - **Expected to break on the presets not yet run:** WSL needs CMake 3.24 and Ubuntu 22.04 ships 3.22; `wsl.exe` runs
+    with no USERPROFILE or LOCALAPPDATA; `wsl_path` assumes drives under /mnt; builds on the mounted D: drive are slow
+    against the 1,800 s stage limit; `linux_clang_sanitised`'s list and smoke run without `ASAN_OPTIONS`; under QEMU the
+    300 s per-suite limit will fire as the oracle suites land; MSVC's Release build depends on VCRUNTIME140 and MSVCP140
+    in System32. Held: a result is the report, a stale report is deleted first, the build type is read from the cache,
+    the oracle's Node exception, and the three-versus-fifteen tiering.
+  - The mutants.py and planted.py that proved F1 to F3 are in the scratchpad of this session and are not kept.
+- **F73. Job (c2)'s revision is committed at 862c8f6 on feature/source-checks, unverified and unmerged: the reviser
+  reports `check` PASS and `tooling` PASS with 344 tests, 32 more than the 312 of the draft, with four rebuttals and
+  four interpretations for the lead to rule on.** (job (c2)'s reviser, 2026-12-18; the lead read its report and re-ran
+  nothing)
+  - **What changed:** gate_checks.py is rewritten; new Scripts/gate_plants.py and Scripts/vendored_digest.py; a
+    line-table helper, the `lint_source.scan` stall fix and test_lint_source.py touch lint_source.py; lint.py gains
+    `joined_with`; dev.py's `lint_and_report` serves both `lint` and `check`; foundation's roster gains a line for
+    vendored_digest.py. The answers are in Saved/Reviews/feature-standalone-solver/unit-2c2-answers-1.md.
+  - **Rebuttals to rule on:** shape F4 (gate_checks.py against the roster's word "detectors") and F8 (the include rules
+    as lint text rules; source findings stay unwaivable); shape F10 (`seed_source_inputs` also copies directories,
+    unlike lint_proof's copy); shape F16 and F17 (the shared `SMOKE` constant and the snake-case stem would need edits
+    to lint_files.py and lint_text_rules.py, outside its roster); safety F19 in part (the smoke check stays conditional
+    per SSC.D164).
+  - **Interpretations to confirm:** a "breaking marker" in a changelog heading is the version string, a space and the
+    word "breaking" in any case; the plants run on a small synthetic tree that gate_plants.py builds, so nothing pins
+    the live library's text, and only the three `check` tests in `CheckOperationTest` seed the real solver/ and vendored
+    tree; the smoke check resolves an include beside the smoke or under `solver/include` or `solver/src`, as job (b2)'s
+    smoke uses `#include "fp_environment.cpp"`; in `lint_source.scan` an unclosed block comment or raw literal now runs
+    to the end of the file, which changes what lint sees only in ill-formed code.
+  - **Open, out of its mandate:** `lint_text_rules.text_findings` still calls `line_of` once per hit, which is quadratic
+    on a file with a very large number of findings.
+- **F74. The C++ and CMake audit finds 10 issues, 5 unconfirmed, and predicts failures on two of the fourteen presets
+  nobody has built: the three MSVC presets and the MSVC FMA preset.** (Opus audit part A, audit-1-cpp.md on the pinned
+  tree 1d1f2ee, 2026-12-18; the lead read the report's summary and ruled nothing yet)
+  - **F1 (unconfirmed), `windows_msvc` and its two MSVC siblings:** the smoke that decision 24 requires includes
+    `<windows.h>` under `/w14668 /WX`, and the Windows SDK headers are not treated as external
+    (`/external:anglebrackets` is off, and nothing names `/external:env:INCLUDE`), so warning C4668 should fail those
+    builds.
+  - **F2 (unconfirmed), `windows_msvc_fma`:** on MSVC `float_control(pop)` does not restore `fp_contract`, so the
+    guard's `fp_contract(off)` outlives each library source; in a unity build, host code after the sources loses
+    contraction, which decision 10 says cannot happen, and the smoke's fusion comparison should fail there.
+  - **F3 (unconfirmed):** `strong_value`'s defaulted `operator==` is a public template; for the `double` instantiations
+    scope §1 declares it is a floating-point comparison built under the host's flags, which scope 30 and decision 9 do
+    not cover.
+  - **F4 (unconfirmed, and a vacuous test):** on ARM64 `.flushed.daz` sets the same FPCR.FZ bit as `.flushed.ftz`, so no
+    ARM64 test fails if `reads_subnormals` is removed from the check; and FEAT_AFP's FPCR.FIZ flushes inputs alone, so
+    decision 13's premise that FZ is ARM64's only flush mode is incomplete.
+  - **F6:** the fusion canary proves only its own translation unit, and decision 8 claims more. **The rest:** CT.R14,
+    because the environment tests assert on a `detail` function with no CT.R15 issue note (F5); SF.R20, because the
+    manifest regex accepts names `judging.py` refuses (F7); when CTest's timeout fires it kills only the `cmake -P`
+    runner and leaves a hung test executable or `qemu-aarch64` running (F8, unconfirmed); foundation §1 no longer lists
+    the declarations SSC.D154 and SSC.D157 added (F9); CSAFE.R23, two narrowing casts with no range check (F10).
+  - **Joins that hold:** the guard's push and pop on clang and GCC, `run_suite.cmake` against the manifest and
+    `judging.py`, the listener with the `.flushed` tests and the scope's restore order, every preset's mode against
+    `build_mode_check.h`, and the probe arithmetic of decision 12, all four probes. The auditor found nothing predicting
+    a failure on GCC, Linux clang or the two ARM64 presets, which the operations audit contradicts for ARM64 (SSC.F72,
+    F1).
+- **F75. The oracle audit finds 14 issues, none unconfirmed, and the two largest show that two checks the lead recorded
+  as green (SSC.F63, SSC.F70) are weaker than their names: the numeric fusion check passes on every draw it should
+  reject, and the branch-coverage check mostly asks only whether a function was called.** (Opus audit part C,
+  audit-1-oracle.md on the pinned tree 1d1f2ee, 2026-12-18; the probes were run by the auditor, the lead read the
+  report's summary and ruled nothing yet)
+  - **F1, a fusion check that always passes:** `fusedSum` multiplies by `2 ** exponent`, which is 0 for any exponent
+    below -1074, so every low-binade site of `weighted_rate_sum_rounding_bound` gets a fused sum of 0 and counts as
+    differing; this is the repair of SSC.F63. An exact recount of the committed
+    `weighted_rate_sum_rounding_bound/fusion.vectors` finds that only 14 of its 64 vectors have a fused evaluation that
+    really differs. **F4:** `fusedSum` models a doubly exact dot product, not an FMA contraction; the committed cross
+    and dot fusion groups hold 1 and 2 vectors that neither FMA order changes. The committed numeric vectors (SSC.F63)
+    therefore do not meet decision 31's contract for the `fusion` group.
+  - **F2, branch coverage:** `unreachedBlocks` never reads `isBlockCoverage`. V8 reports block ranges only for a
+    function compiled for the first time inside the coverage session; a second session, or a function compiled earlier,
+    gets one function-level range, so decision 32's branch check reduces to "the function was called" in `emit` and
+    `prove` (which have already solved all 1,071 cases), in the test process (V8 shares compiled code between identical
+    upstream instances) and for every `also` function such as `normalize` under `make_basis`. Only the `--jitless`
+    numeric child really checks blocks, because nothing ran before it.
+  - **F3:** the `unrefused` check in boundary_coverage.mjs compares a record's outcome with the flag that produced it,
+    the same cannot-fail pattern the earlier reviews found and SSC.D156 ruled out, and it can never fire on real data.
+    **F5:** the `equal_deviations` row removes all four bumps in any order, so no row depends on "lowest index wins a
+    tie". **F6, F7:** the boundary case and index readers accept files cut short, a missing `outline`, `for_solve` or
+    `blocking` line still reading as valid, against oracle decision 31. **F8:** the turn-bar and near-contact rows step
+    the vertex's y by one ulp, which is not "one ulp either side" of the sine bar or the floor (decision 55). **F9:**
+    the tool restates DIFF-68's extent rule, though boundary decision 54 allows three restated defaults only. The rest
+    are test gaps (F10 to F12), unchecked patching of upstream's module objects and the global `Math` (F13, TSAFE.R20)
+    and a control-character refusal the spec does not ask for (F14).
+  - **Claims that hold:** 1,071 index cases with decision 9's suite counts; 7 known defects and 2 refused weighted
+    cases; 81 pins read from the pinned blob with the 60/21 split enforced; the digest layout against upstream's
+    `serialiseGraph`; the `numbers.txt` bit patterns; the boundary data's 354 cases by family; and the `--jitless`
+    comparison covers both the numeric and the boundary data.
+  - **The consequence:** the committed vectors under tests/oracle/numeric (and the fusion group's contract) and the
+    proofs of node 5's and node 6's exporters need a fix cycle, and regenerating the fusion data changes bytes and
+    possibly the 8,338,937 bytes the user approved (SSC.D113), which the user is told. The verifications SSC.F63 and
+    SSC.F70 stand for what they ran; this audit shows what they could not see.
+- **F76. The lint audit finds 27 issues, 4 unconfirmed, and shows that three claims of the lint spec are false: that
+  only the suppression rule needs to join continuations (decision 81), that the suppression rule cannot be got around
+  (decision 80), and that a linear-time test proves a rule is linear.** (Opus audit part B1, audit-1-lint.md on the
+  pinned tree 1d1f2ee, 2026-12-18; the auditor ran every case through lint's own code, the lead read the report's
+  summary and ruled nothing yet)
+  - **F1:** a word split by a backslash-newline passes every text rule that no other tool backs: `ne\` newline
+    `w int(1)`, `en\` newline `um`, `flo\` newline `at` and `stat\` newline `ic` in solver/ passed the whole of lint,
+    and `test_only_the_suppression_rule_joins_continuations` asserts the `new` and `enum` misses as intended.
+  - **F2 to F4, the unwaivable suppression rule can be got around:** three formatted spellings each silenced `-Wshadow`
+    in a planted file with no finding: a digraph directive split by a backslash-newline (`%\` newline `:pragma`), a
+    directive whose `#` and `pragma` are parted by a multi-line block comment, and a `_Pragma` built by token pasting.
+    **F5:** the guards may carry any pragma at all as decision 52 is worded, including `#pragma warning(disable ...)`
+    and `#pragma clang diagnostic ignored`, which would silence those warnings in every source that includes the guard.
+    **F6:** a waiver naming the check `waiver` itself deletes the stale and ambiguous reports of earlier waivers.
+    **F7:** the six files lint formats but never lints (`NOT_LINTED`) do not exist at this commit and nothing checks
+    that they do, so whatever is written there skips every rule.
+  - **F8 to F12, pointer and linkage rules:** an unnamed namespace with an attribute passes everything; a `__stdcall`
+    function-pointer member is the waivable rule and not the unwaivable member rule; a direct-initialised
+    namespace-scope object in a solver/ header gets the host-boundary exemption; a pointer inside a `#define` gets the
+    exemption when a function declaration follows it; `(*const cb)`, `(*&cb)` and a `__typeof__` member are missed by
+    both pointer rules. **F22 (unconfirmed):** the exemption covers the internal solver/src headers, not only the public
+    ones.
+  - **F14 to F17, stalls measured on this commit:** 2,000 chained `using` aliases (40 KB) take 13 s and 4,000 take 52 s;
+    20,000 unterminated `R"(` with a 16-character delimiter (380 KB) take 16 s; four more scans are quadratic. The
+    linear-time tests time one size against a fixed 3 s limit, so every one of them passes the tests.
+  - **The rest:** `skeleton-hidden-red` cannot see a `DISABLED_` name because tests are registered by string (F13);
+    false refusals on `a > (*p)[0]`, on a const static whose type holds a parenthesis and on a macro body's `w* h` (F18
+    to F20); an unqualified `sort(...)` reaching `std::sort` is missed (F21); a test asserts three known false positives
+    as expected output (F23); the sample proof runs only under `tooling`, never `check` (F24); float and long double
+    literals are missed (F25); the platform-math rule omits complex and special-function maths such as `std::arg` (F26);
+    a clang-tidy run that crashes after printing diagnostics is treated as complete (F27).
+  - **Held:** the format check is unwaivable, `LEFT_TO_REVIEW` matches the rows of decisions 55 and 78, every configured
+    check and text rule has a sample, and the formatter turns CRLF into LF while lint refuses CRLF. Baseline at 1d1f2ee:
+    `check` PASS with both real waivers, `tooling` PASS with 306 tests.
