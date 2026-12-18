@@ -148,9 +148,28 @@ never whether the right design is made.
 
 ## Parameters and moves
 
-- **[CPS.R44 null-means-pointer-param]** Take a parameter as a raw pointer only when null is a valid argument;
-  otherwise take a reference, a value or a span.
-  - Where the function also mutates, `CSAFE.R25 no-aliased-input` decides between them.
+- **[CPS.R74 by-value-default]** Take a parameter by value, unless copying it allocates, its copy is deleted, it is
+  polymorphic, or its identity or mutation is the point of the call.
+  - A parameter that is never plural and seems too big to copy is an architecture question first: decide why the callee
+    needs that much of it, before reaching for a reference.
+  - `Scripts/value_parameters.py` lists the small types that `python Scripts/dev.py check` enforces by value; the rest
+    of this rule is the reviewers', since lint cannot know whether a type allocates.
+- **[CPS.R44 null-means-pointer-param]** *(retired: CPS.R73)* Take a parameter as a raw pointer only when null is a
+  valid argument; otherwise take a reference, a value or a span.
+- **[CPS.R73 raw-pointer-policy]** Choose the form of a handle by what the code does with the object, and write a raw
+  pointer only where the raw-pointer bullet allows it.
+  - Owns: a value, a container or a smart pointer (`CSAFE.R2`, `CSAFE.R4`).
+  - Borrows, and null is impossible: a reference, a span or a value (`CPS.R74 by-value-default`).
+  - Borrows, and null is possible: split the function into one that takes the argument and one that does not. Only
+    where a split is wrong, take a reference to the owning smart pointer, `std::unique_ptr<T> const&` or
+    `std::shared_ptr<T> const&`. The shared form avoids the atomic reference-count bookkeeping that a by-value
+    `std::shared_ptr` pays; by value is for a callee that keeps a share. Where the owner is no smart pointer, as with a
+    value in a container, take a `std::optional<std::reference_wrapper<T>>`; it becomes `std::optional<T&>` when the
+    library moves to C++26. Use the optional form rarely.
+  - A raw pointer is allowed at the public API boundary and where its author justifies it. The boundary is a function
+    that a header under `solver/` declares outside `detail` for a host to call, and nothing else.
+  - The justification is an entry with a reason in `Scripts/lint_waivers.py`, never a comment in source.
+  - Where the function also mutates, `CSAFE.R25 no-aliased-input` decides between a reference and a value.
 - **[CPS.R45 no-pointless-move]** Never `std::move` a trivially copyable value or a prvalue.
 
 ## Lambdas
@@ -290,3 +309,32 @@ signal: probable duplication. The same name with another signature is an overloa
 visible, as in unity, so the unity compile and review catch that case. Padding a name to avoid the collision hides the
 duplication and lets near-identical clones multiply. Declaring a helper before its definition keeps
 `-Wmissing-prototypes` (clang) and `-Wmissing-declarations` (GCC) reporting a helper that was never declared.
+
+### [CPS.R73 raw-pointer-policy]
+
+A raw pointer says nothing about ownership, about whether null may arrive, or about how long the object lives, so each
+reader must find out from the callers. Each of the other forms states one property in its type: a smart pointer owns, a
+reference cannot be null, and a reference to a smart pointer lends an object that may be absent, with the owner
+visible at the call. A pointer parameter whose only job is to admit null states that property in the wrong place, and
+nothing stops a caller from passing a pointer to a temporary, to an array element or to an object it will free.
+
+A parameter that might be absent is usually two behaviours, one with the argument and one without, so two functions
+state each contract in its own signature and leave no branch on null inside one body.
+`std::optional<std::reference_wrapper<T>>` carries the same message for the rare case where a split is wrong and no
+smart pointer owns the object, at the cost of `.value().get()`; `std::optional<T&>` is the same form without that cost.
+The boundary is the one place where the host's language or API dictates the type, and a justification kept in the
+waiver list reaches a reviewer with the line it excuses, where a comment in source drifts from it.
+
+A reference to an owner is still a reference input, so `CSAFE.R25 no-aliased-input` applies to both forms: if the
+callee, or anything it calls, can reset or reassign the owning pointer during the call, the reference dangles.
+
+### [CPS.R74 by-value-default]
+
+A by-value parameter is a copy the callee owns: nothing the callee does to its own storage can reach it, no caller can
+change it part-way through the call, and its lifetime is the call's. That removes the aliasing hazard of
+`CSAFE.R25 no-aliased-input`, where a reference input dangles or changes under the function's own mutation and no
+sanitizer reports it. The four exceptions are the cases where a copy costs more than the guarantee: an allocation, a
+deleted copy, a polymorphic type that a copy would slice, and an object whose identity or mutation is what the call is
+for. A never-plural parameter too big to copy usually means the callee is asked for too little or handed too much, which
+a profiler does not answer. Lint can list the small types because their size is fixed by the type's name; whether a type
+allocates or is polymorphic is a property of its definition, which a reviewer reads.

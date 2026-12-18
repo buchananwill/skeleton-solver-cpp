@@ -343,6 +343,15 @@ For the lead:
   - **The standard behind it:** Rust sets the modern standard on ownership, and where this language cannot enforce the
     rules they are still right: code that would not compile in Rust is mostly code not to write.
   - The patch of SSC.D135 is revised to carry all of this and goes back to the user unapplied (SSC.D118).
+- **141. The user, 2026-12-18: The raw-pointer and by-value patch is approved and applied: CPS.R73 raw-pointer-policy
+  and CPS.R74 by-value-default are in cpp-style, CPS.R44 is retired in place, and CSAFE.R4 points to R73.**
+  - The user approved unit-2-texts-raw-pointers-2.patch on 2026-12-18 (SSC.D118's permission, for this patch alone).
+    `check` PASS, findings 0, before the commit.
+  - It delivers SSC.D135, its amendment and SSC.D140, including `std::shared_ptr<T> const&` beside
+    `std::unique_ptr<T> const&` and the CSAFE.R25 caveat that a reference to an owner dangles if the callee can reset
+    the owner.
+  - **The lint rule for R73 and the helper sweep (SSC.D124) are not written, and no spec yet states them**: foundation
+    decision 55's table has no row for either, so a spec amendment comes before unit 2's brief.
 
 ## Findings
 

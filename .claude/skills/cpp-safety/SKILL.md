@@ -26,6 +26,7 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
 - **[CSAFE.R3 weak-ptr-breaks-cycles]** Break every `std::shared_ptr` reference cycle with a `std::weak_ptr`.
 - **[CSAFE.R4 no-raw-pointer-member]** Never declare a raw pointer member field; hold the value inline, an index into
   its owning container, or the smart pointer that states the ownership.
+  - `CPS.R73 raw-pointer-policy` gives the form of a borrow.
 - **[CSAFE.R5 no-smart-ptr-get]** Never call `.get()` on a smart pointer; dereference for same-scope use, pass the
   handle when the callee stores it, and `.lock()` a weak pointer.
   - Exception: lending the raw pointer to a C API.
