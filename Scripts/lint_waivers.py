@@ -12,4 +12,11 @@ class Waiver(NamedTuple):
     reason: str  # why it stands
 
 
-WAIVERS: tuple[Waiver, ...] = ()
+WAIVERS: tuple[Waiver, ...] = (
+    Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
+           "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
+           "so no form of CPS.R73 can stand in for it."),
+    Waiver("tests/test_registry.cpp", "skeleton-raw-pointer",
+           "static_cast<int>(location.line()), [kept = std::move(body)]() -> testing::Test* {",
+           "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it."),
+)

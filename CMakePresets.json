@@ -1,0 +1,121 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+        },
+        {
+            "name": "windows_host",
+            "hidden": true,
+            "inherits": "base",
+            "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+        },
+        {
+            "name": "linux_host",
+            "hidden": true,
+            "inherits": "base",
+            "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux"}
+        },
+        {
+            "name": "msvc",
+            "hidden": true,
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "cl"}
+        },
+        {
+            "name": "vs_clang",
+            "hidden": true,
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{VCINSTALLDIR}Tools/Llvm/x64/bin/clang++.exe"}
+        },
+        {
+            "name": "gcc",
+            "hidden": true,
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "g++"}
+        },
+        {
+            "name": "clang",
+            "hidden": true,
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "clang++"}
+        },
+        {
+            "name": "arm64",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_SYSTEM_NAME": "Linux",
+                "CMAKE_SYSTEM_PROCESSOR": "aarch64",
+                "CMAKE_CROSSCOMPILING_EMULATOR": "qemu-aarch64;-L;/usr/aarch64-linux-gnu"
+            }
+        },
+        {
+            "name": "sanitised",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all"
+            }
+        },
+        {"name": "windows_msvc", "inherits": ["windows_host", "msvc"]},
+        {"name": "windows_clang", "inherits": ["windows_host", "vs_clang"]},
+        {"name": "linux_gcc", "inherits": ["linux_host", "gcc"]},
+        {"name": "linux_clang", "inherits": ["linux_host", "clang"]},
+        {
+            "name": "windows_msvc_fma",
+            "inherits": ["windows_host", "msvc"],
+            "cacheVariables": {"CMAKE_CXX_FLAGS": "/arch:AVX2 /fp:contract"}
+        },
+        {
+            "name": "windows_clang_fma",
+            "inherits": ["windows_host", "vs_clang"],
+            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+        },
+        {
+            "name": "windows_clang_sanitised",
+            "inherits": ["windows_host", "vs_clang", "sanitised"],
+            "cacheVariables": {
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g",
+                "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded"
+            }
+        },
+        {
+            "name": "linux_gcc_fma",
+            "inherits": ["linux_host", "gcc"],
+            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+        },
+        {
+            "name": "linux_clang_fma",
+            "inherits": ["linux_host", "clang"],
+            "cacheVariables": {"CMAKE_CXX_FLAGS": "-march=x86-64-v3"}
+        },
+        {"name": "linux_clang_sanitised", "inherits": ["linux_host", "clang", "sanitised"]},
+        {
+            "name": "linux_arm64_gcc",
+            "inherits": ["linux_host", "arm64"],
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "aarch64-linux-gnu-g++"}
+        },
+        {
+            "name": "linux_arm64_clang",
+            "inherits": ["linux_host", "clang", "arm64"],
+            "cacheVariables": {"CMAKE_CXX_COMPILER_TARGET": "aarch64-linux-gnu"}
+        },
+        {
+            "name": "windows_msvc_exceptions_rtti",
+            "inherits": "windows_msvc",
+            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+        },
+        {
+            "name": "linux_gcc_exceptions_rtti",
+            "inherits": "linux_gcc",
+            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+        },
+        {
+            "name": "windows_clang_exceptions_rtti",
+            "inherits": "windows_clang",
+            "cacheVariables": {"SKELETON_SOLVER_EXCEPTIONS_AND_RTTI": {"type": "BOOL", "value": "ON"}}
+        }
+    ]
+}
