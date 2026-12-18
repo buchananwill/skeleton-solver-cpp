@@ -42,7 +42,8 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
                                     planted_{results,faults}_{main.cpp,manifest.txt}
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
 Scripts/  (modules, no command line) toolchains.py (pins, developer environment, search paths), programs.py (Refusal,
-                                    bare_environment, reach), builds.py, judging.py (the manifest,
+                                    bare_environment, reach), windows_api.py (8.3 names, job objects),
+                                    builds.py, cmake_cache.py (reads a CMake cache), judging.py (the manifest,
                                     list and reports, judged: shared by test and gate), lint.py,
                                     lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
                                     lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,
@@ -181,7 +182,7 @@ CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correct
 ```
 
 Presets: schema 3, Ninja, `build/<name>`, host condition. SAN: `-fsanitize=address,undefined -fno-sanitize-recover=all`.
-ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS clang is
+ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS clang is
 `$env{VCINSTALLDIR}Tools/Llvm/x64/bin/clang++.exe`.
 
 | Preset | Compiler | Beyond `Release`; exceptions and RTTI are off except in the last row |
@@ -279,8 +280,9 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 21. **`tests/test_manifest.txt` is the one list of tests and known reds**, so that a lost green test is seen too: a line
     is `<name>` or `<name> known_red <repository-relative issue note>`, `#` starts a comment, and none is red yet.
 22. **CTest registers one test per suite in the manifest, so each suite is one process** (SSC.D64), through
-    `cmake -P tests/run_suite.cmake`, with a 300 s timeout *(interpretation)*, the manifest as a configure dependency
-    and no expectation property. The runner:
+    `cmake -P tests/run_suite.cmake`, with a 300 s timeout *(interpretation)*, under which the runner stops
+    the suite's program after 270 s *(interpretation)*, the manifest as a configure dependency and no expectation
+    property. The runner:
     - deletes the suite's old report before it runs the suite under the preset's emulator, narrowed by
       `SKELETON_SOLVER_TEST_FILTER` when that is set, with sanitizer exit code 86;
     - publishes the report only for exit 0 with no failure in it, or exit 1 with one, and fails in every case but the

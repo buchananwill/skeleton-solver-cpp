@@ -19,6 +19,8 @@ from programs import PROGRAM_FILES_X86, SYSTEM32, WINDOWS, Refusal
 REPOSITORY = Path(__file__).resolve().parents[1]
 LLVM_VERSION = "19.1.5"
 TARGETS = ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")
+VISUAL_STUDIO_RELEASE = 2022  # whose LLVM is the pin
+VISUAL_STUDIO_VERSIONS = "[17.0,18.0)"  # that release's installer versions
 INSTALLER = PROGRAM_FILES_X86 / "Microsoft Visual Studio" / "Installer"
 SEARCH_PATHS = ("PATH", "INCLUDE", "EXTERNAL_INCLUDE", "LIB", "LIBPATH")
 BUILT_VARIABLES = ("VCToolsVersion", "WindowsSDKVersion")  # what resolve reads
@@ -66,11 +68,12 @@ def allowed_roots(installation: Path) -> tuple[Path, ...]:
 
 def find_visual_studio(environment: Mapping[str, str]) -> Path:
     vswhere = programs.require_tool(INSTALLER / "vswhere.exe", [INSTALLER])
-    command = [vswhere, "-latest", "-products", "*", "-utf8", "-property", "installationPath"]
+    command = [vswhere, "-latest", "-version", VISUAL_STUDIO_VERSIONS, "-products", "*", "-utf8", "-property",
+               "installationPath"]
     done = programs.run_or_refuse("vswhere", command, environment)
     installation = programs.text_of(done.stdout).strip()
     if not installation:
-        raise Refusal("vswhere found no Visual Studio")
+        raise Refusal(f"vswhere found no Visual Studio {VISUAL_STUDIO_RELEASE}")
     return Path(installation)
 
 
