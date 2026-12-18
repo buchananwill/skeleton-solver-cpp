@@ -407,6 +407,9 @@ For the lead:
     (Saved/Reviews/docs-interactive-demo-spec/upstream-features.md).
   - **AMENDED by the user, 2026-12-18:** Upstream's UI is a check that nothing obvious and high-value is neglected on
     day one, not a feature list to match.
+- **203. The user, 2026-12-18: Node 9's spec takes the four additions of the upstream comparison (a readable canvas, a
+  visible step bar, one id numbering, insert on the edge), opens at unit size where the shape fits and fits the shape
+  otherwise, and dims to 0.6.** (SSC.D202)
 
 ## Findings
 
