@@ -32,6 +32,9 @@ add_executable(skeleton_solver_tests
     headless_demo_tests.cpp
     headless_demo_scene_tests.cpp
     headless_demo_report_tests.cpp
+    headless_demo_mapping_tests.cpp
+    headless_demo_refusal_tests.cpp
+    headless_demo_source_tests.cpp
     headless_demo_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

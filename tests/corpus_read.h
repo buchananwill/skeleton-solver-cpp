@@ -1,5 +1,7 @@
 #pragma once
 
+#include "expect_read.h"
+
 #include <optional>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <string>
@@ -12,4 +14,16 @@ namespace skeleton_solver_tests::detail
 [[nodiscard]] std::optional<std::string> read_oracle_file(std::string_view relative);
 // Every case the committed index names, or none and a test failure.
 [[nodiscard]] std::vector<skeleton_solver_oracle::index_entry> read_committed_index();
+
+// What `parse` makes of the oracle's file, or nothing and a test failure.
+template <typename Parse>
+[[nodiscard]] auto read_parsed(std::string_view relative, Parse parse) -> decltype(expect_read(parse(relative)))
+{
+    std::optional<std::string> const text = read_oracle_file(relative);
+    if (!text)
+    {
+        return std::nullopt;
+    }
+    return expect_read(parse(*text));
+}
 }

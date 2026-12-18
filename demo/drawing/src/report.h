@@ -13,5 +13,5 @@ struct scene;
 namespace skeleton_solver_demo::detail
 {
 // A line for the outcome, one where there is no view to draw in, then one for each diagnostic in order.
-[[nodiscard]] std::vector<std::string> compose_report(scene const& drawn, std::optional<panel_view> const& view);
+[[nodiscard]] std::vector<std::string> compose_report(scene const& drawn, std::optional<panel_view> view);
 }

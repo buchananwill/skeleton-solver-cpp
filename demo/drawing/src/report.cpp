@@ -1,5 +1,6 @@
 #include "report.h"
 
+#include "index_lookup.h"
 #include "number_text.h"
 #include "spellings.h"
 
@@ -23,7 +24,7 @@ namespace skeleton_solver_demo::detail
 [[nodiscard]] std::string make_refused_line(skeleton_solver::input_refusal const& refusal);
 [[nodiscard]] std::string make_diagnostic_line(std::size_t place, skeleton_solver::diagnostic const& diagnostic);
 
-std::vector<std::string> compose_report(scene const& drawn, std::optional<panel_view> const& view)
+std::vector<std::string> compose_report(scene const& drawn, std::optional<panel_view> view)
 {
     std::vector<std::string> lines{make_outcome_line(drawn.outcome)};
     if (!view)
@@ -75,7 +76,7 @@ std::string make_refused_line(skeleton_solver::input_refusal const& refusal)
     {
         bool const names_vertex = std::holds_alternative<skeleton_solver::input_vertex_index>(*refusal.index);
         line += names_vertex ? ", vertex " : ", edge ";
-        line += make_integer_text(std::visit([](auto const& index) { return index.value; }, *refusal.index));
+        line += make_integer_text(get_value(*refusal.index));
     }
     return line;
 }
@@ -93,7 +94,7 @@ std::string make_diagnostic_line(std::size_t place, skeleton_solver::diagnostic 
         line += ", ";
         line += spell(causality.oracle);
         line += names_node ? ", node " : ", edge ";
-        line += make_integer_text(std::visit([](auto const& id) { return id.value; }, causality.element_id));
+        line += make_integer_text(get_value(causality.element_id));
         line += ", magnitude ";
         line += make_magnitude_text(causality.magnitude);
     }

@@ -1,5 +1,7 @@
 #include "demo_scenes.h"
 
+#include "picture_reading.h"
+
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -9,16 +11,20 @@
 
 #include <optional>
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/svg.h>
 #include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
 [[nodiscard]] skeleton_solver::graph make_square_graph();
-[[nodiscard]] skeleton_solver::edge make_square_edge(int source, std::optional<int> target,
-                                                     skeleton_solver::vector2 basis);
 [[nodiscard]] std::vector<skeleton_solver::diagnostic> make_square_diagnostics();
 void change_nodes(skeleton_solver::graph& graph, point_change const& change);
+
+std::vector<skeleton_solver::vector2> make_square_loop()
+{
+    return {{.x = 0, .y = 0}, {.x = 4, .y = 0}, {.x = 4, .y = 4}, {.x = 0, .y = 4}};
+}
 
 skeleton_solver_demo::scene make_square_scene()
 {
@@ -27,7 +33,7 @@ skeleton_solver_demo::scene make_square_scene()
     first_step.edges[5].target = std::nullopt;
     first_step.edges[7].target = std::nullopt;
     return skeleton_solver_demo::scene{
-        .loops = {{{.x = 0, .y = 0}, {.x = 4, .y = 0}, {.x = 4, .y = 4}, {.x = 0, .y = 4}}},
+        .loops = {make_square_loop()},
         .outcome = skeleton_solver::stepped_solve_result{.snapshots = {first_step, last_step},
                                                          .result = {.graph = last_step,
                                                                     .diagnostics = make_square_diagnostics(),
@@ -65,41 +71,45 @@ void change_points(skeleton_solver_demo::scene& drawn, point_change const& chang
     }
 }
 
-skeleton_solver::graph make_square_graph()
+drawn_page draw_page(skeleton_solver_demo::scene const& drawn)
 {
-    std::vector<skeleton_solver::vector2> const positions{
-        {.x = 0, .y = 0}, {.x = 4, .y = 0}, {.x = 4, .y = 4}, {.x = 0, .y = 4}, {.x = 2, .y = 2}};
-    skeleton_solver::graph graph;
-    for (auto const& position : positions)
-    {
-        graph.nodes.push_back(skeleton_solver::node{.position = position, .in_edges = {}, .out_edges = {}});
-    }
-    graph.edges = {make_square_edge(0, 1, {.x = 1, .y = 0}),
-                   make_square_edge(1, 2, {.x = 0, .y = 1}),
-                   make_square_edge(2, 3, {.x = -1, .y = 0}),
-                   make_square_edge(3, 0, {.x = 0, .y = -1}),
-                   make_square_edge(0, 4, {.x = 0.5, .y = 0.5}),
-                   make_square_edge(1, 4, {.x = -0.5, .y = 0.5}),
-                   make_square_edge(2, std::nullopt, {.x = -0.5, .y = -0.25}),
-                   make_square_edge(3, 4, {.x = 0.5, .y = -0.5})};
-    for (int id = 4; id < 8; ++id)
-    {
-        graph.interior_edges.push_back(skeleton_solver::interior_edge{.edge_id = skeleton_solver::edge_id{id},
-                                                                      .clockwise_parent = {},
-                                                                      .widdershins_parent = {},
-                                                                      .length = {},
-                                                                      .max_offset = std::nullopt,
-                                                                      .culled = id == 7});
-    }
-    graph.num_exterior_nodes = 4;
-    return graph;
+    return parse_picture(skeleton_solver_demo::draw_svg(drawn));
 }
 
-skeleton_solver::edge make_square_edge(int source, std::optional<int> target, skeleton_solver::vector2 basis)
+skeleton_solver::graph make_square_graph()
 {
-    std::optional<skeleton_solver::node_id> const reached =
-        target ? std::optional{skeleton_solver::node_id{*target}} : std::nullopt;
-    return skeleton_solver::edge{.source = skeleton_solver::node_id{source}, .target = reached, .basis = basis};
+    std::vector<skeleton_solver::vector2> positions = make_square_loop();
+    positions.push_back({.x = 2, .y = 2});
+    std::vector<skeleton_solver::node> nodes;
+    for (auto const& position : positions)
+    {
+        nodes.push_back(skeleton_solver::node{.position = position, .in_edges = {}, .out_edges = {}});
+    }
+    std::vector<skeleton_solver::interior_edge> interior_edges;
+    for (int id = 4; id < 8; ++id)
+    {
+        interior_edges.push_back(skeleton_solver::interior_edge{.edge_id = skeleton_solver::edge_id{id},
+                                                                .clockwise_parent = {},
+                                                                .widdershins_parent = {},
+                                                                .length = {},
+                                                                .max_offset = std::nullopt,
+                                                                .culled = id == 7});
+    }
+    using skeleton_solver::node_id;
+    return skeleton_solver::graph{
+        .nodes = std::move(nodes),
+        .edges = {{.source = node_id{0}, .target = node_id{1}, .basis = {.x = 1, .y = 0}},
+                  {.source = node_id{1}, .target = node_id{2}, .basis = {.x = 0, .y = 1}},
+                  {.source = node_id{2}, .target = node_id{3}, .basis = {.x = -1, .y = 0}},
+                  {.source = node_id{3}, .target = node_id{0}, .basis = {.x = 0, .y = -1}},
+                  {.source = node_id{0}, .target = node_id{4}, .basis = {.x = 0.5, .y = 0.5}},
+                  {.source = node_id{1}, .target = node_id{4}, .basis = {.x = -0.5, .y = 0.5}},
+                  {.source = node_id{2}, .target = std::nullopt, .basis = {.x = -0.5, .y = -0.25}},
+                  {.source = node_id{3}, .target = node_id{4}, .basis = {.x = 0.5, .y = -0.5}}},
+        .interior_edges = std::move(interior_edges),
+        .exterior_weights = {},
+        .loops = {},
+        .num_exterior_nodes = 4};
 }
 
 std::vector<skeleton_solver::diagnostic> make_square_diagnostics()

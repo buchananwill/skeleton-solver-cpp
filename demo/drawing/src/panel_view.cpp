@@ -15,6 +15,7 @@ namespace skeleton_solver_demo
 namespace detail
 {
 [[nodiscard]] std::vector<skeleton_solver::vector2> collect_finite_vertices(scene const& drawn);
+[[nodiscard]] double round_to_units(double length, view_unit unit);
 [[nodiscard]] int make_inset(double extent, view_unit unit);
 [[nodiscard]] std::optional<int> map_axis(double offset, view_unit unit, int inset);
 
@@ -35,7 +36,8 @@ std::optional<panel_view> fit_view(scene const& drawn)
     double const greatest_y = std::ranges::max_element(vertices, {}, &skeleton_solver::vector2::y)->y;
     double const width = greatest_x - least_x;
     double const height = greatest_y - least_y;
-    if (!std::isfinite(width) || !std::isfinite(height))
+    bool const is_unbounded = !std::isfinite(width) || !std::isfinite(height);
+    if (is_unbounded)
     {
         return std::nullopt;
     }
@@ -50,7 +52,8 @@ std::optional<panel_point> map_point(panel_view const& view, skeleton_solver::ve
 {
     std::optional<int> const x = detail::map_axis(point.x - view.top_left.x, view.unit, view.inset.x);
     std::optional<int> const y = detail::map_axis(view.top_left.y - point.y, view.unit, view.inset.y);
-    if (!x || !y)
+    bool const is_unmapped = !x || !y;
+    if (is_unmapped)
     {
         return std::nullopt;
     }
@@ -71,17 +74,22 @@ std::vector<skeleton_solver::vector2> collect_finite_vertices(scene const& drawn
     return vertices;
 }
 
-// No extent is more than about 12,000 units, the most a unit rounded among the subnormals leaves, so it fits an int.
+double round_to_units(double length, view_unit unit)
+{
+    return std::floor(length / unit.value + 0.5);
+}
+
+// The span is at most about 12,000, the most a unit rounded among the subnormals leaves, so it fits an int.
 int make_inset(double extent, view_unit unit)
 {
-    auto const span = static_cast<int>(std::floor(extent / unit.value + 0.5));
+    auto const span = static_cast<int>(round_to_units(extent, unit));
     return (units_across_panel - span) / 2;
 }
 
 std::optional<int> map_axis(double offset, view_unit unit, int inset)
 {
-    double const mapped = std::floor(offset / unit.value + 0.5) + static_cast<double>(inset);
-    bool const is_within_reach = std::abs(mapped) <= farthest_mapped;
+    double const mapped = round_to_units(offset, unit) + static_cast<double>(inset);
+    bool const is_within_reach = std::isfinite(mapped) && std::abs(mapped) <= farthest_mapped;
     if (!is_within_reach)
     {
         return std::nullopt;

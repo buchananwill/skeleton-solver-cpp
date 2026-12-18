@@ -1195,6 +1195,13 @@ skeleton.oracle_reader.corpus.sweep_holed_holed_holed_h_a_centred_square_turned_
 skeleton.headless_demo.broken.ids_out_of_range
 skeleton.headless_demo.classes.result
 skeleton.headless_demo.classes.steps
+skeleton.headless_demo.classes.stub_beyond_basis
+skeleton.headless_demo.classes.region
+skeleton.headless_demo.classes.region_unfilled
+skeleton.headless_demo.classes.failed_ground
+skeleton.headless_demo.page.layout
+skeleton.headless_demo.mapping.no_finite_vertex
+skeleton.headless_demo.source.malformed_file
 skeleton.headless_demo.source.unread_file
 skeleton.headless_demo.mapping.worked_example
 skeleton.headless_demo.mapping.no_extent

@@ -9,6 +9,7 @@
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
@@ -16,7 +17,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <map>
 #include <optional>
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
@@ -34,7 +34,7 @@ namespace skeleton_solver_tests
 {
 namespace detail
 {
-using class_counts = std::map<std::string, int>;
+using line_start = skeleton_solver::strong_value<struct line_start_tag, std::string>;
 
 void check_rendered_case(skeleton_solver_oracle::index_entry const& entry);
 void check_bytes(std::string_view picture);
@@ -49,10 +49,13 @@ void add_interior_edges(class_counts& counts, skeleton_solver::graph const& grap
 [[nodiscard]] std::string expect_live_class(skeleton_solver::graph const& graph, std::size_t at,
                                             std::optional<std::span<skeleton_solver::edge const>> before);
 void check_report(std::string_view case_text, drawn_page const& page);
-void check_report_line(std::vector<std::string_view> const& tokens, drawn_page const& page);
+// Checks what a record of the case asks of the report, and says whether it is a diagnostic's.
+[[nodiscard]] bool check_report_record(std::vector<std::string_view> const& tokens, drawn_page const& page);
+// Whether the line is the start given, alone or followed by a comma and more.
+[[nodiscard]] bool starts_report_line(std::string_view line, line_start const& start);
 void check_fit(skeleton_solver_demo::scene const& drawn, drawn_page const& page);
 void check_points_inside(skeleton_solver_demo::scene const& drawn);
-void check_inside(skeleton_solver_demo::panel_view const& view, skeleton_solver::vector2 point);
+void check_inside(skeleton_solver_demo::panel_view view, skeleton_solver::vector2 point);
 [[nodiscard]] double find_larger_extent(std::vector<std::array<int, 2>> const& points);
 }
 
@@ -74,7 +77,8 @@ void check_rendered_case(skeleton_solver_oracle::index_entry const& entry)
     std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
         skeleton_solver_demo::read_scene(make_corpus_path(relative));
     std::optional<std::string> const case_text = read_oracle_file(relative);
-    if (!std::holds_alternative<skeleton_solver_demo::scene>(read) || !case_text)
+    bool const is_unread = !std::holds_alternative<skeleton_solver_demo::scene>(read) || !case_text;
+    if (is_unread)
     {
         ADD_FAILURE() << relative << " was not read";
         return;
@@ -117,7 +121,7 @@ void check_panels(skeleton_solver_oracle::case_record const& record, drawn_page 
     auto const& refusal = std::get<skeleton_solver::input_refusal>(record.outcome);
     ASSERT_EQ(page.panels.size(), 1U);
     EXPECT_EQ(count_lines(page.panels[0]), count_input_edges(record.input));
-    EXPECT_EQ(circles_of(page.panels[0], "mark").size(), refusal.index ? 1U : 0U);
+    EXPECT_EQ(find_circles(page.panels[0], "mark").size(), refusal.index ? 1U : 0U);
 }
 
 void check_solved_panels(skeleton_solver_oracle::case_record const& record,
@@ -130,7 +134,7 @@ void check_solved_panels(skeleton_solver_oracle::case_record const& record,
     EXPECT_EQ(count_lines(page.panels[0]), large);
     std::ptrdiff_t const marked = std::ranges::count_if(
         stepped.result.diagnostics, [](auto const& diagnostic) { return diagnostic.causality.has_value(); });
-    EXPECT_EQ(circles_of(page.panels[0], "mark").size(), static_cast<std::size_t>(marked));
+    EXPECT_EQ(find_circles(page.panels[0], "mark").size(), static_cast<std::size_t>(marked));
     check_step_panels(inputs, stepped, page);
 }
 
@@ -144,9 +148,9 @@ void check_step_panels(class_counts const& inputs, skeleton_solver::stepped_solv
         class_counts expected = inputs;
         add_interior_edges(expected, stepped.snapshots[step], "open", before);
         EXPECT_EQ(count_lines(panel), expected) << "step " << step;
-        EXPECT_TRUE(circles_of(panel, "mark").empty()) << "step " << step;
+        EXPECT_TRUE(find_circles(panel, "mark").empty()) << "step " << step;
         EXPECT_TRUE(panel.label.starts_with("step " + std::to_string(step))) << panel.label;
-        EXPECT_EQ(panel.has_failed_ground, stepped.first_failed_snapshot == step) << "step " << step;
+        EXPECT_EQ(panel.ground != failed_ground::absent, stepped.first_failed_snapshot == step) << "step " << step;
         before = std::span{stepped.snapshots[step].edges};
     }
 }
@@ -169,7 +173,8 @@ void add_interior_edges(class_counts& counts, skeleton_solver::graph const& grap
     {
         auto const at = static_cast<std::size_t>(interior.edge_id.value);
         bool const has_target = graph.edges[at].target.has_value();
-        if (interior.culled && has_target)
+        bool const is_culled_with_target = interior.culled && has_target;
+        if (is_culled_with_target)
         {
             ++counts["culled"];
         }
@@ -191,49 +196,61 @@ std::string expect_live_class(skeleton_solver::graph const& graph, std::size_t a
 void check_report(std::string_view case_text, drawn_page const& page)
 {
     ASSERT_FALSE(page.report.empty());
-    std::size_t diagnostic_count = 0;
-    while (!case_text.empty())
+    std::optional<std::vector<skeleton_solver_oracle::text_record>> const records = expect_read(
+        skeleton_solver_oracle::read_records(case_text, skeleton_solver_oracle::file_format{"skeleton_case 1"}));
+    if (!records)
     {
-        std::size_t const end = case_text.find('\n');
-        std::vector<std::string_view> const tokens = skeleton_solver_oracle::split_tokens(case_text.substr(0, end));
-        case_text.remove_prefix(end == std::string_view::npos ? case_text.size() : end + 1);
-        if (tokens.size() > 2 && tokens[0] == "diagnostic")
+        return;
+    }
+    std::size_t diagnostic_count = 0;
+    for (auto const& record : *records)
+    {
+        if (check_report_record(skeleton_solver_oracle::split_tokens(record.text), page))
         {
             ++diagnostic_count;
         }
-        check_report_line(tokens, page);
     }
     EXPECT_EQ(page.report.size(), diagnostic_count + 1);
 }
 
-void check_report_line(std::vector<std::string_view> const& tokens, drawn_page const& page)
+bool check_report_record(std::vector<std::string_view> const& tokens, drawn_page const& page)
 {
     if (tokens.size() < 3)
     {
-        return;
+        return false;
     }
-    if (tokens[0] == "outcome" && tokens[1] == "refused")
+    bool const is_refusal = tokens[0] == "outcome" && tokens[1] == "refused";
+    if (is_refusal)
     {
-        std::string const expected = "refused " + std::string{tokens[2]};
-        EXPECT_TRUE(page.report[0] == expected || page.report[0].starts_with(expected + ",")) << page.report[0];
+        line_start const refused{"refused " + std::string{tokens[2]}};
+        EXPECT_TRUE(starts_report_line(page.report[0], refused)) << page.report[0];
     }
     if (tokens[0] != "diagnostic")
     {
-        return;
+        return false;
     }
-    std::string const expected = "diagnostic " + std::string{tokens[1]} + ": " + std::string{tokens[2]};
-    bool const is_reported = std::ranges::any_of(page.report, [&expected](std::string const& line) {
-        return line == expected || line.starts_with(expected + ",");
-    });
-    EXPECT_TRUE(is_reported) << expected;
+    line_start const diagnostic{"diagnostic " + std::string{tokens[1]} + ": " + std::string{tokens[2]}};
+    bool const is_reported = std::ranges::any_of(
+        page.report, [&diagnostic](std::string const& line) { return starts_report_line(line, diagnostic); });
+    EXPECT_TRUE(is_reported) << diagnostic.value;
+    return true;
+}
+
+bool starts_report_line(std::string_view line, line_start const& start)
+{
+    bool const is_followed_by_more = line.starts_with(start.value + ",");
+    return line == start.value || is_followed_by_more;
 }
 
 void check_fit(skeleton_solver_demo::scene const& drawn, drawn_page const& page)
 {
-    std::vector<std::array<int, 2>> const vertices = circles_of(page.panels[0], "vertex");
+    centre_list const vertices = find_circles(page.panels[0], "vertex");
     ASSERT_FALSE(vertices.empty());
-    bool const has_extent = std::ranges::any_of(drawn.loops[0], [&drawn](skeleton_solver::vector2 vertex) {
-        return vertex.x != drawn.loops[0][0].x || vertex.y != drawn.loops[0][0].y;
+    // The view is fitted to every loop, so any vertex away from the first gives the picture an extent.
+    skeleton_solver::vector2 const first = drawn.loops[0][0];
+    bool const has_extent = std::ranges::any_of(drawn.loops, [first](auto const& loop) {
+        return std::ranges::any_of(
+            loop, [first](skeleton_solver::vector2 vertex) { return vertex.x != first.x || vertex.y != first.y; });
     });
     if (has_extent)
     {
@@ -267,7 +284,7 @@ void check_points_inside(skeleton_solver_demo::scene const& drawn)
     }
 }
 
-void check_inside(skeleton_solver_demo::panel_view const& view, skeleton_solver::vector2 point)
+void check_inside(skeleton_solver_demo::panel_view view, skeleton_solver::vector2 point)
 {
     std::optional<skeleton_solver_demo::panel_point> const mapped = skeleton_solver_demo::map_point(view, point);
     if (!mapped)

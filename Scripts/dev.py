@@ -126,10 +126,11 @@ OPERATIONS = {
     "check": Operation(check_operation, "", "before review: lint everything, then the source checks"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
-    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, then test and judge a preset", fewest=1,
-                      most=2),
-    "verify": Operation(verify_operation, "[all]", "check, then test the closing presets, or all fifteen", most=1),
-    "render": Operation(render_operation, "[case id]", "draw the roster, or one case, into build/render",
+    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
+                      "pictures", fewest=1, most=2),
+    "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
+                        "pictures", most=1),
+    "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),

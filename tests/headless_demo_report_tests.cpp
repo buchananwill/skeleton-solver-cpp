@@ -6,6 +6,7 @@
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
 
@@ -13,7 +14,6 @@
 #include <limits>
 #include <optional>
 #include <skeleton_solver_demo/scene.h>
-#include <skeleton_solver_demo/svg.h>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,7 +32,7 @@ void check_diagnostic_kinds();
 void check_causality_oracles();
 void check_magnitudes();
 // The report of the square solved with these diagnostics, less its line for the outcome.
-[[nodiscard]] std::vector<std::string> report_diagnostics(std::vector<skeleton_solver::diagnostic> diagnostics);
+[[nodiscard]] std::vector<std::string> read_report_diagnostics(std::vector<skeleton_solver::diagnostic> diagnostics);
 
 inline constexpr std::array<std::pair<refusal_kind, std::string_view>, 15> refusal_spellings{{
     {refusal_kind::too_few_vertices, "too_few_vertices"},
@@ -90,9 +90,8 @@ void check_refusal_kinds()
 {
     for (auto const& [kind, spelling] : refusal_spellings)
     {
-        drawn_page const page = parse_picture(
-            skeleton_solver_demo::draw_svg(make_refused_scene({{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 0, .y = 1}}},
-                                                              {.kind = kind, .loop = {}, .index = {}, .detail = {}})));
+        drawn_page const page = draw_page(make_refused_scene({{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 0, .y = 1}}},
+                                                             {.kind = kind, .loop = {}, .index = {}, .detail = {}}));
         EXPECT_EQ(page.report, (std::vector<std::string>{"refused " + std::string{spelling}}));
     }
 }
@@ -106,7 +105,7 @@ void check_diagnostic_kinds()
         expected.push_back("diagnostic " + std::to_string(diagnostics.size()) + ": " + std::string{spelling});
         diagnostics.push_back({.kind = kind, .detail = {}, .causality = std::nullopt});
     }
-    EXPECT_EQ(report_diagnostics(std::move(diagnostics)), expected);
+    EXPECT_EQ(read_report_diagnostics(std::move(diagnostics)), expected);
 }
 
 void check_causality_oracles()
@@ -115,15 +114,14 @@ void check_causality_oracles()
     std::vector<std::string> expected;
     for (auto const& [oracle, spelling] : oracle_spellings)
     {
-        std::string line = "diagnostic " + std::to_string(diagnostics.size()) + ": causality_violation, ";
-        line.append(spelling).append(", edge 4, magnitude 2e+00");
-        expected.push_back(line);
+        expected.push_back("diagnostic " + std::to_string(diagnostics.size()) + ": causality_violation, "
+                           + std::string{spelling} + ", edge 4, magnitude 2e+00");
         diagnostics.push_back({.kind = diagnostic_kind::causality_violation,
                                .detail = {},
                                .causality = skeleton_solver::causality_detail{
                                    .oracle = oracle, .element_id = skeleton_solver::edge_id{4}, .magnitude = 2.0}});
     }
-    EXPECT_EQ(report_diagnostics(std::move(diagnostics)), expected);
+    EXPECT_EQ(read_report_diagnostics(std::move(diagnostics)), expected);
 }
 
 void check_magnitudes()
@@ -140,7 +138,7 @@ void check_magnitudes()
     };
     for (auto const& [magnitude, spelling] : magnitudes)
     {
-        std::vector<std::string> const report = report_diagnostics(
+        std::vector<std::string> const report = read_report_diagnostics(
             {{.kind = diagnostic_kind::causality_violation,
               .detail = {},
               .causality = skeleton_solver::causality_detail{.oracle = causality_oracle::rate,
@@ -152,11 +150,11 @@ void check_magnitudes()
     }
 }
 
-std::vector<std::string> report_diagnostics(std::vector<skeleton_solver::diagnostic> diagnostics)
+std::vector<std::string> read_report_diagnostics(std::vector<skeleton_solver::diagnostic> diagnostics)
 {
     skeleton_solver_demo::scene drawn = make_square_scene();
     get_stepped(drawn).result.diagnostics = std::move(diagnostics);
-    std::vector<std::string> report = parse_picture(skeleton_solver_demo::draw_svg(drawn)).report;
+    std::vector<std::string> report = draw_page(drawn).report;
     if (!report.empty())
     {
         report.erase(report.begin());

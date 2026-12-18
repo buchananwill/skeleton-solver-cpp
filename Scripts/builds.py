@@ -1,5 +1,5 @@
-"""The presets' operations: configure, build, test and verify (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11).
+"""The presets' operations: configure, build, test, verify and render (foundation decisions 28 to 30, 40 to 44;
+verification decisions 7 to 11; headless demo decisions 16 and 33).
 
 Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
 one. Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage
@@ -285,17 +285,26 @@ def svg_tool(session: Session) -> pictures.Run:
 
 def picture_problems(session: Session) -> list[str]:
     cases = pictures.read_cases(REPOSITORY)
-    return pictures.check_problems(svg_tool(session), REPOSITORY, picture_directory(session.preset), cases)
+    run = svg_tool(session)
+    pictures.empty_directory(REPOSITORY / picture_directory(session.preset))
+    return pictures.check_problems(run, REPOSITORY, picture_directory(session.preset), cases)
+
+
+def unfiltered_problems(session: Session) -> list[str]:
+    """What an unfiltered run proves beyond the suites: the smoke, then the picture check."""
+    return [*smoke_problems(session), *picture_problems(session)]
 
 
 def test(session: Session) -> str:
-    """The preset's tests, judged as foundation decisions 29, 30 and 41 say; the figure is the count and the reds."""
+    """The preset's tests, judged as foundation decisions 29, 30 and 41 say, and unfiltered its smoke and pictures; the
+    figure is the count and the reds."""
     filter_ = session.test_filter
     if filter_ is not None:
         judging.require_filter(filter_)
     reports = judging.report_directory(build_directory(session))
     judging.clear_reports(reports)
-    pictures.empty_directory(REPOSITORY / picture_directory(session.preset))
+    # Gone until the picture check draws, so that a run that stops before it leaves nothing to compare.
+    pictures.remove_directory(REPOSITORY / picture_directory(session.preset))
     build(session)
     manifest = judging.read_manifest(REPOSITORY)
     selected = judging.select(filter_, manifest)
@@ -305,9 +314,8 @@ def test(session: Session) -> str:
     listed = judging.select(filter_, list_tests(session))
     reported, unread = judging.read_reports(reports)
     judgement = judging.judge(REPOSITORY, manifest, selected, listed, reported)
-    smoke = smoke_problems(session) if filter_ is None else []
-    drawn = picture_problems(session) if filter_ is None else []
-    problems = [*unread, *judgement.problems, *smoke, *drawn]
+    beyond = unfiltered_problems(session) if filter_ is None else []
+    problems = [*unread, *judgement.problems, *beyond]
     if problems:
         raise BuildFailure([f"{judgement.passed} passed", *problems, *tail_of(ran)])
     return f"{judgement.passed} passed, red: {' '.join(judgement.red) or 'none'}"
@@ -321,10 +329,10 @@ def render_of(cases: Sequence[pictures.Case]) -> Goal:
         directory = REPOSITORY / RENDER_DIRECTORY
         pictures.empty_directory(directory)
         problems = pictures.draw_cases(svg_tool(session), REPOSITORY, RENDER_DIRECTORY, cases)
-        (directory / "index.html").write_text(pictures.index_page(cases), encoding="utf-8", newline="\n")
+        (directory / pictures.PAGE).write_text(pictures.index_page(cases), encoding="utf-8", newline="\n")
         if problems:
             raise BuildFailure(problems)
-        return f"{len(cases)} drawn, shown in {RENDER_DIRECTORY}/index.html"
+        return f"{len(cases)} drawn, shown in {RENDER_DIRECTORY}/{pictures.PAGE}"
 
     return render
 
@@ -363,8 +371,8 @@ def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filt
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:
-    """Every preset's pictures byte for byte the reference preset's. A preset that drew nothing, and so has no
-    directory, has already said why."""
+    """Every preset's pictures byte for byte the reference preset's. A preset that did not reach its picture check has
+    no directory and is passed over, as it has already said why."""
     cases = pictures.roster_cases(pictures.read_cases(REPOSITORY))
     reference = REPOSITORY / picture_directory(REFERENCE_PRESET)
     drawn = [REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]

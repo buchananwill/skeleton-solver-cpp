@@ -2,10 +2,14 @@
 
 #include "element_class.h"
 
-#include <skeleton_solver/diagnostic.h>
-#include <skeleton_solver/input_refusal.h>
-
 #include <string_view>
+
+namespace skeleton_solver
+{
+enum class causality_oracle;
+enum class diagnostic_kind;
+enum class refusal_kind;
+}
 
 namespace skeleton_solver_demo::detail
 {

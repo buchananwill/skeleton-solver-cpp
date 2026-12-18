@@ -2,6 +2,7 @@
 
 #include <skeleton_solver/strong_value.h>
 
+#include <cstddef>
 #include <fstream>
 #include <ios>
 #include <iostream>
@@ -23,9 +24,11 @@ using svg_file_path = skeleton_solver::strong_value<struct svg_file_path_tag, st
 [[nodiscard]] exit_code draw_case(case_file_path const& input, svg_file_path const& output);
 [[nodiscard]] bool did_write_picture(svg_file_path const& output, std::string_view picture);
 
+inline constexpr std::size_t program_name_and_two_paths = 3;
+
 exit_code run_command(std::vector<std::string> const& arguments)
 {
-    if (arguments.size() != 3)
+    if (arguments.size() != program_name_and_two_paths)
     {
         std::cerr << "usage: skeleton_svg <case file> <svg file>\n";
         return exit_code::usage;

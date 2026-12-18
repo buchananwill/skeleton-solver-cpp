@@ -3,6 +3,10 @@ project(skeleton_solver_demo LANGUAGES CXX)
 
 add_library(skeleton_solver_demo_drawing STATIC
     drawing/src/graph_elements.cpp
+    drawing/src/index_lookup.cpp
+    drawing/src/input_elements.cpp
+    drawing/src/look.cpp
+    drawing/src/markup.cpp
     drawing/src/number_text.cpp
     drawing/src/page.cpp
     drawing/src/panel_canvas.cpp

@@ -20,13 +20,8 @@ std::optional<std::string> read_oracle_file(std::string_view relative)
 
 std::vector<skeleton_solver_oracle::index_entry> read_committed_index()
 {
-    std::optional<std::string> const text = read_oracle_file("index.txt");
-    if (!text)
-    {
-        return {};
-    }
     std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries =
-        expect_read(skeleton_solver_oracle::read_index(*text));
+        read_parsed("index.txt", skeleton_solver_oracle::read_index);
     return std::move(entries).value_or(std::vector<skeleton_solver_oracle::index_entry>{});
 }
 }

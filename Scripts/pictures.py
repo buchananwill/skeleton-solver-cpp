@@ -20,6 +20,7 @@ INDEX = f"{ORACLE}/index.txt"
 ROSTER_SUITES = ("single", "weighted", "holed")
 ROSTER_COUNT = 93
 SVG_ROOT = "{http://www.w3.org/2000/svg}svg"
+PAGE = "index.html"  # what `render` shows the pictures on
 # What `skeleton_svg` exits with.
 WRITTEN, UNREAD, USAGE, UNWRITTEN = 0, 1, 2, 3
 
@@ -78,9 +79,13 @@ def select_cases(cases: Sequence[Case], case_id: str | None) -> list[Case]:
 # -- drawing -----------------------------------------------------------------------------------------------------------
 
 
-def empty_directory(directory: Path) -> None:
+def remove_directory(directory: Path) -> None:
     if directory.exists():
         shutil.rmtree(directory)
+
+
+def empty_directory(directory: Path) -> None:
+    remove_directory(directory)
     directory.mkdir(parents=True)
 
 
@@ -136,12 +141,12 @@ def compare_problems(reference: Path, other: Path, cases: Sequence[Case]) -> lis
     """Each case whose two pictures are not byte for byte the same."""
     problems = []
     for case in cases:
-        files = [directory / case.picture for directory in (reference, other)]
-        missing = [file for file in files if not file.is_file()]
+        expected, drawn = reference / case.picture, other / case.picture
+        missing = [file for file in (expected, drawn) if not file.is_file()]
         if missing:
             problems.append(f"{case.case_id}: no picture at {missing[0]}")
-        elif files[0].read_bytes() != files[1].read_bytes():
-            problems.append(f"{case.case_id}: {files[1]} differs from {files[0]}")
+        elif expected.read_bytes() != drawn.read_bytes():
+            problems.append(f"{case.case_id}: {drawn} differs from {expected}")
     return problems
 
 

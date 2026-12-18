@@ -14,4 +14,7 @@ enum class element_class {
     mark,
     failed,
 };
+
+// The key names every class in the order above, so `failed` stays last.
+inline constexpr int element_class_count = static_cast<int>(element_class::failed) + 1;
 }

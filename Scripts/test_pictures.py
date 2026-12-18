@@ -45,7 +45,6 @@ class FakeSvg:
 class PictureCheckTest(ScratchDirectory):
     def setUp(self):
         super().setUp()
-        pictures.empty_directory(self.root / DIRECTORY)
         self.svg = FakeSvg(self.root)
 
     def problems(self) -> list[str]:
@@ -74,7 +73,9 @@ class PictureCheckTest(ScratchDirectory):
             return pictures.WRITTEN
 
         found = pictures.exit_problems(careless, self.root, DIRECTORY, CASES[0])
-        self.assertEqual(len(found), 5, found)
+        self.assertEqual(found, ["unread input: exit 0, not 1", f"unread input: wrote {DIRECTORY}/unread.svg",
+                                 "wrong usage: exit 0, not 2", f"wrong usage: wrote {DIRECTORY}/misused.svg",
+                                 "unwritten output: exit 0, not 3"])
 
     def test_an_index_short_of_the_roster_fails(self):
         (found,) = pictures.check_problems(self.svg, self.root, DIRECTORY, CASES[1:])

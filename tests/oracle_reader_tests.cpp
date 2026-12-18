@@ -1,6 +1,5 @@
 #include "corpus_path.h"
 #include "corpus_read.h"
-#include "expect_read.h"
 #include "hex_digits.h"
 #include "same_bits.h"
 #include "suites.h"
@@ -34,9 +33,6 @@ namespace skeleton_solver_tests
 {
 namespace detail
 {
-// What `parse` makes of the oracle's file, or nothing and a test failure.
-template <typename Parse>
-[[nodiscard]] auto read_parsed(std::string_view relative, Parse parse) -> decltype(expect_read(parse(relative)));
 void add_number_rows();
 void add_corpus_rows();
 void check_number(skeleton_solver_oracle::number_vector const& vector);
@@ -58,17 +54,6 @@ void add_oracle_reader_tests()
 
 namespace detail
 {
-template <typename Parse>
-auto read_parsed(std::string_view relative, Parse parse) -> decltype(expect_read(parse(relative)))
-{
-    std::optional<std::string> const text = read_oracle_file(relative);
-    if (!text)
-    {
-        return std::nullopt;
-    }
-    return expect_read(parse(*text));
-}
-
 // A file that cannot be read registers no row, and the manifest's rows are then missing.
 void add_number_rows()
 {
