@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from unittest import mock
 
+import gate_checks
 import lint_proof
 import programs
 import toolchains
@@ -46,6 +47,17 @@ def seed_repository(root: Path) -> None:
     """A repository holding what lint reads of the tree it judges, and nothing else."""
     lint_proof.copy_lint_inputs(REPOSITORY, root)
     programs.git(root, "init", "-q")
+
+
+def seed_source_inputs(root: Path) -> None:
+    """What the source checks read, copied from the real tree: for a test of `check` over a tree that meets them."""
+    for name in gate_checks.SOURCE_INPUTS:
+        source = REPOSITORY / name
+        if source.is_dir():
+            shutil.copytree(source, root / name)
+        else:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, root / name)
 
 
 def copy_tools(root: Path) -> None:

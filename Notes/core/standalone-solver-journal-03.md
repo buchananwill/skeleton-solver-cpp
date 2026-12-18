@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 3 Journal
 
-**This is the head of the thread**, continuing [session 2](standalone-solver-journal-02.md). Decisions continue at 123
-and findings at F61, cited project-wide as SSC.D123 and SSC.F61.
+**Superseded as head by [session 4](standalone-solver-journal-04.md),** closed at the user's choice to wrap session 3 at
+a quiet point, not a compaction on 2026-12-18 with decision 165 and finding F76. Continues [session
+2](standalone-solver-journal-02.md). Decisions continue at 123 and findings at F61, cited project-wide as SSC.D123 and
+SSC.F61.
 
 ## Reading order for a fresh context
 

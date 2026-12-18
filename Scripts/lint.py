@@ -140,6 +140,11 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
                   [refusal for report in reports for refusal in report.refusals])
 
 
+def joined_with(report: Report, found: Sequence[Finding]) -> Report:
+    """The report with findings added after its waivers applied, so that no waiver can reach them."""
+    return Report(sorted({*report.findings, *found}), report.refusals)
+
+
 def report_waivers(waivers: Sequence[Waiver]) -> None:
     for waiver in waivers:
         print(f"waiver: {waiver.path}: {waiver.check}: {waiver.line} ({waiver.reason})")
