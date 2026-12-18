@@ -30,6 +30,8 @@ date: 2026-12-17
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
   canonicalisation, winding, loop tables and maps.
+- [Environment check without a public path](./ISSUE-environment-check-no-public-path.md): issue: its tests reach
+  into `detail` until node 6's solve.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

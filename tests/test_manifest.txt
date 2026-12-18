@@ -1,5 +1,7 @@
 # The one list of tests and known reds. A line is `<name>` or `<name> known_red <repository-relative issue note>`.
 skeleton.version.consistent
+skeleton.strong_value.equality.compares
+skeleton.strong_value.equality.floating_point_absent
 skeleton.same_bits.equal
 skeleton.same_bits.same_nan
 skeleton.same_bits.differing

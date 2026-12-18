@@ -2,6 +2,8 @@
 
 #include "fp_environment.h"
 
+#include <cstdint>
+#include <cstring>
 #include <limits>
 
 namespace skeleton_solver::detail
@@ -31,7 +33,11 @@ bool keeps_subnormals()
     double const volatile smallest_normal = (std::numeric_limits<double>::min)();
     double const volatile one_half = 0.5;
     double const volatile halved = smallest_normal * one_half;
-    return halved > 0.0;
+    double const stored = halved;
+    // Read as bits, because a comparison reads a subnormal as zero wherever inputs are flushed.
+    std::uint64_t bits = 0;
+    std::memcpy(&bits, &stored, sizeof(bits));
+    return bits != 0;
 }
 
 bool reads_subnormals()

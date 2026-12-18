@@ -17,6 +17,7 @@ add_executable(skeleton_solver_tests
     environment_listener.cpp
     version_tests.cpp
     same_bits_tests.cpp
+    strong_value_tests.cpp
     fp_environment_tests.cpp
     pun_check_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
@@ -92,7 +93,7 @@ foreach(line IN LISTS manifest_lines)
     if(line STREQUAL "")
         continue()
     endif()
-    if(NOT line MATCHES "^(skeleton\\.[a-z0-9_]+)\\.[a-z0-9_.]+( known_red [^ ]+)?$")
+    if(NOT line MATCHES "^(skeleton\\.[a-z0-9_]+)(\\.[a-z0-9_]+)+( known_red [^ ]+)?$")
         message(FATAL_ERROR "test_manifest.txt: ill-formed line '${line}'")
     endif()
     list(APPEND suites "${CMAKE_MATCH_1}")

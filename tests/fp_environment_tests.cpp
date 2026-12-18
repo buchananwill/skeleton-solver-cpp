@@ -20,12 +20,14 @@ namespace detail
 {
 std::function<bool()> set_rounding(int mode);
 std::function<bool()> set_control_bit(std::uint64_t bit);
+std::function<bool()> set_input_flush();
 probe_result probe_after(std::function<bool()> const& change);
 void add_refused_test(refused_change const& row);
 }
 
 void add_fp_environment_tests()
 {
+    // The check has no public caller yet: ISSUE-environment-check-no-public-path.md.
     add_test("skeleton.fp_environment.default",
              [] { EXPECT_TRUE(skeleton_solver::detail::is_fp_environment_supported()); });
 
@@ -34,7 +36,7 @@ void add_fp_environment_tests()
         {.name = "downward", .apply = detail::set_rounding(FE_DOWNWARD)},
         {.name = "toward_zero", .apply = detail::set_rounding(FE_TOWARDZERO)},
         {.name = "flushed.ftz", .apply = detail::set_control_bit(flush_results_bit)},
-        {.name = "flushed.daz", .apply = detail::set_control_bit(zero_subnormal_inputs_bit)},
+        {.name = "flushed.daz", .apply = detail::set_input_flush()},
     }};
     for (auto const& row : refused_changes)
     {
@@ -55,6 +57,11 @@ std::function<bool()> set_control_bit(std::uint64_t bit)
         write_control_register(read_control_register() | bit);
         return (read_control_register() & bit) == bit;
     };
+}
+
+std::function<bool()> set_input_flush()
+{
+    return [] { return set_control_bit(zero_subnormal_inputs_bit)() || set_control_bit(input_flush_fallback_bit)(); };
 }
 
 probe_result probe_after(std::function<bool()> const& change)

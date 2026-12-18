@@ -33,6 +33,7 @@ This directory is vendored by copying it alone, and this file says what each ver
 ### API changes
 
 - Added the public headers `skeleton_solver/version.h` and `skeleton_solver/strong_value.h`.
+- `strong_value` has no `==` where its value type is floating-point; compare `.value`.
 
 ### Output changes
 

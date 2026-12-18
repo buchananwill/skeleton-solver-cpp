@@ -46,6 +46,8 @@
         "msvc": [
             "/W4",
             "/permissive-",
+            "/external:env:INCLUDE",
+            "/external:W0",
             "/w14061",
             "/w14062",
             "/w14242",
