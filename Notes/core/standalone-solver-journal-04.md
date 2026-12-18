@@ -410,6 +410,13 @@ For the lead:
 - **203. The user, 2026-12-18: Node 9's spec takes the four additions of the upstream comparison (a readable canvas, a
   visible step bar, one id numbering, insert on the edge), opens at unit size where the shape fits and fits the shape
   otherwise, and dims to 0.6.** (SSC.D202)
+- **204. The user, 2026-12-18: All thirteen recommendations of node 9's spec (interactive-demo-decisions.md section 5)
+  are accepted.** (SSC.F91, SSC.F96)
+  - Among them: SDL 3.4.22 and Dear ImGui 1.93.1 as standing downloads by hash; node 4's spec and node 7's approved
+    proof spec are amended to share the edge classification and input parser; scope section 1 is amended for the
+    viewer's link to the oracle reader; the merge gate builds the viewer as a sixteenth preset and takes a
+    ThreadSanitizer row for the worker's tests; the L opens as not solved until node 7.
+  - The spec's approval is still to come.
 
 ## Findings
 
@@ -539,3 +546,9 @@ For the lead:
   2026-12-18; the lead read its report) (SSC.F89)
   - `tooling` took 824 s alone, against about 400 s before the lint audit fix and the numeric work; part of its growth
     is the tests added, and it has not been profiled.
+- **F98. Node 6's review added one oracle record, tests/oracle/boundary/extent/holed_without_a_conflict.boundary (402
+  bytes), and its index line, committed on feature/boundary-stage and told to the user before merging.** (node 6's
+  reviser report, 2026-12-18; the lead measured the file) (SSC.D113)
+  - Its spec line budget is spent: boundary-decisions.md is at 500 lines.
+  - `get_next_index` moved to ring.h and takes a `ring_size`, so numeric-foundation-decisions.md shows its old
+    declaration until the merge, when it takes the edit.
