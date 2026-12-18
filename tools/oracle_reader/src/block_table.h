@@ -1,7 +1,6 @@
 #pragma once
 
 #include "record_reader.h"
-#include "record_values.h"
 
 #include <skeleton_solver/strong_value.h>
 

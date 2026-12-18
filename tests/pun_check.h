@@ -19,6 +19,9 @@ concept list_initialises = requires(From& from) { accept<To>({from}); } || requi
 template <typename From, typename To>
 inline constexpr bool is_exempt = false;
 
+template <>
+inline constexpr bool is_exempt<double, double> = true; // a point's (x, y)
+
 namespace detail
 {
 template <typename Type>

@@ -1,5 +1,6 @@
 #include "record_reader.h"
 
+#include <cstddef>
 #include <optional>
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>

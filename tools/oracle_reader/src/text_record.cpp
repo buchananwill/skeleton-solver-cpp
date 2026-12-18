@@ -18,7 +18,7 @@ read_result<std::vector<text_record>> read_records(std::string_view text, file_f
 {
     std::vector<std::string_view> const lines = detail::split_lines(text);
     // A line's number is an int.
-    if (std::cmp_greater_equal(lines.size(), std::numeric_limits<int>::max()))
+    if (std::cmp_greater_equal(lines.size(), (std::numeric_limits<int>::max)()))
     {
         return read_failure{.fault = read_fault::unreadable_file, .line = 0};
     }

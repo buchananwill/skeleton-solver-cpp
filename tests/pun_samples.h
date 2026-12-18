@@ -1,6 +1,5 @@
 #pragma once
 
-#include "point_exemption.h"
 #include "pun_check.h"
 
 #include <skeleton_solver/strong_value.h>

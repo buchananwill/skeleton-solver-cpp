@@ -1,4 +1,3 @@
-#include "point_exemption.h"
 #include "pun_check.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -18,8 +17,6 @@
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <skeleton_solver_oracle/trace.h>
-#include <tuple>
-#include <utility>
 
 namespace skeleton_solver_tests
 {

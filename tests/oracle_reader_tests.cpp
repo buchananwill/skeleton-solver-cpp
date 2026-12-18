@@ -96,7 +96,7 @@ void check_number(skeleton_solver_oracle::number_vector const& vector)
 {
     std::optional<double> const read = skeleton_solver_oracle::parse_number(vector.token);
     ASSERT_TRUE(read.has_value()) << vector.token;
-    double const expected = std::bit_cast<double>(vector.bits);
+    auto const expected = std::bit_cast<double>(vector.bits);
     if (std::isnan(expected))
     {
         EXPECT_TRUE(std::isnan(read.value_or(0))) << vector.token;

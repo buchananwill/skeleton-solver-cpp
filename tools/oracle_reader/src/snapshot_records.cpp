@@ -11,7 +11,6 @@
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_oracle/read_fault.h>
-#include <utility>
 #include <vector>
 
 namespace skeleton_solver_oracle::detail

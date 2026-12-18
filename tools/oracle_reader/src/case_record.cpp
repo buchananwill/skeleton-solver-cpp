@@ -6,6 +6,7 @@
 #include "snapshot_records.h"
 
 #include <skeleton_solver/diagnostic.h>
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/stepped_solve_result.h>
@@ -35,6 +36,7 @@ struct solved_records
 
 skeleton_solver::stepped_solve_result read_solved(record_reader& reader, case_input const& input);
 graph_constants read_graph_constants(record_reader& reader);
+void check_mapped_vertices(record_reader& reader, located<skeleton_solver::loop_map> const& map, id_range exterior);
 void check_loop_maps(record_reader& reader, std::vector<located<skeleton_solver::loop_map>> const& maps,
                      int num_exterior_nodes);
 void check_elements(record_reader& reader, std::vector<located<skeleton_solver::diagnostic>> const& diagnostics,
@@ -126,18 +128,23 @@ void check_loop_maps(record_reader& reader, std::vector<located<skeleton_solver:
     id_range const exterior{.first = first_live_id{0}, .end = live_id_end{num_exterior_nodes}};
     for (auto const& map : maps)
     {
-        for (auto const& node : map.value.vertex_to_node)
-        {
-            if (node)
-            {
-                require_id(reader, node->value, exterior, map.line);
-            }
-        }
+        check_mapped_vertices(reader, map, exterior);
         // `edge_to_edge` is the record after `vertex_to_node`.
         source_line const edges_line{map.line.value + 1};
         for (auto const edge : map.value.edge_to_edge)
         {
             require_id(reader, edge.value, exterior, edges_line);
+        }
+    }
+}
+
+void check_mapped_vertices(record_reader& reader, located<skeleton_solver::loop_map> const& map, id_range exterior)
+{
+    for (auto const& node : map.value.vertex_to_node)
+    {
+        if (node)
+        {
+            require_id(reader, node->value, exterior, map.line);
         }
     }
 }
