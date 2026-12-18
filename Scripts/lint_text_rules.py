@@ -1,16 +1,21 @@
 """The `skeleton-` rules that read the source as text, for what clang-tidy has no check for.
 
-Foundation decisions 52 to 56. The by-value rule is `lint_value_parameters`.
+Lint decisions 52 to 56 and 63 to 81. The by-value rule is `lint_value_parameters`, the raw-pointer rules are
+`lint_raw_pointers`.
 """
 
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections.abc import Callable, Iterator, Sequence
 from functools import partial
+from itertools import accumulate
 from typing import NamedTuple
 
 from lint_files import GUARDS, Finding, in_solver, in_tests
+from lint_raw_pointers import beyond_boundary_offsets, raw_pointer_member_offsets, raw_pointer_offsets
+from lint_scopes import ATTRIBUTES, at_namespace_scope, in_function_body, without_arguments
 from lint_source import DIRECTIVE, Source, blank, line_of
 from lint_value_parameters import value_parameter_offsets
 
@@ -18,6 +23,8 @@ PRAGMA_ONCE_CHECK = "skeleton-pragma-once"
 FILE_NAME_CHECK = "skeleton-file-name"
 SUPPRESSION = "suppression"
 SUPPRESSION_CHECK = f"skeleton-{SUPPRESSION}"
+RAW_POINTER_MEMBER = "raw-pointer-member"
+RAW_POINTER_MEMBER_CHECK = f"skeleton-{RAW_POINTER_MEMBER}"
 
 
 def everywhere(_path: str) -> bool:
@@ -30,6 +37,14 @@ def in_production(path: str) -> bool:
 
 def outside_guard(path: str) -> bool:
     return path not in GUARDS
+
+
+def in_solver_header(path: str) -> bool:
+    return in_solver(path) and path.endswith(".h")
+
+
+def outside_solver_header(path: str) -> bool:
+    return not in_solver_header(path)
 
 
 Offsets = Callable[[str], Iterator[int]]
@@ -100,13 +115,6 @@ def template_lists(text: str) -> Iterator[tuple[int, int]]:
 
 # -- static state ------------------------------------------------------------------------------------------------------
 
-ATTRIBUTES = r"(?:\[\[[^\]]*\]\]\s*|\balignas\s*\([^()]*\)\s*)*"
-TEMPLATE_ARGUMENTS = re.compile(r"<[^<>;{}]*>")
-PARENTHESISED = re.compile(r"\([^()]*\)")
-# The names and parentheses a requires-clause joins, each parenthesis collapsed to `#` first.
-REQUIRES_CLAUSE = re.compile(r"\brequires\b\s*(?:[\w:]+|#)(?:\s*(?:&&|\|\|)\s*(?:[\w:]+|#))*")
-PREPROCESSOR_LINE = re.compile(rf"{DIRECTIVE}.*$", re.MULTILINE)
-DECLARING_KEYWORD = re.compile(r"\b(?:class|struct|union|namespace|enum|extern)\b")
 # `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
 CONSTANT = re.compile(r"\bconstexpr\b|\bconst\b(?![^*]*\*)")
 STATEMENT_START = r"(?<![^;{}])"
@@ -114,41 +122,6 @@ STATIC_DECLARATION = re.compile(
     STATEMENT_START + r"(?P<before>[^;{}]*?)(?P<hit>\bstatic\b)\s*" + ATTRIBUTES
     + r"(?P<after>[^;={(]*)(?P<end>[;={(])")
 THREAD_LOCAL = re.compile(r"\bthread_local\b")
-BRACES_IN_AN_EXPRESSION = re.compile(r"\{\}(?=\s*[)>,])")  # they open no scope, and would cut a head in two
-
-
-def collapsed(pattern: re.Pattern[str], replacement: str, text: str) -> str:
-    """The text with the pattern replaced until none is left, so that what nests goes from the inside out."""
-    replaced = 1
-    while replaced:
-        text, replaced = pattern.subn(replacement, text)
-    return text
-
-
-def without_arguments(text: str) -> str:
-    """The text without its attributes and its template argument lists, which say nothing of what it declares."""
-    return collapsed(TEMPLATE_ARGUMENTS, "", re.sub(ATTRIBUTES, "", text))
-
-
-def opens_function(head: str) -> bool:
-    """Whether the brace after this head opens something other than a class or a namespace."""
-    head = without_arguments(PREPROCESSOR_LINE.sub("", head))
-    # A constrained class head holds parentheses that are no parameter list.
-    head = REQUIRES_CLAUSE.sub("", collapsed(PARENTHESISED, "#", head))
-    return bool(re.search(r"[(#]", head)) or not DECLARING_KEYWORD.search(head)
-
-
-def in_function_body(code: str, offset: int) -> bool:
-    opened: list[bool] = []  # for each brace still open, whether a function's body or a block within one
-    head_start = 0
-    code = BRACES_IN_AN_EXPRESSION.sub("  ", code[:offset])
-    for match in re.finditer(r"[;{}]", code):
-        if match[0] == "{":
-            opened.append(opens_function(code[head_start:match.start()]))
-        elif match[0] == "}" and opened:
-            opened.pop()
-        head_start = match.end()
-    return bool(opened) and opened[-1]
 
 
 def mutable_static_offsets(code: str) -> Iterator[int]:
@@ -160,6 +133,31 @@ def mutable_static_offsets(code: str) -> Iterator[int]:
         # A parenthesis opens a parameter list, but within a function body it opens an initialiser.
         if declaration["end"] != "(" or in_function_body(code, declaration.start("hit")):
             yield declaration.start("hit")
+
+
+def static_function_offsets(code: str) -> Iterator[int]:
+    """Each `static` at namespace scope whose first parenthesis comes before any `=`: a function of internal linkage."""
+    for declaration in STATIC_DECLARATION.finditer(code):
+        if declaration["end"] == "(" and at_namespace_scope(code, declaration.start("hit")):
+            yield declaration.start("hit")
+
+
+# -- line continuations ------------------------------------------------------------------------------------------------
+
+LINE_CONTINUATION = re.compile(r"\\\n")
+
+
+def joined(offsets: Offsets) -> Offsets:
+    """The rule read with each backslash-newline removed, as translation phase 2 splices them, at original offsets."""
+
+    def offsets_of_joined(text: str) -> Iterator[int]:
+        pieces = LINE_CONTINUATION.split(text)
+        joined_starts = list(accumulate((len(piece) for piece in pieces[:-1]), initial=0))
+        for offset in offsets("".join(pieces)):
+            # The piece holding the offset starts that many continuations further on in the original.
+            yield offset + 2 * (bisect_right(joined_starts, offset) - 1)
+
+    return offsets_of_joined
 
 
 # -- the rules ---------------------------------------------------------------------------------------------------------
@@ -192,6 +190,10 @@ CODE_RULES = (
          matching(r"\bnew\b|\bdelete\b", exempt=(spans_of(DELETED_FUNCTION), spans_of(NEW_HEADER)))),
     rule("anonymous-namespace", everywhere, matching(r"\bnamespace\s*\{")),
     rule("mutable-static", everywhere, mutable_static_offsets),
+    rule("static-function", everywhere, static_function_offsets),
+    rule("raw-pointer", outside_solver_header, raw_pointer_offsets),
+    rule("raw-pointer", in_solver_header, beyond_boundary_offsets),
+    rule(RAW_POINTER_MEMBER, everywhere, raw_pointer_member_offsets),
     rule("forced-inline", everywhere, matching(r"\b__forceinline\b|\bforceinline\b|\balways_inline\b")),
     rule("float-type", in_solver, matching(r"\bfloat\b|\blong\s+double\b")),
     rule("unstable-sort", in_solver,
@@ -209,10 +211,11 @@ CODE_RULES = (
     rule("platform-math", everywhere,
          matching(rf"\bstd::(?:{MATH})[fl]?\b|{NOT_A_MEMBER_OR_QUALIFIED}(?:::)?(?:{MATH})[fl]?\s*\(")),
     rule(SUPPRESSION, everywhere,
-         matching(r"__clang_analyzer__|__clang_tidy__|\b(?:clang|gsl)::suppress\b"
-                  r"|\[\[\s*using\s+(?:clang|gsl)\s*:[^\]]*\bsuppress\b|__attribute__\s*\(\(\s*(?:__)?suppress"
-                  r"|__declspec\s*\([^;{}]*?\bsuppress\b|\b(?:__)?no_sanitize|\b_Pragma\b|\b__pragma\b")),
-    rule(SUPPRESSION, outside_guard, matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}")),
+         joined(matching(r"__clang_analyzer__|__clang_tidy__|\b(?:clang|gsl)::suppress\b"
+                         r"|\[\[\s*using\s+(?:clang|gsl)\s*:[^\]]*\bsuppress\b"
+                         r"|__attribute__\s*\(\(\s*(?:__)?suppress|__declspec\s*\([^;{}]*?\bsuppress\b"
+                         r"|\b(?:__)?no_sanitize|\b_Pragma\b|\b__pragma\b"))),
+    rule(SUPPRESSION, outside_guard, joined(matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}"))),
 )
 # Read each comment.
 COMMENT_RULES = (
@@ -221,7 +224,7 @@ COMMENT_RULES = (
 )
 # Read the source as it stands, as each of these acts from inside a comment or a literal.
 SOURCE_RULES = (
-    rule(SUPPRESSION, everywhere, matching(r"NOLINT|clang-format[ \t]+(?:off|on)|IWYU[ \t]+pragma")),
+    rule(SUPPRESSION, everywhere, joined(matching(r"NOLINT|clang-format[ \t]+(?:off|on)|IWYU[ \t]+pragma"))),
 )
 CHECKS = frozenset({each.check for each in (*CODE_RULES, *COMMENT_RULES, *SOURCE_RULES)}
                    | {PRAGMA_ONCE_CHECK, FILE_NAME_CHECK})

@@ -1,6 +1,6 @@
 """A C++ source as the text rules, the branch check and the waivers' reader see it: comments and literals apart.
 
-Foundation decision 53.
+Lint decision 53.
 """
 
 from __future__ import annotations

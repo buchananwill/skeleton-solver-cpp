@@ -1,6 +1,6 @@
 """The analysis that reads each file compiled: clang-tidy, and which branches either lint target compiles.
 
-Foundation decisions 49 and 50.
+Lint decisions 49 and 50.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@ title: "Foundation: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: implementing
-date: 2026-12-17
+date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
 ---
 
@@ -95,8 +95,8 @@ namespace skeleton_solver_tests
 {
 using test_body = std::function<void()>;                                     // test_registry.h
 void add_test(std::string_view name, test_body body, std::source_location location = std::source_location::current());
-[[nodiscard]] testing::AssertionResult have_same_bits(char const* left_text, char const* right_text, double left,
-                                                      double right);
+[[nodiscard]] testing::AssertionResult have_same_bits(std::string_view left_text, std::string_view right_text,
+                                                      double left, double right); // was: char const* texts
 struct fp_environment_scope                                                  // fp_environment_scope.h
 {
     std::fenv_t saved{};
@@ -153,7 +153,7 @@ python Scripts/dev.py gate                     the merge gate
 ```
 
 ```yaml
-# .clang-tidy: Checks is '-*', 'clang-diagnostic-*' and exactly the checks named in decisions 54, 55 and 56.
+# .clang-tidy: Checks is '-*', 'clang-diagnostic-*' and exactly the checks named in lint-decisions.md's 54 to 56.
 # readability-identifier-naming.<Kind>Case is also lower_case, for each Kind of Namespace, Class, Struct, Union, Enum,
 # EnumConstant, Concept, TypeAlias, Typedef, Function, Method, Variable, Parameter, Member, PublicMember,
 # PrivateMember, ProtectedMember, ClassMember, ClassConstant, StaticConstant and GlobalConstant.
@@ -395,96 +395,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
 
 ### Formatting and lint, and when each runs
 
-45. **Both tools cover every tracked or unignored C++ file but `tests/third_party/googletest/`**, and another C++
-    extension is refused. Six files are formatted but not linted, by exact name, as violating is their job: the smoke,
-    the three negative pun probes and the two planted mains. `solver/` neither names nor needs either tool.
-46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
-    ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
-47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,
-    east const, no namespace-end comment, the guard's include first. It holds wherever §1's C++ is laid out otherwise.
-48. **No configuration from outside the repository applies, and none beside the two root files exists**: both tools are
-    given theirs by path, clang gets `--no-default-config`, and any other configuration or ignore file in the tree
-    fails. Left to discovery, both tools were disabled by a file one directory above.
-49. **clang-tidy needs no build or compile database**: each `.cpp`, and each header as a file of its own, is analysed
-    with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
-    vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
-    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
-    linting a test file with RTTI off, are *(unmeasured)*.
-50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
-    target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every
-    branch, and a Linux-only branch has no analysis beyond them.
-51. **A deviation is one entry in `Scripts/lint_waivers.py`**, outside the source so that `solver/` names no tool: one
-    file, one check, one line and a reason. An entry that matches no line, or two, fails, and every run prints the
-    entries. Compiler errors, formatting and suppressions cannot be waived.
-52. **Every suppression in source is refused, as `skeleton-suppression`**: `NOLINT` in any form, `clang-format off`,
-    IWYU pragmas, suppression attributes, analyser-detecting macros, and any pragma but `#pragma once` outside
-    `fp_guard.h` and `fp_guard_end.h`, which alone carry no include guard.
-53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy 19 has no check for: it reads code with
-    comments and literals blanked, unless the rule is about comments. 20, 50, 52 and 54 to 56 declare them all. A rule
-    that proves noisy is retired by a decision, never waived repeatedly (SSC.D67).
-54. **A machine owns these rules whole, and no reviewer looks for them**:
-    - clang-format: layout, CPS.R42 east const, and CPS.R24 braces with `readability-braces-around-statements`;
-    - CPS.R3 `readability-identifier-naming`; R4 `modernize-use-using`; R13 `modernize-use-nullptr`;
-      R14 `cppcoreguidelines-avoid-const-or-ref-data-members` (also refusing const members, which are unassignable);
-      R15 `modernize-use-override`; R20 `readability-const-return-type`; R26 `cppcoreguidelines-pro-type-const-cast`;
-      R34 `modernize-avoid-bind`; R39 `readability-qualified-auto`; R45 `performance-move-const-arg` and warnings;
-      R46 `skeleton-implicit-capture` (`[&]`, `[=]`); R17 `skeleton-forced-inline`, waived only with a profile;
-    - LE.R23 `readability-function-size`; CSAFE.R2 `skeleton-new-delete`, `cppcoreguidelines-no-malloc`; CSAFE.R11 as
-      R45; decision 19 `skeleton-static-registration`; scope 13's exceptions and RTTI, the compiler under lint's flags.
-55. **A machine owns these rules in part, and a reviewer looks only for what is left**; a rule in neither 54 nor this
-    table stays wholly the reviewers':
-
-    | Rule | Enforced by | Left to review |
-    |---|---|---|
-    | CPS.R62 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | type-kind prefixes, verbs |
-    | CPS.R64 naming (scope 62) | `readability-identifier-naming`; `skeleton-file-name` (snake-case files and directories) | whether privacy is earned |
-    | CPS.R65 host macro names | `skeleton-host-macro-name` (scope 62's list unqualified; `::min` and `::max` unparenthesised) | other hosts' macros |
-    | CPS.R5; R7 and LE.R21 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | host types; forward declaration |
-    | CPS.R8 includes | source checks; `misc-include-cleaner`, `readability-duplicate-include` | weight |
-    | CPS.R16 enums | `skeleton-enum-class` | bitmask operators |
-    | CPS.R19 variadics; R27 one declaration | `cert-dcl50-cpp`; `readability-isolate-declaration` | undefined declarations; members and globals |
-    | CPS.R21 member initialisers; R35 braces | `modernize-use-default-member-init`; `modernize-use-designated-initializers` | whether a list was needed; default-then-poke |
-    | CPS.R23 five parameters; R28 bool parameter | `readability-function-size`; `skeleton-bool-parameter` (named ones) | the params struct; unnamed parameters |
-    | CPS.R30 integer types; R33 concepts; CPS.R38, R40, R43 auto and const | `google-runtime-int`; `modernize-use-constraints`; `modernize-use-auto`, `performance-for-range-copy`, `misc-const-correctness`, `readability-make-member-function-const`, `readability-non-const-parameter` | where width matters; SFINAE beyond `enable_if`; other visible types; deliberate copies; returns by reference |
-    | CPS.R53, R54 comments | `skeleton-section-comment` (ruled, region); `skeleton-commented-code` (ends `;`, `{`, `}`) | other wordings |
-    | CPS.R61, LE.R15 library calls; LE.R16 dead code | `modernize-use-ranges`, `readability-use-anyofallof`; `misc-unused-alias-decls`, `misc-unused-parameters`, `misc-unused-using-decls`, `readability-redundant-declaration`, compiler warnings | hand-rolled loops, ties; unused public code |
-    | CPS.R71 explicit constructors; CSAFE.R1, R5, R12 lifetimes | `google-explicit-constructor`; `clang-analyzer-cplusplus.InnerPointer`, `bugprone-dangling-handle`, `readability-redundant-smartptr-get`, `bugprone-use-after-move` | the strong type's form; containers, other `.get()`, other paths |
-    | CSAFE.R9 static state; R13 namespaces | `cppcoreguidelines-avoid-non-const-global-variables`, `skeleton-mutable-static` (static, `thread_local`); `skeleton-anonymous-namespace` | state behind pointers; the file namespace's name |
-    | CSAFE.R15 strict doubles; R17 maths | `skeleton-float-type` (`float`, `long double` in `solver/`), `performance-type-promotion-in-math-fn`; `skeleton-platform-math` (R17's functions) | semantics; the one home |
-    | CSAFE.R19 ties (scope 31); R21 ambient state | `skeleton-unstable-sort` (the standard sorts in `solver/`); `skeleton-ambient-header` (clock, random, locale, thread), `cert-msc50-cpp` | tie-breaks; addresses |
-    | CSAFE.R23 conversions; CSAFE.R24 bounded loops | `bugprone-narrowing-conversions`, `bugprone-implicit-widening-of-multiplication-result`, `bugprone-misplaced-widening-cast`, `bugprone-too-small-loop-variable`, `google-readability-casting`; `bugprone-infinite-loop`, `clang-analyzer-security.FloatLoopCounter` | range checks; every bound |
-    | CT.R6, R7; R11; R13 | `skeleton-hidden-tolerance`, `skeleton-hidden-red` (20's forms); `skeleton-test-seam` (R13's names, `FRIEND_TEST`) | other comparisons, pinned wrong output, other seams |
-    | CSAFE.R25 by-value parameters | `skeleton-value-parameter` (the list below) | types off the list, as CSAFE.R25 words them |
-
-    The by-value list (SSC.D122) exists so that a parameter of a listed type is refused by one rule and judged by no
-    reviewer. `Scripts/value_parameters.py` alone holds it, and reviewers cite it. It stops at two words, so a longer
-    type, such as a segment or ray, stays with the reviewers. Samples and waivers are as for the other text rules.
-    The rule also lists every `enum class` and every alias of a listed type or of a `strong_value` over one, and
-    refuses `T const*` for a listed `T`, `char const*` excepted; it reads one file, so an alias declared in another
-    file is not seen, and reviewers cover it.
-
-56. **These are enabled for named defect classes, with compiler warnings**:
-
-    | Defect | Checks |
-    |---|---|
-    | undefined values and operations | `clang-analyzer-core.{BitwiseShift,CallAndMessage,DivideZero,NullDereference,StackAddressEscape,UndefinedBinaryOperatorResult,uninitialized.Assign,uninitialized.UndefReturn}`, `cppcoreguidelines-pro-type-member-init`, `bugprone-return-const-ref-from-parameter` |
-    | discarded or dead results | `clang-analyzer-deadcode.DeadStores`, `bugprone-{standalone-empty,unused-return-value,inaccurate-erase}` |
-    | wrong arithmetic; misread conditions; unchecked or lost values; disagreeing declarations | `bugprone-{incorrect-roundings,integer-division,sizeof-container}`; `bugprone-{assert-side-effect,assignment-in-if-condition,chained-comparison,suspicious-semicolon}`, `misc-redundant-expression`; `bugprone-{optional-value-conversion,unchecked-optional-access}`, `cppcoreguidelines-slicing`; `readability-inconsistent-declaration-parameter-name` |
-    | unity-build, inclusion and macro collisions | `bugprone-{macro-parentheses,suspicious-include}`, `google-build-using-namespace`, `misc-definitions-in-headers`, `skeleton-pragma-once` |
-
-57. **No other check is enabled**: in particular none that wants anonymous namespaces (against CSAFE.R13) or `std::min`
-    for a comparison (against CSAFE.R16), and no analyser leak check, which false-fired inside the framework's
-    registration and adds nothing while `new` is refused.
-58. **`Scripts/lint_samples.py` is the one machine-readable list of what lint owns**: each entry has the rule's serial
-    or defect, its check, a violating sample and any conforming one, and a check or text rule without a firing sample
-    fails the gate.
-59. **Line endings are LF in the index and in this Windows checkout**: `.gitattributes`'s `eol=lf` overrode the
-    installed `core.autocrlf=true` on checkout, lint refuses a CRLF file, and `format` writes LF.
-60. **A hook formats as agents write**: after a `Write` or `Edit` of a C++ file it runs `dev.py format` on that file
-    alone and hands a refusal back to the agent; what a shell command wrote is caught by `check`.
-61. **`check` passes before review** (SSC.D59, SSC.D60): it builds nothing and reports the commit and whether the tree
-    is clean. An implementer returns a draft or revision only with its `PASS` on a clean commit, and the lead
-    dispatches no reviewer without it.
+Decisions 45 to 61 moved, with every number and word kept, to the [lint spec](./lint-decisions.md) (SSC.D142),
+where decisions 63 on amend them; the two specs share one numbering.
 
 ### Standing texts
 

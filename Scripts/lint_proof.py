@@ -1,4 +1,4 @@
-"""The proof of what lint owns (foundation decision 58): each sample of `lint_samples`, planted alone in a scratch tree.
+"""The proof of what lint owns (lint decision 58): each sample of `lint_samples`, planted alone in a scratch tree.
 
 The configuration, lint's own checks and the samples have to agree: every named check has a sample, every violating
 sample fires its check and every conforming sample leaves lint silent.
@@ -18,6 +18,7 @@ import lint_files
 import programs
 from lint_files import Finding
 from lint_samples import Sample
+from lint_waivers import Waiver
 from programs import Refusal
 from toolchains import Toolchain
 
@@ -29,6 +30,7 @@ class Planting(NamedTuple):
     at: str
     companions: tuple[tuple[str, str], ...] = ()
     needs: str = ""  # a directory of the repository that the tree takes too
+    waivers: tuple[Waiver, ...] = ()  # applied to what lint says, as a real run applies them
 
 
 def write(tree: Path, path: str, text: str) -> Path:
@@ -59,9 +61,10 @@ def plant(toolchain: Toolchain, repository: Path, planting: Planting) -> list[Fi
         for path, text in (*planting.companions, (planting.at, planting.source)):
             write(tree, path, text)
         report = lint.file_findings(toolchain, tree, planting.at)
+        found = lint.apply_waivers(tree, report.findings, planting.waivers)
     if report.refusals:
         raise Refusal("; ".join(report.refusals))
-    return report.findings
+    return found
 
 
 def prove_violating(toolchain: Toolchain, repository: Path, sample: Sample) -> list[str]:
@@ -78,7 +81,7 @@ def conforming_sources(repository: Path, samples: Sequence[Sample]) -> dict[Plan
     for sample in samples:
         if sample.conforming and is_present(repository, sample.needs):
             source = Planting(sample.conforming, sample.conforming_path or sample.path, sample.companions,
-                                sample.needs)
+                                sample.needs, sample.waivers)
             sources.setdefault(source, []).append(f"{sample.rule} {sample.check}")
     return sources
 
