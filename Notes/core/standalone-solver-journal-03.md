@@ -712,6 +712,38 @@ For the lead:
   - SSC.D102's limit still holds for nodes 8 and 9 and beyond, and node 10's spec has no trigger yet. The dispatch of
     node 7's spec writer, an Opus spec writer in its own worktree as for node 6 (SSC.D144), is a step of the lead's when
     node 5's first draft commits.
+- **164. Both reviews of job (c2) at e4d67e5 are ruled: every finding of unit-2c2-shape-1 (33) and unit-2c2-safety-1
+  (19) goes to a fresh reviser, source findings are unwaivable, and the unconfirmed digest-framing finding and the
+  unruled changelog-heading finding are decided as below.**
+  - **Source findings cannot be waived:** they are structural properties of the vendorable library, such as the guard
+    being first, and nothing in the specs lets a waiver reach them. They are reported through lint's finding form and
+    join its single list after waivers apply, so a waiver never touches one.
+  - **Safety F13 (unconfirmed) is confirmed:** the digest is framed with lengths, a path length, the path, a byte length
+    and the bytes, so no two trees can hash alike. It also covers tests/third_party/CMakeLists.txt, which compiles
+    `gtest-all.cc`, and refuses a git-ignored file inside googletest/ (F13 and the digest findings).
+  - **Safety F12, unruled, is ruled:** the changelog's newest heading must begin with `version_string`, optionally
+    followed by the breaking marker the policy asks for before 1.0, and the three version numbers are compared with the
+    string.
+  - **The include forms:** any include in solver/ that is not a plain quoted or angle-bracket literal, such as
+    `#include NAME`, `#include_next` or `#import`, is itself a finding, as it cannot be checked (safety F1). A
+    guard-last check reads the last directive and ignores a continuation line of a multi-line `#define` (F2).
+  - **CMake reading (safety F6, F7):** a small tokenizer that is aware of line and bracket comments, quoted arguments
+    and any letter case of a command; a list or target name it cannot read, such as `${VAR}`, is a finding that says so
+    and never a silent pass or a false one; `.cmake` files are read as well as `CMakeLists.txt`.
+  - **Stalls:** every pattern is linear and `line_of` is computed once per file, with hostile-input tests (safety F16);
+    the existing `lint_source.scan` is fixed in the same commit, as the new checks feed it solver files (62 s on 100,000
+    unclosed `R"(`).
+  - **The smoke check stays conditional on the file's existence in this revision** (job (b2)'s smoke is not on this
+    branch), matches a source by its path and not its basename (safety F9), and becomes **required** in a follow-up
+    commit once (b2) merges: a smoke that is deleted or renamed must then be a finding, with a test (safety F19).
+  - **Shape:** the detectors build on lint's forms, which end the double report of `NOLINT` and the copied directive,
+    include and path patterns, and a file is scanned once; the plant table moves to `gate_plants.py` (the roster's home
+    for it); `RECORDED_DIGEST` gets a data module of its own; the scratch seed that copies `solver/` and the vendored
+    tree is given to the two `check` tests that need it alone, and the plants stop depending on the live library's text;
+    `check_operation` stops repeating `lint_operation`'s body; the `skeleton-source-` prefix is replaced by a name that
+    does not borrow lint's reserved `skeleton-` text-rule names (lint decision 53); and the plants for an added, renamed
+    and CRLF-changed vendored file, a missing licence and a missing version header, and a `check` that fails on a source
+    finding, are added (safety F15, F17).
 
 ## Findings
 
