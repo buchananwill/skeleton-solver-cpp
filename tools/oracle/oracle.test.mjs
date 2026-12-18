@@ -94,6 +94,7 @@ describe('the checkout refusals', () => {
         assert.equal(checkoutRefusal(join(root, 'inner'), commit), 'not_repository_root');
         assert.equal(checkoutRefusal(join(root, '.git'), commit), 'not_repository_root');
         assert.equal(checkoutRefusal(join(root, 'absent'), commit), 'not_repository_root');
+        assert.equal(checkoutRefusal(join(root, 'inner', 'tracked'), commit), 'not_repository_root');
         assert.equal(checkoutRefusal(emptyDirectory('outside'), commit), 'not_repository_root');
     });
 
@@ -574,7 +575,8 @@ describe('the record and the proofs of an export', () => {
 
     const NUMBERS = {
         'a number that does not give its bits': [
-            text => text.replace('3fb999999999999a', '3fb999999999999b'),
+            // The next double's spelling beside 0.1's bits.
+            text => text.replace('number 0.1 ', 'number 0.10000000000000002 '),
             /^numbers\.txt: number 7 /,
         ],
         'a number that is not decision 26\'s': [

@@ -1,6 +1,6 @@
 // The upstream checkout: its refusals, its state, and the pinned blobs (oracle decisions 1 to 5). Nothing here writes.
 import {execFileSync} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -31,7 +31,7 @@ function git(root, args, input) {
 }
 
 function isRepositoryRoot(root) {
-    if (!existsSync(root)) return false;
+    if (!statSync(root, {throwIfNoEntry: false})?.isDirectory()) return false;
     try {
         // At the root of a working tree the prefix is empty.
         return git(root, ['rev-parse', '--is-inside-work-tree', '--show-prefix']).toString() === 'true\n\n';
