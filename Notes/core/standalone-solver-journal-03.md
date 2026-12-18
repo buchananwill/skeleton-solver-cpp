@@ -312,3 +312,12 @@ For the lead:
     65,536 with identical bytes, fusion operands are not checked against a fused evaluation, an empty answer matrix is
     written `-`, and no `parseNumericIndex` exists.
   - The user agreed to about 7 MB (SSC.D113); the figure is the user's to rule on.
+- **F62. Node 1's unit 1 is verified at a3ce757: `check` PASS with findings 0 and no waivers, and `tooling` PASS with
+  217 tests run and none failing.** (the first cpp-verifier (Haiku) on a3ce757, record unit-1-verify-1.md, 2026-12-18;
+  the lead checked the commit, the clean tree and the filters against the dispatch)
+  - It is the first verifier record for the unit, and the first measured figure: the 209, 213 and 217 of earlier reports
+    were the implementers' own, and only 217 was re-run, as 209 and 213 were not.
+  - The one notice in the run, "not yet provable: foundation 19 skeleton-static-registration, its conforming sample
+    needs tests/third_party/googletest/", was in the unit before this revision and clears when unit 2 vendors the
+    framework.
+  - No C++ exists, so no C++ build or test was run.
