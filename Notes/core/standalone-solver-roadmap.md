@@ -117,7 +117,7 @@ journals and each spec's `status` stay the record: where they disagree with this
 | 2 | Retire the C++ reference | [reference-retirement](./reference-retirement-decisions.md) (completed) | Complete. | Nothing. |
 | 3 | Oracle | [oracle](./oracle-decisions.md) (implementing) | The exporter and corpus are merged and verified. Its two `dev.py` operations and an Opus audit of its range remain. | The operations wait on node 1's unit 2. |
 | 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (approved) | Not started. | Its first slice, the public headers and reader, waits on node 1's unit 2. |
-| 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (approved) | The vectors' exporter, an extension of node 3's tool, is in draft in its own worktree. The C++ has not started. | The C++ waits on node 1's unit 2 and node 4's first slice. |
+| 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (approved) | The vectors' exporter, an extension of node 3's tool, is complete and verified: 200 files, about 8.3 MB. The C++ has not started. | The C++ waits on node 1's unit 2 and node 4's first slice. |
 | 6 | Boundary and public types | None | Not started. | Its spec: planning stops at node 5 for now. Its work waits on nodes 4 and 5. |
 | 7 | Single-loop solver | None | Not started. | Node 6. |
 | 8 | Holed solver | None | Not started. | Node 7. |
