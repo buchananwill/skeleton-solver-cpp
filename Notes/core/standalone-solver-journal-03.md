@@ -128,6 +128,11 @@ itself).**
    (SSC.D102).
 9. **A merge to main** needs the audit's fixes, `verify all` and the gate at exactly the known-red list, and the user's
    agreement.
+10. **The audit's operations part has landed (SSC.F72, audit-1-operations.md):** read it with the other three reports,
+    then one ruling decision and one revision cycle for all four. Rule first on F1 (the ARM64 presets' emulator is
+    refused by the cache check, so no ARM64 preset can configure: the spec needs a rule for a WSL emulator), F4 (verify
+    must keep a FAIL and finish the later presets) and F7 (verification decision 10 still says parallel); F9 and F13 are
+    the unconfirmed two.
 
 ## 5. Open items
 
@@ -965,3 +970,30 @@ For the lead:
     CLAUDE.md "still says no C++ operation exists" is stale on its side: the patch of SSC.D158 is in the tree.
   - With jobs (b1), (c) and (b2) verified, SSC.D158's first verified loop is complete: nodes 4, 5 and 6 may start on
     their edges. Job (c2) and the 15-preset close remain for unit 2.
+- **F72. The operations audit (build, test and verify) finds 14 issues, 2 unconfirmed, and two of them block the plan:
+  the two ARM64 presets can never configure, so `verify all` can never PASS, and a FAIL can be turned into INCOMPLETE
+  and lost.** (Opus audit part B2, audit-1-operations.md on the pinned tree 1d1f2ee, 2026-12-18; the lead read the
+  report's summary and ruled nothing yet)
+  - **F1, ARM64:** the cache the arm64 preset writes holds
+    `CMAKE_CROSSCOMPILING_EMULATOR:UNINITIALIZED=qemu-aarch64;-L;/usr/aarch64-linux-gnu`, and `configure` refuses its
+    first element as a tool outside the roots ("CMAKE_CROSSCOMPILING_EMULATOR is qemu-aarch64"), proved on a planted
+    cache. This is the bare-emulator-name risk job (c) predicted; the spec's roots need a rule for a WSL emulator.
+  - **F4:** `verify` after `check` FAIL, then `windows_clang_sanitised` FAIL, then an unforeseen KeyError ends
+    INCOMPLETE (exit 2), skips `linux_gcc_fma` and loses both FAILs, though decision 27 says FAIL outranks everything.
+  - **F2 and F3, vacuous tests:** under a mutant that checks only `CMAKE_(C|CXX)_COMPILER` the test of every cached tool
+    still passes, because rows 2 to 8 hit row 1's leftover cache; the same leftover-cache problem hides rows in the
+    cached-path and after-configure tests.
+  - **The rest:** on Windows `realpath` opens an offending path before refusing it, against decision 44 (F6); a timeout
+    is FAIL from the outer timer and INCOMPLETE from the inner one, and an orphaned grandchild can leave a stage
+    unbounded (F10, F13 unconfirmed); a stage that could not run in WSL is FAIL, not INCOMPLETE (F11); verification
+    decision 10 still says parallel where the code is serial (F7, a spec amendment owed); there was no smoke target at
+    1d1f2ee, so every unfiltered `test` and `verify` failed there, which job (b2) has since fixed (F8); the cached-tool
+    list names tools one by one (F9 unconfirmed); `vswhere -latest` would switch to Visual Studio 2026 beside 2022
+    (F14).
+  - **Expected to break on the presets not yet run:** WSL needs CMake 3.24 and Ubuntu 22.04 ships 3.22; `wsl.exe` runs
+    with no USERPROFILE or LOCALAPPDATA; `wsl_path` assumes drives under /mnt; builds on the mounted D: drive are slow
+    against the 1,800 s stage limit; `linux_clang_sanitised`'s list and smoke run without `ASAN_OPTIONS`; under QEMU the
+    300 s per-suite limit will fire as the oracle suites land; MSVC's Release build depends on VCRUNTIME140 and MSVCP140
+    in System32. Held: a result is the report, a stale report is deleted first, the build type is read from the cache,
+    the oracle's Node exception, and the three-versus-fifteen tiering.
+  - The mutants.py and planted.py that proved F1 to F3 are in the scratchpad of this session and are not kept.
