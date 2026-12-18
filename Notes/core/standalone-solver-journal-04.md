@@ -198,6 +198,8 @@ For the lead:
     which the journals cite, so it is done once, after every branch is merged and every worktree removed, keeping the
     commit map. The lead advised against it for the regenerated vectors alone: their old versions are under about 250 KB
     uncompressed.
+14. **Skill text awaiting the user's approval (SSC.D118):** CPS.R73 in cpp-style says a header under solver/ is the
+    raw-pointer boundary, where SSC.D167 rules solver/include/ alone.
 
 ## Decisions
 
@@ -243,6 +245,13 @@ For the lead:
 - **170. Until the concurrency bound is measured, the gate is serial as `verify` is (verification decision 10), which
   widens SSC.D167's F14 ruling.** The bound is one measurement and the gate is not built yet (unit 3), so nothing is
   slowed by it today.
+- **171. Node 4's first-slice review is ruled: the one unconfirmed finding (safety F2) is upheld, so a corpus row holds
+  each boundary's node and edge counts to its snapshot, not only the number of boundaries (headless-demo decision 29).**
+  - The reviser also adds the demo's and the reader's names and targets to the source check on `solver/` (decision 4),
+    now that job (c2) is in the branch.
+- **172. The lint fix's review is ruled: both unconfirmed shape findings are upheld (F11, one angle-bracket walker in
+  lint_scopes; F27, one named operator-symbol pattern), and lint decision 69's amendment stands (audit F20).**
+  - A macro's `width* height` cannot be told from `Node* next` by text, and the parenthesised form passes.
 
 ## Findings
 
@@ -258,3 +267,9 @@ For the lead:
   - Left for the next audit: the rule that the smoke includes every library source now exists twice, in
     tests/CMakeLists.txt's configure check and in `smoke_findings`, and they differ on two sources of one basename, a
     path-qualified include and an include in a comment (the follow-up's implementer).
+- **F79. The operations fix is green, `linux_arm64_gcc` builds and passes for the first time (26 passed, none red), and
+  the audit's C++ F1 is borne out on both MSVC presets.** (a cpp-verifier's record fix-operations-audit/verify-1.md on
+  e45c011, 2026-12-18; the lead read its report)
+  - `check` PASS, `tooling` PASS with 360 tests, `windows_clang_sanitised` 26 passed, none red.
+  - `windows_msvc` and `windows_msvc_fma` now configure and fail to build the smoke: C2220 with C4668 in the Windows
+    SDK's winioctl.h. C++ F1 is upheld. C++ F2 (the `fp_contract` pop) is still untested, as nothing ran.
