@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 2 Journal
 
-**This is the head of the thread**, continuing [session 1](standalone-solver-journal-01.md). Decisions continue at 55
-and findings at F36, cited project-wide as SSC.D55 and SSC.F36.
+**Superseded as head by [session 3](standalone-solver-journal-03.md),** closed at the user ended session 2 to sleep; a
+new session in a fresh context, with no compaction on 2026-12-18 with decision 122 and finding F60. Continues [session
+1](standalone-solver-journal-01.md). Decisions continue at 55 and findings at F36, cited project-wide as SSC.D55 and
+SSC.F36.
 
 ## Reading order for a fresh context
 

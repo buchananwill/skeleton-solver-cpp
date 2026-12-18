@@ -1,0 +1,173 @@
+---
+title: "Standalone Solver: Session 3 Journal"
+type: workflow
+area: core
+status: active
+date: 2026-12-18
+record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalone-solver-scope-decisions.md]
+---
+
+# Standalone Solver: Session 3 Journal
+
+**This is the head of the thread**, continuing [session 2](standalone-solver-journal-02.md). Decisions continue at 123
+and findings at F61, cited project-wide as SSC.D123 and SSC.F61.
+
+## Reading order for a fresh context
+
+1. §2, §4 and §5 below, then §3 for the operational manual.
+2. Earlier decisions and findings only where this journal cites them, each with `journal.py show <id>`. **Do not read
+   any journal end to end**, this one included.
+
+## 1. The arc's charter
+
+Convert the UE C++ straight-skeleton package into a standalone, MIT-licensed C++20 library with a host-free demo (SSC.D1
+to SSC.D4). The vision is standalone-solver-vision.md, the scope is standalone-solver-scope-decisions.md and the route
+is standalone-solver-roadmap.md, all beside this journal.
+
+## 2. State as at bootstrap
+
+**Measured at the opening of session 3, 2026-12-18 (git status and git worktree list only; no suite re-run).** Branch
+feature/standalone-solver at 50e9fc7, clean before this journal was opened, nothing pushed. Node 1 unit 1's second
+revision is committed at 2b3d048, unreviewed against its answers and unverified (SSC.F60). Tooling: 209 tests passing
+and check PASS are the reviser's report, inherited and not re-run. No C++ exists. Worktrees: Saved/worktrees/node3 and
+Saved/worktrees/viewer-spike, as in session 2. Session 2 ended because the user went to sleep, not by compaction.
+
+## 3. Operational manual
+
+- **Never run git clean or git stash --all here:** ue-src, the paper and Saved/ are untracked and exist nowhere else in
+  this repository.
+- **Never read engine source, and never open ue-src** (SSC.D51, SSC.F12). Node 2 works from the bootstrap audits under
+  Saved/Audits/bootstrap/.
+- **Keep repository-wide searches off ue-src and Saved/:** scope them by path or glob, since an audit quotes locations
+  in ue-src.
+- **Team:** standing-cpp-team. Clerical changes to specs and rules go to a Sonnet delegate, so the lead's context stays
+  free (SSC.D35).
+- **CMake:** C:/Program Files/Microsoft Visual
+  Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe, with Ninja in the sibling
+  Ninja directory.
+- **Clang:** Visual Studio's, at VC/Tools/Llvm/x64/bin, never the one on PATH (SSC.D18). It links ASan with UBSan
+  together, and not UBSan alone.
+- **Linux:** WSL Ubuntu has GCC, clang, CMake, Ninja, the aarch64 cross GCC and QEMU. From Git Bash, prefix wsl.exe with
+  MSYS_NO_PATHCONV=1. QEMU is slow: allow minutes for a million-case probe.
+- **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
+  and take about 300 s. Bundle upstream from src, never from dist.
+- **An audit over both whole sources exceeds one agent's context.** Split such work by module, and have each delegate
+  write its report as it goes.
+- **A probe that shows no difference needs a control that does** before it is believed.
+- **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
+- **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
+
+## 4. Next work
+
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for JavaScript.
+   Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. A new
+   context opens the next session's journal, and re-measures the suites: §2 is session 2's bootstrap, when nothing was
+   built. A subagent's cd does not persist, so briefs for worktrees give git -C and absolute paths (SSC.F57).
+2. **The lead runs no probe and writes no script, prototype or measurement, however small: it dispatches, rules, reviews
+   and records** (SSC.D57, SSC.D121). **Never tell the user a session can close while an agent runs:** bring each to a
+   safe stop and check the tree first.
+3. **Node 1, unit 1, first job:** its second revision is complete at 2b3d048, clean and unverified (SSC.F60; answers in
+   Saved/Reviews/feature-standalone-solver/unit-1-answers-2.md). Rule on F60's partial answer and two flags, and have a
+   delegate fold what follows into foundation §1 and decision 55.
+4. **In the same unit, all delegated (SSC.D122):** a Sonnet delegate folds the always-by-value parameter list into
+   foundation §1 and decision 55, keeping to 500 lines, and a fresh cpp-implementer builds the rule from that and the
+   prototype. Review that change with a check that the second revision's answers hold, close the loop, then dispatch the
+   first cpp-verifier on check and tooling. Ask the user about the two text edits the rule needs.
+5. **Node 1, unit 2, the bottleneck:** the first C++, with builds.py, configure, build, test, verify, decision 34's
+   source checks, the texts unit 1 left (SSC.F52) and node 3's two operations in dev.py (oracle decision 53). Before its
+   brief, settle the -Wmissing-prototypes convention and the backslash-split pragma (SSC.F52, SSC.D117), and name the
+   GoogleTest 1.17.0 copy to vendor from: session 2's scratchpad copy is temporary, so confirm the commit 52eb8108 or
+   ask the user to allow a fetch. It closes on verify all (SSC.D86). Unit 3, the gate, follows, then the Opus audit over
+   the node.
+6. **Node 5's vector exporter can start now, beside unit 2, in its own worktree** (SSC.D116): JavaScript in
+   tools/oracle, so standing-web-team.
+7. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
+   beside the rest of node 4 (SSC.D116).
+8. **Node 3:** merged at 3b13242 and verified (SSC.F58). It completes after its dev.py operations and an Opus audit of
+   its range.
+9. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
+   parallel (SSC.D103). Node 9's spec starts from SSC.F56.
+10. **Worktrees left, both clean:** Saved/worktrees/node3 (merged, its records through safety-2 and verify-2 copied to
+    Saved/Reviews/feature-oracle, removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in
+    e10aafd's message).
+11. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+
+## 5. Open items
+
+Waiting on the user, none of it blocking:
+- **The LLVM PATH entry:** the trial passed (SSC.F43). Removing the entry, then one watched Piste Perfect rebuild after
+  signing in again, is the user's, and its result is unreported. The backup is D:/Backups/LLVM-mixed-2026-12-17 and
+  winget holds a blocking pin (SSC.D65).
+- **Further white papers to cite** (SSC.D28, SSC.F29) and **further additions to the vision** (SSC.D13).
+- **Push and publication:** never without the user's word. The first push publishes the journals and the whole history,
+  the 24 MB corpus with them (SSC.D16).
+- **Edits to CLAUDE.md, agent definitions and skills:** SSC.D118 was permission for one patch alone. Ask before the
+  next, unit 2's texts included.
+
+For the lead:
+1. **Register the TS and TSAFE rulesets** in Notes/meta/ruleset-registry.md before the next TypeScript review: review.py
+   refuses their citations here.
+2. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's. R18 is done
+   (SSC.D101), and .gitignore (SSC.D99).
+3. **Node 6's spec settles the extreme-extent squares** (SSC.D97): a refusal kind for extent would be the user's, and
+   adds the oracle data of SSC.D70, as the corpus reaches 1 of 8 ported refusal kinds.
+4. **Node 10's atan2 and node 15's log, sin and cos:** sources and licences unexamined (SSC.F34).
+5. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into solver/THIRD_PARTY_NOTICES.md and node
+   17's vendoring guide (SSC.F55, SSC.D115). PNPOLY's text is at Saved/Audits/session-2/pnpoly-licence.
+6. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown. No test may depend on
+   catching one.
+7. **Unmeasured until node 1 is built:** CMake and CTest around GoogleTest 1.17.0, 1.17.0 with both switches on, the FMA
+   presets, the gate as a whole, and whether WSL's own filesystem builds faster (SSC.D86).
+8. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
+   and failing tests.
+9. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+   (SSC.D49).
+10. **Bit-exact parity is shown for primitives only** (SSC.F20, SSC.F54), never yet for a whole solve in C++.
+11. **No godot-cpp build has been tried here** (SSC.F28), its licence is unconfirmed, and parcel-method patents are
+    unsearched.
+12. **No cpp-verifier has yet been dispatched:** the other three cpp agents have now been used.
+
+## Decisions
+
+- **123. The user, 2026-12-18: Helpers have two forms and none is an anonymous-namespace or static function: file-local
+  helpers are declared at the top of their own .cpp in the module's named namespace with their definitions below, and
+  shared helpers are declared in an internal header, the engineer choosing by judgement.**
+  - The user ruled it on 2026-12-18, answering the lead's -Wmissing-prototypes question (SSC.F52, SSC.D117). Anonymous
+    namespaces and static break unity builds, where two sources that define the same name collide as one redefinition,
+    and solver/ is vendored into an Unreal plugin (SSC.D31). External linkage in a named namespace fails loudly in unity
+    and normal builds alike, and flags probable duplication.
+  - A file-local helper's declaration appears in its own .cpp alone. A second file or a test that re-declares it is a
+    shared function and goes to an internal header (CT.R production test seams).
+  - Declaring first satisfies the warning, which keeps catching an undeclared helper. Clang uses -Wmissing-prototypes
+    and GCC, where that flag is C only, uses -Wmissing-declarations, so unit 2's warnings decision names both.
+  - Unit 2's gate includes a CMake UNITY_BUILD compile of solver/, which also exercises SSC.D71's floating-point guard
+    for real.
+  - The cpp-style wording on helpers is a skill edit and waits for the user (SSC.D118). Until it is ruled, each C++
+    brief states this rule.
+  - **AMENDED by the user, 2026-12-18:** Helper names are as simple as the helper is, never padded to be unique: a
+    collision between two simple names is the discovery that the helper already exists, and the author reuses or hoists
+    it. An artificially specific name hides duplication and lets near-identical clones proliferate.
+- **124. The helper-rule patch (unit-2-texts-helpers.patch, CPS.R72) goes back for one revision with four rulings, and
+  is not yet put to the user for approval.**
+  - The helper namespace is the library's `detail` sub-namespace (CPS.R63), the same one an internal header declares
+    into, so the file-local and shared forms differ only in where the declaration sits.
+  - The phrase "or a test" comes out of CPS.R72's shared form: a test that calls an internal helper is a production test
+    seam (CT.R), and SSC.D123 says a test re-declaring a helper makes it shared, not that a test may use it.
+  - The claim that external linkage "reports the collision in every build" is true only of equal signatures. A helper of
+    the same name and a different signature is an overload in any build where both declarations are visible, as in
+    unity, and the patch's CSAFE.R13 reason and CPS.R72 reason say so. The unity compile in unit 2's gate (SSC.D123) and
+    review are what catch it.
+  - Applying the patch makes Scripts/lint_samples.py disagree with CSAFE.R13: its CSAFE.R13 sample (line 459), the
+    file-namespace entry (line 641) and the `detail::sample_tests_file` samples (lines 276, 305, 311) encode the old
+    `_file` form. The lint change goes in the same sweep as the skill text, as unit 2's first job, and
+    foundation-decisions.md's lint table is checked for a CSAFE.R13 row.
+- **125. The user, 2026-12-18: The helper-rule patch is approved and applied: CPS.R72 helper-forms is added to cpp-style
+  and CSAFE.R13 is reworded in cpp-safety, committed at 7bd9090 with `check` PASS.**
+  - The user approved the patch on 2026-12-18 (SSC.D118's permission, for this patch alone). The lead applied it and
+    reflowed one line past 120 columns.
+  - The lint sweep stays open and is unit 2's first job (SSC.D124): the CSAFE.R13 samples in Scripts/lint_samples.py,
+    foundation-decisions.md line 448's stale "file namespace's name" and `skeleton-mutable-static` extended to
+    file-local `static` functions.
+  - Each C++ brief still states the rule until the sweep lands.
+
+## Findings
