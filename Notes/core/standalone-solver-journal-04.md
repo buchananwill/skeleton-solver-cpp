@@ -486,3 +486,9 @@ For the lead:
   read its report)
   - Each primitive matches upstream's vectors bit for bit on those five presets. Ten presets are still unbuilt (node 5's
     exit asks every supported platform).
+- **F94. The reconfigure fix holds on four presets run twice each, all 1,578 passed, and `linux_clang` passes for the
+  first time; `tooling` fails on the fix's own new test, which iterates a string `inherits` by character.** (a
+  cpp-verifier's record fix-reconfigure/verify-1.md on 832c420, 2026-12-18; the lead read its report)
+  - Six of the fifteen presets have now passed: the three Windows ones run so far, `linux_gcc_fma`, `linux_clang` and
+    `linux_arm64_gcc`.
+  - `tooling` took 1,336 s with another verifier running, against about 400 s earlier in the day.
