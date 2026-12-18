@@ -98,6 +98,10 @@ is standalone-solver-roadmap.md, all beside this journal.
 8. **Worktrees left:** Saved/worktrees/node3 (merged, clean, its records copied to Saved/Reviews/feature-oracle,
    removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in e10aafd's message).
 9. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
+10. **At unit 1's close, ahead of its verifier (SSC.D122), all of it delegated (SSC.D121):** a Sonnet delegate folds the
+    always-by-value list into foundation §1 and decision 55, keeping to 500 lines, and a fresh cpp-implementer builds
+    the rule from that and the prototype. Then ask the user about the two text edits it needs. **The lead runs no probe
+    and writes no script** (SSC.D121).
 
 ## 5. Open items
 
@@ -586,6 +590,23 @@ For the lead:
     and a use-after-free hazard.
   - The lead wrote it as CSAFE.R25 no-aliased-input, with a pointer from CPS.R44. The exception for upstream's object
     semantics is the lead's own, as blanket by-value would change ported behaviour there.
+- **121. The user, 2026-12-18: The value-parameter prototype should have been delegate work.**
+  - The lead's reading, not the user's words: this is SSC.D57's steer a second time, and it covers every probe,
+    prototype, measurement and script, however small. The lead's own warning-gap, code-generation and aliasing probes of
+    this session fell under it too. The lead dispatches, rules, reviews and records.
+- **122. The user's blocklist of always-by-value parameter types is adopted, as one lint rule reading one list that
+  reviewers cite, and both its spec amendment and its implementation are delegated.**
+  - The user proposed it on 2026-12-18: an illegal declaration of a listed type is a review finding immediately.
+  - One list, as data in a module of its own, is both the script's input and the reviewers' reference. It runs inside
+    dev.py lint and check (SSC.D61), as a text rule with samples and waivers like the rest. A mutable reference is
+    allowed.
+  - It lands at unit 1's close, before its verifier, so that it exists before unit 2 writes the first C++.
+  - It narrows CSAFE.R25's "no check reports this" to the cases off the list. That wording, and the reviewers' pointer
+    to the list, are skill and agent edits to put to the user (SSC.D118).
+  - The lead's prototype is a lead for the implementer and no draft:
+    Saved/Audits/session-2/value-parameters/value_parameters.py, untracked. Its 30 samples pass and the approved specs'
+    ten C++ blocks give no finding once the list stops at two words. With segment and ray listed, node 5's spec gave
+    eight, so types over two words stay with the reviewers.
 
 ## Findings
 
