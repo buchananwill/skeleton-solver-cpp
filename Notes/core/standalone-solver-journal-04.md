@@ -444,3 +444,10 @@ For the lead:
   - A directory already holding a bare name stays refused until deleted.
   - **A gap for unit 3 or an issue note:** `check_cache` reads only CMakeCache.txt, while the compiler CMake actually
     uses is recorded in CMakeFiles/<version>/CMakeCXXCompiler.cmake, which the reach check never reads.
+- **F90. The C++ audit fix with node 6's units one and two is green from clean build directories and is merged: 1,578
+  passed, none red, on `windows_clang_sanitised`, `windows_msvc`, `windows_msvc_fma`, `linux_arm64_gcc` and
+  `linux_gcc_fma`, `check` PASS.** (a cpp-verifier's record fix-cpp-audit/verify-3.md on 617c92b, 2026-12-18; the lead
+  read its report) (SSC.F87)
+  - A second `windows_msvc` run on the same directory was refused, `CMAKE_CXX_COMPILER is cl`, which confirms SSC.F89's
+    diagnosis.
+  - With all four audit areas merged, the block of SSC.D165 on node 3's completion is cleared.
