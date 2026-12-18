@@ -25,11 +25,10 @@ class SampleTest(unittest.TestCase):
         self.assertEqual(lint_proof.configured_checks(REPOSITORY) - proven, set())
 
     def test_every_rule_owned_in_part_says_what_stays_review_s(self):
-        left = set(lint_samples.LEFT_TO_REVIEW)
-        part = rules_of(lint_samples.part_rule_samples, lint_samples.safety_samples, lint_samples.testing_samples)
-        self.assertEqual(part - left, set())
-        self.assertEqual(rules_of(lint_samples.layout_samples, lint_samples.whole_rule_samples) & left, set())
-        self.assertEqual(left - rules_of(lambda: lint_samples.SAMPLES), set())
+        part = rules_of(lint_samples.naming_samples, lint_samples.part_rule_samples, lint_samples.safety_samples,
+                        lint_samples.testing_samples)
+        self.assertEqual(set(lint_samples.LEFT_TO_REVIEW), part)
+        self.assertEqual(rules_of(lint_samples.layout_samples, lint_samples.whole_rule_samples) & part, set())
 
     def test_a_conforming_source_that_several_entries_give_is_planted_once(self):
         entry = lint_samples.Sample("LE.R1", "format", "int f();", conforming="int g();\n")

@@ -57,7 +57,12 @@ class TextRuleTest(unittest.TestCase):
             "void f(bool inward = default_mode);",
             "void f(bool inward = defaults(make()).inward, int width = 1);",
             "void f([[maybe_unused]] bool inward);",
-            "auto const l = [](bool inward) { return inward; };"))
+            "void f(bool const& inward);",
+            "void f(const bool &inward, int width);",
+            "auto const l = [](bool inward) { return inward; };",
+            "auto const l = []<typename T>(T value, bool inward) {};",
+            "template <typename T = a<b<c>>>\nvoid f(bool inward);",
+            "if (values[0] < limit)\n{\n    f([](int a, bool inward) { return a > 0; });\n}"))
 
     def test_a_bool_that_is_no_parameter_is_not_one(self):
         self.assert_silent("skeleton-bool-parameter", (
@@ -68,7 +73,10 @@ class TextRuleTest(unittest.TestCase):
             "template <int size, bool is_signed = true, typename value>\nstruct s;",
             "std::function<void(bool)> callback;",
             "bool is_convex(int count);",
-            "void f(bool& inward);"))
+            "void f(bool& inward);",
+            "auto const l = []<typename T, bool wide = true>(T value) {};",
+            "template <typename T = a<b<c>>, bool wide = true>\nstruct s;",
+            "template <int size = (4 > 2), bool wide = true>\nstruct s;"))
 
     def test_static_state_is_refused_however_it_is_declared(self):
         self.assert_fires("skeleton-mutable-static", (
@@ -86,8 +94,16 @@ class TextRuleTest(unittest.TestCase):
             "static char const* name = nullptr;",
             "thread_local int count;"))
 
+    def test_a_constrained_function_s_body_is_still_a_function_body(self):
+        self.assert_fires("skeleton-mutable-static", (
+            "template <typename T>\nvoid f() requires std::integral<T>\n{\n    static int count(0);\n}",
+            "template <typename T>\n    requires (sizeof(T) > 4)\nvoid f()\n{\n    static int count(0);\n}"))
+
     def test_a_constant_or_a_static_function_is_not_static_state(self):
         self.assert_silent("skeleton-mutable-static", (
+            "template <typename T>\n    requires (sizeof(T) > 4)\nstruct s\n{\n    static int read();\n};",
+            "template <typename T>\n    requires std::integral<T> && (sizeof(T) < 8) && (sizeof(T) > 1)\n"
+            "struct s\n{\n    static int read();\n};",
             "struct s\n{\n    static int read(int seed);\n};",
             "class s\n{\npublic:\n    static s make(int seed);\n};",
             "namespace a\n{\nstatic int read(int);\n}",

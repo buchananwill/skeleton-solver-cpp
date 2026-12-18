@@ -26,20 +26,20 @@ DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fat
                         r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
 
 
-def read_flags(root: Path) -> dict:
-    """The flags of the development build, which lint takes too."""
+def read_flags(root: Path) -> list[str]:
+    """The development build's flags that lint takes too: clang's warnings, with exceptions and RTTI off."""
     try:
-        return json.loads((root / DEVELOPMENT_FLAGS).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        raise Refusal(f"could not read {DEVELOPMENT_FLAGS}: {error}") from error
+        development = json.loads((root / DEVELOPMENT_FLAGS).read_text(encoding="utf-8"))
+        warnings = development["warnings"]
+        mode = development["exceptions_and_rtti"]["off"]
+        return [*warnings["gnu_and_clang"], *warnings["clang"], *mode["gnu_and_clang"],
+                *(f"-D{definition}" for definition in mode["windows_definitions"])]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise Refusal(f"could not read {DEVELOPMENT_FLAGS}: {error!r}") from error
 
 
 def compile_flags(root: Path, relative: str, target: str) -> list[str]:
-    development = read_flags(root)
-    warnings = development["warnings"]
-    mode = development["exceptions_and_rtti"]["off"]
-    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *warnings["gnu_and_clang"], *warnings["clang"],
-             *mode["gnu_and_clang"], *(f"-D{definition}" for definition in mode["windows_definitions"]), "-I",
+    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *read_flags(root), "-I",
              str(root / "solver" / "include")]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",

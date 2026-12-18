@@ -71,7 +71,9 @@ class ResolveRefusalTest(unittest.TestCase):
 
     def test_a_foreign_path_that_vcvars_adds(self):
         built = TOOLCHAIN.environment | {"INCLUDE": FOREIGN}
-        self.assertIn(FOREIGN, self.refused("developer_environment", mock.Mock(return_value=built)))
+        # clang would report the same path, so its check is taken away for this one to fail alone.
+        with mock.patch.object(toolchains, "check_clang_reports"):
+            self.assertIn(FOREIGN, self.refused("developer_environment", mock.Mock(return_value=built)))
 
     def test_another_llvm_version(self):
         self.assertIn("and the pin is 0.0.0", self.refused("LLVM_VERSION", "0.0.0"))

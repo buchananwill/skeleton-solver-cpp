@@ -6,7 +6,7 @@ Foundation decisions 52 to 56.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from typing import NamedTuple
 
@@ -34,23 +34,74 @@ class Rule(NamedTuple):
     offsets: Callable[[str], Iterator[int]]  # where in the text it reads the rule is broken
 
 
-def matched_offsets(pattern: re.Pattern[str], text: str) -> Iterator[int]:
-    """Where the pattern matches; one with a group named `hit` counts only the matches that fill it."""
-    grouped = "hit" in pattern.groupindex
+def blank(text: str) -> str:
+    return re.sub(r"[^\n]", " ", text)
+
+
+Spans = Callable[[str], Iterator[tuple[int, int]]]  # where in a text something stands
+
+
+def pattern_spans(pattern: str, text: str) -> Iterator[tuple[int, int]]:
+    return (match.span() for match in re.finditer(pattern, text))
+
+
+def spans_of(pattern: str) -> Spans:
+    return partial(pattern_spans, pattern)
+
+
+def matched_offsets(pattern: re.Pattern[str], exempt: Sequence[Spans], text: str) -> Iterator[int]:
+    """Where the pattern matches outside what is exempt, at its group named `hit` where it has one."""
+    for spans in exempt:
+        for start, end in spans(text):
+            text = text[:start] + blank(text[start:end]) + text[end:]
     for match in pattern.finditer(text):
-        start = match.start("hit") if grouped else match.start()
-        if start >= 0:
-            yield start
+        yield match.start("hit") if "hit" in pattern.groupindex else match.start()
 
 
-def rule(name: str, applies: Callable[[str], bool], pattern: str, flags: int = 0) -> Rule:
-    return Rule(f"skeleton-{name}", applies, partial(matched_offsets, re.compile(pattern, re.MULTILINE | flags)))
+def rule(name: str, applies: Callable[[str], bool], pattern: str, flags: int = 0,
+         exempt: Sequence[Spans] = ()) -> Rule:
+    return Rule(f"skeleton-{name}", applies,
+                partial(matched_offsets, re.compile(pattern, re.MULTILINE | flags), exempt))
+
+
+# -- template lists ----------------------------------------------------------------------------------------------------
+
+TEMPLATE_OPENING = re.compile(r"(?:\btemplate\s*|\]\s*)(?=<)")  # a template's list, or a template lambda's
+ANGLE_TOKEN = re.compile(r"->|[<>();{}]")
+
+
+def closing_angle(text: str, opening: int) -> int | None:
+    """Past the `>` that closes the `<` at `opening`, parentheses skipped; None where the statement ends first."""
+    angles = parentheses = 0
+    for match in ANGLE_TOKEN.finditer(text, opening):
+        token = match[0]
+        if token == "(":
+            parentheses += 1
+        elif token == ")" and parentheses:
+            parentheses -= 1
+        elif token in (")", ";", "{", "}") and not parentheses:
+            return None
+        elif token in ("<", ">") and not parentheses:
+            angles += 1 if token == "<" else -1
+            if not angles:
+                return match.end()
+    return None
+
+
+def template_lists(text: str) -> Iterator[tuple[int, int]]:
+    for found in TEMPLATE_OPENING.finditer(text):
+        end = closing_angle(text, found.end())
+        if end is not None:
+            yield found.end(), end
 
 
 # -- static state ------------------------------------------------------------------------------------------------------
 
 ATTRIBUTES = r"(?:\[\[[^\]]*\]\]\s*|\balignas\s*\([^()]*\)\s*)*"
 TEMPLATE_ARGUMENTS = re.compile(r"<[^<>;{}]*>")
+PARENTHESISED = re.compile(r"\([^()]*\)")
+# The names and parentheses a requires-clause joins, each parenthesis collapsed to `#` first.
+REQUIRES_CLAUSE = re.compile(r"\brequires\b\s*(?:[\w:]+|#)(?:\s*(?:&&|\|\|)\s*(?:[\w:]+|#))*")
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#.*$", re.MULTILINE)
 DECLARING_KEYWORD = re.compile(r"\b(?:class|struct|union|namespace|enum|extern)\b")
 # `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
@@ -63,19 +114,25 @@ THREAD_LOCAL = re.compile(r"\bthread_local\b")
 BRACES_IN_AN_EXPRESSION = re.compile(r"\{\}(?=\s*[)>,])")  # they open no scope, and would cut a head in two
 
 
-def without_arguments(text: str) -> str:
-    """The text without its attributes and its template argument lists, which say nothing of what it declares."""
-    text = re.sub(ATTRIBUTES, "", text)
+def collapsed(pattern: re.Pattern[str], replacement: str, text: str) -> str:
+    """The text with the pattern replaced until none is left, so that what nests goes from the inside out."""
     found = 1
     while found:
-        text, found = TEMPLATE_ARGUMENTS.subn("", text)
+        text, found = pattern.subn(replacement, text)
     return text
+
+
+def without_arguments(text: str) -> str:
+    """The text without its attributes and its template argument lists, which say nothing of what it declares."""
+    return collapsed(TEMPLATE_ARGUMENTS, "", re.sub(ATTRIBUTES, "", text))
 
 
 def opens_function(head: str) -> bool:
     """Whether the brace after this head opens something other than a class or a namespace."""
     head = without_arguments(PREPROCESSOR_LINE.sub("", head))
-    return "(" in head or not DECLARING_KEYWORD.search(head)
+    # A constrained class head holds parentheses that are no parameter list.
+    head = REQUIRES_CLAUSE.sub("", collapsed(PARENTHESISED, "#", head))
+    return bool(re.search(r"[(#]", head)) or not DECLARING_KEYWORD.search(head)
 
 
 def in_function_body(code: str, offset: int) -> bool:
@@ -93,7 +150,7 @@ def in_function_body(code: str, offset: int) -> bool:
 
 def mutable_static_offsets(code: str) -> Iterator[int]:
     """`thread_local`, and each `static` that declares an object which can change."""
-    yield from matched_offsets(THREAD_LOCAL, code)
+    yield from matched_offsets(THREAD_LOCAL, (), code)
     for found in STATIC_DECLARATION.finditer(code):
         if CONSTANT.search(without_arguments(f"{found['before']} {found['after']}")):
             continue
@@ -110,10 +167,10 @@ NOT_PARENTHESISED = r"(?!\s*\))"
 USING_ENUM = r"\busing\s+enum\b"  # it declares no enum
 DELETED_FUNCTION = r"=\s*delete\b"
 NEW_HEADER = r"<new>"
-TEMPLATE_PARAMETERS = r"\btemplate\s*<(?:[^<>;{}]|<[^<>;{}]*>)*>"
 CONDITION_DECLARATION = r"\b(?:if|while|for|switch)\s*(?:constexpr\s*)?\(\s*(?:const\s+)?bool\b"
-BOOL_PARAMETER = (r"[(,]\s*" + ATTRIBUTES + r"(?:const\s+)?(?P<hit>bool)(?:\s+const)?\s+" + ATTRIBUTES
-                  + r"[a-z_]\w*\s*" + ATTRIBUTES + r"[,)=]")
+# By value or by reference to const: a reference that can be written through reports, and names no mode.
+BOOL_PARAMETER = (r"[(,]\s*" + ATTRIBUTES + r"(?P<hit>(?:const\s+bool|bool\s+const)(?:\s*&|\b)|bool\b)\s*"
+                  + ATTRIBUTES + r"[a-z_]\w*\s*" + ATTRIBUTES + r"[,)=]")
 MATH = "a?(?:sin|cos|tan)h?|atan2|exp|exp2|expm1|log|log2|log10|log1p|pow|hypot|cbrt|erf|erfc|lgamma|tgamma"
 NOT_A_MEMBER_OR_QUALIFIED = r"(?<![\w.:>])"
 AMBIENT_HEADERS = r"chrono|ctime|time\.h|random|locale|clocale|locale\.h|thread|future|execution"
@@ -123,10 +180,12 @@ NOT_ONCE = r"(?![ \t]+once[ \t]*$)"
 CODE_RULES = (
     rule("host-macro-name", everywhere,
          rf"{NOT_QUALIFIED}\b(?:{HOST_MACROS})\b|::(?:min|max)\b{NOT_PARENTHESISED}"),
-    rule("enum-class", everywhere, rf"{USING_ENUM}|(?P<hit>\benum\b)(?!\s+class\b)"),
+    rule("enum-class", everywhere, r"\benum\b(?!\s+class\b)", exempt=(spans_of(USING_ENUM),)),
     rule("implicit-capture", everywhere, r"\[\s*[&=]\s*[,\]]"),
-    rule("bool-parameter", everywhere, rf"{TEMPLATE_PARAMETERS}|{CONDITION_DECLARATION}|{BOOL_PARAMETER}"),
-    rule("new-delete", everywhere, rf"{DELETED_FUNCTION}|{NEW_HEADER}|(?P<hit>\bnew\b|\bdelete\b)"),
+    rule("bool-parameter", everywhere, BOOL_PARAMETER,
+         exempt=(template_lists, spans_of(CONDITION_DECLARATION))),
+    rule("new-delete", everywhere, r"\bnew\b|\bdelete\b",
+         exempt=(spans_of(DELETED_FUNCTION), spans_of(NEW_HEADER))),
     rule("anonymous-namespace", everywhere, r"\bnamespace\s*\{"),
     Rule("skeleton-mutable-static", everywhere, mutable_static_offsets),
     rule("forced-inline", everywhere, r"\b__forceinline\b|\bforceinline\b|\balways_inline\b"),
@@ -147,7 +206,7 @@ CODE_RULES = (
     rule("suppression", everywhere,
          r"__clang_analyzer__|__clang_tidy__|\b(?:clang|gsl)::suppress\b"
          r"|\[\[\s*using\s+(?:clang|gsl)\s*:[^\]]*\bsuppress\b|__attribute__\s*\(\(\s*(?:__)?suppress"
-         r"|\bno_sanitize|\b_Pragma\b|\b__pragma\b"),
+         r"|__declspec\s*\([^;{}]*?\bsuppress\b|\b(?:__)?no_sanitize|\b_Pragma\b|\b__pragma\b"),
     rule("suppression", outside_guard, rf"^[ \t]*#[ \t]*pragma\b{NOT_ONCE}"),
 )
 # Read each comment.
@@ -181,10 +240,6 @@ class Source(NamedTuple):
 
 def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
-
-
-def blank(text: str) -> str:
-    return re.sub(r"[^\n]", " ", text)
 
 
 def scan(text: str) -> Source:

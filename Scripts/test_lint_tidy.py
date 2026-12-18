@@ -47,7 +47,7 @@ class CompileFlagsTest(ScratchRepository):
         path = self.root / lint_files.DEVELOPMENT_FLAGS
         path.write_bytes(path.read_bytes().replace(b'"-Wcomma"', b'"-Wextra-tokens"'))
         self.assertIn("-Wextra-tokens", lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET))
-        for broken in (b"{", None):
+        for broken in (b"{", b"{}", b'{"warnings": [], "exceptions_and_rtti": {}}', None):
             path.write_bytes(broken) if broken else path.unlink()
             with self.subTest(broken=broken), self.assertRaisesRegex(Refusal, "development_flags.json"):
                 lint_tidy.compile_flags(self.root, "solver/src/a.cpp", TARGET)

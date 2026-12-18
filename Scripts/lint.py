@@ -5,7 +5,7 @@ Foundation decisions 45 to 57.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from functools import partial
 from pathlib import Path
 from typing import NamedTuple
@@ -80,8 +80,12 @@ def source_line(root: Path, finding: Finding) -> str:
     return lines[finding.line - 1].strip() if 0 < finding.line <= len(lines) else ""
 
 
-def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Waiver]) -> list[Finding]:
-    """Drop what each waiver names, and report a waiver that cannot stand."""
+def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Waiver],
+                  unchecked: Set[str] = frozenset()) -> list[Finding]:
+    """Drop what each waiver names, and report a waiver that cannot stand.
+
+    Of an `unchecked` file not every finding is known, so a waiver that matches none there is not called stale.
+    """
     remaining = list(findings)
     for waiver in waivers:
         if not can_be_waived(waiver.check):
@@ -92,7 +96,7 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
         lines = {each.line for each in named}
         if len(lines) == 1:
             remaining = [each for each in remaining if each not in named]
-        else:
+        elif lines or waiver.path not in unchecked:
             problem = "stale" if not lines else "ambiguous"
             remaining.append(Finding(waiver.path, 0, "waiver",
                                      f"{problem}: {waiver.check} matches {len(lines)} lines reading: {waiver.line}"))
@@ -123,11 +127,12 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied."""
     listed = lint_files.listed_files(root)
     selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
-    reports = toolchains.parallel_map(partial(file_findings, toolchain, root),
-                                      [name for name in selected if lint_files.has_house_suffix(name)])
+    judged = [name for name in selected if lint_files.has_house_suffix(name)]
+    reports = toolchains.parallel_map(partial(file_findings, toolchain, root), judged)
     found = lint_files.tree_findings(listed) + [finding for report in reports for finding in report.findings]
     in_scope = [waiver for waiver in waivers if not paths or waiver.path in selected]
-    return Report(sorted(set(apply_waivers(root, found, in_scope))),
+    unchecked = {name for name, report in zip(judged, reports) if report.refusals}
+    return Report(sorted(set(apply_waivers(root, found, in_scope, unchecked))),
                   [refusal for report in reports for refusal in report.refusals])
 
 

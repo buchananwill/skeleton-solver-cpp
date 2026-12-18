@@ -13,10 +13,18 @@ import traceback
 from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
-import lint
-import toolchains
-from lint_waivers import WAIVERS
-from toolchains import REPOSITORY, Refusal, Toolchain, Verdict
+try:
+    import lint
+    import toolchains
+    from lint_waivers import WAIVERS
+    from toolchains import REPOSITORY, Refusal, Toolchain, Verdict
+except Exception:  # a tool that cannot be loaded, hand-edited waivers among them, still ends with its verdict line
+    if __name__ != "__main__":
+        raise
+    # Verdict may be what failed to load, so INCOMPLETE is spelt out, and the trace is made printable anywhere.
+    print(traceback.format_exc().encode("ascii", "backslashreplace").decode())
+    print(f"{sys.argv[1] if sys.argv[1:] else 'dev'}: INCOMPLETE")
+    sys.exit(2)
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:

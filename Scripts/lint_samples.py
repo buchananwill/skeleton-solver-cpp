@@ -351,7 +351,6 @@ def naming_samples() -> Iterator[Sample]:
         yield identifier(violating)
     yield Sample("CPS.R62", "readability-identifier-naming", "class BadClass {};", conforming=NAMING_SOURCE,
                  path=HEADER_PATH)
-    yield Sample("CPS.R3", "readability-identifier-naming", "#define TWICE(x) ((x) * 2)")
     yield Sample("CPS.R64", "readability-identifier-naming", "class s { int value; };")
     yield text_rule("CPS.R62", "file-name", "int f();", conforming="int f();\n", path="solver/src/BadName.cpp",
                     conforming_path="solver/src/fp_environment_2.cpp")
@@ -360,6 +359,7 @@ def naming_samples() -> Iterator[Sample]:
 
 
 def whole_rule_samples() -> Iterator[Sample]:
+    yield Sample("CPS.R3", "readability-identifier-naming", "#define TWICE(x) ((x) * 2)")
     yield Sample("CPS.R4", "modernize-use-using", "typedef int count;")
     yield Sample("CPS.R13", "modernize-use-nullptr", "int* f() { return 0; }")
     yield Sample("CPS.R14", "cppcoreguidelines-avoid-const-or-ref-data-members", "struct s { int& r; };")
@@ -407,7 +407,8 @@ def part_rule_samples() -> Iterator[Sample]:
     yield Sample("CPS.R23", "readability-function-size",
                  "int f(int a, int b, int c, int d, int e) { return a + b + c + d + e; }")
     for violating in ("void offset(int width, bool inward);", "void offset(int width,\n            bool inward);",
-                      "void offset(bool inward = default_mode);", "void offset([[maybe_unused]] bool inward);"):
+                      "void offset(bool inward = default_mode);", "void offset([[maybe_unused]] bool inward);",
+                      "void offset(bool const& inward);"):
         yield text_rule("CPS.R28", "bool-parameter", violating, conforming=FUNCTION_TYPE_SOURCE)
     yield Sample("CPS.R30", "google-runtime-int", "long f();")
     yield Sample("CPS.R33", "modernize-use-constraints",
@@ -570,7 +571,9 @@ def suppression_samples() -> Iterator[Sample]:
                       "#pragma warning(disable : 4100)", "%:pragma clang diagnostic ignored \"-Wshadow\"",
                       "_Pragma(\"warning(disable : 4100)\")", "#ifdef __clang_analyzer__\n#endif",
                       "[[clang::suppress]] int x;", "[[gsl::suppress(\"bounds\")]] int x;",
-                      "__attribute__((no_sanitize(\"address\"))) void f();"):
+                      "__attribute__((no_sanitize(\"address\"))) void f();",
+                      "__attribute__((__no_sanitize__(\"address\"))) void f();",
+                      "[[gnu::__no_sanitize_address__]] void f();", "__declspec(suppress(28251)) void f();"):
         yield Sample("foundation 52", "skeleton-suppression", violating)
     yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_SOURCE, path=GUARD)
     yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_END_SOURCE, path=GUARD_END,
@@ -589,8 +592,11 @@ def branch_samples() -> Iterator[Sample]:
 
 
 def framework_samples() -> Iterator[Sample]:
+    path = "tests/sample_tests.cpp"
     yield Sample("foundation 19", "skeleton-static-registration", "TEST_F(suite, name) {}",
-                 conforming=FRAMEWORK_SOURCE, path="tests/sample_tests.cpp", needs=VENDORED)
+                 conforming=FRAMEWORK_SOURCE, path=path, needs=VENDORED)
+    for violating in ("TEST(suite, name) {}", "INSTANTIATE_TEST_SUITE_P(prefix, suite, values);"):
+        yield Sample("foundation 19", "skeleton-static-registration", violating, path=path)
 
 
 SAMPLES: tuple[Sample, ...] = tuple(

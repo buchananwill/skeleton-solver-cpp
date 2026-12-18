@@ -111,6 +111,12 @@ class WritingAndFailingTest(unittest.TestCase):
         self.assertEqual((code, lines[-1]), (1, "lint: FAIL"))
         self.assertTrue([line for line in lines if "clang-diagnostic-error" in line and r"\u0394" in line])
 
+    def test_a_tool_that_cannot_be_loaded_still_ends_with_its_verdict(self):
+        (self.root / "Scripts" / "lint_waivers.py").write_bytes(b"WAIVERS = (\n")
+        code, lines = run_dev("lint", root=self.root)
+        self.assertEqual((code, lines[-1]), (2, "lint: INCOMPLETE"))
+        self.assertTrue([line for line in lines if line.startswith("SyntaxError")])
+
     def test_whatever_stops_an_operation_it_ends_with_its_verdict(self):
         (self.root / "Scripts" / "lint_waivers.py").write_bytes(b"Waiver = None\nWAIVERS = (None,)\n")
         code, lines = run_dev("lint", root=self.root)

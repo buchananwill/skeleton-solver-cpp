@@ -98,6 +98,13 @@ class WholeTreeTest(ScratchRepository):
                 self.assertEqual([finding.check for finding in report.findings if finding.check in
                                   ("waiver", "google-runtime-int")], [])
 
+    def test_a_waiver_is_not_called_stale_where_its_pass_could_not_run(self):
+        self.write("solver/src/a.cpp", "long f();\n")
+        waivers = [Waiver("solver/src/a.cpp", "google-runtime-int", "long f();", "the host's type")]
+        with mock.patch.object(lint_tidy, "tidy_findings", side_effect=Refusal("clang-tidy failed on a.cpp")):
+            report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers)
+        self.assertEqual(report, lint.Report([], ["clang-tidy failed on a.cpp"]))
+
     def test_a_byte_order_mark_hides_nothing_on_the_first_line(self):
         self.write("solver/src/a.cpp", "\ufeff#include <chrono>\n")
         self.write("solver/src/b.h", "\ufeff#pragma once\n")
