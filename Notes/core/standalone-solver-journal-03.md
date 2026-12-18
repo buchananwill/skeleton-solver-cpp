@@ -668,6 +668,82 @@ For the lead:
     unit tests on planted scratch copies; their plants in the full gate are unit 3's (decision 35). SSC.D84 had left
     them to unit 2.
   - The lead writes nothing into the main tree while the verifier measures it.
+- **161. The three approved specs that name the wait on node 1's unit 2 now say what SSC.D158 rules, unit 2's first
+  verified loop: node 4's decision 43, node 5's order-of-work table and node 6's decision 65.**
+  - The user's ruling changed the edge from a closed unit 2 to a first verified loop and the pun check built; the specs
+    still carried SSC.D116's "closed" and would have sent a delegate to wait for the 15-preset close. The lead aligned
+    the wording of the three and changed no design.
+  - Node 4 needs no edit for `extent_out_of_range`: its header list names types, and the enumerators come from scope §1,
+    which SSC.D147 amended; its decision 31's "every enumerator of the three kinds it spells" now covers one more.
+  - Node 4's first slice, the public headers and the reader, can start in its own worktree when job (b2) is verified:
+    its edge is met when the pun check is built, not when (b2) first commits.
+- **162. Both reviews of job (b2) at 838967e are ruled: every finding of unit-2b2-shape-1 (18) and unit-2b2-safety-1 (6)
+  goes to a fresh reviser, the probes are compiled at configure so the macros' failure paths have an executed test, and
+  the unconfirmed findings are decided as below.**
+  - **The probes (safety F1, confirmed over the shape reviewer's reading of decision 35):** node 4's first slice invokes
+    the field and parameter macros on every public struct before the unit 3 gate exists, so a broken failure path would
+    pass silently. `tests/CMakeLists.txt` compiles the four probes at configure with `try_compile`, with the preset's
+    own compiler: `pun_good` must compile, and each bad probe must fail with the diagnostic the spec names,
+    `pun_missed_field` with the compiler's structured-binding error (safety F4, accepted). Unit 3's gate keeps the
+    plants of decision 35 for its detectors and does not duplicate this proof. The spec amendment states it in the same
+    commit.
+  - **Safety F2 (unconfirmed) is declined:** where the host mode cannot fuse, the smoke's two results are equal with or
+    without the guard, as decision 35 plants the missing end include only on the four FMA and two ARM64 presets, where
+    it must fail the smoke. **Safety F5 (unconfirmed) is confirmed as a limit:** the parameter macro takes an explicit
+    function signature, so overloads, member functions and constructors can be checked; covering every public struct and
+    parameter list is node 4's first slice's work and its review's check. **The shape reviewer's unconfirmed finding is
+    confirmed and settled:** an exemption is keyed on the ordered pair of types, for a field and a parameter alike,
+    never on a function's type.
+  - **Shape F-findings (all stand):** one samples header replaces the four copies of the role aliases and the strong
+    owner and the point's field check; `pun_check.h`'s self-check types move out of it (CPS.R6); the eleven tests become
+    the rows of one helper with an expectation enum, named one way; the field macro no longer calls a lambda in place
+    (CPS.R49), which also removes the MSVC lambda-in-`decltype` item from the unmeasured list; the fusion probe
+    functions are declared in `detail` atop the file (CPS.R72); `host_interface` and the host macros move to a header
+    (CPS.R9, SSC.D145); the smoke takes its include path and C++20 requirement from `skeleton_solver_core`; `#undef` is
+    written only for a macro some included header defines (near, far, min and max, interface), and the standard-header
+    list separates scope §1's headers from the helper's own.
+  - The reviser answers every finding on one line, amends the roster's `check_all_pairs` name and decisions 23 and 24 as
+    the findings require, and returns the revision unbuilt, with `check` PASS.
+- **163. The user, 2026-12-18: The user rules on 2026-12-18 that node 7's decision spec is written as soon as node 5's
+  first C++ draft is complete, which lifts SSC.D102's limit for node 7 on that trigger.**
+  - The trigger is node 5's first draft of its C++ (the primitives, which waits on unit 2's first verified loop and node
+    4's first slice, SSC.D158), not its verification: node 7's spec can then be written against concrete primitives and
+    public types while node 5's reviews and builds run.
+  - SSC.D102's limit still holds for nodes 8 and 9 and beyond, and node 10's spec has no trigger yet. The dispatch of
+    node 7's spec writer, an Opus spec writer in its own worktree as for node 6 (SSC.D144), is a step of the lead's when
+    node 5's first draft commits.
+- **164. Both reviews of job (c2) at e4d67e5 are ruled: every finding of unit-2c2-shape-1 (33) and unit-2c2-safety-1
+  (19) goes to a fresh reviser, source findings are unwaivable, and the unconfirmed digest-framing finding and the
+  unruled changelog-heading finding are decided as below.**
+  - **Source findings cannot be waived:** they are structural properties of the vendorable library, such as the guard
+    being first, and nothing in the specs lets a waiver reach them. They are reported through lint's finding form and
+    join its single list after waivers apply, so a waiver never touches one.
+  - **Safety F13 (unconfirmed) is confirmed:** the digest is framed with lengths, a path length, the path, a byte length
+    and the bytes, so no two trees can hash alike. It also covers tests/third_party/CMakeLists.txt, which compiles
+    `gtest-all.cc`, and refuses a git-ignored file inside googletest/ (F13 and the digest findings).
+  - **Safety F12, unruled, is ruled:** the changelog's newest heading must begin with `version_string`, optionally
+    followed by the breaking marker the policy asks for before 1.0, and the three version numbers are compared with the
+    string.
+  - **The include forms:** any include in solver/ that is not a plain quoted or angle-bracket literal, such as
+    `#include NAME`, `#include_next` or `#import`, is itself a finding, as it cannot be checked (safety F1). A
+    guard-last check reads the last directive and ignores a continuation line of a multi-line `#define` (F2).
+  - **CMake reading (safety F6, F7):** a small tokenizer that is aware of line and bracket comments, quoted arguments
+    and any letter case of a command; a list or target name it cannot read, such as `${VAR}`, is a finding that says so
+    and never a silent pass or a false one; `.cmake` files are read as well as `CMakeLists.txt`.
+  - **Stalls:** every pattern is linear and `line_of` is computed once per file, with hostile-input tests (safety F16);
+    the existing `lint_source.scan` is fixed in the same commit, as the new checks feed it solver files (62 s on 100,000
+    unclosed `R"(`).
+  - **The smoke check stays conditional on the file's existence in this revision** (job (b2)'s smoke is not on this
+    branch), matches a source by its path and not its basename (safety F9), and becomes **required** in a follow-up
+    commit once (b2) merges: a smoke that is deleted or renamed must then be a finding, with a test (safety F19).
+  - **Shape:** the detectors build on lint's forms, which end the double report of `NOLINT` and the copied directive,
+    include and path patterns, and a file is scanned once; the plant table moves to `gate_plants.py` (the roster's home
+    for it); `RECORDED_DIGEST` gets a data module of its own; the scratch seed that copies `solver/` and the vendored
+    tree is given to the two `check` tests that need it alone, and the plants stop depending on the live library's text;
+    `check_operation` stops repeating `lint_operation`'s body; the `skeleton-source-` prefix is replaced by a name that
+    does not borrow lint's reserved `skeleton-` text-rule names (lint decision 53); and the plants for an added, renamed
+    and CRLF-changed vendored file, a missing licence and a missing version header, and a `check` that fails on a source
+    finding, are added (safety F15, F17).
 
 ## Findings
 
@@ -788,3 +864,29 @@ For the lead:
     deletes old reports first (decision 29); only the last run's report survived, 803 bytes.
   - Still unmeasured: the unfiltered `test` (it needs job (b2)'s smoke target), `verify`, every other preset, and
     tooling on the merge (red until the repair of SSC.F67 merges).
+- **F69. The merge of unit 2's jobs (b1) and (c) with the tooling repair is green on its clean head, fbb573b: `check`
+  PASS with findings 0 and the two expected waivers, and `tooling` PASS with 306 tests run and none failing, the three
+  failures of SSC.F67 cured.** (the cpp-verifier's record unit-2-verify-3.md on fbb573b, 2026-12-18; the lead checked
+  the commit, the clean tree and both commands against the dispatch)
+  - 306 is now a measured count: 234 at 25804a1 (SSC.F65) and 306 here, 72 more from the build operations, the judging
+    module and the new raw-pointer rules' tests.
+  - With SSC.F68, this is the first verified loop that SSC.D158 names for jobs (b1) and (c): configure, build and four
+    filtered test runs green on `windows_clang_sanitised`, and the tooling suite green on the same tree. The amended
+    start edge for nodes 4, 5 and 6 now waits only on job (b2)'s pun check.
+  - Still unmeasured: the unfiltered `test` (needs (b2)'s smoke target), `verify`, and every preset but
+    `windows_clang_sanitised`.
+- **F70. Node 6's exporter families are verified at f46e1ec: `export` and `check` both exit 0 with 110 tests run and all
+  passing, the 1,071 corpus cases and node 5's 200 numeric files (8,338,937 bytes) unchanged, and 355 new boundary
+  files, 354 cases and an index, at 366,983 bytes.** (the verifier's record unit-6a-verify-1.md on f46e1ec, 2026-12-18;
+  the lead checked the head, the clean tree, both commands and the expected figures)
+  - The boundary data by group (files and bytes): canonicalisation 14 and 30,422; extent 9 and 5,376; loop_conflicts 36
+    and 13,832; normalisation 30 and 26,452; options 9 and 5,169; outline_rules 10 and 7,747; roster_reversed 114 and
+    192,339; vertex_checks 46 and 16,797; weight_door 45 and 20,755; winding 41 and 29,255; the index 18,839. It is
+    about 0.35 MB against the spec's 2 MB estimate and the 4 MB stop.
+  - The two lines of the node 6 spec that the draft contradicted are corrected in this revision (decision 55's boundary
+    row, SSC.F66) and pinned by rows `side_first_flagged` and `side_below_first_flagged`; the extent family holds the
+    issue's squares, each refused as `extent_out_of_range`.
+  - The Node stack trace in both logs is the child-mode refusal test (`no order 'sideways'`), recorded and not a
+    failure. The generated data is committed in the worktree at 5f2c333, and the branch merges into the arc branch.
+  - Unit one of decision 64 is complete. Units two and three, the public headers and reader and the C++ stage, wait as
+    decision 65 says: unit 2's first verified loop (SSC.D158) and node 4's first slice, then node 5's primitives.

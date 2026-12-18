@@ -39,6 +39,7 @@ function fieldsOf(tokens, line) {
     };
     const whole = () => Number(matching(WHOLE, 'a count or id'));
     const number = () => parseNumber(word());
+    const peek = () => tokens[at];
     /** `read`'s value, or `undefined` for `-`. */
     const optional = read => {
         if (tokens[at] !== '-') return read();
@@ -47,6 +48,7 @@ function fieldsOf(tokens, line) {
     };
     return {
         word,
+        peek,
         whole,
         number,
         optional,
@@ -106,8 +108,15 @@ export function recordsOf(text) {
 }
 
 /** `count` records of one kind, each naming its place after `lead`. */
-function takeEach(records, kind, count, lead, read) {
+export function takeEach(records, kind, count, lead, read) {
     return Array.from({length: count}, (_unused, i) => records.take(kind, [...lead, i], read));
+}
+
+/** The records of one kind that follow, for as long as the next is one, none of them naming its place. */
+export function takeWhile(records, kind, read) {
+    const taken = [];
+    while (records.nextIs(kind)) taken.push(records.take(kind, [], read));
+    return taken;
 }
 
 const defined = object => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
@@ -171,7 +180,7 @@ function readWinding(fields) {
     });
 }
 
-function readInput(records) {
+export function readInput(records) {
     const loopCount = records.take('loops', [], fields => fields.whole());
     if (loopCount === 0) throw new Error('a case has no outline');
     const [outline, ...holes] = Array.from({length: loopCount}, (_unused, k) => readLoop(records, k));
@@ -191,9 +200,9 @@ function readInput(records) {
     };
 }
 
-const hyphenated = word => word.replaceAll('_', '-');
+export const hyphenated = word => word.replaceAll('_', '-');
 
-function readRefusal(fields) {
+export function readRefusal(fields) {
     const kind = fields.word();
     const loop = fields.optional(fields.whole);
     const index = fields.optional(() => {
@@ -215,7 +224,7 @@ function readDiagnostic(fields) {
     return {kind: hyphenated(word), oracle, elementId: fields.whole(), magnitude: fields.number()};
 }
 
-function readLoopMap(records, k) {
+export function readLoopMap(records, k) {
     return {
         // An absent id is a removed vertex.
         vertexToNode: records.take('vertex_to_node', [k], fields => fields.list(fields.idOrAbsent)),
@@ -263,23 +272,43 @@ function readSnapshot(records, readBlock, s, shared) {
     };
 }
 
+/** The loop table: its count and each loop's span. */
+export function readLoopTable(records) {
+    const count = records.take('loop_table', [], fields => fields.whole());
+    return takeEach(records, 'loop_span', count, [], fields => ({start: fields.whole(), count: fields.whole()}));
+}
+
+/** The diagnostics: their count and each one. */
+export function readDiagnostics(records) {
+    const count = records.take('diagnostics', [], fields => fields.whole());
+    return takeEach(records, 'diagnostic', count, [], readDiagnostic);
+}
+
+/** The `outcome` record: upstream's refusal, or `undefined` where its word is `success`. */
+export function readOutcome(records, success) {
+    return records.take('outcome', [], fields => {
+        const word = fields.word();
+        if (word === 'refused') return readRefusal(fields);
+        return word === success ? undefined : fields.fail(`no outcome '${word}'`);
+    });
+}
+
+export const readNormalisation = records => records.take('normalisation', [], fields => ({
+    centre: fields.point(),
+    toUnitScale: fields.number(),
+    fromUnitScale: fields.number(),
+    degenerateExtent: fields.flag(),
+}));
+
 /** A solved case's public result, without `detail` and `context` (decision 15). */
 function readStepped(records, inputLoopCount) {
     const complete = records.take('complete', [], fields => fields.flag());
-    const normalisation = records.take('normalisation', [], fields => ({
-        centre: fields.point(),
-        toUnitScale: fields.number(),
-        fromUnitScale: fields.number(),
-        degenerateExtent: fields.flag(),
-    }));
+    const normalisation = readNormalisation(records);
     const loopMaps = Array.from({length: inputLoopCount}, (_unused, k) => readLoopMap(records, k));
-    const diagnosticCount = records.take('diagnostics', [], fields => fields.whole());
-    const diagnostics = takeEach(records, 'diagnostic', diagnosticCount, [], readDiagnostic);
+    const diagnostics = readDiagnostics(records);
     const numExteriorNodes = records.take('exterior_nodes', [], fields => fields.whole());
     const exteriorWeights = records.take('exterior_weights', [], fields => fields.list(fields.number));
-    const loopCount = records.take('loop_table', [], fields => fields.whole());
-    const loops = takeEach(records, 'loop_span', loopCount, [],
-        fields => ({start: fields.whole(), count: fields.whole()}));
+    const loops = readLoopTable(records);
     const [snapshotCount, firstFailed] = records.take('snapshots', [], fields =>
         [fields.whole(), fields.optional(fields.whole)]);
     if (snapshotCount === 0) throw new Error('a solved case has no snapshot');
@@ -301,11 +330,7 @@ export function parseCase(text) {
     const records = recordsOf(text);
     records.take('skeleton_case', [1], () => {});
     const input = readInput(records);
-    const refusal = records.take('outcome', [], fields => {
-        const word = fields.word();
-        if (word === 'refused') return readRefusal(fields);
-        return word === 'solved' ? undefined : fields.fail(`no outcome '${word}'`);
-    });
+    const refusal = readOutcome(records, 'solved');
     const loopCount = 1 + (input.options.holes?.length ?? 0);
     const outcome = refusal === undefined ? {stepped: readStepped(records, loopCount)} : {refusal};
     records.finish();
@@ -350,10 +375,8 @@ export function parseTrace(text) {
     return boundaries;
 }
 
-/** The index's cases, in its order. */
-export function parseIndex(text) {
-    const records = recordsOf(text);
-    records.take('skeleton_index', [1], () => {});
+/** The lines that say what an index was exported from, under its first line (oracle decision 6). */
+export function readProvenance(records) {
     records.take('upstream', [], fields => fields.word());
     records.take('runtime', ['node'], fields => {
         fields.word();
@@ -366,6 +389,13 @@ export function parseIndex(text) {
         fields.word();
         fields.word();
     });
+}
+
+/** The index's cases, in its order. */
+export function parseIndex(text) {
+    const records = recordsOf(text);
+    records.take('skeleton_index', [1], () => {});
+    readProvenance(records);
     const count = records.take('cases', [], fields => fields.whole());
     const cases = Array.from({length: count}, () => records.take('case', [], fields => ({
         suite: fields.caseWord(),

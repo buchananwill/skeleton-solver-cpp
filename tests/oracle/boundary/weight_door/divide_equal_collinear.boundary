@@ -1,0 +1,15 @@
+skeleton_boundary 1
+loops 1
+loop 0 5
+vertex 0 0 0 0
+vertex 0 1 0 5
+vertex 0 2 0 10
+vertex 0 3 10 10
+vertex 0 4 10 0
+weights 0 5 6.000000000000001 6.000000000000002 3 3 3
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused weight_change_without_corner 0 vertex 1
+for_solve refused weight_change_without_corner 0 vertex 1
+end

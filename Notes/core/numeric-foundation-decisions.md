@@ -416,7 +416,7 @@ values, in the declaration's order of parameters and fields:
     | Part | Waits on |
     |---|---|
     | the vector exporter and the vectors | node 3's exporter, merged into the arc's branch |
-    | all C++, the manifest, `verify all` | node 1's unit 2, and node 4's public headers |
+    | all C++, the manifest, `verify all` | node 1's unit 2's first verified loop (SSC.D158), and node 4's public headers |
     | the differential tests | node 4's reader (oracle 51, node 4 14) |
     | the unity probe's place in the gate, and the node's completion | node 1's gate |
 

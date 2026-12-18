@@ -1,0 +1,18 @@
+skeleton_boundary 1
+loops 1
+loop 0 4
+vertex 0 0 0 0
+vertex 0 1 0 1e-310
+vertex 0 2 1e-310 1e-310
+vertex 0 3 1e-310 0
+weights 0 -
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused extent_out_of_range - -
+for_solve solved 3 1 0 0 0
+for_solve_vertex 0 -5e-311 4.9999999999997e-311
+for_solve_vertex 1 4.9999999999997e-311 4.9999999999997e-311
+for_solve_vertex 2 4.9999999999997e-311 -5e-311
+for_solve_remap 4 - 0 1 2
+end

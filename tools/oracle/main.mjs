@@ -1,17 +1,22 @@
-// The two operations (oracle decisions 38 to 42 and 47), and the two child modes they run:
+// The two operations (oracle decisions 38 to 42 and 47), and the child modes they run:
 //   main.mjs export|check [upstream-root]
 //   main.mjs emit <upstream-root> <directory> forward|reverse
 //   main.mjs numeric <upstream-root> <directory> <window>
+//   main.mjs boundary <upstream-root> <directory>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {writeBoundary} from './boundary_format.mjs';
+import {proveBoundary} from './boundary_proof.mjs';
+import {gatherBoundary} from './boundary_record.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
 import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
-import {NUMERIC_DIRECTORY, writeNumeric} from './numeric_format.mjs';
-import {THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
+import {writeNumeric} from './numeric_format.mjs';
+import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -26,11 +31,6 @@ const CORPUS = join(REPOSITORY, 'tests', 'oracle');
 const USAGE = 'usage: main.mjs export|check [upstream-root]';
 /** The case list in each order `emit` takes (decision 40). */
 const ORDERS = {forward: cases => cases, reverse: cases => cases.toReversed()};
-/**
- * The ulps each side of a threshold that the `--jitless` child evaluates: the width measured under that mode (numeric
- * decision 33), the thresholds it writes being the same as the full window's.
- */
-const JITLESS_WINDOW = 1024;
 
 /** Refuses the checkout before anything of it is loaded (decision 1). */
 function assertPinnedCheckout(root) {
@@ -62,7 +62,13 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
-/** Solves every case and writes the export, in list order or its reverse, and the numeric vectors. */
+/** The boundary data alone, which fails unless it proves its coverage (boundary decision 56). */
+function emitBoundary(root, directory) {
+    const {upstream} = openUpstream(root);
+    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
+}
+
+/** Solves every case and writes the export, in list order or its reverse, the numeric vectors and the boundary data. */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
@@ -76,6 +82,7 @@ function emit(root, directory, order) {
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
+    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
 }
 
 function prove(root, directory) {
@@ -83,6 +90,7 @@ function prove(root, directory) {
     assertNoFailures('the proof', [
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
+        ...proveBoundary(upstream, directory),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -94,11 +102,17 @@ function proveFreshExport(root, scratch) {
     runNode([SCRIPT, 'emit', root, first, 'forward']);
     runNode([SCRIPT, 'emit', root, second, 'reverse']);
     assertNoFailures('determinism', compareTrees(first, second).failures);
-    // The numeric vectors are the same bytes under `--jitless` (numeric decision 33); they hold no golden.
-    const jitless = join(scratch, 'jitless');
-    runNode(['--jitless', SCRIPT, 'numeric', root, jitless, String(JITLESS_WINDOW)]);
-    assertNoFailures('determinism under --jitless',
-        compareTrees(join(first, NUMERIC_DIRECTORY), jitless, NO_GOLDENS).failures);
+    // The numeric vectors and the boundary data are the same bytes under `--jitless` (numeric decision 33); they hold
+    // no golden.
+    const jitlessNumeric = join(scratch, 'jitless-numeric');
+    runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
+    const jitlessBoundary = join(scratch, 'jitless-boundary');
+    runNode(['--jitless', SCRIPT, 'boundary', root, jitlessBoundary]);
+    assertNoFailures('determinism under --jitless', [
+        ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
+        ...compareTrees(join(first, BOUNDARY_DIRECTORY), join(jitlessBoundary, BOUNDARY_DIRECTORY), NO_GOLDENS)
+            .failures,
+    ]);
     runNode([SCRIPT, 'prove', root, first]);
     // Each detector fires on a plant before any success is reported (decision 42).
     runNode([TEST, root, first]);
@@ -147,6 +161,7 @@ const MODES = {
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
+    boundary: {fewest: 2, most: 2, run: emitBoundary},
     prove: {fewest: 2, most: 2, run: prove},
 };
 

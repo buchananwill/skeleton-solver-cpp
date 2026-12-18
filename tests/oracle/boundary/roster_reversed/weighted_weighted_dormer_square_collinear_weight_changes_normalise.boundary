@@ -1,0 +1,18 @@
+skeleton_boundary 1
+loops 1
+loop 0 8
+vertex 0 0 1 0
+vertex 0 1 2 0
+vertex 0 2 2 1
+vertex 0 3 2 2
+vertex 0 4 1 2
+vertex 0 5 0 2
+vertex 0 6 0 1
+vertex 0 7 0 0
+weights 0 8 1 2 1 2 1 2 1 2
+option perceptual_floor -
+option noise_floor -
+option winding normalise
+outcome refused weight_change_without_corner 0 vertex 0
+for_solve refused weight_change_without_corner 0 vertex 0
+end

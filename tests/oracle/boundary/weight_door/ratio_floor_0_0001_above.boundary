@@ -1,0 +1,14 @@
+skeleton_boundary 1
+loops 1
+loop 0 4
+vertex 0 0 0 0
+vertex 0 1 0 10
+vertex 0 2 10 10
+vertex 0 3 10 0
+weights 0 4 1 1 1 9951643238.321522
+option perceptual_floor 0.0001
+option noise_floor -
+option winding -
+outcome refused weight_ratio - -
+for_solve refused weight_ratio - -
+end

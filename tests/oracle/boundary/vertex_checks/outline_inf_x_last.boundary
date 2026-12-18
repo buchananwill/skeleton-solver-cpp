@@ -1,0 +1,19 @@
+skeleton_boundary 1
+loops 1
+loop 0 4
+vertex 0 0 0 0
+vertex 0 1 0 10
+vertex 0 2 10 10
+vertex 0 3 inf 0
+weights 0 -
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused non_finite_vertex 0 vertex 3
+for_solve solved 4 0 0 0 0
+for_solve_vertex 0 -inf -5
+for_solve_vertex 1 -inf 5
+for_solve_vertex 2 -inf 5
+for_solve_vertex 3 nan -5
+for_solve_remap 4 0 1 2 3
+end
