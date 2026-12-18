@@ -48,6 +48,15 @@ def seed_repository(root: Path) -> None:
     programs.git(root, "init", "-q")
 
 
+def seed_source_inputs(root: Path) -> None:
+    """What the source checks read, copied from the real tree: they hold the tree to rules that it meets."""
+    for name in ("CMakeLists.txt", "LICENSE", "tests/CMakeLists.txt"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPOSITORY / name, root / name)
+    for name in ("solver", "tests/third_party"):
+        shutil.copytree(REPOSITORY / name, root / name)
+
+
 def copy_tools(root: Path) -> None:
     """A throwaway repository holding the tools, for runs that write files or that fail."""
     (root / "Scripts").mkdir(parents=True)
@@ -60,6 +69,7 @@ def copy_tools(root: Path) -> None:
                                                       encoding="utf-8")
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")
     seed_repository(root)
+    seed_source_inputs(root)
 
 
 def commit_all(root: Path) -> None:

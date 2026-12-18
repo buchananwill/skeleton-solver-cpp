@@ -156,7 +156,7 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
         super().setUp()
         test_support.copy_tools(self.root)
         self.source = self.root / "solver" / "src" / "a.cpp"
-        self.source.parent.mkdir(parents=True)
+        self.source.parent.mkdir(parents=True, exist_ok=True)
 
     def test_format_rewrites_the_named_file(self):
         self.source.write_bytes(b"int  f();\n")
@@ -173,9 +173,11 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
         self.assertEqual(self.source.read_bytes(), b"long  f();\n")
 
     def test_check_passes_a_clean_tree_and_fails_one_with_a_finding(self):
+        elsewhere = self.root / "demo" / "a.cpp"  # outside solver/, which the source checks hold to its own rules
+        elsewhere.parent.mkdir()
         for text, expected in ((b"int f();\n", (0, "check: PASS")), (b"long f();\n", (1, "check: FAIL"))):
             with self.subTest(text=text):
-                self.source.write_bytes(text)
+                elsewhere.write_bytes(text)
                 test_support.commit_all(self.root)
                 code, lines = run_dev("check", root=self.root)
                 self.assertEqual((code, lines[-1]), expected)
@@ -183,7 +185,7 @@ class WritingAndFailingTest(test_support.ScratchDirectory):
 
     def test_check_says_that_the_tree_is_not_clean(self):
         test_support.commit_all(self.root)
-        self.source.write_bytes(b"int f();\n")
+        (self.root / "notes.txt").write_bytes(b"unsaved\n")
         code, lines = run_dev("check", root=self.root)
         self.assertEqual((code, lines[-1]), (0, "check: PASS"))
         self.assertIn("tree: not clean", lines)

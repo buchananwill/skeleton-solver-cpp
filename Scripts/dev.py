@@ -46,7 +46,10 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     programs.report_tree(REPOSITORY)
-    return lint_operation(toolchain, [])
+    lint.report_waivers(WAIVERS)
+    linted = lint.lint_paths(toolchain, REPOSITORY, [], WAIVERS)
+    sources = gate_checks.source_findings(REPOSITORY)
+    return lint.report_findings(lint.Report(sorted({*linted.findings, *sources}), linted.refusals))
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
