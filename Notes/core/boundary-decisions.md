@@ -481,7 +481,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     | Unit | Waits on |
     |---|---|
     | the exporter's families and data | node 5's vector exporter, merged |
-    | the public headers and the reader | node 1's unit 2 and node 4's first slice, merged, and node 4's change of decision 2 |
+    | the public headers and the reader | node 1's unit 2's first verified loop (SSC.D158) and node 4's first slice, merged, and node 4's change of decision 2 |
     | the C++ stage and suite | node 5's primitives, merged and verified |
     | the node's completion | node 1's gate |
 
