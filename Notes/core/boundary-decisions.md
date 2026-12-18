@@ -257,7 +257,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     10. with no holes, the outline rules (DIFF-02, DIFF-03, DIFF-66).
 
     Steps 4 to 8 are upstream's `prepareBoundary` in order; what reads the floor follows the option check, and step 10
-    follows every upstream refusal, so an input upstream refuses keeps upstream's refusal (DIFF-03).
+    follows every refusal upstream makes, so an input upstream refuses keeps upstream's refusal (DIFF-03).
 
 ### Environment, options and size
 
@@ -376,8 +376,9 @@ tests/oracle/boundary/<family>/<name>.boundary
     and 4.4e307 never reaches node 7, where upstream fails a step.
 44. **A prepared boundary whose normalisation has `degenerate_extent` set and a side that is not zero is refused as
     `extent_out_of_range`** (SSC.D97, ruled option A by SSC.D147), a kind appended to `refusal_kind` with no loop and no
-    index. It is checked after every refusal upstream makes, so an input upstream refuses keeps upstream's refusal, and
-    it applies to a single loop and to holes alike. A zero side stays DIFF-66's. It is deviation DIFF-68, and scope §1
+    index. It is checked after the refusals of steps 1 to 8, which keep upstream's kind, and before the outline rules, so an
+    input that only the outline rules refuse, such as the extreme-extent squares, is refused as `extent_out_of_range`;
+    that displacement is the deviation DIFF-68 records. It applies to a single loop and to holes alike. A zero side stays DIFF-66's. It is deviation DIFF-68, and scope §1
     and scope 21 are amended for it. The ruling moves only inputs that upstream solves in a space its tolerances were
     not made for; solving them by another scaling would move every input near the limits.
 

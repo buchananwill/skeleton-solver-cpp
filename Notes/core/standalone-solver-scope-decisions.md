@@ -293,7 +293,7 @@ nodes' specs.
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
-      (DIFF-68; amended in by SSC.D147, 2026-12-18);
+      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin.
