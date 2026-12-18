@@ -39,7 +39,9 @@ struct located_loop_map
 [[nodiscard]] skeleton_solver::normalisation read_normalisation(record_reader& reader);
 [[nodiscard]] std::vector<located_loop_map> read_loop_maps(record_reader& reader, case_input const& input);
 [[nodiscard]] std::vector<located<skeleton_solver::diagnostic>> read_diagnostics(record_reader& reader);
-[[nodiscard]] std::vector<skeleton_solver::loop> read_loop_table(record_reader& reader, int num_exterior_nodes);
+[[nodiscard]] std::vector<skeleton_solver::loop> read_loop_table(record_reader& reader, int vertex_bound);
+// The `exterior_weights` record, which holds one weight for each exterior edge.
+[[nodiscard]] std::vector<double> read_exterior_weights(record_reader& reader, int count);
 
 // References into the graph are checked apart, as the caller learns its counts only later.
 void check_loop_maps(record_reader& reader, std::vector<located_loop_map> const& maps, int num_exterior_nodes);

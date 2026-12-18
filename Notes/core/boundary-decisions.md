@@ -2,7 +2,7 @@
 title: "Boundary and Public Types: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -33,7 +33,7 @@ solver/include/skeleton_solver/   declarations alone; no floating-point arithmet
   canonicalise_for_solve.h        canonicalise_outcome, canonicalise_for_solve
   normalisation_conversions.h     the six conversions across a normalisation
   diagnostic_blocking.h           is_blocking, exactly as scope §1
-  skeleton_hole_count.h           skeleton_hole_count
+  skeleton_hole_count.h           count_skeleton_holes
 solver/src/                       boundary, weight_door, skeleton_normalisation, canonicalisation, loop_maps,
                                   loop_relations, outline_rules: each {h,cpp}; and one .cpp per public header above
                                   that declares a function
@@ -81,7 +81,7 @@ using canonicalise_outcome = std::variant<canonical_polygon, input_refusal>;
 [[nodiscard]] double normalise_area(normalisation across, double caller_area);
 [[nodiscard]] double denormalise_area(normalisation across, double unit_area);
 // skeleton_hole_count.h: graph-helpers.ts skeletonHoleCount
-[[nodiscard]] std::size_t skeleton_hole_count(graph const& solved);
+[[nodiscard]] std::size_t count_skeleton_holes(graph const& solved);
 ```
 
 **Private, in namespace `skeleton_solver::detail`.** Only what more than one file calls is shown (CPS.R72); a file's
@@ -392,7 +392,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     `causality_violation` and `holed_unculled_self_loop`** (`diagnostic-kinds.ts` `INFORMATIONAL_DIAGNOSTIC_KINDS`, less
     `self-intersecting`, which scope §1 lacks), by a switch over every enumerator with no `default`, so a new kind fails
     to compile until it is classed (CAP-08). Worked example: `step_failure` is blocking, `winding_normalised` is not.
-47. **`skeleton_hole_count` is one fewer than the graph's loops, and 0 for none** (DIFF-36), returned as a
+47. **`count_skeleton_holes` is one fewer than the graph's loops, and 0 for none** (DIFF-36), returned as a
     `std::size_t` because it is a count of a container's elements (CPS.R30).
 
 ### The contract over node 5

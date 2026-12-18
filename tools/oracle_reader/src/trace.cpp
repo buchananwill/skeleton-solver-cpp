@@ -2,6 +2,7 @@
 #include "block_table.h"
 #include "located.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -42,6 +43,7 @@ struct boundary_ids
 [[nodiscard]] boundary_ids read_boundary_ids(record_reader& reader, block_place place, exterior_count exterior);
 [[nodiscard]] std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reader& reader,
                                                                                   id_range interiors);
+[[nodiscard]] std::vector<skeleton_solver::edge_id> read_step_input(record_reader& reader, id_range interiors);
 void apply_boundary(record_reader& reader, boundary_ids live, boundary_tables& tables);
 void check_links(record_reader& reader, id_range edges, block_table<wavefront_link> const& links);
 [[nodiscard]] boundary compose_boundary(boundary_tables const& tables,
@@ -109,21 +111,18 @@ boundary_ids read_boundary_ids(record_reader& reader, block_place place, exterio
 
 std::vector<std::vector<skeleton_solver::edge_id>> read_step_inputs(record_reader& reader, id_range interiors)
 {
-    reader.take("inputs");
-    int const count = read_count(reader);
-    std::vector<std::vector<skeleton_solver::edge_id>> inputs;
-    for (int place = 0; place < count && !reader.has_failed(); ++place)
+    return read_counted_run(reader, counted_kind{"inputs"}, run_kind{"input"},
+                            [interiors](record_reader& from) { return read_step_input(from, interiors); });
+}
+
+std::vector<skeleton_solver::edge_id> read_step_input(record_reader& reader, id_range interiors)
+{
+    std::vector<skeleton_solver::edge_id> edges = read_list(reader, read_edge_id);
+    for (auto const& edge : edges)
     {
-        reader.take("input", read_fault::inconsistent_count);
-        expect_place(reader, place);
-        std::vector<skeleton_solver::edge_id> edges = read_list(reader, read_edge_id);
-        for (auto const& edge : edges)
-        {
-            require_id(reader, edge.value, interiors, reader.get_line());
-        }
-        inputs.push_back(std::move(edges));
+        require_id(reader, edge.value, interiors, reader.get_line());
     }
-    return inputs;
+    return edges;
 }
 
 void apply_boundary(record_reader& reader, boundary_ids live, boundary_tables& tables)
