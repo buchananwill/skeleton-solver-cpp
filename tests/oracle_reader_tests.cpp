@@ -1,4 +1,5 @@
 #include "corpus_path.h"
+#include "corpus_read.h"
 #include "expect_read.h"
 #include "hex_digits.h"
 #include "same_bits.h"
@@ -26,7 +27,6 @@
 #include <skeleton_solver_oracle/trace.h>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -34,7 +34,6 @@ namespace skeleton_solver_tests
 {
 namespace detail
 {
-[[nodiscard]] std::optional<std::string> read_oracle_file(std::string_view relative);
 // What `parse` makes of the oracle's file, or nothing and a test failure.
 template <typename Parse>
 [[nodiscard]] auto read_parsed(std::string_view relative, Parse parse) -> decltype(expect_read(parse(relative)));
@@ -46,7 +45,6 @@ void check_corpus_case(skeleton_solver_oracle::index_entry const& entry);
 void check_refused_has_no_trace(skeleton_solver_oracle::index_entry const& entry);
 void check_trace_against(skeleton_solver_oracle::index_entry const& entry,
                          skeleton_solver::stepped_solve_result const& stepped);
-[[nodiscard]] std::vector<skeleton_solver_oracle::index_entry> read_committed_index();
 
 inline constexpr std::size_t committed_case_count = 1071;
 }
@@ -60,11 +58,6 @@ void add_oracle_reader_tests()
 
 namespace detail
 {
-std::optional<std::string> read_oracle_file(std::string_view relative)
-{
-    return expect_read(skeleton_solver_oracle::read_text(make_corpus_path(relative)));
-}
-
 template <typename Parse>
 auto read_parsed(std::string_view relative, Parse parse) -> decltype(expect_read(parse(relative)))
 {
@@ -168,13 +161,6 @@ void check_trace_against(skeleton_solver_oracle::index_entry const& entry,
         EXPECT_EQ(step.positions.size(), snapshot.nodes.size()) << "boundary " << at;
         EXPECT_EQ(edge_count, snapshot.edges.size()) << "boundary " << at;
     }
-}
-
-std::vector<skeleton_solver_oracle::index_entry> read_committed_index()
-{
-    std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries =
-        read_parsed("index.txt", skeleton_solver_oracle::read_index);
-    return std::move(entries).value_or(std::vector<skeleton_solver_oracle::index_entry>{});
 }
 }
 }

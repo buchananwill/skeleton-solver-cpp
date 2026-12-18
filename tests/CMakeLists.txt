@@ -25,12 +25,20 @@ add_executable(skeleton_solver_tests
     oracle_reader_token_tests.cpp
     oracle_reader_value_tests.cpp
     planted_text.cpp
-    public_types_pun_checks.cpp)
+    public_types_pun_checks.cpp
+    corpus_read.cpp
+    demo_scenes.cpp
+    picture_reading.cpp
+    headless_demo_tests.cpp
+    headless_demo_scene_tests.cpp
+    headless_demo_report_tests.cpp
+    headless_demo_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
-    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_googletest)
+    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_source
+        skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
 

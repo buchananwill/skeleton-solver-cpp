@@ -10,4 +10,7 @@ void add_oracle_reader_tests();
 void add_oracle_reader_planted_tests();
 void add_oracle_reader_token_tests();
 void add_oracle_reader_value_tests();
+void add_headless_demo_tests();
+void add_headless_demo_scene_tests();
+void add_headless_demo_report_tests();
 }

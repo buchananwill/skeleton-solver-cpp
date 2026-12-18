@@ -42,7 +42,8 @@ class VerdictTest(unittest.TestCase):
     def test_without_an_operation_every_operation_is_listed(self):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
-        self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "oracle", "tooling"])
+        self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "render", "oracle",
+                                  "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
@@ -88,9 +89,11 @@ class PresetOperationsTest(unittest.TestCase):
     def test_verify_runs_the_closing_presets_or_all_after_check(self):
         for targets, presets in (([], builds.CLOSING_PRESETS), (["all"], builds.PRESETS)):
             with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+                    mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS) as compare, \
                     mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
                 self.assertEqual(self.dispatch("verify", targets), Verdict.PASS)
                 self.assertEqual(run_goal.call_args.args[:2], (builds.test, presets))
+                compare.assert_called_once_with(presets)
 
     def test_verify_takes_no_other_target(self):
         with self.assertRaisesRegex(Refusal, "verify takes no argument or all, not windows_msvc"):
@@ -102,9 +105,23 @@ class PresetOperationsTest(unittest.TestCase):
         for checked, presets, expected in cases:
             with self.subTest(checked=checked, presets=presets), \
                     mock.patch.object(dev, "check_operation", return_value=checked), \
+                    mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS), \
                     mock.patch.object(builds, "run_goal", return_value=presets) as run_goal:
                 self.assertEqual(self.dispatch("verify", []), expected)
                 run_goal.assert_called_once()
+
+    def test_verify_fails_on_pictures_that_differ(self):
+        with mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+                mock.patch.object(builds, "compare_pictures", return_value=Verdict.FAIL), \
+                mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
+            self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
+
+    def test_render_draws_on_the_reference_preset_and_refuses_an_unknown_case(self):
+        with mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
+            self.assertEqual(self.dispatch("render", []), Verdict.PASS)
+        self.assertEqual(run_goal.call_args.args[1], [builds.REFERENCE_PRESET])
+        with self.assertRaisesRegex(Refusal, "no case named nothing"):
+            self.dispatch("render", ["nothing"])
 
 
 class OracleOperationTest(test_support.ScratchDirectory):

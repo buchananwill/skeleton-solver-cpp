@@ -19,6 +19,7 @@ from typing import NamedTuple
 
 import cmake_cache
 import judging
+import pictures
 import programs
 from programs import SYSTEM32, WINDOWS, Refusal
 from toolchains import REPOSITORY, Toolchain, Verdict, worst
@@ -48,6 +49,9 @@ SHOWN_LINES = 200  # of a failed stage's output, from its end
 
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
+SVG_TARGET = "skeleton_svg"
+REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
+RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
 Done = subprocess.CompletedProcess[bytes]
 
@@ -270,6 +274,20 @@ def run_suites(session: Session, suites: Sequence[str]) -> Done:
     return run_ctest(session, arguments, variables)
 
 
+def picture_directory(preset: str) -> str:
+    return f"build/{preset}/pictures"
+
+
+def svg_tool(session: Session) -> pictures.Run:
+    tool = find_target(session, SVG_TARGET)
+    return lambda *arguments: run_built(session, tool, *arguments).returncode
+
+
+def picture_problems(session: Session) -> list[str]:
+    cases = pictures.read_cases(REPOSITORY)
+    return pictures.check_problems(svg_tool(session), REPOSITORY, picture_directory(session.preset), cases)
+
+
 def test(session: Session) -> str:
     """The preset's tests, judged as foundation decisions 29, 30 and 41 say; the figure is the count and the reds."""
     filter_ = session.test_filter
@@ -277,6 +295,7 @@ def test(session: Session) -> str:
         judging.require_filter(filter_)
     reports = judging.report_directory(build_directory(session))
     judging.clear_reports(reports)
+    pictures.empty_directory(REPOSITORY / picture_directory(session.preset))
     build(session)
     manifest = judging.read_manifest(REPOSITORY)
     selected = judging.select(filter_, manifest)
@@ -287,10 +306,27 @@ def test(session: Session) -> str:
     reported, unread = judging.read_reports(reports)
     judgement = judging.judge(REPOSITORY, manifest, selected, listed, reported)
     smoke = smoke_problems(session) if filter_ is None else []
-    problems = [*unread, *judgement.problems, *smoke]
+    drawn = picture_problems(session) if filter_ is None else []
+    problems = [*unread, *judgement.problems, *smoke, *drawn]
     if problems:
         raise BuildFailure([f"{judgement.passed} passed", *problems, *tail_of(ran)])
     return f"{judgement.passed} passed, red: {' '.join(judgement.red) or 'none'}"
+
+
+def render_of(cases: Sequence[pictures.Case]) -> Goal:
+    """The goal of `render`: build, then draw these cases into an emptied directory beside a page of them."""
+
+    def render(session: Session) -> str:
+        build(session)
+        directory = REPOSITORY / RENDER_DIRECTORY
+        pictures.empty_directory(directory)
+        problems = pictures.draw_cases(svg_tool(session), REPOSITORY, RENDER_DIRECTORY, cases)
+        (directory / "index.html").write_text(pictures.index_page(cases), encoding="utf-8", newline="\n")
+        if problems:
+            raise BuildFailure(problems)
+        return f"{len(cases)} drawn, shown in {RENDER_DIRECTORY}/index.html"
+
+    return render
 
 
 # -- the operations ----------------------------------------------------------------------------------------------------
@@ -324,3 +360,18 @@ def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filt
         print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
         verdicts.append(report.verdict)
     return worst(verdicts)
+
+
+def compare_pictures(presets: Sequence[str]) -> Verdict:
+    """Every preset's pictures byte for byte the reference preset's. A preset that drew nothing, and so has no
+    directory, has already said why."""
+    cases = pictures.roster_cases(pictures.read_cases(REPOSITORY))
+    reference = REPOSITORY / picture_directory(REFERENCE_PRESET)
+    drawn = [REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
+    problems = [problem for directory in drawn if reference.is_dir() and directory.is_dir()
+                for problem in pictures.compare_problems(reference, directory, cases)]
+    for problem in problems:
+        print(f"  {problem}")
+    verdict = Verdict.FAIL if problems else Verdict.PASS
+    print(f"pictures: {verdict.name}")
+    return verdict

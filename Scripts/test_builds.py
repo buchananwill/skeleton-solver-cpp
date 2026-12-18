@@ -113,7 +113,10 @@ class BuildsTest(ScratchDirectory):
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
                                    msvc_version="1", sdk_version="2")
         self.fake = FakePrograms(self.repository, self.preset, str(self.visual_studio / self.compiler_name))
+        self.drawing_problems: list[str] = []
+        self.drawing = mock.Mock(side_effect=lambda _session: list(self.drawing_problems))
         for patch in (mock.patch.object(builds, "REPOSITORY", self.repository),
+                      mock.patch.object(builds, "picture_problems", self.drawing),
                       mock.patch.object(programs, "run", self.fake)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -404,6 +407,16 @@ class TestGoalTest(BuildsTest):
                 report = self.perform("test")
                 self.assertEqual(report.verdict, Verdict.FAIL)
                 self.assertTrue([note for note in report.notes if note.startswith(expected)], report.notes)
+
+    def test_an_unfiltered_run_checks_the_pictures_after_the_suites_and_a_filtered_one_does_not(self):
+        self.drawing_problems = ["single_one: exit 1, not 0"]
+        report = self.perform("test")
+        self.assertEqual(report.verdict, Verdict.FAIL)
+        self.assertIn("single_one: exit 1, not 0", report.notes)
+        self.drawing.reset_mock()
+        self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
+        self.assertEqual(self.perform("test", "skeleton.other").verdict, Verdict.PASS)
+        self.drawing.assert_not_called()
 
     def test_a_test_list_that_fails_to_run_fails_the_preset(self):
         self.fake.list_code = 5
