@@ -762,3 +762,21 @@ For the lead:
   - Binary distributions must reproduce the copyright notice in their documentation or materials, and the author's name
     may not endorse derived products. So a host that ships a binary containing the routine owes that notice, as it does
     under V8's BSD-3-Clause for hypot: solver/THIRD_PARTY_NOTICES.md and node 17's vendoring guide must say so.
+- **F56. SDL3 3.4.22 and Dear ImGui 1.93.1 build from empty and render here on MSVC and VS clang, with exceptions and
+  RTTI off, outside the UBT environment.** (the viewer spike's delegate, 2026-12-18, its full report being the body of
+  commit e10aafd on feature/viewer-spike; the lead looked at one frame and re-ran nothing)
+  - SDL release-3.4.22 is 4efb4a0d95e8 (zlib) and Dear ImGui v1.93.1 is 1ddd7ee13d12 (MIT). Their bundled third-party
+    code was all permissive or offered under a permissive choice.
+  - The sanitised build needs the static runtime. Our source is silent under the warning sets only with their headers as
+    system headers, and their own targets must not inherit the sets (about 10,000 warnings each).
+  - Dear ImGui fills no polygon with holes: bridging leaves a seam, so node 9 owns a triangulation and decides on its
+    edge anti-aliasing.
+  - Frames from a window never shown were byte-identical over repeated runs. Software rendering also matched across the
+    compilers and draws thick lines aliased.
+  - The Ninja preset needs a developer environment, so node 9's one preset runs through Scripts/dev.py or says which
+    shell it needs.
+  - SDL's repository carries CLAUDE.md and AGENTS.md barring generative AI from contributions to SDL. They loaded into
+    the delegate's context as instructions would: they are another project's policy and bind nothing here, and no
+    agent-written report or patch is sent to SDL.
+  - spike/REPORT.md was not written, as the harness refused it: next work's mention of that file means e10aafd's
+    message.
