@@ -234,5 +234,12 @@ For the lead:
   - The scanner takes lint_text_rules.py from 257 to about 320 lines and is left for the shape reviewer to rule on under
     LE.R17.
   - Review runs both reviewers on 6fc41e5..88e35b7 and checks that the second revision's answers hold (D122).
+- **132. The user, 2026-12-18: The roadmap gains a "State of the nodes" table after its node list, with columns node,
+  name, spec and status, state and blocked on, and the arc lead updates it whenever a node changes state.**
+  - The user asked for it on 2026-12-18. It carries an "as of" stamp, and says the journals and each spec's `status` win
+    where they disagree with it.
+  - The schema leaves the roadmap's text unchanged when work goes out of order, and `notes_schema.py report` sees only
+    nodes that have specs. The table is the one place that shows nodes 6 to 17 and what blocks them, so it is the lead's
+    to keep current at each session's close, with §4's next work.
 
 ## Findings

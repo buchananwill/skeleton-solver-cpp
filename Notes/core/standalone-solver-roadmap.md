@@ -104,3 +104,29 @@ It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontie
     downstream, outside this repository.
     *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release
     and report its version, and the library covers every capability listed in node 2.
+
+## State of the nodes
+
+As of 2026-12-18, at the arc's journal 3. The arc lead updates this table whenever a node changes state, and the
+journals and each spec's `status` stay the record: where they disagree with this table, they win.
+`python Scripts/notes_schema.py report` derives the frontier from the specs alone, so it cannot show nodes without one.
+
+| Node | Name | Spec (status) | State | Blocked on |
+|---|---|---|---|---|
+| 1 | Foundation | [foundation](./foundation-decisions.md) (implementing), with [warnings](./warnings-decisions.md) and [verification](./verification-decisions.md) (approved) | Unit 1, the Python lint tooling, is in review. Unit 2, the first C++ and its builds, and unit 3, the gate, have not started. | Unit 2 waits on unit 1's close; unit 3 on unit 2. |
+| 2 | Retire the C++ reference | [reference-retirement](./reference-retirement-decisions.md) (completed) | Complete. | Nothing. |
+| 3 | Oracle | [oracle](./oracle-decisions.md) (implementing) | The exporter and corpus are merged and verified. Its two `dev.py` operations and an Opus audit of its range remain. | The operations wait on node 1's unit 2. |
+| 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (approved) | Not started. | Its first slice, the public headers and reader, waits on node 1's unit 2. |
+| 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (approved) | The vectors' exporter, an extension of node 3's tool, is in draft in its own worktree. The C++ has not started. | The C++ waits on node 1's unit 2 and node 4's first slice. |
+| 6 | Boundary and public types | None | Not started. | Its spec: planning stops at node 5 for now. Its work waits on nodes 4 and 5. |
+| 7 | Single-loop solver | None | Not started. | Node 6. |
+| 8 | Holed solver | None | Not started. | Node 7. |
+| 9 | Interactive demo | None | A viewer spike exists, evidence only and never merged. | Node 6 for its start, on oracle replay; it completes only once it runs on node 7. |
+| 10 | Offsets and faces | None | Not started. | Node 6, which it needs for public results. |
+| 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
+| 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
+| 13 | Input sanitisation | None | Not started. | Node 12. |
+| 14 | Hardening | None | Not started. | Node 12. |
+| 15 | Parcels | None | Not started. | Node 12. |
+| 16 | Godot package | None | Not started. | Node 12. |
+| 17 | First release | None | Not started. | Nodes 13 to 16. |
