@@ -84,14 +84,13 @@ Before returning a draft:
 - Re-read every touched file against the loaded rules that `python Scripts/dev.py check` does not own.
 - Check that production code carries no test seam (`CT.R13 no-test-seam`). If a test cannot reach a behaviour through
   the production surface, redesign the test.
-- Run `python Scripts/dev.py format`, commit, then run `python Scripts/dev.py check`. Return a draft or a revision only
-  with `check: PASS` on a clean commit.
+- Run `python Scripts/dev.py format`, commit with a message that says the work is unbuilt, then run
+  `python Scripts/dev.py check`. Return a draft or a revision only with `check: PASS` on a clean commit.
 - Open the declaration of every project symbol you call, and check that every new include resolves.
 
 ## 3. Return the draft unbuilt
 
-Commit it with a message that says it is unbuilt, and return the commit range. Reviewers and verifiers are the lead's
-to dispatch. Return it unbuilt even if no review is wanted.
+Return the commit range. Reviewers and verifiers are the lead's to dispatch. Return it unbuilt even if no review is wanted.
 
 ## 4. Revise
 

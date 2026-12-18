@@ -50,13 +50,12 @@ Nothing is built until it has been reviewed. A finding that lands before the bui
 0. **Spec the node, if it has no spec.** Dispatch the spec writer. Approve its spec under the roadmap rule, or put it
    to the user, before anything is written. Record the dispatch as a decision naming the node.
 1. **Write.** The implementer writes the tests and the code together and returns the draft **unbuilt**.
-2. **Review.** Dispatch both reviewers on the draft, in parallel.
+2. **Review.** Dispatch both reviewers on the draft, in parallel. Each draft and revision carries `check: PASS`,
+   from `python Scripts/dev.py check` on a clean commit, before its review, and you dispatch no reviewer without
+   it.
 3. **Revise**, under `arc-lead`'s review loop.
 4. **Build.** Only now do you dispatch a `cpp-verifier` on the implementer's commit. Send its record to the
    implementer by path when it shows failures.
-
-**Each draft and revision carries `check: PASS`, from `python Scripts/dev.py check` on a clean commit, before review**,
-and you dispatch no reviewer without it. Review still precedes the build.
 
 **When protocol requires a review after a revision, do not build until at least two edit stages (a write or a revise)
 have passed since the last build.**

@@ -154,6 +154,8 @@ For the lead:
 25. **Closed by SSC.D116:** the proposal to narrow nodes 4 and 5's start edges is accepted and done.
 26. **Waiting on the user (SSC.D117):** may unit 1's text patch (CLAUDE.md, four cpp-* agent definitions,
     standing-cpp-team) be applied? It is not applied.
+27. **Closed by SSC.D118:** unit 1's text patch is approved and applied, so review briefs no longer need to name
+    LEFT_TO_REVIEW themselves.
 
 ## Decisions
 
@@ -590,6 +592,9 @@ For the lead:
   - test_support.py and Verdict's home in toolchains.py are accepted.
   - Foundation decision 26's snapshot takes cmake/, which lint now reads (SSC.D107).
   - For unit 2: a pragma split by a backslash still passes the suppression rule.
+- **118. The user, 2026-12-18: Unit 1's text patch may be applied: CLAUDE.md, four cpp-* agent definitions and
+  standing-cpp-team, as Saved/Reviews/feature-standalone-solver/unit-1-texts.patch holds it.**
+  - It answers SSC.D117's question as put, for that patch alone. It is no standing permission to edit such files.
 
 ## Findings
 

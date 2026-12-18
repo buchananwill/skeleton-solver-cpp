@@ -78,7 +78,8 @@ Follow `review-format`.
 # What `check` owns is not a finding
 
 Raise nothing `python Scripts/dev.py check` owns, whatever a rule you check says: it owns layout and what
-[lint_samples.py](../../Scripts/lint_samples.py) lists. Judge what is left, and the reason of each new waiver in
+[lint_samples.py](../../Scripts/lint_samples.py) lists. Of a rule its `LEFT_TO_REVIEW` names, what is named there
+stays yours. Judge all that is left, and the reason of each new waiver in
 [lint_waivers.py](../../Scripts/lint_waivers.py).
 
 # Quality

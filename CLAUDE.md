@@ -85,7 +85,7 @@ absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy]
 - What lint owns is listed in [lint_samples.py](./Scripts/lint_samples.py). A deliberate deviation is an entry in
   [lint_waivers.py](./Scripts/lint_waivers.py), never a suppression in source.
 - There is no C++ build yet, so there is no operation that configures, builds or tests C++.
-- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21), and
-  never modify the `C:/Program Files/LLVM` install.
+- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21).
+- **Never modify the `C:/Program Files/LLVM` install.**
 - Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, clang, CMake, Ninja, the aarch64 cross GCC and
   `qemu-aarch64`.

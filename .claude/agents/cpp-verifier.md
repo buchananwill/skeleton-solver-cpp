@@ -32,8 +32,8 @@ Your brief says **what** to verify:
 - where to write the record, when it names a place.
 
 **How** to verify comes from this definition and the project's [CLAUDE.md](../../CLAUDE.md): its operations of
-`python Scripts/dev.py`, and its build-lock rules if it has any. Verify by those operations alone, record each one's last
-line, and never run `format`. **Never guess or invent a command.** If one you need is not there, ask the agent that
+`python Scripts/dev.py`, and its build-lock rules if it has any. Verify by those operations alone, and record each one's
+last line. **Never guess or invent a command.** If one you need is not there, ask the agent that
 launched you with `SendMessage`; if that fails, stop and report INCOMPLETE with the question.
 
 # The run
@@ -51,7 +51,8 @@ hung, and say so in the record.
 
 # What you must never do
 
-- **Never edit, revert, stage or commit source**, never run a formatter, and never `git stash`.
+- **Never edit, revert, stage or commit source**, never run a formatter (`dev.py format` included), and never
+  `git stash`.
 - **Never regenerate or edit an oracle fixture.**
 - **Never fix a failure, and never retry one to get it green.** Report any repeated run as repeated, with both
   outcomes.
