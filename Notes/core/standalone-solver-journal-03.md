@@ -509,6 +509,110 @@ For the lead:
     `export`, `check` or the package's tests, which are the verifier's. The data is estimated at 2 MB; above 4 MB it
     stops and goes to the user before it is committed (decision 58).
   - SSC.D102 is not lifted for node 7: the user answered only the dispatch.
+- **152. Job (b1) at 9097969 goes to both reviews, and the names it fixed where the spec was silent are the interface
+  job (c) joins to, until a review rules otherwise.**
+  - The names: the CTest test is `skeleton.<suite>`; the report is `<build dir>/test_reports/<suite>.xml`, written as
+    `<report>.pending` and renamed when it qualifies; the runner is
+    `cmake -DEXECUTABLE= -DSUITE= -DREPORT= -DEMULATOR= -P tests/run_suite.cmake`, with the emulator's words joined by
+    `|`; a suite the `SKELETON_SOLVER_TEST_FILTER` does not select fails the runner, so `test` selects suites by
+    `ctest -R`; nine hidden presets carry shared settings by `inherits` and the 15 named presets are the spec's table.
+    Job (c) has been sent them (SSC.D150's interface).
+  - The reviewers also weigh the implementer's departures: the framework's warnings handled by order in the root CMake
+    file, not by the spec's "takes those warnings out of what it inherits"; `build_mode_check.h` assuming 0 with no
+    expectation macro; three control-register helpers in fp_environment_scope.h; one `.flushed` test setting both FTZ
+    and DAZ where the spec says "separately"; no test for `strong_value`, whose pun check is job (b2).
+  - The unmeasured items go to the verifier: UCRT's `fesetenv` and the MXCSR flush bits, the `SHELL:` force-include
+    quoting, clang on Windows' `LINKER:/WX`, and the ARM64 flags and assembly.
+- **153. Job (c) at 1e87fe9 goes to both reviews, with four of its departures put to the reviewers as questions: the
+  Node path for `oracle`, a timeout as INCOMPLETE, `verify` continuing after a failed `check`, and the extra module
+  `judging.py`.**
+  - It joined to job (b1)'s interface of SSC.D152 and reports no disagreement. Its tooling figure is 282 tests, 48 more
+    than 234 (the implementer's own report; no verifier has run).
+  - **Node:** `oracle` runs `C:\Program Files\nodejs\node.exe` with Git on its PATH, and refuses any other. Node is not
+    among decision 44's allowed roots, so the spec is silent on a runtime outside them: the reviewers weigh whether that
+    is a leak or a needed carve-out.
+  - **A timeout** is a `Refusal` and so INCOMPLETE, where foundation decision 11 says a timeout fails. **`verify`** goes
+    on to the presets after a failed `check` and reports the worst verdict. **`judging.py`** is a module beyond the
+    roster, which the gate will reuse.
+  - Until job (b2) adds the unity smoke target, an unfiltered `test` fails with "expected one skeleton_solver_smoke":
+    the verifier's first run is filtered, and decision 11's parallelism bound waits on a measurement.
+  - Its CLAUDE.md patch (decision 36 and verification decision 14) is unapplied at
+    Saved/Reviews/feature-standalone-solver/unit-2c-texts.patch and goes to the user when the loop closes.
+- **154. Both reviews of job (b1) at 9097969 are ruled: every finding of unit-2b1-shape-1 (29) and unit-2b1-safety-1
+  (11) goes to a fresh reviser, the environment check gains a DAZ probe, and the two unconfirmed safety findings are
+  decided as below.**
+  - **The check cannot see DAZ alone (safety F4, F5; a defect in foundation decisions 12 and 13):** the no-flushing
+    probe's operand is a normal number, so DAZ with FTZ off still passes. Decision 12 gains a probe whose operand is a
+    subnormal and whose result is nonzero when subnormal inputs are not read as zero, and "holds only if all three
+    probes hold" becomes four. Decision 13's `.flushed` tests set the two bits separately, as it says, on x64: one test
+    for FTZ alone, one for DAZ alone, each expecting false; on ARM64 FPCR.FZ flushes both. The spec text is amended in
+    the same commit.
+  - **Sanitised presets (safety F1):** `windows_clang_sanitised` and `linux_clang_sanitised` build Debug, as the spec
+    says, and a test or check proves the build type of each preset from `cmake --preset <name> -N`.
+  - **Safety F6 (unconfirmed) is decided without waiting for a measurement:** the environment scope restores the control
+    register's flush bits itself, through the helpers it already has, after `std::fesetenv`, so that no test depends on
+    whether UCRT's `fesetenv` restores MXCSR.
+  - **Safety F9 (unconfirmed) is declined for this unit:** no unit test can fail the fusion probe or prove the listener
+    fires, and decision 35 plants both in the gate, which is unit 3.
+  - **`run_suite.cmake` (safety F2, F10):** it counts only cases that ran, not `notrun` or skipped ones, so a suite
+    whose tests are all disabled fails; and a filter is validated to the plain leading-components form before it is
+    spliced into `--gtest_filter`. `add_test` refuses a name with fewer than two dots (F8). `have_same_bits` gets a test
+    (F7); `strong_value` gets none, as its tests are the pun check of job (b2) (F11).
+  - **Shape F1 is the first application of SSC.D145:** the four types defined in `.cpp` files (`registered_test`,
+    `environment_listener`, `probe_result`, `rounding_row`) go to headers, per CPS.R9. `build_mode_check.h` is an
+    `#error` when its macro is unset (shape F4, safety F3). The control-register helpers get a header and source pair of
+    their own, and the mask `0x8040` is named as its two bits (shape F2, F7, F8).
+  - **Spec amendments in the same commit:** foundation decision 4's sentence on the framework's warnings states the
+    order of the root CMake file, as built; decisions 12 and 13 as above.
+- **155. Both reviews of job (c) at 1e87fe9 are ruled: every finding of unit-2c-shape-1 (33) and unit-2c-safety-1 (12)
+  goes to a fresh reviser, a timeout fails as foundation decision 11 says, the four unconfirmed safety findings are
+  confirmed or settled as below, and Node enters decision 44 for the oracle alone.**
+  - **Decision 44 is kept before use (safety F1):** the existing cache is checked before `cmake --preset` runs, so a
+    stale cache can never make configure run an out-of-roots compiler. The cached-tool list covers every tool the cache
+    names, including `CMAKE_C_COMPILER`, the launchers, `CMAKE_CXX_CLANG_TIDY` and `CMAKE_CROSSCOMPILING_EMULATOR`
+    (safety F2, confirmed), and the WSL check follows links as decision 44 says (safety F9, confirmed).
+  - **A timeout is a failure (safety F3, shape F7):** foundation decision 11 governs, and both timers give the same
+    verdict, FAIL. On Windows the timeout kills the process tree, so a grandchild holding the pipes cannot make it
+    unbounded. In WSL the inner `timeout` is the limit and the outer timer a longer backstop; one event gets one
+    verdict.
+  - **Decision 43's environment (safety F8, confirmed):** ctest and the test list and smoke run under the same bare
+    environment. The first real build shows whether a sanitised executable needs its runtime beside it, and any copy of
+    that runtime is the build's, not a PATH entry.
+  - **Concurrency (safety F5, unconfirmed): `verify` runs its presets serially until a bound is measured** (verification
+    decision 11), as a guessed bound is worse than a slow one. The first real run measures one preset against two.
+  - **Node (safety F7, shape F9):** foundation decision 44 gains a line like Git's, "Node, for the oracle alone", and
+    `oracle` validates its upstream-root argument and has a timeout. `judging.py` takes a roster line in §1 (shape F8).
+    A known-red issue note must be a `Notes/**/ISSUE-*.md` path (safety F6). One preset's `OSError` cannot drop every
+    preset's lines (safety F4).
+  - **Shape:** `worst` joins `Verdict` in toolchains.py and lint's hand-spelled ranking uses it (F1); each judgement is
+    computed once (F2, F3); the report patterns live with the report directory (F4); one way to turn an exit code into a
+    verdict (F14) and one refusal line (F15).
+  - The unapplied CLAUDE.md patch of decision 36 stays with the reviser, to be regenerated if its wording changes.
+- **156. Both reviews of node 6's exporter at a0df9be are ruled: every finding of unit-6a-shape-1 (53) and
+  unit-6a-safety-1 (11) goes to a fresh reviser, the three unconfirmed findings are all confirmed, the dead `boundary`
+  child mode is used for the `--jitless` comparison, and decision 55's boundary row is corrected in the same commit.**
+  - **Confirmed:** shape F41 (the `for_solve` line carries a count as the loop-table and diagnostics blocks do, one
+    form); safety F7 (the pinned-vertex fact is read from the single-loop `canonicaliseForSolve` and not from
+    `prepareBoundary`, and nothing shows the `as_given` degenerate-hole conflict branch fires: coverage shows it);
+    safety F8 (decision 55's staircase above the floor: the family holds a case whose per-vertex deviation upstream's
+    own report shows above the floor and so kept, or, if canonicalisation cannot hold a staircase, the row is corrected
+    and the reviser reports).
+  - **The proof's undeclared name (shape F1, safety F1) stopped every operation:** `proof.mjs` calls `underNumeric`,
+    which the change renamed `underOtherData`. The reviser runs the boundary emit and then `prove` on the emitted
+    scratch directory, which the first smoke omitted, and never `export`, `check` or the package's tests (extending
+    SSC.D151's smoke).
+  - **The `boundary` child mode (shape F6, safety F3):** the `--jitless` byte comparison calls it, as node 5's numeric
+    comparison calls its own, so the boundary searches are compared under `--jitless` and the mode is no longer dead
+    code.
+  - **Duplication goes (shape F2, F3, F7 to F12, F24, F25, F32, F34, F35):** one write and one prove for each data set,
+    parameterised by directory and prefix; the case proof lists the other data directories in one place; the threshold
+    index, window, smallest-normal constant and `around` are node 5's and double_bits.mjs's, not copies; the loop-table
+    and diagnostics blocks have one writer and one reader. The coverage check that cannot fire (safety F2) is made able
+    to fail and tested.
+  - **Spec correction in the same commit:** decision 55's `normalisation` and `extent` rows say what the two new rows
+    pin: sides 2^1022 and the next double out are prepared, and the first side that sets `degenerate_extent` is about
+    2^1022.5, because the exponent is the rounded log (SSC.F66).
+  - The vectors are 0.35 MB and unchanged by this ruling except where the corrections add rows.
 
 ## Findings
 
@@ -579,3 +683,24 @@ For the lead:
   - Job (a) is complete: decisions 63 to 85 of lint-decisions.md are built, the tooling citations repointed, and
     warnings-decisions.md has its decision 18. Jobs (b), the first C++ with builds, and (c), the dev.py operations, have
     not started.
+- **F66. Node 6's exporter families are drafted at a0df9be on feature/boundary-vectors, unreviewed and with `export`,
+  `check` and the package tests never run: 352 case files and an index, 0.35 MB against the spec's 2 MB estimate, and a
+  measurement that contradicts decision 55's boundary row.** (node 6's exporter implementer, 2026-12-18; smoke only (the
+  boundary emit three times, byte-identical), and the lead re-ran nothing)
+  - **Spec decision 55's row "2^1022 prepared, next double out refused" is false:** sides 2^1022 and the next double out
+    are both prepared, and the first side that sets `degenerate_extent` is about 2^1022.5, found by bisection. The draft
+    pins it with the rows `side_below_first_flagged` and `side_first_flagged`; the row in the spec, an inference from
+    decision 22's ceiling (SSC.D148), needs correcting.
+  - **Groups by bytes:** roster_reversed 192K in 114 files (93 reversed under `normalise` and 21 holed under
+    `as_given`), winding 29K, canonicalisation 29K, normalisation 26K, weight_door 20K, vertex_checks 17K,
+    loop_conflicts 14K, outline_rules 7.7K, extent 5.3K, options 5.1K, index 18.8K.
+  - **Smoke:** the boundary emit alone ran three times in 2.5 s each with identical bytes, its coverage assertion and
+    the per-case `solveSkeleton` agreement passed, and a scratch script re-parsed and re-formatted every file with no
+    difference. Nine modules were added under tools/oracle and no second writer, reader, proof or loader.
+  - **Departures:** the index format takes the computed index data; `Upstream` gains `loops`, patched during a prepare
+    so `findLoopConflict` is observed; DIFF-68's rule is stated once, as `degenerate_extent` set and not every vertex
+    coincident; boundary-stage refusals are also checked against `solveSkeleton`, the extent refusals alone skipped. The
+    index holds no `corpus_outline` line because no corpus outline meets any outline predicate (oracle §4's probe
+    agrees).
+  - Unmeasured: the one-ulp threshold rows assume the switch is monotone and were checked only by reading four
+    neighbours.
