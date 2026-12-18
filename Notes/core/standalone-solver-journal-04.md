@@ -208,6 +208,8 @@ For the lead:
     vector2 and double against normalisation exemption of SSC.D178.
 18. **For unit 3's gate:** a planted build per probed library source, fused alone, expecting refusal (node 5's safety
     review, F3); and a check that numeric_unity.cpp lists every library source.
+19. **For node 6's C++ stage:** prepared_boundary gains perceptual_floor (node 7's spec). **For node 7:** write the
+    issue note jittered-ring-clearance and add the red rows' names to the existing notes.
 
 ## Decisions
 
@@ -348,6 +350,15 @@ For the lead:
   global planning-session skill, which the lead has edited.
 - **190. The user, 2026-12-18: The user finds node 7's events spec, single-loop-events-decisions.md, acceptable.** The
   proof component is still with the user, and the lead's approval of the three follows it.
+- **191. The user, 2026-12-18: Node 7's decision spec is approved: the user has read all three components and accepts
+  them.** (SSC.D188, SSC.D190)
+  - The lead's seven points are ruled as the writer recommended: parity counts the 357 holed cases apart as awaiting
+    node 8 (reading SSC.D77); skeleton_svg drops the oracle reader for a small case-input parser; the loop helpers stay
+    private; the clearance defect on sweep_ladder/ladder_10x_s4 gets an issue note, jittered-ring-clearance;
+    prepared_boundary gains perceptual_floor in node 6's C++ stage; DIFF-21's four debug helpers wait for parity; the
+    projection operands are renamed, as node 5's revision has done.
+  - Node 5's revision renamed functions and operands after the spec was written (SSC.D185): the spec takes the new names
+    before it merges.
 
 ## Findings
 
