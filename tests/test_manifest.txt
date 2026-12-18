@@ -7,6 +7,8 @@ skeleton.same_bits.signed_zero
 skeleton.same_bits.nan_payload
 skeleton.same_bits.message_pads_bits_and_signs_zero
 skeleton.same_bits.message_shows_seventeen_digits
+skeleton.strong_value.equality.compares
+skeleton.strong_value.equality.floating_point_absent
 skeleton.fp_environment.default
 skeleton.fp_environment.upward
 skeleton.fp_environment.downward

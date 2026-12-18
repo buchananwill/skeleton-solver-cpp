@@ -208,6 +208,8 @@ For the lead:
     vector2 and double against normalisation exemption of SSC.D178.
 18. **For unit 3's gate:** a planted build per probed library source, fused alone, expecting refusal (node 5's safety
     review, F3); and a check that numeric_unity.cpp lists every library source.
+19. **For node 6's C++ stage:** prepared_boundary gains perceptual_floor (node 7's spec). **For node 7:** write the
+    issue note jittered-ring-clearance and add the red rows' names to the existing notes.
 
 ## Decisions
 
@@ -348,6 +350,19 @@ For the lead:
   global planning-session skill, which the lead has edited.
 - **190. The user, 2026-12-18: The user finds node 7's events spec, single-loop-events-decisions.md, acceptable.** The
   proof component is still with the user, and the lead's approval of the three follows it.
+- **191. The user, 2026-12-18: Node 7's decision spec is approved: the user has read all three components and accepts
+  them.** (SSC.D188, SSC.D190)
+  - The lead's seven points are ruled as the writer recommended: parity counts the 357 holed cases apart as awaiting
+    node 8 (reading SSC.D77); skeleton_svg drops the oracle reader for a small case-input parser; the loop helpers stay
+    private; the clearance defect on sweep_ladder/ladder_10x_s4 gets an issue note, jittered-ring-clearance;
+    prepared_boundary gains perceptual_floor in node 6's C++ stage; DIFF-21's four debug helpers wait for parity; the
+    projection operands are renamed, as node 5's revision has done.
+  - Node 5's revision renamed functions and operands after the spec was written (SSC.D185): the spec takes the new names
+    before it merges.
+- **192. The user, 2026-12-18: Node 6's C++ stage starts now on node 5's unmerged branch, and node 9's decision spec is
+  written now.** (amends SSC.D102 for node 9, and boundary decision 65's wait for the start of unit three)
+  - Node 6's C++ merges only after node 5 is merged and verified. A repair to node 5 may force rework in it.
+  - Node 9 starts on oracle replay, over node 6's merged public types, and completes only once it runs on node 7.
 
 ## Findings
 
@@ -422,3 +437,17 @@ For the lead:
   drawing reviser's report, 2026-12-18) job (c2)'s follow-up, the C++ reviser (stopped before a result) and the drawing
   reviser. None counted as a record; each tree was or will be verified.
   - The definition is where the line belongs if it keeps happening, and editing it needs the user's approval (SSC.D118).
+- **F89. A second configure of an existing build directory writes a preset's cache values verbatim over CMake's resolved
+  ones, so a bare compiler name (`cl`, `g++`, `clang++`, the cross g++) is refused from then on; e0998d6 on
+  fix/reconfigure-refusal makes the four names absolute, unverified.** (the reconfigure fix's implementer report,
+  2026-12-18; unbuilt)
+  - A directory already holding a bare name stays refused until deleted.
+  - **A gap for unit 3 or an issue note:** `check_cache` reads only CMakeCache.txt, while the compiler CMake actually
+    uses is recorded in CMakeFiles/<version>/CMakeCXXCompiler.cmake, which the reach check never reads.
+- **F90. The C++ audit fix with node 6's units one and two is green from clean build directories and is merged: 1,578
+  passed, none red, on `windows_clang_sanitised`, `windows_msvc`, `windows_msvc_fma`, `linux_arm64_gcc` and
+  `linux_gcc_fma`, `check` PASS.** (a cpp-verifier's record fix-cpp-audit/verify-3.md on 617c92b, 2026-12-18; the lead
+  read its report) (SSC.F87)
+  - A second `windows_msvc` run on the same directory was refused, `CMAKE_CXX_COMPILER is cl`, which confirms SSC.F89's
+    diagnosis.
+  - With all four audit areas merged, the block of SSC.D165 on node 3's completion is cleared.

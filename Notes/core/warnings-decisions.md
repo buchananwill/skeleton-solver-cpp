@@ -29,7 +29,8 @@ GCC adds (7)        -Wsuggest-override -Wduplicated-cond -Wduplicated-branches -
 MSVC (27)           /W4 /permissive-, and /w1NNNN for each of
                     4061 4062 4242 4254 4263 4264 4265 4287 4296 4365 4388 4545 4546
                     4547 4549 4555 4668 4826 4905 4906 4928 5038 5204 5219 5262
-MSVC, framework     /external:W0, with /external:I on its headers
+MSVC, toolchain (3) /external:env:INCLUDE /external:W0 /external:templates-
+MSVC, framework     /external:I on its headers, silenced by the toolchain's /external:W0
 warnings as errors  /WX | -Werror
 linker              LINKER:/WX on Windows | LINKER:--fatal-warnings elsewhere
 ```
@@ -45,6 +46,12 @@ linker              LINKER:/WX on Windows | LINKER:--fatal-warnings elsewhere
    `-Wsign-conversion`, `-Wshadow`, `-Woverloaded-virtual`, `-Wnull-dereference`, `-Wmissing-declarations` and
    `-Wimplicit-int-float-conversion` on clang, `-Wimplicit-fallthrough` on GCC, `/permissive-` under C++20 on MSVC.
 4. **`/w14928` stays and cannot fire**: under `/permissive-` the code that C4928 reports is the error C2440.
+
+19. **MSVC's toolchain headers are external and silent** (SSC.D175): `/external:env:INCLUDE` marks the directories of
+    the developer environment's `INCLUDE`, the Windows SDK's and the C++ library's, and `/external:W0` silences them,
+    because the SDK's `winioctl.h` raised C4668 in the smoke, which includes `<windows.h>`. `/external:templates-` still
+    reports warnings raised by external templates that the library instantiates. The library's own headers and sources
+    are reached by `-I` or by quoted includes, never through `INCLUDE`, so they keep the whole set *(unmeasured)*.
 
 ### Linker
 

@@ -2,9 +2,10 @@
 title: "Oracle: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: implementing
+status: completed
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
+verified_by: []
 ---
 
 # Oracle
