@@ -316,7 +316,8 @@ values, in the declaration's order of parameters and fields:
     Worked: 1.5 has `k` 0 and `f` `0x8000000000000`, so 1, and 1.25 has `f` `0x4000000000000`, so 0.
 17. **The table is written into the source as these 19 runs** (scope 45), and the exporter derives all 2,046 thresholds
     afresh: every double within 65,536 ulps of √2·2^k is evaluated, the answer must change exactly once, the binade's
-    ends must give `k` and `k + 1`, and the first double that rounds up is the threshold.
+    ends must give `k` and `k + 1`, and the first double that rounds up is the threshold. Under `--jitless` the search
+    evaluates 1,024 ulps each side, and writes the same bytes.
 18. **The committed proof is both sides of every threshold and both ends of every binade.** All 268,175,358
     evaluations in the windows were run *(measured)*, and outside them the answer moves only if `log2` errs by more
     than 100 ulps *(inferred)*.
@@ -372,7 +373,10 @@ values, in the declaration's order of parameters and fields:
     `read_records`, `split_tokens` and parsers (node 4 14), and refuse what oracle 31 refuses (node 4 9).
 30. **Upstream computes every expectation** (CT.R4): the exports of `core-functions`, `planar-geometry`,
     `intersection-edges`, `constants`, `normalisation` and `polygon-decomposition`, core's `SKELETON_NOISE_FLOOR`, and
-    the runtime's `Math` and `toSorted`, with nothing reimplemented in the tool.
+    the runtime's `Math` and `toSorted`, with nothing reimplemented in the tool. A check on an input computes what
+    decisions 31 and 32 require of it only by exact arithmetic or by observing upstream run, never by restating an
+    upstream condition: branch coverage is observed from upstream, and the fusion group is checked against an exact fused
+    evaluation.
 31. **Each primitive has a file per group, and inputs come from the tool's own fixed-seed integer generator**:
 
     | Group | Contents |
@@ -387,8 +391,9 @@ values, in the declaration's order of parameters and fields:
 
 32. **The export fails where a branch has no vector**: each intersection kind, each boolean's two answers, each optional
     empty and present, each fallback taken and not.
-33. **The export is the same bytes under `--jitless`**, and each answer matrix gives one permutation whether written as
-    -1 and 1 or as fractions, infinities, zeros and NaN.
+33. **The export is the same bytes under `--jitless`**, which evaluates 1,024 ulps each side in the threshold search
+    (decision 17), and each answer matrix gives one permutation whether written as -1 and 1 or as fractions, infinities,
+    zeros and NaN.
 34. **A vector on overflowing input pins no defect**, as it states what the expression evaluates to (CT.R11,
     oracle 49). The extreme-extent issue's red test is node 6's, of the solve.
 35. **About 7 MB is committed, as the user agreed** (SSC.D113), by an estimate from these shapes and counts: 5 MB

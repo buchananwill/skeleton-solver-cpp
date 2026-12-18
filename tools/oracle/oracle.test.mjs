@@ -9,15 +9,16 @@ import {dirname, join, resolve} from 'node:path';
 import {after, before, describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
-import {doubleFromBits, parseCase, parseNumber, parseTrace} from './format_reader.mjs';
+import {doubleFromBits} from './double_bits.mjs';
+import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
-import {
-    NUMERIC_DIRECTORY, formatNumericIndex, formatVectors, numericPath, parseVectors,
-} from './numeric_format.mjs';
+import {fusionDiffers} from './numeric_fusion.mjs';
+import {NUMERIC_DIRECTORY, formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
+import {sortGroups} from './numeric_sort.mjs';
 import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
 import {
-    DIGEST_TEST, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, proveNumeric, readGoldens, readIndex,
+    DIGEST_TEST, NO_GOLDENS, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, proveNumeric, readGoldens, readIndex,
     readPinnedDigests,
 } from './proof.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -636,17 +637,11 @@ describe('the numeric vectors', () => {
     let groups;
     let written;
 
-    function writeNumeric(directory) {
-        const root = join(directory, NUMERIC_DIRECTORY);
-        for (const group of groups) writeUnder(root, numericPath(group), formatVectors(group));
-        writeUnder(root, 'index.txt', formatNumericIndex(groups));
-    }
-
     before(() => {
         upstream = loadUpstream(ROOT, readPinnedSources(ROOT, UPSTREAM_COMMIT));
         groups = gatherNumericGroups(upstream, WINDOW);
         written = emptyDirectory('numeric');
-        writeNumeric(written);
+        writeNumeric(groups, join(written, NUMERIC_DIRECTORY));
     });
 
     function planted(plant) {
@@ -675,6 +670,29 @@ describe('the numeric vectors', () => {
         assert.deepEqual(indexed, ['numeric/index.txt: differs from the live gather']);
     });
 
+    it('decodes each double, and compares it by its bits and not by its spelling', () => {
+        const EPSILON = 'constants/double_epsilon.vectors';
+        const respelled = plantedFile(EPSILON, text => text.replace('2.220446049250313e-16', '2.2204460492503130e-16'));
+        assert.deepEqual(respelled, []);
+        const changed = plantedFile(EPSILON, text => text.replace('2.220446049250313e-16', '2.220446049250314e-16'));
+        assert.deepEqual(changed, ['numeric/constants/double_epsilon.vectors: differs from the live gather']);
+    });
+
+    it('holds the group counts of decision 31', () => {
+        const counts = new Map(groups.map(({primitive, group, vectors}) => [`${primitive}/${group}`, vectors.length]));
+        const expected = {
+            'hypotenuse/hostile': 1521, 'hypotenuse/boundary': 64, 'hypotenuse/fusion': 64, 'hypotenuse/random': 256,
+            'nearest_exponent/thresholds': 4092, 'nearest_exponent/binade_ends': 4092, 'power_of_two/powers': 2045,
+            'sort_stably/short_answers': 67011, 'sort_stably/keys': 68,
+        };
+        for (const [file, count] of Object.entries(expected)) assert.equal(counts.get(file), count, file);
+    });
+
+    it('detects a fused evaluation that differs, by exact arithmetic', () => {
+        assert.equal(fusionDiffers([1 + 2 ** -27, 1 - 2 ** -27, -1, 1]), true);
+        assert.equal(fusionDiffers([1, 2, 3, 4]), false);
+    });
+
     it('fails on a missing file and a surplus file', () => {
         const missing = failuresOf(planted(directory => rmSync(join(directory, NUMERIC_DIRECTORY, SQUARE_ROOT))));
         assert.ok(missing.includes('missing: numeric/constants/square_root_of_two.vectors'));
@@ -684,7 +702,7 @@ describe('the numeric vectors', () => {
     });
 
     it('compares equal as a tree with its own copy', () => {
-        assert.deepEqual(compareTrees(written, planted(() => {}), new Map()), {failures: [], reports: []});
+        assert.deepEqual(compareTrees(written, planted(() => {}), NO_GOLDENS), {failures: [], reports: []});
     });
 
     const SAMPLE = formatVectors({
@@ -721,6 +739,24 @@ describe('the numeric vectors', () => {
     it('fails the gather where a branch has no vector', () => {
         const never = {...upstream, numeric: {...upstream.numeric, isEndpointTouch: () => false}};
         assert.throws(() => gatherNumericGroups(never, WINDOW), /is_endpoint_touch: no vector for the answer 1/);
+    });
+
+    it('fails the gather where upstream is not seen to run a function', () => {
+        const unseen = {...upstream, numeric: {...upstream.numeric, lateralOffset: () => 0}};
+        assert.throws(() => gatherNumericGroups(unseen, WINDOW), /lateral_offset: no vector for .*lateralOffset/);
+    });
+
+    it('fails the sort where the encodings of an answer matrix give no one order', () => {
+        const original = Array.prototype.toSorted;
+        Array.prototype.toSorted = function toSorted(compare) {
+            const order = original.call(this, compare);
+            return this.length > 1 && Object.is(compare(1, 0), NaN) ? order.reverse() : order;
+        };
+        try {
+            assert.throws(() => sortGroups(), /no one order/);
+        } finally {
+            Array.prototype.toSorted = original;
+        }
     });
 
     it('fails where a threshold is not decision 16\'s', () => {

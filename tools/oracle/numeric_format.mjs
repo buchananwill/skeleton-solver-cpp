@@ -1,7 +1,8 @@
 // The numeric vectors' files (numeric decision 29, oracle decisions 23 to 25, 30, 31 and 32). `parseVectors` shares no
 // code with the two writers: it reads through the case reader's records, which know nothing of what is written.
+import {writeUnder} from './corpus.mjs';
 import {parseNumber, recordsOf} from './format_reader.mjs';
-import {fileText, provenanceLines} from './format_writer.mjs';
+import {fileText, formatNumber, provenanceLines} from './format_writer.mjs';
 
 /** Where the numeric vectors lie under an export's directory, and under `tests/oracle`. */
 export const NUMERIC_DIRECTORY = 'numeric';
@@ -9,13 +10,17 @@ export const NUMERIC_DIRECTORY = 'numeric';
 /** A group's file under that directory. */
 export const numericPath = ({primitive, group}) => `${primitive}/${group}.vectors`;
 
+/** A token of a vector: a double is spelled, and a count, an answer matrix or an enumerator is already text. */
+const spelled = token => (typeof token === 'number' ? formatNumber(token) : token);
+
 export function formatVectors({primitive, group, vectors}) {
     return fileText([
         'skeleton_numeric 1',
         `primitive ${primitive}`,
         `group ${group}`,
         `vectors ${vectors.length}`,
-        ...vectors.map(({inputs, results}, i) => ['vector', i, ...inputs, '=', ...results].join(' ')),
+        ...vectors.map(({inputs, results}, i) =>
+            ['vector', i, ...inputs.map(spelled), '=', ...results.map(spelled)].join(' ')),
         'end',
     ]);
 }
@@ -28,6 +33,12 @@ export function formatNumericIndex(groups) {
         ...groups.map(({primitive, group, vectors}) => `file ${primitive} ${group} ${vectors.length}`),
         'end',
     ]);
+}
+
+/** Writes the numeric vectors and their index under `directory`. */
+export function writeNumeric(groups, directory) {
+    for (const group of groups) writeUnder(directory, numericPath(group), formatVectors(group));
+    writeUnder(directory, 'index.txt', formatNumericIndex(groups));
 }
 
 const WORD = /^[a-z][a-z0-9_]*$/;
@@ -50,9 +61,8 @@ function readVector(fields) {
     if (at < 0 || tokens.indexOf('=', at + 1) >= 0) fields.fail("not one '=' between inputs and results");
     const [inputs, results] = [tokens.slice(0, at), tokens.slice(at + 1)];
     if (results.length === 0) fields.fail('a missing value');
-    for (const token of tokens.filter(held => held !== '=')) {
-        if (!isValue(token)) fields.fail(`not a value: '${token}'`);
-    }
+    const refused = tokens.find(held => held !== '=' && !isValue(held));
+    if (refused !== undefined) fields.fail(`not a value: '${refused}'`);
     return {inputs, results};
 }
 

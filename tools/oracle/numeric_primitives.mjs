@@ -1,284 +1,232 @@
-// What each numeric primitive is: its parameters, the upstream call that gives its expectation, how its answer is
-// written, and the operands and branches that are particular to it (numeric decisions 30, 31 and 32).
-import {formatNumber} from './format_writer.mjs';
-import {nextDown, nextUp} from './numeric_inputs.mjs';
+// What each numeric primitive is: its parameters, the upstream function that gives its expectation, how its answer is
+// written, and the operands that are particular to it (numeric decisions 30, 31 and 32). Values are held as doubles and
+// spelled by `formatVectors`.
+import {flag, token} from './format_writer.mjs';
+import {around, nextDown, nextUp} from './double_bits.mjs';
+import {genericArgumentGroups, range} from './numeric_inputs.mjs';
+import {siteBuilders} from './numeric_sites.mjs';
+import {thresholdGroups} from './numeric_thresholds.mjs';
 
+const GREATEST_POWER = 1022;
 const V = (x, y) => ({x, y});
-const S = (ax, ay, bx, by) => ({a: V(ax, ay), b: V(bx, by)});
 const R = (sx, sy, bx, by) => ({sourceVector: V(sx, sy), basisVector: V(bx, by)});
-const around = value => [nextDown(value), value, nextUp(value)];
+/** The two ends of a segment, as the two vectors that its primitives take. */
+const S = (ax, ay, bx, by) => [V(ax, ay), V(bx, by)];
 
-/** A parameter's kind: `take` reads its values from a context, `write` spells them in a vector's order. */
-const NUMBER = {take: cx => cx.next(), write: value => [formatNumber(value)]};
-const VECTOR = {
-    take: cx => V(cx.next(), cx.next()),
-    write: vector => [formatNumber(vector.x), formatNumber(vector.y)],
-};
-const SEGMENT = {
-    take: cx => ({a: VECTOR.take(cx), b: VECTOR.take(cx)}),
-    write: segment => [...VECTOR.write(segment.a), ...VECTOR.write(segment.b)],
-};
+/** A parameter's kind: `take` reads its values from a context, `write` lists them in a vector's order. */
+const NUMBER = {take: cx => cx.next(), write: value => [value]};
+const VECTOR = {take: cx => V(cx.next(), cx.next()), write: vector => [vector.x, vector.y]};
 const RAY = {
     take: cx => ({sourceVector: VECTOR.take(cx), basisVector: VECTOR.take(cx)}),
     write: ray => [...VECTOR.write(ray.sourceVector), ...VECTOR.write(ray.basisVector)],
 };
-const ROW = {
-    take: cx => [cx.next(), cx.next(), cx.next()],
-    write: row => row.map(formatNumber),
-};
+const ROW = {take: cx => [cx.next(), cx.next(), cx.next()], write: row => row};
+/** A kind of sequence is empty for some of its values and not for others, and decision 32 needs a vector of each. */
 const RING = {
     take: cx => Array.from({length: cx.ringLength()}, () => VECTOR.take(cx)),
     write: ring => [String(ring.length), ...ring.flatMap(vertex => VECTOR.write(vertex))],
+    isEmpty: ring => ring.length === 0,
 };
 const LIST = {
     take: cx => Array.from({length: cx.listLength()}, () => cx.next()),
-    write: values => [String(values.length), ...values.map(formatNumber)],
+    write: values => [String(values.length), ...values],
+    isEmpty: values => values.length === 0,
 };
-
-/** An answer's kind. `labels` are the outcomes that decision 32 requires a vector for, and `label` names one. */
-const flag = value => (value ? '1' : '0');
-const SCALAR = {write: value => [formatNumber(value)]};
 const INTEGER = {write: value => [String(value)]};
-const FLAG = {write: value => [flag(value)], labels: ['0', '1'], label: tokens => tokens[0]};
+
+/** What an answer that is one of two outcomes says of them: its first token, and the outcomes that need a vector. */
+const PRESENCE = {labels: ['0', '1'], label: tokens => tokens[0]};
+const SCALAR = {write: NUMBER.write};
+const FLAG = {write: value => [flag(value)], ...PRESENCE};
 const VECTOR_ANSWER = {write: VECTOR.write};
-const NORMALISED = {write: ([direction, size]) => [...VECTOR.write(direction), formatNumber(size)]};
+const NORMALISED = {write: ([direction, size]) => [...VECTOR.write(direction), size]};
 const INTERSECTION_KINDS = [
     'converging', 'head_on', 'parallel', 'diverging', 'identical_source', 'co_linear_from_1', 'co_linear_from_2',
 ];
 const RAY_ANSWER = {
-    write: ([first, second, kind]) => [formatNumber(first), formatNumber(second), kind.replaceAll('-', '_')],
+    write: ([first, second, kind]) => [first, second, token(kind)],
     labels: INTERSECTION_KINDS,
     label: tokens => tokens[2],
 };
-const optional = write => answer => (answer === null ? ['0'] : ['1', ...write(answer)]);
-const SEGMENT_HIT = {
-    write: optional(hit => [formatNumber(hit.tA), formatNumber(hit.tB), ...VECTOR.write(hit.point)]),
-    labels: ['0', '1'],
-    label: tokens => tokens[0],
-};
-const CROSSING = {
-    write: optional(crossing => [String(crossing.edgeI), String(crossing.edgeJ)]),
-    labels: ['0', '1'],
-    label: tokens => tokens[0],
-};
+const optional = write => ({
+    write: answer => (answer === null ? ['0'] : ['1', ...write(answer)]),
+    ...PRESENCE,
+});
+const SEGMENT_HIT = optional(hit => [hit.tA, hit.tB, ...VECTOR.write(hit.point)]);
+const CROSSING = optional(crossing => [String(crossing.edgeI), String(crossing.edgeJ)]);
 
-/** The perceptual floor that the hand-built operands are written for: `SKELETON_NOISE_FLOOR`. */
-const FLOOR = 1e-6;
-
-function primitive(name, params, call, answer, extras = {}) {
-    return {name, params, call, answer, ...extras};
-}
+/**
+ * A primitive. `also` names the upstream functions that it reaches besides the one it calls, and the vectors must run
+ * every block of them all (decision 32). `fusion` names the sites of its sum of products (decision 31), `groups`
+ * replaces the generic groups, and `check` holds an answer to a second reading of upstream.
+ */
+const primitive = (name, params, call, answer, extras = {}) => ({name, params, call, answer, ...extras});
 
 const sineOperands = () => [1e-8, 1e-6].flatMap(bar => around(bar).flatMap(turn => [
     [V(1, 0), V(1, turn), bar], [V(1, 0), V(-1, turn), bar],
 ])).concat([[V(0, 0), V(1, 0), 1e-8], [V(1, 0), V(0, 1), 1e-8], [V(1, 0), V(1, 0), 0]]);
 
+const segmentOperands = () => [
+    [...S(0, 0, 2, 2), ...S(0, 2, 2, 0)], [...S(0, 0, 1, 1), ...S(1, 1, 2, 0)],
+    [...S(0, 0, 1, 0), ...S(1, -1, 1, 1)], [...S(0, 0, 1, 0), ...S(nextUp(1), -1, nextUp(1), 1)],
+    [...S(0, 0, 1, 0), ...S(nextDown(1), -1, nextDown(1), 1)], [...S(0, 0, 1, 0), ...S(-0, -1, -0, 1)],
+    [...S(0, 0, 1, 0), ...S(0, 1, 1, 1)], [...S(0, 0, 1, 0), ...S(2, 0, 3, 0)], [...S(0, 0, 0, 0), ...S(0, 0, 1, 1)],
+];
+
 const SQUARE = [V(0, 0), V(2, 0), V(2, 2), V(0, 2)];
 const BOW_TIE = [V(0, 0), V(10, 10), V(10, 0), V(0, 10)];
+/** An edge that ends in the middle of another, and an edge that meets another at its end. */
+const T_JUNCTION = [V(0, 0), V(2, 0), V(1, 1), V(1, 0)];
+const TIES = () => [[0, -0], [-0, 0], [0, 0], [-0, -0], [NaN, 1], [1, NaN]];
+const SPANS = () => [[], [-0, 0], [0, -0], [NaN, 1, 2], [1, 2, 3]].map(span => [span]);
+const EXTREMES = [['minimum', 'minimum_of', Math.min], ['maximum', 'maximum_of', Math.max]];
 
-export function numericPrimitives(upstream) {
+/** `nearest_exponent`'s answer against `makeSkeletonNormalisation`, where that has a scale for it. */
+function assertNormalisedBy(up, side, exponent) {
+    if (exponent < -GREATEST_POWER || exponent > GREATEST_POWER) return;
+    const {fromUnitScale} = up.makeSkeletonNormalisation([V(0, 0), V(side, 0)]);
+    if (fromUnitScale !== 2 ** exponent) {
+        throw new Error(`the normalisation of ${side} does not scale by 2^${exponent}`);
+    }
+}
+
+export function numericPrimitives(upstream, window) {
     const up = upstream.numeric;
-    const resolution = up.angularResolution(FLOOR);
+    const sites = siteBuilders(up);
+    /** The perceptual floor that the hand-built operands are written for. */
+    const floor = upstream.core.SKELETON_NOISE_FLOOR;
+    const resolution = up.angularResolution(floor);
     const rayOperands = () => [
         [R(0, 0, 1, 0), R(1, 1, 0, -1)], [R(1, 1, 0, -1), R(0, 0, 1, 0)],
         [R(0, 0, 1, 0), R(-1, 1, 0, 1)], [R(-1, 1, 0, 1), R(0, 0, 1, 0)],
-        [R(0, 0, 1, 0), R(2, 0, -1, 0)], [R(2, 0, -1, 0), R(0, 0, 1, 0)], [R(0, 0, 1, 0), R(2, FLOOR / 2, -1, 0)],
+        [R(0, 0, 1, 0), R(2, 0, -1, 0)], [R(2, 0, -1, 0), R(0, 0, 1, 0)], [R(0, 0, 1, 0), R(2, floor / 2, -1, 0)],
         [R(0, 0, 1, 0), R(0, 1, 1, 0)], [R(0, 0, 1, 0), R(-2, 0, -1, 0)], [R(0, 0, 1, 0), R(2, 1e-3, -1, 0)],
         [R(1, 1, 1, 0), R(1, 1, 0, 1)], [R(1, 1, 1, 0), R(1, 1, 1, 0)],
-        [R(0, 0, 1, 0), R(2, 0, 1, 0)], [R(0, 0, 1, 0), R(-2, 0, 1, 0)],
+        [R(0, 0, 1, 0), R(2, 0, 1, 0)], [R(0, 0, 1, 0), R(-2, 0, 1, 0)], [R(0, 0, 1, 0), R(0, floor / 2, 1, 0)],
         ...around(resolution).flatMap(turn => [[R(0, 0, 1, 0), R(0, 1, 1, turn)], [R(0, 0, 1, 0), R(0, 1, -1, turn)]]),
-    ].flatMap(rays => [[...rays, FLOOR, resolution], [...rays, 0, resolution]]);
-    const segmentOperands = () => [
-        [S(0, 0, 2, 2), S(0, 2, 2, 0)], [S(0, 0, 1, 1), S(1, 1, 2, 0)],
-        [S(0, 0, 1, 0), S(1, -1, 1, 1)], [S(0, 0, 1, 0), S(nextUp(1), -1, nextUp(1), 1)],
-        [S(0, 0, 1, 0), S(nextDown(1), -1, nextDown(1), 1)], [S(0, 0, 1, 0), S(-0, -1, -0, 1)],
-        [S(0, 0, 1, 0), S(0, 1, 1, 1)], [S(0, 0, 1, 0), S(2, 0, 3, 0)], [S(0, 0, 0, 0), S(0, 0, 1, 1)],
-    ];
-    const isParallel = (first, second) => {
-        const [dA, dB] = [up.subtractVectors(first.b, first.a), up.subtractVectors(second.b, second.a)];
-        return Math.abs(up.crossProduct(dA, dB)) <= up.CROSS_PRODUCT_ROUNDING_UNITS * up.UNIT_ROUNDOFF
-            * Math.hypot(dA.x, dA.y) * Math.hypot(dB.x, dB.y);
-    };
-    const zeroChord = segment => segment.a.x === segment.b.x && segment.a.y === segment.b.y;
-    const spotsRotation = (i, j, cw, ws) => {
-        const added = up.addVectors(up.scaleVector(i, ws), up.scaleVector(j, cw));
-        return up.normalize(added)[1] <= up.basisSumRoundingBound(ws, cw);
-    };
+    ].flatMap(rays => [[...rays, floor, resolution], [...rays, 0, resolution]]);
 
-    return [
-        primitive('is_nan', [NUMBER], value => Number.isNaN(value), FLAG),
-        primitive('is_finite', [NUMBER], value => Number.isFinite(value), FLAG),
-        primitive('is_truthy', [NUMBER], value => Boolean(value), FLAG),
-        primitive('minimum', [NUMBER, NUMBER], (a, b) => Math.min(a, b), SCALAR, {
-            boundary: () => [[0, -0], [-0, 0], [0, 0], [-0, -0], [NaN, 1], [1, NaN]],
+    const primitives = [
+        primitive('is_nan', [NUMBER], Number.isNaN, FLAG),
+        primitive('is_finite', [NUMBER], Number.isFinite, FLAG),
+        primitive('is_truthy', [NUMBER], Boolean, FLAG),
+        ...EXTREMES.map(([name, , pick]) => primitive(name, [NUMBER, NUMBER], pick, SCALAR, {boundary: TIES})),
+        ...EXTREMES.map(([, name, pick]) =>
+            primitive(name, [LIST], values => pick(...values), SCALAR, {boundary: SPANS})),
+        primitive('hypotenuse', [NUMBER, NUMBER], Math.hypot, SCALAR, {fusion: sites.hypotenuse}),
+        primitive('nearest_exponent', [NUMBER], side => Math.round(Math.log2(side)), INTEGER, {
+            inDomain: side => Number.isFinite(side) && side >= up.SMALLEST_NORMAL_DOUBLE,
+            check: ([side], exponent) => assertNormalisedBy(up, side, exponent),
+            groups: held => [...genericArgumentGroups(held), ...thresholdGroups(window)],
         }),
-        primitive('maximum', [NUMBER, NUMBER], (a, b) => Math.max(a, b), SCALAR, {
-            boundary: () => [[0, -0], [-0, 0], [0, 0], [-0, -0], [NaN, 1], [1, NaN]],
+        primitive('power_of_two', [INTEGER], exponent => 2 ** exponent, SCALAR, {
+            groups: () => [['powers', range(-GREATEST_POWER, GREATEST_POWER).map(exponent => [exponent])]],
         }),
-        primitive('minimum_of', [LIST], values => Math.min(...values), SCALAR, {
-            boundary: () => [[[]], [[-0, 0]], [[0, -0]], [[NaN, 1, 2]], [[1, 2, 3]]],
-            branches: {'an empty span': ([values]) => values.length === 0},
-        }),
-        primitive('maximum_of', [LIST], values => Math.max(...values), SCALAR, {
-            boundary: () => [[[]], [[-0, 0]], [[0, -0]], [[NaN, 1, 2]], [[1, 2, 3]]],
-            branches: {'an empty span': ([values]) => values.length === 0},
-        }),
-        primitive('hypotenuse', [NUMBER, NUMBER], (a, b) => Math.hypot(a, b), SCALAR, {fused: true}),
-        primitive('nearest_exponent', [NUMBER], side => {
-            const exponent = Math.round(Math.log2(side));
-            assertNormalisedBy(up, side, exponent);
-            return exponent;
-        }, INTEGER, {inDomain: side => Number.isFinite(side) && side >= up.SMALLEST_NORMAL_DOUBLE}),
-        primitive('power_of_two', [], exponent => 2 ** exponent, SCALAR, {generic: false}),
-        primitive('angular_resolution', [NUMBER], floor => up.angularResolution(floor), SCALAR),
-        primitive('coaxiality_floor', [NUMBER], floor => up.coaxialityFloor(floor), SCALAR),
-        primitive('simultaneity_window', [NUMBER], floor => up.simultaneityWindow(floor), SCALAR),
+        primitive('angular_resolution', [NUMBER], up.angularResolution, SCALAR),
+        primitive('coaxiality_floor', [NUMBER], up.coaxialityFloor, SCALAR),
+        primitive('simultaneity_window', [NUMBER], up.simultaneityWindow, SCALAR),
         primitive('degenerate_area_bar', [NUMBER, NUMBER], up.degenerateAreaBar, SCALAR),
-        primitive('max_weight_ratio', [NUMBER], floor => up.maxWeightRatio(floor), SCALAR),
+        primitive('max_weight_ratio', [NUMBER], up.maxWeightRatio, SCALAR),
         primitive('min_weight_turn_sine', [NUMBER, NUMBER], up.minWeightTurnSine, SCALAR),
         primitive('basis_sum_rounding_bound', [NUMBER, NUMBER], up.basisSumRoundingBound, SCALAR),
         primitive('weighted_rate_sum_rounding_bound', [NUMBER, NUMBER, NUMBER, NUMBER],
-            up.weightedRateSumRoundingBound, SCALAR, {fused: true}),
-        primitive('determinant3_triple_sum', [ROW, ROW, ROW], up.determinant3TripleSum, SCALAR, {fused: true}),
-        primitive('determinant3_rounding_bound', [NUMBER], tripleSum => up.determinant3RoundingBound(tripleSum),
-            SCALAR),
+            up.weightedRateSumRoundingBound, SCALAR, {fusion: sites.weightedRateSum}),
+        primitive('determinant3_triple_sum', [ROW, ROW, ROW], up.determinant3TripleSum, SCALAR,
+            {fusion: sites.triples}),
+        primitive('determinant3_rounding_bound', [NUMBER], up.determinant3RoundingBound, SCALAR),
         primitive('cramer_quotient_rounding_bound', [NUMBER, NUMBER, NUMBER, NUMBER], up.cramerQuotientRoundingBound,
-            SCALAR, {fused: true}),
+            SCALAR, {fusion: sites.cramer}),
         primitive('add', [VECTOR, VECTOR], up.addVectors, VECTOR_ANSWER),
         primitive('subtract', [VECTOR, VECTOR], up.subtractVectors, VECTOR_ANSWER),
         primitive('scale', [VECTOR, NUMBER], up.scaleVector, VECTOR_ANSWER),
-        primitive('negate', [VECTOR], vector => up.negateVector(vector), VECTOR_ANSWER),
-        primitive('rotate_clockwise_90', [VECTOR], vector => up.rotateCw90(vector), VECTOR_ANSWER),
-        primitive('rotate_widdershins_90', [VECTOR], vector => up.rotateWs90(vector), VECTOR_ANSWER),
-        primitive('cross', [VECTOR, VECTOR], up.crossProduct, SCALAR, {fused: true}),
-        primitive('dot', [VECTOR, VECTOR], up.dotProduct, SCALAR, {fused: true}),
-        primitive('size_of_vector', [VECTOR], vector => up.sizeOfVector(vector), SCALAR, {fused: true}),
-        primitive('normalise_vector', [VECTOR], vector => up.normalize(vector), NORMALISED, {
-            fused: true,
-            boundary: () => [[V(0, 0)], [V(-0, -0)], [V(1e-200, 0)], [V(3, 4)]],
-            branches: {
-                'a zero size': (_args, tokens) => tokens[2] === '0',
-                'a non-zero size': (_args, tokens) => tokens[2] !== '0',
-            },
+        primitive('negate', [VECTOR], up.negateVector, VECTOR_ANSWER),
+        primitive('rotate_clockwise_90', [VECTOR], up.rotateCw90, VECTOR_ANSWER),
+        primitive('rotate_widdershins_90', [VECTOR], up.rotateWs90, VECTOR_ANSWER),
+        primitive('cross', [VECTOR, VECTOR], up.crossProduct, SCALAR, {fusion: sites.cross}),
+        primitive('dot', [VECTOR, VECTOR], up.dotProduct, SCALAR, {fusion: sites.dot}),
+        primitive('size_of_vector', [VECTOR], up.sizeOfVector, SCALAR, {fusion: sites.size}),
+        primitive('normalise_vector', [VECTOR], up.normalize, NORMALISED, {
+            fusion: sites.size, boundary: () => [[V(0, 0)], [V(-0, -0)], [V(1e-200, 0)], [V(3, 4)]],
         }),
-        primitive('make_basis', [SEGMENT], segment => up.makeBasis(segment.a, segment.b), VECTOR_ANSWER),
+        primitive('make_basis', [VECTOR, VECTOR], up.makeBasis, VECTOR_ANSWER, {
+            fusion: sites.basis, also: [up.normalize.name],
+        }),
         primitive('make_weighted_bisected_basis', [VECTOR, VECTOR, NUMBER, NUMBER], up.makeWeightedBisectedBasis,
             VECTOR_ANSWER, {
-                fused: true,
+                fusion: sites.weightedBasis,
+                also: [up.normalize.name],
                 boundary: () => [
                     [V(1, 0), V(-1, 0), 1, 1], [V(1, 0), V(-nextDown(1), 0), 1, 1], [V(1, 0), V(0, 1), 1, 3],
                     [V(1, 0), V(0, 1), 1, 1], [V(0, 1), V(1, 0), 3, 1],
                 ],
-                branches: {
-                    'the clockwise rotation': args => spotsRotation(...args),
-                    'the normalised sum': args => !spotsRotation(...args),
-                },
             }),
-        primitive('position_along_ray', [RAY, NUMBER], up.findPositionAlongRay, VECTOR_ANSWER, {fused: true}),
+        primitive('position_along_ray', [RAY, NUMBER], up.findPositionAlongRay, VECTOR_ANSWER,
+            {fusion: sites.alongRay}),
         primitive('are_same_point', [VECTOR, VECTOR, NUMBER], up.vectorsAreEqual, FLAG, {
             boundary: () => around(1e-8).flatMap(gap => [
                 [V(0, 0), V(gap, 0), 1e-8], [V(0, 0), V(0, -gap), 1e-8], [V(0, 0), V(gap, gap), 1e-8],
             ]).concat([[V(0, -0), V(-0, 0), 0], [V(1, 1), V(1, 1), 0]]),
         }),
-        primitive('is_sine_below', [VECTOR, VECTOR, NUMBER], up.sineIsBelow, FLAG, {
-            fused: true, boundary: sineOperands,
-        }),
-        primitive('are_directions_same', [VECTOR, VECTOR, NUMBER], up.directionsAreSame, FLAG, {
-            fused: true, boundary: sineOperands,
-        }),
+        primitive('is_sine_below', [VECTOR, VECTOR, NUMBER], up.sineIsBelow, FLAG,
+            {fusion: sites.sine, boundary: sineOperands}),
+        primitive('are_directions_same', [VECTOR, VECTOR, NUMBER], up.directionsAreSame, FLAG,
+            {fusion: sites.direction, boundary: sineOperands}),
         primitive('project_to_perpendicular', [VECTOR, VECTOR, NUMBER], up.projectToPerpendicular, SCALAR,
-            {fused: true}),
+            {fusion: sites.cross}),
         primitive('project_from_perpendicular', [VECTOR, VECTOR, NUMBER], up.projectFromPerpendicular, SCALAR, {
-            fused: true,
+            fusion: sites.cross,
             boundary: () => [-1, 1].flatMap(sign => [
                 [V(1, 0), V(1, 0), 1],
                 ...around(2 ** -52).map(turn => [V(1, 0), V(1, sign * turn), 1]),
             ]),
-            branches: {
-                'the guard': ([i, j]) => Math.abs(up.crossProduct(i, j)) <= up.UNIT_CROSS_PRODUCT_ROUNDING_BOUND,
-                'the quotient': ([i, j]) => Math.abs(up.crossProduct(i, j)) > up.UNIT_CROSS_PRODUCT_ROUNDING_BOUND,
-            },
         }),
         primitive('is_offset_rate_zero', [NUMBER], up.offsetRateIsArithmeticZero, FLAG, {
             boundary: () => [...around(2 ** -50), ...around(2 ** -50).map(rate => -rate), 0, -0].map(rate => [rate]),
         }),
         primitive('lateral_offset', [VECTOR, VECTOR], up.lateralOffset, SCALAR, {
-            fused: true,
+            fusion: sites.lateral,
             boundary: () => [[V(1, 1), V(0, 0)], [V(1, 1), V(0, -0)], [V(1, 0), V(0, 1)], [V(1, 1), V(1, 1)]],
-            branches: {
-                'a zero basis': ([, basis]) => up.sizeOfVector(basis) === 0,
-                'a basis with length': ([, basis]) => up.sizeOfVector(basis) !== 0,
-            },
         }),
         primitive('symmetric_lateral_offset', [VECTOR, VECTOR, VECTOR], up.symmetricLateralOffset, SCALAR,
-            {fused: true}),
+            {fusion: sites.symmetricLateral}),
         primitive('intersect_rays', [RAY, RAY, NUMBER, NUMBER], up.intersectRays, RAY_ANSWER,
-            {fused: true, boundary: rayOperands}),
-        primitive('intersect_segments', [SEGMENT, SEGMENT],
-            (first, second) => up.segmentSegmentIntersection(first.a, first.b, second.a, second.b), SEGMENT_HIT, {
-                fused: true,
-                boundary: segmentOperands,
-                branches: {
-                    'rejected as parallel': ([first, second], tokens) => tokens[0] === '0' && isParallel(first, second),
-                    'rejected out of range': ([first, second], tokens) =>
-                        tokens[0] === '0' && !isParallel(first, second),
-                },
-            }),
-        primitive('signed_area', [RING], ring => up.signedArea(ring), SCALAR, {
-            fused: true, branches: {'an empty ring': ([ring]) => ring.length === 0},
-        }),
-        primitive('ring_perimeter', [RING], ring => up.ringPerimeter(ring), SCALAR, {
-            fused: true, branches: {'an empty ring': ([ring]) => ring.length === 0},
-        }),
-        primitive('is_clockwise', [RING], ring => up.isClockwise(ring), FLAG),
+            {fusion: sites.rays, boundary: rayOperands}),
+        primitive('intersect_segments', [VECTOR, VECTOR, VECTOR, VECTOR], up.segmentSegmentIntersection, SEGMENT_HIT,
+            {fusion: sites.segments, boundary: segmentOperands}),
+        primitive('signed_area', [RING], up.signedArea, SCALAR, {fusion: sites.area}),
+        primitive('ring_perimeter', [RING], up.ringPerimeter, SCALAR, {fusion: sites.perimeter}),
+        primitive('is_clockwise', [RING], up.isClockwise, FLAG),
         primitive('is_point_in_polygon', [VECTOR, RING], up.isPointInPolygon, FLAG, {
             boundary: () => [V(1, 1), V(3, 1), V(0, 1), V(2, 2), V(1, 0)].map(point => [point, SQUARE]),
         }),
-        primitive('distance_to_supporting_line', [VECTOR, SEGMENT],
-            (point, line) => up.distanceToSupportingLine(point, line.a, line.b), SCALAR, {
-                fused: true,
-                boundary: () => [[V(1, 1), S(0, 0, 0, 0)], [V(1, 1), S(0, 0, 2, 0)]],
-                branches: {
-                    'a zero chord': ([, line]) => zeroChord(line),
-                    'a chord with length': ([, line]) => !zeroChord(line),
-                },
-            }),
-        primitive('distance_to_segment', [VECTOR, SEGMENT],
-            (point, target) => up.distanceToSegment(point, target.a, target.b), SCALAR, {
-                fused: true,
-                boundary: () => [V(-1, 1), V(3, 1), V(1, 1)].map(point => [point, S(0, 0, 2, 0)])
-                    .concat([[V(1, 1), S(0, 0, 0, 0)]]),
-                branches: {
-                    'a zero segment': ([, target]) => zeroChord(target),
-                    'a segment with length': ([, target]) => !zeroChord(target),
-                },
-            }),
+        primitive('distance_to_supporting_line', [VECTOR, VECTOR, VECTOR], up.distanceToSupportingLine, SCALAR, {
+            fusion: sites.supportingLine,
+            boundary: () => [[V(1, 1), ...S(0, 0, 0, 0)], [V(1, 1), ...S(0, 0, 2, 0)]],
+        }),
+        primitive('distance_to_segment', [VECTOR, VECTOR, VECTOR], up.distanceToSegment, SCALAR, {
+            fusion: sites.segment,
+            boundary: () => [V(-1, 1), V(3, 1), V(1, 1)].map(point => [point, ...S(0, 0, 2, 0)])
+                .concat([[V(1, 1), ...S(0, 0, 0, 0)]]),
+        }),
         primitive('is_endpoint_touch', [NUMBER, NUMBER, NUMBER], up.isEndpointTouch, FLAG, {
             boundary: () => [[1, 1e-6], [1000, 1e-9]].flatMap(([length, gap]) =>
-                [...around(gap), ...around(gap).map(touch => 1 - touch)].map(t => [t, length, FLOOR]))
-                .concat([[0, 1, FLOOR], [1, 1, FLOOR], [0.5, 1, FLOOR]]),
+                [...around(gap), ...around(gap).map(touch => 1 - touch)].map(t => [t, length, floor]))
+                .concat([[0, 1, floor], [1, 1, floor], [0.5, 1, floor]]),
         }),
         primitive('find_first_crossing', [RING, NUMBER], up.findFirstCrossing, CROSSING, {
-            fused: true,
+            fusion: sites.crossings,
             boundary: () => [
-                [BOW_TIE, FLOOR], [BOW_TIE, 0], [SQUARE, FLOOR], [[V(0, 0), V(1, 0), V(1, 1), V(1, 0)], FLOOR],
-                [[V(0, 0), V(1, 0), V(0, 1)], FLOOR], [[], FLOOR],
+                [BOW_TIE, floor], [BOW_TIE, 0], [SQUARE, floor], [T_JUNCTION, floor],
+                [[V(0, 0), V(1, 0), V(1, 1), V(1, 0)], floor], [[V(0, 0), V(1, 0), V(0, 1)], floor], [[], floor],
             ],
-            branches: {
-                'fewer than four vertices': ([ring]) => ring.length < 4,
-                'four vertices or more': ([ring]) => ring.length >= 4,
-            },
         }),
     ];
-}
-
-/** `nearest_exponent`'s answer against `makeSkeletonNormalisation`, where that has a scale for it. */
-function assertNormalisedBy(up, side, exponent) {
-    if (exponent < -1022 || exponent > 1022) return;
-    const {fromUnitScale} = up.makeSkeletonNormalisation([V(0, 0), V(side, 0)]);
-    if (fromUnitScale !== 2 ** exponent) {
-        throw new Error(`the normalisation of ${side} does not scale by 2^${exponent}`);
-    }
+    // What a primitive covers is upstream's own functions, which the runtime's `Math` and the tool's lambdas are not.
+    const upstreamNames = new Set(Object.values(up).filter(held => typeof held === 'function').map(held => held.name));
+    return primitives.map(held => ({
+        ...held,
+        covers: [held.call.name, ...(held.also ?? [])].filter(name => upstreamNames.has(name)),
+    }));
 }
 
 /** The constants of §1, each with the upstream value that is its expectation (decision 30). */

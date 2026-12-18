@@ -1,4 +1,6 @@
-// Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this.
+// Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this
+// but the bits of a double (double_bits.mjs).
+import {doubleBits} from './double_bits.mjs';
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
 import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
 
@@ -13,12 +15,13 @@ export function formatNumber(value) {
     return Number.isNaN(value) ? 'nan' : String(value);
 }
 
-const token = word => word.replaceAll('-', '_');
+/** A kebab-case word as a token. */
+export const token = word => word.replaceAll('-', '_');
 const optional = (value, format) => value === undefined || value === null ? '-' : format(value);
 /** A negative id is upstream's none: a removed vertex, or no neighbour. */
 const idOrAbsent = id => id < 0 ? '-' : String(id);
 const list = (values, format) => [values.length, ...values.map(format)].join(' ');
-const flag = value => value ? '1' : '0';
+export const flag = value => value ? '1' : '0';
 const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
 export const fileText = lines => `${lines.join('\n')}\n`;
 
@@ -162,15 +165,8 @@ export function formatIndex(cases) {
     ]);
 }
 
-/** The IEEE 754 bit pattern of a double, as a `BigInt`. */
-export function doubleBits(value) {
-    const view = new DataView(new ArrayBuffer(8));
-    view.setFloat64(0, value);
-    return view.getBigUint64(0);
-}
-
 const MIN_NORMAL = 2 ** -1022;
-/** Decision 26's 19 values, positive (the numeric vectors' hostile values are these, NaN, and these negated). */
+/** Decision 26's 19 values, positive. */
 export const POSITIVE_NUMBERS = [
     0, Number.MIN_VALUE, MIN_NORMAL - Number.MIN_VALUE, MIN_NORMAL, Number.MAX_VALUE, Infinity,
     0.1, 1 / 3, 0.5 + 2 ** -53, 1, 1 + 2 ** -52, 2 ** 53, 2 ** 53 + 2,
