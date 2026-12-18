@@ -38,7 +38,8 @@ def cache_variables(presets: dict[str, dict], name: str) -> dict[str, str]:
     """A preset's cache variables as CMake merges them: its own over what it inherits, an earlier parent over a later."""
     preset = presets[name]
     merged: dict[str, str] = {}
-    for parent in reversed(preset.get("inherits", [])):
+    inherits = preset.get("inherits", [])
+    for parent in reversed([inherits] if isinstance(inherits, str) else inherits):
         merged |= cache_variables(presets, parent)
     for variable, value in preset.get("cacheVariables", {}).items():
         merged[variable] = value["value"] if isinstance(value, dict) else value
