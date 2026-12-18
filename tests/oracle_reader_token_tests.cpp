@@ -4,7 +4,6 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include <limits>
 #include <skeleton_solver_oracle/parse_token.h>
 #include <string_view>
 
@@ -49,7 +48,7 @@ void check_count_and_bit_forms()
         EXPECT_FALSE(skeleton_solver_oracle::parse_integer(refused).has_value()) << refused;
     }
     EXPECT_EQ(skeleton_solver_oracle::parse_integer("-1022").value_or(0), -1022);
-    EXPECT_EQ(skeleton_solver_oracle::parse_integer("-2147483648").value_or(0), std::numeric_limits<int>::min());
+    EXPECT_EQ(skeleton_solver_oracle::parse_integer("-2147483648").value_or(0), -2147483647 - 1);
     EXPECT_EQ(skeleton_solver_oracle::parse_integer("7").value_or(0), 7);
     for (std::string_view const refused : {"3FF0000000000000", "3ff000000000000", "3ff00000000000000"})
     {

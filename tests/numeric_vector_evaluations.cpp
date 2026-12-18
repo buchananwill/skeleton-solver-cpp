@@ -1,5 +1,6 @@
 #include "geometry_roles.h"
 #include "numeric_adapters.h"
+#include "numeric_answers.h"
 #include "numeric_evaluations.h"
 #include "ray.h"
 #include "ray_intersection.h"
@@ -99,7 +100,8 @@ answers evaluate_normalise_vector(token_reader& inputs)
 
 answers evaluate_make_basis(token_reader& inputs)
 {
-    return answer_result(numeric::make_basis(read_segment(inputs)));
+    numeric::segment const between = read_segment(inputs);
+    return answer_result(numeric::make_basis(between));
 }
 
 answers evaluate_weighted_bisected_basis(token_reader& inputs)

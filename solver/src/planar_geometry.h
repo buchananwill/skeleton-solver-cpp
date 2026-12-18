@@ -1,9 +1,8 @@
 #pragma once
 
 #include "geometry_roles.h"
-
-#include <skeleton_solver/strong_value.h>
-#include <skeleton_solver/vector2.h>
+#include "skeleton_solver/strong_value.h"
+#include "skeleton_solver/vector2.h"
 
 #include <cstddef>
 #include <optional>

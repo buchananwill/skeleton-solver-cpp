@@ -8,10 +8,9 @@
 #include "hypotenuse.h"
 #include "number_semantics.h"
 #include "segment.h"
+#include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
-
-#include <skeleton_solver/vector2.h>
 
 #include <cmath>
 #include <cstddef>

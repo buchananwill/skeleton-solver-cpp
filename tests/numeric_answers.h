@@ -13,9 +13,14 @@ namespace skeleton_solver_tests::detail
 using answer = std::variant<double, bool, std::string>;
 using answers = std::vector<answer>;
 
-[[nodiscard]] answers answer_result(double number);
-[[nodiscard]] answers answer_result(bool flag);
 [[nodiscard]] answers answer_result(skeleton_solver::vector2 point);
+
+// A number, or a flag.
+template <typename Scalar>
+[[nodiscard]] answers answer_result(Scalar scalar)
+{
+    return answers{scalar};
+}
 
 template <typename Tag>
 [[nodiscard]] answers answer_result(skeleton_solver::strong_value<Tag, double> number)

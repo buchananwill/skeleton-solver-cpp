@@ -78,6 +78,63 @@ void check_group(numeric_index_entry const& entry, evaluation_table const& table
     ASSERT_EQ(group->primitive.value, entry.primitive.value);
     ASSERT_EQ(group->group.value, entry.group.value);
     ASSERT_EQ(group->vectors.size(), static_cast<std::size_t>(entry.count));
+    std::string const own_form = entry.primitive.value + "/" + entry.group.value;
+    std::string const& key = table.contains(own_form) ? own_form : entry.primitive.value;
+    if (!table.contains(key))
+    {
+        ADD_FAILURE() << "no evaluation for " << entry.primitive.value;
+        return;
+    }
+    for (std::size_t place = 0; place < group->vectors.size(); ++place)
+    {
+        check_vector(group->vectors[place], place, table.at(key));
+    }
+}
+
+void check_vector(numeric_vector const& vector, std::size_t place, evaluation const& evaluate);
+[[nodiscard]] testing::AssertionResult match_answer(answer const& actual, expected_token expected);
+[[nodiscard]] testing::AssertionResult match_number(double actual, expected_token expected);
+}
+
+void add_numeric_tests()
+{
+    // With no index there is no row, and the manifest's names then go missing.
+    std::optional<std::vector<detail::numeric_index_entry>> const entries =
+        detail::read_parsed("numeric/index.txt", skeleton_solver_oracle::read_numeric_index);
+    if (!entries)
+    {
+        return;
+    }
+    auto const table = std::make_shared<detail::evaluation_table const>(detail::make_evaluations());
+    for (auto const& entry : *entries)
+    {
+        add_test("skeleton.numeric." + skeleton_solver_oracle::make_numeric_id(entry),
+                 [entry, table] { detail::check_group(entry, *table); });
+    }
+}
+
+namespace detail
+{
+evaluation_table make_evaluations()
+{
+    evaluation_table table = make_scalar_evaluations();
+    table.merge(make_vector_evaluations());
+    table.merge(make_planar_evaluations());
+    table.merge(make_sort_evaluations());
+    return table;
+}
+
+void check_group(numeric_index_entry const& entry, evaluation_table const& table)
+{
+    std::optional<numeric_group> const group =
+        read_parsed(skeleton_solver_oracle::make_numeric_path(entry), skeleton_solver_oracle::read_numeric_group);
+    if (!group)
+    {
+        return;
+    }
+    ASSERT_EQ(group->primitive.value, entry.primitive.value);
+    ASSERT_EQ(group->group.value, entry.group.value);
+    ASSERT_EQ(group->vectors.size(), static_cast<std::size_t>(entry.count));
     evaluation_table::const_iterator const own_form = table.find(entry.primitive.value + "/" + entry.group.value);
     evaluation_table::const_iterator const found =
         own_form != table.end() ? own_form : table.find(entry.primitive.value);

@@ -301,8 +301,8 @@ values, in the declaration's order of parameters and fields:
 ### `hypot`
 
 13. **`compute_hypotenuse` is the pinned runtime's `Math.hypot` of two numbers** (scope 27, DIFF-46): infinity if
-    either is infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and `i`, `j`
-    each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
+    either is infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and
+    `i`, `j` each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
 14. **For two operands that is the V8 approach whole**, as its sum's compensation is never non-zero where it is read
     *(inferred)*. It differed from the runtime on 0 of 4,001,849 pairs, and the root of squares on 1,497,922
     *(measured)*.
@@ -360,8 +360,9 @@ values, in the declaration's order of parameters and fields:
 25. **From 64 items it is a textbook stable merge sort** (DIFF-67, SSC.D112), defined for any predicate within
     decisions 20 to 22. Its shape decides the permutation under an inconsistent predicate, so it is fixed: top-down,
     the first part being the first `floor(n / 2)` items, each part sorted this way down to one item, and each merge
-    taking from the second part only an item that precedes the first part's next one. `skeleton.numeric.sort_stably.diff_67` proves it under inconsistent predicates of 64 items and
-    more: it ends, returns a permutation of what it was given, and gives the same one on every preset.
+    taking from the second part only an item that precedes the first part's next one.
+    `skeleton.numeric.sort_stably.diff_67` proves it under inconsistent predicates of 64 items and more: it ends, returns
+    a permutation of what it was given, and gives the same one on every preset.
 
 ### Floating point
 

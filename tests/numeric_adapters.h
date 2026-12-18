@@ -5,7 +5,6 @@
 #include "token_reader.h"
 
 #include <skeleton_solver/floor_lengths.h>
-#include <skeleton_solver/vector2.h>
 
 // An evaluation of a primitive, by the form of its inputs.
 namespace skeleton_solver_tests::detail

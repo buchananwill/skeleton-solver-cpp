@@ -1,8 +1,7 @@
 #pragma once
 
 #include "geometry_roles.h"
-
-#include <skeleton_solver/vector2.h>
+#include "skeleton_solver/vector2.h"
 
 // core-functions.ts
 namespace skeleton_solver::detail

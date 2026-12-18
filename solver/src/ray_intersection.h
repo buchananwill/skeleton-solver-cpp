@@ -1,8 +1,7 @@
 #pragma once
 
 #include "geometry_roles.h"
-
-#include <skeleton_solver/strong_value.h>
+#include "skeleton_solver/strong_value.h"
 
 // intersection-edges.ts
 namespace skeleton_solver::detail

@@ -8,6 +8,7 @@
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <variant>

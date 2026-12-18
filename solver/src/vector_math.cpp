@@ -7,10 +7,9 @@
 #include "geometry_roles.h"
 #include "ray.h"
 #include "segment.h"
+#include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 #include "tolerances.h"
-
-#include <skeleton_solver/vector2.h>
 
 #include <cmath>
 

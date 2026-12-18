@@ -3,6 +3,7 @@
 #include "hypotenuse.h"
 #include "number_semantics.h"
 #include "numeric_adapters.h"
+#include "numeric_answers.h"
 #include "numeric_evaluations.h"
 #include "token_reader.h"
 #include "tolerance_constants.h"

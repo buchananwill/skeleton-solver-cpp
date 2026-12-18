@@ -27,7 +27,7 @@ using token_cursor = skeleton_solver::strong_value<struct token_cursor_tag, std:
 struct token_reader
 {
     std::span<std::string const> tokens;
-    token_cursor next;
+    token_cursor next{};
     bool is_malformed{};
 };
 

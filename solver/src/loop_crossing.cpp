@@ -8,9 +8,8 @@
 #include "number_semantics.h"
 #include "planar_geometry.h"
 #include "segment.h"
-
-#include <skeleton_solver/floor_lengths.h>
-#include <skeleton_solver/vector2.h>
+#include "skeleton_solver/floor_lengths.h"
+#include "skeleton_solver/vector2.h"
 
 #include <cstddef>
 #include <optional>

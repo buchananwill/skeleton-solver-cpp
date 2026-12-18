@@ -7,11 +7,10 @@
 #include "geometry_roles.h"
 #include "number_semantics.h"
 #include "ray.h"
+#include "skeleton_solver/strong_value.h"
+#include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
-
-#include <skeleton_solver/strong_value.h>
-#include <skeleton_solver/vector2.h>
 
 #include <cmath>
 

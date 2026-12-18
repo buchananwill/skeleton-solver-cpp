@@ -6,9 +6,8 @@
 #include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "number_semantics.h"
+#include "skeleton_solver/floor_lengths.h"
 #include "tolerance_constants.h"
-
-#include <skeleton_solver/floor_lengths.h>
 
 #include <cmath>
 
