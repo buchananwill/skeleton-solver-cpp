@@ -149,6 +149,10 @@ For the lead:
     writer's), one fetch of PNPOLY's licence text, and about 7 MB of committed numeric vectors.
 23. **Closed by SSC.D112 and SSC.D113:** node 5's three questions. What remains is folding them in, the fetched licence
     text and the lead's approval.
+24. **Put to the user, unanswered: start nodes 4 and 5 earlier by narrowing their depends_on edges, as SSC.D96 did for
+    node 3.** Node 4 would start after node 1's unit 2. Node 5's C++ would start after that and node 4's headers and
+    reader, its JavaScript vector exporter as soon as node 3 merges. Each node would still finish only after node 1's
+    gate, and after what its spec names.
 
 ## Decisions
 
