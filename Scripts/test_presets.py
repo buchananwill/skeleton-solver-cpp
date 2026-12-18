@@ -9,8 +9,10 @@ import re
 import sys
 import time
 import unittest
+from pathlib import Path
 
 import builds
+import cmake_cache
 import programs
 from test_support import ScratchDirectory, resolved_toolchain
 from toolchains import REPOSITORY
@@ -30,6 +32,38 @@ class ArmPresetTest(unittest.TestCase):
         (arm64,) = [preset for preset in presets if preset["name"] == "arm64"]
         emulator = arm64["cacheVariables"]["CMAKE_CROSSCOMPILING_EMULATOR"]
         self.assertEqual(emulator.split(";"), list(builds.ARM_EMULATOR))
+
+
+def cache_variables(presets: dict[str, dict], name: str) -> dict[str, str]:
+    """A preset's cache variables as CMake merges them: its own over what it inherits, an earlier parent over a later."""
+    preset = presets[name]
+    merged: dict[str, str] = {}
+    inherits = preset.get("inherits", [])
+    for parent in reversed([inherits] if isinstance(inherits, str) else inherits):
+        merged |= cache_variables(presets, parent)
+    for variable, value in preset.get("cacheVariables", {}).items():
+        merged[variable] = value["value"] if isinstance(value, dict) else value
+    return merged
+
+
+class ReconfigureTest(ScratchDirectory):
+    def test_what_a_reconfigure_writes_over_the_cache_passes_the_reach_check(self):
+        """CMake writes each of a preset's cache variables into an existing cache as it is written, as `-D` does."""
+        document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
+        presets = {preset["name"]: preset for preset in document["configurePresets"]}
+        toolchain = resolved_toolchain()
+        for name in builds.PRESETS:
+            with self.subTest(preset=name):
+                variables = cache_variables(presets, name)
+                lines = "".join(f"{variable}:UNINITIALIZED={value}\n" for variable, value in variables.items())
+                written = re.sub(r"\$env\{(\w+)\}", lambda found: toolchain.environment[found[1]], lines)
+                tools = cmake_cache.cached_tools(self.write("CMakeCache.txt", written))
+                self.assertIn("CMAKE_CXX_COMPILER", [tool.name for tool in tools])
+                session = builds.Session(name, toolchain)
+                for tool in tools:
+                    builds.require_cached_path(session, tool.name, tool.value)
+                    if not builds.is_linux(session):
+                        self.assertTrue(Path(tool.value).is_file(), tool.value)
 
 
 class SuiteRunnerTest(ScratchDirectory):
