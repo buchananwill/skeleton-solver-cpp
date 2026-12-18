@@ -264,6 +264,9 @@ For the lead:
     lint alone. MSVC and GCC stay.
   - Still to settle in its spec: where 22 is installed (never C:/Program Files/LLVM, never the PATH clang), the WSL
     clang, whether clang-format moves with it, and whether any preset keeps Visual Studio's clang 19.
+- **174. The user, 2026-12-18: The whole pinned LLVM moves to 22 (compiler, clang-tidy, sanitiser runtimes), MSVC and
+  GCC unchanged, and the user permits downloading and installing it.** (confirms SSC.D173's reading)
+  - Its spec is written now, by an Opus spec writer, so the job is ready when the branches in flight have merged.
 
 ## Findings
 
