@@ -78,13 +78,20 @@ absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy]
 | `python Scripts/dev.py format [path ...]` | applies the formatter |
 | `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only |
 | `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean |
+| `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
+| `python Scripts/dev.py build <preset>` | builds it, configuring first |
+| `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows |
+| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a numeric primitive, a flag or a preset; a unit closes on one of them |
+| `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
 
 - Each takes no flag, and its last line is `<operation>: PASS`, `FAIL` or `INCOMPLETE`.
 - **`check` passes before review**: a draft or revision is returned only with `check: PASS` on a clean commit.
 - What lint owns is listed in [lint_samples.py](./Scripts/lint_samples.py). A deliberate deviation is an entry in
   [lint_waivers.py](./Scripts/lint_waivers.py), never a suppression in source.
-- There is no C++ build yet, so there is no operation that configures, builds or tests C++.
+- A test's result is its report: a missing report or test, a skip, a disabled test or a leaked floating-point environment
+  fails, known red or not. [`tests/test_manifest.txt`](./tests/test_manifest.txt) is the one list of tests and known
+  reds, and the vendored GoogleTest 1.17.0 is the framework. A figure is the count passed and the named reds.
 - **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21).
 - **Never modify the `C:/Program Files/LLVM` install.**
 - Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, clang, CMake, Ninja, the aarch64 cross GCC and

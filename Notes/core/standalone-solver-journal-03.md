@@ -627,6 +627,20 @@ For the lead:
     files.
   - Safety F7 and F9 stay declined for this unit (the gate plants those tests, and `strong_value`'s tests are job (b2)'s
     pun check); safety F10's fix has no test, as `add_test` aborts and a death test would be needed.
+- **158. The user, 2026-12-18: The user amends SSC.D116's start edge for nodes 4, 5 and 6 on 2026-12-18, and approves
+  the CLAUDE.md patch of foundation decision 36, applied by the lead.**
+  - **The amended edge:** nodes 4, 5 and 6 start after node 1's unit 2's first verified loop, meaning jobs (b1) and (c)
+    verified on the sanitised Windows preset (`windows_clang_sanitised`) and job (b2)'s pun check built. Unit 2's
+    15-preset closure (SSC.D86) and unit 3's gate run beside them, and each node still finishes only after node 1's gate
+    has proved it. Unit 2's own close is unchanged: it closes on all fifteen presets, as it changes the guard, the
+    environment check, flags and presets.
+  - The patch (unit-2c-texts.patch) adds `configure`, `build`, `test`, `verify` and `oracle` to CLAUDE.md's command
+    table and replaces the line "there is no C++ build yet" with the rule that a test's result is its report. It leaves
+    `gate` for unit 3. The lead applied it, and `check` passed (findings 0) on the merged tree of jobs (b1) and (c);
+    that run is also the first lint over real C++, with only the two predicted waivers, `main`'s `argv` and the
+    registry's factory return.
+  - Jobs (b1) and (c) are merged into the arc branch (merge commits of feature/skeleton-build and
+    feature/dev-operations), unbuilt: the first real build is the verifier's next run.
 
 ## Findings
 
