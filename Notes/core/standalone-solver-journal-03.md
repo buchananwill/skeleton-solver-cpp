@@ -564,6 +564,30 @@ For the lead:
     their own, and the mask `0x8040` is named as its two bits (shape F2, F7, F8).
   - **Spec amendments in the same commit:** foundation decision 4's sentence on the framework's warnings states the
     order of the root CMake file, as built; decisions 12 and 13 as above.
+- **155. Both reviews of job (c) at 1e87fe9 are ruled: every finding of unit-2c-shape-1 (33) and unit-2c-safety-1 (12)
+  goes to a fresh reviser, a timeout fails as foundation decision 11 says, the four unconfirmed safety findings are
+  confirmed or settled as below, and Node enters decision 44 for the oracle alone.**
+  - **Decision 44 is kept before use (safety F1):** the existing cache is checked before `cmake --preset` runs, so a
+    stale cache can never make configure run an out-of-roots compiler. The cached-tool list covers every tool the cache
+    names, including `CMAKE_C_COMPILER`, the launchers, `CMAKE_CXX_CLANG_TIDY` and `CMAKE_CROSSCOMPILING_EMULATOR`
+    (safety F2, confirmed), and the WSL check follows links as decision 44 says (safety F9, confirmed).
+  - **A timeout is a failure (safety F3, shape F7):** foundation decision 11 governs, and both timers give the same
+    verdict, FAIL. On Windows the timeout kills the process tree, so a grandchild holding the pipes cannot make it
+    unbounded. In WSL the inner `timeout` is the limit and the outer timer a longer backstop; one event gets one
+    verdict.
+  - **Decision 43's environment (safety F8, confirmed):** ctest and the test list and smoke run under the same bare
+    environment. The first real build shows whether a sanitised executable needs its runtime beside it, and any copy of
+    that runtime is the build's, not a PATH entry.
+  - **Concurrency (safety F5, unconfirmed): `verify` runs its presets serially until a bound is measured** (verification
+    decision 11), as a guessed bound is worse than a slow one. The first real run measures one preset against two.
+  - **Node (safety F7, shape F9):** foundation decision 44 gains a line like Git's, "Node, for the oracle alone", and
+    `oracle` validates its upstream-root argument and has a timeout. `judging.py` takes a roster line in §1 (shape F8).
+    A known-red issue note must be a `Notes/**/ISSUE-*.md` path (safety F6). One preset's `OSError` cannot drop every
+    preset's lines (safety F4).
+  - **Shape:** `worst` joins `Verdict` in toolchains.py and lint's hand-spelled ranking uses it (F1); each judgement is
+    computed once (F2, F3); the report patterns live with the report directory (F4); one way to turn an exit code into a
+    verdict (F14) and one refusal line (F15).
+  - The unapplied CLAUDE.md patch of decision 36 stays with the reviser, to be regenerated if its wording changes.
 
 ## Findings
 
