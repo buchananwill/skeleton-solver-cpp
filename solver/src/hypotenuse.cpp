@@ -14,15 +14,17 @@ namespace skeleton_solver::detail
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(hypotenuse_avoids_fusion)
 
 // V8's approach for two operands; see THIRD_PARTY_NOTICES.md.
-double hypotenuse(double first, double second)
+double compute_hypotenuse(double first, double second)
 {
     double const first_size = std::fabs(first);
     double const second_size = std::fabs(second);
-    if (first_size == positive_infinity || second_size == positive_infinity)
+    bool const either_is_infinite = first_size == positive_infinity || second_size == positive_infinity;
+    if (either_is_infinite)
     {
         return positive_infinity;
     }
-    if (is_nan(first_size) || is_nan(second_size))
+    bool const either_is_nan = is_nan(first_size) || is_nan(second_size);
+    if (either_is_nan)
     {
         return quiet_nan;
     }

@@ -1,12 +1,15 @@
 #pragma once
 
-#include "skeleton_solver/strong_value.h"
-#include "skeleton_solver/vector2.h"
+#include <skeleton_solver/strong_value.h>
+#include <skeleton_solver/vector2.h>
 
 namespace skeleton_solver::detail
 {
 using clockwise_basis = strong_value<struct clockwise_basis_tag, vector2>;
 using widdershins_basis = strong_value<struct widdershins_basis_tag, vector2>;
+using separation_basis = strong_value<struct separation_basis_tag, vector2>; // unit, along a separation
+using bisector_basis = strong_value<struct bisector_basis_tag, vector2>;
+using wall_basis = strong_value<struct wall_basis_tag, vector2>;
 using separation_vector = strong_value<struct separation_vector_tag, vector2>;
 using ray_source = strong_value<struct ray_source_tag, vector2>;
 using ray_basis = strong_value<struct ray_basis_tag, vector2>;

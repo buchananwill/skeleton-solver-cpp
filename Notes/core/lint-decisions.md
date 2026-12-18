@@ -76,9 +76,11 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 ### Formatting and lint, and when each runs
 
 45. **Both tools cover every tracked or unignored C++ file but `tests/third_party/googletest/`**, and another C++
-    extension is refused. Seven files are formatted but not linted, by exact name, as violating is their job: the
-    smoke, its host macros header, the three negative pun probes and the two planted mains. Those are still refused a suppression (decision 52), as
-    an exemption by name holds for whatever is later written under it. `solver/` neither names nor needs either tool.
+    extension is refused. Nine files are formatted but not linted, by exact name. Violating is the job of eight:
+    the smoke, its host macros header, the numeric unity probe, the three negative pun probes and the two planted mains.
+    The ninth, `solver/src/fusion_probe_definition.h`, holds macros for other files alone, which linted alone is
+    `-Wunused-macros` (SSC.D185). All nine are still refused a suppression (decision 52), as an exemption by name holds
+    for whatever is later written under it. `solver/` neither names nor needs either tool.
 46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
     ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
 47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,

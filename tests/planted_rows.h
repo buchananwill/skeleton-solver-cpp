@@ -9,7 +9,17 @@
 namespace skeleton_solver_tests::detail
 {
 // The reader and the hand-written sample that a planted fault is made in.
-enum class planted_file { solved_case, refused_case, index, trace, numbers, prepared_boundary, boundary_index };
+enum class planted_file {
+    solved_case,
+    refused_case,
+    index,
+    trace,
+    numbers,
+    prepared_boundary,
+    boundary_index,
+    numeric_index,
+    numeric_group
+};
 
 struct planted_fault
 {

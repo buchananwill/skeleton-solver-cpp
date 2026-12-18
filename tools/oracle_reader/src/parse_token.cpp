@@ -55,6 +55,18 @@ std::optional<int> parse_count(std::string_view token)
     return detail::convert_token<int>(token);
 }
 
+std::optional<int> parse_integer(std::string_view token)
+{
+    std::string_view rest = token;
+    static_cast<void>(detail::did_consume(rest, '-'));
+    bool const is_whole = detail::did_consume_whole_without_leading_zero(rest) && rest.empty();
+    if (!is_whole)
+    {
+        return std::nullopt;
+    }
+    return detail::convert_token<int>(token);
+}
+
 std::optional<std::uint64_t> parse_bits(std::string_view token)
 {
     bool const is_pattern =

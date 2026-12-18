@@ -2,7 +2,7 @@
 
 #include <skeleton_solver/strong_value.h>
 
-#include <skeleton_solver_oracle/numeric_index.h>
+#include <skeleton_solver_oracle/numeric_names.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <string>
 #include <string_view>

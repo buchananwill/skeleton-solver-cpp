@@ -1,13 +1,15 @@
 #pragma once
 
 #include "geometry_roles.h"
-#include "ray.h"
-#include "segment.h"
-#include "skeleton_solver/vector2.h"
+
+#include <skeleton_solver/vector2.h>
 
 // core-functions.ts
 namespace skeleton_solver::detail
 {
+struct ray;
+struct segment;
+
 struct normalised_vector
 {
     vector2 direction;
@@ -24,17 +26,16 @@ struct normalised_vector
 [[nodiscard]] double dot(vector2 first, vector2 second);          // a.x * b.x + a.y * b.y
 [[nodiscard]] double size_of_vector(vector2 vector);              // sqrt(x * x + y * y), no hypot
 [[nodiscard]] normalised_vector normalise_vector(vector2 vector); // normalize
-[[nodiscard]] vector2 make_basis(segment const& between);         // makeBasis
+[[nodiscard]] vector2 make_basis(segment between);                // makeBasis
 [[nodiscard]] vector2 make_weighted_bisected_basis(clockwise_basis clockwise, widdershins_basis negated_widdershins,
                                                    clockwise_weight clockwise_speed,
                                                    widdershins_weight widdershins_speed);
-[[nodiscard]] vector2 position_along_ray(ray const& along, ray_distance distance);    // findPositionAlongRay
+[[nodiscard]] vector2 position_along_ray(ray along, ray_distance distance);           // findPositionAlongRay
 [[nodiscard]] bool are_same_point(vector2 first, vector2 second, same_point_box box); // vectorsAreEqual
 [[nodiscard]] bool is_sine_below(vector2 first, vector2 second, sine_bar bar);
 [[nodiscard]] bool are_directions_same(vector2 first, vector2 second, sine_bar bar);
-[[nodiscard]] double project_to_perpendicular(clockwise_basis clockwise, widdershins_basis widdershins,
-                                              vector_length length);
-[[nodiscard]] double project_from_perpendicular(clockwise_basis clockwise, widdershins_basis widdershins,
+[[nodiscard]] double project_to_perpendicular(separation_basis separation, wall_basis wall, vector_length length);
+[[nodiscard]] double project_from_perpendicular(bisector_basis bisector, wall_basis wall,
                                                 perpendicular_distance perpendicular);
 [[nodiscard]] bool is_offset_rate_zero(double rate); // offsetRateIsArithmeticZero
 }

@@ -31,7 +31,8 @@ read_result<std::vector<index_entry>> read_index(std::string_view text)
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_index 1"})};
     detail::read_provenance(reader);
-    return detail::finish_read(reader, detail::read_counted_cases(reader, detail::read_entry));
+    return detail::finish_read(reader, detail::read_counted_records(reader, detail::counted_kind{"cases"},
+                                                                    detail::run_kind{"case"}, detail::read_entry));
 }
 
 std::string make_case_id(index_entry const& entry)

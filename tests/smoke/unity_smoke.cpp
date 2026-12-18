@@ -1,3 +1,4 @@
+#include "fusion_probe_definition.h"
 #include "host_macros.h"
 
 #include <skeleton_solver/canonical_polygon.h>
@@ -40,13 +41,8 @@
 #define SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(name)                                                                \
     double skeleton_solver_smoke::detail::name()                                                                       \
     {                                                                                                                  \
-        double const volatile x = 1.0 + 0x1p-30;                                                                       \
-        double const volatile y = 1.0 + 0x1p-29;                                                                       \
-        double const ax = x;                                                                                           \
-        double const bx = x;                                                                                           \
-        double const ay = y;                                                                                           \
-        double const by = y;                                                                                           \
-        return ax * by - ay * bx;                                                                                      \
+        SKELETON_SOLVER_DECLARE_FUSION_DIFFERENCE(difference);                                                         \
+        return difference;                                                                                             \
     }
 
 namespace skeleton_solver_smoke::detail

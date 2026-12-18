@@ -14,6 +14,8 @@ inline constexpr double square_root_of_two = 0x1.6a09e667f3bcdp+0;       // Math
 inline constexpr double smallest_normal_double = 0x1p-1022;              // normalisation.ts
 inline constexpr double largest_finite_double = 0x1.fffffffffffffp+1023; // Number.MAX_VALUE
 inline constexpr double positive_infinity = std::bit_cast<double>(std::uint64_t{0x7ff0000000000000}); // Infinity
+// The NaN that a helper makes, where the platform's own may carry other bits.
+inline constexpr double quiet_nan = std::bit_cast<double>(std::uint64_t{0x7ff8000000000000});
 inline constexpr double cross_product_rounding_units = 2;
 inline constexpr double determinant3_rounding_units = 5;
 inline constexpr double arrival_moment_ulps = 64;

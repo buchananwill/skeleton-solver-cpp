@@ -1,15 +1,14 @@
-#include "located.h"
+#include "case_paths.h"
 #include "provenance.h"
 #include "record_reader.h"
 #include "record_runs.h"
 #include "record_values.h"
 
-#include <skeleton_solver_oracle/numeric_index.h>
-#include <skeleton_solver_oracle/read_fault.h>
+#include <skeleton_solver_oracle/numeric_index_entry.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
+#include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace skeleton_solver_oracle
@@ -23,20 +22,20 @@ read_result<std::vector<numeric_index_entry>> read_numeric_index(std::string_vie
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_numeric_index 1"})};
     detail::read_provenance(reader);
-    reader.take("files");
-    int const count = detail::read_count(reader);
-    detail::source_line const counted_at = reader.get_line();
-    std::vector<numeric_index_entry> entries;
-    while (reader.next_is("file"))
-    {
-        reader.take("file");
-        entries.push_back(detail::read_numeric_entry(reader));
-    }
-    if (std::cmp_not_equal(entries.size(), count))
-    {
-        reader.fail(read_fault::inconsistent_count, counted_at);
-    }
-    return detail::finish_read(reader, std::move(entries));
+    return detail::finish_read(reader,
+                               detail::read_counted_records(reader, detail::counted_kind{"files"},
+                                                            detail::run_kind{"file"}, detail::read_numeric_entry));
+}
+
+std::string make_numeric_id(numeric_index_entry const& entry)
+{
+    return entry.primitive.value + "." + entry.group.value;
+}
+
+std::string make_numeric_path(numeric_index_entry const& entry)
+{
+    return detail::join_case_path(detail::path_directory{"numeric"}, detail::case_group{entry.primitive.value},
+                                  detail::case_leaf{entry.group.value}, detail::path_extension{".vectors"});
 }
 
 namespace detail

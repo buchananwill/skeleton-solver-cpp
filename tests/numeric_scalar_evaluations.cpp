@@ -2,8 +2,9 @@
 #include "geometry_roles.h"
 #include "hypotenuse.h"
 #include "number_semantics.h"
+#include "numeric_adapters.h"
 #include "numeric_evaluations.h"
-#include "numeric_tokens.h"
+#include "token_reader.h"
 #include "tolerance_constants.h"
 #include "tolerances.h"
 
@@ -15,13 +16,18 @@
 
 namespace skeleton_solver_tests::detail
 {
-namespace numeric = skeleton_solver::detail;
-
 [[nodiscard]] evaluation_table make_semantics_evaluations();
 [[nodiscard]] evaluation_table make_tolerance_evaluations();
 [[nodiscard]] evaluation_table make_bound_evaluations();
 [[nodiscard]] evaluation_table make_constant_evaluations();
-[[nodiscard]] skeleton_solver::perceptual_floor_length read_floor(token_reader& inputs);
+[[nodiscard]] answers evaluate_nearest_exponent(token_reader& inputs);
+[[nodiscard]] answers evaluate_power_of_two(token_reader& inputs);
+[[nodiscard]] answers evaluate_degenerate_area_bar(token_reader& inputs);
+[[nodiscard]] answers evaluate_min_weight_turn_sine(token_reader& inputs);
+[[nodiscard]] answers evaluate_basis_sum_bound(token_reader& inputs);
+[[nodiscard]] answers evaluate_weighted_rate_sum_bound(token_reader& inputs);
+[[nodiscard]] answers evaluate_determinant3_triple_sum(token_reader& inputs);
+[[nodiscard]] answers evaluate_cramer_quotient_bound(token_reader& inputs);
 
 evaluation_table make_scalar_evaluations()
 {
@@ -35,92 +41,34 @@ evaluation_table make_scalar_evaluations()
 evaluation_table make_semantics_evaluations()
 {
     return evaluation_table{
-        {"is_nan", [](token_reader& inputs) { return answers{numeric::is_nan(read_number(inputs))}; }},
-        {"is_finite", [](token_reader& inputs) { return answers{numeric::is_finite(read_number(inputs))}; }},
-        {"is_truthy", [](token_reader& inputs) { return answers{numeric::is_truthy(read_number(inputs))}; }},
-        {"minimum",
-         [](token_reader& inputs) {
-             auto const [first, second] = read_numbers<2>(inputs);
-             return answer_number(numeric::minimum(first, second));
-         }},
-        {"maximum",
-         [](token_reader& inputs) {
-             auto const [first, second] = read_numbers<2>(inputs);
-             return answer_number(numeric::maximum(first, second));
-         }},
-        {"minimum_of", [](token_reader& inputs) { return answer_number(numeric::minimum_of(read_list(inputs))); }},
-        {"maximum_of", [](token_reader& inputs) { return answer_number(numeric::maximum_of(read_list(inputs))); }},
-        {"hypotenuse",
-         [](token_reader& inputs) {
-             auto const [first, second] = read_numbers<2>(inputs);
-             return answer_number(numeric::hypotenuse(first, second));
-         }},
-        {"nearest_exponent",
-         [](token_reader& inputs) { return answers{std::to_string(numeric::nearest_exponent(read_number(inputs)))}; }},
-        {"power_of_two",
-         [](token_reader& inputs) { return answer_number(numeric::power_of_two(read_integer(inputs))); }},
+        {"is_nan", of_number(numeric::is_nan)},          {"is_finite", of_number(numeric::is_finite)},
+        {"is_truthy", of_number(numeric::is_truthy)},    {"minimum", of_two_numbers(numeric::minimum)},
+        {"maximum", of_two_numbers(numeric::maximum)},   {"minimum_of", of_list(numeric::minimum_of)},
+        {"maximum_of", of_list(numeric::maximum_of)},    {"hypotenuse", of_two_numbers(numeric::compute_hypotenuse)},
+        {"nearest_exponent", evaluate_nearest_exponent}, {"power_of_two", evaluate_power_of_two},
     };
 }
 
 evaluation_table make_tolerance_evaluations()
 {
     return evaluation_table{
-        {"angular_resolution",
-         [](token_reader& inputs) { return answer_number(numeric::angular_resolution(read_floor(inputs)).value); }},
-        {"coaxiality_floor",
-         [](token_reader& inputs) { return answer_number(numeric::coaxiality_floor(read_floor(inputs)).value); }},
-        {"simultaneity_window",
-         [](token_reader& inputs) { return answer_number(numeric::simultaneity_window(read_floor(inputs)).value); }},
-        {"degenerate_area_bar",
-         [](token_reader& inputs) {
-             auto const [floor, perimeter] = read_numbers<2>(inputs);
-             return answer_number(numeric::degenerate_area_bar(skeleton_solver::perceptual_floor_length{floor},
-                                                               numeric::perimeter_length{perimeter}));
-         }},
-        {"max_weight_ratio",
-         [](token_reader& inputs) { return answer_number(numeric::max_weight_ratio(read_floor(inputs))); }},
-        {"min_weight_turn_sine",
-         [](token_reader& inputs) {
-             auto const [floor, difference] = read_numbers<2>(inputs);
-             return answer_number(numeric::min_weight_turn_sine(skeleton_solver::perceptual_floor_length{floor},
-                                                                numeric::weight_difference{difference})
-                                      .value);
-         }},
+        {"angular_resolution", of_floor(numeric::compute_angular_resolution)},
+        {"coaxiality_floor", of_floor(numeric::compute_coaxiality_floor)},
+        {"simultaneity_window", of_floor(numeric::compute_simultaneity_window)},
+        {"degenerate_area_bar", evaluate_degenerate_area_bar},
+        {"max_weight_ratio", of_floor(numeric::compute_max_weight_ratio)},
+        {"min_weight_turn_sine", evaluate_min_weight_turn_sine},
     };
 }
 
 evaluation_table make_bound_evaluations()
 {
     return evaluation_table{
-        {"basis_sum_rounding_bound",
-         [](token_reader& inputs) {
-             auto const [first, second] = read_numbers<2>(inputs);
-             return answer_number(
-                 numeric::basis_sum_rounding_bound(numeric::edge_weight{first}, numeric::edge_weight{second}));
-         }},
-        {"weighted_rate_sum_rounding_bound",
-         [](token_reader& inputs) {
-             auto const [first_term, second_term, first_weight, second_weight] = read_numbers<4>(inputs);
-             return answer_number(numeric::weighted_rate_sum_rounding_bound(
-                 numeric::weighted_rate_term{first_term}, numeric::weighted_rate_term{second_term},
-                 numeric::edge_weight{first_weight}, numeric::edge_weight{second_weight}));
-         }},
-        {"determinant3_triple_sum",
-         [](token_reader& inputs) {
-             numeric::matrix3_row const row0 = read_row(inputs);
-             numeric::matrix3_row const row1 = read_row(inputs);
-             numeric::matrix3_row const row2 = read_row(inputs);
-             return answer_number(numeric::determinant3_triple_sum(row0, row1, row2));
-         }},
-        {"determinant3_rounding_bound",
-         [](token_reader& inputs) { return answer_number(numeric::determinant3_rounding_bound(read_number(inputs))); }},
-        {"cramer_quotient_rounding_bound",
-         [](token_reader& inputs) {
-             auto const [numerator, denominator, quotient, determinant] = read_numbers<4>(inputs);
-             return answer_number(numeric::cramer_quotient_rounding_bound(
-                 numeric::numerator_triple_sum{numerator}, numeric::denominator_triple_sum{denominator},
-                 numeric::cramer_quotient{quotient}, numeric::cramer_determinant{determinant}));
-         }},
+        {"basis_sum_rounding_bound", evaluate_basis_sum_bound},
+        {"weighted_rate_sum_rounding_bound", evaluate_weighted_rate_sum_bound},
+        {"determinant3_triple_sum", evaluate_determinant3_triple_sum},
+        {"determinant3_rounding_bound", of_number(numeric::compute_determinant3_rounding_bound)},
+        {"cramer_quotient_rounding_bound", evaluate_cramer_quotient_bound},
     };
 }
 
@@ -148,13 +96,62 @@ evaluation_table make_constant_evaluations()
     evaluation_table table;
     for (auto const& [name, value] : constants)
     {
-        table.emplace("constants/" + name, [value](token_reader&) { return answer_number(value); });
+        table.emplace("constants/" + name, [value](token_reader&) { return answer_result(value); });
     }
     return table;
 }
 
-skeleton_solver::perceptual_floor_length read_floor(token_reader& inputs)
+answers evaluate_nearest_exponent(token_reader& inputs)
 {
-    return skeleton_solver::perceptual_floor_length{read_number(inputs)};
+    return answers{std::to_string(numeric::nearest_exponent(read_number(inputs)))};
+}
+
+answers evaluate_power_of_two(token_reader& inputs)
+{
+    return answer_result(numeric::power_of_two(read_integer(inputs)));
+}
+
+answers evaluate_degenerate_area_bar(token_reader& inputs)
+{
+    auto const [floor, perimeter] = read_fixed<2>(inputs, read_number);
+    return answer_result(numeric::compute_degenerate_area_bar(skeleton_solver::perceptual_floor_length{floor},
+                                                              numeric::perimeter_length{perimeter}));
+}
+
+answers evaluate_min_weight_turn_sine(token_reader& inputs)
+{
+    auto const [floor, difference] = read_fixed<2>(inputs, read_number);
+    return answer_result(numeric::compute_min_weight_turn_sine(skeleton_solver::perceptual_floor_length{floor},
+                                                               numeric::weight_difference{difference}));
+}
+
+answers evaluate_basis_sum_bound(token_reader& inputs)
+{
+    auto const [first, second] = read_fixed<2>(inputs, read_number);
+    return answer_result(
+        numeric::compute_basis_sum_rounding_bound(numeric::edge_weight{first}, numeric::edge_weight{second}));
+}
+
+answers evaluate_weighted_rate_sum_bound(token_reader& inputs)
+{
+    auto const [first_term, second_term, first_weight, second_weight] = read_fixed<4>(inputs, read_number);
+    return answer_result(numeric::compute_weighted_rate_sum_rounding_bound(
+        numeric::weighted_rate_term{first_term}, numeric::weighted_rate_term{second_term},
+        numeric::edge_weight{first_weight}, numeric::edge_weight{second_weight}));
+}
+
+answers evaluate_determinant3_triple_sum(token_reader& inputs)
+{
+    auto const read_row = [](token_reader& from) { return read_fixed<3>(from, read_number); };
+    auto const [row0, row1, row2] = read_fixed<3>(inputs, read_row);
+    return answer_result(numeric::compute_determinant3_triple_sum(row0, row1, row2));
+}
+
+answers evaluate_cramer_quotient_bound(token_reader& inputs)
+{
+    auto const [numerator, denominator, quotient, determinant] = read_fixed<4>(inputs, read_number);
+    return answer_result(numeric::compute_cramer_quotient_rounding_bound(
+        numeric::numerator_triple_sum{numerator}, numeric::denominator_triple_sum{denominator},
+        numeric::cramer_quotient{quotient}, numeric::cramer_determinant{determinant}));
 }
 }

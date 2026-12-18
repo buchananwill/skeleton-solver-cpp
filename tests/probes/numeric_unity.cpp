@@ -1,5 +1,7 @@
-// Numeric decision 28: a host that loosens contraction, then builds every library source in one unit. Compiled
-// for ARM64 at -Os, its object must hold no fused instruction. The standard headers precede the sources.
+// Numeric decision 28, which every library source joins: its object, built for ARM64 at -Os, must hold no fused
+// instruction though a host loosens contraction.
+// The standard headers precede the sources, as otherwise a planted inline function did not fuse and proved nothing, and
+// the pragma is repeated because each source's guard restores the mode it found.
 #pragma GCC optimize("fp-contract=fast")
 
 #include <algorithm>
@@ -8,7 +10,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <iterator>
 #include <limits>
 #include <numeric>

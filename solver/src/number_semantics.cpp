@@ -14,6 +14,11 @@ namespace skeleton_solver::detail
 [[nodiscard]] std::uint64_t get_magnitude_bits(double value);
 [[nodiscard]] bool has_sign_bit(double value);
 
+enum class extremum { least, greatest };
+
+[[nodiscard]] double choose_extremum(double first, double second, extremum wanted);
+[[nodiscard]] double find_extremum(std::span<double const> values, extremum wanted);
+
 inline constexpr std::uint64_t sign_bit = 0x8000000000000000;
 
 bool is_nan(double value)
@@ -33,49 +38,49 @@ bool is_truthy(double value)
 
 double minimum(double first, double second)
 {
-    if (is_nan(first) || is_nan(second))
-    {
-        return quiet_nan;
-    }
-    // Equal values differ at most in the sign of zero.
-    if (first == second)
-    {
-        return has_sign_bit(first) ? first : second;
-    }
-    return first < second ? first : second;
+    return choose_extremum(first, second, extremum::least);
 }
 
 double maximum(double first, double second)
 {
-    if (is_nan(first) || is_nan(second))
-    {
-        return quiet_nan;
-    }
-    if (first == second)
-    {
-        return has_sign_bit(first) ? second : first;
-    }
-    return first > second ? first : second;
+    return choose_extremum(first, second, extremum::greatest);
 }
 
 double minimum_of(std::span<double const> values)
 {
-    double least = positive_infinity;
-    for (double const value : values)
-    {
-        least = minimum(least, value);
-    }
-    return least;
+    return find_extremum(values, extremum::least);
 }
 
 double maximum_of(std::span<double const> values)
 {
-    double greatest = -positive_infinity;
-    for (double const value : values)
+    return find_extremum(values, extremum::greatest);
+}
+
+double choose_extremum(double first, double second, extremum wanted)
+{
+    bool const either_is_nan = is_nan(first) || is_nan(second);
+    if (either_is_nan)
     {
-        greatest = maximum(greatest, value);
+        return quiet_nan;
     }
-    return greatest;
+    bool const wants_least = wanted == extremum::least;
+    // Equal values differ at most in the sign of zero.
+    if (first == second)
+    {
+        return has_sign_bit(first) == wants_least ? first : second;
+    }
+    bool const takes_first = wants_least ? first < second : first > second;
+    return takes_first ? first : second;
+}
+
+double find_extremum(std::span<double const> values, extremum wanted)
+{
+    double found = wanted == extremum::least ? positive_infinity : -positive_infinity;
+    for (auto const& value : values)
+    {
+        found = choose_extremum(found, value, wanted);
+    }
+    return found;
 }
 
 std::uint64_t get_magnitude_bits(double value)

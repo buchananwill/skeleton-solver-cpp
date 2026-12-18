@@ -1,7 +1,6 @@
 #pragma once
 
-#include <skeleton_solver/strong_value.h>
-
+#include <skeleton_solver_oracle/numeric_names.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <string>
 #include <string_view>
@@ -9,11 +8,6 @@
 
 namespace skeleton_solver_oracle
 {
-using skeleton_solver::strong_value;
-
-using primitive_name = strong_value<struct primitive_name_tag, std::string>;
-using group_name = strong_value<struct group_name_tag, std::string>;
-
 // A `file` line of tests/oracle/numeric/index.txt.
 struct numeric_index_entry
 {
@@ -23,4 +17,6 @@ struct numeric_index_entry
 };
 
 [[nodiscard]] read_result<std::vector<numeric_index_entry>> read_numeric_index(std::string_view text);
+[[nodiscard]] std::string make_numeric_id(numeric_index_entry const& entry);   // `<primitive>.<group>`
+[[nodiscard]] std::string make_numeric_path(numeric_index_entry const& entry); // relative to tests/oracle
 }

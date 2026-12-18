@@ -12,13 +12,14 @@ namespace skeleton_solver::detail
 bool rounds_to_nearest_even();
 bool keeps_subnormals();
 bool reads_subnormals();
-bool avoids_fusion();
 
 bool is_fp_environment_supported()
 {
-    return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && avoids_fusion()
-           && hypotenuse_avoids_fusion() && loop_crossing_avoids_fusion() && planar_geometry_avoids_fusion()
-           && ray_intersection_avoids_fusion() && tolerances_avoids_fusion() && vector_math_avoids_fusion();
+    bool const sources_avoid_fusion = fp_environment_avoids_fusion() && hypotenuse_avoids_fusion()
+                                      && loop_crossing_avoids_fusion() && planar_geometry_avoids_fusion()
+                                      && ray_intersection_avoids_fusion() && tolerances_avoids_fusion()
+                                      && vector_math_avoids_fusion();
+    return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && sources_avoid_fusion;
 }
 
 bool rounds_to_nearest_even()
@@ -47,7 +48,7 @@ bool reads_subnormals()
     return scaled > 0.0;
 }
 
-SKELETON_SOLVER_DEFINE_FUSION_PROBE(avoids_fusion)
+SKELETON_SOLVER_DEFINE_FUSION_PROBE(fp_environment_avoids_fusion)
 }
 
 #include "fp_guard_end.h"

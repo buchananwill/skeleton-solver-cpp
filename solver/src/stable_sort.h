@@ -7,11 +7,10 @@
 
 namespace skeleton_solver::detail
 {
-// From this length the pinned runtime merges by a rule that is not ported, and a textbook merge sort stands in.
+// The pinned runtime's own merge from this length is not ported, so a textbook merge sort stands in.
 inline constexpr std::size_t shortest_merged_count = 64;
 
-// Where the bisection puts `item` among those placed before it. Its probes are part of the result under an inconsistent
-// predicate, so no library search stands in.
+// No library search stands in: the probes are part of the result under an inconsistent predicate.
 template <typename Element, typename Precedes>
 [[nodiscard]] std::size_t find_place(std::span<Element> placed, Element const& item, Precedes const& precedes)
 {
@@ -32,9 +31,9 @@ template <typename Element, typename Precedes>
     return low;
 }
 
-// The leading run, reversed where it descends, then each later item inserted by bisection. Needs two items.
+// The run of at least two that opens `items`, reversed where it descends; gives its length.
 template <typename Element, typename Precedes>
-void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
+[[nodiscard]] std::size_t order_leading_run(std::span<Element> items, Precedes const& precedes)
 {
     bool const is_descending = precedes(items[1], items[0]);
     std::size_t run_length = 2;
@@ -46,7 +45,17 @@ void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
     {
         std::ranges::reverse(items.first(run_length));
     }
-    for (std::size_t next = run_length; next < items.size(); ++next)
+    return run_length;
+}
+
+template <typename Element, typename Precedes>
+void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
+{
+    if (items.size() < 2)
+    {
+        return;
+    }
+    for (std::size_t next = order_leading_run(items, precedes); next < items.size(); ++next)
     {
         std::size_t const low = find_place(items.first(next), items[next], precedes);
         std::span<Element> const moved = items.subspan(low, next - low + 1);
@@ -54,7 +63,7 @@ void sort_by_insertion(std::span<Element> items, Precedes const& precedes)
     }
 }
 
-// Merges the two ordered parts of `items`, taking from the second only an item that precedes.
+// std::merge is no stand-in: it requires ranges ordered by its comparator, which an inconsistent predicate never gives.
 template <typename Element, typename Precedes>
 void merge_parts(std::span<Element> items, std::size_t first_count, Precedes const& precedes)
 {
@@ -68,10 +77,7 @@ void merge_parts(std::span<Element> items, std::size_t first_count, Precedes con
         bool const takes_second = precedes(items[from_second], held[from_held]);
         items[into++] = takes_second ? items[from_second++] : held[from_held++];
     }
-    while (from_held < held.size())
-    {
-        items[into++] = held[from_held++];
-    }
+    std::ranges::copy(std::span<Element const>{held}.subspan(from_held), items.subspan(into).begin());
 }
 
 template <typename Element, typename Precedes>
@@ -91,10 +97,6 @@ void sort_by_merging(std::span<Element> items, Precedes const& precedes)
 template <typename Element, typename Precedes>
 void sort_stably(std::span<Element> items, Precedes const& precedes)
 {
-    if (items.size() < 2)
-    {
-        return;
-    }
     if (items.size() < shortest_merged_count)
     {
         sort_by_insertion(items, precedes);

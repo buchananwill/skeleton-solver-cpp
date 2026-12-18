@@ -20,7 +20,7 @@ struct exponent_run
 inline constexpr int fraction_bits = 52;
 inline constexpr int exponent_bias = 1023;
 inline constexpr std::uint64_t exponent_mask = 0x7ff;
-inline constexpr std::uint64_t fraction_mask = 0x000fffffffffffff;
+inline constexpr std::uint64_t fraction_mask = (std::uint64_t{1} << fraction_bits) - 1;
 inline constexpr std::uint64_t threshold_high_digits = 0x6a09e667f3000; // shared by every threshold
 
 // A threshold is the first fraction in a binade whose log2 rounds up, as the pinned runtime evaluates it.

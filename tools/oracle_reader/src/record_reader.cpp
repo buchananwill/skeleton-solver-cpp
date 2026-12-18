@@ -96,6 +96,17 @@ std::string_view record_reader::read_rest()
     return records_[next_record_.value - 1].text.substr(offset);
 }
 
+std::span<std::string_view const> record_reader::read_remaining_words()
+{
+    if (has_failed())
+    {
+        return {};
+    }
+    std::span<std::string_view const> const left = std::span{tokens_}.subspan(next_token_.value);
+    next_token_ = token_index{tokens_.size()};
+    return left;
+}
+
 source_line record_reader::get_line() const
 {
     return source_line{next_record_.value == 0 ? 1 : records_[next_record_.value - 1].line};

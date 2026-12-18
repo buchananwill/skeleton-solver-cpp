@@ -4,6 +4,7 @@
 // own.
 namespace skeleton_solver::detail
 {
+[[nodiscard]] bool fp_environment_avoids_fusion();
 [[nodiscard]] bool hypotenuse_avoids_fusion();
 [[nodiscard]] bool loop_crossing_avoids_fusion();
 [[nodiscard]] bool planar_geometry_avoids_fusion();

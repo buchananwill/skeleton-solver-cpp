@@ -32,12 +32,14 @@ add_executable(skeleton_solver_tests
     read_parsed.cpp
     public_types_pun_checks.cpp
     numeric_tests.cpp
-    numeric_tokens.cpp
+    token_reader.cpp
     numeric_answers.cpp
     numeric_scalar_evaluations.cpp
     numeric_vector_evaluations.cpp
     numeric_planar_evaluations.cpp
+    numeric_sort_evaluations.cpp
     numeric_sort_tests.cpp
+    numeric_pun_checks.cpp
     numeric_reader_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -54,7 +56,8 @@ target_include_directories(skeleton_solver_smoke PRIVATE
     ${core_include_directories}
     "${core_private_directory}")
 
-# The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing.
+# The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing; the
+# unity probe, which nothing here compiles, is held to the library sources too.
 set(smoke_source "${CMAKE_CURRENT_SOURCE_DIR}/smoke/unity_smoke.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${smoke_source}")
 file(READ "${smoke_source}" smoke_text)
@@ -67,12 +70,18 @@ foreach(directory IN LISTS core_include_directories)
         endif()
     endforeach()
 endforeach()
-foreach(source IN LISTS core_sources)
-    cmake_path(GET source FILENAME source_name)
-    string(FIND "${smoke_text}" "#include \"${source_name}\"" position)
-    if(position EQUAL -1)
-        message(FATAL_ERROR "unity_smoke.cpp does not include the library source \"${source_name}\"")
-    endif()
+set(unity_probe "${CMAKE_CURRENT_SOURCE_DIR}/probes/numeric_unity.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${unity_probe}")
+foreach(unit IN ITEMS "${smoke_source}" "${unity_probe}")
+    file(READ "${unit}" unit_text)
+    cmake_path(GET unit FILENAME unit_name)
+    foreach(source IN LISTS core_sources)
+        cmake_path(GET source FILENAME source_name)
+        string(FIND "${unit_text}" "#include \"${source_name}\"" position)
+        if(position EQUAL -1)
+            message(FATAL_ERROR "${unit_name} does not include the library source \"${source_name}\"")
+        endif()
+    endforeach()
 endforeach()
 
 # A probe is compiled alone, as a static library so that it needs no main, with the preset's own compiler.

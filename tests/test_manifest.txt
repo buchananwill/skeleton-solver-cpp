@@ -5,6 +5,7 @@ skeleton.same_bits.same_nan
 skeleton.same_bits.differing
 skeleton.same_bits.signed_zero
 skeleton.same_bits.nan_payload
+skeleton.same_bits.number_matches_any_nan
 skeleton.same_bits.message_pads_bits_and_signs_zero
 skeleton.same_bits.message_shows_seventeen_digits
 skeleton.fp_environment.default

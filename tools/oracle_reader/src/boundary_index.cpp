@@ -30,10 +30,11 @@ read_result<boundary_index> read_boundary_index(std::string_view text)
     detail::record_reader reader{read_records(text, file_format{"skeleton_boundary_index 1"})};
     detail::read_provenance(reader);
     return detail::finish_read(
-        reader,
-        boundary_index{.blocking = detail::read_blocking_entries(reader),
-                       .corpus_outlines = detail::take_while(reader, "corpus_outline", detail::read_corpus_outline),
-                       .cases = detail::read_counted_cases(reader, detail::read_boundary_case_entry)});
+        reader, boundary_index{
+                    .blocking = detail::read_blocking_entries(reader),
+                    .corpus_outlines = detail::take_while(reader, "corpus_outline", detail::read_corpus_outline),
+                    .cases = detail::read_counted_records(reader, detail::counted_kind{"cases"},
+                                                          detail::run_kind{"case"}, detail::read_boundary_case_entry)});
 }
 
 std::string make_boundary_case_path(boundary_case_entry const& entry)
