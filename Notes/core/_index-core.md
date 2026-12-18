@@ -24,6 +24,7 @@ date: 2026-12-17
 - [Difference register](./difference-register.md): the deliberate deviations from upstream and the candidate changes
   held for after parity, as `DIFF-nn` rows.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
+- [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
