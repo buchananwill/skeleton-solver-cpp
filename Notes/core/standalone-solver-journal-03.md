@@ -788,3 +788,14 @@ For the lead:
     deletes old reports first (decision 29); only the last run's report survived, 803 bytes.
   - Still unmeasured: the unfiltered `test` (it needs job (b2)'s smoke target), `verify`, every other preset, and
     tooling on the merge (red until the repair of SSC.F67 merges).
+- **F69. The merge of unit 2's jobs (b1) and (c) with the tooling repair is green on its clean head, fbb573b: `check`
+  PASS with findings 0 and the two expected waivers, and `tooling` PASS with 306 tests run and none failing, the three
+  failures of SSC.F67 cured.** (the cpp-verifier's record unit-2-verify-3.md on fbb573b, 2026-12-18; the lead checked
+  the commit, the clean tree and both commands against the dispatch)
+  - 306 is now a measured count: 234 at 25804a1 (SSC.F65) and 306 here, 72 more from the build operations, the judging
+    module and the new raw-pointer rules' tests.
+  - With SSC.F68, this is the first verified loop that SSC.D158 names for jobs (b1) and (c): configure, build and four
+    filtered test runs green on `windows_clang_sanitised`, and the tooling suite green on the same tree. The amended
+    start edge for nodes 4, 5 and 6 now waits only on job (b2)'s pun check.
+  - Still unmeasured: the unfiltered `test` (needs (b2)'s smoke target), `verify`, and every preset but
+    `windows_clang_sanitised`.
