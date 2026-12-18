@@ -72,10 +72,17 @@ class WaiverTest(ScratchRepository):
                          [(1, "google-runtime-int"), (2, "google-runtime-int"), (0, "waiver")])
 
     def test_compiler_diagnostics_formatting_and_suppressions_cannot_be_waived(self):
-        for check in ("clang-diagnostic-error", "clang-diagnostic-shadow", "format", "skeleton-suppression"):
+        for check in ("clang-diagnostic-error", "clang-diagnostic-shadow", "format", "skeleton-suppression",
+                      "skeleton-raw-pointer-member"):
             with self.subTest(check=check):
                 left = self.left([self.waiver("long host_width();", check)], check=check)
                 self.assertEqual(left, [(1, check), (2, check), (0, "waiver")])
+
+
+    def test_a_raw_pointer_stands_by_a_waiver_and_a_pointer_member_by_none(self):
+        self.assertEqual(self.left([self.waiver("long host_width();", "skeleton-raw-pointer"),
+                                    self.waiver("long host_width_again();", "skeleton-raw-pointer")],
+                                   check="skeleton-raw-pointer"), [])
 
 
 class WholeTreeTest(ScratchRepository):

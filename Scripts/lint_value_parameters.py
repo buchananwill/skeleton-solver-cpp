@@ -1,6 +1,6 @@
 """`skeleton-value-parameter`: where a parameter of a type taken by value is a reference or pointer to const.
 
-Foundation decision 55. `value_parameters` holds the listed types. This file adds the types it declares of the same
+Lint decision 55. `value_parameters` holds the listed types. This file adds the types it declares of the same
 kind, which are every `enum class` and every alias of a listed type or of a `strong_value` over one; an alias declared
 in another file is not seen. Each pattern is linear in the length of the text, so that no source can stall lint.
 """

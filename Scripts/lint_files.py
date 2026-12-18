@@ -1,6 +1,6 @@
 """Which files formatting and lint take, how they are read, and what the tree itself is refused for.
 
-Foundation decisions 45 and 48.
+Lint decisions 45 and 48.
 """
 
 from __future__ import annotations

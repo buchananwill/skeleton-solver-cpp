@@ -1,4 +1,4 @@
-"""Each deliberate deviation from a lint rule, kept here so that the source names no tool (foundation decision 51)."""
+"""Each deliberate deviation from a lint rule, kept here so that the source names no tool (lint decision 51)."""
 
 from __future__ import annotations
 

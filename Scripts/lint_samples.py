@@ -1,4 +1,4 @@
-"""What lint owns (foundation decision 58): the samples `lint_proof` proves it by.
+"""What lint owns (lint decision 58): the samples `lint_proof` proves it by.
 
 Each entry names a rule's serial or a defect class, the check that owns it, a sample that must fire that check by name
 and, where given, a sample that lint must say nothing about. A check or text rule without an entry is not owned.
@@ -11,10 +11,12 @@ from collections.abc import Iterator
 from dataclasses import KW_ONLY, dataclass
 
 from lint_files import GUARD, GUARD_END, VENDORED
+from lint_waivers import Waiver
 
 SOURCE_PATH = "solver/src/sample.cpp"
 HEADER_PATH = "solver/src/sample.h"
 TEST_PATH = "tests/sample.cpp"
+FRAMEWORK_PATH = "tests/sample_tests.cpp"
 COLLISIONS = "unity-build, inclusion and macro collisions"
 
 
@@ -29,6 +31,7 @@ class Sample:
     companions: tuple[tuple[str, str], ...] = ()
     conforming_path: str = ""  # where the conforming sample stands, when not at `path`
     needs: str = ""  # a directory of the repository without which the conforming sample cannot be read
+    waivers: tuple[Waiver, ...] = ()  # applied when the conforming sample is proved
 
 
 # -- conforming sources ------------------------------------------------------------------------------------------------
@@ -257,7 +260,9 @@ CLOCK_OUTSIDE_SOURCE = """#include <chrono>
 using test_clock = std::chrono::steady_clock;
 """
 
-VALUE_PARAMETER_SOURCE = """#include <cstddef>
+VALUE_PARAMETER_SOURCE = """#pragma once
+
+#include <cstddef>
 #include <span>
 #include <string_view>
 #include <tuple>
@@ -271,6 +276,79 @@ void read_values(std::vector<double> const& values, std::span<double const> wind
 void read_policy(edge_policy policy, char const* text);
 void read_rows(std::span<double> out, std::vector<double> const& rows);
 void read_tuple(std::tuple<int const&, double> const& tuple);
+"""
+
+HELPER_SOURCE = """namespace skeleton_solver::detail
+{
+int count_sides(int corners);
+}
+
+namespace skeleton_solver
+{
+struct polygon_counter
+{
+    static int count(int corners);
+};
+
+int polygon_counter::count(int corners)
+{
+    return detail::count_sides(corners);
+}
+}
+
+namespace skeleton_solver::detail
+{
+int count_sides(int corners)
+{
+    return corners;
+}
+}
+"""
+
+RAW_POINTER_SOURCE = """#include <functional>
+#include <memory>
+#include <optional>
+
+struct counter
+{
+    int total{};
+};
+
+int operator*(counter const& left, int factor);
+int multiply_total(int total, int factor);
+int read_total(std::unique_ptr<counter> const& owner);
+int read_chosen(std::optional<std::reference_wrapper<counter>> const& chosen);
+void call_twice(void (&callback)(int));
+
+int operator*(counter const& left, int factor)
+{
+    return left.total * factor;
+}
+
+int multiply_total(int total, int factor)
+{
+    return total * factor;
+}
+
+int read_total(std::unique_ptr<counter> const& owner)
+{
+    return (*owner).total;
+}
+
+int read_chosen(std::optional<std::reference_wrapper<counter>> const& chosen)
+{
+    if (!chosen.has_value())
+    {
+        return 0;
+    }
+    return chosen->get().total;
+}
+
+void call_twice(void (&callback)(int))
+{
+    callback(1);
+    callback(2);
+}
 """
 
 FRAMEWORK_SOURCE = """#include <gtest/gtest.h>
@@ -289,7 +367,7 @@ using test_body = std::function<void()>;
 void add_test(std::string_view name, test_body body, std::source_location location = std::source_location::current());
 void add_sample_tests();
 
-namespace detail::sample_tests_file
+namespace detail
 {
 struct registered_test : testing::Test
 {
@@ -318,13 +396,13 @@ void add_test(std::string_view name, test_body body, std::source_location locati
     std::string const feature{name.substr(split + 1)};
     testing::RegisterTest(suite.c_str(), feature.c_str(), nullptr, nullptr, location.file_name(),
                           static_cast<int>(location.line()), [kept = std::move(body)]() -> testing::Test* {
-                              return std::make_unique<detail::sample_tests_file::registered_test>(kept).release();
+                              return std::make_unique<detail::registered_test>(kept).release();
                           });
 }
 
 void add_sample_tests()
 {
-    auto listener = std::make_unique<detail::sample_tests_file::leak_listener>();
+    auto listener = std::make_unique<detail::leak_listener>();
     testing::UnitTest::GetInstance()->listeners().Append(listener.release());
     add_test("skeleton.sample.arithmetic", [] {
         EXPECT_EQ(1 + 1, 2);
@@ -334,6 +412,12 @@ void add_sample_tests()
 }
 }
 """
+
+
+FRAMEWORK_WAIVER = Waiver(
+    FRAMEWORK_PATH, "skeleton-raw-pointer",
+    "static_cast<int>(location.line()), [kept = std::move(body)]() -> testing::Test* {",
+    "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it.")
 
 
 # -- the samples -------------------------------------------------------------------------------------------------------
@@ -347,7 +431,7 @@ def layout_samples() -> Iterator[Sample]:
                       "int f()\n{\n  return 1;\n}\n", "int *f();\n", "int f()\n{\n\treturn 1;\n}\n",
                       "int f();\r\n", "int f();", "#include <vector>\n#include <string>\n",
                       '#include "aaa.h"\n#include "fp_guard.h"\n', "template <typename Value> struct s\n{\n};\n"):
-        yield Sample("foundation 47", "format", violating)
+        yield Sample("lint 47", "format", violating)
     yield Sample("CPS.R24", "readability-braces-around-statements",
                  "int f(int x) {\n    if (x > 0)\n        return 1;\n    return 0;\n}\n")
 
@@ -452,6 +536,9 @@ def part_rule_samples() -> Iterator[Sample]:
     yield Sample("LE.R16", "readability-redundant-declaration", "extern int x;\nextern int x;")
     yield Sample("LE.R16", "clang-diagnostic-unused-variable", "void f() { int x; }")
     yield Sample("CPS.R71", "google-explicit-constructor", "struct s { s(int); };")
+    yield Sample("CPS.R72", "clang-diagnostic-missing-prototypes",
+                 "namespace skeleton_solver::detail\n{\nint count_sides(int corners)\n{\n    return corners;\n}\n}",
+                 conforming=HELPER_SOURCE)
 
 
 def safety_samples() -> Iterator[Sample]:
@@ -472,7 +559,13 @@ def safety_samples() -> Iterator[Sample]:
                       "int f()\n{\n    [[maybe_unused]] static int count = 0;\n    return 0;\n}",
                       "int f()\n{\n    alignas(8) static int count = 0;\n    return count;\n}"):
         yield Sample("CSAFE.R9", "skeleton-mutable-static", violating, conforming=STATIC_SOURCE)
-    yield Sample("CSAFE.R13", "skeleton-anonymous-namespace", "namespace {", conforming=ENUM_SOURCE)
+    yield Sample("CSAFE.R13", "skeleton-anonymous-namespace", "namespace {", conforming=HELPER_SOURCE)
+    for violating in ("static int count_sides(int corners);",
+                      "namespace skeleton_solver::detail\n{\nstatic int count_sides(int corners)\n{\n"
+                      "    return corners;\n}\n}",
+                      "static inline int count_sides(int corners);", "static constexpr int count_sides(int corners);",
+                      "template <typename Value>\nstatic Value twice(Value value);", "static int count(0);"):
+        yield Sample("CSAFE.R13", "skeleton-static-function", violating, conforming=HELPER_SOURCE)
     for violating in ("float x;", "long double x;"):
         yield Sample("CSAFE.R15", "skeleton-float-type", violating, conforming=FLOAT_OUTSIDE_SOURCE,
                      conforming_path=TEST_PATH)
@@ -512,7 +605,8 @@ def safety_samples() -> Iterator[Sample]:
                       "void f(int const* maybe);",
                       "void f(int count,\n       double const& factor);", "void f(double const& = 1.0);",
                       "auto const l = [](double const& a, double b) { return a < b; };"):
-        yield Sample("CSAFE.R25", "skeleton-value-parameter", violating, conforming=VALUE_PARAMETER_SOURCE)
+        yield Sample("CSAFE.R25", "skeleton-value-parameter", violating, conforming=VALUE_PARAMETER_SOURCE,
+                     conforming_path=HEADER_PATH)
 
 
 def testing_samples() -> Iterator[Sample]:
@@ -591,36 +685,53 @@ def defect_samples() -> Iterator[Sample]:
     yield Sample(COLLISIONS, "skeleton-pragma-once", "#pragma once\n", path=GUARD)
 
 
+def raw_pointer_samples() -> Iterator[Sample]:
+    once = "#pragma once\n"
+    for violating in ("void f(int* p);", "int* f();", "void f(int& value)\n{\n    auto* p = &value;\n}",
+                      "char const* read_name();", "void f(void (*callback)(int));", "using callback = void (*)(int);"):
+        yield Sample("CPS.R73", "skeleton-raw-pointer", violating, conforming=RAW_POINTER_SOURCE)
+    for violating in ("namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}",
+                      "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}"):
+        yield Sample("CPS.R73", "skeleton-raw-pointer", once + violating, conforming=VALUE_PARAMETER_SOURCE,
+                     path=HEADER_PATH)
+    yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", "struct node\n{\n    node* next{};\n};",
+                 conforming=RAW_POINTER_SOURCE)
+    yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", once + "struct node\n{\n    node* next{};\n};",
+                 conforming=VALUE_PARAMETER_SOURCE, path=HEADER_PATH)
+
+
 def suppression_samples() -> Iterator[Sample]:
     for violating in ("int x; // NOLINT", "// NOLINTNEXTLINE(google-runtime-int): noisy", "// NOLINTBEGIN",
                       "// clang-format off", "#include <vector> // IWYU pragma: keep",
                       "#pragma warning(disable : 4100)", "%:pragma clang diagnostic ignored \"-Wshadow\"",
                       "_Pragma(\"warning(disable : 4100)\")", "#ifdef __clang_analyzer__\n#endif",
+                      "#pra\\\ngma warning(disable : 4100)", "#\\\npragma warning(disable : 4100)",
+                      "_Pra\\\ngma(\"warning(disable : 4100)\")", "int x; // NOL\\\nINT",
                       "[[clang::suppress]] int x;", "[[gsl::suppress(\"bounds\")]] int x;",
                       "__attribute__((no_sanitize(\"address\"))) void f();",
                       "__attribute__((__no_sanitize__(\"address\"))) void f();",
                       "[[gnu::__no_sanitize_address__]] void f();", "__declspec(suppress(28251)) void f();"):
-        yield Sample("foundation 52", "skeleton-suppression", violating)
-    yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_SOURCE, path=GUARD)
-    yield Sample("foundation 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_END_SOURCE, path=GUARD_END,
+        yield Sample("lint 52", "skeleton-suppression", violating)
+    yield Sample("lint 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_SOURCE, path=GUARD)
+    yield Sample("lint 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_END_SOURCE, path=GUARD_END,
                  companions=((GUARD, GUARD_SOURCE),))
 
 
 def branch_samples() -> Iterator[Sample]:
     # Each of the first two fires only where clang-tidy reads the file for that target.
     for macro in ("__x86_64__", "__aarch64__"):
-        yield Sample("foundation 49", "google-runtime-int", f"#if defined({macro})\nlong read_width();\n#endif\n")
-    yield Sample("foundation 50", "skeleton-unreached-branch",
+        yield Sample("lint 49", "google-runtime-int", f"#if defined({macro})\nlong read_width();\n#endif\n")
+    yield Sample("lint 50", "skeleton-unreached-branch",
                  "#if defined(__linux__)\nint only_linux();\n#endif\n", conforming=BRANCH_SOURCE)
-    yield Sample("foundation 50", "skeleton-unreached-branch",
+    yield Sample("lint 50", "skeleton-unreached-branch",
                  "#if defined(_WIN32)\nint windows();\n#elif defined(__APPLE__) \\\n    || defined(__unix__)\n"
                  "#define SKELETON_SOLVER_UNIX 1\n#endif\n")
 
 
 def framework_samples() -> Iterator[Sample]:
-    path = "tests/sample_tests.cpp"
+    path = FRAMEWORK_PATH
     yield Sample("foundation 19", "skeleton-static-registration", "TEST_F(suite, name) {}",
-                 conforming=FRAMEWORK_SOURCE, path=path, needs=VENDORED)
+                 conforming=FRAMEWORK_SOURCE, path=path, needs=VENDORED, waivers=(FRAMEWORK_WAIVER,))
     for violating in ("TEST(suite, name) {}", "INSTANTIATE_TEST_SUITE_P(prefix, suite, values);"):
         yield Sample("foundation 19", "skeleton-static-registration", violating, path=path)
 
@@ -628,10 +739,10 @@ def framework_samples() -> Iterator[Sample]:
 SAMPLES: tuple[Sample, ...] = tuple(
     sample
     for family in (layout_samples, naming_samples, whole_rule_samples, part_rule_samples, safety_samples,
-                   testing_samples, defect_samples, suppression_samples, branch_samples, framework_samples)
+                   testing_samples, defect_samples, raw_pointer_samples, suppression_samples, branch_samples, framework_samples)
     for sample in family())
 
-# What stays a reviewer's of each rule that lint owns in part (foundation decision 55). Any other rule with a sample is
+# What stays a reviewer's of each rule that lint owns in part (lint decision 55). Any other rule with a sample is
 # owned whole.
 COMMENTS_LEFT = "other wordings"
 LIBRARY_CALLS_LEFT = "hand-rolled loops, ties"
@@ -666,7 +777,11 @@ LEFT_TO_REVIEW = {
     "CSAFE.R5": "other `.get()`",
     "CSAFE.R12": "other paths",
     "CSAFE.R9": "state behind pointers",
-    "CSAFE.R13": "the file namespace's name",
+    "CPS.R72": "the `detail` namespace; the declaration atop its `.cpp`; a helper another file re-declares; a padded "
+               "name; a test that calls a helper",
+    "CPS.R73": "the form chosen instead; a pointer no `*` spells; each waiver's reason",
+    "CSAFE.R4": "a member whose pointer type no `*` spells",
+    "CSAFE.R13": "a helper held by a namespace-scope constant, such as a lambda",
     "CSAFE.R15": "semantics",
     "CSAFE.R17": "the one home",
     "CSAFE.R19": "tie-breaks",

@@ -1,6 +1,6 @@
 """The format and lint operations over every C++ file the repository tracks or has not ignored.
 
-Foundation decisions 45 to 57.
+Lint decisions 45 to 57 and 74.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ FORMAT_CHECK = "format"
 OWN_CHECKS = lint_text_rules.CHECKS | {lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK}  # lint's, not clang-tidy's
 WAIVER_CHECK = "waiver"
 UNWAIVABLE = frozenset({FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK, lint_files.REFUSED_CONFIGURATION,
-                        lint_files.REFUSED_EXTENSION})
+                        lint_files.REFUSED_EXTENSION, lint_text_rules.RAW_POINTER_MEMBER_CHECK})
 
 
 class Report(NamedTuple):

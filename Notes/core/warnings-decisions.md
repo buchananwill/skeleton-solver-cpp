@@ -63,6 +63,10 @@ linker              LINKER:/WX on Windows | LINKER:--fatal-warnings elsewhere
 10. **The smoke uses each host macro it defines**: an unused one is `-Wunused-macros` on clang and GCC.
 11. **`pun_check.h` invokes both its macros on a type of its own**: lint analyses it as a main file, where a macro
     defined for others is otherwise `-Wunused-macros`.
+18. **A helper is declared before it is defined**, at the top of its own `.cpp` or in an internal header (CPS.R72): a
+    definition with no declaration before it is `-Wmissing-prototypes` on clang and `-Wmissing-declarations` on GCC,
+    which fired on thirteen helpers in unit 1's file namespaces (SSC.F52), and those two warnings own that part of
+    CPS.R72.
 
 ### Lint
 

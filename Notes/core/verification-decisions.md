@@ -27,7 +27,7 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 
 ### Tiers
 
-1. **`check` passes before every review** (foundation 61).
+1. **`check` passes before every review** (lint 61).
 2. **A build in a unit's fix loop is `test windows_clang_sanitised`**, filtered where the work allows.
 3. **A unit closes on one `verify`, after its reviews have converged**: the three closing presets cover MSVC, clang and
    GCC, Windows and Linux, the sanitizers, and an optimised build with FMA available.

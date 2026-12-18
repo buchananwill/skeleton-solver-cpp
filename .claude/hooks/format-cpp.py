@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code PostToolUse hook: format a C++ file as an agent writes it (foundation decision 60).
+"""Claude Code PostToolUse hook: format a C++ file as an agent writes it (lint decision 60).
 
 After a Write or Edit of a C++ file that formatting covers, runs `python Scripts/dev.py format` on that file alone. If
 the command does not pass, exits 2 with its output on stderr, so that Claude Code hands the refusal back to the agent.

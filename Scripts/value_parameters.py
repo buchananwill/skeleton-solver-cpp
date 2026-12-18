@@ -1,4 +1,4 @@
-"""The types that are always taken by value (CSAFE.R25, foundation decision 55, SSC.D122): data, and nothing else.
+"""The types that are always taken by value (CSAFE.R25, lint decision 55, SSC.D122): data, and nothing else.
 
 `skeleton-value-parameter` reads these lists, and reviewers cite them. A project type stays here only up to two machine
 words, so a longer one, such as a segment or a ray, stays with the reviewers. A pointer to const of a type in

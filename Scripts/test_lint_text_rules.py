@@ -114,6 +114,52 @@ class TextRuleTest(unittest.TestCase):
             "static_assert(true);",
             "auto const x = static_cast<int>(y);"))
 
+    def test_a_static_function_at_namespace_scope_is_refused_as_one_and_never_as_static_state(self):
+        for text in ("static int count_sides(int corners);", "static inline int count_sides(int corners);",
+                     "static constexpr int count_sides(int corners);", "template <typename Value>\nstatic Value twice(Value);",
+                     "namespace a::b\n{\nstatic int count_sides(int corners)\n{\n    return corners;\n}\n}",
+                     "extern \"C\"\n{\nstatic int count_sides(int corners);\n}",
+                     "#if defined(A)\nnamespace a\n{\n#endif\nstatic int count_sides(int corners);",
+                     "static int count(0);", "static std::vector<int> cache(size);"):
+            with self.subTest(text=text):
+                self.assertEqual({check for _, check in findings(text) if "static" in check},
+                                 {"skeleton-static-function"})
+
+    def test_a_static_member_or_local_or_object_is_no_static_function(self):
+        self.assert_silent("skeleton-static-function", (
+            "struct s\n{\n    static int read(int seed);\n};",
+            "class s\n{\npublic:\n    static s make(int seed);\n};",
+            "int f()\n{\n    static constexpr int limit = 4;\n    return limit;\n}",
+            "int f()\n{\n    static int count(0);\n    return count;\n}",
+            "int f()\n{\n    struct local\n    {\n        static int read();\n    };\n}",
+            "static constexpr int limit = 4;",
+            "static int limit{4};",
+            "static int limit = read(4);",
+            "static_assert(true);",
+            "auto const x = static_cast<int>(y);"))
+
+    def test_a_split_suppression_is_refused_at_the_line_where_it_starts(self):
+        self.assertEqual(findings("int a;\nint b;\n#pra\\\ngma warning(disable : 4100)\n"), [(3, "skeleton-suppression")])
+        self.assertEqual(findings("#define A \\\n    1 \\\n    2\n#\\\npragma pack()\n"), [(4, "skeleton-suppression")])
+        self.assert_fires("skeleton-suppression", (
+            "_Pra\\\ngma(\"warning(disable : 4100)\")", "int x; // NOL\\\nINT", "int x; // clang-format \\\n off",
+            "[[clang::sup\\\npress]] int x;"))
+
+    def test_a_split_pragma_once_and_the_guards_stay_silent(self):
+        self.assertEqual(findings("#pragma once\n#pragma on\\\nce\n", "solver/src/a.h"), [])
+        self.assertEqual(findings("#pra\\\ngma float_control(push)\n", lint_files.GUARD), [])
+
+    def test_only_the_suppression_rule_joins_continuations(self):
+        self.assert_silent("skeleton-new-delete", ("int* p = ne\\\nw int;",))
+        self.assert_silent("skeleton-enum-class", ("en\\\num k { a };",))
+
+    def test_joined_gives_offsets_in_the_text_it_was_given(self):
+        text = "ab\\\ncd\\\n\\\nXY"
+        for wanted in "acdXY":
+            with self.subTest(wanted=wanted):
+                offsets = lint_text_rules.joined(lambda joined, wanted=wanted: iter([joined.index(wanted)]))
+                self.assertEqual(list(offsets(text)), [text.index(wanted)])
+
     def test_a_using_enum_declaration_declares_no_enum(self):
         self.assert_silent("skeleton-enum-class", ("using enum kind;", "using  enum\n    kind;", "enum class k { a };"))
         self.assert_fires("skeleton-enum-class", ("enum k { a };", "using a = int;\nenum k { b };"))

@@ -26,7 +26,7 @@ class SampleTest(unittest.TestCase):
 
     def test_every_rule_owned_in_part_says_what_stays_review_s(self):
         part = rules_of(lint_samples.naming_samples, lint_samples.part_rule_samples, lint_samples.safety_samples,
-                        lint_samples.testing_samples)
+                        lint_samples.raw_pointer_samples, lint_samples.testing_samples)
         self.assertEqual(set(lint_samples.LEFT_TO_REVIEW), part)
         self.assertEqual(rules_of(lint_samples.layout_samples, lint_samples.whole_rule_samples) & part, set())
 
