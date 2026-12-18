@@ -399,3 +399,10 @@ For the lead:
   feature-boundary-types/verify-1.md on e001d25, 2026-12-18; the lead read its report)
   - Its `tooling` was not run on the branch: it changes no script.
   - Node 6's third unit, the C++ stage, waits on node 5's primitives.
+- **F87. The C++ audit fix is green: 1,195 passed, none red, on `windows_clang_sanitised`, `windows_msvc`,
+  `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`; `check` PASS; `tooling` PASS with 388 tests.** (a
+  cpp-verifier's record fix-cpp-audit/verify-1.md on a9f507a, 2026-12-18; the lead read its report)
+  - **The audit's C++ F2 is disproved:** the smoke passes on `windows_msvc_fma`, the preset where its fusion proof has
+    power, so the guard needs no change.
+  - Both MSVC presets and `linux_gcc_fma` pass for the first time, so five of the fifteen presets have now passed.
+  - The tree did not hold node 6's second unit, merged after it: the combined head is verified before the merge.
