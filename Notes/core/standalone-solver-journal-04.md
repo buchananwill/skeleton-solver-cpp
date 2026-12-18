@@ -346,6 +346,8 @@ For the lead:
 - **189. The user, 2026-12-18: A decision spec's type roster has one code block per file, each headed by the file's
   path.** The user asked it of node 7's spec (applied at de9a099 on docs/single-loop-spec) and approved the line in the
   global planning-session skill, which the lead has edited.
+- **190. The user, 2026-12-18: The user finds node 7's events spec, single-loop-events-decisions.md, acceptable.** The
+  proof component is still with the user, and the lead's approval of the three follows it.
 
 ## Findings
 
