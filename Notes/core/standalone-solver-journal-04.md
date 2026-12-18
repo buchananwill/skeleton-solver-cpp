@@ -365,6 +365,13 @@ For the lead:
   - Node 9 starts on oracle replay, over node 6's merged public types, and completes only once it runs on node 7.
 - **193. The user, 2026-12-18: The LLVM 22 spec is reviewed by a delegate rather than waiting on the lead's own read.**
   A fresh Opus reviewer, not its writer, reports a verdict, and the lead approves or returns the spec on that report.
+- **194. Node 5's safety F6 is an upheld rebuttal:** `find_first_crossing` needs no local bound, as boundary decision 14
+  caps input at 2^20 vertices and a local bound could only answer "no crossing".
+- **195. The user, 2026-12-18: All three open questions of the LLVM 22 spec (section 5) are approved as recommended:**
+  no preset keeps an older clang; the install locations and privileges stand as section 1 has them; and 22 stands
+  although 23.1.8 is current. (confirms SSC.D180)
+  - Since the spec was written the Windows install's write access has been restricted to administrators and the user's
+    account (SSC.D186), so section 5's account of who can write it is out of date.
 
 ## Findings
 
