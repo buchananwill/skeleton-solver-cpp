@@ -374,6 +374,11 @@ For the lead:
     account (SSC.D186), so section 5's account of who can write it is out of date.
 - **196. Verifiers run one at a time from here.** Several at once have cut suites off at their time limit and doubled
   `tooling`'s duration, and the concurrency bound is unmeasured (verification decision 11).
+- **197. Node 6's C++ review is ruled: `canonicalise_for_solve` refuses input above `max_input_vertices` as the other
+  boundary paths do (safety F1 and F2), and the unconfirmed shape F59 is upheld.**
+  - Boundary decision 45 announces three front checks and names two: the size refusal of decision 14 is the third, and
+    the decision is amended to say so. Past INT_MAX vertices the pins index out of bounds.
+  - F59: `edges` in loop_relations has no reader, so it goes, and the spec's roster with it.
 
 ## Findings
 
@@ -475,3 +480,9 @@ For the lead:
   - The headless_demo suite takes 221 s on the sanitised Windows preset.
   - Other verifiers were building at the same time, which is the likely cause for oracle_reader; neither figure is a
     measurement until the preset is run alone.
+- **F93. Node 5's numeric primitives are green on their first build and are merged: 1,795 passed, none red, on
+  `windows_clang_sanitised`, `windows_msvc`, `windows_msvc_fma`, `linux_arm64_gcc` and `linux_gcc_fma`; `check` and
+  `tooling` PASS.** (a cpp-verifier's record feature-numeric-foundation/verify-1.md on 38e3798, 2026-12-18; the lead
+  read its report)
+  - Each primitive matches upstream's vectors bit for bit on those five presets. Ten presets are still unbuilt (node 5's
+    exit asks every supported platform).
