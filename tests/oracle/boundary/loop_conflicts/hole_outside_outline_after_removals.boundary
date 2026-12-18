@@ -1,0 +1,27 @@
+skeleton_boundary 1
+loops 2
+loop 0 8
+vertex 0 0 0 0
+vertex 0 1 0 5
+vertex 0 2 0 10
+vertex 0 3 5 10
+vertex 0 4 10 10
+vertex 0 5 10 5
+vertex 0 6 10 0
+vertex 0 7 5 0
+weights 0 -
+loop 1 8
+vertex 1 0 12 12
+vertex 1 1 13 12
+vertex 1 2 14 12
+vertex 1 3 14 13
+vertex 1 4 14 14
+vertex 1 5 13 14
+vertex 1 6 12 14
+vertex 1 7 12 13
+weights 1 -
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused loop_conflict 1 -
+end

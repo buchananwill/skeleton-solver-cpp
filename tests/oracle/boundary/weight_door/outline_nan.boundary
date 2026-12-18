@@ -1,0 +1,14 @@
+skeleton_boundary 1
+loops 1
+loop 0 4
+vertex 0 0 0 0
+vertex 0 1 0 10
+vertex 0 2 10 10
+vertex 0 3 10 0
+weights 0 4 1 1 nan 1
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused weight_not_finite_positive 0 edge 2
+for_solve refused weight_not_finite_positive 0 edge 2
+end

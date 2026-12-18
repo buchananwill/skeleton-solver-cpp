@@ -1,0 +1,11 @@
+skeleton_boundary 1
+loops 1
+loop 0 0
+weights 0 -
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused too_few_vertices 0 -
+for_solve solved 0 0 0 0 0
+for_solve_remap 0
+end
