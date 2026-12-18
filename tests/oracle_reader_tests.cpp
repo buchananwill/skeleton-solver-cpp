@@ -1,5 +1,4 @@
 #include "corpus_path.h"
-#include "expect_read.h"
 #include "hex_digits.h"
 #include "read_parsed.h"
 #include "same_bits.h"

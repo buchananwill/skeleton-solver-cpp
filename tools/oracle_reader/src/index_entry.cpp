@@ -6,7 +6,6 @@
 
 #include <array>
 #include <skeleton_solver_oracle/index_entry.h>
-#include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <string>

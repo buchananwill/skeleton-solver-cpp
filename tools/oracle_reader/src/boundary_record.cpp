@@ -13,7 +13,6 @@
 #include <skeleton_solver/canonicalise_for_solve.h>
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
-#include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/vector2.h>
 
@@ -30,7 +29,6 @@
 #include <skeleton_solver_oracle/text_record.h>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_oracle
@@ -56,7 +54,8 @@ read_result<boundary_record> read_boundary_case(std::string_view text)
     detail::record_reader reader{read_records(text, file_format{"skeleton_boundary 1"})};
     case_input input = detail::read_case_input(reader);
     decltype(boundary_record::outcome) outcome = detail::read_unless_refused(
-        reader, input, detail::outcome_kind{"outcome"}, detail::success_word{"prepared"}, detail::read_prepared);
+        reader, input, {.record = detail::outcome_kind{"outcome"}, .succeeded = detail::success_word{"prepared"}},
+        detail::read_prepared);
     std::optional<skeleton_solver::canonicalise_outcome> for_solve = detail::read_for_solve(reader, input);
     return detail::finish_read(
         reader,
@@ -128,7 +127,8 @@ std::optional<skeleton_solver::canonicalise_outcome> read_for_solve(record_reade
     {
         return std::nullopt;
     }
-    return read_unless_refused(reader, input, outcome_kind{"for_solve"}, success_word{"solved"},
+    return read_unless_refused(reader, input,
+                               {.record = outcome_kind{"for_solve"}, .succeeded = success_word{"solved"}},
                                read_canonical_polygon);
 }
 

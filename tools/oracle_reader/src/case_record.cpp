@@ -54,7 +54,8 @@ namespace detail
 {
 skeleton_solver::stepped_solve_outcome read_outcome(record_reader& reader, case_input const& input)
 {
-    return read_unless_refused(reader, input, outcome_kind{"outcome"}, success_word{"solved"}, read_solved);
+    return read_unless_refused(reader, input, {.record = outcome_kind{"outcome"}, .succeeded = success_word{"solved"}},
+                               read_solved);
 }
 
 skeleton_solver::stepped_solve_result read_solved(record_reader& reader, case_input const& input)
