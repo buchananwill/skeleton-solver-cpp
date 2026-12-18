@@ -17,4 +17,10 @@ void add_oracle_reader_boundary_value_tests();
 void add_numeric_tests();
 void add_numeric_sort_tests();
 void add_numeric_reader_tests();
+void add_headless_demo_tests();
+void add_headless_demo_scene_tests();
+void add_headless_demo_report_tests();
+void add_headless_demo_mapping_tests();
+void add_headless_demo_refusal_tests();
+void add_headless_demo_source_tests();
 }

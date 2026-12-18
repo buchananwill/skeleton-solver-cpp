@@ -1,6 +1,6 @@
 #include "corpus_path.h"
+#include "corpus_read.h"
 #include "hex_digits.h"
-#include "read_parsed.h"
 #include "same_bits.h"
 #include "suites.h"
 #include "test_registry.h"
@@ -25,7 +25,6 @@
 #include <skeleton_solver_oracle/trace.h>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -41,7 +40,6 @@ void check_corpus_case(skeleton_solver_oracle::index_entry const& entry);
 void check_refused_has_no_trace(skeleton_solver_oracle::index_entry const& entry);
 void check_trace_against(skeleton_solver_oracle::index_entry const& entry,
                          skeleton_solver::stepped_solve_result const& stepped);
-[[nodiscard]] std::vector<skeleton_solver_oracle::index_entry> read_committed_index();
 
 inline constexpr std::size_t committed_case_count = 1071;
 }
@@ -141,13 +139,6 @@ void check_trace_against(skeleton_solver_oracle::index_entry const& entry,
         EXPECT_EQ(step.positions.size(), snapshot.nodes.size()) << "boundary " << at;
         EXPECT_EQ(edge_count, snapshot.edges.size()) << "boundary " << at;
     }
-}
-
-std::vector<skeleton_solver_oracle::index_entry> read_committed_index()
-{
-    std::optional<std::vector<skeleton_solver_oracle::index_entry>> entries =
-        read_parsed("index.txt", skeleton_solver_oracle::read_index);
-    return std::move(entries).value_or(std::vector<skeleton_solver_oracle::index_entry>{});
 }
 }
 }

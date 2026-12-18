@@ -17,6 +17,7 @@ try:
     import builds
     import gate_checks
     import lint
+    import pictures
     import programs
     import toolchains
     from lint_files import Finding
@@ -79,7 +80,13 @@ def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
         raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
     checked = check_operation(toolchain, [])
     presets = builds.PRESETS if targets else builds.CLOSING_PRESETS
-    return worst([checked, builds.run_goal(builds.test, presets, toolchain)])
+    tested = builds.run_goal(builds.test, presets, toolchain)
+    return worst([checked, tested, builds.compare_pictures(presets)])
+
+
+def render_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    cases = pictures.select_cases(pictures.read_cases(REPOSITORY), targets[0] if targets else None)
+    return builds.run_goal(builds.render_of(cases), [builds.REFERENCE_PRESET], toolchain)
 
 
 def upstream_root(argument: str) -> str:
@@ -119,9 +126,12 @@ OPERATIONS = {
     "check": Operation(check_operation, "", "before review: lint everything, then the source checks"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
-    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, then test and judge a preset", fewest=1,
-                      most=2),
-    "verify": Operation(verify_operation, "[all]", "check, then test the closing presets, or all fifteen", most=1),
+    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
+                      "pictures", fewest=1, most=2),
+    "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
+                        "pictures", most=1),
+    "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",
+                        most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),

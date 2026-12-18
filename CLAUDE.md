@@ -80,8 +80,9 @@ absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy]
 | `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean |
 | `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
-| `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows |
-| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a numeric primitive, a flag or a preset; a unit closes on one of them |
+| `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits |
+| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a numeric primitive, a flag or a preset; a unit closes on one of them. It also requires every preset's pictures byte-identical to `windows_msvc`'s |
+| `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
 

@@ -1,4 +1,4 @@
-#include "read_parsed.h"
+#include "corpus_read.h"
 #include "suites.h"
 #include "test_registry.h"
 

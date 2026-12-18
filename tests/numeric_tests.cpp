@@ -1,6 +1,6 @@
+#include "corpus_read.h"
 #include "numeric_answers.h"
 #include "numeric_evaluations.h"
-#include "read_parsed.h"
 #include "same_bits.h"
 #include "suites.h"
 #include "test_registry.h"

@@ -14,9 +14,11 @@ from unittest import mock
 
 import builds
 import judging
+import pictures
 import programs
 from builds import PresetReport
 from programs import Refusal
+from test_pictures import CASES, FakeSvg
 from test_support import ScratchDirectory, accept_every_tool, report_xml
 from toolchains import Toolchain, Verdict
 
@@ -113,7 +115,9 @@ class BuildsTest(ScratchDirectory):
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
                                    msvc_version="1", sdk_version="2")
         self.fake = FakePrograms(self.repository, self.preset, str(self.visual_studio / self.compiler_name))
+        self.drawing = mock.Mock(return_value=[])
         for patch in (mock.patch.object(builds, "REPOSITORY", self.repository),
+                      mock.patch.object(builds, "picture_problems", self.drawing),
                       mock.patch.object(programs, "run", self.fake)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -405,6 +409,22 @@ class TestGoalTest(BuildsTest):
                 self.assertEqual(report.verdict, Verdict.FAIL)
                 self.assertTrue([note for note in report.notes if note.startswith(expected)], report.notes)
 
+    def test_an_unfiltered_run_checks_the_pictures_after_the_suites_and_a_filtered_one_does_not(self):
+        self.drawing.return_value = ["single_one: exit 1, not 0"]
+        report = self.perform("test")
+        self.assertEqual(report.verdict, Verdict.FAIL)
+        self.assertIn("single_one: exit 1, not 0", report.notes)
+        self.drawing.reset_mock()
+        self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
+        self.assertEqual(self.perform("test", "skeleton.other").verdict, Verdict.PASS)
+        self.drawing.assert_not_called()
+
+    def test_a_failed_build_leaves_no_pictures_to_compare(self):
+        self.write(f"repo/{builds.picture_directory(LOOP)}/stale.svg", "stale")
+        self.fake.build_code = 1
+        self.assertEqual(self.perform("test").verdict, Verdict.FAIL)
+        self.assertFalse((self.repository / builds.picture_directory(LOOP)).exists())
+
     def test_a_test_list_that_fails_to_run_fails_the_preset(self):
         self.fake.list_code = 5
         report = self.perform("test")
@@ -427,6 +447,62 @@ class TestGoalTest(BuildsTest):
         report = self.perform("test")
         self.assertEqual(report.verdict, Verdict.FAIL)
         self.assertTrue(report.notes[0].startswith("expected one skeleton_solver_tests.exe"))
+
+
+class PictureOperationsTest(ScratchDirectory):
+    """The picture check, the comparison and `render` over a stand-in for the built `skeleton_svg`."""
+
+    def setUp(self):
+        super().setUp()
+        lines = "".join(f"case {case.suite} {case.name} upstream {case.roster} {case.title}\n" for case in CASES)
+        self.write(pictures.INDEX, f"skeleton_index 1\ncases {len(CASES)}\n{lines}end\n")
+        self.svg = FakeSvg(self.root)
+        self.session = builds.Session(builds.REFERENCE_PRESET, None)
+        for patch in (mock.patch.object(builds, "REPOSITORY", self.root),
+                      mock.patch.object(builds, "build", mock.Mock(return_value="")),
+                      mock.patch.object(builds, "find_target", mock.Mock(return_value=Path("skeleton_svg"))),
+                      mock.patch.object(builds, "run_built",
+                                        lambda _session, _tool, *arguments: done(self.svg(*arguments)))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def compare(self, *presets: str) -> tuple[Verdict, str]:
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            verdict = builds.compare_pictures(presets)
+        return verdict, printed.getvalue()
+
+    def test_the_picture_check_draws_the_roster_into_an_emptied_directory(self):
+        directory = self.root / builds.picture_directory(builds.REFERENCE_PRESET)
+        self.write(f"{builds.picture_directory(builds.REFERENCE_PRESET)}/stale.svg", "stale")
+        self.assertEqual(builds.picture_problems(self.session), [])
+        self.assertEqual(sorted(path.name for path in directory.iterdir()), sorted(case.picture for case in CASES))
+        self.svg.exits[CASES[0].path] = pictures.UNREAD
+        self.assertEqual(builds.picture_problems(self.session), ["single_case_0: exit 1, not 0"])
+
+    def test_the_comparison_passes_over_a_preset_that_did_not_draw_and_fails_a_changed_byte(self):
+        for preset in ("windows_msvc", "linux_gcc"):
+            builds.picture_problems(builds.Session(preset, None))
+        presets = ("windows_msvc", "linux_gcc", "linux_clang")
+        self.assertEqual(self.compare(*presets), (Verdict.PASS, "pictures: PASS\n"))
+        changed = self.root / builds.picture_directory("linux_gcc") / CASES[3].picture
+        changed.write_bytes(changed.read_bytes() + b" ")
+        verdict, printed = self.compare(*presets)
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertIn("single_case_3: ", printed)
+
+    def test_render_shows_what_it_drew_and_says_what_it_did_not(self):
+        directory = self.root / builds.RENDER_DIRECTORY
+        self.write(f"{builds.RENDER_DIRECTORY}/stale.svg", "stale")
+        figure = builds.render_of(CASES[:2])(self.session)
+        self.assertEqual(figure, "2 drawn, shown in build/render/index.html")
+        self.assertEqual(sorted(path.name for path in directory.iterdir()),
+                         ["index.html", "single_case_0.svg", "single_case_1.svg"])
+        self.svg.text[CASES[1].path] = None
+        with self.assertRaises(builds.BuildFailure) as failure:
+            builds.render_of(CASES[:2])(self.session)
+        self.assertEqual(failure.exception.lines, ("single_case_1: wrote no file",))
+        self.assertTrue((directory / pictures.PAGE).is_file())
 
 
 class OperationTest(unittest.TestCase):
