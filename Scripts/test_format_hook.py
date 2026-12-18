@@ -1,4 +1,4 @@
-"""Tests for the edit hook, run in a throwaway copy of the tools: python -m unittest test_format_hook (from here)."""
+"""Tests for the edit hook, run in a throwaway copy of the tools. `python Scripts/dev.py tooling` runs them."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_dev import copy_tools
+from test_support import copy_tools
 from toolchains import REPOSITORY
 
 HOOK = Path(".claude") / "hooks" / "format-cpp.py"

@@ -1,0 +1,115 @@
+"""Which files formatting and lint take, how they are read, and what the tree itself is refused for.
+
+Foundation decisions 45 and 48.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Sequence
+from pathlib import Path
+from typing import NamedTuple
+
+import toolchains
+from toolchains import Refusal
+
+VENDORED = "tests/third_party/googletest/"
+NOT_LINTED = frozenset({
+    "tests/smoke/unity_smoke.cpp",
+    "tests/probes/pun_field.cpp",
+    "tests/probes/pun_parameter.cpp",
+    "tests/probes/pun_missed_field.cpp",
+    "tests/probes/planted_results_main.cpp",
+    "tests/probes/planted_faults_main.cpp",
+})
+GUARD = "solver/src/fp_guard.h"
+GUARD_END = "solver/src/fp_guard_end.h"
+GUARDS = (GUARD, GUARD_END)
+SUFFIXES = (".h", ".cpp")
+OTHER_SUFFIXES = frozenset({".hpp", ".hh", ".hxx", ".h++", ".cc", ".cxx", ".c++", ".cp", ".cppm", ".ccm", ".cxxm",
+                            ".c++m", ".ixx", ".inc", ".inl", ".ipp", ".tpp", ".tcc", ".txx"})
+HOUSE_SUFFIXES_ONLY = "C++ files are .h and .cpp"
+FORMAT_CONFIG = ".clang-format"
+TIDY_CONFIG = ".clang-tidy"
+DEVELOPMENT_FLAGS = "cmake/development_flags.json"
+CONFIGURATIONS = (FORMAT_CONFIG, TIDY_CONFIG, DEVELOPMENT_FLAGS)  # what lint reads from the tree it judges
+CONFIG_NAMES = frozenset({FORMAT_CONFIG, TIDY_CONFIG, "_clang-format", ".clang-format-ignore"})
+
+
+class Finding(NamedTuple):
+    path: str  # repository-relative, with forward slashes
+    line: int
+    check: str
+    message: str
+
+
+def in_solver(path: str) -> bool:
+    return path.startswith("solver/")
+
+
+def in_tests(path: str) -> bool:
+    return path.startswith("tests/")
+
+
+def listed_files(root: Path) -> list[str]:
+    """Every tracked or unignored file that exists; `ue-src/` is closed even if an ignore rule were lost."""
+    listed = toolchains.git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".",
+                            ":(exclude,top)ue-src")
+    return sorted({name for name in listed.split("\0") if name and (root / name).is_file()})
+
+
+def is_cpp(path: str) -> bool:
+    suffix = Path(path).suffix
+    return suffix == ".C" or suffix.lower() in OTHER_SUFFIXES.union(SUFFIXES)  # `.c` alone is C
+
+
+def has_house_suffix(path: str) -> bool:
+    return Path(path).suffix in SUFFIXES
+
+
+def cpp_files(listed: Sequence[str]) -> list[str]:
+    return [name for name in listed if is_cpp(name) and not name.startswith(VENDORED)]
+
+
+def relative_to_root(root: Path, path: str | Path) -> str | None:
+    real = Path(os.path.realpath(path))
+    real_root = Path(os.path.realpath(root))
+    return real.relative_to(real_root).as_posix() if real.is_relative_to(real_root) else None
+
+
+def covers(root: Path, path: str | Path) -> bool:
+    """Whether the path names a C++ file that formatting and lint take."""
+    return relative_to_root(root, path) in cpp_files(listed_files(root))
+
+
+def at_or_beneath(covered: Sequence[str], name: str) -> list[str]:
+    prefix = "" if name == "." else f"{name}/"
+    return [file for file in covered if file == name or file.startswith(prefix)]
+
+
+def select(root: Path, covered: Sequence[str], paths: Sequence[str]) -> list[str]:
+    """The covered files the paths name, a directory naming those beneath it; all of them for no paths."""
+    if not paths:
+        return list(covered)
+    selected: set[str] = set()
+    for path in paths:
+        name = relative_to_root(root, path)
+        named = [] if name is None else at_or_beneath(covered, name)
+        if not named:
+            raise Refusal(f"no covered C++ file at: {path}")
+        selected.update(named)
+    return sorted(selected)
+
+
+def tree_findings(listed: Sequence[str]) -> list[Finding]:
+    configs = [Finding(name, 1, "refused-configuration", "only the two root configurations may exist")
+               for name in listed
+               if Path(name).name.lower() in CONFIG_NAMES and name not in (FORMAT_CONFIG, TIDY_CONFIG)]
+    extensions = [Finding(name, 1, "refused-extension", HOUSE_SUFFIXES_ONLY)
+                  for name in cpp_files(listed) if not has_house_suffix(name)]
+    return configs + extensions
+
+
+def read_source(path: Path) -> str:
+    """The text as the rules read it: without a byte-order mark, its line endings translated."""
+    return path.read_text(encoding="utf-8-sig", errors="replace")

@@ -1,32 +1,22 @@
 """The one command (foundation decisions 40 to 44).
 
-    python Scripts/dev.py format [path ...]        apply the formatter
-    python Scripts/dev.py lint [path ...]          formatting, text rules and clang-tidy, read-only
-    python Scripts/dev.py check                    before review: lint everything
-    python Scripts/dev.py tooling                  the Python tooling tests
+    python Scripts/dev.py <operation> [what to act on]
 
-It takes no flag. The last line is `<operation>: ` and PASS (exit 0), FAIL (1: a check failed) or INCOMPLETE (2: what
-could not run or was refused, named above it).
+With no operation, it lists them. It takes no flag. The last line is `<operation>: ` and PASS (exit 0), FAIL (1: a
+check failed) or INCOMPLETE (2: what could not run or was refused, named above it).
 """
 
 from __future__ import annotations
 
-import subprocess
 import sys
+import traceback
 from collections.abc import Callable, Sequence
-from enum import IntEnum
 from typing import NamedTuple
 
 import lint
 import toolchains
 from lint_waivers import WAIVERS
-from toolchains import REPOSITORY, Refusal, Toolchain
-
-
-class Verdict(IntEnum):
-    PASS = 0
-    FAIL = 1
-    INCOMPLETE = 2
+from toolchains import REPOSITORY, Refusal, Toolchain, Verdict
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -36,74 +26,76 @@ def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
-    for waiver in WAIVERS:
-        print(f"waiver: {waiver.path}: {waiver.check}: {waiver.line} ({waiver.reason})")
-    if not WAIVERS:
-        print("waivers: none")
-    findings = lint.lint(toolchain, REPOSITORY, paths, WAIVERS)
-    for finding in findings:
-        print(f"{finding.path}:{finding.line}: {finding.check}: {finding.message}")
-    print(f"findings: {len(findings)}")
-    return Verdict.FAIL if findings else Verdict.PASS
+    lint.report_waivers(WAIVERS)
+    return lint.report_findings(lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS))
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
-    commit = toolchains.git(REPOSITORY, "rev-parse", "HEAD").strip()
-    changes = toolchains.git(REPOSITORY, "status", "--porcelain").splitlines()
-    print(f"commit: {commit}")
-    print("tree: not clean" if changes else "tree: clean")
-    for change in changes:
-        print(f"  {change}")
+    toolchains.report_tree(REPOSITORY)
     return lint_operation(toolchain, [])
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     command = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "Scripts", "-p", "test_*.py"]
     # The journal's tests run git by name.
-    environment = toolchain.environment | {"PATH": f"{toolchain.environment['PATH']};{toolchains.GIT.parent}"}
-    sys.stdout.flush()
-    done = subprocess.run(command, cwd=REPOSITORY, env=environment, check=False)
-    return Verdict.FAIL if done.returncode else Verdict.PASS
+    failed = toolchains.stream(command, toolchains.with_git(toolchain.environment), REPOSITORY)
+    return Verdict.FAIL if failed else Verdict.PASS
 
 
 class Operation(NamedTuple):
     perform: Callable[[Toolchain, Sequence[str]], Verdict]
-    takes_paths: bool
+    usage: str  # what it acts on, as its usage line shows it
+    summary: str
+    fewest: int = 0
+    most: int | None = 0  # None for no bound
 
 
 OPERATIONS = {
-    "format": Operation(format_operation, True),
-    "lint": Operation(lint_operation, True),
-    "check": Operation(check_operation, False),
-    "tooling": Operation(tooling_operation, False),
+    "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
+    "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
+    "check": Operation(check_operation, "", "before review: lint everything"),
+    "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 
 
-def attempt(name: str, targets: Sequence[str]) -> Verdict:
+def usage_lines() -> list[str]:
+    calls = {name: f"python Scripts/dev.py {name} {each.usage}".rstrip() for name, each in OPERATIONS.items()}
+    width = max(len(call) for call in calls.values())
+    return [f"    {call:<{width}}  {OPERATIONS[name].summary}" for name, call in calls.items()]
+
+
+def perform(name: str, targets: Sequence[str]) -> Verdict:
     operation = OPERATIONS.get(name)
     if operation is None:
-        print(__doc__)
-        print(f"refused: no operation named {name}")
-        return Verdict.INCOMPLETE
+        print("\n".join(usage_lines()))
+        raise Refusal(f"no operation named {name}" if name else "no operation was given")
     flags = [target for target in targets if target.startswith("-")]
-    if flags or (targets and not operation.takes_paths):
-        print(f"refused: {name} does not take {' '.join(flags or targets)}")
-        return Verdict.INCOMPLETE
-    try:
-        toolchain = toolchains.resolve()
-        print(f"toolchain: LLVM {toolchains.LLVM_VERSION} (pinned), MSVC {toolchain.msvc_version}, "
-              f"SDK {toolchain.sdk_version}")
-        return operation.perform(toolchain, targets)
-    except Refusal as refusal:
-        print(f"refused: {refusal}")
-        return Verdict.INCOMPLETE
+    if flags or (operation.most is not None and len(targets) > operation.most):
+        raise Refusal(f"{name} does not take {' '.join(flags or targets)}")
+    if len(targets) < operation.fewest:
+        raise Refusal(f"{name} needs {operation.usage}")
+    toolchain = toolchains.resolve()
+    print(f"toolchain: LLVM {toolchains.LLVM_VERSION} (pinned), MSVC {toolchain.msvc_version}, "
+          f"SDK {toolchain.sdk_version}")
+    return operation.perform(toolchain, targets)
 
 
 def main(arguments: Sequence[str]) -> int:
-    name = arguments[0] if arguments else "dev"
-    verdict = attempt(name, arguments[1:])
-    print(f"{name}: {verdict.name}")
-    return int(verdict)
+    # A character the console's code page lacks must not cost the findings or the verdict line.
+    for output in (sys.stdout, sys.stderr):
+        output.reconfigure(errors="backslashreplace")
+    name, *targets = arguments or [""]
+    try:
+        verdict = perform(name, targets)
+    except Refusal as refusal:
+        print(f"refused: {refusal}")
+        verdict = Verdict.INCOMPLETE
+    except Exception:  # every operation ends with its verdict line, whatever stopped it
+        traceback.print_exc(file=sys.stdout)
+        print("refused: the operation could not run to its end")
+        verdict = Verdict.INCOMPLETE
+    print(f"{name or 'dev'}: {verdict.name}")
+    return verdict.value
 
 
 if __name__ == "__main__":

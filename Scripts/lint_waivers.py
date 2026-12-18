@@ -1,8 +1,4 @@
-"""Each deliberate deviation from a lint rule, kept here so that the source names no tool (foundation decision 51).
-
-An entry names one file, one check and one line. It fails when it matches no line or more than one, and compiler
-diagnostics, formatting and suppressions cannot be waived.
-"""
+"""Each deliberate deviation from a lint rule, kept here so that the source names no tool (foundation decision 51)."""
 
 from __future__ import annotations
 

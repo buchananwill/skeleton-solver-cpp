@@ -1,0 +1,137 @@
+"""The analysis that reads each file compiled: clang-tidy, and which branches either lint target compiles.
+
+Foundation decisions 49 and 50.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import NamedTuple
+
+import toolchains
+from lint_files import DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, relative_to_root
+from lint_text_rules import Source
+from toolchains import TARGETS, Refusal, Toolchain
+
+UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
+BRANCH_MARKER = "#pragma lint_branch"
+CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
+CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
+DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
+                        r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
+
+
+def read_flags(root: Path) -> dict:
+    """The flags of the development build, which lint takes too."""
+    try:
+        return json.loads((root / DEVELOPMENT_FLAGS).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise Refusal(f"could not read {DEVELOPMENT_FLAGS}: {error}") from error
+
+
+def compile_flags(root: Path, relative: str, target: str) -> list[str]:
+    development = read_flags(root)
+    warnings = development["warnings"]
+    mode = development["exceptions_and_rtti"]["off"]
+    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *warnings["gnu_and_clang"], *warnings["clang"],
+             *mode["gnu_and_clang"], *(f"-D{definition}" for definition in mode["windows_definitions"]), "-I",
+             str(root / "solver" / "include")]
+    if not in_solver(relative):
+        flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
+                  str(root / VENDORED / "include")]
+    if relative.endswith(".h"):
+        flags += ["-x", "c++-header"]
+    if relative == GUARD_END:
+        flags += ["-include", str(root / GUARD)]
+    return flags
+
+
+class Branch(NamedTuple):
+    line: int  # the line of its directive
+    index: int  # its place among the branches opened
+
+
+def logical_lines(text: str) -> Iterator[tuple[int, list[str], str]]:
+    """Each logical line: the number of its first line, its physical lines and what they read joined."""
+    physical: list[str] = []
+    joined = ""
+    for number, line in enumerate(text.split("\n"), 1):
+        physical.append(line)
+        joined += line
+        if joined.rstrip().endswith("\\"):
+            joined = joined.rstrip()[:-1]
+            continue
+        yield number - len(physical) + 1, physical, joined
+        physical, joined = [], ""
+    if physical:
+        yield number - len(physical) + 1, physical, joined
+
+
+def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
+    """Put a marker after each conditional directive and name the branches that hold code of their own."""
+    marked: list[str] = []
+    opened: list[int] = []  # the line of each branch's directive
+    holds_code: set[int] = set()
+    enclosing: list[int] = []
+    for first, physical, line in logical_lines(uncommented):
+        marked += physical
+        directive = CONDITIONAL.match(line)
+        if directive and directive[1] == "endif":
+            del enclosing[-1:]
+        elif directive:
+            if not directive[1].startswith("if"):
+                del enclosing[-1:]
+            enclosing.append(len(opened))
+            marked.append(f"{BRANCH_MARKER} {len(opened)}")
+            opened.append(first)
+        elif enclosing and line.strip() and not CODELESS_DIRECTIVE.match(line):
+            holds_code.add(enclosing[-1])
+    return "\n".join(marked), [Branch(opened[index], index) for index in sorted(holds_code)]
+
+
+def preprocessed(toolchain: Toolchain, root: Path, relative: str,
+                 marked: str) -> list[subprocess.CompletedProcess[bytes]]:
+    """The marked text, standing in for the file, as each target's preprocessor leaves it."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / Path(relative).name
+        copy.write_text(marked, encoding="utf-8")
+        return [toolchains.run([toolchain.clang, *compile_flags(root, relative, target), "-iquote",
+                                (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment)
+                for target in TARGETS]
+
+
+def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: Source) -> list[Finding]:
+    """A branch holding code that neither target compiles, which clang-tidy therefore never reads."""
+    marked, branches = mark_branches(source.uncommented)
+    if not branches:
+        return []
+    reached: set[int] = set()
+    for done in preprocessed(toolchain, root, relative, marked):
+        if done.returncode != 0:
+            return [Finding(relative, 1, "clang-diagnostic-error", toolchains.text_of(done.stderr).strip())]
+        output = toolchains.text_of(done.stdout)
+        reached |= {int(index) for index in re.findall(rf"{BRANCH_MARKER} (\d+)", output)}
+    return [Finding(relative, branch.line, UNREACHED_BRANCH_CHECK, "neither lint target compiles this branch")
+            for branch in branches if branch.index not in reached]
+
+
+def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Finding]:
+    found: set[Finding] = set()
+    for target in TARGETS:
+        command = [toolchain.clang_tidy, "--quiet", f"--config-file={root / TIDY_CONFIG}", root / relative, "--",
+                   *compile_flags(root, relative, target)]
+        done = toolchains.run(command, toolchain.environment)
+        output = toolchains.text_of(done.stdout) + toolchains.text_of(done.stderr)
+        diagnostics = list(DIAGNOSTIC.finditer(output))
+        if done.returncode != 0 and not diagnostics:
+            raise Refusal(f"clang-tidy failed on {relative} for {target}: {output.strip()}")
+        for diagnostic in diagnostics:
+            path = relative_to_root(root, diagnostic["path"]) or diagnostic["path"]
+            check = diagnostic["checks"].split(",")[0]
+            found.add(Finding(path, int(diagnostic["line"]), check, diagnostic["message"]))
+    return sorted(found)

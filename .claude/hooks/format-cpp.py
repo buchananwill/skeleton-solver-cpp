@@ -28,10 +28,10 @@ def main() -> int:
 
     file_path = (payload.get("tool_input") or {}).get("file_path", "")
     sys.path.insert(0, str(SCRIPTS_DIR))
-    import lint
+    import lint_files
 
     path = REPO_ROOT / file_path
-    if not lint.is_cpp(file_path) or not lint.covers(REPO_ROOT, path):
+    if not lint_files.is_cpp(file_path) or not lint_files.covers(REPO_ROOT, path):
         return 0
 
     command = [sys.executable, "-B", str(SCRIPTS_DIR / "dev.py"), "format", str(path)]
