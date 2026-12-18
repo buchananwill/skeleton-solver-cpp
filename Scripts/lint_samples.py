@@ -15,6 +15,7 @@ from lint_waivers import Waiver
 
 SOURCE_PATH = "solver/src/sample.cpp"
 HEADER_PATH = "solver/src/sample.h"
+PUBLIC_HEADER_PATH = "solver/include/skeleton_solver/sample.h"
 TEST_PATH = "tests/sample.cpp"
 FRAMEWORK_PATH = "tests/sample_tests.cpp"
 COLLISIONS = "unity-build, inclusion and macro collisions"
@@ -172,8 +173,8 @@ int declare_once();
 COMMENT_SOURCE = """#include <string_view>
 
 // The oracle's order is kept, as check and min there name functions that delete nothing.
-/* A new block may say float, enum and namespace without being any of them. */
-inline constexpr std::string_view words = "check new delete float namespace { enum DISABLED_"; // the refused words
+/* A new block may say float, enum, namespace and DISABLED_ without being any of them. */
+inline constexpr std::string_view words = "check new delete float namespace { enum"; // the refused words
 """
 
 FUNCTION_TYPE_SOURCE = """#include <functional>
@@ -480,7 +481,8 @@ def whole_rule_samples() -> Iterator[Sample]:
     yield Sample("LE.R23", "readability-function-size",
                  "int f(int x) {\n if (x) {\n  if (x > 1) {\n   if (x > 2) {\n    return 1;\n   }\n  }\n }\n"
                  " return 0;\n}", conforming=THRESHOLD_SOURCE)
-    for violating in ("int* p = new int;", "void f(int* p)\n{\n    delete p;\n}"):
+    for violating in ("int* p = new int;", "void f(int* p)\n{\n    delete p;\n}",
+                      "int* p = ne\\\nw int(1);"):
         yield Sample("CSAFE.R2", "skeleton-new-delete", violating, conforming=DEFAULTED_SOURCE)
     yield Sample("CSAFE.R2", "cppcoreguidelines-no-malloc", "#include <cstdlib>\nvoid* f() { return std::malloc(4); }")
     yield Sample("scope 13", "clang-diagnostic-error", "int f() { throw 1; }")
@@ -494,7 +496,7 @@ def part_rule_samples() -> Iterator[Sample]:
     yield Sample("CPS.R8", "misc-include-cleaner", "#include <vector>")
     yield Sample("LE.R21", "misc-include-cleaner", "#include <vector>")
     yield Sample("LE.R21", "readability-duplicate-include", "#include <vector>\n#include <vector>")
-    for violating in ("enum kind { one };", "enum struct kind { one };"):
+    for violating in ("enum kind { one };", "enum struct kind { one };", "en\\\num kind { one };"):
         yield Sample("CPS.R16", "skeleton-enum-class", violating, conforming=ENUM_SOURCE)
     yield Sample("CPS.R19", "cert-dcl50-cpp", "void f(int n, ...) { (void)n; }")
     yield Sample("CPS.R27", "readability-isolate-declaration", "int f() { int a = 1, b = 2; return a + b; }")
@@ -559,22 +561,27 @@ def safety_samples() -> Iterator[Sample]:
                       "int f()\n{\n    [[maybe_unused]] static int count = 0;\n    return 0;\n}",
                       "int f()\n{\n    alignas(8) static int count = 0;\n    return count;\n}"):
         yield Sample("CSAFE.R9", "skeleton-mutable-static", violating, conforming=STATIC_SOURCE)
-    yield Sample("CSAFE.R13", "skeleton-anonymous-namespace", "namespace {", conforming=HELPER_SOURCE)
+    for violating in ("namespace {", "namespace[[]]\n{\n}", 'namespace __attribute__((visibility("hidden"))) {}'):
+        yield Sample("CSAFE.R13", "skeleton-anonymous-namespace", violating, conforming=HELPER_SOURCE)
     for violating in ("static int count_sides(int corners);",
                       "namespace skeleton_solver::detail\n{\nstatic int count_sides(int corners)\n{\n"
                       "    return corners;\n}\n}",
                       "static inline int count_sides(int corners);", "static constexpr int count_sides(int corners);",
-                      "template <typename Value>\nstatic Value twice(Value value);", "static int count(0);"):
+                      "template <typename Value>\nstatic Value twice(Value value);", "static int count(0);",
+                      "stat\\\nic int count_sides(int corners);"):
         yield Sample("CSAFE.R13", "skeleton-static-function", violating, conforming=HELPER_SOURCE)
-    for violating in ("float x;", "long double x;"):
+    for violating in ("float x;", "long double x;", "flo\\\nat x;", "double x = 1.0L * width;",
+                      "auto const x = 1.5F;"):
         yield Sample("CSAFE.R15", "skeleton-float-type", violating, conforming=FLOAT_OUTSIDE_SOURCE,
                      conforming_path=TEST_PATH)
     yield Sample("CSAFE.R15", "performance-type-promotion-in-math-fn",
                  "#include <math.h>\nfloat f(float x) { return sqrt(x); }")
     yield Sample("CSAFE.R15", "clang-diagnostic-double-promotion", "double f(float x) { return x; }")
-    for violating in ("double y = std::sin(x);", "double y = hypot(a, b);", "double y = ::pow(a, b);"):
+    for violating in ("double y = std::sin(x);", "double y = hypot(a, b);", "double y = ::pow(a, b);",
+                      "auto y = std::arg(z);", "#include <complex>"):
         yield Sample("CSAFE.R17", "skeleton-platform-math", violating, conforming=PLATFORM_MATH_SOURCE)
-    for violating in ("std::ranges::sort(values);", "std::stable_sort(values.begin(), values.end());"):
+    for violating in ("std::ranges::sort(values);", "std::stable_sort(values.begin(), values.end());",
+                      "sort(values.begin(), values.end());"):
         yield Sample("CSAFE.R19", "skeleton-unstable-sort", violating, conforming=SORT_OUTSIDE_SOURCE,
                      conforming_path=TEST_PATH)
     yield Sample("CSAFE.R21", "skeleton-ambient-header", "#include <chrono>", conforming=CLOCK_OUTSIDE_SOURCE,
@@ -604,16 +611,18 @@ def safety_samples() -> Iterator[Sample]:
                       "struct holder\n{\n    enum class kind { first };\n};\nvoid f(holder::kind const& chosen);",
                       "void f(int const* maybe);",
                       "void f(int count,\n       double const& factor);", "void f(double const& = 1.0);",
+                      "bool operator<(int const& left, int right);",
                       "auto const l = [](double const& a, double b) { return a < b; };"):
         yield Sample("CSAFE.R25", "skeleton-value-parameter", violating, conforming=VALUE_PARAMETER_SOURCE,
-                     conforming_path=HEADER_PATH)
+                     conforming_path=PUBLIC_HEADER_PATH)
 
 
 def testing_samples() -> Iterator[Sample]:
     for rule, violating in (("CT.R6", "EXPECT_DOUBLE_EQ(a, b);"), ("CT.R7", "ASSERT_FLOAT_EQ(a, b);")):
         yield Sample(rule, "skeleton-hidden-tolerance", violating, path=TEST_PATH)
     for violating in ("GTEST_SKIP();", "void DISABLED_solve();", "#include <gtest/gtest-spi.h>",
-                      '#include "gtest/gtest-spi.h"', "EXPECT_NONFATAL_FAILURE(run(), \"\");"):
+                      '#include "gtest/gtest-spi.h"', "EXPECT_NONFATAL_FAILURE(run(), \"\");",
+                      'add_test("skeleton.a.DISABLED_x", body);'):
         yield Sample("CT.R11", "skeleton-hidden-red", violating, conforming=COMMENT_SOURCE, path=TEST_PATH)
     for violating in ("void set_for_testing();", "#define SKELETON_SOLVER_TEST_ONLY", "FRIEND_TEST(suite, name);"):
         yield Sample("CT.R13", "skeleton-test-seam", violating, conforming="int read_latest_only_value();\n")
@@ -689,16 +698,23 @@ def raw_pointer_samples() -> Iterator[Sample]:
     once = "#pragma once\n"
     for violating in ("void f(int* p);", "int* f();", "void f(int& value)\n{\n    auto* p = &value;\n}",
                       "char const* read_name();", "void f(void (*callback)(int));", "using callback = void (*)(int);",
-                      "int& (*make)();", "int (*table)[3];", "decltype(f())* p;"):
+                      "int& (*make)();", "int (*table)[3];", "decltype(f())* p;", "__typeof__(f())* p;",
+                      "void f(void (*const callback)(int));", "void f(void(__stdcall* callback)(int));"):
         yield Sample("CPS.R73", "skeleton-raw-pointer", violating, conforming=RAW_POINTER_SOURCE)
     for violating in ("namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}",
                       "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}",
-                      "inline void (*hook)(int) = nullptr;", "typedef void (*callback)(int);"):
+                      "inline void (*hook)(int) = nullptr;", "typedef void (*callback)(int);",
+                      "inline int* const shared(nullptr);",
+                      "#define SKELETON_SOLVER_AS_POINTER(x) reinterpret_cast<int*>(x)\nint read(long address);"):
         yield Sample("CPS.R73", "skeleton-raw-pointer", once + violating, conforming=VALUE_PARAMETER_SOURCE,
-                     path=HEADER_PATH)
+                     path=PUBLIC_HEADER_PATH)
+    # A header that no host includes is at no boundary.
+    yield Sample("CPS.R73", "skeleton-raw-pointer", once + "void f(int* p);", conforming=VALUE_PARAMETER_SOURCE,
+                 path=HEADER_PATH, conforming_path=PUBLIC_HEADER_PATH)
     for path, prefix, conforming in ((SOURCE_PATH, "", RAW_POINTER_SOURCE),
-                                     (HEADER_PATH, once, VALUE_PARAMETER_SOURCE)):
+                                     (PUBLIC_HEADER_PATH, once, VALUE_PARAMETER_SOURCE)):
         for violating in ("struct node\n{\n    node* next{};\n};", "struct node\n{\n    void (*callback)(int);\n};",
+                          "struct node\n{\n    void(__stdcall* callback)(int);\n};",
                           "struct node\n{\n    int (*table)[3];\n};",
                           "struct __declspec(dllexport) node\n{\n    node* next{};\n};"):
             yield Sample("CSAFE.R4", "skeleton-raw-pointer-member", prefix + violating, conforming=conforming,
@@ -716,9 +732,14 @@ def suppression_samples() -> Iterator[Sample]:
                       "[[clang::suppress]] int x;", "[[gsl::suppress(\"bounds\")]] int x;",
                       "__attribute__((no_sanitize(\"address\"))) void f();",
                       "__attribute__((__no_sanitize__(\"address\"))) void f();",
-                      "[[gnu::__no_sanitize_address__]] void f();", "__declspec(suppress(28251)) void f();"):
+                      "[[gnu::__no_sanitize_address__]] void f();", "__declspec(suppress(28251)) void f();",
+                      "%\\\n:pragma clang diagnostic ignored \"-Wshadow\"",
+                      "#/*\n*/ pragma clang diagnostic ignored \"-Wshadow\"",
+                      "#define SKELETON_SOLVER_JOIN(a, b) a##b"):
         yield Sample("lint 52", "skeleton-suppression", violating)
     yield Sample("lint 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_SOURCE, path=GUARD)
+    yield Sample("lint 52", "skeleton-suppression", "#pragma clang diagnostic ignored \"-Wshadow\"",
+                 conforming=GUARD_SOURCE, path=GUARD)
     yield Sample("lint 52", "skeleton-suppression", "// NOLINT", conforming=GUARD_END_SOURCE, path=GUARD_END,
                  companions=((GUARD, GUARD_SOURCE),))
 

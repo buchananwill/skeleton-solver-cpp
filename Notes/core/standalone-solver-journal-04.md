@@ -202,6 +202,8 @@ For the lead:
     raw-pointer boundary, where SSC.D167 rules solver/include/ alone.
 15. **The LLVM 22 job (the user, 2026-12-18) will need the user's permission to download and install it, and approval of
     the CLAUDE.md wording that names the toolchain.**
+16. **Skill text awaiting the user's approval (SSC.D118):** CPS.R71 in cpp-style says defaulted equality, which scope
+    decision 30 withholds for floating-point values.
 
 ## Decisions
 
@@ -278,6 +280,39 @@ For the lead:
   - **Safety F4, the entry warnings decision 2 requires:** the MSVC set silences warnings from headers found through
     `INCLUDE` (`/external:env:INCLUDE`, `/external:W0`), because the Windows SDK's winioctl.h raises C4668 and the smoke
     must include windows.h. The library's own headers and sources keep the full set.
+- **176. Node 4's merge starts three jobs in parallel: node 5's C++ (feature/numeric-foundation), node 6's second unit
+  (feature/boundary-types) and the rest of node 4 (feature/demo-drawing).** (SSC.D158)
+  - Node 7's spec writer is dispatched when node 5's first draft commits (SSC.D163).
+- **177. Both rebuttals of the C++ revision are upheld: shape F3 (scope decision 30 withholds `==` for floating-point
+  values, whatever CPS.R71 says) and shape F13 (CMake must read the manifest as judging.py does, audit C++ F7).**
+  (SSC.D175)
+  - Removing the framework's own `/external:W0` interface flag changes no target's effective warnings, so warnings
+    decision 2 asks no entry for it.
+- **178. A third pun-check exemption is allowed: `vector2` and `double` against `normalisation`, placed beside the
+  public types' checks alone, so boundary decision 4's six conversion signatures stand as written.** (amends scope
+  decision 68)
+  - They fail the check only because `normalisation` is an aggregate whose first member is a `vector2`, so brace elision
+    reaches it from a point or a number. The reverse directions do not compile, so a swapped call is still refused, and
+    an unbraced argument of the wrong type does not convert.
+  - The alternative, changing a public type node 4 declared to scope section 1, costs the settled surface to guard
+    against a braced argument.
+  - Told to the user, who may reverse it.
+- **179. Node 7's spec writer is dispatched (docs/single-loop-spec), on node 5's first committed draft, 281d3f0.**
+  (SSC.D163)
+  - The draft was committed and not yet reported by its implementer; the spec writes against it and says where a change
+    would move it.
+- **180. The user, 2026-12-18: Install LLVM 22.1.8 and leave 23 aside for now.** (SSC.F82)
+  - The lead's reading of the user's "Ok", told to the user: all three recommendations are agreed, so no preset keeps an
+    older clang, the installs go to C:/Toolchains/llvm-22.1.8 and, as root, /usr/local/lib/llvm-22.1.8 in WSL, and
+    22.1.8 is the pin.
+  - The install runs now, as it stays off PATH and disturbs nothing in flight. The repository changes still wait for the
+    branches in flight, and for the lead's approval of the spec.
+- **181. `panel_view` declares `inset` before `top_left`, against the headless-demo roster's order, and the spec's text
+  takes the same edit.** In the spec's order a `vector2` brace-initialises a `panel_view`, so `map_point`'s parameters
+  fail the pun check decision 38 requires; every construction uses designated initialisers, so nothing else changes.
+- **182. The user, 2026-12-18: The CLAUDE.md command-table change on feature/demo-drawing (3bfc45b) is approved:** the
+  picture check on an unfiltered `test`, the picture comparison in `verify`, and the `render` operation (headless-demo
+  decision 42).
 
 ## Findings
 
@@ -309,3 +344,16 @@ For the lead:
   tests.** (a cpp-verifier's record feature-demo-headers/verify-1.md on 82852a7, 2026-12-18; the lead read its report)
   - The reader's suite has 1,167 tests and takes 45 s of the 300 s limit on the sanitised preset.
   - Nodes 5 and 6 may start their C++ (SSC.D158), as may node 4's drawing slice.
+- **F82. The LLVM 22 spec is committed as proposed at 658777e on docs/llvm-22-toolchain: release 22.1.8, installed off
+  PATH at C:/Toolchains/llvm-22.1.8 and in WSL at /usr/local/lib/llvm-22.1.8, with clang-format moving too.** (the LLVM
+  22 spec writer's report, 2026-12-18; the lead read the report, not the spec)
+  - Custom checks are still experimental and need `--experimental-custom-checks`.
+  - Nothing was installed or run, so whether the build, lint and tests pass on 22 is unmeasured.
+  - Three questions wait on the user: whether any preset keeps an older clang, the locations and privileges, and whether
+    22 stands now that 23.1.8 is current.
+- **F83. The lint audit fix is green on a head that holds the whole arc branch, and is merged: `check` PASS, `tooling`
+  PASS with 388 tests, `windows_clang_sanitised` 1,193 passed with none red, `oracle check` 124 of 124.** (a
+  cpp-verifier's record fix-lint-audit/verify-2.md on 2b479ed, 2026-12-18; the lead read its report)
+  - This is also the merged-head record for node 3's audit fixes (SSC.F80).
+  - `tooling` took 803 s against 394 to 431 s earlier in the day, with other jobs running; it is unexplained and worth
+    timing alone.
