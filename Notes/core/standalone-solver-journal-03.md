@@ -169,5 +169,33 @@ For the lead:
     foundation-decisions.md line 448's stale "file namespace's name" and `skeleton-mutable-static` extended to
     file-local `static` functions.
   - Each C++ brief still states the rule until the sweep lands.
+- **126. The user, 2026-12-18: Unit 1's second revision is accepted on its two open points, and the spec follows the
+  code: foundation §1 is amended so Refusal, bare_environment and the reach check live in programs.py, and shape F2 is
+  answered in part with the family tables and LEFT_TO_REVIEW kept as two statements the test holds equal.**
+  - The user agreed on 2026-12-18 to both, as the lead recommended (SSC.F60).
+  - programs.py's purpose is running a program and Git, and the three pieces belong to it, so the cycle-breaking move
+    leaves one cohesive module and not a grab bag. Foundation §1 had placed the environment and reach checks in
+    toolchains.py.
+  - The duplication in F2 is the check: safety F7 needs an expectation independent of the table, or the test compares
+    the table with itself (SF.R17). The remainder of shape F2 is declined for that reason.
+- **127. Decision 55's table is split to match LEFT_TO_REVIEW, and the work rides with the by-value fold (SSC.D122).**
+  - Where a merged cell holds two remainders, each rule gets its own row: R8's is weight and R64's is privacy (LE.R21,
+    CPS.R43). This is the lead's ruling on F60's second flag, which follows the code and was not put to the user.
+  - The same delegate that folds the by-value list into foundation §1 and decision 55 makes the §1 amendment and the
+    split, so each text is written once.
+- **128. Commit c317bca is not accepted as it stands: it trimmed the reasons out of about a dozen approved decisions to
+  fit 500 lines, and goes back for a revision that restores them.**
+  - Lost reasons that matter: decision 9's "with the canary passing" and decision 10's "only a standard template shared
+    by link order crossed that line, and no pragma reaches it" (what the guard cannot cover), decision 12's "decimals
+    formatted under a changed mode were wrong", decision 50's "a Linux-only branch has no analysis beyond them",
+    decision 57's "adds nothing while `new` is refused", decision 17's note that each notice arrives with its routine,
+    and the lint-configuration sentence about a file one directory above that disabled both tools.
+  - The by-value list's contents are stated twice, in the spec paragraph and in Scripts/value_parameters.py. **The
+    module is the one source, and the spec says what the list is for, that it stops at two words and that it is cited by
+    reviewers, and not what it contains** (LE.R1).
+  - If the file still does not fit 500 lines with every reason restored, the delegate reports it and does not trim: the
+    lint decisions then move to a spec of their own, which the lead rules.
+  - The R8 and R64 rows reuse the checks of the cells they were split from, and the implementer verifies them against
+    lint_samples.py. The implementer also splits the prototype's scanner out of the data module (the delegate's report).
 
 ## Findings
