@@ -267,6 +267,17 @@ For the lead:
 - **174. The user, 2026-12-18: The whole pinned LLVM moves to 22 (compiler, clang-tidy, sanitiser runtimes), MSVC and
   GCC unchanged, and the user permits downloading and installing it.** (confirms SSC.D173's reading)
   - Its spec is written now, by an Opus spec writer, so the job is ready when the branches in flight have merged.
+- **175. The C++ fix's review is ruled, and the library change to `keeps_subnormals` is accepted: it reads the product's
+  bits, accepting exactly what it did before.** (SSC.D167, F4)
+  - **Safety F1 and F2, the latent hole of audit F6:** scope decision 29's promise of refusal stands and is not
+    narrowed. Each library source that does floating-point arithmetic carries its own fusion probe. There is one such
+    source today, so **node 5's first new library source brings the per-source probe**, and foundation decision 8 says
+    so.
+  - **Safety F3 (unconfirmed), upheld:** the MSVC set gains `/external:templates-`, so warnings raised by templates the
+    library instantiates are still reported.
+  - **Safety F4, the entry warnings decision 2 requires:** the MSVC set silences warnings from headers found through
+    `INCLUDE` (`/external:env:INCLUDE`, `/external:W0`), because the Windows SDK's winioctl.h raises C4668 and the smoke
+    must include windows.h. The library's own headers and sources keep the full set.
 
 ## Findings
 
@@ -293,3 +304,8 @@ For the lead:
   verifier's record fix-oracle-audit/verify-3.md on d26c73a, 2026-12-18; the lead read its report) (SSC.D168)
   - `tooling` passed with 345 tests on this branch before the last two repairs (verify-1.md). The arc head after this
     session's merges is a tree no verifier has seen, and gets one run when the other branches are in.
+- **F81. Node 4's first slice, the public headers and the oracle reader, is green on its first build and is merged:
+  1,193 passed, none red, on `windows_clang_sanitised` and `linux_arm64_gcc`; `check` PASS; `tooling` PASS with 361
+  tests.** (a cpp-verifier's record feature-demo-headers/verify-1.md on 82852a7, 2026-12-18; the lead read its report)
+  - The reader's suite has 1,167 tests and takes 45 s of the 300 s limit on the sanitised preset.
+  - Nodes 5 and 6 may start their C++ (SSC.D158), as may node 4's drawing slice.
