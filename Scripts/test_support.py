@@ -53,6 +53,11 @@ def copy_tools(root: Path) -> None:
     (root / "Scripts").mkdir(parents=True)
     for script in (REPOSITORY / "Scripts").glob("*.py"):
         shutil.copy(script, root / "Scripts" / script.name)
+    # The real waivers name files of the real tree, and lint reports a waiver that matches no line as stale.
+    waivers = (root / "Scripts" / "lint_waivers.py").read_text(encoding="utf-8")
+    start = waivers.index("WAIVERS: tuple[Waiver, ...] = (")
+    (root / "Scripts" / "lint_waivers.py").write_text(waivers[:start] + "WAIVERS: tuple[Waiver, ...] = ()\n",
+                                                      encoding="utf-8")
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")
     seed_repository(root)
 
