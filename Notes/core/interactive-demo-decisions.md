@@ -2,7 +2,7 @@
 title: "Interactive Demo: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -11,8 +11,9 @@ part_of: [standalone-solver-roadmap.md]
 
 This spec traverses node 9, Interactive demo, of the [roadmap](./standalone-solver-roadmap.md), under the
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It fixes what the demo does without a window: the
-edited input, the replay, the steps, the diagnostics and what a canvas holds. It has three components: the
+edited input, the replay, the steps, the diagnostics and what a canvas holds. It has four components: the
 [worker](./interactive-demo-worker-decisions.md) ("worker n"), the live solve off the window's thread, the
+[canvas](./interactive-demo-canvas-decisions.md) ("canvas n"), zoom, look, id numbering and insertion on an edge, the
 [viewer](./interactive-demo-viewer-decisions.md) ("viewer n"), the window, the third-party code and the preset, and the
 [exit](./interactive-demo-exit-decisions.md) ("exit n"), the tests, verification, completion and waits. Each fixes
 declarations (§1) and behaviour (§2), without function bodies. The node starts on replay of the oracle over node 6's
@@ -21,8 +22,8 @@ public types and completes only once it runs on node 7 (SSC.D103, SSC.D192).
 [Headless demo](./headless-demo-decisions.md) is "node 4 n", [boundary](./boundary-decisions.md) "node 6 n",
 [single-loop solver](./single-loop-decisions.md) "node 7 n" and its [proof](./single-loop-proof-decisions.md) "proof n".
 Node 4's drawing was read at `02b657f`, unmerged. *(interpretation)* is this writer's reading of an approved text and
-*(unmeasured)* what was not tried. No declaration here was compiled or pun-checked. **§5 holds what is the user's to
-decide**, and each decision that waits on it is written as recommended and marked *(question n)*.
+*(unmeasured)* what was not tried. No declaration here was compiled or pun-checked. **§5 holds the user's rulings on
+this spec's thirteen questions** (SSC.D199, SSC.D204), and a decision that rests on one cites it by its number.
 
 ## 1. Type Roster
 
@@ -220,66 +221,14 @@ void select_diagnostic(session& changed, std::size_t place);
 void select_refusal(session& changed);
 ```
 
-`demo/interaction/include/skeleton_solver_demo/canvas_view.h`
-
-```cpp
-struct canvas_point { double x{}; double y{}; };   // points from the canvas's top left, y down
-using canvas_offset = strong_value<struct canvas_offset_tag, canvas_point>;
-using canvas_width = strong_value<struct canvas_width_tag, double>;
-using canvas_height = strong_value<struct canvas_height_tag, double>;
-using points_per_length = strong_value<struct points_per_length_tag, double>;
-using zoom_factor = strong_value<struct zoom_factor_tag, double>;
-struct canvas_size { canvas_width width; canvas_height height; };
-struct camera { points_per_length scale{1}; skeleton_solver::vector2 centre; };
-struct canvas_view { canvas_size size; skeleton_solver_demo::camera camera; };
-[[nodiscard]] camera fit_camera(solve_input const& input, canvas_size size);
-[[nodiscard]] camera pan_camera(canvas_view view, canvas_offset moved);
-[[nodiscard]] camera zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor);
-[[nodiscard]] std::optional<canvas_point> map_to_canvas(canvas_view view, skeleton_solver::vector2 point);
-[[nodiscard]] std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_point point);
-```
-
-`demo/interaction/include/skeleton_solver_demo/pointer.h`
-
-```cpp
-struct vertex_drag { loop_vertex vertex; skeleton_solver::vector2 from; canvas_point pressed; };
-[[nodiscard]] selection pick_element(session const& shown, canvas_view view, canvas_point pointer);
-[[nodiscard]] std::optional<move_vertex> make_drag_edit(vertex_drag drag, canvas_view view, canvas_point pointer);
-```
-
-`demo/interaction/include/skeleton_solver_demo/canvas_drawing.h`
-
-```cpp
-using canvas_row = strong_value<struct canvas_row_tag, int>;
-using span_left = strong_value<struct span_left_tag, double>;
-using span_right = strong_value<struct span_right_tag, double>;
-using not_drawn_count = strong_value<struct not_drawn_count_tag, int>;
-enum class id_labels { hidden, shown };
-enum class emphasis { none, selected, dimmed };          // dimmed: an earlier skeleton while the next solves
-using paint_opacity = strong_value<struct paint_opacity_tag, double>;
-inline constexpr paint_opacity dimmed_opacity{0.3};
-struct fill_span { canvas_row row; span_left left; span_right right; };
-struct canvas_stroke { element_class drawn_as{}; skeleton_solver_demo::emphasis emphasis{};
-                       std::array<canvas_point, 2> ends; };
-struct canvas_dot { element_class drawn_as{}; skeleton_solver_demo::emphasis emphasis{}; canvas_point centre; };
-struct canvas_label { canvas_point at; std::string text; };
-struct canvas_drawing
-{
-    region_ground ground{};
-    std::vector<fill_span> fill;
-    std::vector<canvas_stroke> strokes;
-    std::vector<canvas_dot> dots;
-    std::vector<canvas_label> labels;
-    not_drawn_count not_drawn;
-};
-[[nodiscard]] std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view);
-[[nodiscard]] canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels);
-```
+**The canvas's headers of this target**, `canvas_view.h`, `pointer.h`, `canvas_drawing.h` and `canvas_look.h`, are in
+[canvas](./interactive-demo-canvas-decisions.md) §1.
 
 `demo/interaction/include/skeleton_solver_demo/inspection.h`
 
 ```cpp
 [[nodiscard]] std::vector<std::string> compose_inspection(session const& shown); // of what is selected
+[[nodiscard]] skeleton_solver::removed_vertex_count count_removed_vertices(session const& shown); // of every loop
 ```
 
 ## 2. Decisions / Specification
@@ -303,9 +252,8 @@ struct canvas_drawing
 4. **The layers run one way**: the window links the interaction, the interaction links the replay, the document and the
    drawing, and the interaction includes neither SDL nor Dear ImGui, so every behaviour here is built and tested on all
    fifteen presets.
-5. **The viewer may reach the oracle's reader through the replay, for good** *(interpretation of scope §1 after
-   SSC.D103, question 2)*: it reads this repository's own development data, and `skeleton_svg` still drops the reader at
-   node 7.
+5. **The viewer may reach the oracle's reader through the replay, for good** (SSC.D103, SSC.D204, question 2, amending
+   scope §1): it reads this repository's own development data, and `skeleton_svg` still drops the reader at node 7.
 
 ### Replay, then the solver
 
@@ -325,22 +273,25 @@ struct canvas_drawing
     that state brings the record back and any other state hides it.
 12. **The differences are `skeleton_solver_oracle::find_outcome_differences` of the current solved outcome and the
     record**, computed as that outcome arrives, only for an unedited opened case, and listed whole, so a difference of
-    one bit that no pixel shows is still named *(question 4)*.
+    one bit that no pixel shows is still named (SSC.D204, question 4).
 13. **A record is shown as recorded and never as right**: a case of the known-defect roster is labelled so, and a
     difference is listed without a judgement, as the register or a later node may explain it.
 14. **A holed solve is shown as node 7 returns it until node 8 lands**, a first snapshot, `multi_ring_step_refused` and
-    an incomplete result, and node 8 then changes no file of this node *(question 1)*.
+    an incomplete result, and node 8 then changes no file of this node (SSC.D204, question 1).
 
 ### The edited input
 
 15. **A `solve_input` is exactly what one solve is given and is never repaired**: no snapping, clamping, reordering,
     rewinding or validation, so whatever the library would refuse can be made and its refusal seen.
 16. **The starting input is the L (0, 0), (0, 800), (400, 800), (400, 400), (800, 400), (800, 0)** (SSC.D201), in
-    screen-pixel units, clockwise with y up, unweighted, at default options. It is no committed case *(question 13)*.
+    screen-pixel units, clockwise with y up, unweighted, at default options. It is no committed case, so it shows
+    `not solved` until node 7 (SSC.D204, question 13).
 17. **An edit that names what the input does not hold changes nothing**, and no id or index from a session, file or
     outcome is followed before its range is checked.
 18. **Inserting a vertex puts it directly after the edge's first vertex, and both halves keep that edge's weight**.
-    Worked: weights (1, 2, 3, 4), insert on edge 1, gives (1, 2, 2, 3, 4).
+    A double click gives it the edge's closest point and never the pointer's, and nothing on an edge of no length
+    (SSC.D203, canvas 18 and 19). Worked: weights (1, 2, 3, 4), insert on edge 1, gives (1, 2, 2, 3, 4), and on the
+    edge from (0, 0) to (0, 800) a click at caller's (12, 300), at unit size, inserts (0, 300).
 19. **Deleting a vertex erases the weight of the edge leaving it, so the joined edge keeps the weight of the edge that
     entered it**, as canonicalisation's survivors do (node 6 27). Worked: weights (1, 2, 3, 4), delete vertex 2, gives
     (1, 2, 4).
@@ -355,7 +306,7 @@ struct canvas_drawing
 24. **A weight array of the wrong length is left as it is by every edit but clearing and deleting its hole**, and
     setting a weight in it changes nothing, so an opened `weight_count` refusal stays what was opened.
 25. **History is a list of whole inputs**: an edit drops the states after the current one and appends, undo and redo
-    move along it, and an edit whose `format_solve_input` text is unchanged appends nothing *(question 5)*.
+    move along it, and an edit whose `format_solve_input` text is unchanged appends nothing (SSC.D204, question 5).
 26. **A drag is one edit**: each movement replaces the preview from the last committed state, release commits it, and
     cancelling, or coming back to within the drag's threshold, restores that state bit for bit.
 27. **A typed number is taken only when entered, by `parse_number` over the whole text, and shown by `format_number` in
@@ -366,7 +317,7 @@ struct canvas_drawing
 28. **The demo has one parser of a case's input records**, proof 28's, and it lives in `demo/document`: it reads up to
     `outcome` or `end`, refuses by line what node 4 9 refuses in those records, and sizes no storage from a count.
 29. **Saving writes those input records and `end`**, ASCII with LF, each number shortest round trip, each option spelled
-    out, so node 7's `skeleton_svg` draws a saved input and a person can reproduce what was seen *(question 5)*.
+    out, so node 7's `skeleton_svg` draws a saved input and a person can reproduce what was seen (SSC.D204, question 5).
 30. **Saving replaces only a file that itself parses as `input_only`**, so it can overwrite neither an oracle record
     nor an unrelated file.
 31. **Opening follows the file's ending**: `recorded_outcome` opens as a replay through the reader, with its fault shown
@@ -387,7 +338,8 @@ struct canvas_drawing
 
 36. **The report is node 4 22's lines, made by the same functions, or `solving` alone while a solve is awaited**, every
     diagnostic in the library's order, each with its `detail` beneath it, which a screen can show and a byte-compared
-    picture could not (node 4 24).
+    picture could not (node 4 24). A current result that removed vertices has their count under the outcome's line
+    (SSC.D203, canvas 17).
 37. **Each diagnostic is labelled blocking or informational by `skeleton_solver::is_blocking`** and by nothing of the
     demo's own.
 38. **Choosing a diagnostic with an element selects that node or edge at the result**, and one without an element
@@ -420,38 +372,43 @@ struct canvas_drawing
 45. **Caller y points up and canvas y down, with one scale**: `x = width / 2 + (p.x - c.x) * s` and
     `y = height / 2 - (p.y - c.y) * s`. Worked: 800 by 600, c (0, 0), s 100 sends (1, 2) to (500, 100).
 46. **Zooming keeps the point under the pointer still**. Worked: that view zoomed by 2 about (500, 100) has s 200 and c
-    (0.5, 1), and (1, 2) still maps to (500, 100).
-47. **Fitting reads the finite input vertices alone and gives the limiting extent 0.8 of the canvas**, a zero extent
-    gives way to the other, and two zeros give scale 1.
+    (0.5, 1), and (1, 2) still maps to (500, 100). The wheel's step and limits are canvas 5 and 6 (SSC.D202).
+47. **Fitting reads the finite input vertices alone and gives the limiting extent 0.8 of the canvas**, centred on their
+    box, a zero extent gives way to the other, and two zeros give scale 1. Unit size has that centre at scale 1, and
+    which of the two an input opens at is canvas 1 and 2 (SSC.D202, SSC.D203).
 48. **A drag adds the pointer's movement to the position the vertex had when pressed**: `x + dx / s`, `y - dy / s`,
     and under three points of movement is no edit. Worked: s 100, from (1, 2), pressed (400, 300), pointer (450, 280)
     gives (1.5, 2.2).
 49. **Picking takes the nearest point within eight points, then the nearest segment within eight**: an input vertex
     wins a tie with a node and an input edge with a graph edge, so editing always has its handle. A dimmed node or edge
-    is never picked.
-50. **The canvas looks as node 4's picture does**: the same classes and colours from the same functions, a 24-point
-    stub along the basis of an edge without a target, a dot for a zero length, and diagnostics' marks at the result
-    alone. A refusal marks its vertex or edge, or the whole loop where it names only that. While a solve is awaited the
-    earlier skeleton is dimmed and has no mark.
-51. **The region is filled even-odd by horizontal spans, one per row of canvas, with no triangulation** *(question 6,
-    SSC.F56)*: Dear ImGui fills no polygon with holes, and spans also fill a crossing or half-edited input. An edge
-    crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a square
-    from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
+    is never picked. A double click, which only inserts, reaches an input edge within fifteen (canvas 18).
+50. **The canvas looks as node 4's picture does, on its white and with no new class**: the same classes and colours from
+    the same functions, a 24-point stub along the basis of an edge without a target, a dot for a zero length, and
+    diagnostics' marks at the result alone. It adds a dot for each skeleton node and a halo on what is selected, at
+    stated sizes (SSC.D203, canvas 7 to 12). A refusal marks its vertex or edge, or the whole loop where it names only
+    that. While a solve is awaited the earlier skeleton is dimmed and has no mark.
+51. **The region is filled even-odd by horizontal spans, one per row of canvas, with no triangulation** (SSC.D204,
+    question 6, SSC.F56): Dear ImGui fills no polygon with holes, and spans also fill a crossing or half-edited input.
+    An edge crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a
+    square from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
 52. **What cannot be drawn is left out and counted**, as node 4 20: a non-finite point, an element out of range, a
     line with an unmappable end. A loop with an unmappable vertex is out of the fill, and lines are clipped in doubles.
-53. **Ids are labels that a person switches on**, for input vertices and for nodes and edges not dimmed, off at the
-    start.
+53. **Ids are labels that a person switches on, off at the start, and they are in one numbering at a time** (SSC.D203,
+    canvas 13 to 17): with a current result the solve's node and edge ids and an `x` on each vertex it removed, else
+    the input's vertex indices. No element has two numbers and nothing dimmed has any.
 
 ### What this spec changes of other specs
 
-54. **The implementing changes amend other specs as follows, and each amendment waits on its question**:
+54. **The amendments of other specs are ruled (SSC.D204) and are these.** The four rows of question 4 are ruled into
+    node 4's and node 7's specs before node 7's demo or comparison code is written, and the implementing changes make
+    the others:
 
     | Spec | Amendment |
     |---|---|
-    | scope §1 | `skeleton_viewer` also depends, through the replay, on the oracle's reader *(question 2)* |
-    | lint, on what `check` covers | clang-tidy of the window's two directories is `viewer check`'s *(question 9)* |
-    | foundation 26 and 28, verification 12 | the gate's snapshot, its sixteenth preset and the held archives *(question 10)* |
-    | node 4 §1 *(question 4, as are the three rows below)* | the drawing's class, edge classification, colours and two report-line functions become public headers, and `source_failure` moves to the document |
+    | scope §1 | `skeleton_viewer` also depends, through the replay, on the oracle's reader (question 2) |
+    | lint, on what `check` covers | clang-tidy of the window's two directories is `viewer check`'s (question 9) |
+    | foundation 26 and 28, verification 12 | the gate's snapshot, its sixteenth preset and the held archives (question 10), and its ThreadSanitizer row, which is no preset (question 12) |
+    | node 4 §1 (question 4, as are the three rows below) | the drawing's class, edge classification, colours with the page's two (canvas §1) and two report-line functions become public headers, and `source_failure` moves to the document |
     | proof §1, 28, 29 | the input parser is `demo/document`'s, and `demo/source/solve_source.cpp` reads through it and solves by `solve_stepped` |
     | proof §1, 12 | `find_outcome_differences` is the reader library's, so the tests, the parity check and the viewer share one comparison |
     | proof §1, 30 | whichever of nodes 7 and 9 lands first makes `demo/replay`, and until node 7's move `skeleton_svg` calls `read_replay_scene` |
@@ -477,15 +434,16 @@ struct canvas_drawing
 - The colour literals in the drawing's style sheet, which then takes them from `get_colour` and `get_region_colour`.
 - `find_outcome_differences` in `tests/solve_comparison.h`, which proof §1 plans and is then never written there.
 
-## 5. For the user
+## 5. The user's rulings
 
-Each is written above, or in a component, as recommended, but 3, which is ruled, and 12, which nothing here assumes.
+All thirteen are ruled as recommended, 3 by SSC.D199 and all by SSC.D204, and are written so above or in a component.
+None is open. The numbers are the questions' own.
 
-| | Question | Recommended | Otherwise |
+| | Question | Ruled | Not taken |
 |---|---|---|---|
 | 1 | Does node 9 complete on node 7, while a holed solve still refuses its first step of several rings? (14) | Yes, as SSC.D192 says: holes are edited and replayed whole, and node 8 changes nothing here. | Completion also waits on node 8. |
 | 2 | May the viewer keep a link to the oracle's reader, which scope §1's line for it does not name? (5) | Yes, and scope §1 gains the words, as SSC.D103 keeps the replay. | Replay leaves the viewer at node 7, and divergences are found by the parity check alone. |
-| 3 | Does the skeleton follow a drag live? (9) | Ruled, SSC.D199: yes, from a worker thread, with the old skeleton dimmed while a new one is solving. | Not open. |
+| 3 | Does the skeleton follow a drag live? (9) | Yes, from a worker thread, with the old skeleton dimmed while a new one is solving (SSC.D199). | None: it was ruled before it was put. |
 | 4 | May node 9 amend node 4's and your approved node 7 proof spec as decision 54 lists? (12, 54) | Yes: each is one home for what would otherwise be written twice. | The demo carries its own classification, parser and comparison. |
 | 5 | Is the editing surface right: undo and redo, open and save of case inputs, holes added as squares, no drawing point by point? (21, 25, 29) | Yes: it reaches every input with few modes. | Drop undo or saving, or add point-by-point drawing. |
 | 6 | Is an aliased span fill under an anti-aliased outline good enough? (51) | Yes: it is right for any holes and needs no triangulator. | An in-house bridge and ear clip, about 100 lines for one hole in the spike, or no fill. |

@@ -2,7 +2,7 @@
 title: "Interactive Demo Viewer: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-18
 part_of: [interactive-demo-decisions.md]
 ---
@@ -11,14 +11,15 @@ part_of: [interactive-demo-decisions.md]
 
 This component of node 9's [interactive demo](./interactive-demo-decisions.md) ("demo n") fixes the window over it, the
 third-party code that only the window uses, and the preset and commands that reach it. What proves them is the
-[exit](./interactive-demo-exit-decisions.md) spec's ("exit n"). It fixes declarations (§1) and behaviour (§2), without
-function bodies. [Scope](./standalone-solver-scope-decisions.md) is "scope n",
+[exit](./interactive-demo-exit-decisions.md) spec's ("exit n"), and what it paints is the
+[canvas](./interactive-demo-canvas-decisions.md) spec's ("canvas n"). It fixes declarations (§1) and behaviour (§2),
+without function bodies. [Scope](./standalone-solver-scope-decisions.md) is "scope n",
 [foundation](./foundation-decisions.md) "foundation n", [verification](./verification-decisions.md) "verification n" and
 [lint](./lint-decisions.md) "lint n".
 
 *(spike)* is what the viewer spike measured on this machine (SSC.F56, the message of `e10aafd`), evidence and no draft
 (SSC.D104). *(source)* was read by this writer on 2026-12-18 from the official release API or the official archive, §5.
-*(unmeasured)* was not tried, and nothing here was built. The questions are demo §5's, cited *(question n)*.
+*(unmeasured)* was not tried, and nothing here was built. A question is one of demo §5's, all ruled (SSC.D204).
 
 ## 1. Type Roster
 
@@ -126,7 +127,7 @@ struct viewer_state
 {
     session current;
     solve_worker worker;              // from node 7, and one for every session
-    std::optional<skeleton_solver_demo::camera> camera; // empty until fitted to a canvas of known size
+    std::variant<opening_kind, skeleton_solver_demo::camera> camera; // the kind until a frame knows the canvas's size
     canvas_size canvas;               // of the last frame
     screen_origin origin;             // the canvas's top left, of the last frame
     std::optional<vertex_drag> drag;
@@ -135,7 +136,7 @@ struct viewer_state
     field_texts fields;
     viewer_message message;
 };
-[[nodiscard]] viewer_state make_viewer_state(session const& opened); // starts the worker
+[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as); // starts the worker
 ```
 
 `demo/viewer/sdl_host.h`, in namespace `skeleton_solver_demo`
@@ -174,8 +175,8 @@ void draw_inspection_panel(viewer_state& state);
 
 ### Third-party code
 
-1. **The window has two dependencies, at §1's pins, and no other** (scope 37, SSC.D25, question 7): no file dialog,
-   image, font, maths or triangulation library is added.
+1. **The window has two dependencies, at §1's pins, and no other** (scope 37, SSC.D25, SSC.D204, question 7): no file
+   dialog, image, font, maths or triangulation library is added.
 2. **They are fetched by `demo/third_party` from their official URLs, held to their SHA-256, and only when
    `SKELETON_SOLVER_VIEWER` is on.** Both hashes were reproduced by a fresh download *(source)*, and SDL's equals the
    digest GitHub publishes for the asset.
@@ -209,8 +210,8 @@ void draw_inspection_panel(viewer_state& state);
 
 ### The preset and the commands
 
-14. **The one preset is `windows_viewer`: MSVC, x64, Release, Ninja, inheriting `windows_msvc`** *(question 8)*, so it
-    adds an option and no second toolchain.
+14. **The one preset is `windows_viewer`: MSVC, x64, Release, Ninja, inheriting `windows_msvc`** (SSC.D204,
+    question 8), so it adds an option and no second toolchain.
 15. **A fresh clone needs Visual Studio 2022 with its CMake tools, a network once, and these three commands in its x64
     developer prompt**, with no Python, install or other download *(the prompt's own CMake and Ninja unmeasured)*:
 
@@ -230,22 +231,27 @@ void draw_inspection_panel(viewer_state& state);
 18. **The window is a shell over the interaction and decides nothing it could decide**: panels hand it edits,
     selections and positions, and paint what `compose_canvas`, `compose_inspection` and the report's lines return.
 19. **It starts on the case file it is given, else on the starting input**, and a bad argument opens no window.
-20. **The layout is fixed, in three columns without docking**: cases, files, input and options on the left; canvas and
-    step bar in the middle; report and inspection on the right. Docking is on another branch of Dear ImGui *(spike)*.
+20. **The layout is fixed, in three columns without docking, and the side columns yield to the canvas** (decision 34):
+    cases, files, input with its edit buttons, and options on the left; canvas with the step bar and view buttons in
+    the middle; report and inspection on the right. Docking is on another branch of Dear ImGui *(spike)*.
 21. **The case list is the committed index's, by id and roster with a filter**, from the source tree's `tests/oracle`,
     and says so where there is none. It shows no title, as titles are UTF-8 and the embedded font is minimal.
-22. **The controls are these**, and each also has a button or field where it takes a value:
+22. **The controls are these** (SSC.D202, SSC.D203), and each also has a button or field where it takes a value:
 
     | Control | Does |
     |---|---|
     | left press; drag on a vertex | selects; moves the vertex |
-    | double click on an input edge | inserts a vertex at the pointer |
+    | double click within 15 points of an input edge | inserts a vertex on that edge, at its closest point |
     | Delete | deletes the selected vertex |
     | Shift+Delete | deletes the hole that holds the selection |
     | H over the canvas | adds a hole at the pointer, its half side a twentieth of the visible smaller extent |
     | Escape | cancels a drag, else clears the selection |
-    | middle or right drag; wheel; F | pans; zooms at the pointer; fits |
+    | middle or right drag; wheel | pans; zooms at the pointer |
+    | `show unit size` button | one unit to one screen point, centred on the shape |
+    | `fit shape` button, or F | fits the shape |
+    | step bar: slider, position, first, back, forward, last | moves to and names the step (decision 35) |
     | Left, Right; Home, End | the step before or after; snapshot 0, the result |
+    | buttons: add hole, delete vertex, undo, redo | as H, Delete, Ctrl+Z and Ctrl+Y do (decision 36) |
     | Ctrl+Z; Ctrl+Y | undo; redo |
     | I | switches the id labels |
     | fields | coordinates, a weight, both floors, winding, filter, paths |
@@ -254,12 +260,19 @@ void draw_inspection_panel(viewer_state& state);
     | report's lines | a press selects that diagnostic's element, or the refusal's place |
 
 23. **No key acts on the canvas while a text field has the focus**, so typing a number cannot edit a shape.
-24. **The camera fits when an input is opened, or at the first frame that knows the canvas's size where none is known
-    yet, and at no edit**, so the start is framed and the view never moves under a drag. Worked: the starting L
-    (SSC.D201) on 800 by 600 gets c (400, 400) and s 0.6, so (0, 0) is drawn at (160, 540), three points of drag are 5
-    units, a pick's eight points 13.3, and a new hole's half side 50.
-25. **A canvas point is a pixel divided by the window's display scale**, and style and font scale with it, so radii and
-    widths hold on a high-DPI screen *(unmeasured: the spike's scale was 1)*.
+24. **The camera is framed when an input is opened, or at the first frame that knows the canvas's size where none is
+    known yet, and at no edit or resize**, so the start is framed and the view never moves under a drag. The starting
+    input, at launch and by `new`, opens at unit size where it fits and fitted otherwise, and an opened case always
+    fitted (SSC.D203, canvas 1 and 2). Worked, for the starting L (SSC.D201), c (400, 400) in both:
+
+    | Canvas | s | (0, 0) drawn at | three points of drag | a pick's eight points | a new hole's half side |
+    |---|---|---|---|---|---|
+    | 880 by 880, where it fits | 1 | (40, 840) | 3 units | 8 units | 44 |
+    | 800 by 600, where it does not | 0.6 | (160, 540) | 5 units | 13.3 units | 50 |
+
+25. **A canvas point is a pixel divided by the window's display scale**, and style and font scale with it, so unit size
+    is one unit to one such point, and the radii, widths, dashes and label size of canvas 8 and 15 hold on a high-DPI
+    screen *(unmeasured: the spike's scale was 1)*.
 26. **The font is the embedded ProggyForever, added by `AddFontDefaultVector`**, as `AddFontDefault` may choose the
     bitmap font that §1 compiles out *(source)*.
 27. **The window writes nothing but a save that was asked for**: Dear ImGui's ini and log file names are null.
@@ -274,6 +287,21 @@ void draw_inspection_panel(viewer_state& state);
 32. **The worker starts before SDL is initialised**, so it can inherit no environment that SDL or a renderer set.
 33. **The window closes before the worker is joined**, as the host is destroyed ahead of the state, so a solve in
     progress holds up the process's exit and never the window's.
+
+### The window's size and its visible controls (SSC.D202, SSC.D203)
+
+34. **The window opens large enough for a canvas of 840 points square, within the display's usable area**, so the L
+    opens at unit size where the display allows: each side column is 300 points and narrows to 200 before the canvas
+    gives up any of its 840 *(interpretation, unmeasured)*. A 1080p display at 125% has 864 points of height before
+    the taskbar and the frame, so there the L opens fitted.
+35. **The step bar is always visible beneath the canvas**: a slider with one position for each snapshot and then the
+    result, the position as `step n / N` or `result`, N being the last snapshot's index, and first, back, forward and
+    last buttons. It moves through the outcome whose steps are drawn, an earlier one included. First and back are
+    disabled at snapshot 0, forward and last at the result, and all of it without a snapshot. Worked: of fifteen
+    snapshots the slider has sixteen positions, and back from `result` shows `step 14 / 14`.
+36. **Add hole, delete vertex, undo and redo are buttons too, each disabled where it would change nothing**, and add
+    hole puts the hole at the canvas's centre with H's half side. Worked: on the L as it opens that centre is the
+    reflex corner (400, 400), so that hole crosses the outline and from node 7 its refusal shows until it is moved.
 
 ## 3. Deferred (explicitly out of scope)
 

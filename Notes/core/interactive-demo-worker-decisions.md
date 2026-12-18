@@ -2,7 +2,7 @@
 title: "Interactive Demo Worker: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-18
 part_of: [interactive-demo-decisions.md]
 ---
@@ -22,7 +22,8 @@ the ruling, and *(unmeasured)* what was not tried. Nothing here was compiled or 
 ## 1. Type Roster
 
 In namespace `skeleton_solver_demo`, in target `skeleton_solver_demo_interaction`, all of it arriving with node 7's
-live solve. The session's fields and `emphasis::dimmed` are in demo §1's blocks of their files.
+live solve. The session's fields are in demo §1's block of their file. `emphasis::dimmed` and `dimmed_opacity` are in
+[canvas](./interactive-demo-canvas-decisions.md) §1's, cited "canvas n".
 
 `demo/interaction/CMakeLists.txt`
 
@@ -124,8 +125,8 @@ void update_solve(session& changed, solve_worker& worker); // once a frame: requ
 ### While the next one solves
 
 17. **While `is_solving`, the earlier outcome's skeleton stays at the shown step, dimmed**: its interior edges in their
-    classes, and its nodes that are no vertex of its input, at `dimmed_opacity` over the outline, holes and fill of the
-    input as shown.
+    classes, and the dots of its nodes that are no exterior node (canvas 9), at `dimmed_opacity`, which is 0.6
+    (SSC.D203), over the outline, holes and fill of the input as shown.
 18. **Nothing else of an earlier outcome is shown as the input's**: no mark, failed ground, label, report line or
     difference, and the report says `solving`.
 19. **Nothing of an earlier outcome can be picked, selected or inspected**, as its ids and maps are another input's.
