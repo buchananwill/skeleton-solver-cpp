@@ -11,10 +11,9 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import NamedTuple
 
-from lint_scopes import (ATTRIBUTES, Kind, Scope, cleaned_head, declares_function, segments_holding,
-                         without_arguments)
+from lint_scopes import (ATTRIBUTES, CONSTEXPR, Kind, Scope, cleaned_head, declarations_of,
+                         parenthesis_precedes_assignment, segments_holding, without_arguments)
 
-CONSTEXPR = re.compile(r"\bconstexpr\b")
 CONST = re.compile(r"\bconst\b")
 STATEMENT_START = r"(?<![^;{}])"
 STATIC_DECLARATION = re.compile(
@@ -30,7 +29,8 @@ class Static(NamedTuple):
 
 
 def is_constant(declaration: re.Match[str]) -> bool:
-    # A type's own parentheses are gone once its template arguments are, so the first left ends the declared name.
+    # `cleaned_head` drops a type's template arguments and the parentheses of `decltype`, so that the first `(` left
+    # ends the declared name. What stands before `static` holds only specifiers, and needs its lists gone alone.
     after = cleaned_head(declaration["after"]).partition("(")[0]
     text = f"{without_arguments(declaration['before'])} {after}"
     # `const` makes the object constant unless a `*` follows it, which leaves the pointer itself writable.
@@ -39,10 +39,11 @@ def is_constant(declaration: re.Match[str]) -> bool:
 
 @lru_cache(maxsize=1)  # the two rules read each text in turn
 def statics(code: str) -> tuple[Static, ...]:
-    declarations = list(STATIC_DECLARATION.finditer(code))
+    read = declarations_of(code)
+    declarations = list(STATIC_DECLARATION.finditer(read.text))
     standing: dict[int, tuple[bool, Scope]] = {}
-    for segment in segments_holding(code, [declaration.start("hit") for declaration in declarations]):
-        function = declares_function(segment.text)
+    for segment in segments_holding(read, [declaration.start("hit") for declaration in declarations]):
+        function = parenthesis_precedes_assignment(segment.text)
         standing.update((offset, (function, segment.scope)) for offset in segment.offsets)
     return tuple(Static(each.start("hit"), is_constant(each), *standing[each.start("hit")]) for each in declarations)
 

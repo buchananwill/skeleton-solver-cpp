@@ -91,7 +91,7 @@ class WholeTreeTest(ScratchRepository):
     def test_lint_passes_a_tree_with_no_cpp(self):
         self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], []), lint.Report([], []))
 
-    def test_the_six_violating_files_are_formatted_but_not_linted(self):
+    def test_the_violating_files_are_formatted_but_not_linted(self):
         for name in lint_files.NOT_LINTED:
             self.write(name, "int*  counter = 0;\n")
         report = lint.lint_paths(TOOLCHAIN, self.root, [], [])

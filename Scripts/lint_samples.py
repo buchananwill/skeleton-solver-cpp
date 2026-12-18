@@ -173,8 +173,8 @@ int declare_once();
 COMMENT_SOURCE = """#include <string_view>
 
 // The oracle's order is kept, as check and min there name functions that delete nothing.
-/* A new block may say float, enum and namespace without being any of them. */
-inline constexpr std::string_view words = "check new delete float namespace { enum"; // the refused words, DISABLED_ too
+/* A new block may say float, enum, namespace and DISABLED_ without being any of them. */
+inline constexpr std::string_view words = "check new delete float namespace { enum"; // the refused words
 """
 
 FUNCTION_TYPE_SOURCE = """#include <functional>

@@ -6,6 +6,7 @@ The plants are `gate_plants`'; what is here is each reading on its own, and the 
 from __future__ import annotations
 
 import unittest
+from collections.abc import Callable, Sequence
 
 import gate_checks
 import gate_plants
@@ -215,8 +216,8 @@ class UnwaivableTest(test_support.ScratchDirectory):
 class HostileTextTest(unittest.TestCase):
     """Each text is large and shaped to make a pattern or a line count run over the text again and again."""
 
-    def assert_linear(self, probes_of, read) -> None:
-        test_support.assert_scanned_in_linear_time(self, probes_of, HUGE // test_support.GROWTH, read)
+    def assert_linear(self, probes_of: Callable[[int], Sequence[str]], read) -> None:
+        test_support.assert_scanned_in_linear_time(self, probes_of, HUGE, read)
 
     def test_a_solver_source(self):
         def probes(size: int) -> list[str]:

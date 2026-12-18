@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import unittest
 
-import lint_source
 import lint_text_rules
 from test_support import assert_scanned_in_linear_time
 
 HEADER = "solver/include/skeleton_solver/a.h"
 SOURCE = "solver/src/a.cpp"
-PROBE_SIZE = 10_000
+PROBE_SIZE = 40_000
+
+
 def probes(size: int) -> tuple[str, ...]:
     return (
         "int* " * size,
@@ -43,12 +44,15 @@ def probes(size: int) -> tuple[str, ...]:
         "void(__stdcall* f" * size,
         "static const const " * size,
         "int f(int* p) = delete;\n" * size,
+        "requires (" * size + "int* p",
+        "#define A int* p\n" * size,
+        "a<" * size + ">" * size + " int* p;",
         "int* const " * size,
     )
 
 
 def checks(text: str, path: str = SOURCE) -> set[str]:
-    found = lint_text_rules.text_findings(path, lint_source.scan(text))
+    found = lint_text_rules.text_findings(path, text)
     return {finding.check for finding in found if finding.check.startswith("skeleton-raw-pointer")}
 
 
@@ -186,7 +190,7 @@ class RawPointerTest(unittest.TestCase):
             "struct host\n{\n    typedef void (*callback)(int);\n};",
             "inline auto const read = [](int& value) { int* p = &value; return *p; };"), HEADER)
 
-    def test_a_header_outside_solver_and_a_source_have_no_boundary(self):
+    def test_a_header_outside_solver_include_and_a_source_have_no_boundary(self):
         for path in (SOURCE, "solver/src/a.h", "tests/a.h", "tests/a.cpp", "demo/a.h"):
             with self.subTest(path=path):
                 self.assertEqual(checks("void f(int* p);", path), {"skeleton-raw-pointer"})
@@ -197,12 +201,16 @@ class RawPointerTest(unittest.TestCase):
             "void h(void (*&callback)(int));",
             "void f(void(__stdcall* callback)(int));",
             "void (*const table[2])(int);",
-            "__typeof__(f())* next;"))
+            "__typeof__(f())* next;",
+            "__typeof(f())* next;",
+            "__decltype(f())* next;"))
         self.assert_checks({"skeleton-raw-pointer-member"}, (
             "struct s\n{\n    void(__stdcall* callback)(int);\n};",
             "struct s\n{\n    void(CALLBACK* callback)(int);\n};",
             "struct s\n{\n    void (*const callback)(int);\n};",
-            "struct s\n{\n    __typeof__(f())* next;\n};"))
+            "struct s\n{\n    __typeof__(f())* next;\n};",
+            "struct s\n{\n    __typeof(f())* next;\n};",
+            "struct s\n{\n    __decltype(f())* next;\n};"))
 
     def test_a_comparison_or_a_shift_before_a_dereference_is_no_type(self):
         self.assert_checks(set(), (
@@ -216,7 +224,13 @@ class RawPointerTest(unittest.TestCase):
             "inline std::vector<int*> const table(4);",
             "template <typename T>\ninline T* const registry(nullptr);",
             "inline int* shared(&value);",
-            "inline int* const chosen(other);"), HEADER)
+            "inline int* const chosen(other);",
+            "inline constexpr int* shared(other);",
+            "inline constexpr std::array<int*, 2> table(make_table());"), HEADER)
+        self.assert_checks(set(), (
+            "constexpr int* find(int* from) noexcept;",
+            "constexpr int* find(int* from)\n{\n    return from;\n}",
+            "int* find(other);"), HEADER)
 
     def test_a_macro_s_pointer_type_takes_no_exemption_from_the_declaration_after_it(self):
         macro = "#define SKELETON_SOLVER_AS_POINTER(x) reinterpret_cast<int*>(x)\n"
@@ -229,8 +243,19 @@ class RawPointerTest(unittest.TestCase):
     def test_a_macro_that_opens_a_class_is_read_as_the_class_it_writes(self):
         macro = "#define SKELETON_SOLVER_NODE(Name) \\\n    struct Name \\\n    { \\\n        %s \\\n    }\n"
         self.assert_checks({"skeleton-raw-pointer-member"}, (macro % "Name* next{};",))
-        found = lint_text_rules.text_findings(SOURCE, lint_source.scan(macro % "static auto tie(Name& object);"))
-        self.assertEqual([each.check for each in found], [])
+
+    def test_a_macro_without_braces_in_a_class_body_declares_its_member(self):
+        self.assert_checks({"skeleton-raw-pointer-member"}, (
+            "struct s\n{\n#define SKELETON_SOLVER_FIELD int* next;\n};",
+            "class s\n{\n#define SKELETON_SOLVER_FIELD(Name) int* Name{}\n    int total{};\n};"), HEADER)
+
+    def test_a_requires_clause_is_no_initialiser(self):
+        self.assert_checks(set(), (
+            "template <typename T>\n    requires(!std::is_void_v<T>)\nvoid f(T* p);",
+            "template <typename T>\n    requires(sizeof(T) > 1)\nvoid f(T* p);",
+            "template <typename T>\n    requires std::integral<T> && (sizeof(T) > sizeof(decltype(g(h(T{})))))\n"
+            "void f(T* p);",
+            "template <typename T>\nvoid f(T* p)\n    requires(sizeof(T) > 1);"), HEADER)
 
     def test_a_detail_namespace_of_another_name_is_no_detail(self):
         self.assert_checks(set(), (

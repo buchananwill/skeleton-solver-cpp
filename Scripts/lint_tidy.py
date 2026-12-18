@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, TIDY_CONFIG, VENDORED, Finding, in_solver, is_header,
-                        relative_to_root)
+from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, Finding, in_solver,
+                        is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
 from toolchains import TARGETS, Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
-FINISHED_EXIT_CODES = (0, 1)  # clang-tidy ends with 1 where it has printed an error, and every warning is one
+ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
@@ -50,7 +50,7 @@ def read_flags(root: Path) -> list[str]:
 
 def compile_flags(root: Path, relative: str, target: str, development: Sequence[str]) -> list[str]:
     flags = ["--no-default-config", f"--target={target}", "-std=c++20", *development, "-I",
-             str(root / "solver" / "include")]
+             str(root / PUBLIC_INCLUDE)]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
                   str(root / VENDORED / "include")]
@@ -139,7 +139,7 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
         done = programs.run(command, toolchain.environment)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         diagnostics = list(DIAGNOSTIC.finditer(output))
-        finished = done.returncode in FINISHED_EXIT_CODES and (done.returncode == 0 or diagnostics)
+        finished = done.returncode == 0 or (done.returncode == ERRORS_EXIT_CODE and diagnostics)
         if not finished:
             raise Refusal(f"clang-tidy failed on {relative} for {target}, exit {done.returncode}: {output.strip()}")
         for diagnostic in diagnostics:

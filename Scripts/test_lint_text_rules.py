@@ -5,22 +5,12 @@ from __future__ import annotations
 import unittest
 
 import lint_files
-import lint_source
 import lint_text_rules
 
 
 def findings(text: str, path: str = "solver/src/a.cpp") -> list[tuple[int, str]]:
-    found = lint_text_rules.text_findings(path, lint_source.scan(text))
+    found = lint_text_rules.text_findings(path, text)
     return sorted({(finding.line, finding.check) for finding in found})
-
-
-class ScanTest(unittest.TestCase):
-    def test_blanks_comments_and_literals_but_keeps_include_paths_and_digit_separators(self):
-        source = lint_source.scan(
-            '#include "a.h"\nint x = 1\'000; // new\n/* delete\n */ auto y = R"(float)" \'n\';\n')
-        self.assertEqual(source.code,
-                         '#include "a.h"\nint x = 1\'000;       \n         \n    auto y = R"       " \' \';\n')
-        self.assertEqual(source.comments, [(30, "// new"), (37, "/* delete\n */")])
 
 
 class TextRuleTest(unittest.TestCase):
@@ -207,6 +197,25 @@ class TextRuleTest(unittest.TestCase):
                                                      "nth_element(first, middle, last);"))
         self.assert_silent("skeleton-unstable-sort", ("values.sort();", "items->sort();", "sort_stably(items, less);",
                                                       "detail::sort(items);"))
+
+    def test_a_declaration_named_like_a_sort_is_none_and_a_call_after_a_keyword_is_one(self):
+        self.assert_silent("skeleton-unstable-sort", (
+            "struct s\n{\n    void sort();\n};", "int& sort(items& values);",
+            "std::vector<int> sort(std::vector<int> values);", "item* nth_element(item* first, int count);"))
+        self.assert_fires("skeleton-unstable-sort", (
+            "return sort(first, last);", "else sort(first, last);", "if (a && sort(first, last))"))
+
+    def test_a_continuation_within_a_raw_literal_hides_nothing_after_it(self):
+        text = 'auto s = R"( )\\\n" /* )";\nint* p = new int;\n'
+        self.assertIn((3, "skeleton-new-delete"), findings(text))
+        self.assertIn((3, "skeleton-raw-pointer"), findings(text))
+
+    def test_the_digraph_of_token_pasting_at_the_start_of_a_line_is_still_read(self):
+        self.assert_fires("skeleton-suppression", ("#define SKELETON_SOLVER_JOIN(a, b) a /*\n*/%:%: b",))
+
+    def test_a_static_member_of_a_macro_that_opens_a_class_is_no_finding(self):
+        macro = "#define SKELETON_SOLVER_NODE(Name) \\\n    struct Name \\\n    { \\\n        %s \\\n    }\n"
+        self.assertEqual(findings(macro % "static auto tie(Name& object);"), [])
 
     def test_a_narrow_or_extended_literal_is_refused_in_solver(self):
         self.assert_fires("skeleton-float-type", tuple(f"auto const x = {literal} * width;" for literal in

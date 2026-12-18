@@ -11,8 +11,10 @@ import re
 from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Iterator
+from enum import Enum
 
 import value_parameters
+from lint_scopes import CONDITION_KEYWORDS, OPERATOR_NAME, angle_lists, declarations_of
 
 LISTED = frozenset({*value_parameters.BUILTINS, *value_parameters.STANDARD, *value_parameters.PROJECT})
 OWN_NAMESPACES = r"(?:skeleton_solver\w*::)*(?:detail::)?"
@@ -20,12 +22,21 @@ TYPE_NAME = r"[\w:]+(?: +[\w:]+)*"
 ENUM_CLASS = re.compile(r"\benum\s+class\s+(\w+)")
 STRONG_ALIAS = re.compile(rf"\busing\s+(\w+)\s*=\s*(?:\w+::)*strong_value\s*<[^,;<>]*,\s*({TYPE_NAME})\s*>\s*;")
 PLAIN_ALIAS = re.compile(rf"\busing\s+(\w+)\s*=\s*({TYPE_NAME})\s*;")
-# An angle bracket opens only after a word, as a template's does. A statement's parentheses hold a condition or an
-# operand, and an `operator`'s symbol is no bracket.
-BRACKET = re.compile(r"(?P<symbol>\boperator\s*(?:<=>|<<=?|<=?|>>=?|>=?|->))|->"
-                     r"|(?P<statement>\b(?:if|while|for|switch|sizeof|alignof)\b(?:\s*constexpr)?\s*\()"
-                     r"|(?P<lambda>\]\s*\()|\w\s*<|[(){}>;]")
-NO_PARAMETERS = "x"  # an open parenthesis that holds none
+# The brackets but the angle ones, which `angle_lists` pairs. A statement's parentheses hold a condition or an operand,
+# and an `operator`'s symbol is no bracket.
+BRACKET = re.compile(rf"(?P<symbol>{OPERATOR_NAME.pattern})"
+                     rf"|(?P<statement>\b(?:{CONDITION_KEYWORDS}|sizeof|alignof)\b(?:\s*constexpr)?\s*\()"
+                     r"|(?P<lambda>\]\s*\()|(?P<parenthesis>\()|(?P<end_parenthesis>\))"
+                     r"|(?P<brace>\{)|(?P<end_brace>\})")
+
+
+class Open(Enum):
+    """A bracket still open."""
+
+    PARAMETERS = "parameter list"
+    OPERAND = "parentheses that hold no parameter"
+    BRACE = "brace"
+    ANGLE = "template list"
 
 
 def nested_arguments(depth: int) -> str:
@@ -79,50 +90,50 @@ def value_parameter_pattern() -> re.Pattern[str]:
 VALUE_PARAMETER = value_parameter_pattern()
 
 
-def close_bracket(opened: list[str], token: str) -> None:
-    """Pop what the closing token ends: a `)`, `}` or `;` takes the angle brackets unclosed inside it with it."""
-    if token == ">":
-        if opened and opened[-1] == "<":
+def bracket_events(code: str) -> list[tuple[int, int, str]]:
+    """Each bracket's start, end and kind, in order."""
+    events = [(match.start(), match.end(), match.lastgroup or "") for match in BRACKET.finditer(code)]
+    for start, end in angle_lists(code):
+        events += ((start, start + 1, "angle"), (end - 1, end, "end_angle"))
+    return sorted(events)
+
+
+def follow(opened: list[Open], kind: str) -> None:
+    """Open or close on the stack what a bracket of this kind does."""
+    match kind:
+        case "statement":
+            opened.append(Open.OPERAND)
+        case "lambda":
+            opened.append(Open.PARAMETERS)
+        case "parenthesis":
+            # Among a template's arguments it is a function type's, as in `std::function<void(int const&)>`.
+            opened.append(Open.OPERAND if opened and opened[-1] == Open.ANGLE else Open.PARAMETERS)
+        case "brace":
+            opened.append(Open.BRACE)
+        case "angle":
+            opened.append(Open.ANGLE)
+        case "end_parenthesis" if opened and opened[-1] in (Open.PARAMETERS, Open.OPERAND):
             opened.pop()
-    elif token == "}":
-        while opened and opened[-1] != "{":
+        case "end_angle" if opened and opened[-1] == Open.ANGLE:
             opened.pop()
-        if opened:
-            opened.pop()
-    else:
-        while opened and opened[-1] == "<":
-            opened.pop()
-        if token == ")" and opened and opened[-1] in ("(", NO_PARAMETERS):
-            opened.pop()
+        case "end_brace":
+            while opened and opened.pop() != Open.BRACE:
+                pass
 
 
 def innermost_brackets(code: str) -> tuple[list[int], list[bool]]:
     """The offsets after which the innermost bracket changes, and whether it is then a parameter list's parenthesis."""
     offsets, inside, opened = [0], [False], []
-    for match in BRACKET.finditer(code):
-        token = match[0]
-        if match["symbol"] or token == "->":
-            continue
-        if match["statement"]:
-            opened.append(NO_PARAMETERS)
-        elif match["lambda"]:
-            opened.append("(")
-        elif token == "(":
-            # Among a template's arguments it is a function type's, as in `std::function<void(int const&)>`.
-            opened.append(NO_PARAMETERS if opened and opened[-1] == "<" else "(")
-        elif token.endswith("<"):
-            opened.append("<")
-        elif token == "{":
-            opened.append(token)
-        else:
-            close_bracket(opened, token)
-        offsets.append(match.end())
-        inside.append(bool(opened) and opened[-1] == "(")
+    for _, end, kind in bracket_events(code):
+        follow(opened, kind)
+        offsets.append(end)
+        inside.append(bool(opened) and opened[-1] == Open.PARAMETERS)
     return offsets, inside
 
 
 def value_parameter_offsets(code: str) -> Iterator[int]:
     """Where a parameter of a listed type is a reference or pointer to const, or a view of one."""
+    code = declarations_of(code).text
     offsets, inside = innermost_brackets(code)
     declared = declared_types(code)
     for match in VALUE_PARAMETER.finditer(code):

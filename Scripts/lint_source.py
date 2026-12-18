@@ -7,17 +7,19 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import accumulate
 from typing import NamedTuple
 
 DIGRAPH = "%:"  # of `#`
 DIRECTIVE = r"^[ \t]*#"  # where a preprocessor directive starts, in a text whose digraphs are spelt out
-DIGRAPH_DIRECTIVE = re.compile(rf"^([ \t]*){DIGRAPH}", re.MULTILINE)
+# Two of them are the digraph of `##`, which starts no directive.
+DIGRAPH_DIRECTIVE = re.compile(rf"^([ \t]*){DIGRAPH}(?!{DIGRAPH})", re.MULTILINE)
 INCLUDE_PREFIX = re.compile(rf"^[ \t]*(?:#|{DIGRAPH})[^\S\n]*include[^\S\n]*", re.MULTILINE)
+CONTINUED_LINE = r"(?:\\\n|[^\n])*"  # the rest of a line, and of each line that a backslash joins to it
 # A comment or a raw literal that is never closed runs to the end of the text, so that each is scanned once.
 TOKEN = re.compile(
-    r"""(?P<comment>//(?:\\\n|[^\n])*|/\*.*?(?:\*/|\Z))"""
+    rf"""(?P<comment>//{CONTINUED_LINE}|/\*.*?(?:\*/|\Z))"""
     r"""|(?P<literal>R"(?P<delimiter>[^()\\\s]{0,16})\(.*?(?:\)(?P=delimiter)"|\Z)"""
     r"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')"""
     r"""|(?P<number>(?<!\w)\.?\d(?:[eEpP][+-]|'?[\w.])*)""",
@@ -48,11 +50,13 @@ class Splice(NamedTuple):
     original_offset: Callable[[int], int]  # where an offset in the spliced text stands in the text it was spliced from
 
 
-def splice(text: str) -> Splice:
-    """The text with each backslash-newline removed, as translation phase 2 splices it."""
-    pieces = LINE_CONTINUATION.split(text)
+def without_continuations(text: str, continuations: Sequence[tuple[int, int]]) -> Splice:
+    """The text with those of its spans removed, which are in order."""
+    starts = [0, *(end for _, end in continuations)]
+    ends = [*(start for start, _ in continuations), len(text)]
+    pieces = [text[start:end] for start, end in zip(starts, ends)]
     spliced_starts = list(accumulate((len(piece) for piece in pieces[:-1]), initial=0))
-    removed_before = list(accumulate((len(found[0]) for found in LINE_CONTINUATION.finditer(text)), initial=0))
+    removed_before = [start - spliced for start, spliced in zip(starts, spliced_starts)]
 
     def original_offset(offset: int) -> int:
         # The piece holding the offset starts after the continuations before it, which took what they spanned.
@@ -61,15 +65,75 @@ def splice(text: str) -> Splice:
     return Splice("".join(pieces), original_offset)
 
 
-def without_comment_breaks(view: str, comments: Sequence[tuple[int, str]]) -> str:
-    """A view with each comment on one line, as translation phase 3 makes a comment one space; offsets are kept."""
+def raw_literal_spans(text: str, continuations: Sequence[tuple[int, int]]) -> Iterator[tuple[int, int]]:
+    """Where each raw literal stands in the text. Its opening is read with the continuations removed, and its end as
+    the file has it, since translation reverts them there."""
+    spliced = without_continuations(text, continuations)
+    ends = [end for _, end in continuations]
+    removed_by = list(accumulate((end - start for start, end in continuations), initial=0))
+    at = 0
+    while token := TOKEN.search(spliced.text, at):
+        at = token.end()
+        if token["delimiter"] is None:
+            continue
+        start = spliced.original_offset(token.start())
+        closing = f'){token["delimiter"]}"'
+        found = text.find(closing, start)
+        end = len(text) if found == -1 else found + len(closing)
+        yield start, end
+        at = end - removed_by[bisect_right(ends, end)]
+
+
+def splice(text: str) -> Splice:
+    """The text with each backslash-newline removed, as translation phase 2 splices it, but within a raw literal."""
+    continuations = [found.span() for found in LINE_CONTINUATION.finditer(text)]
+    raw = list(raw_literal_spans(text, continuations))
+    raw_starts = [start for start, _ in raw]
+
+    def reverted(start: int) -> bool:
+        before = bisect_right(raw_starts, start)
+        return before > 0 and start < raw[before - 1][1]
+
+    return without_continuations(text, [span for span in continuations if not reverted(span[0])])
+
+
+def with_spans_replaced(text: str, spans: Iterable[tuple[int, int]], replacement: Callable[[str], str]) -> str:
+    """The text with what each span holds replaced, in one pass however the spans are ordered and nest."""
     pieces: list[str] = []
     at = 0
-    for start, comment in comments:
-        end = start + len(comment)
-        pieces += (view[at:start], view[start:end].replace("\n", " "))
-        at = end
-    return "".join((*pieces, view[at:]))
+    for start, end in sorted(spans):
+        if end > at:
+            start = max(start, at)
+            pieces += (text[at:start], replacement(text[start:end]))
+            at = end
+    return "".join((*pieces, text[at:]))
+
+
+def on_one_line(text: str) -> str:
+    return text.replace("\n", " ")
+
+
+def without_comment_breaks(view: str, comments: Sequence[tuple[int, str]]) -> str:
+    """A view with each comment on one line, as translation phase 3 makes a comment one space; offsets are kept."""
+    return with_spans_replaced(view, [(start, start + len(comment)) for start, comment in comments], on_one_line)
+
+
+class Translation(NamedTuple):
+    source: Source  # the views of the text as translation phases 2 and 3 leave it
+    line_at: Callable[[int], int]  # the line of the file on which an offset in a view stands
+
+
+def translate(text: str) -> Translation:
+    spliced = splice(text)
+    read = scan(spliced.text)
+    joined = read._replace(uncommented=without_comment_breaks(read.uncommented, read.comments),
+                           code=without_comment_breaks(read.code, read.comments))
+    line_of_original = line_finder(text)
+
+    def line_at(offset: int) -> int:
+        return line_of_original(spliced.original_offset(offset))
+
+    return Translation(joined, line_at)
 
 
 def blank(text: str) -> str:

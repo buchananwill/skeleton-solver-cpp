@@ -9,6 +9,8 @@ import lint_value_parameters
 from test_support import assert_scanned_in_linear_time
 
 PROBE_SIZE = 50_000
+
+
 def probes(size: int) -> tuple[str, ...]:
     return (
         "using a = strong_value<x, " + " " * size,
@@ -29,6 +31,8 @@ def probes(size: int) -> tuple[str, ...]:
         "".join(f"using a{i + 1} = a{i};\n" for i in range(size // 16)) + "using a0 = int;\nvoid f(a1 const& x);",
         "void f(int const& x);\n" * (size // 8),
         "operator<" * (size // 4),
+        "a<" * size + ">" * size,
+        "#define A <\n" * (size // 8),
     )
 
 
@@ -135,8 +139,15 @@ class ValueParameterTest(unittest.TestCase):
             "bool b = i < n && run([](int const& x) { return x; });",
             "std::function<void()> f = [](int const& x) {};"))
 
+    def test_an_angle_left_open_in_a_directive_or_a_clause_hides_no_parameter(self):
+        self.assert_refused((
+            "#if LEVEL < 2\n#endif\nvoid f(int const& x);",
+            "#define SKELETON_SOLVER_MASK 1 << 2\nvoid f(int const& x);",
+            "#define SKELETON_SOLVER_LESS(a, b) a < b\nvoid f(int const& x);",
+            "template <int N>\n    requires N < 8\nvoid f(int const& x);"))
+
     def test_hostile_text_is_scanned_in_linear_time(self):
-        assert_scanned_in_linear_time(self, probes, PROBE_SIZE // 4, refused)
+        assert_scanned_in_linear_time(self, probes, PROBE_SIZE, refused)
 
 
 if __name__ == "__main__":

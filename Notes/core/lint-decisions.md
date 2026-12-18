@@ -29,6 +29,10 @@ Scripts/lint_raw_pointers.py        skeleton-raw-pointer and skeleton-raw-pointe
 
 ```python
 # Scripts/lint_text_rules.py: CODE_RULES gains these entries beside its others
+UNCOMMENTED_RULES: tuple[Rule, ...]  # read code with comments blanked and literals kept
+def suppression_findings(relative: str, text: str) -> list[Finding]: ...  # all that lint.py asks of an unlinted file
+def text_findings(relative: str, text: str) -> list[Finding]: ...
+def in_guard(path: str) -> bool: ...
 rule("static-function", everywhere, static_function_offsets),            # CSAFE.R13
 rule("raw-pointer", outside_public_header, raw_pointer_offsets),          # CPS.R73
 rule("raw-pointer", in_public_header, beyond_boundary_offsets),           # CPS.R73, the host boundary exempt
@@ -40,6 +44,11 @@ def outside_public_header(path: str) -> bool: ...
 # Scripts/lint_source.py
 def splice(text: str) -> Splice: ...  # each backslash-newline removed, with where each offset stood
 def without_comment_breaks(view: str, comments: Sequence[tuple[int, str]]) -> str: ...  # each comment on one line
+def translate(text: str) -> Translation: ...  # both, with the views read and the line in the file of each offset
+
+# Scripts/lint_scopes.py
+def declarations_of(code: str) -> Declarations: ...  # directives blanked, a macro's replacement list a statement
+def angle_lists(text: str) -> list[tuple[int, int]]: ...  # each `<` with the `>` that closes it
 
 # Scripts/lint_raw_pointers.py
 def raw_pointer_offsets(code: str) -> Iterator[int]: ...         # each written pointer type but a data member's
@@ -67,8 +76,8 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 ### Formatting and lint, and when each runs
 
 45. **Both tools cover every tracked or unignored C++ file but `tests/third_party/googletest/`**, and another C++
-    extension is refused. Six files are formatted but not linted, by exact name, as violating is their job: the smoke,
-    the three negative pun probes and the two planted mains. Those are still refused a suppression (decision 52), as
+    extension is refused. Seven files are formatted but not linted, by exact name, as violating is their job: the
+    smoke, its host macros header, the three negative pun probes and the two planted mains. Those are still refused a suppression (decision 52), as
     an exemption by name holds for whatever is later written under it. `solver/` neither names nor needs either tool.
 46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
     ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
@@ -92,7 +101,8 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     IWYU pragmas, suppression attributes, analyser-detecting macros, token pasting (`##`), which can spell any of
     them, and any pragma but `#pragma once` outside `fp_guard.h` and `fp_guard_end.h`. Those two alone carry no include
     guard, and hold only the pragmas that set and restore the floating-point mode: `float_control`, `fp_contract`,
-    `clang fp`, and `GCC push_options`, `pop_options` and `optimize`.
+    `clang fp`, and `GCC push_options`, `pop_options` and `optimize`. A paste through a vendored concatenation macro,
+    such as GoogleTest's in `tests/`, spells no `##` and is not seen.
 53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy 19 has no check for: it reads code with
     comments and literals blanked, unless the rule is about comments or about a name a string can give. Every text rule
     reads the source as translation phases 2 and 3 leave it (decisions 80 and 81). 20, 50, 52 and 54 to 56 declare them
@@ -126,7 +136,7 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     | CPS.R71 explicit constructors; CSAFE.R1, R5, R12 lifetimes | `google-explicit-constructor`; `clang-analyzer-cplusplus.InnerPointer`, `bugprone-dangling-handle`, `readability-redundant-smartptr-get`, `bugprone-use-after-move` | the strong type's form; containers, other `.get()`, other paths |
     | CSAFE.R9 static state; R13 namespaces | `cppcoreguidelines-avoid-non-const-global-variables`, `skeleton-mutable-static` (static, `thread_local`); `skeleton-anonymous-namespace` | state behind pointers; the file namespace's name |
     | CSAFE.R15 strict doubles; R17 maths | `skeleton-float-type` (`float`, `long double` and their literals in `solver/`), `performance-type-promotion-in-math-fn`; `skeleton-platform-math` (R17's functions, the `std::` special functions, `std::arg`, `std::polar`, and `std::complex`, whose `std::abs` the text cannot part from a `double`'s) | semantics; the one home |
-    | CSAFE.R19 ties (scope 31); R21 ambient state | `skeleton-unstable-sort` (the standard sorts in `solver/`, qualified or not); `skeleton-ambient-header` (clock, random, locale, thread), `cert-msc50-cpp` | tie-breaks; addresses |
+    | CSAFE.R19 ties (scope 31); R21 ambient state | `skeleton-unstable-sort` (the standard sorts in `solver/`, qualified or not; a declaration of a function so named is none); `skeleton-ambient-header` (clock, random, locale, thread), `cert-msc50-cpp` | tie-breaks; addresses |
     | CSAFE.R23 conversions; CSAFE.R24 bounded loops | `bugprone-narrowing-conversions`, `bugprone-implicit-widening-of-multiplication-result`, `bugprone-misplaced-widening-cast`, `bugprone-too-small-loop-variable`, `google-readability-casting`; `bugprone-infinite-loop`, `clang-analyzer-security.FloatLoopCounter` | range checks; every bound |
     | CT.R6, R7; R11; R13 | `skeleton-hidden-tolerance`, `skeleton-hidden-red` (20's forms, and `DISABLED_` in a string); `skeleton-test-seam` (R13's names, `FRIEND_TEST`) | other comparisons, pinned wrong output, other seams |
     | CSAFE.R25 by-value parameters | `skeleton-value-parameter` (the list below) | types off the list, as CSAFE.R25 words them |
@@ -180,20 +190,10 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     and `detail::leak_listener`, as a helper sits directly in its namespace's `detail` under a name as simple as it is.
     The CSAFE.R13 entry's conforming source becomes `HELPER_SOURCE`, and its `LEFT_TO_REVIEW` words, "the file
     namespace's name", become those of the CSAFE.R13 row in decision 78.
-66. **The helper rules' samples**: `HELPER_SOURCE` holds a `detail` helper declared at the top of its `.cpp` and
-    defined below, and a struct with a `static` member function. `skeleton-static-function`, entered as CSAFE.R13,
-    fires on each of these and is silent on `HELPER_SOURCE`; `clang-diagnostic-missing-prototypes`, entered as CPS.R72,
-    fires on a `detail` helper defined with no declaration before it and is silent on `HELPER_SOURCE` *(unmeasured
-    under lint's flags)*:
-
-    ```python
-    "static int count_sides(int corners);"
-    "namespace skeleton_solver::detail\n{\nstatic int count_sides(int corners)\n{\n    return corners;\n}\n}"
-    "static inline int count_sides(int corners);"
-    "static constexpr int count_sides(int corners);"
-    "template <typename Value>\nstatic Value twice(Value value);"
-    "static int count(0);"
-    ```
+66. **The helper rules' samples** are in `Scripts/lint_samples.py`: `skeleton-static-function`, entered as CSAFE.R13,
+    and `clang-diagnostic-missing-prototypes`, entered as CPS.R72. Each is silent on `HELPER_SOURCE`, which holds a
+    `detail` helper declared at the top of its `.cpp` and defined below, and a struct with a `static` member function
+    *(`clang-diagnostic-missing-prototypes` unmeasured under lint's flags)*.
 
 ### Raw pointers (CPS.R73, CSAFE.R4)
 
@@ -205,21 +205,21 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     word or a `>`, or after the parentheses of a `decltype`, is a pointer type *(unmeasured for each case; the samples
     prove it)*.
 68. **A function-pointer type is a raw pointer and is refused**: `(*`, its qualifiers and optional name, `)` and then
-    `(` or `[`, following a word, a `>` that closes a template's list or a reference's `&`, or standing against its type
-    with a calling convention before the `*` (`void(__stdcall* callback)(int)`), other than a keyword that takes an
-    expression (`alignof`, `and`, `and_eq`, `bitand`, `bitor`, `case`, `catch`, `co_await`, `co_return`, `co_yield`,
-    `compl`, `constexpr`, `decltype`, `delete`, `do`, `else`, `for`, `if`, `new`, `noexcept`, `not`, `not_eq`, `or`,
-    `or_eq`, `requires`, `return`, `sizeof`, `static_assert`, `switch`, `throw`, `typeid`, `while`, `xor`, `xor_eq`), as
-    in `void (*callback)(int)`, `int& (*make)();`, `int (*table)[3];` and `using callback = void (*)(int);`. A function
+    `(` or `[`. It is read in two forms. Spaced from what is before it, it follows a word, a `>` that closes a
+    template's list or a reference's `&`, the word being none of the keywords that take an expression (`alignof`, `and`,
+    `and_eq`, `bitand`, `bitor`, `case`, `catch`, `co_await`, `co_return`, `co_yield`, `compl`, `constexpr`,
+    `decltype`, `delete`, `do`, `else`, `for`, `if`, `new`, `noexcept`, `not`, `not_eq`, `or`, `or_eq`, `requires`,
+    `return`, `sizeof`, `static_assert`, `switch`, `throw`, `typeid`, `while`, `xor`, `xor_eq`), as in
+    `void (*callback)(int)`, `int& (*make)();`, `int (*table)[3];` and `using callback = void (*)(int);`. With a calling
+    convention before the `*`, it stands against its type, as in `void(__stdcall* callback)(int)`. A function
     reference, `void (&callback)(int)`, borrows a function that cannot be null, and a template parameter takes any
     callable.
 69. **What spells no pointer type passes**: a multiplication, which the formatter spaces (`a * b`) but for a
-    parenthesised factor it leaves bare (`(a)*b`) and for one standing bare in a macro's replacement list, which it lays
-    out as `width* height`; that one is refused, as no text parts it from a pointer's declaration, and is written in
-    parentheses, `(width * height)`; a dereference,
-    whose `*` follows a space, `(`, `[` or an operator (`*p`, `(*this)`, `[*this]`); `operator*` and `operator*=`; a
-    pointer to member (`int s::*`), which reviewers keep; and a pointer that no `*` spells, such as a deduced return or
-    a vendored header's alias.
+    parenthesised factor it leaves bare (`(a)*b`); a dereference, whose `*` follows a space, `(`, `[` or an operator
+    (`*p`, `(*this)`, `[*this]`); `operator*` and `operator*=`; a pointer to member (`int s::*`), which reviewers keep;
+    and a pointer that no `*` spells, such as a deduced return or a vendored header's alias. One multiplication is
+    refused: one standing bare in a macro's replacement list, which the formatter lays out as `width* height` and which
+    no text parts from a pointer's declaration. It is written in parentheses, `(width * height)`.
 70. **A smart pointer's `get` is not read by this rule**: it fires where a written type receives the raw pointer, as in
     `auto* raw = owner.get();` or a `T*` parameter. A call alone stays with `readability-redundant-smartptr-get` and
     the reviewers under CSAFE.R5, because `std::reference_wrapper::get`, which CPS.R73's nullable form calls, and
@@ -231,20 +231,23 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     `have_same_bits` therefore takes its two expression texts as `std::string_view`, to which the string literals of
     `EXPECT_PRED_FORMAT2` convert *(unmeasured)*. The by-value rule's `char const*` exception speaks for that rule
     alone, and that rule still refuses `T const*` for a listed `T` at the host boundary, where this one is silent.
-73. **The host boundary is exempt**: a `*` in a `.h` under `solver/include/` (SSC.D167), outside every directive, every
+73. **The host boundary is exempt**: a `*` in a `.h` under `solver/include/`, outside every directive, every
     function body and every namespace whose qualified name has the component `detail`, in the declaration of a function
     — one whose first `(` comes before any `=` and opens no function pointer's declarator (`(*`, an optional name and
-    `)`, then `(` or `[`) — the parameter or return type of a function a host calls, as CPS.R73 defines the boundary. A
-    declaration runs from its statement's start to its `;` or `{`. At namespace scope, parentheses after a `const` name,
-    or ones that start with a value, initialise an object and declare no function; `int* shared(other);`, which only a
+    `)`, then `(` or `[`) — the parameter or return type of a function a host calls. SSC.D167 narrows CPS.R73's boundary
+    to `solver/include/`, and this decision governs. A declaration runs from its statement's start to its `;` or `{`,
+    and a requires-clause's parentheses are not its `(`. At namespace scope, parentheses after a `const` name, or ones
+    that start with a value, initialise an object and declare no function, as do those a `constexpr` declaration ends
+    with at its `;`, a `constexpr` function being defined where it is declared. `int* shared(other);`, which only a
     name's meaning could tell from a declaration, stays with `cppcoreguidelines-avoid-non-const-global-variables`. A
     data member, a namespace-scope object and a local in an inline body stay refused in that header, as does an object
-    or an alias of a function pointer, such as `inline void (*hook)(int) = nullptr;` and 
+    or an alias of a function pointer, such as `inline void (*hook)(int) = nullptr;` and
     `typedef void (*callback)(int);`.
 74. **A data member's pointer is `skeleton-raw-pointer-member`, which no exemption reaches and no waiver can name**,
     as CSAFE.R4 and SSC.D140 rule that a type's members are never raw pointers: a written pointer type in a class body,
     outside parentheses and member-function bodies, in a declaration that declares no function (decision 73) and is no
-    alias. A function-pointer member (`void (*callback)(int);`), an array of pointers (`int* data[n];`) and a pointer
+    alias. A macro's replacement list is read as a statement where the macro stands, so a member that a macro in a
+    class body writes is one too. A function-pointer member (`void (*callback)(int);`), an array of pointers (`int* data[n];`) and a pointer
     to an array (`int (*table)[3];`) are members, and so is `decltype(f())* next;`. A class head that holds a
     parenthesis, such as `__declspec(dllexport)`, does not turn its members waivable. It joins lint's unwaivable
     checks, and a member is reported by it alone, never also as `skeleton-raw-pointer`.
@@ -257,34 +260,12 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 76. **A sample may carry waivers, applied when its conforming source is proved**, and a waiver that matches no line
     there is stale noise, so the sample proves its waiver too. `FRAMEWORK_SOURCE` keeps its factory's
     `-> testing::Test*` and carries the waiver that decision 75 expects of the registry.
-77. **The raw-pointer samples**: `skeleton-raw-pointer`, entered as CPS.R73, fires on each of the first group, the last
-    four planted at `PUBLIC_HEADER_PATH` after `#pragma once`; `skeleton-raw-pointer-member`, entered as CSAFE.R4, fires
-    on the second group at both `SOURCE_PATH` and `PUBLIC_HEADER_PATH`. Both are silent on `RAW_POINTER_SOURCE` and on
-    `VALUE_PARAMETER_SOURCE`, which moves to `PUBLIC_HEADER_PATH` after `#pragma once` so that its `char const*`
-    parameter stands at the boundary. `RAW_POINTER_SOURCE` holds a multiplication, a dereference of a `std::unique_ptr`,
-    an `operator*`, a `std::unique_ptr<T> const&` parameter, a `std::optional<std::reference_wrapper<T>>` parameter and
-    a function reference.
-
-    ```python
-    "void f(int* p);"
-    "int* f();"
-    "void f(int& value)\n{\n    auto* p = &value;\n}"
-    "char const* read_name();"
-    "void f(void (*callback)(int));"
-    "using callback = void (*)(int);"
-    "int& (*make)();"
-    "int (*table)[3];"
-    "decltype(f())* p;"
-    "namespace skeleton_solver::detail\n{\nvoid f(int* p);\n}"
-    "inline int f(int& value)\n{\n    int* p = &value;\n    return *p;\n}"
-    "inline void (*hook)(int) = nullptr;"
-    "typedef void (*callback)(int);"
-    # the second group
-    "struct node\n{\n    node* next{};\n};"
-    "struct node\n{\n    void (*callback)(int);\n};"
-    "struct node\n{\n    int (*table)[3];\n};"
-    "struct __declspec(dllexport) node\n{\n    node* next{};\n};"
-    ```
+77. **The raw-pointer samples** are in `Scripts/lint_samples.py`: `skeleton-raw-pointer`, entered as CPS.R73, and
+    `skeleton-raw-pointer-member`, entered as CSAFE.R4, which is planted both in a source and in a public header. Each
+    is silent on `RAW_POINTER_SOURCE` or `VALUE_PARAMETER_SOURCE`, the latter standing at `PUBLIC_HEADER_PATH` so that
+    its `char const*` parameter is at the boundary. `RAW_POINTER_SOURCE` holds a multiplication, a dereference of a
+    `std::unique_ptr`, an `operator*`, a `std::unique_ptr<T> const&` parameter, a
+    `std::optional<std::reference_wrapper<T>>` parameter and a function reference.
 
 ### Rows of decision 55
 
@@ -307,20 +288,13 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 80. **Every text rule reads the source with its line continuations joined**: every backslash that ends a line, with any
     blanks or tabs between it and the newline, is removed together with that newline, as translation phase 2 splices them
     (GCC and clang splice the blanks too, with a warning), and a match is reported at the line where it starts in the
-    file. A split token is then refused like an unsplit one; these are the suppression rule's samples, and the guards
-    stay silent:
-
-    ```python
-    "#pra\\\ngma warning(disable : 4100)"
-    "#\\\npragma warning(disable : 4100)"
-    "_Pra\\\ngma(\"warning(disable : 4100)\")"
-    "int x; // NOL\\\nINT"
-    "#pra\\ \ngma warning(disable : 4100)"
-    "int x; // NOL\\\t\nINT"
-    ```
+    file. Within a raw literal they stay, as translation reverts them there. A split token is then refused like an unsplit
+    one, and the guards stay silent; the samples are the suppression rule's in `Scripts/lint_samples.py`.
 
 81. **A comment then stands for one space, as translation phase 3 has it**, so that a comment over several lines parts
-    no directive: `#/*`, a newline and `*/ pragma` is one. Both come before the digraph of a directive is read.
+    no directive: `#/*`, a newline and `*/ pragma` is one. The digraph of a directive is read where only blanks stand
+    before it on its own line, which is every place it can start a directive, so that reading it before a comment is
+    joined gives the same. `%:%:` is the digraph of `##` and starts none.
 
 ### The compiler's part of CPS.R72
 

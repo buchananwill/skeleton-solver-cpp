@@ -113,12 +113,12 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
 def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
     """Everything lint says of one .h or .cpp file, waivers aside; a pass that cannot run leaves the others standing."""
     passes = [partial(format_findings, toolchain, root, relative)]
-    source = lint_source.scan(lint_files.read_source(root / relative))
+    text = lint_files.read_source(root / relative)
     if relative in lint_files.NOT_LINTED:
-        passes.append(partial(lint_text_rules.suppression_findings, relative, source))
+        passes.append(partial(lint_text_rules.suppression_findings, relative, text))
     else:
-        passes += [partial(lint_text_rules.text_findings, relative, source),
-                   partial(lint_tidy.unreached_findings, toolchain, root, relative, source),
+        passes += [partial(lint_text_rules.text_findings, relative, text),
+                   partial(lint_tidy.unreached_findings, toolchain, root, relative, lint_source.scan(text)),
                    partial(lint_tidy.tidy_findings, toolchain, root, relative)]
     report = Report([], [])
     for each in passes:

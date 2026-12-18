@@ -11,6 +11,13 @@ HUGE = 100_000
 
 
 class ScanTest(unittest.TestCase):
+    def test_blanks_comments_and_literals_but_keeps_include_paths_and_digit_separators(self):
+        source = lint_source.scan(
+            '#include "a.h"\nint x = 1\'000; // new\n/* delete\n */ auto y = R"(float)" \'n\';\n')
+        self.assertEqual(source.code,
+                         '#include "a.h"\nint x = 1\'000;       \n         \n    auto y = R"       " \' \';\n')
+        self.assertEqual(source.comments, [(30, "// new"), (37, "/* delete\n */")])
+
     def test_comments_and_literal_contents_are_blanked_and_include_paths_kept(self):
         source = lint_source.scan('#include "a/b.h"\nint x = f("s"); // c\nauto r = R"d(x\n)d"; /* y */\n')
         self.assertEqual(source.code, '#include "a/b.h"\nint x = f(" ");     \nauto r = R"   \n  ";        \n')
@@ -26,6 +33,16 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(spliced.text, "abcdXY")
         self.assertEqual([spliced.original_offset(offset) for offset in range(6)],
                          [text.index(letter) for letter in "abcdXY"])
+
+    def test_a_continuation_within_a_raw_literal_is_not_spliced(self):
+        for text, spliced in (('R"(a)\\\n" x)" y\\\nz', 'R"(a)\\\n" x)" yz'),
+                              ('R\\\n"d(a\\\nb)d" c\\\nd', 'R"d(a\\\nb)d" cd'),
+                              ('R"(a\\\nb', 'R"(a\\\nb'),
+                              ('// R"(\na\\\nb', '// R"(\nab')):
+            with self.subTest(text=text):
+                self.assertEqual(lint_source.splice(text).text, spliced)
+        spliced = lint_source.splice('R"(\\\n)" a\\\nbc')
+        self.assertEqual(spliced.original_offset(spliced.text.index("c")), len('R"(\\\n)" a\\\nb'))
 
     def test_a_comment_is_one_line_in_the_view_that_translation_reads(self):
         source = lint_source.scan("#/*\n*/ pragma x\nint y; // z\n")
@@ -45,12 +62,13 @@ class ScanTest(unittest.TestCase):
 
 def probes(size: int) -> list[str]:
     return ['R"(' * size, "/*" * size, "// a\n" * size, '"" ' * size, "'a' " * size, '#include "a"\n' * size,
-            "/* a */ " * size, '"a" ' * size + "\n", "\\\n" * size, "1'2" * size]
+            "/* a */ " * size, '"a" ' * size + "\n", "\\\n" * size, "1'2" * size, 'R"()" ' * size,
+            'R"()\\\n" ' * size]
 
 
 class HostileTextTest(unittest.TestCase):
     def test_a_scan_takes_time_in_proportion_to_the_text(self):
-        test_support.assert_scanned_in_linear_time(self, probes, HUGE // test_support.GROWTH, lint_source.scan)
+        test_support.assert_scanned_in_linear_time(self, probes, HUGE, lint_source.translate)
 
 
 if __name__ == "__main__":
