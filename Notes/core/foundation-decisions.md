@@ -30,8 +30,11 @@ solver/                             CMakeLists.txt, LICENSE, THIRD_PARTY_NOTICES
   include/skeleton_solver/          version.h, strong_value.h (exactly as scope §1 declares it)
   src/                              fp_guard.h, fp_guard_end.h, fp_environment.h, fp_environment.cpp
 tests/                              CMakeLists.txt, run_suite.cmake, test_manifest.txt, build_mode_check.h,
-                                    test_registry.{h,cpp}, fp_environment_scope.{h,cpp}, test_main.cpp, suites.h,
-                                    version_tests.cpp, fp_environment_tests.cpp, pun_check.h, pun_check_tests.cpp
+                                    test_registry.{h,cpp}, registered_test.h, same_bits.{h,cpp},
+                                    fp_control_register.{h,cpp}, fp_environment_scope.{h,cpp},
+                                    environment_listener.{h,cpp}, probe_result.h, refused_change.h, test_main.cpp,
+                                    suites.h, version_tests.cpp, same_bits_tests.cpp, fp_environment_tests.cpp,
+                                    pun_check.h, pun_check_tests.cpp
   third_party/                      CMakeLists.txt; googletest/: LICENSE, include/, src/, unmodified
   smoke/unity_smoke.cpp             the host-like translation unit
   probes/vendor_host/               CMakeLists.txt, main.cpp: a host of a copied solver/

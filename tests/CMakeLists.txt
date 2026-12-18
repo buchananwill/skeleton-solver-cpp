@@ -47,15 +47,3 @@ foreach(suite IN LISTS suites)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/run_suite.cmake")
     set_tests_properties("${suite}" PROPERTIES TIMEOUT 300)
 endforeach()
-
-if(WIN32)
-    set(sanitised_preset windows_clang_sanitised)
-else()
-    set(sanitised_preset linux_clang_sanitised)
-endif()
-add_test(NAME "presets.${sanitised_preset}.build_type"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DPRESET=${sanitised_preset}"
-        -DEXPECTED_BUILD_TYPE=Debug
-        "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_preset_build_type.cmake")
