@@ -677,6 +677,41 @@ For the lead:
     which SSC.D147 amended; its decision 31's "every enumerator of the three kinds it spells" now covers one more.
   - Node 4's first slice, the public headers and the reader, can start in its own worktree when job (b2) is verified:
     its edge is met when the pun check is built, not when (b2) first commits.
+- **162. Both reviews of job (b2) at 838967e are ruled: every finding of unit-2b2-shape-1 (18) and unit-2b2-safety-1 (6)
+  goes to a fresh reviser, the probes are compiled at configure so the macros' failure paths have an executed test, and
+  the unconfirmed findings are decided as below.**
+  - **The probes (safety F1, confirmed over the shape reviewer's reading of decision 35):** node 4's first slice invokes
+    the field and parameter macros on every public struct before the unit 3 gate exists, so a broken failure path would
+    pass silently. `tests/CMakeLists.txt` compiles the four probes at configure with `try_compile`, with the preset's
+    own compiler: `pun_good` must compile, and each bad probe must fail with the diagnostic the spec names,
+    `pun_missed_field` with the compiler's structured-binding error (safety F4, accepted). Unit 3's gate keeps the
+    plants of decision 35 for its detectors and does not duplicate this proof. The spec amendment states it in the same
+    commit.
+  - **Safety F2 (unconfirmed) is declined:** where the host mode cannot fuse, the smoke's two results are equal with or
+    without the guard, as decision 35 plants the missing end include only on the four FMA and two ARM64 presets, where
+    it must fail the smoke. **Safety F5 (unconfirmed) is confirmed as a limit:** the parameter macro takes an explicit
+    function signature, so overloads, member functions and constructors can be checked; covering every public struct and
+    parameter list is node 4's first slice's work and its review's check. **The shape reviewer's unconfirmed finding is
+    confirmed and settled:** an exemption is keyed on the ordered pair of types, for a field and a parameter alike,
+    never on a function's type.
+  - **Shape F-findings (all stand):** one samples header replaces the four copies of the role aliases and the strong
+    owner and the point's field check; `pun_check.h`'s self-check types move out of it (CPS.R6); the eleven tests become
+    the rows of one helper with an expectation enum, named one way; the field macro no longer calls a lambda in place
+    (CPS.R49), which also removes the MSVC lambda-in-`decltype` item from the unmeasured list; the fusion probe
+    functions are declared in `detail` atop the file (CPS.R72); `host_interface` and the host macros move to a header
+    (CPS.R9, SSC.D145); the smoke takes its include path and C++20 requirement from `skeleton_solver_core`; `#undef` is
+    written only for a macro some included header defines (near, far, min and max, interface), and the standard-header
+    list separates scope §1's headers from the helper's own.
+  - The reviser answers every finding on one line, amends the roster's `check_all_pairs` name and decisions 23 and 24 as
+    the findings require, and returns the revision unbuilt, with `check` PASS.
+- **163. The user, 2026-12-18: The user rules on 2026-12-18 that node 7's decision spec is written as soon as node 5's
+  first C++ draft is complete, which lifts SSC.D102's limit for node 7 on that trigger.**
+  - The trigger is node 5's first draft of its C++ (the primitives, which waits on unit 2's first verified loop and node
+    4's first slice, SSC.D158), not its verification: node 7's spec can then be written against concrete primitives and
+    public types while node 5's reviews and builds run.
+  - SSC.D102's limit still holds for nodes 8 and 9 and beyond, and node 10's spec has no trigger yet. The dispatch of
+    node 7's spec writer, an Opus spec writer in its own worktree as for node 6 (SSC.D144), is a step of the lead's when
+    node 5's first draft commits.
 
 ## Findings
 
