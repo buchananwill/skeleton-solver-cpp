@@ -412,6 +412,29 @@ For the lead:
     consequence of that decision.
   - Job (a) of unit 2 is the implementation of decisions 63 to 85, the repointing of the tooling citations (decision 85)
     and the warning spec's amendment.
+- **146. Both reviews of the lint sweep at c6d1cd4 are ruled: every finding of unit-2a-shape-1 (23) and unit-2a-safety-1
+  (10) goes to a fresh reviser, a function-pointer member is a member and so unwaivable, and the two unconfirmed safety
+  findings are decided as below.**
+  - **F1 of both reports is confirmed and ruled:** `void (*cb)(int);` in a class body is `skeleton-raw-pointer-member`,
+    which no waiver names, as SSC.D140 says members are never raw pointers. Decision 74's member test is read with the
+    function-pointer pattern, so an array of pointers (`int* data[n]`) and a pointer to an array (`int (*table)[3]`) are
+    members too. A class head that holds a parenthesis, such as `__declspec(dllexport)`, does not turn its members
+    waivable (safety F8).
+  - **Safety F9 (unconfirmed) is confirmed:** a backslash, then spaces or tabs, then a newline is spliced by GCC and
+    clang (with a warning), so the suppression rule joins it as it joins a bare backslash-newline, with a sample.
+  - **Safety F6 (unconfirmed) goes to the reviser to measure before any change:** lint fails any file the formatter
+    would change, so `void(*cb)(int)` without a space may never reach the rule. If clang-format rewrites it, F6 is
+    declined with that evidence for that spelling; the other misses of F6, `decltype(g())* p`, `int& (*cb)()` and
+    `int (*table)[3]`, are fixed.
+  - **The exemption of decision 73 is tightened to what it says (safety F2, F3):** a function a host calls, not any
+    declaration with a `(` before an `=`. A variable such as `inline void (*hook)(int) = nullptr;` and a `typedef` of a
+    function pointer are refused in a `solver/` header.
+  - **The patterns are linear (safety F4, F5):** every quadratic shape probed becomes linear and joins the hostile
+    PROBES. The keyword list of the function-pointer pattern is complete for C++ and not five words (safety F7).
+  - **The duplication goes (shape F2 to F4):** one brace walk with one home, and one scan of `static` declarations
+    shared by the two static rules, as decision 63 says.
+  - The reviser keeps the four readings of SSC.D145's brief except as these rulings change them, and answers every
+    finding on one line.
 
 ## Findings
 
