@@ -36,6 +36,8 @@ date: 2026-12-17
   and their order, the layer, the pair and the triangle.
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
   reds, the parity check and the demo's move to the C++ solver.
+- [Environment check without a public path](./ISSUE-environment-check-no-public-path.md): issue: its tests reach
+  into `detail` until node 6's solve.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

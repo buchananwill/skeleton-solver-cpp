@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <utility>
 
 namespace skeleton_solver
@@ -11,6 +12,9 @@ struct strong_value
 
     strong_value() = default;
     explicit constexpr strong_value(Value initial) : value(std::move(initial)) {}
-    friend bool operator==(strong_value const&, strong_value const&) = default; // no ordering, no arithmetic
+    // A host compiles this header with its own flags, so no floating-point comparison is declared here.
+    friend bool operator==(strong_value const&, strong_value const&)
+        requires(!std::floating_point<Value>)
+    = default; // no ordering, no arithmetic
 };
 }
