@@ -76,32 +76,34 @@ is standalone-solver-roadmap.md, all beside this journal.
    Run `journal.py brief`, `git status` and `git worktree list`, and re-measure before relying on this list. A new
    context opens the next session's journal, and re-measures the suites: §2 is session 2's bootstrap, when nothing was
    built. A subagent's cd does not persist, so briefs for worktrees give git -C and absolute paths (SSC.F57).
-2. **Node 1, unit 1 (main tree), first job:** the second revision was dispatched at 00:28 UTC on 2026-12-18 against
-   unit-1-safety-2 (10 findings) and unit-1-shape-2 (28, SSC.D119), safety first. Read
-   Saved/Reviews/feature-standalone-solver/unit-1-answers-2.md, unit-1-note.md and the log since 92753df. A dirty tree
-   under Scripts/ or cmake/ is that revision, cut off: give it to a fresh reviser and lose none of it. Then rule on
-   rebuttals, close the review loop and dispatch a cpp-verifier on check and tooling. No verifier has yet run on unit 1.
-3. **Node 1, unit 2, the bottleneck:** the first C++, with builds.py, configure, build, test, verify, decision 34's
+2. **The lead runs no probe and writes no script, prototype or measurement, however small: it dispatches, rules, reviews
+   and records** (SSC.D57, SSC.D121). **Never tell the user a session can close while an agent runs:** bring each to a
+   safe stop and check the tree first.
+3. **Node 1, unit 1, first job:** its second revision is complete at 2b3d048, clean and unverified (SSC.F60; answers in
+   Saved/Reviews/feature-standalone-solver/unit-1-answers-2.md). Rule on F60's partial answer and two flags, and have a
+   delegate fold what follows into foundation §1 and decision 55.
+4. **In the same unit, all delegated (SSC.D122):** a Sonnet delegate folds the always-by-value parameter list into
+   foundation §1 and decision 55, keeping to 500 lines, and a fresh cpp-implementer builds the rule from that and the
+   prototype. Review that change with a check that the second revision's answers hold, close the loop, then dispatch the
+   first cpp-verifier on check and tooling. Ask the user about the two text edits the rule needs.
+5. **Node 1, unit 2, the bottleneck:** the first C++, with builds.py, configure, build, test, verify, decision 34's
    source checks, the texts unit 1 left (SSC.F52) and node 3's two operations in dev.py (oracle decision 53). Before its
    brief, settle the -Wmissing-prototypes convention and the backslash-split pragma (SSC.F52, SSC.D117), and name the
    GoogleTest 1.17.0 copy to vendor from: session 2's scratchpad copy is temporary, so confirm the commit 52eb8108 or
    ask the user to allow a fetch. It closes on verify all (SSC.D86). Unit 3, the gate, follows, then the Opus audit over
    the node.
-4. **Node 5's vector exporter can start now, beside unit 2, in its own worktree** (SSC.D116): JavaScript in
+6. **Node 5's vector exporter can start now, beside unit 2, in its own worktree** (SSC.D116): JavaScript in
    tools/oracle, so standing-web-team.
-5. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
+7. **When unit 2 closes:** unit 3 and node 4's first slice (public headers and reader) in parallel, then node 5's C++
    beside the rest of node 4 (SSC.D116).
-6. **Node 3:** merged at 3b13242 and verified (SSC.F58). It completes after its dev.py operations and an Opus audit of
+8. **Node 3:** merged at 3b13242 and verified (SSC.F58). It completes after its dev.py operations and an Opus audit of
    its range.
-7. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
+9. **Node 2 is completed. Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and 10 run in
    parallel (SSC.D103). Node 9's spec starts from SSC.F56.
-8. **Worktrees left:** Saved/worktrees/node3 (merged, clean, its records copied to Saved/Reviews/feature-oracle,
-   removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in e10aafd's message).
-9. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
-10. **At unit 1's close, ahead of its verifier (SSC.D122), all of it delegated (SSC.D121):** a Sonnet delegate folds the
-    always-by-value list into foundation §1 and decision 55, keeping to 500 lines, and a fresh cpp-implementer builds
-    the rule from that and the prototype. Then ask the user about the two text edits it needs. **The lead runs no probe
-    and writes no script** (SSC.D121).
+10. **Worktrees left, both clean:** Saved/worktrees/node3 (merged, its records through safety-2 and verify-2 copied to
+    Saved/Reviews/feature-oracle, removable) and Saved/worktrees/viewer-spike (evidence, never merged, report in
+    e10aafd's message).
+11. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
 
@@ -858,3 +860,12 @@ For the lead:
   - At -O2 both forms vectorised, and the by-reference one took 46 instructions against 37. No time was measured.
   - A text rule could catch the narrow case of a scalar or id spelt as a const reference. The general case needs a
     reviewer.
+- **F60. Unit 1's second revision is complete and committed at 2b3d048 on a clean tree, unverified: its author reports
+  check PASS and tooling PASS (209 tests).** (unit 1's second reviser at its close, 2026-12-18; the lead checked the
+  head, the tree and the live agents, and re-ran nothing)
+  - Every finding of both second reports is answered: shape F6 declined (SSC.D119), shape F2 in part with a reason the
+    lead has still to rule on.
+  - Two flags to rule on: programs.py also holds Refusal, bare_environment and the reach check, to break an import
+    cycle, against foundation §1's description; and decision 55's table merges cells that LEFT_TO_REVIEW now splits
+    (LE.R21, CPS.R43).
+  - No cpp-verifier has run on unit 1.
