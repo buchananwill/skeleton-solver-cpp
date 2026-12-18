@@ -11,7 +11,7 @@ import gate_checks
 import gate_plants
 import lint
 import test_support
-from lint_files import VENDORED, Finding
+from lint_files import SMOKE, VENDORED, Finding
 from lint_waivers import Waiver
 
 LISTED = ("solver/src/a.cpp", "solver/src/a.h", "solver/src/fp_guard.h", "solver/src/fp_guard_end.h")
@@ -80,6 +80,16 @@ class SolverTextTest(unittest.TestCase):
 
     def test_text_that_only_resembles_a_name_is_silent(self):
         self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\n", "solver/notes.md"), [])
+
+
+class SmokeTest(unittest.TestCase):
+    def test_a_tree_without_the_smoke_is_a_finding_even_with_no_library_source(self):
+        for listed in (LISTED, ()):
+            with self.subTest(listed=listed):
+                found = gate_checks.smoke_findings(test_support.REPOSITORY, listed)
+                self.assertEqual([(each.path, each.check) for each in found],
+                                 [(SMOKE, gate_checks.SMOKE_INCLUDES_CHECK)])
+                self.assertIn("is missing", found[0].message)
 
 
 class CmakeReadingTest(unittest.TestCase):

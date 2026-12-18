@@ -16,9 +16,9 @@ import lint_proof
 import programs
 from gate_checks import (ANGLE_INCLUDE_CHECK, CHANGELOG_CHECK, CHANGELOG_PATH, FORBIDDEN_NAME_CHECK,
                          GUARD_FIRST_CHECK, GUARD_LAST_CHECK, INCLUDE_FORM_CHECK, LICENCE_CHECK, QUOTED_INCLUDE_CHECK,
-                         ROOT_LICENCE, SMOKE, SMOKE_INCLUDES_CHECK, SOLVER_CMAKE, SOLVER_LICENCE, SOURCE_LIST_CHECK,
+                         ROOT_LICENCE, SMOKE_INCLUDES_CHECK, SOLVER_CMAKE, SOLVER_LICENCE, SOURCE_LIST_CHECK,
                          TARGET_NAME_CHECK, VENDOR_BUILD, VENDORED_DIGEST_CHECK, VERSION_CHECK, VERSION_HEADER)
-from lint_files import VENDORED, Finding, listed_files
+from lint_files import SMOKE, VENDORED, Finding, listed_files
 
 Edit = Callable[[Path], None]  # a change to the tree at a root
 
@@ -55,6 +55,7 @@ TREE = {
     "solver/src/fp_guard.h": "// the guard\n",
     "solver/src/fp_guard_end.h": "// its end\n",
     VERSION_HEADER: VERSION_TEXT,
+    SMOKE: '#include "core.cpp"\n',
     CHANGELOG_PATH: CHANGELOG_TEXT,
     NOTICES: "No third-party code is included.\n",
     TESTS_CMAKE: "add_executable(skeleton_solver_tests main.cpp)\n",
@@ -147,13 +148,15 @@ PLANTS = (
     firing("the end is not the last directive", GUARD_LAST_CHECK, replaced(CORE, f"\n{GUARD_END_INCLUDE}", "")),
     firing("the end is the line of a macro's body", GUARD_LAST_CHECK,
            replaced(CORE, GUARD_END_INCLUDE, f"#define END \\\n{GUARD_END_INCLUDE}")),
-    firing("a source is not in the list", SOURCE_LIST_CHECK, created("solver/src/extra.cpp", GUARDED_TEXT)),
+    firing("a source is not in the list", SOURCE_LIST_CHECK, created("solver/src/extra.cpp", GUARDED_TEXT),
+           appended(SMOKE, '#include "extra.cpp"\n')),
     firing("the list names a file that is not there", SOURCE_LIST_CHECK,
            replaced(SOLVER_CMAKE, "src/core.cpp", "src/core.cpp src/gone.cpp")),
     firing("the list is a variable", SOURCE_LIST_CHECK, replaced(SOLVER_CMAKE, "src/core.cpp", "${SOURCES}")),
     firing("the smoke leaves a source out", SMOKE_INCLUDES_CHECK, created(SMOKE, "#include <string_view>\n")),
-    firing("the smoke includes one of two sources of a name", SMOKE_INCLUDES_CHECK, *sub_source(),
-           created(SMOKE, '#include "core.cpp"\n')),
+    firing("the smoke includes one of two sources of a name", SMOKE_INCLUDES_CHECK, *sub_source()),
+    firing("the smoke is deleted", SMOKE_INCLUDES_CHECK, deleted(SMOKE)),
+    firing("the smoke is renamed", SMOKE_INCLUDES_CHECK, renamed(SMOKE, "tests/smoke/smoke.cpp")),
     firing("an angle include has a dot", ANGLE_INCLUDE_CHECK, replaced(CORE_HEADER, "<utility>", "<utility.h>")),
     firing("an angle include has a slash", ANGLE_INCLUDE_CHECK, replaced(CORE, "<limits>", "<sys/limits>")),
     firing("a quoted include resolves outside solver/", QUOTED_INCLUDE_CHECK, created("tests/outside.h", "x\n"),
@@ -203,7 +206,7 @@ PLANTS = (
     silent("the smoke includes each source by a path beside it",
            created(SMOKE, '#include "../../solver/src/core.cpp"\n')),
     silent("the smoke includes each source through the include directory",
-           created(SMOKE, '#include "core.cpp"\n#include "sub/core.cpp"\n'), *sub_source()),
+           appended(SMOKE, '#include "sub/core.cpp"\n'), *sub_source()),
     silent("a heading says the entry is breaking", replaced(CHANGELOG_PATH, "## 1.2.3-dev", "## 1.2.3-dev (breaking)")),
     silent("a heading in a code fence is no entry",
            replaced(CHANGELOG_PATH, "## 1.2.3-dev", "```\n## 9.9.9\n```\n\n## 1.2.3-dev")),

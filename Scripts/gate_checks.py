@@ -16,8 +16,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import GUARD, GUARD_END, VENDORED, Finding, has_house_suffix, in_solver, listed_files, read_source
+from lint_files import (GUARD, GUARD_END, SMOKE, VENDORED, Finding, has_house_suffix, in_solver, listed_files,
+                        read_source)
 from lint_source import DIRECTIVE, Source, line_finder, scan
+from lint_text_rules import SNAKE_STEM
 from vendored_digest import RECORDED_DIGEST
 
 PREFIX = "source-"
@@ -41,10 +43,9 @@ SOLVER_LICENCE = "solver/LICENSE"
 ROOT_LICENCE = "LICENSE"
 CHANGELOG_PATH = "solver/CHANGELOG.md"
 VERSION_HEADER = "solver/include/skeleton_solver/version.h"
-SMOKE = "tests/smoke/unity_smoke.cpp"
 VENDOR_BUILD = "tests/third_party/CMakeLists.txt"
-SOURCE_INPUTS = (ROOT_CMAKE, ROOT_LICENCE, "tests/CMakeLists.txt", "tests/run_suite.cmake", "solver",
-                 "tests/third_party")  # what the checks read of a tree: files and directories
+SOURCE_INPUTS = (ROOT_CMAKE, ROOT_LICENCE, "tests/CMakeLists.txt", "tests/run_suite.cmake", SMOKE,
+                 "solver", "tests/third_party")  # what the checks read of a tree: files and directories
 POLICY_HEADING = "Versioning policy"
 BREAKING_MARKER = "breaking"
 CHANGELOG_SECTIONS = ("API changes", "Output changes", "Upgrade steps")
@@ -59,7 +60,7 @@ VERSION_NUMBER = re.compile(r"\bversion_(major|minor|patch)\s*=\s*(\d+)")
 VERSION_STRING = re.compile(r'\bversion_string\s*=\s*"([^"]*)"')
 HEADING = re.compile(r"(#{2,3}) (.+)")
 CODE_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
-SNAKE_CASE = re.compile(r"[a-z][a-z0-9_]*")
+SNAKE_CASE = re.compile(SNAKE_STEM)
 
 # -- source files ------------------------------------------------------------------------------------------------------
 
@@ -156,9 +157,9 @@ def solver_file_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
 
 
 def smoke_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
-    """The unity smoke, once it exists, includes every library source, each by the path it resolves to."""
+    """The unity smoke exists and includes every library source, each by the path it resolves to."""
     if SMOKE not in listed:
-        return []
+        return [Finding(SMOKE, 1, SMOKE_INCLUDES_CHECK, "is missing, so no unity build holds the library's sources")]
     text = read_source(root / SMOKE)
     includes = includes_of(scan(text).code, line_finder(text))
     named = {path for each in includes if each.bracket == '"'
