@@ -42,6 +42,12 @@ const LEFT_OUT = [
 const SQUARE_CASE = 'cases/single/square.case';
 const SQUARE_TRACE = 'cases/single/square.trace';
 
+/** `installed`, seeing what `change` makes of the wavefront at each boundary. */
+const changedProbe = (installed, change) => installed && {
+    stepBoundary: ({graph, acceptedEdges, wavefront}, inputs) =>
+        installed.stepBoundary({graph, acceptedEdges, wavefront: {...wavefront, ...change(graph)}}, inputs),
+};
+
 describe('the checkout refusals', () => {
     /** A repository of one commit, made without the user's Git configuration. */
     function repository() {
