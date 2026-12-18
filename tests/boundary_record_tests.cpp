@@ -1,8 +1,8 @@
 #include "boundary.h"
 #include "boundary_checks.h"
 #include "boundary_rows.h"
+#include "corpus_read.h"
 #include "deviation.h"
-#include "read_parsed.h"
 #include "same_bits.h"
 #include "test_registry.h"
 

@@ -53,7 +53,8 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
              str(root / PUBLIC_INCLUDE)]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
-                  str(root / VENDORED / "include"), "-I", str(root / "tools" / "oracle_reader" / "include")]
+                  str(root / VENDORED / "include"), "-I", str(root / "tools" / "oracle_reader" / "include"), "-I",
+                  str(root / "demo" / "drawing" / "include"), "-I", str(root / "demo" / "source")]
     if in_tests(relative):  # what the test target alone defines
         oracle = (root / "tests" / "oracle").as_posix()
         flags.append(f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{oracle}"')

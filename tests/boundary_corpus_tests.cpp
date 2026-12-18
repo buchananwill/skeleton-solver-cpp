@@ -1,9 +1,8 @@
 #include "boundary.h"
 #include "boundary_checks.h"
 #include "boundary_rows.h"
+#include "corpus_read.h"
 #include "deviation.h"
-#include "oracle_indexes.h"
-#include "read_parsed.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -44,12 +43,7 @@ void check_leading_diagnostics(prepared_boundary const& prepared,
 
 void add_corpus_rows(skeleton_solver_oracle::boundary_index const& index)
 {
-    std::optional<std::vector<index_entry>> const entries = read_committed_case_index();
-    if (!entries)
-    {
-        return;
-    }
-    for (auto const& entry : *entries)
+    for (auto const& entry : read_committed_index())
     {
         add_corpus_row(entry, index.corpus_outlines);
     }

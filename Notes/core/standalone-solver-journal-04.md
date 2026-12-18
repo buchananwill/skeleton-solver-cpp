@@ -410,6 +410,25 @@ For the lead:
 - **203. The user, 2026-12-18: Node 9's spec takes the four additions of the upstream comparison (a readable canvas, a
   visible step bar, one id numbering, insert on the edge), opens at unit size where the shape fits and fits the shape
   otherwise, and dims to 0.6.** (SSC.D202)
+- **204. The user, 2026-12-18: All thirteen recommendations of node 9's spec (interactive-demo-decisions.md section 5)
+  are accepted.** (SSC.F91, SSC.F96)
+  - Among them: SDL 3.4.22 and Dear ImGui 1.93.1 as standing downloads by hash; node 4's spec and node 7's approved
+    proof spec are amended to share the edge classification and input parser; scope section 1 is amended for the
+    viewer's link to the oracle reader; the merge gate builds the viewer as a sixteenth preset and takes a
+    ThreadSanitizer row for the worker's tests; the L opens as not solved until node 7.
+  - The spec's approval is still to come.
+- **205. The user, 2026-12-18: All five of node 9's interactive demo specs are approved: the main spec and its viewer,
+  exit, worker and canvas components.** (SSC.D204)
+  - The canvas component was still being written when the user said so; the lead told the user.
+- **206. The user, 2026-12-18: A hole must land inside the shape, and adding one is by the pointer: the add-hole button
+  arms a placement and the next click places it.**
+  - The user's words: adding a hole will always be awkward without the pointer, and it does need to land inside the
+    shape.
+  - The lead's reading, told to the user: the same inside rule applies to H; outside, nothing is added and an armed
+    placement stays armed. Interactive demo viewer decisions 36 and 37.
+- **207. The user, 2026-12-18: Session 4 wraps once node 6 and node 4 have merged, and the next session picks up from
+  there.** Only the verifications and any repairs those two merges need are dispatched; the node 7 data job, the
+  question 4 spec edit, LLVM 22 and the rest wait for session 5.
 
 ## Findings
 
@@ -539,3 +558,18 @@ For the lead:
   2026-12-18; the lead read its report) (SSC.F89)
   - `tooling` took 824 s alone, against about 400 s before the lint audit fix and the numeric work; part of its growth
     is the tests added, and it has not been profiled.
+- **F98. Node 6's review added one oracle record, tests/oracle/boundary/extent/holed_without_a_conflict.boundary (402
+  bytes), and its index line, committed on feature/boundary-stage and told to the user before merging.** (node 6's
+  reviser report, 2026-12-18; the lead measured the file) (SSC.D113)
+  - Its spec line budget is spent: boundary-decisions.md is at 500 lines.
+  - `get_next_index` moved to ring.h and takes a `ring_size`, so numeric-foundation-decisions.md shows its old
+    declaration until the merge, when it takes the edit.
+- **F99. Node 6's first build fails at link on the sanitised Windows preset: `check_corpus_case` is defined in both
+  tests/oracle_reader_tests.cpp and tests/boundary_corpus_tests.cpp.** (a cpp-verifier's record
+  feature-boundary-stage/verify-1.md on 89db5e6, 2026-12-18; the lead read its report) `check`, `tooling` (389 tests)
+  and `oracle check` pass; no C++ test ran and no other preset was tried.
+- **F100. Node 4's drawing and command are green and merged: 2,895 passed, none red, on `windows_msvc`,
+  `windows_msvc_fma`, `windows_clang_sanitised`, `linux_arm64_gcc` and `linux_gcc_fma`; `check`, `tooling` and `verify`
+  PASS, with the pictures byte-identical across `verify`'s presets.** (a cpp-verifier's record
+  feature-demo-drawing/verify-3.md on a26142b, 2026-12-18; the lead read its report)
+  - The verifier overwrote two logs that verify-1.md cites (log-1-check.txt and log-2-tooling.txt).

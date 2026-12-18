@@ -121,7 +121,7 @@ journals and each spec's `status` stay the record: where they disagree with this
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) (implementing) | Units one and two are merged and verified. Unit three, the C++ stage, is reviewed and in revision on feature/boundary-stage. | Verification of unit three. |
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [events](./single-loop-events-decisions.md) and [proof](./single-loop-proof-decisions.md) | Spec approved and merged (SSC.D191). No code. | Node 5 and node 6's unit three, merged and verified. |
 | 8 | Holed solver | None | Not started. | Node 7. |
-| 9 | Interactive demo | `proposed`, on docs/interactive-demo-spec (c97feca) | The spec is written, with eleven questions for the user (SSC.F91). | The user's answers and the spec's approval; it completes only once it runs on node 7. |
+| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | Specs approved and merged (SSC.D205). No code. Its ruled amendment of node 4's spec and node 7's proof spec is not yet made. | Node 4's drawing and node 6's unit three, merged; the worker and live solve wait on node 7. |
 | 10 | Offsets and faces | None | Not started. | Node 6, which it needs for public results. |
 | 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |

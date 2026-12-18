@@ -22,7 +22,6 @@ add_executable(skeleton_solver_tests
     strong_value_tests.cpp
     fp_environment_tests.cpp
     refused_change.cpp
-    oracle_indexes.cpp
     pun_check_tests.cpp
     oracle_reader_tests.cpp
     oracle_reader_planted_tests.cpp
@@ -33,7 +32,6 @@ add_executable(skeleton_solver_tests
     oracle_reader_boundary_value_tests.cpp
     planted_rows.cpp
     planted_text.cpp
-    read_parsed.cpp
     public_types_pun_checks.cpp
     numeric_tests.cpp
     token_reader.cpp
@@ -52,12 +50,23 @@ add_executable(skeleton_solver_tests
     boundary_record_tests.cpp
     boundary_public_tests.cpp
     boundary_front_tests.cpp
-    boundary_pun_checks.cpp)
+    boundary_pun_checks.cpp
+    corpus_read.cpp
+    demo_scenes.cpp
+    picture_reading.cpp
+    headless_demo_tests.cpp
+    headless_demo_scene_tests.cpp
+    headless_demo_report_tests.cpp
+    headless_demo_mapping_tests.cpp
+    headless_demo_refusal_tests.cpp
+    headless_demo_source_tests.cpp
+    headless_demo_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
-    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_googletest)
+    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_source
+        skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
 
