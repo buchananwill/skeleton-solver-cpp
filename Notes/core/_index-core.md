@@ -13,8 +13,8 @@ date: 2026-12-17
   decisions.
 - [Standalone solver roadmap](./standalone-solver-roadmap.md): the seventeen approved nodes from foundation, through
   parity, to the first release.
-- [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the test
-  harness and the local gate.
+- [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
+  formatting, lint, the one command and the local gate.
 - [Warning sets](./warnings-decisions.md): node 1's component spec: each compiler's warning set, fatal linker warnings
   and their plants.
 - [Verification tiers](./verification-decisions.md): node 1's component spec: what is verified in the loop, as a unit
@@ -24,6 +24,7 @@ date: 2026-12-17
 - [Difference register](./difference-register.md): the deliberate deviations from upstream and the candidate changes
   held for after parity, as `DIFF-nn` rows.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
+- [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.

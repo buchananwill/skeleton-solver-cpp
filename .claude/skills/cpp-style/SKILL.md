@@ -13,7 +13,8 @@ description: >
 leaks or gives a different answer; this skill holds the conventions that pick one form among forms that all work. The
 design principles are `low-entropy-design`'s. Each rule is cited as `CPS.R<n> <label>`, and
 `python Scripts/journal.py show CPS.R<n> --why` prints a rule with its reasons, which are at the end of this file.
-Layout belongs to the formatter that the project's [CLAUDE.md](../../../CLAUDE.md) names.
+Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) lists belong to
+`python Scripts/dev.py check`; the rules' texts stay for writers.
 
 ## Naming
 

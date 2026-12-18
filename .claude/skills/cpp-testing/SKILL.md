@@ -16,6 +16,8 @@ oracle, and that the answer is valid geometry. Neither substitutes for the other
 Each rule is cited as `CT.R<n> <label>`; `python Scripts/journal.py show CT.R<n> --why` prints a rule with its reasons,
 which are at the end of this file. General coverage and can-it-fail rules are `spec-fidelity`'s. The test framework,
 its commands and the oracle's location come from the project's [CLAUDE.md](../../../CLAUDE.md).
+Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) lists belong to
+`python Scripts/dev.py check`; the rules' texts stay for writers.
 
 ## Levels and form
 

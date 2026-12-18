@@ -37,10 +37,10 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
   probes/vendor_host/               CMakeLists.txt, main.cpp: a host of a copied solver/
   probes/                           pun_{good,field,parameter,missed_field}.cpp,
                                     planted_{results,faults}_{main.cpp,manifest.txt}
-Scripts/dev.py                      the one command
-Scripts/                            modules without a command line: toolchains.py (environment, pins, reach), lint.py,
-                                    lint_waivers.py (deviations), lint_samples.py (each rule's proof), gate.py
-                                    (verdict), gate_checks.py (detectors), gate_plants.py (proof of each detector)
+Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
+Scripts/  (modules, no command line) toolchains.py (environment, pins, reach), builds.py, lint.py (the operation),
+                                    lint_{files,text_rules,tidy}.py, lint_waivers.py, lint_samples.py (what it owns),
+                                    lint_proof.py, gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}
 ```
@@ -278,7 +278,7 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
       `--gtest_fail_if_no_test_selected`: 1.17.0 lacks it, and given it runs nothing and exits 0 (SSC.F48).
 23. **The pun check is compile-time** (scope 68), failing with `accidental type pun` on any ordered pair that
     `is_exempt` does not specialise. Its test file proves it both ways on an aggregate wrapper, an optional,
-    a `strong_value` and an exempt point; node 6 applies it to the public roster.
+    a `strong_value` and an exempt point; the node that lands a public type applies it to that type (SSC.D110).
 24. **`skeleton_solver_smoke` proves the unity build beside a host's macros and mode, in every preset**: one translation
     unit of `<windows.h>` on Windows, scope 62's example macros undefined first (`min` and `max` on Windows alone, as
     they break libstdc++), public headers, scope §1's standard headers, then every library source, under the flags of

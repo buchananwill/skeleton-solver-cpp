@@ -31,9 +31,10 @@ Your brief says **what** to verify:
 - a baseline to compare against, when there is one;
 - where to write the record, when it names a place.
 
-**How** to verify comes from this definition and the project's [CLAUDE.md](../../CLAUDE.md): its configure, build and
-test commands, and its build-lock rules if it has any. **Never guess or invent a command.** If one you need is not
-there, ask the agent that launched you with `SendMessage`; if that fails, stop and report INCOMPLETE with the question.
+**How** to verify comes from this definition and the project's [CLAUDE.md](../../CLAUDE.md): its operations of
+`python Scripts/dev.py`, and its build-lock rules if it has any. Verify by those operations alone, record each one's last
+line, and never run `format`. **Never guess or invent a command.** If one you need is not there, ask the agent that
+launched you with `SendMessage`; if that fails, stop and report INCOMPLETE with the question.
 
 # The run
 

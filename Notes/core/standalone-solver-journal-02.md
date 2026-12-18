@@ -67,19 +67,29 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), run `journal.py brief` and check
-   `git status`. A new context opens the next session's journal.
-2. **In flight (SSC.D81, SSC.D82):** a Sonnet delegate writes and proves Notes/core/warnings-decisions.md and points
-   node 1's decisions 4, 35 and 49 at it. If it was lost, dispatch it again. Its probe base is
-   Saved/Audits/session-2/warn-gap.
-3. **Then approve both node 1 specs** as a numbered decision, every other point being ruled (SSC.D55 to SSC.D71,
-   SSC.D78, SSC.D80), and commit.
-4. **Implement node 1 in the three units of SSC.D84,** then the Opus audit. The gate takes over the pun check at
-   Saved/Audits/bootstrap/strong-types. The first dispatch is the first real test of the cpp agents.
-5. **Node 4's spec** follows: an Opus writer (SSC.D63), declaring the oracle's C++ reader (SSC.D70).
-6. **Node 2 (approved, SSC.D79) can be implemented at any time:** the register and eleven issue notes, each swept for
-   engine and host detail before its first commit, then ask the user to move ue-src.
-7. **Node 3 (approved, SSC.D79) waits on node 1's entry script.**
+1. **Bootstrap:** load arc-lead and standing-cpp-team (never standing-ue-team), and standing-web-team for node 3. Run
+   `journal.py brief`, `git status` and `git worktree list`, and re-measure each branch below before relying on it. A
+   new context opens the next session's journal. Worktrees hold untracked reports and notes under their own Saved/:
+   remove none before its branch is merged and those are read.
+2. **Node 1, unit 1 (main tree, feature/standalone-solver):** draft 1f964da, eb0e969, d118512, 31e14f7. Both first
+   reviews are in (59 and 14 findings, SSC.D107) and a reviser is answering them in
+   Saved/Reviews/feature-standalone-solver/unit-1-answers-1.md. Next: rule on rebuttals, review again, then a verifier
+   on check and tooling. Units 2 and 3 follow (SSC.D84), closing by SSC.D86's tiers, then the Opus audit. Before unit
+   2's brief, settle the -Wmissing-prototypes convention and name the scratch GoogleTest to vendor from (SSC.F52,
+   SSC.D78).
+3. **Node 3 (Saved/worktrees/node3, feature/oracle):** revised at cb82cd4, all 59 findings fixed. A verifier
+   (verify-1.md) and a second safety review (safety-2) were out at 00:01 UTC, both under that worktree's
+   Saved/Reviews/feature-oracle/. Next: when both are clean, commit the generated corpus (SSC.D96) and merge into the
+   arc's branch. Its operations join dev.py with node 1's unit 2.
+4. **Node 4's spec is approved and merged** (SSC.D110). Its implementation waits on node 1, and its completion on node
+   3's corpus.
+5. **Node 5's spec (Saved/worktrees/node5, docs/numeric-foundation):** an Opus writer, uncommitted until the lead
+   reviews it, then approval or questions to the user (the sort's permutation the likeliest, SSC.D69) and a merge. It
+   takes vector2 from node 4 (SSC.D109).
+6. **The viewer spike (Saved/worktrees/viewer-spike, feature/viewer-spike, SSC.D104):** evidence, never merged. Record
+   the findings of spike/REPORT.md here for node 9's spec.
+7. **Node 2 is completed** (SSC.D99). **Planning goes no further than node 5** (SSC.D102). After node 6, nodes 7, 9 and
+   10 run in parallel (SSC.D103).
 8. **A merge to main** needs the Opus audit, the gate at exactly the known-red list, and the user's agreement.
 
 ## 5. Open items
@@ -124,6 +134,19 @@ For the lead:
     retirement decision 29). Every other condition of that spec's §2.6 is met once docs/difference-register is merged.
 16. **Closed by SSC.D98 and SSC.D99:** the item waiting on the user to move ue-src, and the offered deny rule for it.
     Node 2 is completed.
+17. **Put to the user, unanswered (SSC.D102):** the lead recommends (a) node 9 in parallel after node 6, its facade
+    being the oracle replayed as the public result types and kept afterwards as node 7's divergence debugger, with
+    completion after node 7; (b) node 10 in parallel after node 6 too, as it is a function of a result and the oracle
+    supplies results; (c) an SDL3 and Dear ImGui build spike at any time, as it needs no type and has never been tried.
+18. **The parallel-track item above is answered (SSC.D103):** a, b and c are all accepted.
+19. **Review tooling, found by node 3's reviewers:** Notes/meta/ruleset-registry.md registers no TS or TSAFE ruleset, so
+    review.py refuses those citations here. One reviewer cited a parent rule and the other validated against a scratch
+    copy of the registry. Register both before the next TypeScript review.
+20. **Waiting on the user, blocking node 4's approval (SSC.D108):** may node 4 land scope §1's public output types,
+    declarations alone, ahead of node 6, in place of copies in the reader and the demo?
+21. **Closed by SSC.D109 and SSC.D110:** the question blocking node 4's approval.
+22. **Waiting on the user, blocking node 5's approval (SSC.D111):** the sort from 64 items (B recommended, A the
+    writer's), one fetch of PNPOLY's licence text, and about 7 MB of committed numeric vectors.
 
 ## Decisions
 
@@ -252,6 +275,8 @@ For the lead:
   - CAP-19 is put to the user, as scope 55 requires every capability: recommended that stepped output serves until
     parity, with a public observer held as candidate DIFF-23.
   - The spec stays proposed until both are answered, and is then amended and approved under the roadmap rule.
+  - **AMENDED by decision SSC.D112:** DIFF-24's follow ruling holds below 64 items and for every consistent comparator.
+    From 64 items an inconsistent comparator's permutation is the deviation DIFF-67, by the user's ruling.
 - **70. The lead's review of node 3's spec accepts its format and interpretations and rules its questions 4 and 5;
   questions 1 to 3 are the user's.**
   - Question 4: the C++ reader is one development-only library under tools/, standard library only, which the tests and
@@ -445,6 +470,84 @@ For the lead:
   - The writer copies and reads no third-party source to match the runtime's sort: if black-box measurement cannot
     settle that permutation, it is a question for the user (SSC.D69).
   - The oracle's C++ reader is node 4's to declare, and node 5's spec cites it without designing it.
+- **102. The user, 2026-12-17: Planning goes no further than node 5 for now: nodes 6 to 8, and 9, wait for concrete
+  types, to avoid rewrite churn.**
+  - The user floats running node 9 behind a facade on a parallel track after node 6, to meet node 7, and asks for the
+    lead's view. That part is not yet ruled.
+- **103. The user, 2026-12-17: The lead's three proposals on parallel tracks are accepted: (a) node 9 after node 6 on
+  oracle replay, (b) node 10 after node 6, (c) an SDL3 and Dear ImGui build spike at any time, to start immediately in
+  its own worktree.**
+  - (a): the viewer sees only public types, the replay lives in the demo and stays as node 7's divergence debugger, and
+    node 9 is completed only once it runs on node 7.
+  - (b): node 10 takes only public results.
+  - (c) was put with its need to download both libraries, so those two downloads are approved. Nothing is installed.
+- **104. The viewer spike runs on feature/viewer-spike in Saved/worktrees/viewer-spike, by a Sonnet delegate, and is
+  evidence that is never merged.**
+  - It answers whether both libraries build and render on this machine's stock toolchains, and pins the releases that
+    node 9's spec can cite.
+  - Its code is no draft of node 9, which is written to its own spec.
+- **105. Two findings of node 3's shape review amend oracle §1: proveExport takes the pinned sources and is the one
+  proof, and a trace states its exterior edge count.**
+  - proveExport(upstream, sources, directory): an empty result again means every proof of decision 40 held, the 81 pins
+    among them.
+  - A trace's line after boundaries is exterior <count>, so that a reader infers nothing from which records happen to
+    appear. Node 4's reader follows the amended grammar.
+- **106. Node 3's safety review amends three points of the oracle spec, and both reports go to a fresh reviser with
+  every finding standing.**
+  - The proof holds each suite's count and the total of decision 9, so a corpus shortened before the index is written
+    cannot prove itself (its F1). A change of those counts is a change of the spec.
+  - option winding takes - for an omitted option, as decision 13 asks of every option.
+  - An explicitly empty holes array fails the export under decision 19, as the grammar cannot say it and no corpus case
+    gives one.
+  - The wrong or inferred behaviour each finding names is fixed, or rebutted with evidence. The trace's exterior count
+    is SSC.D105's.
+- **107. Four findings of unit 1's shape review amend foundation §1's module list.**
+  - lint.py keeps the operation, and file selection, text rules and compiled analysis become lint_files.py,
+    lint_text_rules.py and lint_tidy.py (its F1).
+  - lint_samples.py stays the list of what lint owns, and its runner becomes lint_proof.py (F10).
+  - configure, build, test and verify get builds.py, in unit 2, so that dev.py stays a dispatcher and gate.py the
+    verdict (F2).
+  - The warning sets and build-mode flags have one machine-readable home, cmake/development_flags.json, read by lint
+    and, from unit 2, by the development build (F11). solver/ neither holds nor reads it.
+- **108. The lead's review of node 4's spec accepts its questions 1, 3 and 4, and puts question 2 to the user, whose
+  planning limit (SSC.D102) it touches.**
+  - Question 1: skeleton_svg may link the reader until node 7, as the roadmap and SSC.D70 have it, and the drawing keeps
+    scope §1's rule to the letter.
+  - Question 3: strong_value.h inside a development library is within SSC.D70's standard library only, as solver/ is the
+    project's own and standard library only.
+  - Question 4: node 4 may extend node 1's surfaces as listed, and its number and mapping units close on verify all.
+  - Question 2, recommended: node 4 lands scope §1's public output types, declarations alone, in solver/ with their
+    changelog line. The reader's copies and most of the demo's scene then go, and node 9's replay gets the types
+    SSC.D103 promises. Node 6 keeps validation, behaviour and any change to those types.
+  - The spec stays proposed until the user answers.
+- **109. The user, 2026-12-17: Node 4 adds the public output types scope §1 already fixes, as declarations only, with
+  their changelog line.**
+  - It answers node 4's question 2 as SSC.D108 recommends: node 6 keeps validation, behaviour and any change to those
+    types.
+  - **AMENDED by decision SSC.D109:** The lead narrowed the user's words in recording them. The sentence the user quoted
+    and approved reads 'node 4 adds the types scope §1 already fixes, as declarations only, with their changelog line',
+    so the two floors and winding_policy, which the reader needs, are within it.
+- **110. Node 4's spec is approved under the roadmap rule, as amended for SSC.D108 and SSC.D109, and merges into the
+  arc's branch.**
+  - Foundation decision 23's pun check runs in the node that lands a public type, so node 4 runs it for these.
+  - The spec waits on node 1 to start, by its depends_on edge, and on node 3's committed corpus to finish.
+- **111. The lead's review of node 5's spec rules its question 3 and the interpretations of question 4, and puts three
+  points to the user.**
+  - Question 3: node 4's decision 14 holds, so node 5's spec declares the skeleton_numeric reader over node 4's parsers.
+    The brief predated that approval.
+  - Question 4: decisions 4, 34 and 36 are confirmed as written.
+  - DIFF-16's figures are corrected in the register when the answers are folded in, marked as computed from the table.
+    Its ruling is unchanged.
+  - The sort from 64 items, the user's by SSC.D69: the lead recommends option B, a textbook stable sort as DIFF-67,
+    against the writer's A. The vision keeps the library free of other people's terms, the gap was not reached by the
+    oracle, and parity's end retires the obligation. B would replace SSC.D69's follow ruling for that range alone.
+  - PNPOLY's licence text needs one fetch of its author's page, and about 7 MB of vectors exceeds what SSC.D73 agreed:
+    both are the user's, both recommended yes.
+  - The spec stays proposed on docs/numeric-foundation until the three are answered.
+- **112. The user, 2026-12-18: Node 5's sort takes option B: a textbook stable sort from 64 items, as deviation
+  DIFF-67.**
+  - Below 64 items the measured rule stands, and no third-party sort is ported.
+  - The other two questions of SSC.D111, the PNPOLY fetch and the 7 MB of vectors, are still open.
 
 ## Findings
 
@@ -620,3 +723,28 @@ For the lead:
   - Both forms were one minsd on x64, and fcmpe with fcsel on ARM64.
   - A naive helper's std::signbit was an out-of-line call to _dsign on Windows, on its tie path, with a stack frame on
     every path. Node 5's helper reads the sign bit without a library call.
+- **F52. Unit 1's draft is complete at 31e14f7, unreviewed and not yet verified by a verifier: its author reports
+  tooling PASS (168 tests) and check PASS on a clean tree.** (unit 1's implementer, 2026-12-17; the lead checked the
+  settings diff alone)
+  - The format hook is live, and is exactly the one registration SSC.D68 approved. It costs a few seconds per C++ edit.
+  - For unit 2: -Wmissing-prototypes fired on 13 helpers in named file namespaces, a convention warnings decisions 7 to
+    11 do not name, and lint took 36 s on an 18-file prototype with GoogleTest.
+  - The implementer cloned GoogleTest 1.17.0's approved commit from GitHub into its scratchpad to prove one lint sample,
+    which its brief had not asked for. Nothing from it is in the repository.
+- **F53. Node 4's spec is written, and its prototype drew all 1,071 prototype-export cases to identical bytes in 13
+  builds on six toolchains.** (node 4's spec writer, its report, 2026-12-17)
+  - A coordinate mapping whose sum took a product gave other bytes under contraction, and MSVC's /fp:precise did not
+    undo a preset's /fp:contract.
+  - Two slips, disclosed by the writer: the ignored arc pointer in the main tree was rewritten with the same value, and
+    one probe resolved the banned clang on PATH, failed at link with no output seen, and was re-run by explicit path.
+- **F54. The pinned runtime's sort is reproducible from measurement below 64 items and not above, and the gap can change
+  a complete solve in rare weighted input.** (node 5's spec writer, its report and spec, 2026-12-18; the lead read the
+  spec in full and re-ran nothing)
+  - The rule matched every answer path for 2 to 10 items and 1,152,000 runs to 63, and first fails at 64.
+  - The oracle's 1,071 cases and 360 recursion trees never reach the gap among the lists checked (114 over 1,024 items
+    were not checked). Over 144,158 accepted solves of weighted regular polygons built to reach it, a merge sort from 64
+    changed 1 complete result and the short rule 2, the latter's exhibited difference being at most 2.2e-16 in two node
+    positions.
+  - The owned hypot and the exponent's table reproduced Node exactly in everything measured.
+  - The register's DIFF-16 row understates its candidate: up to 251 ulps from a half step and 341,982 doubles, computed
+    from the table and not run.
