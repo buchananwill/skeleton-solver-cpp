@@ -4,7 +4,7 @@
 import {flag, token} from './format_writer.mjs';
 import {around, nextDown, nextUp} from './double_bits.mjs';
 import {genericArgumentGroups, range} from './numeric_inputs.mjs';
-import {siteBuilders} from './numeric_sites.mjs';
+import {siteBuilders, underflowingPairs} from './numeric_sites.mjs';
 import {thresholdGroups} from './numeric_thresholds.mjs';
 
 const GREATEST_POWER = 1022;
@@ -57,9 +57,9 @@ const CROSSING = optional(crossing => [String(crossing.edgeI), String(crossing.e
 
 /**
  * A primitive. `also` names the upstream functions that it reaches besides the one it calls, and the vectors must run
- * every block of them all (decision 32). `fusion` names the sites of its sum of products (decision 31),
- * `fusionOperand` picks the generator's draw for those operands where unit-space ones cannot differ, `groups`
- * replaces the generic groups, and `check` holds an answer to a second reading of upstream.
+ * every block of them all (decision 32). `fusion` names the sites of its sum of products (decision 31), `drawFusion`
+ * draws those sites' arguments where unit-space operands cannot differ, `groups` replaces the generic groups, and
+ * `check` holds an answer to a second reading of upstream.
  */
 const primitive = (name, params, call, answer, extras = {}) => ({name, params, call, answer, ...extras});
 
@@ -134,7 +134,7 @@ export function numericPrimitives(upstream, window) {
             up.weightedRateSumRoundingBound, SCALAR, {
                 fusion: sites.weightedRateSum,
                 // Both coefficients are powers of two, so only a product that underflows can round.
-                fusionOperand: generator => generator.lowFusion,
+                drawFusion: underflowingPairs,
             }),
         primitive('determinant3_triple_sum', [ROW, ROW, ROW], up.determinant3TripleSum, SCALAR,
             {fusion: sites.triples}),

@@ -14,8 +14,9 @@ export const AS_GIVEN_DEGENERATE_HOLE = 'as-given-degenerate-hole';
 export const PINNED_UNDER_FLOOR = 'pinned-under-floor';
 
 /**
- * `solveSkeletonObserved`'s three defaults (boundary decision 54), the only thing restated, which the export proves
- * against the solve. The floor itself is upstream's own `resolvePerceptualFloor`.
+ * `solveSkeletonObserved`'s three defaults (boundary decision 54), which the export proves against the solve. With
+ * decision 44's refusal, {@link EXTENT_REFUSAL}, they are all that is restated. The floor itself is upstream's own
+ * `resolvePerceptualFloor`.
  */
 function requestOf(perceptualFloor, {vertices, options}) {
     return {

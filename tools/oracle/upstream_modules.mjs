@@ -25,6 +25,8 @@ const CANONICALISATION_MODULE = straightSkeleton('canonicalisation');
 export const NUMERIC_MODULES = [
     'core-functions', 'planar-geometry', 'intersection-edges', 'constants', 'normalisation', 'polygon-decomposition',
 ].map(straightSkeleton);
+/** Whether a script's name is a numeric module's, in whichever instance {@link loaderOf} named it. */
+export const isNumericScript = url => NUMERIC_MODULES.includes(url.split('?')[0]);
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
@@ -110,18 +112,17 @@ function compilerOptions(ts, sources) {
     return options;
 }
 
-export function loadUpstream(root, sources) {
-    assertClearedProcess();
-    const refusal = toolchainRefusal(root);
-    if (refusal !== null) throw new Error(`toolchain refused: ${refusal}`);
-    // An absolute path, because `require` reads a relative one against this module and not the working directory.
-    const ts = require(compilerPath(root));
-    const options = compilerOptions(ts, sources);
-    const loaded = new Map();
+/** Counts the instances that `freshNumeric` gave, each of which names its scripts apart. */
+let freshInstances = 0;
 
-    function requireFrom(importer, specifier) {
-        return SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
-    }
+/**
+ * A loader of one instance of the modules, which gives them `math` as their `Math`. It names each script by its path
+ * and `suffix`: a source that V8 compiles again under a name it has seen gets the code it already holds, with no blocks.
+ */
+function loaderOf({ts, options, sources}, suffix, math) {
+    const loaded = new Map();
+    const requireFrom = (importer, specifier) =>
+        SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
 
     function load(path) {
         const known = loaded.get(path);
@@ -129,11 +130,23 @@ export function loadUpstream(root, sources) {
         const module = {exports: {}};
         loaded.set(path, module);
         const {outputText} = ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path});
-        const run = compileFunction(outputText, ['require', 'module', 'exports'], {filename: path});
-        run(specifier => requireFrom(path, specifier), module, module.exports);
+        const run = compileFunction(outputText, ['require', 'module', 'exports', 'Math'],
+            {filename: `${path}${suffix}`});
+        run(specifier => requireFrom(path, specifier), module, module.exports, math);
         return module.exports;
     }
 
+    return load;
+}
+
+export function loadUpstream(root, sources) {
+    assertClearedProcess();
+    const refusal = toolchainRefusal(root);
+    if (refusal !== null) throw new Error(`toolchain refused: ${refusal}`);
+    // An absolute path, because `require` reads a relative one against this module and not the working directory.
+    const ts = require(compilerPath(root));
+    const compilation = {ts, options: compilerOptions(ts, sources), sources};
+    const load = loaderOf(compilation, '', Math);
     const entries = Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
     // `loops` and `canonicalisation` are the module objects that `boundary-stage` calls `findLoopConflict`,
     // `isDegenerateHole` and `canonicalisePolygon` through, so that each can be observed where upstream reads it
@@ -141,6 +154,9 @@ export function loadUpstream(root, sources) {
     return {
         ...entries,
         numeric: mergedExports(NUMERIC_MODULES.map(load)),
+        // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
+        freshNumeric: math =>
+            mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `?instance=${++freshInstances}`, math))),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),

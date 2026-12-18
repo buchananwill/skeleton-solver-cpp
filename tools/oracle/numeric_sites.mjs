@@ -1,6 +1,26 @@
 // The sites of a primitive where a product is summed (numeric decision 31): each `[p, q, r, s]` is the sum `p·q + r·s`
-// that a fused evaluation rounds once. A site is named from the arguments, with upstream's own functions giving the
+// that a compiler may contract. A site is named from the arguments, with upstream's own functions giving the
 // intermediate vectors; whether fusing changes it is `numeric_fusion.mjs`'s, by exact arithmetic.
+/** Both coefficients of `weightedRateSum`'s sum are 2^-52. */
+const COEFFICIENT_EXPONENT = -52;
+const LEAST_NORMAL_EXPONENT = -1022;
+/** The binades from the least normal that a low operand is drawn from. */
+const LOW_BINADES = 40;
+/** Two operands of this binade sum into the next, which the coefficient takes to the binade from 2^-1021. */
+const HIGH_EXPONENT = LEAST_NORMAL_EXPONENT - COEFFICIENT_EXPONENT;
+
+/**
+ * The arguments of a `weightedRateSum` site: two pairs, each summed and scaled by its coefficient before the two are
+ * added. One pair, either at random, has a product that lands in the subnormals and rounds. The other's is exact, in a
+ * binade whose unit is twice the subnormals', where a fused sum of the two can round differently.
+ */
+export function underflowingPairs(generator) {
+    const low = () => generator.fusion() * 2 ** (LEAST_NORMAL_EXPONENT + generator.below(LOW_BINADES));
+    const high = () => generator.magnitude() * 2 ** HIGH_EXPONENT;
+    const [first, second] = generator.word() % 2 === 0 ? [low, high] : [high, low];
+    return [first(), first(), second(), second()];
+}
+
 const sizeSites = vector => [[vector.x, vector.x, vector.y, vector.y]];
 const dotSites = (a, b) => [[a.x, b.x, a.y, b.y]];
 const crossSites = (a, b) => [[a.x, b.y, -b.x, a.y]];

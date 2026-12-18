@@ -200,6 +200,8 @@ For the lead:
     uncompressed.
 14. **Skill text awaiting the user's approval (SSC.D118):** CPS.R73 in cpp-style says a header under solver/ is the
     raw-pointer boundary, where SSC.D167 rules solver/include/ alone.
+15. **The LLVM 22 job (the user, 2026-12-18) will need the user's permission to download and install it, and approval of
+    the CLAUDE.md wording that names the toolchain.**
 
 ## Decisions
 
@@ -252,6 +254,19 @@ For the lead:
 - **172. The lint fix's review is ruled: both unconfirmed shape findings are upheld (F11, one angle-bracket walker in
   lint_scopes; F27, one named operator-symbol pattern), and lint decision 69's amendment stands (audit F20).**
   - A macro's `width* height` cannot be told from `Node* next` by text, and the parenthesised form passes.
+- **173. The user, 2026-12-18: The project moves to LLVM 22, as a job at the tail of node 1's unit 2, whether or not a
+  custom check needs it yet.** (amends foundation decision 43 when specced)
+  - The user's reason: query-based checks should be addable the moment one is wanted, without a detour to upgrade the
+    compiler then.
+  - Placement: after the branches now in flight have merged, so no moving frontier is held back, and before unit 2
+    closes with `verify all`, so the fifteen presets are certified once, on the new toolchain.
+  - The lead's reading, told to the user: the whole pinned LLVM moves (compiler, clang-tidy, sanitiser runtimes), not
+    lint alone. MSVC and GCC stay.
+  - Still to settle in its spec: where 22 is installed (never C:/Program Files/LLVM, never the PATH clang), the WSL
+    clang, whether clang-format moves with it, and whether any preset keeps Visual Studio's clang 19.
+- **174. The user, 2026-12-18: The whole pinned LLVM moves to 22 (compiler, clang-tidy, sanitiser runtimes), MSVC and
+  GCC unchanged, and the user permits downloading and installing it.** (confirms SSC.D173's reading)
+  - Its spec is written now, by an Opus spec writer, so the job is ready when the branches in flight have merged.
 
 ## Findings
 
@@ -273,3 +288,8 @@ For the lead:
   - `check` PASS, `tooling` PASS with 360 tests, `windows_clang_sanitised` 26 passed, none red.
   - `windows_msvc` and `windows_msvc_fma` now configure and fail to build the smoke: C2220 with C4668 in the Windows
     SDK's winioctl.h. C++ F1 is upheld. C++ F2 (the `fp_contract` pop) is still untested, as nothing ran.
+- **F80. The oracle audit fix is green and merged: `oracle export` and `oracle check` pass 124 of 124, and the
+  regenerated vectors are the sizes the user agreed (numeric 8,338,038 bytes, boundary 368,370), in 31 files.** (a
+  verifier's record fix-oracle-audit/verify-3.md on d26c73a, 2026-12-18; the lead read its report) (SSC.D168)
+  - `tooling` passed with 345 tests on this branch before the last two repairs (verify-1.md). The arc head after this
+    session's merges is a tree no verifier has seen, and gets one run when the other branches are in.

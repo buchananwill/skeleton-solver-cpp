@@ -2,15 +2,15 @@
 // `canonicalisation`, `normalisation`, `extent` and `outline_rules`.
 import {outlineOf, prepareRaw, setsDegenerateExtent} from './boundary_probe.mjs';
 import {
-    OUTLINE, SLIVER, aroundTwoBelowNamed, caseOf, clockwiseBox, reversedRing, ring, widdershinsBox, withHoles,
-    withMidpoints,
+    FLOOR_BRACKET, OUTLINE, SLIVER, aroundTwoBelowNamed, caseOf, clockwiseBox, reversedRing, ring, widdershinsBox,
+    withHoles, withMidpoints,
 } from './boundary_shapes.mjs';
 import {leastHolding, nextDown, nextUp} from './double_bits.mjs';
 import {JITLESS_WINDOW, thresholdBinades} from './numeric_thresholds.mjs';
 
-/** A ring of ten units whose notch's apex lies at `apexY`, which is on the top edge at 10. */
-const notched = (apexY, offset = 0) =>
-    ring([[0, 0], [0, 10], [10, 10], [10, 0], [6, 0], [5, apexY], [4, 0]]
+/** A ring of ten units whose notch's apex touches the top edge. */
+const notched = (offset = 0) =>
+    ring([[0, 0], [0, 10], [10, 10], [10, 0], [6, 0], [5, 10], [4, 0]]
         .map(([x, y]) => [x + offset, y + offset]));
 
 const BOW_TIE = ring([[0, 0], [10, 10], [0, 10], [10, 0]]);
@@ -24,8 +24,8 @@ const CONFLICT_BASES = [
     ['crossing_hole_hole', OUTLINE, [widdershinsBox(2, 2, 6, 6), widdershinsBox(4, 3, 8, 5)]],
     ['contact_outline_hole', OUTLINE, [widdershinsBox(6, 2, 10, 4)]],
     ['contact_hole_hole', OUTLINE, [widdershinsBox(1, 1, 4, 4), widdershinsBox(4, 1, 7, 4)]],
-    ['contact_outline_itself', notched(10), [widdershinsBox(1, 1, 3, 3)]],
-    ['contact_hole_itself', clockwiseBox(0, 0, 30, 30), [reversedRing(notched(10, 10))]],
+    ['contact_outline_itself', notched(), [widdershinsBox(1, 1, 3, 3)]],
+    ['contact_hole_itself', clockwiseBox(0, 0, 30, 30), [reversedRing(notched(10))]],
     ['hole_outside_outline', OUTLINE, [widdershinsBox(12, 12, 14, 14)]],
     ['hole_inside_hole', OUTLINE, [widdershinsBox(2, 2, 8, 8), widdershinsBox(4, 4, 6, 6)]],
     ['hole_inside_hole_inner_first', OUTLINE, [widdershinsBox(4, 4, 6, 6), widdershinsBox(2, 2, 8, 8)]],
@@ -40,9 +40,17 @@ function loopConflicts() {
     ]);
 }
 
-/** A square with its midpoints pushed out by `bump` on every side, so that every vertex deviates by the same. */
-const bumpedSquare = bump => ring([
-    [0, 0], [-bump, 5], [0, 10], [5, 10 + bump], [10, 10], [10 + bump, 5], [10, 0], [5, -bump],
+/**
+ * Two vertices of the top edge, pushed in by the same amount and mirrored: their deviations are bit-identical and under
+ * the floor, and each is above it once the other is gone. So which of the two survives is the tie rule's alone.
+ */
+const TIED_DEPTH = 5 * 2 ** -19;
+const TIED_RING = ring([[0, 0], [0, 10], [3, 10 - TIED_DEPTH], [7, 10 - TIED_DEPTH], [10, 10], [10, 0]]);
+
+/** A square with its midpoints pushed out on every side. */
+const BUMP = 3e-5;
+const BUMPED_SQUARE = ring([
+    [0, 0], [-BUMP, 5], [0, 10], [5, 10 + BUMP], [10, 10], [10 + BUMP, 5], [10, 0], [5, -BUMP],
 ]);
 
 /** The staircase row, which the coverage check reads by name. */
@@ -59,7 +67,6 @@ function canonicalisation() {
     const staircase = ring([[0, 0], [0, 10], [10, 10], [10, 0],
         [8, 0], [8, 1e-3], [6, 1e-3], [6, 2e-3], [4, 2e-3], [4, 3e-3], [2, 3e-3], [2, 4e-3]]);
     const pinnedRing = ring([[0, 0], [0, 10], [10, 10], [10, 0], [5, 1e-5]]);
-    const bumpy = bumpedSquare(3e-5);
     return [
         make('collinear_midpoints', withMidpoints(OUTLINE)),
         make('collinear_samples', withMidpoints(withMidpoints(OUTLINE))),
@@ -69,12 +76,12 @@ function canonicalisation() {
         make('pinned_twin_unweighted', pinnedRing, {perceptualFloor: 1e-3}),
         make('held_at_three', OUTLINE, {perceptualFloor: 10}),
         make('triangle', ring([[0, 0], [0, 10], [10, 0]])),
-        make('equal_deviations', bumpedSquare(4e-6)),
-        make('noise_floor_default', bumpy),
-        make('noise_floor_zero', bumpy, {noiseFloor: 0}),
-        make('noise_floor_above_perceptual', bumpy, {noiseFloor: 1e-3}),
-        make('noise_floor_below_perceptual', bumpy, {noiseFloor: 1e-9}),
-        make('perceptual_floor_above_noise_floor', bumpy, {perceptualFloor: 1e-3, noiseFloor: 1e-9}),
+        make('equal_deviations', TIED_RING),
+        make('noise_floor_default', BUMPED_SQUARE),
+        make('noise_floor_zero', BUMPED_SQUARE, {noiseFloor: 0}),
+        make('noise_floor_above_perceptual', BUMPED_SQUARE, {noiseFloor: 1e-3}),
+        make('noise_floor_below_perceptual', BUMPED_SQUARE, {noiseFloor: 1e-9}),
+        make('perceptual_floor_above_noise_floor', BUMPED_SQUARE, {perceptualFloor: 1e-3, noiseFloor: 1e-9}),
     ];
 }
 
@@ -144,20 +151,31 @@ function extent(upstream) {
     ];
 }
 
+/**
+ * A square of ten units about the origin, a slot in its top whose floor lies at 0, and below it a spike whose apex lies
+ * `gap` under that floor.
+ */
+const slotted = gap => ring([
+    [-5, -5], [-5, 5], [-1, 5], [-1, 0], [1, 0], [1, 5], [5, 5], [5, -5], [1, -5], [0, -gap], [-1, -5],
+]);
+
 /** The `outline_rules` rows of a threshold, which the coverage check compares. */
 export const NEAR_CONTACT_PREFIX = 'near_contact_';
 
 function outlineRules(upstream) {
     const make = caseOf('outline_rules');
-    const touching = y => {
-        const raw = prepareRaw(upstream, {vertices: notched(y), options: {}});
-        return outlineOf(upstream, raw)?.includes('contact') === true;
+    const clear = gap => {
+        const raw = prepareRaw(upstream, {vertices: slotted(gap), options: {}});
+        const outline = outlineOf(upstream, raw);
+        // A refused ring states no outline, and so is not clear of contact.
+        return outline !== undefined && !outline.includes('contact');
     };
-    const nearest = leastHolding(9.999, nextDown(10), touching);
+    const nearest = leastHolding(...FLOOR_BRACKET, clear);
     return [
         make('figure_eight', ring([[0, 0], [0, 10], [10, 0], [10, 10]])),
-        make('pinch_touching', notched(10)),
-        ...aroundTwoBelowNamed(nearest).map(([place, y]) => make(`${NEAR_CONTACT_PREFIX}${place}`, notched(y))),
+        make('pinch_touching', notched()),
+        ...aroundTwoBelowNamed(nearest)
+            .map(([place, gap]) => make(`${NEAR_CONTACT_PREFIX}${place}`, slotted(gap))),
         make('zero_area_triangle', ring([[0, 0], [5, 0], [10, 0]])),
         make('thin_sliver', ring([[0, 0], [0, 10], [1e-7, 5]])),
         make('three_coincident_points', ring([[3, 3], [3, 3], [3, 3]])),
