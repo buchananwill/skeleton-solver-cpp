@@ -316,6 +316,18 @@ For the lead:
     D:/Coding/procedural-geometry-ideas at the pin, because `check` cannot compare vectors that do not exist. `export`
     writes tests/oracle/numeric/, which the lead commits after reading the record, as that is generated data and no
     source.
+- **139. The first verification of node 5's exporter at 84c6ae2 is RED: `export` exits 1 with
+  "weighted_rate_sum_rounding_bound: no arguments in its domain" from drawArguments (numeric_inputs.mjs:112), so no
+  vectors were written and `check` did not run. The repair goes to a fresh implementer, who may run the numeric gather
+  alone.**
+  - The record is unit-5-verify-1.md. The tree and upstream's head match, and its note that upstream is "not clean" is
+    wrong: oracle decision 2 allows untracked paths under the checkout's Saved/, and the export loaded upstream without
+    refusing it.
+  - **The gather alone (about 15 s, as the first implementer ran it) is permitted to the repairer only, as a smoke
+    before it commits:** an unverified repair that fails the gather costs a verifier cycle each time. It never runs
+    `export`, `check` or the package's tests, which stay the verifier's.
+  - The repair is not sent back to review, since the findings of both reports are answered (SSC.D136, SSC.D138); the
+    verifier reruns on its commit.
 
 ## Findings
 
