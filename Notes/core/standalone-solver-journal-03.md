@@ -352,6 +352,23 @@ For the lead:
     the owner.
   - **The lint rule for R73 and the helper sweep (SSC.D124) are not written, and no spec yet states them**: foundation
     decision 55's table has no row for either, so a spec amendment comes before unit 2's brief.
+- **142. Two things stand before unit 2's brief and are ruled: a pragma split by a backslash is read as one line by the
+  suppression rule, and the lint decisions 45 to 61 move to a spec of their own, with their numbers kept, in the
+  amendment that states the new lint rules.**
+  - **The pragma (SSC.F52, SSC.D117):** the suppression rule joins line continuations before it matches, so a split
+    pragma is refused like an unsplit one, with a sample. It is unit 2's lint sweep.
+  - **The split of foundation-decisions.md (SSC.D129):** the amendment for SSC.D124 (the helper sweep, the CSAFE.R13
+    samples and `skeleton-mutable-static` over file-local `static` functions) and SSC.D135 and SSC.D140 (a text rule for
+    CPS.R73) adds rows to decision 55 and would take the file past 512 lines. The lint decisions are their own change
+    reason (LE.R17), so they move to Notes/core/lint-decisions.md with their numbers kept, foundation says where they
+    went, and the five citations in tooling comments are repointed in the same commit.
+  - **Unit 2 is sliced into three jobs and not one brief** (SSC.D84's scope is too large for one author): (a) the lint
+    sweep and the new text rules, Python and no C++, which can start once the amendment lands; (b) the library, CMake
+    files, presets, warning sets, vendored GoogleTest and first tests, the first C++ with builds; (c) the dev.py
+    operations: configure, build, test and verify, decision 34's source checks and node 3's two operations. (a) runs
+    beside the preparation of (b); (c) follows (b).
+  - GoogleTest 1.17.0 at 52eb8108c5bdec04579160ae17225d660034bd723 is already approved (SSC.D78, SSC.D80); what is open
+    is the download, which the user must allow.
 
 ## Findings
 
