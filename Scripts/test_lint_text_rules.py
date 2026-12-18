@@ -45,7 +45,7 @@ class TextRuleTest(unittest.TestCase):
         cases = (("float width;\n", "skeleton-float-type", "solver/src/a.cpp", "tests/a.cpp"),
                  ("TEST(a, b);\n", "skeleton-static-registration", "tests/a.cpp", "solver/src/a.cpp"),
                  ("int set_for_testing();\n", "skeleton-test-seam", "solver/src/a.cpp", "tests/a.cpp"),
-                 ("#pragma pack()\n", "skeleton-suppression", "solver/src/a.cpp", lint_files.GUARD))
+                 ("#pragma float_control(push)\n", "skeleton-suppression", "solver/src/a.cpp", lint_files.GUARD))
         for text, check, inside, outside in cases:
             with self.subTest(check=check):
                 self.assertIn(check, [fired for _, fired in findings(text, inside)])
