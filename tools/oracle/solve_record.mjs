@@ -15,7 +15,7 @@ export const REFUSAL_INDEX_WORDS = {
 };
 
 /** `isDeepStrictEqual` compares numbers by `Object.is`: by bits, any NaN equal to any other. */
-function assertSame(actual, expected, what) {
+export function assertSame(actual, expected, what) {
     if (!isDeepStrictEqual(actual, expected)) throw new Error(what);
 }
 
@@ -72,13 +72,25 @@ function captureBoundary({graph, acceptedEdges, wavefront}, inputs) {
     };
 }
 
-/** Runs `solve` on its own copy of the input, and fails if it answers and leaves the copy changed. */
-function solveOnACopy({vertices, options}, solve) {
+/**
+ * Runs `run` on its own copy of the input, and fails if it answers or refuses and leaves the copy changed. What it
+ * throws it throws again.
+ */
+function onACopy({vertices, options}, run) {
     const copy = structuredClone({vertices, options});
-    const answer = solve(copy.vertices, copy.options);
+    let outcome;
+    try {
+        outcome = {answer: run(copy)};
+    } catch (error) {
+        outcome = {thrown: error};
+    }
     assertSame(copy, {vertices, options}, 'the solve mutated its input or options');
-    return answer;
+    if ('thrown' in outcome) throw outcome.thrown;
+    return outcome.answer;
 }
+
+/** `solve` on a copy of the input, as `solveSkeleton` and `solveSkeletonStepped` take it. */
+export const solveOnACopy = (item, solve) => onACopy(item, ({vertices, options}) => solve(vertices, options));
 
 export function refusalOf({kind, loop, index}) {
     if (index !== undefined && !Object.hasOwn(REFUSAL_INDEX_WORDS, kind)) {
@@ -87,17 +99,27 @@ export function refusalOf({kind, loop, index}) {
     return {kind, loop, index};
 }
 
+/** `run`'s answer on a copy of the input as `{answer}`, or the refusal upstream threw as `{refusal}`. */
+export function answerOrRefusal({core}, item, run) {
+    try {
+        return {answer: onACopy(item, run)};
+    } catch (error) {
+        if (error instanceof core.SkeletonInputRefusal) return {refusal: refusalOf(error)};
+        throw error;
+    }
+}
+
 /** `solveSkeletonStepped` under upstream's probe: its answer and every boundary, or its refusal. */
-function solveStepped({core, probe}, item) {
+function solveStepped(upstream, item) {
+    const {core, probe} = upstream;
     const boundaries = [];
     probe.setWavefrontProbe({
         stepBoundary: (context, inputs) => boundaries.push(captureBoundary(context, inputs)),
     });
     try {
-        return {stepped: solveOnACopy(item, core.solveSkeletonStepped), boundaries};
-    } catch (error) {
-        if (error instanceof core.SkeletonInputRefusal) return {refusal: refusalOf(error)};
-        throw error;
+        const solved = answerOrRefusal(upstream, item,
+            ({vertices, options}) => core.solveSkeletonStepped(vertices, options));
+        return 'refusal' in solved ? solved : {stepped: solved.answer, boundaries};
     } finally {
         probe.setWavefrontProbe(null);
     }

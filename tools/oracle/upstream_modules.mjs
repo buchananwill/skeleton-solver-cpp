@@ -18,16 +18,18 @@ export const ENTRIES = {
     fixtures: 'packages/test-fixtures/src/index.ts',
     sweep: 'packages/core/tests/sweep-harness/sweep.ts',
 };
+const straightSkeleton = name => `packages/core/src/straight-skeleton/${name}.ts`;
+const LOOPS_MODULE = straightSkeleton('skeleton-loops');
+const CANONICALISATION_MODULE = straightSkeleton('canonicalisation');
 /** The six modules whose exports are the numeric primitives' expectations (numeric decision 30), loaded as one. */
 export const NUMERIC_MODULES = [
     'core-functions', 'planar-geometry', 'intersection-edges', 'constants', 'normalisation', 'polygon-decomposition',
-].map(name => `packages/core/src/straight-skeleton/${name}.ts`);
+].map(straightSkeleton);
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
-    'boundary-stage', 'skeleton-loops', 'polygon-decomposition', 'planar-geometry', 'canonicalisation',
-    'diagnostic-kinds',
-].map(name => `packages/core/src/straight-skeleton/${name}.ts`);
-const LOOPS_MODULE = BOUNDARY_MODULES[1];
+    straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
+    straightSkeleton('planar-geometry'), CANONICALISATION_MODULE, straightSkeleton('diagnostic-kinds'),
+];
 const CLEARED = new Set(['NODE_OPTIONS', 'NODE_COMPILE_CACHE']);
 
 const none = () => {};
@@ -133,13 +135,15 @@ export function loadUpstream(root, sources) {
     }
 
     const entries = Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
-    // `loops` is the one module object that `boundary-stage` calls `findLoopConflict` through, so that a case's
-    // conflict can be observed where upstream reads it (boundary decision 56).
+    // `loops` and `canonicalisation` are the module objects that `boundary-stage` calls `findLoopConflict`,
+    // `isDegenerateHole` and `canonicalisePolygon` through, so that each can be observed where upstream reads it
+    // (boundary decision 56).
     return {
         ...entries,
         numeric: mergedExports(NUMERIC_MODULES.map(load)),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
+        canonicalisation: load(CANONICALISATION_MODULE),
     };
 }
 

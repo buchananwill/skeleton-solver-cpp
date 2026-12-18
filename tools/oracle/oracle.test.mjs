@@ -9,18 +9,22 @@ import {dirname, join, resolve} from 'node:path';
 import {after, before, describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {assertBoundaryCoverage} from './boundary_coverage.mjs';
+import {gatherBoundaryCases} from './boundary_corpus.mjs';
+import {formatBoundaryCase, parseBoundaryCase, parseBoundaryIndex, writeBoundary} from './boundary_format.mjs';
 import {
-    BOUNDARY_DIRECTORY, formatBoundaryCase, parseBoundaryCase, parseBoundaryIndex, writeBoundary,
-} from './boundary_format.mjs';
+    AS_GIVEN_DEGENERATE_HOLE, PINNED_UNDER_FLOOR, prepareRaw, setsDegenerateExtent,
+} from './boundary_probe.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary, recordBoundaryCase} from './boundary_record.mjs';
+import {boundaryId, boundaryPath, reversedWeights} from './boundary_shapes.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
-import {doubleFromBits} from './double_bits.mjs';
+import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
+import {aroundTwoBelow, doubleFromBits, leastHolding} from './double_bits.mjs';
 import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {fusionDiffers} from './numeric_fusion.mjs';
-import {NUMERIC_DIRECTORY, formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
+import {formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
 import {sortGroups} from './numeric_sort.mjs';
 import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
 import {
@@ -54,6 +58,14 @@ const SQUARE_TRACE = 'cases/single/square.trace';
 const scratch = mkdtempSync(join(tmpdir(), 'oracle-test-'));
 after(() => rmSync(scratch, {recursive: true, force: true}));
 const emptyDirectory = name => mkdtempSync(join(scratch, `${name}-`));
+
+/** A copy of `source` in a directory of its own, named for `label`, with `plant` applied to the copy. */
+function plantedCopy(source, label, plant) {
+    const copy = emptyDirectory(label);
+    cpSync(source, copy, {recursive: true});
+    plant(copy);
+    return copy;
+}
 
 /** Applies `change` to a file, and fails if the plant changed nothing. */
 function rewrite(directory, path, change) {
@@ -356,13 +368,7 @@ describe('the record and the proofs of an export', () => {
         subset = subsetOf(givenExport ?? exported());
     });
 
-    /** A copy of the subset with `plant` applied. */
-    function planted(plant) {
-        const copy = emptyDirectory('plant');
-        cpSync(subset, copy, {recursive: true});
-        plant(copy);
-        return copy;
-    }
+    const planted = plant => plantedCopy(subset, 'plant', plant);
 
     const plantedFile = (path, change) => planted(directory => rewrite(directory, path, change));
 
@@ -650,12 +656,7 @@ describe('the numeric vectors', () => {
         writeNumeric(groups, join(written, NUMERIC_DIRECTORY));
     });
 
-    function planted(plant) {
-        const copy = emptyDirectory('numeric-plant');
-        cpSync(written, copy, {recursive: true});
-        plant(copy);
-        return copy;
-    }
+    const planted = plant => plantedCopy(written, 'numeric-plant', plant);
 
     const failuresOf = copy => proveNumeric(upstream, copy, WINDOW);
     const plantedFile = (path, change) => failuresOf(planted(directory =>
@@ -776,9 +777,10 @@ describe('the numeric vectors', () => {
     });
 });
 
+
 describe('the boundary data', () => {
-    const TRIANGLE = 'canonicalisation/triangle.boundary';
-    const SQUARE_SIDE = 'extent/side_2_pow_1022.boundary';
+    const TRIANGLE = 'canonicalisation/triangle';
+    const SQUARE_SIDE = 'extent/side_2_pow_1022';
     let upstream;
     let gathered;
     let written;
@@ -790,16 +792,16 @@ describe('the boundary data', () => {
         writeBoundary(gathered, join(written, BOUNDARY_DIRECTORY));
     });
 
-    function planted(plant) {
-        const copy = emptyDirectory('boundary-plant');
-        cpSync(written, copy, {recursive: true});
-        plant(copy);
-        return copy;
-    }
-
+    const planted = plant => plantedCopy(written, 'boundary-plant', plant);
     const failuresOf = copy => proveBoundary(upstream, copy);
-    const recordNamed = name => gathered.records.find(({item}) => `${item.family}/${item.name}` === name);
+    const plantedFile = (path, change) => failuresOf(planted(directory =>
+        rewrite(directory, `${BOUNDARY_DIRECTORY}/${path}`, change)));
+    const recordNamed = id => gathered.records.find(({item}) => boundaryId(item) === id);
+    const fileOf = id => boundaryPath(recordNamed(id).item);
+    const writtenText = path => readFileSync(join(written, BOUNDARY_DIRECTORY, path), 'utf8');
     const without = keep => gathered.records.filter(keep);
+    const replacing = (id, change) =>
+        gathered.records.map(record => boundaryId(record.item) === id ? change(record) : record);
 
     it('proves the unplanted data', () => {
         assert.deepEqual(failuresOf(written), []);
@@ -807,34 +809,63 @@ describe('the boundary data', () => {
 
     it('classes the 13 diagnostic kinds as decision 46 does', () => {
         const informational = gathered.index.blocking.filter(({blocking}) => !blocking).map(({kind}) => kind);
-        assert.deepEqual(informational, ['winding_normalised', 'vertices_canonicalised', 'coaxial_completion',
-            'causality_violation', 'holed_unculled_self_loop']);
+        assert.deepEqual(informational, ['winding-normalised', 'vertices-canonicalised', 'coaxial-completion',
+            'causality-violation', 'holed-unculled-self-loop']);
         assert.equal(gathered.index.blocking.length, 13);
     });
 
     it('fails on a changed result, a missing file, a surplus file and a changed index', () => {
-        const changed = failuresOf(planted(directory => rewrite(directory,
-            `${BOUNDARY_DIRECTORY}/${SQUARE_SIDE}`, text => text.replace(/^unit_vertex 0 .*$/m, 'unit_vertex 0 7 7'))));
-        assert.ok(changed.includes(`boundary/${SQUARE_SIDE}: differs from the live solve`));
-        const missing = failuresOf(planted(directory => rmSync(join(directory, BOUNDARY_DIRECTORY, SQUARE_SIDE))));
-        assert.ok(missing.includes(`missing: boundary/${SQUARE_SIDE}`));
+        const changed = plantedFile(fileOf(SQUARE_SIDE),
+            text => text.replace(/^unit_vertex 0 .*$/m, 'unit_vertex 0 7 7'));
+        assert.ok(changed.includes(`boundary/${fileOf(SQUARE_SIDE)}: differs from the live gather`));
+        const missing = failuresOf(planted(directory =>
+            rmSync(join(directory, BOUNDARY_DIRECTORY, fileOf(SQUARE_SIDE)))));
+        assert.ok(missing.includes(`missing: boundary/${fileOf(SQUARE_SIDE)}`));
         const surplus = failuresOf(planted(directory =>
             writeUnder(directory, `${BOUNDARY_DIRECTORY}/extent/planted.boundary`, 'planted\n')));
         assert.ok(surplus.includes('surplus: boundary/extent/planted.boundary'));
-        const indexed = failuresOf(planted(directory => rewrite(directory, `${BOUNDARY_DIRECTORY}/index.txt`,
-            text => text.replace(/^cases (\d+)$/m, (_line, count) => `cases ${count - 1}`))));
+        const indexed = plantedFile('index.txt',
+            text => text.replace(/^cases (\d+)$/m, (_line, count) => `cases ${count - 1}`));
         assert.ok(indexed.some(failure => failure.startsWith('boundary/index.txt: ')));
     });
 
-    it('fails the gather where a fact of decision 56 has no case', () => {
+    describe('the coverage of decision 56', () => {
+        const fails = (records, pattern) => assert.throws(() => assertBoundaryCoverage(records), pattern);
         const reversedHole = ({outcome}) => 'prepared' in outcome
             && outcome.prepared.loopMaps.some(({reversed}, k) => reversed && k > 0);
-        const fails = (records, pattern) => assert.throws(() => assertBoundaryCoverage(records), pattern);
-        fails(without(({outcome}) => outcome.refusal?.kind !== 'weight-ratio'), /no refusal weight-ratio none/);
-        fails(without(({item}) => item.family !== 'extent'), /issue_half_side_4_4e307 is not refused as extent-out/);
-        fails(without(({conflicts}) => !conflicts.includes('contact')), /findLoopConflict never gave contact/);
-        fails(without(({forSolve}) => !(forSolve?.pinnedUnderFloorCount > 0)), /no pinned vertex survives/);
-        fails(without(record => !reversedHole(record)), /no hole is reversed/);
+        const sees = fact => ({observed}) => !observed.includes(fact);
+
+        it('fails where a fact has no case', () => {
+            fails(without(({outcome}) => outcome.refusal?.kind !== 'weight-ratio'), /no refusal weight-ratio none/);
+            fails(without(({item}) => item.family !== 'extent'),
+                /issue_half_side_4_4e307 is not refused as extent-out/);
+            fails(without(sees('contact')), /never seen to give contact/);
+            fails(without(sees(PINNED_UNDER_FLOOR)), /never seen to give pinned-under-floor/);
+            fails(without(sees(AS_GIVEN_DEGENERATE_HOLE)), /never seen to give as-given-degenerate-hole/);
+            fails(without(record => !reversedHole(record)), /no hole is reversed/);
+            fails(without(({item}) => item.name !== 'staircase_above_the_floor'), /does not keep every vertex/);
+        });
+
+        it('fails where an extent row is not what its name says, whatever the flag', () => {
+            const preparedFlagged = replacing('extent/side_first_flagged',
+                record => ({...record, outcome: recordNamed('extent/side_below_first_flagged').outcome}));
+            fails(preparedFlagged, /side_first_flagged is not refused as extent-out-of-range/);
+            const flaggedCeiling = replacing('extent/side_2_pow_1022', record => ({...record, flagged: true}));
+            fails(flaggedCeiling, /side_2_pow_1022 is not prepared with degenerate_extent clear/);
+            const unrefused = replacing('normalisation/side_above_2_pow_1022',
+                record => ({...record, flagged: true, coincident: false}));
+            fails(unrefused, /side_above_2_pow_1022 sets degenerate_extent and is not refused/);
+        });
+
+        it('fails where the rows either side of a threshold do not differ as the bisection says', () => {
+            const outcomeOf = id => recordNamed(id).outcome;
+            const turnedBack = replacing('weight_door/turn_bar_below_1',
+                record => ({...record, outcome: outcomeOf('weight_door/turn_bar_at')}));
+            fails(turnedBack, /turn_bar_below_2, turn_bar_below_1, turn_bar_at: not alike/);
+            const ratioAlike = replacing('weight_door/ratio_floor_default_above',
+                record => ({...record, outcome: outcomeOf('weight_door/ratio_floor_default_below')}));
+            fails(ratioAlike, /ratio_floor_default_below, ratio_floor_default_above: the rows do not differ/);
+        });
     });
 
     it('fails where the solve disagrees with the boundary', () => {
@@ -846,8 +877,62 @@ describe('the boundary data', () => {
         assert.throws(() => recordBoundaryCase(refusing, ratio), /refuse differently/);
         const weighing = solving((vertices, options) =>
             ({...upstream.core.solveSkeleton(vertices, options), weights: [7]}));
-        assert.throws(() => recordBoundaryCase(weighing, recordNamed(TRIANGLE.replace('.boundary', '')).item),
-            /the solve has other weights/);
+        assert.throws(() => recordBoundaryCase(weighing, recordNamed(TRIANGLE).item), /the solve has other weights/);
+        const merged = solving((vertices, options) =>
+            ({...upstream.core.solveSkeleton(vertices, options), loopMaps: null}));
+        assert.throws(() => recordBoundaryCase(merged, recordNamed(TRIANGLE).item),
+            /no loop maps but the outline does not cross/);
+    });
+
+    it('fails the gather where the roster is not decision 55\'s 93 cases', () => {
+        const {fixtures} = upstream;
+        const short = {...upstream, fixtures: {...fixtures, FULL_CORPUS: fixtures.FULL_CORPUS.slice(1)}};
+        assert.throws(() => gatherBoundaryCases(short), /the roster holds 92 cases and 21 holed, not 93 and 21/);
+    });
+
+    describe('what upstream is asked and seen to do', () => {
+        const watched = () => [upstream.loops.findLoopConflict, upstream.loops.isDegenerateHole,
+            upstream.canonicalisation.canonicalisePolygon];
+        const holed = () => recordNamed('loop_conflicts/contact_outline_hole').item;
+        const preparing = prepare => ({...upstream, boundary: {...upstream.boundary, prepareBoundary: prepare}});
+
+        it('puts back what it watched, after an answer and after a failure', () => {
+            const before = watched();
+            prepareRaw(upstream, holed());
+            assert.deepEqual(watched(), before);
+            const failing = preparing(() => {
+                throw new Error('planted');
+            });
+            assert.throws(() => prepareRaw(failing, holed()), /planted/);
+            assert.deepEqual(watched(), before);
+        });
+
+        it('fails where the boundary changes its input, whether it answers or refuses', () => {
+            const mutating = refuses => preparing(request => {
+                request.vertices.push({x: 0, y: 0});
+                if (refuses) throw new upstream.core.SkeletonInputRefusal('weight-count', 'planted');
+                return upstream.boundary.prepareBoundary(request, []);
+            });
+            assert.throws(() => prepareRaw(mutating(false), holed()), /mutated its input/);
+            assert.throws(() => prepareRaw(mutating(true), holed()), /mutated its input/);
+        });
+
+        it('fails where a probe of the extent is refused', () => {
+            assert.throws(() => setsDegenerateExtent(upstream, {vertices: [], options: {}}),
+                /upstream refuses a probe: too-few-vertices/);
+        });
+    });
+
+    it('finds the least double that holds on the bit patterns, and refuses ends that do not switch', () => {
+        const bar = 1 + 2 ** -40;
+        assert.equal(leastHolding(1, 2, value => value >= bar), bar);
+        assert.throws(() => leastHolding(1, 2, () => false), /no switch/);
+        assert.throws(() => leastHolding(1, 2, () => true), /no switch/);
+        assert.deepEqual(aroundTwoBelow(1), [1 - 2 ** -52, 1 - 2 ** -53, 1, 1 + 2 ** -52]);
+    });
+
+    it('reverses weights as the loop map does: edge j takes edge m - 2 - j', () => {
+        assert.deepEqual(reversedWeights([1, 2, 3, 4]), [3, 2, 1, 4]);
     });
 
     const CUTS = {
@@ -855,26 +940,27 @@ describe('the boundary data', () => {
         'an unknown format number': text => text.replace('skeleton_boundary 1', 'skeleton_boundary 2'),
         'an unknown outcome': text => text.replace('outcome prepared', 'outcome solved'),
         'an unknown outline predicate': text => text.replace(/^outline .*$/m, 'outline 1 round'),
+        'an unknown for_solve word': text => text.replace('for_solve solved', 'for_solve prepared'),
+        'a for_solve count that is short': text => text.replace(/^for_solve solved 3/m, 'for_solve solved 2'),
         'a missing unit vertex': text => text.replace(/^unit_vertex 2 .*\n/m, ''),
         'a file without end': text => text.replace('end\n', ''),
         'a record after end': text => `${text}end\n`,
     };
     for (const [what, cut] of Object.entries(CUTS)) {
         it(`refuses ${what}`, () => {
-            const text = readFileSync(join(written, BOUNDARY_DIRECTORY, TRIANGLE), 'utf8');
+            const text = writtenText(fileOf(TRIANGLE));
             assert.notEqual(cut(text), text);
             assert.throws(() => parseBoundaryCase(cut(text)), Error);
         });
     }
 
     it('refuses an index line with an unknown outline predicate', () => {
-        const text = readFileSync(join(written, BOUNDARY_DIRECTORY, 'index.txt'), 'utf8')
-            .replace(/^cases /m, 'corpus_outline single square 1 round\ncases ');
+        const text = writtenText('index.txt').replace(/^cases /m, 'corpus_outline single square 1 round\ncases ');
         assert.throws(() => parseBoundaryIndex(text), Error);
     });
 
     it('reads with LF or CRLF, and writes again what it read', () => {
-        const text = readFileSync(join(written, BOUNDARY_DIRECTORY, TRIANGLE), 'utf8');
+        const text = writtenText(fileOf(TRIANGLE));
         const read = parseBoundaryCase(text);
         assert.deepEqual(parseBoundaryCase(text.replaceAll('\n', '\r\n')), read);
         const {vertices, options, outcome, forSolve} = read;

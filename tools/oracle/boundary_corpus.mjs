@@ -1,14 +1,16 @@
 // The boundary cases, in their families' order (boundary decision 55): the nine families built from integers and
 // upstream's own constants, then the roster's cases with every loop reversed. A case's file lies at
 // `<family>/<name>.boundary` under the boundary directory.
-import {gatherCases} from './corpus.mjs';
+import {assertUniqueIds, gatherCases} from './corpus.mjs';
 import {geometryFamilies} from './boundary_families_geometry.mjs';
 import {inputFamilies} from './boundary_families_input.mjs';
 import {boundaryCase, boundaryId, reversedRing, reversedWeights} from './boundary_shapes.mjs';
 
-/** The suites whose 93 cases are reversed, and the one whose 21 are reversed again under `as_given`. */
+/** The suites whose cases are reversed, and the one whose cases are reversed again under `as_given`. */
 const ROSTER_SUITES = ['single', 'weighted', 'holed'];
 const HOLED_SUITE = 'holed';
+/** Decision 55's counts: the roster's cases reversed under `normalise`, and the holed ones again under `as_given`. */
+const REVERSED_COUNTS = {normalise: 93, as_given: 21};
 const NAME = /^[a-z0-9_]+$/;
 
 /** A loop wound the other way, its weights following the edges they belong to. */
@@ -24,20 +26,24 @@ function reversedCase({suite, name, vertices, options}, normaliseWinding, tag) {
 
 function rosterReversed(upstream) {
     const roster = gatherCases(upstream).filter(item => ROSTER_SUITES.includes(item.suite));
+    const holed = roster.filter(item => item.suite === HOLED_SUITE);
+    if (roster.length !== REVERSED_COUNTS.normalise || holed.length !== REVERSED_COUNTS.as_given) {
+        throw new Error(`the roster holds ${roster.length} cases and ${holed.length} holed, `
+            + `not ${REVERSED_COUNTS.normalise} and ${REVERSED_COUNTS.as_given}`);
+    }
     return [
         ...roster.map(item => reversedCase(item, true, '_normalise')),
-        ...roster.filter(item => item.suite === HOLED_SUITE).map(item => reversedCase(item, false, '_as_given')),
+        ...holed.map(item => reversedCase(item, false, '_as_given')),
     ];
 }
 
 export function gatherBoundaryCases(upstream) {
     const cases = [...inputFamilies(upstream), ...geometryFamilies(upstream), ...rosterReversed(upstream)];
-    const ids = new Set();
     for (const item of cases) {
-        const id = boundaryId(item);
-        if (!NAME.test(item.family) || !NAME.test(item.name)) throw new Error(`${id} is no family and name`);
-        if (ids.has(id)) throw new Error(`two boundary cases are named ${id}`);
-        ids.add(id);
+        if (!NAME.test(item.family) || !NAME.test(item.name)) {
+            throw new Error(`${boundaryId(item)} is no family and name`);
+        }
     }
+    assertUniqueIds(cases, boundaryId);
     return cases;
 }

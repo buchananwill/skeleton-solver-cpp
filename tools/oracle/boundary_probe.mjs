@@ -1,18 +1,23 @@
 // What upstream itself does with one input at the boundary stage (boundary decisions 54 and 56): its refusal or its
-// prepared boundary, the conflicts `findLoopConflict` gave while it prepared, and the outline predicates of a prepared
-// outline. It restates no condition of upstream's; each answer is upstream's own, observed.
-import {isDeepStrictEqual} from 'node:util';
-import {refusalOf} from './solve_record.mjs';
+// prepared boundary, what it was seen to do while it prepared, and the outline predicates of a prepared outline. Each
+// answer is upstream's own, observed.
+import {answerOrRefusal} from './solve_record.mjs';
 
 /** The four outline predicates, in the order a record states them (boundary decision 57). */
 export const OUTLINE_PREDICATES = ['crossing', 'degenerate', 'zero_perimeter', 'contact'];
+
+/** What a prepared boundary whose extent upstream could not scale is refused as (DIFF-68, boundary decision 44). */
+export const EXTENT_REFUSAL = Object.freeze({kind: 'extent-out-of-range'});
+
+/** What `prepareBoundary` is seen to do that is not in its answer: a fact of the `observed` list, by its word. */
+export const AS_GIVEN_DEGENERATE_HOLE = 'as-given-degenerate-hole';
+export const PINNED_UNDER_FLOOR = 'pinned-under-floor';
 
 /**
  * `solveSkeletonObserved`'s three defaults (boundary decision 54), the only thing restated, which the export proves
  * against the solve. The floor itself is upstream's own `resolvePerceptualFloor`.
  */
-function requestOf({boundary}, {vertices, options}) {
-    const perceptualFloor = boundary.resolvePerceptualFloor(options);
+function requestOf(perceptualFloor, {vertices, options}) {
     return {
         vertices,
         weights: options.weights,
@@ -23,48 +28,64 @@ function requestOf({boundary}, {vertices, options}) {
     };
 }
 
-/** Runs `run` while every `findLoopConflict` that `prepareBoundary` calls is noted: its answer and the kinds found. */
-function observingConflicts({loops}, run) {
-    const original = loops.findLoopConflict;
-    const kinds = [];
-    loops.findLoopConflict = (...args) => {
-        const conflict = original(...args);
-        if (conflict !== null) kinds.push(conflict.kind);
-        return conflict;
+/** `module[name]` made to pass each answer to `note`; answers the function that puts the original back. */
+function noting(module, name, note) {
+    const original = module[name];
+    module[name] = (...args) => {
+        const answer = original(...args);
+        note(answer);
+        return answer;
     };
+    return () => {
+        module[name] = original;
+    };
+}
+
+/**
+ * Runs `run` while three calls that `prepareBoundary` makes are watched, each where upstream reads it: the kind of each
+ * `findLoopConflict` it gets, an `isDegenerateHole` that is true (the sliver hole refused before its winding), and a
+ * `canonicalisePolygon` that leaves a pinned vertex under the floor. Answers `{answer, observed}`.
+ */
+function observing({loops, canonicalisation}, run) {
+    const observed = [];
+    const restores = [
+        noting(loops, 'findLoopConflict', conflict => conflict !== null && observed.push(conflict.kind)),
+        noting(loops, 'isDegenerateHole', holds => holds && observed.push(AS_GIVEN_DEGENERATE_HOLE)),
+        noting(canonicalisation, 'canonicalisePolygon',
+            ({pinnedUnderFloorCount}) => pinnedUnderFloorCount > 0 && observed.push(PINNED_UNDER_FLOOR)),
+    ];
     try {
-        return {answer: run(), kinds};
+        return {answer: run(), observed};
     } finally {
-        loops.findLoopConflict = original;
+        restores.forEach(restore => restore());
     }
 }
 
 /**
- * `prepareBoundary` on a copy of the input: `{prepared, floor, conflicts}`, or `{refusal, conflicts}`. It fails where
+ * `prepareBoundary` on a copy of the input: `{prepared, floor, observed}`, or `{refusal, observed}`. It fails where
  * upstream throws what is no refusal, and where it changed its input.
  */
-export function prepareRaw(upstream, {vertices, options}) {
-    const given = structuredClone({vertices, options});
-    const copy = structuredClone(given);
-    const request = requestOf(upstream, copy);
+export function prepareRaw(upstream, item) {
+    const floor = upstream.boundary.resolvePerceptualFloor(item.options);
     const diagnostics = [];
-    const {answer, kinds} = observingConflicts(upstream, () => {
-        try {
-            return {prepared: upstream.boundary.prepareBoundary(request, diagnostics)};
-        } catch (error) {
-            if (error instanceof upstream.core.SkeletonInputRefusal) return {refusal: refusalOf(error)};
-            throw error;
-        }
-    });
-    if (!isDeepStrictEqual(copy, given)) throw new Error('prepareBoundary changed its input');
-    if ('refusal' in answer) return {...answer, conflicts: kinds};
-    const prepared = structuredClone({...answer.prepared, diagnostics: diagnostics.map(({kind}) => ({kind}))});
-    return {prepared, floor: request.perceptualFloor, conflicts: kinds};
+    const {answer, observed} = observing(upstream, () => answerOrRefusal(upstream, item,
+        copy => upstream.boundary.prepareBoundary(requestOf(floor, copy), diagnostics)));
+    if ('refusal' in answer) return {...answer, observed};
+    const prepared = structuredClone({...answer.answer, diagnostics: diagnostics.map(({kind}) => ({kind}))});
+    return {prepared, floor, observed};
 }
 
-/** The outline predicates that hold of a ring, in {@link OUTLINE_PREDICATES}' order, each answered by upstream. */
-export function outlineHolding({boundary}, vertices, floor) {
-    const outline = [...vertices];
+/** Whether a raw answer is a prepared boundary that sets `degenerateExtent`: the flag the extent rows are placed by. */
+export const degenerateExtentOf = raw => 'prepared' in raw && raw.prepared.normalisation.degenerateExtent;
+
+/**
+ * The outline predicates that hold of a prepared single loop, in {@link OUTLINE_PREDICATES}' order, each answered by
+ * upstream; `undefined` for a refusal and for holes, which the record states none for.
+ */
+export function outlineOf({boundary}, raw) {
+    if (!('prepared' in raw) || raw.prepared.loops.length !== 1) return undefined;
+    const {floor, prepared} = raw;
+    const outline = [...prepared.vertices];
     const holds = {
         crossing: boundary.findFirstCrossing(outline, floor) !== null,
         degenerate: boundary.isDegenerateHole(outline, floor),
@@ -74,8 +95,9 @@ export function outlineHolding({boundary}, vertices, floor) {
     return OUTLINE_PREDICATES.filter(name => holds[name]);
 }
 
-/** Whether upstream prepares the input and sets `degenerateExtent`: the flag the extent rows are placed by. */
+/** Whether upstream prepares the input and sets `degenerateExtent`; fails where it refuses it. */
 export function setsDegenerateExtent(upstream, item) {
     const raw = prepareRaw(upstream, item);
-    return 'prepared' in raw && raw.prepared.normalisation.degenerateExtent;
+    if ('refusal' in raw) throw new Error(`upstream refuses a probe: ${raw.refusal.kind}`);
+    return degenerateExtentOf(raw);
 }

@@ -95,6 +95,18 @@ export function normalisationLine({centre, toUnitScale, fromUnitScale, degenerat
     return `normalisation ${point(centre)} ${formatNumber(toUnitScale)} ${formatNumber(fromUnitScale)} ${flag(degenerateExtent)}`;
 }
 
+/** The loop table: its count, then each loop's span. */
+export const loopTableLines = loops => [
+    `loop_table ${loops.length}`,
+    ...loops.map(({start, count}, k) => `loop_span ${k} ${start} ${count}`),
+];
+
+/** The diagnostics: their count, then one line each. */
+export const diagnosticsLines = diagnostics => [
+    `diagnostics ${diagnostics.length}`,
+    ...diagnostics.map(diagnosticLine),
+];
+
 /** Each loop's map, in the grammar's order. */
 export const loopMapLines = loopMaps => loopMaps.flatMap((map, k) => [
     `vertex_to_node ${k} ${list(map.vertexToNode, idOrAbsent)}`,
@@ -110,12 +122,10 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
         `complete ${flag(result.complete)}`,
         normalisationLine(normalisation),
         ...loopMapLines(result.loopMaps),
-        `diagnostics ${result.diagnostics.length}`,
-        ...result.diagnostics.map(diagnosticLine),
+        ...diagnosticsLines(result.diagnostics),
         `exterior_nodes ${graph.numExteriorNodes}`,
         `exterior_weights ${list(graph.exteriorWeights, formatNumber)}`,
-        `loop_table ${graph.loops.length}`,
-        ...graph.loops.map(({start, count}, k) => `loop_span ${k} ${start} ${count}`),
+        ...loopTableLines(graph.loops),
         `snapshots ${snapshots.length} ${optional(firstFailedSnapshot, String)}`,
         ...snapshots.flatMap((snapshot, s) => [
             `snapshot ${s} ${snapshot.nodes.length} ${snapshot.edges.length}`,
