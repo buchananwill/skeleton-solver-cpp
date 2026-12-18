@@ -12,8 +12,6 @@
 
 namespace skeleton_solver_oracle::detail
 {
-class record_reader;
-
 // Every diagnostic kind by the word the files spell it with, in the order the kinds are declared.
 inline constexpr std::array<std::pair<std::string_view, skeleton_solver::diagnostic_kind>, 13> diagnostic_names{{
     {"winding_normalised", skeleton_solver::diagnostic_kind::winding_normalised},
