@@ -241,6 +241,14 @@ For the lead:
   - The schema leaves the roadmap's text unchanged when work goes out of order, and `notes_schema.py report` sees only
     nodes that have specs. The table is the one place that shows nodes 6 to 17 and what blocks them, so it is the lead's
     to keep current at each session's close, with §4's next work.
+- **133. The TS and TSAFE rulesets are registered in Notes/meta/ruleset-registry.md (typescript-style and
+  typescript-safety, both user-scope), so review.py accepts their citations on node 5's exporter, and the arc branch is
+  merged into feature/numeric-vectors so that its worktree carries the registration.**
+  - This closes the lead's open item 1 and meets SSC.D130's condition for review. The reviewers read review.py and the
+    registry from the tree they review, so a registration on the arc branch alone would not reach the worktree.
+  - A merge of the parent into a delegate's short branch is permitted by arc-lead's branch rules; the reverse, merging
+    that branch into the arc branch, waits for its review loop, verification and the user's agreement to the vectors'
+    size (SSC.F61).
 
 ## Findings
 

@@ -23,3 +23,5 @@ only on a machine that has that skill installed.
 | CT | cpp-testing | project | .claude/skills/cpp-testing |
 | LE | low-entropy-design | user | ~/.claude/skills/low-entropy-design |
 | SF | spec-fidelity | user | ~/.claude/skills/spec-fidelity |
+| TS | typescript-style | user | ~/.claude/skills/typescript-style |
+| TSAFE | typescript-safety | user | ~/.claude/skills/typescript-safety |
