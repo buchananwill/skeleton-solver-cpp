@@ -30,6 +30,14 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
   handle when the callee stores it, and `.lock()` a weak pointer.
   - Exception: lending the raw pointer to a C API.
 - **[CSAFE.R6 no-deref-address-laundering]** Never turn a smart pointer into a raw one with `&*handle`.
+- **[CSAFE.R25 no-aliased-input]** Never read an input through a reference, pointer, span or view after the function
+  has mutated anything that could hold it, as in `void f(std::vector<int>& values, int const& value)`.
+  - Take a small trivially copyable input by value: a scalar, an id, a strong value of either, a point.
+  - Copy a larger input before the first mutation that could reach it, or take an index where the element's current
+    value is what is meant.
+  - Exception: ported code whose upstream passes an object and depends on seeing it change keeps that behaviour under
+    `CSAFE.R16 preserve-oracle-arithmetic`, reads it through an index where the container can grow, and says so in a
+    one-line why.
 
 ## Deferred work and shared state
 
@@ -93,6 +101,19 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
 
 A vector that reallocates leaves every reference, span and iterator into it dangling. A rehash invalidates iterators
 even though references to elements survive. An index or key re-resolved after the mutation avoids both.
+
+### [CSAFE.R25 no-aliased-input]
+
+`const&` promises only that this name will not write; it does not promise that the value stays still. A caller may pass
+`f(values, values.front())`, and each signature looks harmless at both ends:
+
+- If the function grows `values`, the input dangles.
+- If it only writes the elements, the input changes part-way through: scaling `{2, 3, 4}` by its own first element gives
+  `{4, 12, 16}` and not `{4, 6, 8}`. Every access is valid, so no sanitizer reports it.
+- The compiler must allow for both, so it reloads the input or guards its vectorised loop with an overlap test.
+
+No clang-tidy check or compiler warning reports this, so writers and reviewers own it. TypeScript passes a number by
+value and an object by reference, so a number parameter is always ported by value.
 
 ### [CSAFE.R13 no-anonymous-namespace]
 

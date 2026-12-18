@@ -579,6 +579,13 @@ For the lead:
   - F6 is declined: the static-state analysis is one text rule's own body and changes with that rule, so a module for it
     is a concept more than it saves (LE.R7, SSC.D50).
   - Every other finding stands for the next revision.
+- **120. The user, 2026-12-18: The aliasing gap between readability-non-const-parameter and
+  bugprone-return-const-ref-from-parameter is closed in advice, as the linter cannot do it: an input passed by const
+  reference can live in what the function mutates.**
+  - The user's example: void mutate_vector(std::vector<int>& int_vec, int const& could_be_aliased), both a performance
+    and a use-after-free hazard.
+  - The lead wrote it as CSAFE.R25 no-aliased-input, with a pointer from CPS.R44. The exception for upstream's object
+    semantics is the lead's own, as blanket by-value would change ported behaviour there.
 
 ## Findings
 
@@ -823,3 +830,10 @@ For the lead:
   - The node stays implementing: its two operations join Scripts/dev.py with node 1's unit 2 (oracle decision 53), and
     the Opus audit of a completed node is still to run.
   - Its review records are copied, untracked, to Saved/Reviews/feature-oracle in the main tree.
+- **F59. An aliased const-reference input is invisible to every clang-tidy 19 check and to clang -Weverything, and only
+  its dangling form is visible to ASan.** (the lead's probe with VS clang and clang-tidy 19.1.5, 2026-12-18)
+  - Growing the container gave a heap-use-after-free under ASan. Scaling {2, 3, 4} by a reference to its own first
+    element exited 0 under ASan with {4, 12, 16}, where by value it gave {4, 6, 8}.
+  - At -O2 both forms vectorised, and the by-reference one took 46 instructions against 37. No time was measured.
+  - A text rule could catch the narrow case of a scalar or id spelt as a const reference. The general case needs a
+    reviewer.

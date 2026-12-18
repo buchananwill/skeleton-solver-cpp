@@ -150,6 +150,7 @@ never whether the right design is made.
 
 - **[CPS.R44 null-means-pointer-param]** Take a parameter as a raw pointer only when null is a valid argument;
   otherwise take a reference, a value or a span.
+  - Where the function also mutates, `CSAFE.R25 no-aliased-input` decides between them.
 - **[CPS.R45 no-pointless-move]** Never `std::move` a trivially copyable value or a prvalue.
 
 ## Lambdas
