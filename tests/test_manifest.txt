@@ -1,0 +1,15 @@
+# The one list of tests and known reds. A line is `<name>` or `<name> known_red <repository-relative issue note>`.
+skeleton.version.consistent
+skeleton.same_bits.equal
+skeleton.same_bits.same_nan
+skeleton.same_bits.differing
+skeleton.same_bits.signed_zero
+skeleton.same_bits.nan_payload
+skeleton.same_bits.message_pads_bits_and_signs_zero
+skeleton.same_bits.message_shows_seventeen_digits
+skeleton.fp_environment.default
+skeleton.fp_environment.upward
+skeleton.fp_environment.downward
+skeleton.fp_environment.toward_zero
+skeleton.fp_environment.flushed.ftz
+skeleton.fp_environment.flushed.daz

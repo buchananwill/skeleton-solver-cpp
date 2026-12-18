@@ -83,17 +83,25 @@
     },
     "framework_warnings": {
         "gnu_and_clang": ["-w"],
-        "msvc": ["/w", "/external:W0"]
+        "msvc": ["/w"]
+    },
+    "framework_interface_warnings": {
+        "gnu_and_clang": [],
+        "msvc": ["/external:W0"]
+    },
+    "force_include": {
+        "gnu_and_clang": ["-include"],
+        "msvc": ["/FI"]
     },
     "exceptions_and_rtti": {
         "off": {
-            "gnu_and_clang": ["-fno-exceptions", "-fno-rtti"],
-            "msvc": ["/EHs-c-", "/GR-"],
+            "gnu_and_clang": ["-fno-exceptions", "-fno-rtti", "-DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=0"],
+            "msvc": ["/EHs-c-", "/GR-", "/DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=0"],
             "windows_definitions": ["_HAS_EXCEPTIONS=0"]
         },
         "on": {
-            "gnu_and_clang": ["-fexceptions", "-frtti"],
-            "msvc": ["/EHsc", "/GR"],
+            "gnu_and_clang": ["-fexceptions", "-frtti", "-DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=1"],
+            "msvc": ["/EHsc", "/GR", "/DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=1"],
             "windows_definitions": []
         }
     }

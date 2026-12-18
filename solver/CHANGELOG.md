@@ -1,0 +1,43 @@
+# Changelog
+
+This directory is vendored by copying it alone, and this file says what each version changes for a copy of it.
+
+## Versioning policy
+
+- A version number promises both the API and the solved output, even output that was wrong, because a user may depend
+  on it.
+- Major: the API no longer matches, or an input that was solved gives different output. Losing a solve, so that an
+  input that was solved is now refused, incomplete or crashing, is major. A changed default is major, as it changes
+  output. Dropping a platform or compiler, or requiring a newer C++ standard, is major.
+- Minor: an input that crashed now returns, or an input that was refused safely is now solved. A change from one failure
+  to another, such as a different refusal kind for the same input, is minor. Adding a platform is minor.
+- Patch: neither the API nor any output moves, as with a pure optimisation. The wording of a detail string is patch,
+  because it is not contract.
+- Before 1.0, what would be major raises the minor version, and the entry marks it as breaking.
+- Output is every bit of a successful result, with its numbering, order and informational diagnostics. A change to any of
+  them is major, whether it comes from an accuracy fix, a better result, a faster algorithm that breaks ties differently,
+  or a determinism fix that moves one platform.
+- An input counts as solved when its result is complete. The partial graph of an incomplete solve is not promised.
+- An API change that can break or misdirect a caller is major: a field inserted, appended or reordered, a parameter or
+  overload added to an existing function, or a variant alternative added. An appended enum value and a deprecation are
+  minor, because they break only builds that treat warnings as errors, so callers keep a `default` branch.
+- Every entry lists API changes, output changes and upgrade steps separately, each output change citing the decision that
+  made it, with "none" written where there is none.
+- A release is an annotated `vX.Y.Z` tag that is never moved, and this directory at that tag is exactly what is
+  vendored. Between releases the version carries a `-dev` suffix, so a copy taken from an untagged commit cannot pass
+  for a release.
+- The version covers this directory alone: a change outside it does not move it.
+
+## 0.1.0-dev
+
+### API changes
+
+- Added the public headers `skeleton_solver/version.h` and `skeleton_solver/strong_value.h`.
+
+### Output changes
+
+none
+
+### Upgrade steps
+
+none

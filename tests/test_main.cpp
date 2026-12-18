@@ -1,0 +1,21 @@
+#include "environment_listener.h"
+#include "suites.h"
+
+#include <gtest/gtest.h>
+
+#include <iostream>
+
+int main(int argc, char** argv)
+{
+    testing::InitGoogleTest(&argc, argv);
+    if (argc > 1)
+    {
+        std::cerr << "skeleton_solver_tests: unrecognised argument " << argv[1] << '\n';
+        return 2;
+    }
+    skeleton_solver_tests::add_fp_environment_listener();
+    skeleton_solver_tests::add_version_tests();
+    skeleton_solver_tests::add_same_bits_tests();
+    skeleton_solver_tests::add_fp_environment_tests();
+    return RUN_ALL_TESTS();
+}
