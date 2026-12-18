@@ -535,3 +535,14 @@ For the lead:
     perimeter (DIFF-66); the outline rules apply to inputs with no holes, in the order self_intersecting, without_area,
     touches_itself.
   - The boundary data is estimated at about 2 MB and goes to the user if the export passes 4 MB.
+- **F65. Unit 2's job (a), the lint sweep, is verified: `check` PASS with findings 0 and no waivers, and `tooling` PASS
+  with 234 tests run and none failing, on the head whose code is 9b75fe9.** (the cpp-verifier's record
+  unit-2a-verify-1.md on 25804a1, 2026-12-18; the lead checked the head, the clean tree and both commands against the
+  dispatch)
+  - The 234 is the first measured figure, against 217 at a3ce757 (SSC.F62): 17 tests more, from the new raw-pointer and
+    static rules and their hostile-text probes.
+  - The one notice, "not yet provable: foundation 19 skeleton-static-registration", is unchanged and clears when job (b)
+    vendors GoogleTest.
+  - Job (a) is complete: decisions 63 to 85 of lint-decisions.md are built, the tooling citations repointed, and
+    warnings-decisions.md has its decision 18. Jobs (b), the first C++ with builds, and (c), the dev.py operations, have
+    not started.
