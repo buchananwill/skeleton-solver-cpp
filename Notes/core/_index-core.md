@@ -21,6 +21,8 @@ date: 2026-12-17
   and their plants.
 - [Verification tiers](./verification-decisions.md): node 1's component spec: what is verified in the loop, as a unit
   closes and as a node closes.
+- [LLVM 22 toolchain](./llvm-22-toolchain-decisions.md): node 1's component spec: the move of the pinned LLVM to
+  22.1.8 on Windows and WSL, its install and checks, and the query-based custom checks it makes available.
 - [Reference retirement](./reference-retirement-decisions.md): node 2's spec: the difference rulings, the capabilities
   a replacement covers, the upstream defects that get issue notes and the conditions for retiring the C++ reference.
 - [Difference register](./difference-register.md): the deliberate deviations from upstream and the candidate changes
