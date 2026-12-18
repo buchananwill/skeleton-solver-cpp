@@ -5,12 +5,15 @@
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
 
+#include <cstdint>
+#include <cstring>
 #include <limits>
 
 namespace skeleton_solver::detail
 {
 bool rounds_to_nearest_even();
 bool keeps_subnormals();
+bool has_any_bit_set(double value);
 bool reads_subnormals();
 
 bool is_fp_environment_supported()
@@ -37,7 +40,16 @@ bool keeps_subnormals()
     double const volatile smallest_normal = (std::numeric_limits<double>::min)();
     double const volatile one_half = 0.5;
     double const volatile halved = smallest_normal * one_half;
-    return halved > 0.0;
+    // Tested as bits and not compared, so that this probe judges flushed results alone and not flushed inputs.
+    return has_any_bit_set(halved);
+}
+
+bool has_any_bit_set(double value)
+{
+    // std::memcpy, because std::bit_cast is a template, whose code can escape the floating-point guard.
+    std::uint64_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits != 0;
 }
 
 bool reads_subnormals()

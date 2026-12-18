@@ -58,7 +58,8 @@ struct strong_value
 
     strong_value() = default;
     explicit constexpr strong_value(Value initial) : value(std::move(initial)) {}
-    friend bool operator==(strong_value const&, strong_value const&) = default; // no ordering, no arithmetic
+    friend bool operator==(strong_value const&, strong_value const&)
+        requires(!std::floating_point<Value>) = default; // no ordering, no arithmetic
 };
 
 using perceptual_floor_length = strong_value<struct perceptual_floor_length_tag, double>; // unit space
@@ -316,7 +317,9 @@ nodes' specs.
     compiler makes that detectable, as GCC and clang do for fast and finite-only maths.
 29. **Every public solve checks the floating-point environment** for round-to-nearest, no flushing of denormals and, by a
     canary, no fused multiply-add, because a host's thread or flags can change each, and refuses the solve otherwise.
-30. **No public header contains floating-point arithmetic**, because the host compiles headers with its own flags.
+30. **No public header contains floating-point arithmetic or comparison**, because the host compiles headers with its
+    own flags; so `strong_value` has no `==` for a floating-point value, and library code compares `.value`
+    (SSC.D167).
 31. **Sorting uses a library-owned stable sort that is defined for any comparator**, because upstream's weighted arrival
     comparator is not a strict weak ordering and would make `std::stable_sort` undefined.
 32. **Every iteration order that can reach output is insertion order or an explicit sort**, never an unordered
