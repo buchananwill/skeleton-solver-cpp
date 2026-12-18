@@ -655,6 +655,19 @@ For the lead:
     matches tests/oracle byte for byte for the corpus, numeric and index files, and `prove` ("proved 1071 cases",
     numeric and boundary proofs included) twice. It did not run `export`, `check` or oracle.test.mjs: the new and
     renamed tests have never run, so the verifier runs `export` and then `check`, as for node 5.
+- **160. The tooling repair of SSC.F67 is merged at d764d5c, and unit 2's remaining jobs (b2) and (c2) are dispatched in
+  parallel, in their own worktrees, with a verifier re-measuring tooling on the merged head.**
+  - The cause, from the repairer: `copy_tools` in Scripts/test_support.py copied the real lint_waivers.py into the
+    scratch repository, which holds no tests/test_main.cpp or tests/test_registry.cpp, so lint reported both real
+    waivers as stale. The fix gives the scratch copy an empty waiver list and changes no expectation. The repairer
+    reported no tooling test count, so the verifier measures it.
+  - **(b2), in Saved/Worktrees/unit2-b2 on feature/pun-and-smoke:** foundation decisions 23 and 24, the pun check and
+    its tests and probes, `strong_value`'s tests with them, and the unity smoke target; the first verified loop of
+    SSC.D158 completes with it. The vendor host and the planted probes of decision 35 are unit 3's.
+  - **(c2), in Saved/Worktrees/unit2-c2 on feature/source-checks:** decision 34's source checks in `check`, proved by
+    unit tests on planted scratch copies; their plants in the full gate are unit 3's (decision 35). SSC.D84 had left
+    them to unit 2.
+  - The lead writes nothing into the main tree while the verifier measures it.
 
 ## Findings
 
