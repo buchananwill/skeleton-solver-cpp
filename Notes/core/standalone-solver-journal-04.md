@@ -393,6 +393,10 @@ For the lead:
     box polled each frame, a generation number on each, in the demo's library half. No mid-solve cancel, which would
     change solver/'s API; no coroutines.
   - Node 9's eleven questions are still with the user.
+- **200. The LLVM 22 job's two one-off proofs (its decisions 28 and 47) may be run by a delegate's scratch script, as
+  dev.py has no operation for them.** The record goes where the spec names it.
+  - The job starts once fix/reconfigure-refusal and feature/demo-drawing have merged, as the spec's decision 48 has it;
+    it does not wait for node 6.
 
 ## Findings
 
