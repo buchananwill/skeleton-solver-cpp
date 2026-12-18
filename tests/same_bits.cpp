@@ -1,5 +1,7 @@
 #include "same_bits.h"
 
+#include "hex_digits.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
@@ -15,7 +17,6 @@ namespace skeleton_solver_tests
 namespace detail
 {
 std::string decimal_text(double value);
-std::string bits_text(double value);
 std::string value_text(double value);
 }
 
@@ -40,19 +41,9 @@ std::string decimal_text(double value)
     return std::string{buffer.data(), static_cast<std::size_t>(converted.ptr - buffer.data())};
 }
 
-std::string bits_text(double value)
-{
-    constexpr std::size_t digit_count = 16;
-    std::array<char, digit_count> buffer{};
-    auto const converted =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), std::bit_cast<std::uint64_t>(value), 16);
-    auto const written = static_cast<std::size_t>(converted.ptr - buffer.data());
-    return "0x" + std::string(digit_count - written, '0') + std::string{buffer.data(), written};
-}
-
 std::string value_text(double value)
 {
-    return decimal_text(value) + " (" + bits_text(value) + ")";
+    return decimal_text(value) + " (0x" + make_hex_digits(std::bit_cast<std::uint64_t>(value)) + ")";
 }
 }
 }
