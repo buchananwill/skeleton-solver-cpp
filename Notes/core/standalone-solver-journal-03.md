@@ -435,6 +435,17 @@ For the lead:
     shared by the two static rules, as decision 63 says.
   - The reviser keeps the four readings of SSC.D145's brief except as these rulings change them, and answers every
     finding on one line.
+- **147. The user, 2026-12-18: The user rules option A for SSC.D97's extreme-extent squares, 2026-12-18: a square whose
+  extent the normalisation cannot scale is refused by a new kind, `extent_out_of_range`, checked after upstream's own
+  refusals.**
+  - It is a deliberate deviation from upstream, which has no such kind: scope §1 and scope decision 21 are amended, a
+    register row DIFF-68 is added, and the extreme-extent issue's test goes green on the refusal (node 6's decision 61).
+    The kind joins the library's own kinds of decision 8, and node 4's change follows if decision 2's header needs it.
+  - The lead's three corrections to the draft go with it: the `depends_on` edges to nodes 4 and 5 are removed (SSC.D116
+    states the waiting in decision 65), and `findLoopConflict` as a public name and `groupLoopsByNesting` are assigned
+    to node 13's sanitiser.
+  - The spec stays `proposed` until the writer's revision is read; the lead then approves it as a numbered decision and
+    merges docs/boundary-public-types.
 
 ## Findings
 
