@@ -369,6 +369,20 @@ For the lead:
     beside the preparation of (b); (c) follows (b).
   - GoogleTest 1.17.0 at 52eb8108c5bdec04579160ae17225d660034bd723 is already approved (SSC.D78, SSC.D80); what is open
     is the download, which the user must allow.
+- **143. The user, 2026-12-18: The steps of SSC.D142 are approved as proposed, and so is one download of GoogleTest
+  1.17.0 at commit 52eb8108c5bdec04579160ae17225d660034bd723 from its GitHub repository into the vendor directory, when
+  unit 2's job (b) starts.**
+  - The user approved on 2026-12-18. The steps are: the pragma joined across line continuations, the lint decisions 45
+    to 61 moved to Notes/core/lint-decisions.md with their numbers kept and the five citations repointed, unit 2 run as
+    three jobs (a) the lint sweep and new text rules, (b) the library, CMake, presets, warnings, vendored GoogleTest and
+    first tests, (c) the dev.py operations.
+  - The download is of that commit alone, checked against the hash and committed unmodified under
+    tests/third_party/googletest. It authorises no other fetch.
+  - Node 5's vector exporter is merged into the arc branch at the merge commit of feature/numeric-vectors, after its
+    verification (SSC.F63).
+  - The next dispatch is an Opus spec writer for the amendment: the move and the new rules' decisions (the helper sweep
+    of SSC.D124, a text rule for CPS.R73 and the static-function extension), since the R73 rule's detection is design
+    work.
 
 ## Findings
 
