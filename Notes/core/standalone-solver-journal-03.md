@@ -265,6 +265,17 @@ For the lead:
   - **The spec amendment of SSC.D131 is made in the same revision**: one sentence in decision 55's paragraph for found
     types, pointers and the per-file limit, and the new module's roster line, with the file staying near 510 lines
     (SSC.D129).
+- **135. The user, 2026-12-18: The user's raw-pointer policy for internal code, stated 2026-12-18, is the standard the
+  style rules are to be brought to: smart pointers own, references borrow what cannot be null, a smart-pointer reference
+  borrows what can be null, and a raw pointer is for a public API boundary or for a case its author must justify without
+  a small essay of commentary.**
+  - The current rules are CSAFE.R2, R4, R5 and R6 on ownership, and CPS.R44, which permits a raw pointer parameter
+    wherever null is valid, so it contradicts the policy and is to be replaced.
+  - The justification belongs in lint_waivers.py, where a deliberate deviation is an entry and never a suppression in
+    source (CLAUDE.md), not in comments.
+  - Open for the user: what a nullable borrow is when its owner is a plain value in a container. The skill and lint
+    edits wait for the user's approval (SSC.D118) and come as an unapplied patch.
+  - The by-value rule's pointer behaviour (SSC.D131) is unchanged and not a raw-pointer policy.
 
 ## Findings
 
