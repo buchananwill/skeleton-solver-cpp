@@ -303,6 +303,19 @@ For the lead:
     measured (SSC.F62) and its two text edits applied. No further review round is held, and the Opus audit of the node
     covers its range.
   - The by-value rule's wording is now in place before unit 2 writes the first C++ (SSC.D122).
+- **138. Node 5's exporter revision at 84c6ae2 is accepted for verification, with its one rebuttal upheld: shape F8, the
+  `--jitless` window, stays because decision 33 as amended by SSC.D136 makes the 1,024-ulp window part of the spec, and
+  its threading was cut from six signatures to four.**
+  - The reviser fixed everything else it was sent. Branch coverage is observed from upstream by V8 precise block
+    coverage, with `Math.min` and `Math.max` spied for which operand each call returns. The fusion group is checked
+    against an exact BigInt-rounded fused evaluation, and the proof decodes each token and compares doubles by bits.
+    Group counts, the vectors' size and the corpus export are untouched.
+  - Two things the reviser could not settle without running are for the verifier: whether the vectors reach every block
+    of every covered function, which fails the gather loudly, and whether the new tests pass.
+  - The verification runs `export` and then `check` on 84c6ae2 in its worktree, against
+    D:/Coding/procedural-geometry-ideas at the pin, because `check` cannot compare vectors that do not exist. `export`
+    writes tests/oracle/numeric/, which the lead commits after reading the record, as that is generated data and no
+    source.
 
 ## Findings
 
