@@ -2,8 +2,10 @@
 
 #include "block_ids.h"
 #include "block_table.h"
+#include "diagnostic_records.h"
 #include "located.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -39,6 +41,8 @@ using skeleton_solver::refusal_kind;
 [[nodiscard]] located<std::vector<skeleton_solver::edge_id>> read_edge_map(record_reader& reader, int place);
 [[nodiscard]] bool read_reversed(record_reader& reader, int place);
 [[nodiscard]] skeleton_solver::diagnostic read_diagnostic(record_reader& reader);
+[[nodiscard]] skeleton_solver::loop read_loop_span(record_reader& reader, skeleton_solver::exterior_id next_start,
+                                                   int vertex_bound);
 [[nodiscard]] skeleton_solver::causality_detail read_causality(record_reader& reader);
 void check_mapped_vertices(record_reader& reader,
                            located<std::vector<std::optional<skeleton_solver::node_id>>> const& nodes,
@@ -116,33 +120,32 @@ std::vector<located_loop_map> read_loop_maps(record_reader& reader, case_input c
 
 std::vector<located<skeleton_solver::diagnostic>> read_diagnostics(record_reader& reader)
 {
-    reader.take("diagnostics");
-    int const count = read_count(reader);
-    return read_numbered(reader, "diagnostic", count, [](record_reader& from) {
+    return read_diagnostic_run(reader, [](record_reader& from) {
         source_line const line = from.get_line();
         return located<skeleton_solver::diagnostic>{.value = read_diagnostic(from), .line = line};
     });
 }
 
-std::vector<skeleton_solver::loop> read_loop_table(record_reader& reader, int num_exterior_nodes)
+std::vector<skeleton_solver::loop> read_loop_table(record_reader& reader, int vertex_bound)
 {
-    reader.take("loop_table");
-    int const count = read_count(reader);
-    std::vector<skeleton_solver::loop> loops;
-    for (int place = 0; place < count && !reader.has_failed(); ++place)
+    return read_counted_run(reader, counted_kind{"loop_table"}, run_kind{"loop_span"},
+                            [vertex_bound, next_start = 0](record_reader& from) mutable {
+                                skeleton_solver::loop const span =
+                                    read_loop_span(from, skeleton_solver::exterior_id{next_start}, vertex_bound);
+                                next_start += span.count;
+                                return span;
+                            });
+}
+
+std::vector<double> read_exterior_weights(record_reader& reader, int count)
+{
+    reader.take("exterior_weights");
+    std::vector<double> weights = read_list(reader, read_number);
+    if (std::cmp_not_equal(weights.size(), count))
     {
-        reader.take("loop_span", read_fault::inconsistent_count);
-        expect_place(reader, place);
-        int const start = read_count(reader);
-        int const length = read_count(reader);
-        bool const is_outside_exterior = start >= num_exterior_nodes || length > num_exterior_nodes - start;
-        if (is_outside_exterior)
-        {
-            reader.fail(read_fault::out_of_range);
-        }
-        loops.push_back(skeleton_solver::loop{.start = skeleton_solver::exterior_id{start}, .count = length});
+        reader.fail(read_fault::inconsistent_count);
     }
-    return loops;
+    return weights;
 }
 
 void check_loop_maps(record_reader& reader, std::vector<located_loop_map> const& maps, int num_exterior_nodes)
@@ -208,6 +211,20 @@ std::optional<refusal_place> read_refusal_place(record_reader& reader, refusal_k
     }
     reader.fail(read_fault::invalid_value);
     return std::nullopt;
+}
+
+// Each span starts where the one before ends, which keeps the sum of them within the bound.
+skeleton_solver::loop read_loop_span(record_reader& reader, skeleton_solver::exterior_id next_start, int vertex_bound)
+{
+    int const start = read_count(reader);
+    int const length = read_count(reader);
+    bool const is_misplaced = start != next_start.value || start >= vertex_bound || length > vertex_bound - start;
+    if (is_misplaced)
+    {
+        reader.fail(read_fault::out_of_range);
+        return {};
+    }
+    return skeleton_solver::loop{.start = skeleton_solver::exterior_id{start}, .count = length};
 }
 
 located_loop_map read_loop_map(record_reader& reader, case_loop const& input, int place)

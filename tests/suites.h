@@ -11,4 +11,6 @@ void add_oracle_reader_planted_tests();
 void add_oracle_reader_token_tests();
 void add_oracle_reader_value_tests();
 void add_oracle_reader_boundary_tests();
+void add_oracle_reader_boundary_planted_tests();
+void add_oracle_reader_boundary_value_tests();
 }

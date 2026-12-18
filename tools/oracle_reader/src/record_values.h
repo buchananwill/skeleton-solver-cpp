@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <optional>
 #include <skeleton_solver_oracle/read_fault.h>
-#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -32,8 +31,6 @@ namespace skeleton_solver_oracle::detail
 [[nodiscard]] std::optional<skeleton_solver::node_id> read_optional_node(record_reader& reader);
 [[nodiscard]] std::optional<skeleton_solver::offset_time> read_offset(record_reader& reader);
 [[nodiscard]] bool did_consume_dash(record_reader& reader);
-// A word a consumer can join a path from: lower-case letters, digits and underscores.
-[[nodiscard]] std::string read_path_word(record_reader& reader);
 void expect_word(record_reader& reader, std::string_view word);
 void expect_place(record_reader& reader, int place); // the index a record names itself by
 
@@ -58,21 +55,6 @@ template <typename Read>
     std::vector<std::invoke_result_t<Read&, record_reader&>> values;
     for (int at = 0; at < count && !reader.has_failed(); ++at)
     {
-        values.push_back(read(reader));
-    }
-    return values;
-}
-
-// `count` records of one kind, each naming its place, and what `read` gives of each.
-template <typename Read>
-[[nodiscard]] auto read_numbered(record_reader& reader, std::string_view kind, int count, Read read)
-    -> std::vector<std::invoke_result_t<Read&, record_reader&>>
-{
-    std::vector<std::invoke_result_t<Read&, record_reader&>> values;
-    for (int place = 0; place < count && !reader.has_failed(); ++place)
-    {
-        reader.take(kind, read_fault::inconsistent_count);
-        expect_place(reader, place);
         values.push_back(read(reader));
     }
     return values;

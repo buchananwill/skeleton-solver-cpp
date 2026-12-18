@@ -2,6 +2,7 @@
 #include "block_table.h"
 #include "case_input_records.h"
 #include "located.h"
+#include "outcome_records.h"
 #include "record_reader.h"
 #include "record_values.h"
 #include "result_records.h"
@@ -53,17 +54,7 @@ namespace detail
 {
 skeleton_solver::stepped_solve_outcome read_outcome(record_reader& reader, case_input const& input)
 {
-    reader.take("outcome");
-    std::string_view const word = reader.read_word();
-    if (word == "refused")
-    {
-        return read_refusal(reader, input);
-    }
-    if (word != "solved")
-    {
-        reader.fail(read_fault::invalid_value);
-    }
-    return read_solved(reader, input);
+    return read_unless_refused(reader, input, outcome_kind{"outcome"}, success_word{"solved"}, read_solved);
 }
 
 skeleton_solver::stepped_solve_result read_solved(record_reader& reader, case_input const& input)
@@ -97,12 +88,7 @@ graph_constants read_graph_constants(record_reader& reader)
 {
     reader.take("exterior_nodes");
     int const num_exterior_nodes = read_count(reader);
-    reader.take("exterior_weights");
-    std::vector<double> weights = read_list(reader, read_number);
-    if (std::cmp_not_equal(weights.size(), num_exterior_nodes))
-    {
-        reader.fail(read_fault::inconsistent_count);
-    }
+    std::vector<double> weights = read_exterior_weights(reader, num_exterior_nodes);
     return graph_constants{.exterior_weights = std::move(weights),
                            .loops = read_loop_table(reader, num_exterior_nodes),
                            .num_exterior_nodes = num_exterior_nodes};

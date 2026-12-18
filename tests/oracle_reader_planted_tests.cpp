@@ -1,5 +1,5 @@
 #include "corpus_path.h"
-#include "oracle_reader_samples.h"
+#include "planted_rows.h"
 #include "planted_text.h"
 #include "suites.h"
 #include "test_registry.h"
@@ -7,16 +7,9 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <optional>
-#include <skeleton_solver_oracle/case_record.h>
-#include <skeleton_solver_oracle/index_entry.h>
-#include <skeleton_solver_oracle/number_vector.h>
 #include <skeleton_solver_oracle/read_fault.h>
-#include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/read_text.h>
-#include <skeleton_solver_oracle/trace.h>
 #include <string>
-#include <string_view>
 
 namespace skeleton_solver_tests
 {
@@ -24,23 +17,6 @@ namespace detail
 {
 using skeleton_solver_oracle::read_fault;
 
-enum class planted_file { solved_case, refused_case, index, trace, numbers };
-
-struct planted_fault
-{
-    std::string_view name;
-    planted_file file{};
-    replaced_lines from;
-    replacing_text to;
-    read_fault fault{};
-    int line{};
-};
-
-[[nodiscard]] std::string_view select_sample(planted_file file);
-[[nodiscard]] std::optional<skeleton_solver_oracle::read_failure> find_failure(planted_file file,
-                                                                               std::string_view text);
-void add_fault_rows();
-void check_fault(planted_fault row);
 void check_unreadable_files();
 
 inline constexpr std::array<planted_fault, 45> planted_faults{{
@@ -319,68 +295,12 @@ inline constexpr std::array<planted_fault, 45> planted_faults{{
 
 void add_oracle_reader_planted_tests()
 {
-    detail::add_fault_rows();
+    detail::add_fault_rows("skeleton.oracle_reader.faults", detail::planted_faults);
     add_test("skeleton.oracle_reader.faults.unreadable_file", detail::check_unreadable_files);
 }
 
 namespace detail
 {
-std::string_view select_sample(planted_file file)
-{
-    switch (file)
-    {
-    case planted_file::solved_case:
-        return sample_solved_case;
-    case planted_file::refused_case:
-        return sample_refused_case;
-    case planted_file::index:
-        return sample_index;
-    case planted_file::trace:
-        return sample_trace;
-    case planted_file::numbers:
-        return sample_numbers;
-    }
-    return {};
-}
-
-std::optional<skeleton_solver_oracle::read_failure> find_failure(planted_file file, std::string_view text)
-{
-    switch (file)
-    {
-    case planted_file::solved_case:
-    case planted_file::refused_case:
-        return get_failure(skeleton_solver_oracle::read_case(text));
-    case planted_file::index:
-        return get_failure(skeleton_solver_oracle::read_index(text));
-    case planted_file::trace:
-        return get_failure(skeleton_solver_oracle::read_trace(text));
-    case planted_file::numbers:
-        return get_failure(skeleton_solver_oracle::read_numbers(text));
-    }
-    return std::nullopt;
-}
-
-void add_fault_rows()
-{
-    for (auto const& row : planted_faults)
-    {
-        std::string name{"skeleton.oracle_reader.faults."};
-        name.append(row.name);
-        add_test(name, [row] { check_fault(row); });
-    }
-}
-
-void check_fault(planted_fault row)
-{
-    std::optional<std::string> const text = replace_lines(select_sample(row.file), row.from, row.to);
-    if (!text)
-    {
-        ADD_FAILURE() << "the sample holds no single line " << row.from.value;
-        return;
-    }
-    EXPECT_TRUE(has_fault(find_failure(row.file, *text), row.fault, row.line));
-}
-
 void check_unreadable_files()
 {
     for (std::string const& path : {make_corpus_path(""), make_corpus_path("no_such_file")})

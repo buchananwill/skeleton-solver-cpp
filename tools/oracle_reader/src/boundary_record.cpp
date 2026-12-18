@@ -1,8 +1,11 @@
 #include "block_ids.h"
 #include "block_table.h"
 #include "case_input_records.h"
+#include "diagnostic_records.h"
+#include "outcome_records.h"
 #include "outline_records.h"
 #include "record_reader.h"
+#include "record_runs.h"
 #include "record_values.h"
 #include "result_records.h"
 
@@ -14,7 +17,9 @@
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/vector2.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <numeric>
 #include <optional>
 #include <skeleton_solver_oracle/boundary_record.h>
@@ -32,13 +37,11 @@ namespace skeleton_solver_oracle
 {
 namespace detail
 {
-using boundary_case_outcome = std::variant<boundary_result, skeleton_solver::input_refusal>;
-
-[[nodiscard]] boundary_case_outcome read_boundary_outcome(record_reader& reader, case_input const& input);
 [[nodiscard]] boundary_result read_prepared(record_reader& reader, case_input const& input);
+[[nodiscard]] bool is_single_loop(case_input const& input);
 [[nodiscard]] std::size_t count_input_vertices(case_input const& input);
-[[nodiscard]] int count_tiled_vertices(record_reader& reader, std::vector<skeleton_solver::loop> const& loops);
-[[nodiscard]] std::vector<skeleton_solver::diagnostic_kind> read_diagnostic_kinds(record_reader& reader);
+[[nodiscard]] int count_table_vertices(std::vector<skeleton_solver::loop> const& loops);
+[[nodiscard]] std::vector<outline_predicate> read_outline(record_reader& reader, case_input const& input);
 [[nodiscard]] skeleton_solver::diagnostic_kind read_diagnostic_kind(record_reader& reader);
 [[nodiscard]] std::optional<skeleton_solver::canonicalise_outcome> read_for_solve(record_reader& reader,
                                                                                   case_input const& input);
@@ -52,7 +55,8 @@ read_result<boundary_record> read_boundary_case(std::string_view text)
 {
     detail::record_reader reader{read_records(text, file_format{"skeleton_boundary 1"})};
     case_input input = detail::read_case_input(reader);
-    detail::boundary_case_outcome outcome = detail::read_boundary_outcome(reader, input);
+    decltype(boundary_record::outcome) outcome = detail::read_unless_refused(
+        reader, input, detail::outcome_kind{"outcome"}, detail::success_word{"prepared"}, detail::read_prepared);
     std::optional<skeleton_solver::canonicalise_outcome> for_solve = detail::read_for_solve(reader, input);
     return detail::finish_read(
         reader,
@@ -61,48 +65,22 @@ read_result<boundary_record> read_boundary_case(std::string_view text)
 
 namespace detail
 {
-boundary_case_outcome read_boundary_outcome(record_reader& reader, case_input const& input)
-{
-    reader.take("outcome");
-    std::string_view const word = reader.read_word();
-    if (word == "refused")
-    {
-        return read_refusal(reader, input);
-    }
-    if (word != "prepared")
-    {
-        reader.fail(read_fault::invalid_value);
-    }
-    return read_prepared(reader, input);
-}
-
 boundary_result read_prepared(record_reader& reader, case_input const& input)
 {
     skeleton_solver::normalisation const normalisation = read_normalisation(reader);
-    // No loop table holds more vertices than the caller gave, which bounds every span and their sum.
     std::vector<skeleton_solver::loop> loops = read_loop_table(reader, static_cast<int>(count_input_vertices(input)));
     if (loops.size() != input.loops.size())
     {
         reader.fail(read_fault::inconsistent_count);
     }
     std::vector<located_loop_map> const loop_maps = read_loop_maps(reader, input);
-    int const vertex_count = count_tiled_vertices(reader, loops);
+    int const vertex_count = count_table_vertices(loops);
     check_loop_maps(reader, loop_maps, vertex_count);
     std::vector<skeleton_solver::vector2> unit_vertices =
         read_numbered(reader, "unit_vertex", vertex_count, read_point);
-    reader.take("exterior_weights");
-    std::vector<double> weights = read_list(reader, read_number);
-    if (std::cmp_not_equal(weights.size(), vertex_count))
-    {
-        reader.fail(read_fault::inconsistent_count);
-    }
-    std::vector<skeleton_solver::diagnostic_kind> diagnostics = read_diagnostic_kinds(reader);
-    std::vector<outline_predicate> outline;
-    if (input.loops.size() == 1)
-    {
-        reader.take("outline");
-        outline = read_outline_predicates(reader);
-    }
+    std::vector<double> weights = read_exterior_weights(reader, vertex_count);
+    std::vector<skeleton_solver::diagnostic_kind> diagnostics = read_diagnostic_run(reader, read_diagnostic_kind);
+    std::vector<outline_predicate> outline = read_outline(reader, input);
     return boundary_result{.normalisation = normalisation,
                            .loops = std::move(loops),
                            .loop_maps = compose_loop_maps(loop_maps),
@@ -112,36 +90,31 @@ boundary_result read_prepared(record_reader& reader, case_input const& input)
                            .outline = std::move(outline)};
 }
 
+bool is_single_loop(case_input const& input)
+{
+    return input.loops.size() == 1;
+}
+
 std::size_t count_input_vertices(case_input const& input)
 {
     return std::accumulate(input.loops.begin(), input.loops.end(), std::size_t{0},
                            [](std::size_t sum, case_loop const& given) { return sum + given.vertices.size(); });
 }
 
-// Spans that each start where the one before ends keep their sum within the bound the table was read under.
-int count_tiled_vertices(record_reader& reader, std::vector<skeleton_solver::loop> const& loops)
+int count_table_vertices(std::vector<skeleton_solver::loop> const& loops)
 {
-    int vertex_count = 0;
-    for (auto const& span : loops)
-    {
-        if (span.start.value != vertex_count)
-        {
-            reader.fail(read_fault::out_of_range);
-        }
-        if (reader.has_failed())
-        {
-            return 0;
-        }
-        vertex_count += span.count;
-    }
-    return vertex_count;
+    return std::accumulate(loops.begin(), loops.end(), 0,
+                           [](int sum, skeleton_solver::loop const& span) { return sum + span.count; });
 }
 
-std::vector<skeleton_solver::diagnostic_kind> read_diagnostic_kinds(record_reader& reader)
+std::vector<outline_predicate> read_outline(record_reader& reader, case_input const& input)
 {
-    reader.take("diagnostics");
-    int const count = read_count(reader);
-    return read_numbered(reader, "diagnostic", count, read_diagnostic_kind);
+    if (!is_single_loop(input))
+    {
+        return {};
+    }
+    reader.take("outline");
+    return read_outline_predicates(reader);
 }
 
 skeleton_solver::diagnostic_kind read_diagnostic_kind(record_reader& reader)
@@ -151,21 +124,12 @@ skeleton_solver::diagnostic_kind read_diagnostic_kind(record_reader& reader)
 
 std::optional<skeleton_solver::canonicalise_outcome> read_for_solve(record_reader& reader, case_input const& input)
 {
-    if (input.loops.size() != 1)
+    if (!is_single_loop(input))
     {
         return std::nullopt;
     }
-    reader.take("for_solve");
-    std::string_view const word = reader.read_word();
-    if (word == "refused")
-    {
-        return read_refusal(reader, input);
-    }
-    if (word != "solved")
-    {
-        reader.fail(read_fault::invalid_value);
-    }
-    return read_canonical_polygon(reader, input);
+    return read_unless_refused(reader, input, outcome_kind{"for_solve"}, success_word{"solved"},
+                               read_canonical_polygon);
 }
 
 skeleton_solver::canonical_polygon read_canonical_polygon(record_reader& reader, case_input const& input)
@@ -179,7 +143,11 @@ skeleton_solver::canonical_polygon read_canonical_polygon(record_reader& reader,
         read_numbered(reader, "for_solve_vertex", vertex_count, read_point);
     std::vector<std::optional<skeleton_solver::canonical_vertex_index>> index_remap =
         read_index_remap(reader, vertex_count);
-    if (index_remap.size() != count_input_vertices(input))
+    std::ptrdiff_t const dashes =
+        std::ranges::count_if(index_remap, [](auto const& survivor) { return !survivor.has_value(); });
+    bool const meets_counts = index_remap.size() == count_input_vertices(input) && std::cmp_equal(dashes, removed.value)
+                              && std::cmp_equal(std::ssize(index_remap) - dashes, vertex_count);
+    if (!meets_counts)
     {
         reader.fail(read_fault::inconsistent_count);
     }

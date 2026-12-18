@@ -40,7 +40,7 @@ This directory is vendored by copying it alone, and this file says what each ver
   `canonicalise_for_solve.h`, `normalisation_conversions.h`, `diagnostic_blocking.h` and `skeleton_hole_count.h` under
   `skeleton_solver/`, which declare `canonicalise_for_solve`, the six conversions across a normalisation
   (`normalise_position`, `denormalise_position`, `normalise_length`, `denormalise_length`, `normalise_area` and
-  `denormalise_area`), `is_blocking` and `skeleton_hole_count`, with their types.
+  `denormalise_area`), `is_blocking` and `count_skeleton_holes`, with their types.
 
 ### Output changes
 

@@ -7,6 +7,7 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/boundary_index.cpp
     src/boundary_record.cpp
     src/case_input_records.cpp
+    src/case_paths.cpp
     src/case_record.cpp
     src/first_word.cpp
     src/index_entry.cpp
@@ -17,6 +18,7 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/read_fault.cpp
     src/read_text.cpp
     src/record_reader.cpp
+    src/record_runs.cpp
     src/record_values.cpp
     src/result_records.cpp
     src/snapshot_records.cpp

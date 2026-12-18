@@ -29,9 +29,7 @@
 
 namespace skeleton_solver_tests
 {
-// Scope 68's three exemptions. The check sees types alone, so for a point's (x, y) and a directed edge's (source,
-// target) every pair of doubles and every node id beside an optional one is exempt in this file. The third is a point
-// or a number against a normalisation, which only brace elision into its centre converts.
+// Scope 68's three exemptions, widened to every pair of these types in this file because the check sees types alone.
 template <>
 inline constexpr bool is_exempt<double, double> = true;
 template <>
@@ -71,7 +69,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::normalise_length));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::denormalise_length));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::normalise_area));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::denormalise_area));
-SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::skeleton_hole_count));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::count_skeleton_holes));
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::read_failure, fault, line);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::text_record, line, text);
