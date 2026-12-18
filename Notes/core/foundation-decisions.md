@@ -291,8 +291,8 @@ ARM is `Linux`, `aarch64`, emulator `qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS
     environment, and Linux is `wsl.exe -d Ubuntu --cd <dir> --exec timeout 1800 env -i` *(unmeasured in that form)*
     with the probed `PATH` of `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, `LANG` and `TMPDIR`.
 26. **It tests a snapshot and deletes only `build/gate/`**: `git ls-files --cached --others --exclude-standard` over the
-    two root CMake files, the tool configurations, `.gitattributes`, `LICENSE`, `solver`, `tests`, every other C++ file
-    and `Notes/**/ISSUE-*.md`. It reports the commit and whether those paths and `Scripts` are clean.
+    two root CMake files, `cmake`, the tool configurations, `.gitattributes`, `LICENSE`, `solver`, `tests`, every other
+    C++ file and `Notes/**/ISSUE-*.md`. It reports the commit and whether those paths and `Scripts` are clean.
 27. **A skipped platform never passes**: preflight proves each tool, WSL and `unshare -rn`, the rest still runs, and
     every operation's last line is `<operation>: ` and `PASS` (exit 0), `FAIL` (1: a check failed or a plant went
     undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused), so that no partial run

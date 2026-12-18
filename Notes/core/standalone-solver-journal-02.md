@@ -152,6 +152,8 @@ For the lead:
     reader, its JavaScript vector exporter as soon as node 3 merges. Each node would still finish only after node 1's
     gate, and after what its spec names.
 25. **Closed by SSC.D116:** the proposal to narrow nodes 4 and 5's start edges is accepted and done.
+26. **Waiting on the user (SSC.D117):** may unit 1's text patch (CLAUDE.md, four cpp-* agent definitions,
+    standing-cpp-team) be applied? It is not applied.
 
 ## Decisions
 
@@ -577,6 +579,17 @@ For the lead:
     and node 4's first slice, the public headers and the reader.
   - It supersedes the waiting stated in SSC.D110 and SSC.D114, and follows SSC.D96's pattern: the edges go and the specs
     state the waiting.
+- **117. Unit 1's revision at 9443feb goes to its second reviews, and its six text fixes wait for the user as a patch
+  the lead has not applied.**
+  - The reviser's harness held that a brief cannot authorise edits to CLAUDE.md, agent definitions or skills. The lead
+    neither applies the patch on an agent's request nor sends another agent to do it: it is put to the user.
+  - The patch is Saved/Reviews/feature-standalone-solver/unit-1-texts.patch. Until it is ruled, each C++ review brief
+    names LEFT_TO_REVIEW itself.
+  - The rebuttal of shape F12 is upheld for unit 1: the guard's one home arrives with unit 2, which removes the sample's
+    copy.
+  - test_support.py and Verdict's home in toolchains.py are accepted.
+  - Foundation decision 26's snapshot takes cmake/, which lint now reads (SSC.D107).
+  - For unit 2: a pragma split by a backslash still passes the suppression rule.
 
 ## Findings
 
