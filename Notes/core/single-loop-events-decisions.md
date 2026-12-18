@@ -481,7 +481,7 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 
 ### Over node 5
 
-83. **Node 5's projection parameters are filled by upstream's positions and not by their role names**:
+83. **Node 5's projection parameters take upstream's operands in upstream's positions**, which their types name:
     `project_to_perpendicular` takes the unit separation first and the wall's basis second, and
     `project_from_perpendicular` the bisector's basis first and the wall's second. Worked: bisector (0.707, 0.707) and
     wall (0, 1) give a cross of +0.707, and exchanged they give -0.707.

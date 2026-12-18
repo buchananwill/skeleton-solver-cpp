@@ -25,7 +25,7 @@ this is written against is node 4's headers on this branch, node 5's draft at `1
 `e001d25`, neither of those two built. *(measured)* is a tally read from the committed oracle by text search on
 2026-12-18, *(interpretation)* this writer's reading of an approved text or of the TypeScript,
 *(inferred)* a reading not run, and *(unmeasured)* what was not tried. No program of upstream's or of this library's
-was run. Decision 4 is proposed and is the user's to rule.
+was run. Decision 4 is the user's ruling (SSC.D186).
 
 ## 1. Type Roster
 
@@ -218,8 +218,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 
 ### The seam with node 8
 
-4. **Until node 8 lands, a step of several rings is refused as `multi_ring_step_refused`** *(proposed, the user's to
-   rule)*: the kind is pushed, the step fails as `several_rings` before it changes anything, and the result is
+4. **Until node 8 lands, a step of several rings is refused as `multi_ring_step_refused`** *(the user's ruling,
+   SSC.D186)*: the kind is pushed, the step fails as `several_rings` before it changes anything, and the result is
    incomplete with `step_failure` and `unresolved_edges`, so no unfinished holed answer reads as solved and no temporary
    kind enters the public enum. It differs from upstream only until node 8 replaces that one refusal, and is no register
    row, as it is an unfinished part of the port and no release comes before node 8.

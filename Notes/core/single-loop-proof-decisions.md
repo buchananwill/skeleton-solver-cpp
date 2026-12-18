@@ -257,7 +257,7 @@ tests/oracle/solve/index.txt
     | the solver and its stage tests | node 5's primitives and node 6's boundary stage, each merged and verified |
     | the step and soundness suites, the known reds | the data, and the notes naming their rows |
     | the demo's move | node 4's drawing slice, merged |
-    | the node's completion | node 1's gate, and the user's ruling on node 7 4 |
+    | the node's completion | node 1's gate |
 
 35. **The implementing change carries its standing texts**: the issue notes gain their rows' names, the core index the
     new note, node 4's spec the replay's target, and the lead puts `CLAUDE.md`'s parity line to the user (SSC.D118).
