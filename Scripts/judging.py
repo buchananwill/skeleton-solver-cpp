@@ -78,10 +78,6 @@ def suite_of(name: str) -> str:
     return ".".join(name.split(".")[:2])
 
 
-def gtest_filter(filter_: str) -> str:
-    return f"{filter_}:{filter_}.*"
-
-
 # -- the executable's list and the reports -----------------------------------------------------------------------------
 
 
@@ -123,7 +119,7 @@ def read_reports(directory: Path) -> tuple[list[ReportedCase], list[str]]:
 
 def clear_reports(directory: Path) -> None:
     """Delete every old report (decision 29)."""
-    for path in directory.glob("*.xml"):
+    for path in [*directory.glob("*.xml"), *directory.glob("*.xml.pending")]:
         path.unlink()
 
 

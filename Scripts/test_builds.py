@@ -231,7 +231,7 @@ class TestGoalTest(BuildsTest):
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
         (ctest,) = [call for call in self.fake.calls if call[0][0].endswith("ctest.exe")]
         self.assertEqual(ctest[0][ctest[0].index("-R") + 1], r"^(skeleton\.other)$")
-        self.assertEqual(ctest[1][builds.FILTER_VARIABLE], "skeleton.other:skeleton.other.*")
+        self.assertEqual(ctest[1][builds.FILTER_VARIABLE], "skeleton.other")
         self.assertEqual(len(self.fake.calls), 4)  # configure, build, ctest, list
 
     def test_an_old_report_is_deleted_before_the_run_so_it_cannot_stand_in_for_a_new_one(self):

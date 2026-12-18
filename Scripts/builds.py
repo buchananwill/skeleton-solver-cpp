@@ -38,7 +38,7 @@ ARM_EMULATOR = ("qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
 STAGE_SECONDS = 1800
 SHOWN_LINES = 200  # of a failed stage's output, from its end
 
-REPORT_DIRECTORY = "reports"  # under a preset's build directory; the one place a suite's report is read from
+REPORT_DIRECTORY = "test_reports"  # under a preset's build directory, where run_suite.cmake publishes <suite>.xml
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
@@ -186,7 +186,7 @@ def smoke_problems(session: Session) -> list[str]:
 
 def run_suites(session: Session, filter_: str | None, suites: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
     pattern = "^(" + "|".join(re.escape(suite) for suite in suites) + ")$"
-    variables = {} if filter_ is None else {FILTER_VARIABLE: judging.gtest_filter(filter_)}
+    variables = {} if filter_ is None else {FILTER_VARIABLE: filter_}
     arguments = ["--test-dir", f"build/{session.preset}", "--no-tests=error", "--output-on-failure",
                  "--test-output-truncation", "head", "-R", pattern]
     return session.build_tool("ctest", *arguments, variables=variables)

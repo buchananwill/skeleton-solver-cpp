@@ -50,9 +50,8 @@ class SelectionTest(unittest.TestCase):
                 judging.require_filter(bad)
         judging.require_filter("skeleton")
 
-    def test_the_suite_is_the_first_two_components_and_the_run_is_narrowed_to_the_filter(self):
+    def test_the_suite_is_the_first_two_components(self):
         self.assertEqual(judging.suite_of("skeleton.a.b.row"), "skeleton.a")
-        self.assertEqual(judging.gtest_filter("skeleton.a.b"), "skeleton.a.b:skeleton.a.b.*")
 
 
 class ListAndReportTest(ScratchDirectory):
@@ -79,6 +78,7 @@ class ListAndReportTest(ScratchDirectory):
 
     def test_old_reports_are_deleted_and_nothing_else(self):
         self.write("old.xml", "<x/>")
+        self.write("old.xml.pending", "<x/>")
         self.write("keep.txt", "k")
         judging.clear_reports(self.root)
         self.assertEqual(sorted(path.name for path in self.root.iterdir()), ["keep.txt"])
