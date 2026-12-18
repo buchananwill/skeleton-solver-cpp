@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -14,7 +15,7 @@
 namespace skeleton_solver_tests
 {
 template <>
-inline constexpr bool is_exempt<std::optional<int>, std::optional<long>> = true;
+inline constexpr bool is_exempt<std::optional<int>, std::optional<std::int64_t>> = true;
 
 namespace detail
 {
@@ -45,8 +46,8 @@ void add_pun_check_tests()
     detail::add_pun_row<std::tuple<pun_sample_first_role, int>>("strong_value_beside_scalar", pun_expectation::clear);
     detail::add_pun_row<std::tuple<double, double>>("point_exemption", pun_expectation::clear);
     detail::add_pun_row<std::tuple<float, float>>("unexempted_scalars", pun_expectation::pun);
-    detail::add_pun_row<std::tuple<std::optional<int>, std::optional<long>>>("one_direction_exemption",
-                                                                             pun_expectation::pun);
+    detail::add_pun_row<std::tuple<std::optional<int>, std::optional<std::int64_t>>>("one_direction_exemption",
+                                                                                     pun_expectation::pun);
     detail::add_pun_row<parameters_of<void(int, int)>>("parameters", pun_expectation::pun);
     detail::add_pun_row<parameters_of<void(pun_sample_first_role, pun_sample_second_role)>>("parameters",
                                                                                             pun_expectation::clear);

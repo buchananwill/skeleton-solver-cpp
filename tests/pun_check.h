@@ -76,7 +76,7 @@ constexpr bool are_all_pairs_clear()
     static_assert(skeleton_solver_tests::are_all_pairs_clear<skeleton_solver_tests::parameters_of<__VA_ARGS__>>(),     \
                   "accidental type pun")
 
-using pun_check_own_fields = std::pair<std::string, double>;
+using pun_check_own_fields = std::pair<std::string, int>;
 
 SKELETON_SOLVER_CHECK_FIELDS(pun_check_own_fields, first, second);
-SKELETON_SOLVER_CHECK_PARAMETERS(void(std::string, double));
+SKELETON_SOLVER_CHECK_PARAMETERS(void(std::string, int));
