@@ -11,7 +11,8 @@ part_of: [standalone-solver-roadmap.md]
 
 This spec traverses node 9, Interactive demo, of the [roadmap](./standalone-solver-roadmap.md), under the
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It fixes what the demo does without a window: the
-edited input, the replay, the steps, the diagnostics and what a canvas holds. It has two components: the
+edited input, the replay, the steps, the diagnostics and what a canvas holds. It has three components: the
+[worker](./interactive-demo-worker-decisions.md) ("worker n"), the live solve off the window's thread, the
 [viewer](./interactive-demo-viewer-decisions.md) ("viewer n"), the window, the third-party code and the preset, and the
 [exit](./interactive-demo-exit-decisions.md) ("exit n"), the tests, verification, completion and waits. Each fixes
 declarations (§1) and behaviour (§2), without function bodies. The node starts on replay of the oracle over node 6's
@@ -182,6 +183,8 @@ using edit = std::variant<move_vertex, insert_vertex, delete_vertex, add_hole, d
 
 ```cpp
 using snapshot_index = strong_value<struct snapshot_index_tag, std::size_t>;
+using first_generation = strong_value<struct first_generation_tag, solve_generation>;             // worker §1
+using requested_generation = strong_value<struct requested_generation_tag, solve_generation>;
 enum class shown_origin { solved, recorded };
 struct edit_history { std::vector<solve_input> states; std::size_t current{}; }; // never empty
 struct session
@@ -189,8 +192,10 @@ struct session
     edit_history history;
     std::optional<solve_input> preview;                            // a drag in progress
     std::optional<skeleton_solver_oracle::case_record> opened;     // a replayed case, whole
-    std::optional<skeleton_solver::stepped_solve_outcome> solved;  // of the input as shown
-    std::vector<std::string> differences;                          // solved against opened
+    std::optional<first_generation> first;                         // this and the next two arrive with the worker
+    std::optional<requested_generation> requested;                 // empty from each change of the input
+    std::optional<solved_outcome> solved;                          // the newest to arrive, current or earlier
+    std::vector<std::string> differences;                          // a current solved against opened
     shown_origin origin{};
     std::optional<snapshot_index> step;                            // empty: the result
     selection selected;
@@ -250,7 +255,9 @@ using span_left = strong_value<struct span_left_tag, double>;
 using span_right = strong_value<struct span_right_tag, double>;
 using not_drawn_count = strong_value<struct not_drawn_count_tag, int>;
 enum class id_labels { hidden, shown };
-enum class emphasis { none, selected };
+enum class emphasis { none, selected, dimmed };          // dimmed: an earlier skeleton while the next solves
+using paint_opacity = strong_value<struct paint_opacity_tag, double>;
+inline constexpr paint_opacity dimmed_opacity{0.3};
 struct fill_span { canvas_row row; span_left left; span_right right; };
 struct canvas_stroke { element_class drawn_as{}; skeleton_solver_demo::emphasis emphasis{};
                        std::array<canvas_point, 2> ends; };
@@ -306,19 +313,19 @@ struct canvas_drawing
    refusal, through the public types that node 7's solve returns.
 7. **Before node 7 an edited input has no outcome**: the canvas shows the input, the report says `not solved`, and no
    stand-in solver, nearest case or stale skeleton is shown.
-8. **From node 7 the outcome shown is the C++ solver's for the input as shown**, made by `solve_stepped`, which calls
-   `skeleton_solver::solve_skeleton_stepped` with that input's loops, weights, floors and winding and nothing else.
-9. **The solve is synchronous, on the window's thread, after each change of the input, and on each frame of a drag that
-   moved** *(question 3)*: there is no debounce, worker or cancellation. Its cost at the corpus's largest case is
-   *(unmeasured)*.
+8. **From node 7 the outcome shown in full is the C++ solver's for the input as shown**, made by `solve_stepped`, which
+   calls `skeleton_solver::solve_skeleton_stepped` with that input's loops, weights, floors and winding and nothing else.
+9. **Every live solve runs on one worker thread from the start, and the old skeleton is dimmed while a new one is
+   solving** (SSC.D199, the worker spec): the newest input replaces what waits, the window waits for no solve and none
+   is cancelled. A solve's cost at the corpus's largest case is *(unmeasured)*.
 10. **The replay stays as the divergence debugger** (SSC.D103): while an opened case is unedited, a switch shows
     `solved` or `recorded`, and keeps the step, the camera and any selection. A case opens at `recorded` before node 7
     and at `solved` from it, and an edited one shows `solved` alone.
 11. **An opened case is unedited exactly when its history stands at its first state with no preview**, so undoing to
     that state brings the record back and any other state hides it.
-12. **The differences are `skeleton_solver_oracle::find_outcome_differences` of the solved outcome and the record**,
-    computed only for an unedited opened case and listed whole, so a difference of one bit that no pixel shows is still
-    named *(question 4)*.
+12. **The differences are `skeleton_solver_oracle::find_outcome_differences` of the current solved outcome and the
+    record**, computed as that outcome arrives, only for an unedited opened case, and listed whole, so a difference of
+    one bit that no pixel shows is still named *(question 4)*.
 13. **A record is shown as recorded and never as right**: a case of the known-defect roster is labelled so, and a
     difference is listed without a judgement, as the register or a later node may explain it.
 14. **A holed solve is shown as node 7 returns it until node 8 lands**, a first snapshot, `multi_ring_step_refused` and
@@ -328,8 +335,8 @@ struct canvas_drawing
 
 15. **A `solve_input` is exactly what one solve is given and is never repaired**: no snapping, clamping, reordering,
     rewinding or validation, so whatever the library would refuse can be made and its refusal seen.
-16. **The starting input is the L (0, 0), (0, 8), (4, 8), (4, 4), (8, 4), (8, 0)**, clockwise with y up, with no weights
-    and default options.
+16. **The starting input is the L (0, 0), (0, 800), (400, 800), (400, 400), (800, 400), (800, 0)** (SSC.D201), in
+    screen-pixel units, clockwise with y up, unweighted, at default options. It is no committed case *(question 13)*.
 17. **An edit that names what the input does not hold changes nothing**, and no id or index from a session, file or
     outcome is followed before its range is checked.
 18. **Inserting a vertex puts it directly after the edge's first vertex, and both halves keep that edge's weight**.
@@ -373,13 +380,14 @@ struct canvas_drawing
     watched at one step.
 34. **A step is classified as node 4 21 draws one, by the same function**: `newly_targeted` from step 1 against the step
     before, `open` for a live edge without a target, and in the result `unresolved` and no `newly_targeted`.
-35. **The first failed snapshot has the `failed` ground and can be jumped to**, and an index of it beyond the snapshots
-    is reported and never followed.
+35. **The first failed snapshot has the `failed` ground, unless its outcome is dimmed, and can be jumped to**, and an
+    index of it beyond the snapshots is reported and never followed.
 
 ### Diagnostics, refusals and inspection
 
-36. **The report is node 4 22's lines, made by the same functions**, every diagnostic in the library's order, each with
-    its `detail` beneath it, which a screen can show and a byte-compared picture could not (node 4 24).
+36. **The report is node 4 22's lines, made by the same functions, or `solving` alone while a solve is awaited**, every
+    diagnostic in the library's order, each with its `detail` beneath it, which a screen can show and a byte-compared
+    picture could not (node 4 24).
 37. **Each diagnostic is labelled blocking or informational by `skeleton_solver::is_blocking`** and by nothing of the
     demo's own.
 38. **Choosing a diagnostic with an element selects that node or edge at the result**, and one without an element
@@ -391,7 +399,8 @@ struct canvas_drawing
 41. **A change of the input clears a selection of a node or an edge of the graph**, so an id is never carried over to
     another solve's element. A selection in the input stays while what it names exists, an inserted vertex becomes the
     selection, and deleting what is selected clears it.
-42. **The inspection says what the public types say of the selection, numbers in the shortest round trip**:
+42. **The inspection says what the public types say of the selection, numbers in the shortest round trip**, and while a
+    solve is awaited only what the input itself says of it:
 
     | Selection | Shown |
     |---|---|
@@ -418,17 +427,20 @@ struct canvas_drawing
     and under three points of movement is no edit. Worked: s 100, from (1, 2), pressed (400, 300), pointer (450, 280)
     gives (1.5, 2.2).
 49. **Picking takes the nearest point within eight points, then the nearest segment within eight**: an input vertex
-    wins a tie with a node and an input edge with a graph edge, so editing always has its handle.
+    wins a tie with a node and an input edge with a graph edge, so editing always has its handle. A dimmed node or edge
+    is never picked.
 50. **The canvas looks as node 4's picture does**: the same classes and colours from the same functions, a 24-point
     stub along the basis of an edge without a target, a dot for a zero length, and diagnostics' marks at the result
-    alone. A refusal marks its vertex or edge, or the whole loop where it names only that.
+    alone. A refusal marks its vertex or edge, or the whole loop where it names only that. While a solve is awaited the
+    earlier skeleton is dimmed and has no mark.
 51. **The region is filled even-odd by horizontal spans, one per row of canvas, with no triangulation** *(question 6,
     SSC.F56)*: Dear ImGui fills no polygon with holes, and spans also fill a crossing or half-edited input. An edge
     crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a square
     from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
 52. **What cannot be drawn is left out and counted**, as node 4 20: a non-finite point, an element out of range, a
     line with an unmappable end. A loop with an unmappable vertex is out of the fill, and lines are clipped in doubles.
-53. **Ids are labels that a person switches on**, for input vertices, nodes and edges, off at the start.
+53. **Ids are labels that a person switches on**, for input vertices and for nodes and edges not dimmed, off at the
+    start.
 
 ### What this spec changes of other specs
 
@@ -467,13 +479,13 @@ struct canvas_drawing
 
 ## 5. For the user
 
-Each is written above, or in one of the two components, as recommended.
+Each is written above, or in a component, as recommended, but 3, which is ruled, and 12, which nothing here assumes.
 
 | | Question | Recommended | Otherwise |
 |---|---|---|---|
 | 1 | Does node 9 complete on node 7, while a holed solve still refuses its first step of several rings? (14) | Yes, as SSC.D192 says: holes are edited and replayed whole, and node 8 changes nothing here. | Completion also waits on node 8. |
 | 2 | May the viewer keep a link to the oracle's reader, which scope §1's line for it does not name? (5) | Yes, and scope §1 gains the words, as SSC.D103 keeps the replay. | Replay leaves the viewer at node 7, and divergences are found by the parity check alone. |
-| 3 | Does the skeleton follow a drag live? (9) | Yes, synchronous and unguarded until a measurement shows it stalls. | It solves on release only. |
+| 3 | Does the skeleton follow a drag live? (9) | Ruled, SSC.D199: yes, from a worker thread, with the old skeleton dimmed while a new one is solving. | Not open. |
 | 4 | May node 9 amend node 4's and your approved node 7 proof spec as decision 54 lists? (12, 54) | Yes: each is one home for what would otherwise be written twice. | The demo carries its own classification, parser and comparison. |
 | 5 | Is the editing surface right: undo and redo, open and save of case inputs, holes added as squares, no drawing point by point? (21, 25, 29) | Yes: it reaches every input with few modes. | Drop undo or saving, or add point-by-point drawing. |
 | 6 | Is an aliased span fill under an anti-aliased outline good enough? (51) | Yes: it is right for any holes and needs no triangulator. | An in-house bridge and ear clip, about 100 lines for one hole in the spike, or no fill. |
@@ -482,3 +494,5 @@ Each is written above, or in one of the two components, as recommended.
 | 9 | May `check` leave clang-tidy of the window's two directories to `dev.py viewer check`? (exit 4) | Yes: `check` stays offline in every worktree. | `check` fetches both libraries, or the window is never tidied. |
 | 10 | Does the merge gate build and check the viewer as a sixteenth preset, needing both archives once? (exit 9) | Yes, or the viewer rots unseen. | It is built at this node's close and by hand afterwards. |
 | 11 | Will you run the viewer from a fresh clone once, as the node closes? (exit 14) | Yes: no automatic check sees a shown window, the GPU's lines or a high-DPI screen. | The hidden-window check stands alone. |
+| 12 | Shall anything run ThreadSanitizer on the worker, as no preset does? (exit 21) | A gate row with a planted race: WSL clang builds the tests with it and runs the worker's and the session's, at some 5 to 15 times their run time by Clang's documentation. It adds no preset. Its runtime is installed for clang 21, untried, and unchecked for the LLVM 22 pin. | A `linux_clang_thread_sanitised` preset in `verify all` and the gate, for every suite; or neither, and races are left to review. |
+| 13 | What does the starting L show before node 7, as no committed case is that input? (7, 16) | `not solved`, with the replay one press away in the case list: the node completes on node 7, whose live solve then draws the L, so this lasts only until then. | Commit a case of it, which is new oracle data needing your agreement, and open on that; or open on `sweep_offedge_offedge_l_k1_s7919`, the same L 300 across from (100, 100). A record scaled to fit is not offered: the solve's unit space differs, so it would be no record. |

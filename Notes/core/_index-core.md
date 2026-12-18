@@ -29,6 +29,8 @@ date: 2026-12-17
 - [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
 - [Interactive demo](./interactive-demo-decisions.md): node 9's spec, proposed: editing, replay and live solve, steps,
   diagnostics and the canvas, with the questions for the user.
+- [Interactive demo worker](./interactive-demo-worker-decisions.md): node 9's component spec, proposed: the live solve
+  on a worker thread, its two boxes, the generations and the dimmed skeleton.
 - [Interactive demo viewer](./interactive-demo-viewer-decisions.md): node 9's component spec, proposed: the window, SDL3
   and Dear ImGui with their pins and licences, and the preset.
 - [Interactive demo exit](./interactive-demo-exit-decisions.md): node 9's component spec, proposed: the tests, the

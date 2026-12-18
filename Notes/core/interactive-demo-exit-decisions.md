@@ -9,7 +9,8 @@ part_of: [interactive-demo-decisions.md]
 
 # Interactive Demo Exit
 
-This component of node 9's [interactive demo](./interactive-demo-decisions.md) ("demo n") and its
+This component of node 9's [interactive demo](./interactive-demo-decisions.md) ("demo n"), its
+[worker](./interactive-demo-worker-decisions.md) ("worker n") and its
 [viewer](./interactive-demo-viewer-decisions.md) ("viewer n") fixes what proves the roadmap's exit, "a fresh clone
 reaches a running viewer through one CMake preset on Windows, and `solver/` is unchanged by it": the tests, the two
 operations, the gate's share, completion and what each part waits on. It fixes declarations (§1) and behaviour (§2),
@@ -88,10 +89,13 @@ FORBIDDEN_NAMES = ((NAMED_THING, ...), (LATER_LAYER, ...), (VIEWER_LAYER, ...)) 
    | `fill.<row>` | hand-written | two holes, a crossing, a vertex on a row, a horizontal edge, off the canvas |
    | `canvas.<id>` | 93 | at every position, one stroke or dot per element in its class by node 4's test table, and none lost |
    | `inspection.<row>` | hand-written | each row of the table of inspection, ids out of range |
-   | `solved.<row>` | from node 7 | an edit's outcome equals a direct public solve by bits and passes node 7's proof 9 soundness |
+   | `solved.<row>` | from node 7 | an edit's outcome, awaited through the worker, equals a direct public solve by bits and passes node 7's proof 9 soundness |
    | `comparison.<row>` | from node 7 | equal shows none, one changed bit shows a line, an edit clears them |
+   | `worker.<row>` | from node 7 | a request's generation and bits; a burst of 1,000, whose delivered generations rise, each with its own input's bits, and end at the newest; an empty poll; destruction straight after none, one and two requests |
+   | `worker_environment.<row>` | from node 7 | decision 19 |
+   | `solving.<row>` | from node 7 | worker 16's worked example, each change of the input, the step kept, what is dimmed, and no mark, pick, report line or difference of an earlier outcome |
 
-2. **The pun check covers every struct and parameter list of the three specs' §1** (scope 68,
+2. **The pun check covers every struct and parameter list of the four specs' §1** (scope 68,
    CPS.R70 no-accidental-type-pun), with scope 68's exemptions alone.
 3. **No canvas, frame or picture is committed as an expectation** (CT.R4 oracle-produces-expectations,
    CT.R11 never-green-on-defect): a green row says that a record was shown, never that it is right.
@@ -106,11 +110,13 @@ FORBIDDEN_NAMES = ((NAMED_THING, ...), (LATER_LAYER, ...), (VIEWER_LAYER, ...)) 
    frame check**, ending `viewer: PASS`, `FAIL`, or `INCOMPLETE` where an archive is neither held nor downloadable.
 6. **The frame check is a program under `tests/` that drives the production host, so the viewer has no test mode**
    (CT.R13 no-test-seam). It opens a holed roster case in a software renderer with the window never shown, and asserts:
-   - the first frames hold pixels of the region's and the skeleton's colours;
+   - frames hold pixels of the region's and the skeleton's colours, from node 7 once the first outcome is current;
    - a press, move and release pushed as SDL events move that vertex by `make_drag_edit`'s position and commit one
      state *(unmeasured: the spike injected into Dear ImGui)*;
-   - from node 7 that edit has an outcome, and it is not `unsupported_floating_point_environment`;
-   - two runs give the same last frame's bytes, which held *(spike)*.
+   - from node 7 frames go on until that edit's outcome is current, failing by name after 60 s *(interpretation)*, and
+     it is not `unsupported_floating_point_environment`;
+   - two runs give the same bytes for that last frame, which is never one drawn while solving; equal bytes held
+     *(spike)*.
 7. **The frame check is outside CTest and its image is never a golden** (decision 3): it writes a PNG under
    `build/windows_viewer/check` for a person and adds nothing to a suite's figure.
 8. **The source check on `solver/` also refuses the names of SDL, Dear ImGui and the viewer**, beside the demo's.
@@ -131,7 +137,7 @@ FORBIDDEN_NAMES = ((NAMED_THING, ...), (LATER_LAYER, ...), (VIEWER_LAYER, ...)) 
     | drawing's move, replay, interaction | `test windows_clang_sanitised` | `verify`, and demo 55's comparison |
     | option, preset, third party | `viewer check` | `verify all` (verification 4) and `viewer check` |
     | window | `viewer check` | `verify` and `viewer check` |
-    | live solve, comparison | `test windows_clang_sanitised` | `verify all` and `viewer check` |
+    | worker, live solve, comparison | `test windows_clang_sanitised` | `verify all` and `viewer check` |
 
 ### The exit and completion
 
@@ -148,7 +154,7 @@ FORBIDDEN_NAMES = ((NAMED_THING, ...), (LATER_LAYER, ...), (VIEWER_LAYER, ...)) 
 14. **The user runs the viewer once from a fresh clone as the node closes** *(question 11)*, edits an outline, a hole
     and a weight, steps a solve and reads a refusal, and the journal records what was said.
 15. **The node completes on node 7 and never on replay alone** (SSC.D192): node 7 completed, the live solve and
-    comparison merged, the gate passed and decision 13 met. The three specs then take
+    comparison merged, the gate passed and decision 13 met. The four specs then take
     `verified_by: [skeleton.interactive_demo]`.
 16. **The implementing change carries its standing texts**: the README's three commands, the core index's lines if a
     name moves, and, put to the user by the lead (SSC.D118), `CLAUDE.md`'s row for `viewer` and what `check` leaves
@@ -163,11 +169,34 @@ FORBIDDEN_NAMES = ((NAMED_THING, ...), (LATER_LAYER, ...), (VIEWER_LAYER, ...)) 
     | document, replay, the drawing's move, interaction, their tests | node 4's drawing slice and node 6's public types, each merged and verified |
     | the blocking label | node 6's C++ stage, merged and verified |
     | the window and its preset | the interaction, and the user's answers on downloads and the preset (questions 7, 8) |
-    | the live solve and the comparison | node 7's public solves, merged and verified |
+    | the worker, the live solve and the comparison | node 7's public solves, merged and verified |
     | the node's completion | node 7 completed, node 1's gate, and decision 13 |
 
-18. **Nothing placeholder is committed for node 7**: `solve_stepped` and its header arrive with the change that calls
-    the real solve.
+18. **Nothing placeholder is committed for node 7**: `solve_stepped`, the worker and their headers arrive with the
+    change that calls the real solve, so no live solve is ever made on the window's thread.
+
+### The worker's proof
+
+19. **A test shows that the environment check runs on the worker**, on all fifteen presets, changing the test's thread
+    inside `fp_environment_scope` and asserting after it has restored (foundation 13):
+
+    | Row of `worker_environment` | Arranged | Asserts |
+    |---|---|---|
+    | `caller_changed` | the worker starts at the default, then the test's thread rounds upward, requests and solves directly | the direct solve is refused, and the worker's outcome has the bits of a solve at the default |
+    | `creator_changed` | the worker and a plain `std::jthread` both start while the test's thread rounds upward | the worker's outcome has the bits of the plain thread's direct solve, a refusal where threads inherit |
+
+    The first fails if the check is made on the requesting thread, on every platform. The second needs no branch by
+    platform, though inheriting differs by platform (worker 26).
+20. **A test waits for the worker only by polling, under a 60 s deadline that fails by name** *(interpretation)*: there
+    is no wait, hook or substitute solve in production for a test (CT.R13 no-test-seam).
+21. **No preset runs ThreadSanitizer, so freedom from data races and from lock-order faults is unproved** *(question
+    12)*. The address and undefined-behaviour sanitizers look for neither, a passing row proves only the interleavings
+    that ran, and ARM64 under QEMU on x64 does not prove ARM64's memory ordering. GCC documents that the thread and
+    address sanitizers cannot share a build, and Clang lists no Windows support for the thread one, so neither
+    sanitised preset can take it on as it stands.
+22. **That a waiting request is never solved once overwritten or stopped is unproved by the tests**, as no public path
+    can hold the worker busy on cue: the implementing change files that gap and names it at the burst and destruction
+    rows (CT.R15 name-fidelity-gap).
 
 ## 3. Deferred (explicitly out of scope)
 

@@ -125,7 +125,8 @@ struct field_texts { case_filter_text filter; open_path_text open; save_path_tex
 struct viewer_state
 {
     session current;
-    skeleton_solver_demo::camera camera;
+    solve_worker worker;              // from node 7, and one for every session
+    std::optional<skeleton_solver_demo::camera> camera; // empty until fitted to a canvas of known size
     canvas_size canvas;               // of the last frame
     screen_origin origin;             // the canvas's top left, of the last frame
     std::optional<vertex_drag> drag;
@@ -134,7 +135,7 @@ struct viewer_state
     field_texts fields;
     viewer_message message;
 };
-[[nodiscard]] viewer_state make_viewer_state(session const& opened);
+[[nodiscard]] viewer_state make_viewer_state(session const& opened); // starts the worker
 ```
 
 `demo/viewer/sdl_host.h`, in namespace `skeleton_solver_demo`
@@ -253,7 +254,10 @@ void draw_inspection_panel(viewer_state& state);
     | report's lines | a press selects that diagnostic's element, or the refusal's place |
 
 23. **No key acts on the canvas while a text field has the focus**, so typing a number cannot edit a shape.
-24. **The camera fits when an input is opened and at no edit**, so the view never moves under a drag.
+24. **The camera fits when an input is opened, or at the first frame that knows the canvas's size where none is known
+    yet, and at no edit**, so the start is framed and the view never moves under a drag. Worked: the starting L
+    (SSC.D201) on 800 by 600 gets c (400, 400) and s 0.6, so (0, 0) is drawn at (160, 540), three points of drag are 5
+    units, a pick's eight points 13.3, and a new hole's half side 50.
 25. **A canvas point is a pixel divided by the window's display scale**, and style and font scale with it, so radii and
     widths hold on a high-DPI screen *(unmeasured: the spike's scale was 1)*.
 26. **The font is the embedded ProggyForever, added by `AddFontDefaultVector`**, as `AddFontDefault` may choose the
@@ -261,10 +265,15 @@ void draw_inspection_panel(viewer_state& state);
 27. **The window writes nothing but a save that was asked for**: Dear ImGui's ini and log file names are null.
 28. **The renderer is SDL's preferred one, and the software one where that cannot open**, with vertical sync. The
     window is created hidden and shown after its first frame. Software draws thick lines aliased *(spike)*.
-29. **The viewer never changes the floating-point environment**, and a renderer that did would be seen as the library's
-    own refusal, shown like any other.
+29. **The viewer never changes the floating-point environment of either thread**, and as each solve is checked on the
+    worker, a renderer that changed the window's thread afterwards neither refuses nor alters a solve.
 30. **SDL's and Dear ImGui's handles are owned by §1's smart pointers**, and a raw pointer is only an argument their
     APIs require, each with its waiver (CPS.R73 raw-pointer-policy).
+31. **From node 7 each frame calls `update_solve` once, after its edits and before it is presented**, and the loop goes
+    on drawing without waiting for an event, so an outcome is shown with no input from the person.
+32. **The worker starts before SDL is initialised**, so it can inherit no environment that SDL or a renderer set.
+33. **The window closes before the worker is joined**, as the host is destroyed ahead of the state, so a solve in
+    progress holds up the process's exit and never the window's.
 
 ## 3. Deferred (explicitly out of scope)
 
