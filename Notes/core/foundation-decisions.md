@@ -47,7 +47,8 @@ Scripts/  (modules, no command line) toolchains.py (pins, developer environment,
                                     list and reports, judged: shared by test and gate), lint.py,
                                     lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
                                     lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,
-                                    gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
+                                    gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof),
+                                    vendored_digest.py (the recorded digest of the vendored files)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}
 ```
