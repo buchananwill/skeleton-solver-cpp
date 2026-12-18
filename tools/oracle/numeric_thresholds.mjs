@@ -1,6 +1,6 @@
 // The thresholds of `nearest_exponent` (numeric decisions 16 to 18): derived afresh from the runtime for every binade,
 // and held to the table that the spec writes into its source.
-import {doubleBits, doubleFromBits, nextDown} from './double_bits.mjs';
+import {FRACTION_BITS, doubleBits, doubleFromBits, nextDown} from './double_bits.mjs';
 import {range} from './numeric_inputs.mjs';
 
 /** Doubles on each side of √2·2^k that are evaluated, in units in the last place (decision 17). */
@@ -12,7 +12,6 @@ export const THRESHOLD_WINDOW = 65536;
 export const JITLESS_WINDOW = 1024;
 const LEAST_BINADE = -1022;
 const GREATEST_BINADE = 1023;
-const FRACTION_BITS = 52n;
 const WORD = 0x100000000;
 /** Decision 16's table: the lowest and highest `k` of each of its 19 runs, and the three digits after `6a09e667f3`. */
 const THRESHOLD_RUNS = [

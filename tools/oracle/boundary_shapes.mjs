@@ -1,6 +1,13 @@
 // The rings the boundary families are made of, and how a case is named and filed (boundary decisions 54 and 55).
 import {around, aroundTwoBelow} from './double_bits.mjs';
 
+/**
+ * The bracket of a bisection for a threshold that lies about the perceptual floor. Each such row moves a vertex off a
+ * line through the centre of its shape, so that normalisation leaves the moved coordinate all of its bits, and one ulp
+ * of it moves what the threshold measures by one ulp of that.
+ */
+export const FLOOR_BRACKET = [1e-9, 1e-2];
+
 export const ring = points => points.map(([x, y]) => ({x, y}));
 
 /** The box between two corners, wound clockwise (negative signed area): the outline's winding. */
@@ -51,8 +58,11 @@ export const aroundNamed = value => {
     return ['below', 'at', 'above'].map((place, i) => [place, doubles[i]]);
 };
 
+/** The words that name the places of {@link aroundTwoBelow}'s doubles, in its order. */
+export const TWO_BELOW_PLACES = ['below_2', 'below_1', 'at', 'above_1'];
+
 /** The two doubles below a threshold, it and the one above, each beside the word that names its place. */
 export const aroundTwoBelowNamed = value => {
     const doubles = aroundTwoBelow(value);
-    return ['below_2', 'below_1', 'at', 'above_1'].map((place, i) => [place, doubles[i]]);
+    return TWO_BELOW_PLACES.map((place, i) => [place, doubles[i]]);
 };

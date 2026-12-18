@@ -53,9 +53,12 @@ export function makeGenerator(seed) {
         const low = word() >>> 6;
         return (high * 2 ** 26 + low) / 2 ** 53;
     };
+    /** A full 53-bit fraction in [1, 2). */
+    const magnitude = () => 1 + fraction();
     return {
         word,
         below,
+        magnitude,
         chance: probability => word() / 2 ** 32 < probability,
         pick: list => list[below(list.length)],
         /** Uniform in [-1, 1). */
@@ -70,12 +73,7 @@ export function makeGenerator(seed) {
             return view.getFloat64(0);
         },
         /** A full 53-bit fraction in [1, 2) with a random sign: its products round. */
-        fusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()),
-        /**
-         * A full 53-bit fraction with a random sign in the lowest 40 binades: its product with a power of two near
-         * 2^-52 lands in the subnormals and rounds, where a unit-space operand's product with it is exact.
-         */
-        lowFusion: () => (word() % 2 === 0 ? 1 : -1) * (1 + fraction()) * 2 ** (-1022 + below(40)),
+        fusion: () => (word() % 2 === 0 ? 1 : -1) * magnitude(),
     };
 }
 
@@ -110,12 +108,15 @@ function hostileArguments(primitive) {
         .filter(accepted(primitive));
 }
 
+/** A draw of the primitive's arguments, each parameter read from `context`. */
+const drawFrom = (primitive, context) => () => argumentsFrom(primitive.params, context);
+
 /** Draws arguments until `count` are in the primitive's domain and satisfy `suits`, and fails if that is out of reach. */
-function drawArguments(primitive, count, context, adapt = args => args, suits = () => true) {
+function drawArguments(primitive, count, draw, suits = () => true) {
     const drawn = [];
     for (let attempt = 0; drawn.length < count; attempt++) {
         if (attempt >= ATTEMPTS * count) throw new Error(`${primitive.name}: no arguments in its domain`);
-        const args = adapt(argumentsFrom(primitive.params, context));
+        const args = draw();
         if (accepted(primitive)(args) && suits(args)) drawn.push(args);
     }
     return drawn;
@@ -126,7 +127,8 @@ function boundaryArguments(primitive) {
     const generator = makeGenerator(seedOf(`${primitive.name}/boundary`));
     const context = contextOf(() => generator.pick(BOUNDARY_POOL), cycleLengths(), cycleLengths());
     const hand = primitive.boundary?.() ?? [];
-    return [...hand, ...drawArguments(primitive, BOUNDARY_COUNT, context)].slice(0, BOUNDARY_COUNT);
+    const drawn = drawArguments(primitive, BOUNDARY_COUNT, drawFrom(primitive, context));
+    return [...hand, ...drawn].slice(0, BOUNDARY_COUNT);
 }
 
 const isVector = value => typeof value?.x === 'number' && typeof value?.y === 'number';
@@ -137,15 +139,18 @@ const isVector = value => typeof value?.x === 'number' && typeof value?.y === 'n
  */
 function fusionArguments(primitive) {
     const generator = makeGenerator(seedOf(`${primitive.name}/fusion`));
-    const operand = primitive.fusionOperand?.(generator) ?? generator.fusion;
-    const context = contextOf(operand, () => 3 + generator.below(4), () => 2 + generator.below(4));
+    const context = contextOf(generator.fusion, () => 3 + generator.below(4), () => 2 + generator.below(4));
     const nearParallel = args => args.map((arg, i) => {
         if (i === 0 || !isVector(arg) || !isVector(args[i - 1]) || !generator.chance(0.5)) return arg;
         const factor = generator.fusion();
         return {x: args[i - 1].x * factor, y: args[i - 1].y * factor};
     });
+    const fromContext = drawFrom(primitive, context);
+    const draw = primitive.drawFusion === undefined
+        ? () => nearParallel(fromContext())
+        : () => primitive.drawFusion(generator);
     const differs = args => primitive.fusion(args).some(fusionDiffers);
-    return drawArguments(primitive, FUSION_COUNT, context, nearParallel, differs);
+    return drawArguments(primitive, FUSION_COUNT, draw, differs);
 }
 
 /** Half in unit space and half across all binades (decision 31). */
@@ -153,8 +158,8 @@ function randomArguments(primitive) {
     const generator = makeGenerator(seedOf(`${primitive.name}/random`));
     const half = RANDOM_COUNT / 2;
     const draws = [generator.unit, generator.anyBinade];
-    return draws.flatMap(draw => drawArguments(primitive, half,
-        contextOf(draw, () => 3 + generator.below(6), () => generator.below(9))));
+    return draws.flatMap(operand => drawArguments(primitive, half,
+        drawFrom(primitive, contextOf(operand, () => 3 + generator.below(6), () => generator.below(9)))));
 }
 
 /** The groups that a primitive draws from the generator (decision 31), in the order of its table. */
