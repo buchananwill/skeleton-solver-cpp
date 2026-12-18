@@ -51,7 +51,7 @@ inline constexpr std::array<vector2, 4> unit_square{
 // Its centre is off the origin, so that a length or an area that was translated shows.
 inline constexpr skeleton_solver::vector2 conversion_centre{.x = 3, .y = 5};
 
-void add_boundary_public_rows()
+void add_stage_public_rows()
 {
     add_blocking_rows();
     add_size_bound_rows();

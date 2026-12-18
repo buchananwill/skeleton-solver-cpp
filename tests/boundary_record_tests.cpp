@@ -49,7 +49,7 @@ void expect_same_canonicalisation(skeleton_solver::canonicalise_outcome const& a
 void expect_same_polygon(skeleton_solver::canonical_polygon const& actual,
                          skeleton_solver::canonical_polygon const& expected);
 
-void add_boundary_record_rows()
+void add_stage_record_rows()
 {
     std::optional<skeleton_solver_oracle::boundary_index> const index =
         read_parsed("boundary/index.txt", skeleton_solver_oracle::read_boundary_index);

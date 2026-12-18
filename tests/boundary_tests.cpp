@@ -19,9 +19,9 @@ namespace detail
 
 void add_boundary_tests()
 {
-    detail::add_boundary_corpus_rows();
-    detail::add_boundary_record_rows();
-    detail::add_boundary_public_rows();
+    detail::add_stage_corpus_rows();
+    detail::add_stage_record_rows();
+    detail::add_stage_public_rows();
 }
 
 namespace detail

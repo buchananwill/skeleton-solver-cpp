@@ -19,7 +19,7 @@ struct deviation
 // What an outline that meets these predicates, of which there is one at least, is refused as.
 [[nodiscard]] deviation place_outline(std::vector<skeleton_solver_oracle::outline_predicate> const& holding);
 
-void add_boundary_corpus_rows();
-void add_boundary_record_rows();
-void add_boundary_public_rows();
+void add_stage_corpus_rows();
+void add_stage_record_rows();
+void add_stage_public_rows();
 }
