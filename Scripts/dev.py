@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 try:
+    import builds
     import lint
     import programs
     import toolchains
@@ -52,6 +53,38 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     return Verdict.FAIL if failed else Verdict.PASS
 
 
+ORACLE_MODES = ("export", "check")
+
+
+def goal_operation(goal: str) -> Callable[[Toolchain, Sequence[str]], Verdict]:
+    """configure, build or test: the preset it is given, and for test a filter."""
+
+    def perform(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+        preset, *filters = targets
+        return builds.run_goal(goal, [preset], toolchain, *filters)
+
+    return perform
+
+
+def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    if targets not in ([], ["all"]):
+        raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
+    checked = check_operation(toolchain, [])
+    presets = builds.PRESETS if targets else builds.CLOSING_PRESETS
+    return builds.worst([checked, builds.run_goal("test", presets, toolchain)])
+
+
+def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    mode, *root = targets
+    if mode not in ORACLE_MODES:
+        raise Refusal(f"oracle does not take {mode}: {' or '.join(ORACLE_MODES)}")
+    node = programs.require_tool(programs.NODE, [programs.NODE_ROOT])
+    # The exporter reads upstream through git by name.
+    command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *root]
+    code = programs.stream(command, programs.with_git(programs.bare_environment()), REPOSITORY)
+    return {0: Verdict.PASS, 2: Verdict.INCOMPLETE}.get(code, Verdict.FAIL)
+
+
 class Operation(NamedTuple):
     perform: Callable[[Toolchain, Sequence[str]], Verdict]
     usage: str  # what it acts on, as its usage line shows it
@@ -64,6 +97,13 @@ OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
     "check": Operation(check_operation, "", "before review: lint everything"),
+    "configure": Operation(goal_operation("configure"), "<preset>", "configure a preset", fewest=1, most=1),
+    "build": Operation(goal_operation("build"), "<preset>", "build a preset, configuring first", fewest=1, most=1),
+    "test": Operation(goal_operation("test"), "<preset> [filter]", "build, then test and judge a preset", fewest=1,
+                      most=2),
+    "verify": Operation(verify_operation, "[all]", "check, then test the closing presets, or all fifteen", most=1),
+    "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
+                        "compare tests/oracle", fewest=1, most=2),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 

@@ -21,6 +21,8 @@ PROGRAM_FILES = Path(r"C:\Program Files")
 PROGRAM_FILES_X86 = Path(r"C:\Program Files (x86)")
 GIT_ROOT = PROGRAM_FILES / "Git"
 GIT = GIT_ROOT / "cmd" / "git.exe"
+NODE_ROOT = PROGRAM_FILES / "nodejs"
+NODE = NODE_ROOT / "node.exe"
 Item = TypeVar("Item")
 Result = TypeVar("Result")
 
@@ -77,11 +79,11 @@ def with_git(environment: Mapping[str, str]) -> dict[str, str]:
 
 
 def run(command: Sequence[str | Path] | str, environment: Mapping[str, str], *, cwd: Path | None = None,
-        data: bytes = b"") -> subprocess.CompletedProcess[bytes]:
+        data: bytes = b"", seconds: float = 600) -> subprocess.CompletedProcess[bytes]:
     arguments = command if isinstance(command, str) else [str(part) for part in command]
     try:
-        return subprocess.run(arguments, env=dict(environment), cwd=cwd, input=data, capture_output=True, timeout=600,
-                              check=False)
+        return subprocess.run(arguments, env=dict(environment), cwd=cwd, input=data, capture_output=True,
+                              timeout=seconds, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Refusal(f"could not run {arguments}: {error}") from error
 
