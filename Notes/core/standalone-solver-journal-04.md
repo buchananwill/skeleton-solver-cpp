@@ -506,3 +506,7 @@ For the lead:
   - Six of the fifteen presets have now passed: the three Windows ones run so far, `linux_gcc_fma`, `linux_clang` and
     `linux_arm64_gcc`.
   - `tooling` took 1,336 s with another verifier running, against about 400 s earlier in the day.
+- **F95. Alone on the machine, the drawing passes `linux_arm64_gcc`, 2,676 passed and none red: oracle_reader takes 44 s
+  and headless_demo 66 s, so the earlier cut-offs at 270 s came from verifiers running at once.** (a cpp-verifier's
+  record feature-demo-drawing/verify-2.md on 02b657f, 2026-12-18; the lead read its report) (SSC.F92, SSC.D196)
+  - A reused build directory was refused first by the second-configure defect (SSC.F89).
