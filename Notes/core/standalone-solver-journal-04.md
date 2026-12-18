@@ -193,6 +193,11 @@ For the lead:
     unsearched.
 12. **The extreme-extent boundary is about 2^1022.5, not 2^1022** (SSC.F66): the exporter pins it by two rows, and node
     6's C++ stage must match upstream there.
+13. **Before the first push: whether to rewrite history to drop superseded test data (the user asked, 2026-12-18;
+    undecided).** No remote is configured, so a rewrite is still possible. It changes the hash of every later commit,
+    which the journals cite, so it is done once, after every branch is merged and every worktree removed, keeping the
+    commit map. The lead advised against it for the regenerated vectors alone: their old versions are under about 250 KB
+    uncompressed.
 
 ## Decisions
 
@@ -226,3 +231,16 @@ For the lead:
     11).
 
 ## Findings
+
+- **F77. Neither MSVC preset can configure: `dev.py` refuses CMake's own placeholder,
+  `relative path in the cache: CMAKE_RANLIB is :`, so `windows_msvc` and `windows_msvc_fma` are INCOMPLETE before
+  anything compiles.** (a cpp-verifier's record msvc-presets-verify-1.md on 2f76d74, 2026-12-18; the lead read its
+  report)
+  - The audit's C++ F1 and F2 are therefore still untested (SSC.D167). The defect is in the cache check of the
+    operations, beside operations F1, and goes to that fix.
+- **F78. Job (c2) with its required-smoke follow-up is green: `check` PASS with findings 0 and the two waivers,
+  `tooling` PASS with 345 tests; feature/source-checks is merged into the arc branch.** (a cpp-verifier's record
+  unit-2c2-verify-1.md on a9d94e2, 2026-12-18; the lead read its report) (SSC.D166)
+  - Left for the next audit: the rule that the smoke includes every library source now exists twice, in
+    tests/CMakeLists.txt's configure check and in `smoke_findings`, and they differ on two sources of one basename, a
+    path-qualified include and an include in a comment (the follow-up's implementer).
