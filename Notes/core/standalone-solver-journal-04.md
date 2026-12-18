@@ -426,6 +426,9 @@ For the lead:
     shape.
   - The lead's reading, told to the user: the same inside rule applies to H; outside, nothing is added and an armed
     placement stays armed. Interactive demo viewer decisions 36 and 37.
+- **207. The user, 2026-12-18: Session 4 wraps once node 6 and node 4 have merged, and the next session picks up from
+  there.** Only the verifications and any repairs those two merges need are dispatched; the node 7 data job, the
+  question 4 spec edit, LLVM 22 and the rest wait for session 5.
 
 ## Findings
 
