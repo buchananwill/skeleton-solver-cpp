@@ -205,5 +205,18 @@ For the lead:
     twice, lint_waivers.py) and need a new spec approved. The split is still the right shape if the file grows again:
     the lint decisions are their own change reason (LE.R17), and node 1's unit 2 or 3 spec is the place to do it.
   - If `dev.py check` or `notes_schema.py check` fails on the length alone, the delegate reports and does not trim.
+- **130. Node 5's vector exporter is dispatched in its own worktree, Saved/worktrees/node5 on feature/numeric-vectors
+  cut from 6fc41e5, to a Sonnet general-purpose implementer under the standing web brief, beside unit 1's by-value lint
+  rule.**
+  - Its start edge is met: node 3 merged at 3b13242 (SSC.F58), the numeric spec is approved with no question open
+    (SSC.D113), and SSC.D116 starts the exporter on that alone. The scope is decisions 29 to 35 and tools/oracle's
+    `export` and `check`; the C++ readers and tests wait on unit 2 and node 4's first slice.
+  - The standing-web-team skill is written around BuffDeck (`npm run verify`, Postgres reviewers), so this brief takes
+    its implementer rules and the order of work only. Verification is oracle check and the oracle tests, named by the
+    lead on each commit, and no Postgres reviewer applies.
+  - **Before its review the lead registers the TS and TSAFE rulesets in Notes/meta/ruleset-registry.md**, which
+    review.py needs to accept their citations here (open item 1), or reviews it with the style and safety reviewers'
+    nearest rules named in the brief.
+  - Its size is unmeasured: the brief asks for the figure by group and a stop above 9 MB (decision 35 estimates 7 MB).
 
 ## Findings
