@@ -12,6 +12,8 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/first_word.cpp
     src/index_entry.cpp
     src/number_vector.cpp
+    src/numeric_group.cpp
+    src/numeric_index.cpp
     src/outline_records.cpp
     src/parse_token.cpp
     src/provenance.cpp

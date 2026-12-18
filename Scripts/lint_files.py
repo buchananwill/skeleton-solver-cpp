@@ -16,8 +16,12 @@ from programs import Refusal
 PUBLIC_INCLUDE = "solver/include"  # the root of the headers a host includes
 VENDORED = "tests/third_party/googletest/"
 SMOKE = "tests/smoke/unity_smoke.cpp"  # the unity build of every library source
+UNITY_PROBE = "tests/probes/numeric_unity.cpp"  # loosens contraction by a pragma, as a host may
 NOT_LINTED = frozenset({
     SMOKE,
+    UNITY_PROBE,
+    # Linted alone, a header holding only a macro for other files is -Wunused-macros.
+    "solver/src/fusion_probe_definition.h",
     "tests/smoke/host_macros.h",
     "tests/probes/pun_field.cpp",
     "tests/probes/pun_parameter.cpp",

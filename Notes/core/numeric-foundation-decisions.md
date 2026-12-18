@@ -49,7 +49,7 @@ All of `solver/`'s C++ is in `skeleton_solver::detail`, laid out compactly here.
 [[nodiscard]] double minimum_of(std::span<double const> values); // Math.min(...values)
 [[nodiscard]] double maximum_of(std::span<double const> values); // Math.max(...values)
 // hypotenuse.h, binary_exponent.h: the owned maths
-[[nodiscard]] double hypotenuse(double first, double second);    // Math.hypot(a, b)
+[[nodiscard]] double compute_hypotenuse(double first, double second); // Math.hypot(a, b)
 [[nodiscard]] int nearest_exponent(double side);                 // normalisation.ts: Math.round(Math.log2(side))
 [[nodiscard]] double power_of_two(int exponent);                 // normalisation.ts: 2 ** exponent
 // stable_sort.h: Array.prototype.sort and toSorted; precedes(a, b) is upstream's compare(a, b) < 0
@@ -58,6 +58,9 @@ void sort_stably(std::span<Element> items, Precedes const& precedes);
 // geometry_roles.h
 using clockwise_basis = strong_value<struct clockwise_basis_tag, vector2>;
 using widdershins_basis = strong_value<struct widdershins_basis_tag, vector2>;
+using separation_basis = strong_value<struct separation_basis_tag, vector2>; // unit, along a separation
+using bisector_basis = strong_value<struct bisector_basis_tag, vector2>;
+using wall_basis = strong_value<struct wall_basis_tag, vector2>;
 using separation_vector = strong_value<struct separation_vector_tag, vector2>;
 using ray_source = strong_value<struct ray_source_tag, vector2>;
 using ray_basis = strong_value<struct ray_basis_tag, vector2>;
@@ -92,6 +95,7 @@ inline constexpr double square_root_of_two = 0x1.6a09e667f3bcdp+0;       // Math
 inline constexpr double smallest_normal_double = 0x1p-1022;              // normalisation.ts
 inline constexpr double largest_finite_double = 0x1.fffffffffffffp+1023; // Number.MAX_VALUE
 inline constexpr double positive_infinity = std::bit_cast<double>(std::uint64_t{0x7ff0000000000000}); // Infinity
+inline constexpr double quiet_nan = std::bit_cast<double>(std::uint64_t{0x7ff8000000000000});         // decision 12
 inline constexpr double cross_product_rounding_units = 2;
 inline constexpr double determinant3_rounding_units = 5;
 inline constexpr double arrival_moment_ulps = 64;
@@ -108,19 +112,21 @@ inline constexpr sine_bar zero_rate_sine_bar{1e-8};
 ```cpp
 // tolerances.h: constants.ts, by the same names
 using matrix3_row = std::array<double, 3>;
-[[nodiscard]] sine_bar angular_resolution(perceptual_floor_length floor);
-[[nodiscard]] coaxiality_floor_length coaxiality_floor(perceptual_floor_length floor);
-[[nodiscard]] simultaneity_window_length simultaneity_window(perceptual_floor_length floor);
-[[nodiscard]] double degenerate_area_bar(perceptual_floor_length floor, perimeter_length perimeter);
-[[nodiscard]] double max_weight_ratio(perceptual_floor_length floor);
-[[nodiscard]] sine_bar min_weight_turn_sine(perceptual_floor_length floor, weight_difference difference);
-[[nodiscard]] double basis_sum_rounding_bound(edge_weight first, edge_weight second);
-[[nodiscard]] double weighted_rate_sum_rounding_bound(weighted_rate_term first_term, weighted_rate_term second_term,
-                                                      edge_weight first_weight, edge_weight second_weight);
-[[nodiscard]] double determinant3_triple_sum(matrix3_row const& row0, matrix3_row const& row1, matrix3_row const& row2);
-[[nodiscard]] double determinant3_rounding_bound(double triple_sum);
-[[nodiscard]] double cramer_quotient_rounding_bound(numerator_triple_sum numerator, denominator_triple_sum denominator,
-                                                    cramer_quotient quotient, cramer_determinant determinant);
+[[nodiscard]] sine_bar compute_angular_resolution(perceptual_floor_length floor);
+[[nodiscard]] coaxiality_floor_length compute_coaxiality_floor(perceptual_floor_length floor);
+[[nodiscard]] simultaneity_window_length compute_simultaneity_window(perceptual_floor_length floor);
+[[nodiscard]] double compute_degenerate_area_bar(perceptual_floor_length floor, perimeter_length perimeter);
+[[nodiscard]] double compute_max_weight_ratio(perceptual_floor_length floor);
+[[nodiscard]] sine_bar compute_min_weight_turn_sine(perceptual_floor_length floor, weight_difference difference);
+[[nodiscard]] double compute_basis_sum_rounding_bound(edge_weight first, edge_weight second);
+[[nodiscard]] double compute_weighted_rate_sum_rounding_bound(weighted_rate_term first_term,
+                                                              weighted_rate_term second_term, edge_weight first_weight,
+                                                              edge_weight second_weight);
+[[nodiscard]] double compute_determinant3_triple_sum(matrix3_row row0, matrix3_row row1, matrix3_row row2);
+[[nodiscard]] double compute_determinant3_rounding_bound(double triple_sum);
+[[nodiscard]] double compute_cramer_quotient_rounding_bound(numerator_triple_sum numerator,
+                                                            denominator_triple_sum denominator,
+                                                            cramer_quotient quotient, cramer_determinant determinant);
 // vector_math.h: core-functions.ts
 struct normalised_vector { vector2 direction; vector_length length; };
 [[nodiscard]] vector2 add(vector2 first, vector2 second);                       // addVectors
@@ -133,17 +139,16 @@ struct normalised_vector { vector2 direction; vector_length length; };
 [[nodiscard]] double dot(vector2 first, vector2 second);                        // a.x * b.x + a.y * b.y
 [[nodiscard]] double size_of_vector(vector2 vector);                            // sqrt(x * x + y * y), no hypot
 [[nodiscard]] normalised_vector normalise_vector(vector2 vector);               // normalize
-[[nodiscard]] vector2 make_basis(segment const& between);                       // makeBasis
+[[nodiscard]] vector2 make_basis(segment between);                              // makeBasis
 [[nodiscard]] vector2 make_weighted_bisected_basis(clockwise_basis clockwise, widdershins_basis negated_widdershins,
                                                    clockwise_weight clockwise_speed,
                                                    widdershins_weight widdershins_speed);
-[[nodiscard]] vector2 position_along_ray(ray const& along, ray_distance distance); // findPositionAlongRay
+[[nodiscard]] vector2 position_along_ray(ray along, ray_distance distance);     // findPositionAlongRay
 [[nodiscard]] bool are_same_point(vector2 first, vector2 second, same_point_box box); // vectorsAreEqual
 [[nodiscard]] bool is_sine_below(vector2 first, vector2 second, sine_bar bar);
 [[nodiscard]] bool are_directions_same(vector2 first, vector2 second, sine_bar bar);
-[[nodiscard]] double project_to_perpendicular(clockwise_basis clockwise, widdershins_basis widdershins,
-                                              vector_length length);
-[[nodiscard]] double project_from_perpendicular(clockwise_basis clockwise, widdershins_basis widdershins,
+[[nodiscard]] double project_to_perpendicular(separation_basis separation, wall_basis wall, vector_length length);
+[[nodiscard]] double project_from_perpendicular(bisector_basis bisector, wall_basis wall,
                                                 perpendicular_distance perpendicular);
 [[nodiscard]] bool is_offset_rate_zero(double rate);                            // offsetRateIsArithmeticZero
 // ray_intersection.h: intersection-edges.ts
@@ -154,21 +159,23 @@ enum class intersection_kind
 using first_ray_distance = strong_value<struct first_ray_distance_tag, double>;
 using second_ray_distance = strong_value<struct second_ray_distance_tag, double>;
 struct ray_intersection { first_ray_distance first; second_ray_distance second; intersection_kind kind{}; };
-[[nodiscard]] double lateral_offset(separation_vector separation, ray_basis basis);
-[[nodiscard]] double symmetric_lateral_offset(separation_vector separation, ray_basis first, ray_basis second);
-[[nodiscard]] ray_intersection intersect_rays(ray const& first, ray const& second, coaxiality_floor_length lane,
+[[nodiscard]] double compute_lateral_offset(separation_vector separation, ray_basis basis);
+[[nodiscard]] double compute_symmetric_lateral_offset(separation_vector separation, ray_basis first, ray_basis second);
+[[nodiscard]] ray_intersection intersect_rays(ray first, ray second, coaxiality_floor_length lane,
                                               sine_bar resolution);
 // planar_geometry.h: planar-geometry.ts
 using first_segment_parameter = strong_value<struct first_segment_parameter_tag, double>;
 using second_segment_parameter = strong_value<struct second_segment_parameter_tag, double>;
 struct segment_intersection { first_segment_parameter first; second_segment_parameter second; vector2 point; };
-[[nodiscard]] std::optional<segment_intersection> intersect_segments(segment const& first, segment const& second);
-[[nodiscard]] double signed_area(std::span<vector2 const> ring);
-[[nodiscard]] perimeter_length ring_perimeter(std::span<vector2 const> ring);
+[[nodiscard]] std::size_t get_next_index(std::size_t index, std::size_t count); // around a ring
+[[nodiscard]] double compute_distance(vector2 from, vector2 to);                // compute_hypotenuse of to - from
+[[nodiscard]] std::optional<segment_intersection> intersect_segments(segment first, segment second);
+[[nodiscard]] double compute_signed_area(std::span<vector2 const> ring);
+[[nodiscard]] perimeter_length compute_ring_perimeter(std::span<vector2 const> ring);
 [[nodiscard]] bool is_clockwise(std::span<vector2 const> ring);
 [[nodiscard]] bool is_point_in_polygon(vector2 point, std::span<vector2 const> ring);
-[[nodiscard]] double distance_to_supporting_line(vector2 point, segment const& line);
-[[nodiscard]] double distance_to_segment(vector2 point, segment const& target);
+[[nodiscard]] double compute_distance_to_supporting_line(vector2 point, segment line);
+[[nodiscard]] double compute_distance_to_segment(vector2 point, segment target);
 // loop_crossing.h: polygon-decomposition.ts
 using first_edge_index = strong_value<struct first_edge_index_tag, int>;
 using second_edge_index = strong_value<struct second_edge_index_tag, int>;
@@ -179,7 +186,8 @@ struct loop_crossing { first_edge_index first; second_edge_index second; };    /
 ```
 
 ```cpp
-// tools/oracle_reader, in namespace skeleton_solver_oracle: node 4 14's reader of this node's files
+// tools/oracle_reader, in namespace skeleton_solver_oracle: node 4 14's reader of this node's files,
+// in numeric_names.h, numeric_index_entry.h and numeric_group.h; parse_token.h gains parse_integer
 using primitive_name = strong_value<struct primitive_name_tag, std::string>;
 using group_name = strong_value<struct group_name_tag, std::string>;
 using input_tokens = strong_value<struct input_tokens_tag, std::vector<std::string>>;
@@ -189,6 +197,9 @@ struct numeric_vector { input_tokens inputs; result_tokens results; };
 struct numeric_group { primitive_name primitive; group_name group; std::vector<numeric_vector> vectors; };
 [[nodiscard]] read_result<std::vector<numeric_index_entry>> read_numeric_index(std::string_view text);
 [[nodiscard]] read_result<numeric_group> read_numeric_group(std::string_view text);
+[[nodiscard]] std::string make_numeric_id(numeric_index_entry const& entry);   // <primitive>.<group>
+[[nodiscard]] std::string make_numeric_path(numeric_index_entry const& entry); // relative to tests/oracle
+[[nodiscard]] std::optional<int> parse_integer(std::string_view token);        // signed
 ```
 
 ```ts
@@ -250,7 +261,8 @@ values, in the declaration's order of parameters and fields:
 ### Fidelity
 
 5. **Each function evaluates its upstream body's operations in that order with those comparisons** (CSAFE.R16, DIFF-45,
-   DIFF-48), taking `hypotenuse` where upstream writes `Math.hypot` and the root of squares where it writes that.
+   DIFF-48), taking `compute_hypotenuse` where upstream writes `Math.hypot` and the root of squares where it writes
+   that.
 6. **A comparison keeps its form and is never negated**, as the two differ on NaN:
    - `intersect_segments` rejects on `tA < 0 || tA > 1 || tB < 0 || tB > 1`, so a NaN parameter is returned as a hit;
    - a guard written `<=` a rounding bound lets NaN through, and `normalise_vector` substitutes (0, 0) for exactly 0;
@@ -288,9 +300,9 @@ values, in the declaration's order of parameters and fields:
 
 ### `hypot`
 
-13. **`hypotenuse` is the pinned runtime's `Math.hypot` of two numbers** (scope 27, DIFF-46): infinity if either is
-    infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and `i`, `j`
-    each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
+13. **`compute_hypotenuse` is the pinned runtime's `Math.hypot` of two numbers** (scope 27, DIFF-46): infinity if
+    either is infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and
+    `i`, `j` each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
 14. **For two operands that is the V8 approach whole**, as its sum's compensation is never non-zero where it is read
     *(inferred)*. It differed from the runtime on 0 of 4,001,849 pairs, and the root of squares on 1,497,922
     *(measured)*.
@@ -346,8 +358,11 @@ values, in the declaration's order of parameters and fields:
 24. **For a consistent comparator the result is the one stable order at every length** (DIFF-51, DIFF-52), as ECMA-262
     requires *(inferred)*, and it was *(measured)* so.
 25. **From 64 items it is a textbook stable merge sort** (DIFF-67, SSC.D112), defined for any predicate within
-    decisions 20 to 22. `skeleton.numeric.sort_stably.diff_67` proves it under inconsistent predicates of 64 items and
-    more: it ends, returns a permutation of what it was given, and gives the same one on every preset.
+    decisions 20 to 22. Its shape decides the permutation under an inconsistent predicate, so it is fixed: top-down,
+    the first part being the first `floor(n / 2)` items, each part sorted this way down to one item, and each merge
+    taking from the second part only an item that precedes the first part's next one.
+    `skeleton.numeric.sort_stably.diff_67` proves it under inconsistent predicates of 64 items and more: it ends, returns
+    a permutation of what it was given, and gives the same one on every preset.
 
 ### Floating point
 

@@ -9,6 +9,7 @@
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -31,6 +32,7 @@ public:
     void take(std::string_view kind, read_fault if_absent = read_fault::unexpected_record);
     [[nodiscard]] std::string_view read_word();
     [[nodiscard]] std::string_view read_rest(); // every value left, as the one text they were
+    [[nodiscard]] std::span<std::string_view const> read_remaining_words(); // until the next record is taken
     [[nodiscard]] source_line get_line() const;
     void fail(read_fault fault);
     void fail(read_fault fault, source_line at);

@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <bit>
-#include <cmath>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -88,13 +87,7 @@ void check_number(skeleton_solver_oracle::number_vector const& vector)
         ADD_FAILURE() << vector.token << " was not read";
         return;
     }
-    auto const expected = std::bit_cast<double>(vector.bits);
-    if (std::isnan(expected))
-    {
-        EXPECT_TRUE(std::isnan(*read)) << vector.token;
-        return;
-    }
-    EXPECT_TRUE(have_same_bits("read", "expected", *read, expected)) << vector.token;
+    EXPECT_TRUE(have_same_number("read", "expected", *read, std::bit_cast<double>(vector.bits))) << vector.token;
 }
 
 void check_committed_index()

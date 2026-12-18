@@ -7,6 +7,7 @@
 #include <array>
 #include <bit>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -29,6 +30,17 @@ testing::AssertionResult have_same_bits(std::string_view left_text, std::string_
     }
     return testing::AssertionFailure() << left_text << " is " << detail::value_text(left) << " and " << right_text
                                        << " is " << detail::value_text(right);
+}
+
+testing::AssertionResult have_same_number(std::string_view left_text, std::string_view right_text, double left,
+                                          double right)
+{
+    bool const are_both_nan = std::isnan(left) && std::isnan(right);
+    if (are_both_nan)
+    {
+        return testing::AssertionSuccess();
+    }
+    return have_same_bits(left_text, right_text, left, right);
 }
 
 namespace detail

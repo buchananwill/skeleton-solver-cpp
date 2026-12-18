@@ -16,6 +16,7 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_fp_environment_listener();
     skeleton_solver_tests::add_version_tests();
     skeleton_solver_tests::add_same_bits_tests();
+    skeleton_solver_tests::add_strong_value_tests();
     skeleton_solver_tests::add_fp_environment_tests();
     skeleton_solver_tests::add_pun_check_tests();
     skeleton_solver_tests::add_oracle_reader_tests();
@@ -25,6 +26,9 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_oracle_reader_boundary_tests();
     skeleton_solver_tests::add_oracle_reader_boundary_planted_tests();
     skeleton_solver_tests::add_oracle_reader_boundary_value_tests();
+    skeleton_solver_tests::add_numeric_tests();
+    skeleton_solver_tests::add_numeric_sort_tests();
+    skeleton_solver_tests::add_numeric_reader_tests();
     skeleton_solver_tests::add_headless_demo_tests();
     skeleton_solver_tests::add_headless_demo_scene_tests();
     skeleton_solver_tests::add_headless_demo_report_tests();

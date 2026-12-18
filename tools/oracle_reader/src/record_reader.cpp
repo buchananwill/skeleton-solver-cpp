@@ -8,6 +8,7 @@
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -94,6 +95,17 @@ std::string_view record_reader::read_rest()
                         [](std::size_t sum, std::string_view token) { return sum + token.size() + 1; });
     next_token_ = token_index{tokens_.size()};
     return records_[next_record_.value - 1].text.substr(offset);
+}
+
+std::span<std::string_view const> record_reader::read_remaining_words()
+{
+    if (has_failed())
+    {
+        return {};
+    }
+    std::span<std::string_view const> const left = std::span{tokens_}.subspan(next_token_.value);
+    next_token_ = token_index{tokens_.size()};
+    return left;
 }
 
 source_line record_reader::get_line() const

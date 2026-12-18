@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from typing import NamedTuple
 
-from lint_files import GUARDS, PUBLIC_INCLUDE, Finding, in_solver, in_tests, is_header
+from lint_files import GUARDS, PUBLIC_INCLUDE, UNITY_PROBE, Finding, in_solver, in_tests, is_header
 from lint_raw_pointers import beyond_boundary_offsets, raw_pointer_member_offsets, raw_pointer_offsets
 from lint_scopes import (ATTRIBUTE, ATTRIBUTES, CONDITION_KEYWORDS, PARENTHESISED, TAKES_AN_EXPRESSION,
                          angle_lists)
@@ -41,8 +41,10 @@ def in_guard(path: str) -> bool:
     return path in GUARDS
 
 
-def outside_guard(path: str) -> bool:
-    return not in_guard(path)
+def refuses_pragmas(path: str) -> bool:
+    """Whether every pragma but `#pragma once` is refused: a guard sets modes by pragma, and the unity probe's plant
+    is one."""
+    return not in_guard(path) and path != UNITY_PROBE
 
 
 def in_public_header(path: str) -> bool:
@@ -171,7 +173,7 @@ CODE_RULES = (
                   r"|__attribute__\s*\(\(\s*(?:__)?suppress"
                   r"|__declspec\s*\((?:(?!__declspec)[^;{}])*?\bsuppress\b"
                   rf"|\b(?:__)?no_sanitize|\b_Pragma\b|\b__pragma\b|##|{DIGRAPH}{DIGRAPH}")),
-    rule(SUPPRESSION, outside_guard, matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}")),
+    rule(SUPPRESSION, refuses_pragmas, matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}")),
     rule(SUPPRESSION, in_guard, matching(rf"{DIRECTIVE}[ \t]*pragma\b{NOT_ONCE}(?![ \t]+(?:{GUARD_PRAGMAS}))")),
 )
 # Read code with comments blanked and literals kept: a test is named by a string, which disables it as a symbol would.

@@ -60,15 +60,15 @@ template <typename Read>
     return values;
 }
 
-// The `cases` record of an index, and the `case` records it counts.
+// A record that counts, and the records of one kind it counts, which do not name their places.
 template <typename Read>
-[[nodiscard]] auto read_counted_cases(record_reader& reader, Read read)
+[[nodiscard]] auto read_counted_records(record_reader& reader, counted_kind counted, run_kind each, Read read)
     -> std::vector<std::invoke_result_t<Read&, record_reader&>>
 {
-    reader.take("cases");
+    reader.take(counted.value);
     int const count = read_count(reader);
     source_line const counted_at = reader.get_line();
-    std::vector<std::invoke_result_t<Read&, record_reader&>> entries = take_while(reader, "case", std::move(read));
+    std::vector<std::invoke_result_t<Read&, record_reader&>> entries = take_while(reader, each.value, std::move(read));
     if (std::cmp_not_equal(entries.size(), count))
     {
         reader.fail(read_fault::inconsistent_count, counted_at);
