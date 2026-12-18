@@ -6,12 +6,15 @@ and the refusal of what could not run.
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
 import os
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from ctypes import wintypes
 from pathlib import Path
 from typing import TypeVar
 
@@ -23,6 +26,17 @@ GIT_ROOT = PROGRAM_FILES / "Git"
 GIT = GIT_ROOT / "cmd" / "git.exe"
 NODE_ROOT = PROGRAM_FILES / "nodejs"
 NODE = NODE_ROOT / "node.exe"
+KILL_SECONDS = 30  # how long a stopped tree has to let go of its pipes
+CREATE_SUSPENDED = 0x00000004
+KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
+KERNEL32.GetShortPathNameW.argtypes = (wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+KERNEL32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+KERNEL32.CreateJobObjectW.restype = wintypes.HANDLE
+KERNEL32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+KERNEL32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+KERNEL32.CloseHandle.argtypes = (wintypes.HANDLE,)
+NTDLL = ctypes.WinDLL("ntdll")
+NTDLL.NtResumeProcess.argtypes = (wintypes.HANDLE,)
 Item = TypeVar("Item")
 Result = TypeVar("Result")
 
@@ -43,10 +57,33 @@ def refusal_line(reason: object) -> str:
 # -- reach -------------------------------------------------------------------------------------------------------------
 
 
+def short_name(path: Path) -> str:
+    """The last component's 8.3 name, or the component itself where it has none."""
+    buffer = ctypes.create_unicode_buffer(32768)
+    found = KERNEL32.GetShortPathNameW(str(path), buffer, len(buffer))
+    return Path(buffer.value).name if found else path.name
+
+
+def is_spelt_under(path: Path, root: Path) -> bool:
+    """Whether the path's text starts with the root's, each component long or 8.3; only the root is looked up."""
+    parts, root_parts = path.parts, root.parts
+    return len(parts) >= len(root_parts) and all(
+        part.casefold() == wanted.casefold()
+        or part.casefold() == short_name(Path(*root_parts[:index + 1])).casefold()
+        for index, (part, wanted) in enumerate(zip(parts, root_parts)))
+
+
 def is_inside(path: str | Path, roots: Iterable[Path]) -> bool:
-    """Whether the path, junctions followed, is one of the roots or lies under one."""
+    """Whether the path, junctions followed, is one of the roots or lies under one.
+
+    A path whose text is under no root is answered from the text, so that what lies outside is never opened.
+    """
+    real_roots = [(root, Path(os.path.realpath(root))) for root in roots]
+    spelt = Path(os.path.abspath(path))
+    if not any(is_spelt_under(spelt, Path(os.path.abspath(form))) for pair in real_roots for form in pair):
+        return False
     resolved = Path(os.path.realpath(path))
-    return any(resolved.is_relative_to(os.path.realpath(root)) for root in roots)
+    return any(resolved.is_relative_to(real) for _, real in real_roots)
 
 
 def require_inside(path: str | Path, roots: Iterable[Path]) -> None:
@@ -87,24 +124,41 @@ def with_git(environment: Mapping[str, str]) -> dict[str, str]:
     return dict(environment) | {"PATH": f"{environment['PATH']};{GIT.parent}"}
 
 
-def kill_tree(process: subprocess.Popen[bytes]) -> None:
-    """Stop a program and everything it started, so that no grandchild is left holding its pipes."""
-    subprocess.run([SYSTEM32 / "taskkill.exe", "/T", "/F", "/PID", str(process.pid)], env=bare_environment(),
-                   capture_output=True, check=False)
-    process.kill()
+@contextlib.contextmanager
+def process_tree(arguments: Sequence[str] | str,
+                 **keywords: object) -> Iterator[tuple[subprocess.Popen[bytes], Callable[[], object]]]:
+    """A started program, and what stops it with everything it started.
+
+    A job object holds the tree, so a grandchild whose parent has ended is stopped too. The program starts suspended,
+    so that it starts nothing before the job holds it.
+    """
+    job = KERNEL32.CreateJobObjectW(None, None)
+    if not job:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        process = subprocess.Popen(arguments, creationflags=CREATE_SUSPENDED, **keywords)
+        handle = int(process._handle)
+        if not KERNEL32.AssignProcessToJobObject(job, handle) or NTDLL.NtResumeProcess(handle):
+            process.kill()
+            raise OSError(f"could not hold the program in a job object: {arguments}")
+        yield process, lambda: KERNEL32.TerminateJobObject(job, 1)
+    finally:
+        KERNEL32.CloseHandle(job)
 
 
 def run(command: Sequence[str | Path] | str, environment: Mapping[str, str], *, cwd: Path | None = None,
         data: bytes = b"", seconds: float = 600) -> subprocess.CompletedProcess[bytes]:
     arguments = command if isinstance(command, str) else [str(part) for part in command]
     try:
-        with subprocess.Popen(arguments, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE) as process:
+        # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
+        with process_tree(arguments, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE) as (process, stop):
             try:
                 output, errors = process.communicate(data, timeout=seconds)
             except subprocess.TimeoutExpired as expired:
-                kill_tree(process)
-                process.communicate()
+                stop()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    process.communicate(timeout=KILL_SECONDS)
                 raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
             return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
     except OSError as error:
@@ -124,12 +178,13 @@ def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: P
     """Run a program that writes where this one does, after what this one has written; return its exit code."""
     sys.stdout.flush()
     arguments = [str(part) for part in command]
-    with subprocess.Popen(arguments, cwd=cwd, env=dict(environment)) as process:
+    with process_tree(arguments, cwd=cwd, env=dict(environment)) as (process, stop):
         try:
             return process.wait(timeout=seconds)
         except subprocess.TimeoutExpired as expired:
-            kill_tree(process)
-            process.wait()
+            stop()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=KILL_SECONDS)
             raise Timeout(f"ran past {seconds:g} s and was stopped: {arguments}") from expired
 
 

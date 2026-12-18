@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import programs
-from programs import GIT, SYSTEM32, Refusal
+from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 from test_support import ScratchDirectory
 from toolchains import REPOSITORY
 
@@ -40,6 +42,29 @@ class RunningTest(unittest.TestCase):
         with self.assertRaisesRegex(programs.Timeout, "ran past 1 s and was stopped"):
             programs.run(command, os.environ, seconds=1)
         self.assertLess(time.perf_counter() - started, 30)
+
+    def test_a_timeout_stops_a_grandchild_whose_parent_has_ended(self):
+        with tempfile.TemporaryDirectory() as folder:
+            started, survived = Path(folder) / "started", Path(folder) / "survived"
+            grandchild = (f"import pathlib, time; pathlib.Path({str(started)!r}).touch(); time.sleep(8); "
+                          f"pathlib.Path({str(survived)!r}).touch()")
+            child = f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {grandchild!r}])"
+            parent = (f"import subprocess, sys, time; subprocess.run([sys.executable, '-c', {child!r}]); "
+                      "time.sleep(60)")
+            began = time.perf_counter()
+            with self.assertRaises(programs.Timeout):
+                programs.run([sys.executable, "-B", "-c", parent], os.environ, seconds=4)
+            self.assertTrue(started.exists())
+            time.sleep(max(0.0, began + 14 - time.perf_counter()))
+            self.assertFalse(survived.exists())
+
+    def test_the_wait_after_the_stop_is_bounded(self):
+        command = [sys.executable, "-B", "-c", "import time; time.sleep(12)"]
+        started = time.perf_counter()
+        with mock.patch.object(programs.KERNEL32, "TerminateJobObject"), \
+                mock.patch.object(programs, "KILL_SECONDS", 1), self.assertRaises(programs.Timeout):
+            programs.run(command, os.environ, seconds=1)
+        self.assertLess(time.perf_counter() - started, 8)
 
     def test_a_timeout_is_a_refusal_to_a_caller_that_does_not_know_it(self):
         self.assertTrue(issubclass(programs.Timeout, Refusal))
@@ -74,6 +99,18 @@ class ReachTest(ScratchDirectory):
         self.assertTrue(programs.is_inside(str(root).upper() + "\\deeper\\file", [root]))
         self.assertFalse(programs.is_inside(self.root / "rootless", [root]))
         self.assertFalse(programs.is_inside(root / ".." / "rootless", [root]))
+
+    def test_a_path_spelt_outside_every_root_is_never_resolved(self):
+        outside = self.root / "rootless" / "tool.exe"
+        with mock.patch.object(programs.os.path, "realpath", wraps=os.path.realpath) as resolve:
+            self.assertFalse(programs.is_inside(outside, [self.root / "root"]))
+        self.assertNotIn(mock.call(outside), resolve.call_args_list)
+
+    def test_a_root_spelt_in_8_3_names_holds_what_it_holds_under_its_long_names(self):
+        for path in (r"C:\PROGRA~1\Git\cmd\git.exe", r"c:\progra~1\git\cmd\git.exe"):
+            with self.subTest(path=path):
+                self.assertTrue(programs.is_inside(path, [GIT_ROOT]))
+        self.assertFalse(programs.is_inside(r"C:\PROGRA~1\nodejs\node.exe", [GIT_ROOT]))
 
     def test_a_junction_is_followed(self):
         root = self.root / "root"

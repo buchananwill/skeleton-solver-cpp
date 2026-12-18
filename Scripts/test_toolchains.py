@@ -63,6 +63,13 @@ class ResolveTest(unittest.TestCase):
             self.assertTrue(tool.is_absolute())
             self.assertEqual(tool.parent, llvm)
 
+    def test_visual_studio_2022_alone_is_asked_for(self):
+        found = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"C:\\vs\r\n", stderr=b""))
+        with mock.patch.object(programs, "run", found):
+            toolchains.find_visual_studio(programs.bare_environment())
+        command = found.call_args.args[0]
+        self.assertEqual(command[command.index("-version") + 1], "[17.0,18.0)")
+
     def test_another_version_is_refused(self):
         with self.assertRaisesRegex(Refusal, "and the pin is 19.1.5"):
             toolchains.require_version(GIT, TOOLCHAIN.environment)
@@ -90,7 +97,7 @@ class ResolveRefusalTest(unittest.TestCase):
 
     def test_no_visual_studio(self):
         silent = mock.Mock(return_value=mock.Mock(returncode=0, stdout=b"", stderr=b""))
-        self.assertEqual(self.refused("run", silent, programs), "vswhere found no Visual Studio")
+        self.assertEqual(self.refused("run", silent, programs), "vswhere found no Visual Studio 2022")
 
     def test_a_tool_outside_the_roots(self):
         with mock.patch.object(toolchains, "developer_environment", return_value=programs.bare_environment()):

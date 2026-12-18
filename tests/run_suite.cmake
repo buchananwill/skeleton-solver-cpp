@@ -23,6 +23,8 @@ else()
     message(FATAL_ERROR "run_suite.cmake: the filter '${filter}' selects nothing in ${SUITE}")
 endif()
 
+# Under CTest's own limit, which stops this script alone and would leave the suite's program running.
+set(suite_seconds 270)
 set(sanitizer_exit_code 86)
 set(ENV{ASAN_OPTIONS} "exitcode=${sanitizer_exit_code}")
 set(ENV{UBSAN_OPTIONS} "exitcode=${sanitizer_exit_code}")
@@ -30,7 +32,8 @@ string(REPLACE "|" ";" emulator "${EMULATOR}")
 execute_process(
     COMMAND ${emulator} "${EXECUTABLE}" "--gtest_filter=${gtest_filter}" "--gtest_output=xml:${pending}"
         "--gtest_catch_exceptions=0"
-    RESULT_VARIABLE exit_code)
+    RESULT_VARIABLE exit_code
+    TIMEOUT ${suite_seconds})
 
 set(ran_count 0)
 set(has_failure FALSE)

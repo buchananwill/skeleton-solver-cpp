@@ -13,6 +13,7 @@ import os
 import posixpath
 import re
 import subprocess
+import traceback
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -37,9 +38,12 @@ WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
 LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
 LINUX_ROOT = "/usr"
-ARM_EMULATOR = ("qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
+ARM_EMULATOR = ("/usr/bin/qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
 STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
 BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
+TIMEOUT_EXIT = 124  # `timeout` stopped what it ran
+UNRUN_EXITS = (125, 126, 127)  # `timeout` or `env` could not run what they were given
+LAST_LINUX_EXIT = 255  # a code beyond it is `wsl.exe`'s own failure
 SHOWN_LINES = 200  # of a failed stage's output, from its end
 
 TESTS_TARGET = "skeleton_solver_tests"
@@ -50,7 +54,8 @@ CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER
                           r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"
                           r"|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|READELF|ADDR2LINE|DLLTOOL|GCOV|MT"
                           r"|MAKE_PROGRAM|COMMAND|CTEST_COMMAND|CPACK_COMMAND|CROSSCOMPILING_EMULATOR)")
-CACHE_ENTRY = re.compile(r"(?P<name>[A-Za-z0-9_]+):[A-Z]+=(?P<value>.*)")
+CACHE_ENTRY = re.compile(r"(?P<name>[A-Za-z0-9_]+):(?P<kind>[A-Z]+)=(?P<value>.*)")
+NO_TOOL = ":"  # what CMake caches for a tool the platform has no use for, as CMAKE_RANLIB under MSVC
 
 Done = subprocess.CompletedProcess[bytes]
 
@@ -68,6 +73,12 @@ class PresetReport(NamedTuple):
     verdict: Verdict
     figure: str
     notes: tuple[str, ...]
+
+
+class CacheEntry(NamedTuple):
+    name: str
+    kind: str
+    value: str
 
 
 class Session(NamedTuple):
@@ -123,7 +134,13 @@ def run_wsl(words: Sequence[str], variables: Mapping[str, str]) -> Done:
     programs.require_tool(WSL, [WINDOWS])
     inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
     command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(REPOSITORY), "--exec", "timeout", str(STAGE_SECONDS), *inside]
-    return run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
+    done = run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
+    if done.returncode == TIMEOUT_EXIT:
+        raise BuildFailure([f"ran past {STAGE_SECONDS} s and was stopped: {' '.join(words)}", *tail_of(done)])
+    if done.returncode in UNRUN_EXITS or done.returncode > LAST_LINUX_EXIT:
+        said = " ".join(tail_of(done)).replace("\0", "")  # wsl.exe writes its own messages in UTF-16
+        raise Refusal(f"WSL could not run {' '.join(words)}, exit code {done.returncode}: {said}")
+    return done
 
 
 def cmake_tool(session: Session, name: str) -> Path:
@@ -186,16 +203,20 @@ def require_cached_path(session: Session, name: str, value: str) -> None:
         programs.require_inside(value, session.toolchain.roots)
 
 
-def cache_entries(cache: Path) -> list[tuple[str, str]]:
-    """Each entry of the cache as its name and value."""
+def cache_entries(cache: Path) -> list[CacheEntry]:
     lines = cache.read_text(encoding="utf-8", errors="replace").splitlines()
-    return [(entry["name"], entry["value"]) for entry in map(CACHE_ENTRY.fullmatch, lines) if entry]
+    return [CacheEntry(**found.groupdict()) for found in map(CACHE_ENTRY.fullmatch, lines) if found]
+
+
+def names_a_tool(entry: CacheEntry) -> bool:
+    """A listed name, or any path to a file that CMake names for itself."""
+    is_tool_name = CACHED_TOOLS.fullmatch(entry.name) or (entry.kind == "FILEPATH" and entry.name.startswith("CMAKE_"))
+    return bool(is_tool_name) and entry.value not in ("", NO_TOOL) and not entry.value.endswith("NOTFOUND")
 
 
 def cached_tools(cache: Path) -> list[tuple[str, str]]:
     """Each tool the cache names, with the program of its value: a launcher's or an emulator's value is a list."""
-    return [(name, value.split(";")[0]) for name, value in cache_entries(cache)
-            if CACHED_TOOLS.fullmatch(name) and value and not value.endswith("NOTFOUND")]
+    return [(entry.name, entry.value.split(";")[0]) for entry in cache_entries(cache) if names_a_tool(entry)]
 
 
 def expected_build_type(session: Session) -> str:
@@ -204,7 +225,7 @@ def expected_build_type(session: Session) -> str:
 
 def require_build_type(session: Session, cache: Path) -> None:
     """The configured preset has the build type the spec names for it."""
-    found = dict(cache_entries(cache)).get("CMAKE_BUILD_TYPE", "none")
+    found = {entry.name: entry.value for entry in cache_entries(cache)}.get("CMAKE_BUILD_TYPE", "none")
     if found != expected_build_type(session):
         raise BuildFailure([f"{session.preset} is configured as {found}, and its build type is "
                             f"{expected_build_type(session)}"])
@@ -304,6 +325,9 @@ def perform(goal: Goal, session: Session) -> PresetReport:
         return PresetReport(preset=session.preset, verdict=Verdict.FAIL, figure="", notes=failure.lines)
     except (Refusal, OSError, UnicodeDecodeError) as stopped:
         notes = (programs.refusal_line(stopped),)
+        return PresetReport(preset=session.preset, verdict=Verdict.INCOMPLETE, figure="", notes=notes)
+    except Exception:  # whatever stopped one preset, the rest still run and the earlier verdicts stand
+        notes = (*traceback.format_exc().splitlines(), programs.refusal_line("the preset could not run to its end"))
         return PresetReport(preset=session.preset, verdict=Verdict.INCOMPLETE, figure="", notes=notes)
     return PresetReport(preset=session.preset, verdict=Verdict.PASS, figure=figure, notes=())
 

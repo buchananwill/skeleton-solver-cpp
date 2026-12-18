@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
 import subprocess
 import unittest
@@ -16,6 +17,7 @@ from unittest import mock
 import builds
 import judging
 import programs
+import toolchains
 from builds import PresetReport
 from programs import Refusal
 from test_support import ScratchDirectory, accept_every_tool, report_xml
@@ -51,6 +53,7 @@ class FakePrograms:
         self.directory = repository / "build" / preset
         self.compiler = compiler
         self.build_code = 0
+        self.realpath_code = 0
         self.reports = GREEN_REPORTS
         self.listing = LISTING
         self.smoke_code = 0
@@ -67,7 +70,8 @@ class FakePrograms:
         if self.refusal:
             raise self.refusal
         if "realpath" in words:
-            return done(0, "".join(f"{self.links.get(path, path)}\n" for path in words[words.index("--") + 1:]))
+            resolved = "".join(f"{self.links.get(path, path)}\n" for path in words[words.index("--") + 1:])
+            return done(self.realpath_code, resolved)
         if "--preset" in words:
             if self.writes_cache:
                 self.write_cache()
@@ -120,6 +124,12 @@ class BuildsTest(ScratchDirectory):
     def perform(self, goal: str, filter_: str | None = None, preset: str | None = None) -> PresetReport:
         session = builds.Session(preset or self.preset, self.toolchain, filter_)
         return builds.perform(getattr(builds, goal), session)
+
+    def configure_afresh(self) -> PresetReport:
+        """Configure with no cache and no earlier call, so that no row of a table meets another's."""
+        (self.fake.directory / "CMakeCache.txt").unlink(missing_ok=True)
+        self.fake.calls.clear()
+        return self.perform("configure")
 
 
 class RosterTest(unittest.TestCase):
@@ -199,14 +209,22 @@ class LinuxCommandsTest(BuildsTest):
         for compiler, expected in cases:
             with self.subTest(compiler=compiler):
                 self.fake.compiler = compiler
-                self.assertEqual(self.perform("configure").verdict, expected)
+                report = self.configure_afresh()
+                self.assertEqual(report.verdict, expected)
+                self.assertEqual(len(self.fake.ran("--preset")), 1)
+                if expected == Verdict.INCOMPLETE:
+                    self.assertIn(f"CMAKE_CXX_COMPILER is {compiler}", report.notes[0])
 
     def test_a_cached_tool_that_links_out_of_the_roots_is_refused_and_a_link_inside_is_not(self):
         for link, expected in (("/opt/gcc/bin/g++", Verdict.INCOMPLETE), ("/usr/lib/gcc/g++-13", Verdict.PASS),
                                ("/mnt/c/elsewhere/g++", Verdict.INCOMPLETE)):
             with self.subTest(link=link):
                 self.fake.links = {"/usr/bin/g++": link}
-                self.assertEqual(self.perform("configure").verdict, expected)
+                report = self.configure_afresh()
+                self.assertEqual(report.verdict, expected)
+                self.assertEqual(len(self.fake.ran("--preset")), 1)
+                if expected == Verdict.INCOMPLETE:
+                    self.assertIn(link, report.notes[0])
 
     def test_a_link_is_followed_only_for_paths_already_inside_the_roots(self):
         self.fake.compiler = "/opt/gcc/bin/g++"
@@ -224,6 +242,31 @@ class LinuxCommandsTest(BuildsTest):
         self.fake.refusal = programs.Timeout("ran past 1860 s")
         self.assertEqual(self.perform("build").verdict, Verdict.FAIL)
 
+    def test_the_inner_timeout_fails_while_wsl_resolves_the_cached_paths(self):
+        self.fake.realpath_code = 124
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.FAIL)
+        self.assertTrue(report.notes[0].startswith(f"ran past {builds.STAGE_SECONDS} s"), report.notes)
+
+    def test_what_wsl_could_not_run_is_incomplete_and_what_ran_and_failed_fails(self):
+        cases = ((4294967295, Verdict.INCOMPLETE), (125, Verdict.INCOMPLETE), (126, Verdict.INCOMPLETE),
+                 (127, Verdict.INCOMPLETE), (1, Verdict.FAIL), (128, Verdict.FAIL), (255, Verdict.FAIL))
+        for code, expected in cases:
+            with self.subTest(code=code):
+                self.fake.build_code = code
+                self.assertEqual(self.perform("build").verdict, expected)
+
+    def test_a_linux_test_passes_the_filter_to_ctest_through_the_clean_environment(self):
+        for target in (builds.TESTS_TARGET, builds.SMOKE_TARGET):
+            self.write(f"repo/build/{self.preset}/tests/{target}", "")
+        self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
+        report = self.perform("test", "skeleton.other")
+        self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
+        (ctest,) = self.fake.ran("ctest")
+        start = ctest.index("env")
+        self.assertEqual(ctest[start:start + 7], ["env", "-i", *builds.LINUX_VARIABLES,
+                                                  f"{builds.FILTER_VARIABLE}=skeleton.other", "ctest"])
+
     def test_an_arm64_preset_runs_what_it_built_under_the_emulator(self):
         self.write("repo/build/linux_arm64_gcc/tests/skeleton_solver_tests", "")
         self.write("repo/build/linux_arm64_gcc/tests/skeleton_solver_smoke", "")
@@ -233,6 +276,18 @@ class LinuxCommandsTest(BuildsTest):
         start = words.index(builds.ARM_EMULATOR[0])
         self.assertEqual(words[start:], [*builds.ARM_EMULATOR, builds.wsl_path(builds.find_target(session, builds.SMOKE_TARGET))])
 
+    def test_an_arm64_preset_configures_with_the_emulator_its_preset_names(self):
+        text = (toolchains.REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8")
+        (arm64,) = [each for each in json.loads(text)["configurePresets"] if each["name"] == "arm64"]
+        emulator = arm64["cacheVariables"]["CMAKE_CROSSCOMPILING_EMULATOR"]
+        self.assertEqual(emulator.split(";"), list(builds.ARM_EMULATOR))
+        self.fake.directory = self.repository / "build" / "linux_arm64_gcc"
+        for value, expected in ((emulator, Verdict.PASS), ("qemu-aarch64;-L;/usr/x", Verdict.INCOMPLETE)):
+            with self.subTest(value=value):
+                self.fake.extra_cache = f"CMAKE_CROSSCOMPILING_EMULATOR:STRING={value}\n"
+                (self.fake.directory / "CMakeCache.txt").unlink(missing_ok=True)
+                self.assertEqual(self.perform("configure", preset="linux_arm64_gcc").verdict, expected)
+
 
 class CacheTest(BuildsTest):
     def refused(self) -> bool:
@@ -240,11 +295,19 @@ class CacheTest(BuildsTest):
         return report.verdict == Verdict.INCOMPLETE and bool(
             re.search("outside the allowed roots, not opened|relative path in the cache", report.notes[0]))
 
+    def assert_refused_after_configure(self, named: str) -> None:
+        report = self.configure_afresh()
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertRegex(report.notes[0], "outside the allowed roots, not opened|relative path in the cache")
+        self.assertIn(named, report.notes[0])
+        self.assertEqual(len(self.fake.ran("--preset")), 1)
+
     def test_a_compiler_outside_the_roots_is_refused_after_configure(self):
         for compiler in ("C:/Program Files/LLVM/bin/clang++.exe", "cl.exe"):
             with self.subTest(compiler=compiler):
                 self.fake.compiler = compiler
-                self.assertTrue(self.refused())
+                self.assert_refused_after_configure(f"CMAKE_CXX_COMPILER is {compiler}" if compiler == "cl.exe"
+                                                    else compiler)
 
     def test_a_stale_cache_is_refused_before_configure_runs(self):
         self.fake.compiler = "C:/Program Files/LLVM/bin/clang++.exe"
@@ -257,10 +320,19 @@ class CacheTest(BuildsTest):
         for entry in (f"CMAKE_C_COMPILER:FILEPATH={outside}", "CMAKE_CXX_COMPILER_LAUNCHER:STRING=ccache",
                       f"CMAKE_CXX_CLANG_TIDY:STRING={outside};-checks=*", "CMAKE_C_CLANG_TIDY:STRING=clang-tidy",
                       f"CMAKE_CROSSCOMPILING_EMULATOR:FILEPATH={outside}", f"CMAKE_AR:FILEPATH={outside}",
-                      f"CMAKE_MAKE_PROGRAM:FILEPATH={outside}", f"CMAKE_CXX_COMPILER_AR:FILEPATH={outside}"):
+                      f"CMAKE_MAKE_PROGRAM:FILEPATH={outside}", f"CMAKE_CXX_COMPILER_AR:FILEPATH={outside}",
+                      f"CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS:FILEPATH={outside}",
+                      "CMAKE_TAPI:FILEPATH=tapi", "CMAKE_RANLIB:INTERNAL=ranlib", "CMAKE_RANLIB:INTERNAL=:ranlib"):
             with self.subTest(entry=entry):
                 self.fake.extra_cache = entry + "\n"
-                self.assertTrue(self.refused())
+                value = entry.split("=", 1)[1].split(";")[0]
+                self.assert_refused_after_configure(value)
+
+    def test_cmake_s_placeholder_names_no_tool(self):
+        for entry in ("CMAKE_RANLIB:INTERNAL=:", "CMAKE_RANLIB:FILEPATH=:", "CMAKE_TAPI:FILEPATH=CMAKE_TAPI-NOTFOUND"):
+            with self.subTest(entry=entry):
+                self.fake.extra_cache = entry + "\n"
+                self.assertEqual(self.configure_afresh().verdict, Verdict.PASS)
 
     def test_only_the_program_of_a_listed_value_is_a_path_and_a_flag_is_no_tool(self):
         inside = self.visual_studio / "tidy.exe"
@@ -364,6 +436,17 @@ class TestGoalTest(BuildsTest):
         self.assertTrue(report.notes[0].startswith("expected one skeleton_solver_tests.exe"))
 
 
+class SuiteTimeoutTest(unittest.TestCase):
+    def test_a_suite_s_program_is_stopped_before_ctest_stops_the_script_that_runs_it(self):
+        tests = toolchains.REPOSITORY / "tests"
+        script = (tests / "run_suite.cmake").read_text(encoding="utf-8")
+        lists = (tests / "CMakeLists.txt").read_text(encoding="utf-8")
+        inner = int(re.search(r"^set\(suite_seconds (\d+)\)", script, re.MULTILINE)[1])
+        outer = int(re.search(r"PROPERTIES TIMEOUT (\d+)", lists)[1])
+        self.assertRegex(script, r"execute_process\([^)]*TIMEOUT \$\{suite_seconds\}\)")
+        self.assertLess(inner, outer)
+
+
 class OperationTest(unittest.TestCase):
     def run_goal(self, reports: dict[str, PresetReport], presets: Sequence[str]) -> tuple[Verdict, list[str]]:
         def stage(_goal: builds.Goal, session: builds.Session) -> PresetReport:
@@ -385,18 +468,22 @@ class OperationTest(unittest.TestCase):
                                  "starting linux_gcc", "  one", "  two", "linux_gcc: FAIL",
                                  "starting linux_clang", "  refused: no wsl", "linux_clang: INCOMPLETE"])
 
-    def test_the_lines_of_the_presets_that_ended_survive_one_that_stops_the_run(self):
-        output = io.StringIO()
-
-        def stage(_goal: builds.Goal, session: builds.Session) -> PresetReport:
+    def test_an_unforeseen_error_leaves_its_preset_incomplete_and_the_run_goes_on(self):
+        def goal(session: builds.Session) -> str:
+            if session.preset == "windows_msvc":
+                raise builds.BuildFailure(["broken"])
             if session.preset == "linux_gcc":
-                raise ValueError("unforeseen")
-            return PresetReport(session.preset, Verdict.PASS, "1 passed, red: none", ())
+                raise KeyError("unforeseen")
+            return "1 passed, red: none"
 
-        with mock.patch.object(builds, "perform", stage), contextlib.redirect_stdout(output), \
-                self.assertRaises(ValueError):
-            builds.run_goal(builds.test, ["windows_msvc", "linux_gcc"], mock.sentinel.toolchain)
-        self.assertEqual(output.getvalue().splitlines(), ["windows_msvc: PASS 1 passed, red: none"])
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            verdict = builds.run_goal(goal, ["windows_msvc", "linux_gcc", "linux_clang"], mock.sentinel.toolchain)
+        lines = output.getvalue().splitlines()
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertIn("  KeyError: 'unforeseen'", lines)
+        self.assertEqual([line for line in lines if not line.startswith(" ")],
+                         ["windows_msvc: FAIL", "linux_gcc: INCOMPLETE", "linux_clang: PASS 1 passed, red: none"])
 
     def test_an_unknown_preset_is_refused_before_any_runs(self):
         with mock.patch.object(builds, "perform") as perform, self.assertRaises(Refusal):
