@@ -746,3 +746,18 @@ For the lead:
   - The brief's rule "stop at the first non-PASS" was the lead's error for this run: `configure` and `build` do not
     depend on the tooling tests. The build steps are re-dispatched on the same commit, and the tooling repair goes to a
     delegate in its own worktree.
+- **F68. The first C++ built in this repository is green: on `windows_clang_sanitised`, `configure`, `build` and four
+  filtered `test` runs all end `PASS` on the clean merge of jobs (b1) and (c) at 0c2ad60, with 16 tests passing and none
+  red.** (the cpp-verifier's record unit-2-verify-2.md on 0c2ad60, 2026-12-18; the lead checked the commit, the clean
+  tree, the filters and the manifest counts, and re-ran nothing)
+  - `configure` holds `CMAKE_BUILD_TYPE:STRING=Debug` in the cache for the sanitised preset, so the safety review's
+    Release defect is fixed. The `/WX` link option, the force-include of build_mode_check.h and the sanitiser flags were
+    accepted, since the build passed with them.
+  - The counts match the manifest: skeleton.version 1, skeleton.fp_environment 6 (including `.flushed.ftz` and
+    `.flushed.daz`), skeleton.same_bits 7. The FTZ and DAZ tests passed with no "floating-point environment leaked": the
+    new DAZ probe works on real hardware, and so does the scope's own restore of the flush bits, with no dependence on
+    UCRT's `fesetenv`.
+  - Per-test names for three of the four runs come from the manifest and dev.py's counts, because each `test` run
+    deletes old reports first (decision 29); only the last run's report survived, 803 bytes.
+  - Still unmeasured: the unfiltered `test` (it needs job (b2)'s smoke target), `verify`, every other preset, and
+    tooling on the merge (red until the repair of SSC.F67 merges).
