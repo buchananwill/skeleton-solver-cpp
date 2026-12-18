@@ -383,6 +383,18 @@ For the lead:
   - The next dispatch is an Opus spec writer for the amendment: the move and the new rules' decisions (the helper sweep
     of SSC.D124, a text rule for CPS.R73 and the static-function extension), since the R73 rule's detection is design
     work.
+- **144. The user, 2026-12-18: The user lifts SSC.D102's limit for node 6 alone on 2026-12-18, and node 6's decision
+  spec is delegated to an Opus spec writer in its own worktree; nodes 7 to 10 stay unplanned.**
+  - SSC.D102 held planning at node 5 so that nodes 6 to 8 and 9 would wait for concrete types. Node 4's approved spec
+    fixes the public headers and reader, node 5's fixes the numeric foundation, and unit 1 has settled the tooling and
+    verification for C++, so node 6's public types can be specified without rewrite churn.
+  - The writer works on docs/boundary-public-types in Saved/worktrees/node6-spec, cut from the arc branch at 62f25a8,
+    because the lint-spec writer commits in the main tree.
+  - The spec must settle SSC.D97's extreme-extent squares and say what oracle data node 6 adds for the refusal kinds the
+    corpus lacks (SSC.D70). A new refusal kind for extent is the user's to rule, and it is put to the user and not
+    decided.
+  - The lead approves the spec as a numbered decision, as the schema allows for a node of an approved roadmap, or puts
+    it to the user.
 
 ## Findings
 
