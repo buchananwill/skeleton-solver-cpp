@@ -202,6 +202,8 @@ For the lead:
     raw-pointer boundary, where SSC.D167 rules solver/include/ alone.
 15. **The LLVM 22 job (the user, 2026-12-18) will need the user's permission to download and install it, and approval of
     the CLAUDE.md wording that names the toolchain.**
+16. **Skill text awaiting the user's approval (SSC.D118):** CPS.R71 in cpp-style says defaulted equality, which scope
+    decision 30 withholds for floating-point values.
 
 ## Decisions
 
@@ -281,6 +283,20 @@ For the lead:
 - **176. Node 4's merge starts three jobs in parallel: node 5's C++ (feature/numeric-foundation), node 6's second unit
   (feature/boundary-types) and the rest of node 4 (feature/demo-drawing).** (SSC.D158)
   - Node 7's spec writer is dispatched when node 5's first draft commits (SSC.D163).
+- **177. Both rebuttals of the C++ revision are upheld: shape F3 (scope decision 30 withholds `==` for floating-point
+  values, whatever CPS.R71 says) and shape F13 (CMake must read the manifest as judging.py does, audit C++ F7).**
+  (SSC.D175)
+  - Removing the framework's own `/external:W0` interface flag changes no target's effective warnings, so warnings
+    decision 2 asks no entry for it.
+- **178. A third pun-check exemption is allowed: `vector2` and `double` against `normalisation`, placed beside the
+  public types' checks alone, so boundary decision 4's six conversion signatures stand as written.** (amends scope
+  decision 68)
+  - They fail the check only because `normalisation` is an aggregate whose first member is a `vector2`, so brace elision
+    reaches it from a point or a number. The reverse directions do not compile, so a swapped call is still refused, and
+    an unbraced argument of the wrong type does not convert.
+  - The alternative, changing a public type node 4 declared to scope section 1, costs the settled surface to guard
+    against a braced argument.
+  - Told to the user, who may reverse it.
 
 ## Findings
 
