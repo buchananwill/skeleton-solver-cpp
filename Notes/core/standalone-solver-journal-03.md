@@ -843,3 +843,18 @@ For the lead:
     start edge for nodes 4, 5 and 6 now waits only on job (b2)'s pun check.
   - Still unmeasured: the unfiltered `test` (needs (b2)'s smoke target), `verify`, and every preset but
     `windows_clang_sanitised`.
+- **F70. Node 6's exporter families are verified at f46e1ec: `export` and `check` both exit 0 with 110 tests run and all
+  passing, the 1,071 corpus cases and node 5's 200 numeric files (8,338,937 bytes) unchanged, and 355 new boundary
+  files, 354 cases and an index, at 366,983 bytes.** (the verifier's record unit-6a-verify-1.md on f46e1ec, 2026-12-18;
+  the lead checked the head, the clean tree, both commands and the expected figures)
+  - The boundary data by group (files and bytes): canonicalisation 14 and 30,422; extent 9 and 5,376; loop_conflicts 36
+    and 13,832; normalisation 30 and 26,452; options 9 and 5,169; outline_rules 10 and 7,747; roster_reversed 114 and
+    192,339; vertex_checks 46 and 16,797; weight_door 45 and 20,755; winding 41 and 29,255; the index 18,839. It is
+    about 0.35 MB against the spec's 2 MB estimate and the 4 MB stop.
+  - The two lines of the node 6 spec that the draft contradicted are corrected in this revision (decision 55's boundary
+    row, SSC.F66) and pinned by rows `side_first_flagged` and `side_below_first_flagged`; the extent family holds the
+    issue's squares, each refused as `extent_out_of_range`.
+  - The Node stack trace in both logs is the child-mode refusal test (`no order 'sideways'`), recorded and not a
+    failure. The generated data is committed in the worktree at 5f2c333, and the branch merges into the arc branch.
+  - Unit one of decision 64 is complete. Units two and three, the public headers and reader and the C++ stage, wait as
+    decision 65 says: unit 2's first verified loop (SSC.D158) and node 4's first slice, then node 5's primitives.
