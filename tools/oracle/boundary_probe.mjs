@@ -6,14 +6,6 @@ import {answerOrRefusal} from './solve_record.mjs';
 /** The four outline predicates, in the order a record states them (boundary decision 57). */
 export const OUTLINE_PREDICATES = ['crossing', 'degenerate', 'zero_perimeter', 'contact'];
 
-/** Scope §1's thirteen diagnostic kinds, in its order, as upstream spells them: the `blocking` lines of the index. */
-export const DIAGNOSTIC_KINDS = [
-    'winding-normalised', 'vertices-canonicalised', 'step-failure', 'unresolved-edges', 'coaxial-completion',
-    'causality-violation', 'simultaneous-across-rings', 'multi-ring-step-refused', 'holed-topology-violation',
-    'holed-equal-time-violation', 'holed-time-order-violation', 'holed-planarity-violation',
-    'holed-unculled-self-loop',
-];
-
 /** What a prepared boundary whose extent upstream could not scale is refused as (DIFF-68, boundary decision 44). */
 export const EXTENT_REFUSAL = Object.freeze({kind: 'extent-out-of-range'});
 
@@ -22,8 +14,9 @@ export const AS_GIVEN_DEGENERATE_HOLE = 'as-given-degenerate-hole';
 export const PINNED_UNDER_FLOOR = 'pinned-under-floor';
 
 /**
- * `solveSkeletonObserved`'s three defaults (boundary decision 54), the only thing restated, which the export proves
- * against the solve. The floor itself is upstream's own `resolvePerceptualFloor`.
+ * `solveSkeletonObserved`'s three defaults (boundary decision 54), which the export proves against the solve. With
+ * decision 44's refusal, {@link EXTENT_REFUSAL}, they are all that is restated. The floor itself is upstream's own
+ * `resolvePerceptualFloor`.
  */
 function requestOf(perceptualFloor, {vertices, options}) {
     return {

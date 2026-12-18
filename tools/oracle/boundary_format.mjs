@@ -4,15 +4,23 @@
 import {writeDataSet} from './data_sets.mjs';
 import {
     readDiagnostics, readInput, readLoopMap, readLoopTable, readNormalisation, readOutcome, readProvenance,
-    readRefusal, recordsOf, takeEach, takeWhile,
+    readRefusal, recordsOf, takeEach, takeWhile, underscored,
 } from './format_reader.mjs';
 import {
     diagnosticsLines, fileText, flag, formatNumber, idOrAbsent, inputLines, list, loopMapLines, loopTableLines,
     normalisationLine, point, provenanceLines, refusalLine, refusalWords, token,
 } from './format_writer.mjs';
-import {DIAGNOSTIC_KINDS, OUTLINE_PREDICATES} from './boundary_probe.mjs';
+import {OUTLINE_PREDICATES} from './boundary_probe.mjs';
 import {boundaryId, boundaryPath} from './boundary_shapes.mjs';
 import {namingCase} from './solve_record.mjs';
+
+/** Scope §1's thirteen diagnostic kinds, in its order, as upstream spells them: the `blocking` lines of the index. */
+export const DIAGNOSTIC_KINDS = [
+    'winding-normalised', 'vertices-canonicalised', 'step-failure', 'unresolved-edges', 'coaxial-completion',
+    'causality-violation', 'simultaneous-across-rings', 'multi-ring-step-refused', 'holed-topology-violation',
+    'holed-equal-time-violation', 'holed-time-order-violation', 'holed-planarity-violation',
+    'holed-unculled-self-loop',
+];
 
 function preparedLines({normalisation, loops, loopMaps, vertices, weights, diagnostics, outline}) {
     return [
@@ -72,7 +80,7 @@ function readOutline(fields) {
     });
 }
 
-function readPrepared(records) {
+function readPrepared(records, singleLoop) {
     const normalisation = readNormalisation(records);
     const loops = readLoopTable(records);
     const loopMaps = Array.from({length: loops.length}, (_unused, k) => readLoopMap(records, k));
@@ -81,7 +89,7 @@ function readPrepared(records) {
     const weights = records.take('exterior_weights', [], fields => fields.list(fields.number));
     const diagnostics = readDiagnostics(records);
     // A single loop states its outline predicates, and a holed boundary none.
-    const outline = loops.length === 1 ? records.take('outline', [], readOutline) : undefined;
+    const outline = singleLoop ? records.take('outline', [], readOutline) : undefined;
     return {normalisation, loops, loopMaps, vertices, weights, diagnostics, outline};
 }
 
@@ -112,9 +120,9 @@ export function parseBoundaryCase(text) {
     records.take('skeleton_boundary', [1], () => {});
     const input = readInput(records);
     const refusal = readOutcome(records, 'prepared');
-    const outcome = refusal === undefined ? {prepared: readPrepared(records)} : {refusal};
-    // Every single loop states what `canonicaliseForSolve` answers, a refusal included, and a holed case nothing.
-    const forSolve = input.options.holes === undefined ? readForSolve(records) : undefined;
+    const singleLoop = input.options.holes === undefined;
+    const outcome = refusal === undefined ? {prepared: readPrepared(records, singleLoop)} : {refusal};
+    const forSolve = singleLoop ? readForSolve(records) : undefined;
     records.finish();
     return {...input, outcome, forSolve};
 }
@@ -124,8 +132,7 @@ export function parseBoundaryIndex(text) {
     const records = recordsOf(text);
     records.take('skeleton_boundary_index', [1], () => {});
     readProvenance(records);
-    // All 13 kinds, each once, in their order.
-    const blocking = DIAGNOSTIC_KINDS.map(kind => records.take('blocking', [kind.replaceAll('-', '_')],
+    const blocking = DIAGNOSTIC_KINDS.map(kind => records.take('blocking', [underscored(kind)],
         fields => ({kind, blocking: fields.flag()})));
     const corpusOutlines = takeWhile(records, 'corpus_outline', fields => {
         const [suite, name, holding] = [fields.caseWord(), fields.caseWord(), readOutline(fields)];

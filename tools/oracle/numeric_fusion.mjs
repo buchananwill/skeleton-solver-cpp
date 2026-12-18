@@ -1,13 +1,12 @@
 // Whether a contracted evaluation of `p·q + r·s` differs from the unfused one (numeric decision 31). A compiler that
 // contracts the sum fuses one of its products with the other product's double, so each fused multiply-add is held
 // exactly, as an integer times a power of two, and rounded once. No upstream is consulted here.
-import {doubleBits, sameDouble} from './double_bits.mjs';
+import {FRACTION_BITS, doubleBits, sameDouble} from './double_bits.mjs';
 
-const FRACTION_BITS = 52n;
-const SIGNIFICAND_BITS = 53;
-const EXPONENT_BIAS_AND_FRACTION = 1075;
+const SIGNIFICAND_BITS = Number(FRACTION_BITS) + 1;
+const EXPONENT_BIAS_AND_FRACTION = 1023 + Number(FRACTION_BITS);
 /** The exponent of a subnormal's unit in the last place, below which no double has a bit. */
-const LEAST_EXPONENT = -1074;
+const LEAST_EXPONENT = 1 - EXPONENT_BIAS_AND_FRACTION;
 
 /** A finite double as an integer mantissa times 2^exponent. */
 function partsOf(value) {
@@ -40,19 +39,22 @@ function roundedDouble(integer, exponent) {
 
 /** `p·q + addend` rounded once, as a fused multiply-add gives it. */
 export function fusedMultiplyAdd(p, q, addend) {
-    if (![p, q, addend].every(Number.isFinite)) return p * q + addend;
-    const [first, second, third] = [partsOf(p), partsOf(q), partsOf(addend)];
-    const productExponent = first.exponent + second.exponent;
-    const exponent = Math.min(productExponent, third.exponent);
-    const exact = first.mantissa * second.mantissa * (1n << BigInt(productExponent - exponent))
-        + third.mantissa * (1n << BigInt(third.exponent - exponent));
+    if (!Number.isFinite(p) || !Number.isFinite(q)) return p * q + addend;
+    // The exact product of finite factors is finite, even where `p * q` overflows.
+    if (!Number.isFinite(addend)) return addend;
+    const [left, right, summand] = [partsOf(p), partsOf(q), partsOf(addend)];
+    const productExponent = left.exponent + right.exponent;
+    const exponent = Math.min(productExponent, summand.exponent);
+    const exact = left.mantissa * right.mantissa * (1n << BigInt(productExponent - exponent))
+        + summand.mantissa * (1n << BigInt(summand.exponent - exponent));
     // An exact zero has the sign that the two rounded operations give it.
     return exact === 0n ? p * q + addend : roundedDouble(exact, exponent);
 }
 
 /** A site is `[p, q, r, s]`, the sum `p·q + r·s`: it differs where fusing either product changes the double. */
 export function fusionDiffers([p, q, r, s]) {
-    const [first, second] = [p * q, r * s];
-    const unfused = first + second;
-    return !sameDouble(fusedMultiplyAdd(p, q, second), unfused) || !sameDouble(fusedMultiplyAdd(r, s, first), unfused);
+    const [leftProduct, rightProduct] = [p * q, r * s];
+    const unfused = leftProduct + rightProduct;
+    return !sameDouble(fusedMultiplyAdd(p, q, rightProduct), unfused)
+        || !sameDouble(fusedMultiplyAdd(r, s, leftProduct), unfused);
 }

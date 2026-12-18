@@ -200,7 +200,9 @@ export function readInput(records) {
     };
 }
 
-export const hyphenated = word => word.replaceAll('_', '-');
+const hyphenated = word => word.replaceAll('_', '-');
+/** A kind as the files spell it. */
+export const underscored = word => word.replaceAll('-', '_');
 
 export function readRefusal(fields) {
     const kind = fields.word();

@@ -2,8 +2,8 @@
 // decision 55): `vertex_checks`, `weight_door`, `winding` and `options`.
 import {prepareRaw} from './boundary_probe.mjs';
 import {
-    OUTLINE, SLIVER, aroundNamed, aroundTwoBelowNamed, caseOf, clockwiseBox, holeOf, reversedRing, ring, widdershinsBox,
-    withHoles,
+    FLOOR_BRACKET, OUTLINE, SLIVER, aroundNamed, aroundTwoBelowNamed, caseOf, clockwiseBox, holeOf, reversedRing, ring,
+    widdershinsBox, withHoles,
 } from './boundary_shapes.mjs';
 import {leastHolding, nextUp} from './double_bits.mjs';
 
@@ -58,12 +58,11 @@ function ratioCases(upstream) {
 
 /**
  * The hole whose vertex 0, at height `y`, lies on the bottom edge's chord at `y` equal to 0, with weights that differ
- * either side of it: the turn at that vertex grows with `y`. The chord runs through the centre of `TURN_OUTLINE`, so
- * that normalisation leaves `y` all of its bits and one ulp of it moves the turn's sine by one ulp of the sine.
+ * either side of it: the turn at that vertex grows with `y`.
  */
 const turnHole = y => ring([[0, y], [1, 0], [1, 2], [-1, 2], [-1, 0]]);
 const TURN_OUTLINE = clockwiseBox(-5, -5, 5, 5);
-const TURN_WEIGHTS = [2, 1, 1, 1, 1];
+export const TURN_WEIGHTS = [2, 1, 1, 1, 1];
 /** The turn-bar rows' names begin so, then a place from `aroundTwoBelowNamed`. */
 export const TURN_BAR_PREFIX = 'turn_bar_';
 
@@ -74,7 +73,7 @@ function turnCases(upstream) {
         const raw = prepareRaw(upstream, holed(y));
         return 'refusal' in raw && raw.refusal.kind === 'weight-change-without-corner';
     };
-    const bar = leastHolding(1e-9, 1e-2, y => !refused(y));
+    const bar = leastHolding(...FLOOR_BRACKET, y => !refused(y));
     return aroundTwoBelowNamed(bar).map(([place, y]) => {
         const {vertices, options} = holed(y);
         return make(`${TURN_BAR_PREFIX}${place}`, vertices, options);

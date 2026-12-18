@@ -1,7 +1,7 @@
 // The numeric vectors' groups: every primitive of numeric decision 1, its inputs from the tool's generator and its
 // expectations from upstream (decisions 30 to 33). A branch that no vector reaches fails the gather (decision 32).
 import {genericArgumentGroups} from './numeric_inputs.mjs';
-import {underBlockCoverage, unreachedBy} from './numeric_observation.mjs';
+import {underObservation} from './numeric_observation.mjs';
 import {numericConstants, numericPrimitives} from './numeric_primitives.mjs';
 import {sortGroups} from './numeric_sort.mjs';
 import {THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
@@ -32,14 +32,14 @@ function assertCovered(primitive, groups, unreached) {
 }
 
 /**
- * The groups a primitive draws (decision 31), evaluated by `observed`, the same primitive over an instance of upstream
- * that was loaded under coverage, while what it runs is observed (decision 32).
+ * The groups a primitive draws (decision 31), from its drawn `lists`, evaluated while what it runs is observed
+ * (decision 32).
  */
-function groupsOfPrimitive(coverageOf, {primitive, lists}, observed) {
+function groupsOfPrimitive(unreachedBy, primitive, lists) {
     let answers;
-    const unreached = unreachedBy(coverageOf, () => {
-        answers = lists.map(([, argumentLists]) => argumentLists.map(args => observed.call(...args)));
-    }, observed.covers);
+    const unreached = unreachedBy(() => {
+        answers = lists.map(([, argumentLists]) => argumentLists.map(args => primitive.call(...args)));
+    }, primitive.covers);
     const groups = lists.map(([group, argumentLists], g) => ({
         group,
         entries: argumentLists.map((args, i) => entryOf(primitive, args, answers[g][i])),
@@ -50,15 +50,13 @@ function groupsOfPrimitive(coverageOf, {primitive, lists}, observed) {
 
 /** Every primitive's groups. The arguments are drawn before the coverage is opened, which slows what runs under it. */
 function primitiveGroups(upstream, window) {
-    const drawn = numericPrimitives(upstream, window).map(primitive => ({
-        primitive,
-        lists: (primitive.groups ?? genericArgumentGroups)(primitive),
-    }));
-    return underBlockCoverage(coverageOf => {
-        const observed = numericPrimitives({...upstream, numeric: upstream.freshNumeric()}, window);
-        return drawn.flatMap((held, i) => groupsOfPrimitive(coverageOf, held, observed[i])
-            .map(group => ({primitive: held.primitive.name, ...group})));
-    });
+    const drawn = new Map(numericPrimitives(upstream, window).map(primitive =>
+        [primitive.name, (primitive.groups ?? genericArgumentGroups)(primitive)]));
+    return underObservation(
+        math => numericPrimitives({...upstream, numeric: upstream.freshNumeric(math)}, window),
+        (observed, unreachedBy) => observed.flatMap(primitive =>
+            groupsOfPrimitive(unreachedBy, primitive, drawn.get(primitive.name))
+                .map(group => ({primitive: primitive.name, ...group}))));
 }
 
 function constantGroups(upstream) {

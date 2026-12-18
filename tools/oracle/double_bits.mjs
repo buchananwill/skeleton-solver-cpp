@@ -1,5 +1,8 @@
 // The bit patterns of doubles, and the neighbours that they give: the one place that reads or builds a double's bits.
 
+/** The bits of a double's stored fraction. */
+export const FRACTION_BITS = 52n;
+
 /** The IEEE 754 bit pattern of a double, as a `BigInt`. */
 export function doubleBits(value) {
     const view = new DataView(new ArrayBuffer(8));
