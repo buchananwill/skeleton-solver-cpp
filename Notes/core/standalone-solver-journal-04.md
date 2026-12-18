@@ -310,6 +310,9 @@ For the lead:
 - **181. `panel_view` declares `inset` before `top_left`, against the headless-demo roster's order, and the spec's text
   takes the same edit.** In the spec's order a `vector2` brace-initialises a `panel_view`, so `map_point`'s parameters
   fail the pun check decision 38 requires; every construction uses designated initialisers, so nothing else changes.
+- **182. The user, 2026-12-18: The CLAUDE.md command-table change on feature/demo-drawing (3bfc45b) is approved:** the
+  picture check on an unfiltered `test`, the picture comparison in `verify`, and the `render` operation (headless-demo
+  decision 42).
 
 ## Findings
 
