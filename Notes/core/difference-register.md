@@ -14,7 +14,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`.
 
 - **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
-  is **DIFF-67**.
+  is **DIFF-68**.
 - **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
   change is held for a decision after it.
 - **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that
@@ -43,13 +43,14 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 | DIFF-13 | Logarithm, sine and cosine in Parcels | The JavaScript runtime's | The library's own, compared by report | deviation | scope 47, 51 | none set |
 | DIFF-14 | Public area and scale helpers | None exported for a strip's area, a ring's area or the boundary's scale | Offered, as additions that change no result | deviation | scope 55 | none set |
 | DIFF-66 | An outline of coincident points | Three or four coincident points return complete: the area rule, area < floor·perimeter/2, is false at zero perimeter, and the contact rule finds nothing | Refuses as `outline_without_area` | deviation | SSC.D74, read with scope 21 | none set |
+| DIFF-67 | The permutation of a sort of 64 items or more whose comparator is inconsistent on them; shorter lists and consistent comparators are not this row's | The pinned runtime's permutation | That of a textbook stable merge sort, so an input whose solve makes such a sort may differ from upstream | deviation | SSC.D112 | none set |
 
 ## Candidates
 
 | Id | Difference | Upstream | This library | Ruling | Authority | Until |
 |---|---|---|---|---|---|---|
 | DIFF-15 | Culling a shared-source pair | Not marked culled: edges 27 and 33 of `Offset Cross Junction` end unmarked at their source | As upstream until parity; held: marking both culled | candidate | scope 23 | parity (node 12) |
-| DIFF-16 | The normalisation exponent | `round(log2(side))`, halves towards +infinity; it differs from exact rounding up to 16 ulps from a half step, in 468 doubles of the sweep | As upstream until parity, by table; held: exact rounding | candidate | scope 24 | parity (node 12) |
+| DIFF-16 | The normalisation exponent | `round(log2(side))`, halves towards +infinity; it differs from exact rounding up to 251 ulps from a half step, in 341,982 doubles, both figures computed from the table | As upstream until parity, by table; held: exact rounding | candidate | scope 24 | parity (node 12) |
 | DIFF-17 | The space of offsets, strips and slicing | The caller's, so the absolute bars are in caller units | As upstream until parity; held: computing in unit space | candidate | scope 26 | parity (node 12) |
 | DIFF-18 | The loop on a `weight-ratio` refusal | None | As upstream until parity; held: naming the loop of the fastest edge | candidate | scope 19 | parity (node 12) |
 | DIFF-19 | A check of a hand-built strip's weights | None; a missing weight reads as 1 | As upstream until parity; held: requiring each weight finite and at least 1 | candidate | scope 49 | parity (node 12) |

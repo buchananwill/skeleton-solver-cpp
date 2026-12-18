@@ -2,10 +2,10 @@
 title: "Numeric Foundation: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-17
 part_of: [standalone-solver-roadmap.md]
-depends_on: [foundation-decisions.md, oracle-decisions.md]
+depends_on: [foundation-decisions.md, oracle-decisions.md, headless-demo-decisions.md]
 ---
 
 # Numeric Foundation
@@ -20,8 +20,7 @@ fixes declarations (§1) and behaviour (§2), without function bodies. [Foundati
 
 Upstream's files are at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`.
 *(measured)* was run on 2026-12-17 as §5 records, *(inferred)* follows from reading or a standard and was not run,
-*(interpretation)* is this writer's reading of an approved text, and *(unmeasured)* was not tried. **One point stops
-for the user: the sort at 64 items and above (§6, question 1).** The spec stays proposed until it is answered.
+and *(unmeasured)* was not tried.
 
 ## 1. Type Roster
 
@@ -33,10 +32,11 @@ solver/src/                      number_semantics.{h,cpp}, hypotenuse.{h,cpp}, b
 solver/THIRD_PARTY_NOTICES.md    gains the hypot and point-in-polygon notices
 tests/                           numeric_tests.cpp (add_numeric_tests in suites.h), probes/numeric_unity.cpp
 tests/oracle/numeric/            index.txt, <primitive>/<group>.vectors
+tools/oracle_reader/             gains the reader of tests/oracle/numeric (node 4 14)
 tools/oracle/                    numeric_corpus.mjs, numeric_format.mjs
 ```
 
-All of the C++ is in `skeleton_solver::detail`, laid out compactly here. A comment names the upstream site.
+All of `solver/`'s C++ is in `skeleton_solver::detail`, laid out compactly here. A comment names the upstream site.
 `vector2` and `perceptual_floor_length` are node 4's, from `vector2.h` and `floor_lengths.h` (SSC.D109), and
 `strong_value` is node 1's: none is declared here.
 
@@ -179,6 +179,19 @@ struct loop_crossing { first_edge_index first; second_edge_index second; };    /
                                                                perceptual_floor_length floor);
 ```
 
+```cpp
+// tools/oracle_reader, in namespace skeleton_solver_oracle: node 4 14's reader of this node's files
+using primitive_name = strong_value<struct primitive_name_tag, std::string>;
+using group_name = strong_value<struct group_name_tag, std::string>;
+using input_tokens = strong_value<struct input_tokens_tag, std::vector<std::string>>;
+using result_tokens = strong_value<struct result_tokens_tag, std::vector<std::string>>;
+struct numeric_index_entry { primitive_name primitive; group_name group; int count{}; }; // a `file` line
+struct numeric_vector { input_tokens inputs; result_tokens results; };
+struct numeric_group { primitive_name primitive; group_name group; std::vector<numeric_vector> vectors; };
+[[nodiscard]] read_result<std::vector<numeric_index_entry>> read_numeric_index(std::string_view text);
+[[nodiscard]] read_result<numeric_group> read_numeric_group(std::string_view text);
+```
+
 ```ts
 // tools/oracle, in TypeScript's notation
 // was: no numeric, which holds the exports of decision 30's six modules
@@ -231,7 +244,7 @@ values, in the declaration's order of parameters and fields:
    callers. The error-budget functions are not ported (DIFF-09), and the three rounding bounds that decide are.
 3. **This node adds no public header and changes none** (SSC.D109, node 4 4): it includes node 4's `vector2.h` and
    `floor_lengths.h`, so the changelog has no API change and no output change from it.
-4. **Operands of one operation share a type and a different role is typed** *(interpretation of scope 68)*: the two
+4. **Operands of one operation share a type and a different role is typed** (scope 68): the two
    vectors of `cross` are operands, while a ray's source and basis, a segment's ends and the clockwise and widdershins
    parents are roles. The pun check runs over every struct of §1, node 4 running it for the public types (SSC.D110).
 
@@ -284,8 +297,8 @@ values, in the declaration's order of parameters and fields:
     *(measured)*.
 15. **Each notice arrives with its routine** (scope 5, foundation 17). `hypot`'s says that it follows V8's approach,
     with `Copyright 2014, the V8 project authors. All rights reserved.` and the BSD-3-Clause text of V8's licence, read
-    in a copy bundled with installed software. `is_point_in_polygon` has PNPOLY's form and carries W. R. Franklin's,
-    whose text is not on hand (§6, question 2).
+    in a copy bundled with installed software. `is_point_in_polygon` has PNPOLY's form, and its notice
+    carries W. R. Franklin's text verbatim from the author's page, fetched under SSC.D113.
 
 ### The normalisation exponent
 
@@ -332,8 +345,9 @@ values, in the declaration's order of parameters and fields:
       `low = middle + 1`.
 24. **For a consistent comparator the result is the one stable order at every length** (DIFF-51, DIFF-52), as ECMA-262
     requires *(inferred)*, and it was *(measured)* so.
-25. **For an inconsistent one at 64 items and above it is open** (DIFF-24, SSC.D69, §6), and no code for such lengths is
-    written until the user answers.
+25. **From 64 items it is a textbook stable merge sort** (DIFF-67, SSC.D112), defined for any predicate within
+    decisions 20 to 22. `skeleton.numeric.sort_stably.diff_67` proves it under inconsistent predicates of 64 items and
+    more: it ends, returns a permutation of what it was given, and gives the same one on every preset.
 
 ### Floating point
 
@@ -355,8 +369,8 @@ values, in the declaration's order of parameters and fields:
 
 29. **Node 3's exporter writes and checks the vectors through its two operations** (oracle 52, SSC.D70), as oracle 23 to
     31's text under first lines of their own (oracle 32). Export removes what the numeric index no longer names.
-    `<i>` counts from 0. C++ reads the files through node 4's `read_records`, `split_tokens` and parsers, which
-    refuse what oracle 31 refuses (node 4 9, 14).
+    `<i>` counts from 0. §1's two readers, which node 4's library gains, read the index and a vector file through its
+    `read_records`, `split_tokens` and parsers (node 4 14), and refuse what oracle 31 refuses (node 4 9).
 30. **Upstream computes every expectation** (CT.R4): the exports of `core-functions`, `planar-geometry`,
     `intersection-edges`, `constants`, `normalisation` and `polygon-decomposition`, core's `SKELETON_NOISE_FLOOR`, and
     the runtime's `Math` and `toSorted`, with nothing reimplemented in the tool.
@@ -376,15 +390,15 @@ values, in the declaration's order of parameters and fields:
     empty and present, each fallback taken and not.
 33. **The export is the same bytes under `--jitless`**, and each answer matrix gives one permutation whether written as
     -1 and 1 or as fractions, infinities, zeros and NaN.
-34. **A vector on overflowing input pins no defect**, as it states what the expression evaluates to *(interpretation of
-    CT.R11 and oracle 49)*. The extreme-extent issue's red test is node 6's, of the solve.
-35. **About 7 MB is committed, by an estimate from these shapes and counts**: 5 MB scalar, 1.7 MB sort answers, 0.5 MB
-    the rest. The exact size is *(unmeasured)* until the exporter exists.
+34. **A vector on overflowing input pins no defect**, as it states what the expression evaluates to (CT.R11,
+    oracle 49). The extreme-extent issue's red test is node 6's, of the solve.
+35. **About 7 MB is committed, as the user agreed** (SSC.D113), by an estimate from these shapes and counts: 5 MB
+    scalar, 1.7 MB sort answers, 0.5 MB the rest. The exact size is *(unmeasured)* until the exporter exists.
 
 ### Tests and tiers
 
 36. **The suite is `skeleton.numeric` with one test per file, `skeleton.numeric.<primitive>.<group>`**, from a table
-    over the index *(interpretation of CT.R3)*. A failure names each vector by `<i>` with both values' bits.
+    over what `read_numeric_index` returns (CT.R3). A failure names each vector by `<i>` with both values' bits.
 37. **Tests call the private functions through their headers** (foundation 13), with no seam or tolerance, NaN equal by
     being NaN and all else by bits. None is red: no primitive has an issue note, and a differing bit is a porting bug.
 38. **Each unit closes on `verify all`**, as each changes a numeric primitive
@@ -399,14 +413,13 @@ values, in the declaration's order of parameters and fields:
     |---|---|
     | all C++, the manifest, every verification | node 1's build, guard, harness and gate, and node 4's public headers |
     | the vectors | node 3's exporter, which exists on its branch |
-    | the differential tests | node 4's reader (oracle 51, node 4 14) and §6's question 3 |
-    | `sort_stably` and its tests; `is_point_in_polygon`'s commit | §6's questions 1 and 2 |
+    | the differential tests | node 4's reader (oracle 51, node 4 14) |
 
 ## 3. Deferred (explicitly out of scope)
 
 - Exact rounding of the exponent (candidate DIFF-16), and faster algorithms: after parity.
 - `atan2`, `log`, `sin`, `cos`, `floor`: the node that first needs each owns or measures it.
-- The reader's declarations (oracle 51, §6's question 3), and accessors over strong types (scope 68).
+- Accessors over strong types (scope 68).
 
 ## 4. Retirement
 
@@ -428,7 +441,7 @@ Node 24.6.0 on Windows x64 and the toolchains of SSC.D68, writing only to a scra
   under random answers in 200 of 200 trials.
 - **Upstream's sorts:** over the 1,071 cases and 360 recursion trees, lists reach 4,032 and 7,341 calls had 64 or more.
   None of those checked was inconsistent (114 over 1,024 items were not checked), and all gave the short rule's order.
-- **The open point is reachable:** in 47,840 weighted regular polygons, 1,469 sort calls, all of 64 items or more,
+- **DIFF-67 is reachable:** in 47,840 weighted regular polygons, 1,469 sort calls, all of 64 items or more,
   differed from a textbook merge sort. Over 144,158 accepted solves of such input, the short rule standing in from 64
   reordered a list in 3,991 and changed the result of 2, and the merge sort 3,732 and 1, all of them complete solves.
 - **The witnesses:** both sorts change the regular 27-gon weighted
@@ -437,32 +450,9 @@ Node 24.6.0 on Windows x64 and the toolchains of SSC.D68, writing only to a scra
   `3,1,3,1,3,3,3,1,1,1,1,1,1,1,1,3,3,1,3,1,1,3,1`. There `layerWindow` sorts 64 events by `byArrival`; both solves,
   upstream's own and the short rule's, are complete with no diagnostic, and two node positions differ by up to
   2.2e-16.
-- **Found beside the work:** the register's DIFF-16 row says 16 ulps and 468 doubles of a sweep. Decision 16's table
-  differs from exact rounding up to 251 ulps from a half step, in 341,982 doubles *(inferred from the table)*.
+- **Found beside the work:** decision 16's table differs from exact rounding up to 251 ulps from a half step, in
+  341,982 doubles *(inferred from the table)*.
 - **Not run:** the vector, intersection, predicate and tolerance ports, the exporter, the reader, CMake, the gate, lint,
   ASan, ARM64 hardware and another Node.
 - **Absences:** "no caller", "no other site" and "found in nodes 10 and 15 alone" rest on searches of upstream's
-  `straight-skeleton` directory for the names, for `Math.` and for ` ** `. "Not on hand" rests on searches of upstream
-  outside `Saved/`, build output and installed packages, of this repository and of one bundled licence file.
-
-## 6. Open questions
-
-1. **For the user: the sort at 64 items and above under an inconsistent comparator.** Measurement settles the rule to 63
-   and cannot settle it beyond, where the runtime's behaviour is another algorithm's and samples cannot exhaust it.
-   This is SSC.D69's return, and §5's witnesses show that a complete solve's bits turn on it, under a textbook merge
-   sort too.
-
-   | Option | Gives | Costs |
-   |---|---|---|
-   | **A. Permit a port of the pinned runtime's sort from its published source (recommended)** | Upstream's bits at every length (scope 19) | Third-party-derived code with notices (scope 5). V8 is BSD-3-Clause, and its sort is recalled to derive from CPython's under the PSF licence *(unverified: not read)*, so both are checked first |
-   | B. A textbook stable sort from 64, registered as DIFF-67 | No third-party code, and upstream's bits for consistent comparators | A deviation from scope 19 and 21 that can change a complete solve and that the differential cannot predict by input |
-   | C. More black-box inference | Perhaps the permutation | Open-ended, provable on samples alone, and hard to vouch underived, as such sorts are widely published |
-   | D. Fail the step on such a list | No differing bit returned as success | A deviation that loses solves upstream completes, with a quadratic check on lists of 4,032 |
-
-2. **For the lead or the user: PNPOLY's licence text**, verbatim, or leave to fetch W. R. Franklin's page once. This
-   session downloads nothing.
-3. **For the lead: who declares the reader of `skeleton_numeric 1`.** Node 4 14, approved since this spec's brief,
-   has node 5's spec add that reader to node 4's library. The brief says not to design it, so §1 declares none
-   until the lead says which holds. It needs two functions over node 4's parsers, for the index and for a file.
-4. **For the lead: confirm three interpretations**, decisions 4, 34 and 36, **and the 7 MB** of decision 35, beside
-   the 24.6 MB the user agreed (SSC.D73).
+  `straight-skeleton` directory for the names, for `Math.` and for ` ** `.
