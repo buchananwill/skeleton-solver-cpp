@@ -1,0 +1,126 @@
+// Compiles and loads the pinned blobs in memory with upstream's own installed TypeScript (oracle decisions 4, 6, 7), in
+// a process started with Node's options and compile cache cleared.
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync, readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {join, posix, resolve} from 'node:path';
+import {compileFunction} from 'node:vm';
+import {COMPILER, RUNTIME} from './pins.mjs';
+import {PACKAGE_ROOTS, REPOSITORY, TSCONFIG, environmentWithout} from './upstream_checkout.mjs';
+
+const require = createRequire(import.meta.url);
+
+export const COMPILER_PACKAGE = 'packages/core/node_modules/typescript';
+export const ENTRIES = {
+    core: 'packages/core/src/index.ts',
+    probe: 'packages/core/src/straight-skeleton/wavefront-check.ts',
+    fixtures: 'packages/test-fixtures/src/index.ts',
+    sweep: 'packages/core/tests/sweep-harness/sweep.ts',
+};
+const CLEARED = new Set(['NODE_OPTIONS', 'NODE_COMPILE_CACHE']);
+
+const none = () => {};
+const SILENT_LOGGER = {setLevel: none, trace: none, debug: none, info: none, warn: none, error: none};
+/** The modules upstream is given in place of what it imports from outside its packages (decisions 4 and 7). */
+const SUBSTITUTES = new Map([
+    ['node:fs', {}],
+    ['node:crypto', {}],
+    ['loglevel', {__esModule: true, default: {getLogger: () => SILENT_LOGGER}}],
+]);
+
+/** Runs a Node script with Node's options and compile cache cleared: how every child that loads upstream starts. */
+export function runNode(args) {
+    const env = {...environmentWithout(key => CLEARED.has(key)), NODE_DISABLE_COMPILE_CACHE: '1'};
+    const {status, error} = spawnSync(process.execPath, args, {cwd: REPOSITORY, env, stdio: 'inherit'});
+    if (error !== undefined) throw error;
+    if (status !== 0) throw new Error(`node ${args.join(' ')}: exit status ${status}`);
+}
+
+/** Holds a process that {@link runNode} did not start to the same (decision 4). */
+function assertClearedProcess() {
+    const held = Object.keys(process.env).filter(key => CLEARED.has(key.toUpperCase()));
+    if (held.length > 0) throw new Error(`upstream is not loaded with ${held.join(' and ')} set`);
+}
+
+function isPinnedRuntime() {
+    return process.versions.node === RUNTIME.node && process.versions.v8 === RUNTIME.v8
+        && process.platform === RUNTIME.platform && process.arch === RUNTIME.arch;
+}
+
+/** `JSON.parse`, naming the file whose text is no JSON. */
+function parseJson(text, file) {
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        throw new Error(`${file} is not JSON`, {cause: error});
+    }
+}
+
+const compilerPath = root => resolve(root, COMPILER_PACKAGE, 'lib', 'typescript.js');
+
+export function toolchainRefusal(root) {
+    if (!isPinnedRuntime()) return 'runtime';
+    const manifest = join(root, COMPILER_PACKAGE, 'package.json');
+    const compiler = compilerPath(root);
+    if (!existsSync(manifest) || !existsSync(compiler)) return 'compiler_missing';
+    // The version is read from the manifest, so that no unverified file is run to ask it.
+    if (parseJson(readFileSync(manifest, 'utf8'), manifest)?.version !== COMPILER.version) return 'compiler_version';
+    const sha256 = createHash('sha256').update(readFileSync(compiler)).digest('hex');
+    return sha256 === COMPILER.sha256 ? null : 'compiler_hash';
+}
+
+const outsideTheBlobs = (specifier, importer) =>
+    new Error(`module outside the pinned blobs: ${specifier} from ${importer}`);
+
+/** The path a specifier names, before an extension or an index, as Jest's module map resolves it upstream. */
+function basePath(specifier, importer) {
+    const name = Object.keys(PACKAGE_ROOTS).find(known => specifier === known || specifier.startsWith(`${known}/`));
+    if (name !== undefined) return `${PACKAGE_ROOTS[name]}${specifier.slice(name.length)}`;
+    if (specifier.startsWith('.')) return posix.join(posix.dirname(importer), specifier);
+    throw outsideTheBlobs(specifier, importer);
+}
+
+function pinnedPath(sources, specifier, importer) {
+    const base = basePath(specifier, importer);
+    const found = [base, `${base}.ts`, `${base}/index.ts`].find(path => sources.has(path));
+    if (found === undefined) throw outsideTheBlobs(specifier, importer);
+    return found;
+}
+
+function compilerOptions(ts, sources) {
+    const base = parseJson(sources.get(TSCONFIG), TSCONFIG)?.compilerOptions;
+    if (!base) throw new Error(`${TSCONFIG} holds no compilerOptions`);
+    const {options, errors} = ts.convertCompilerOptionsFromJson({...base, module: 'commonjs'}, '.');
+    if (errors.length > 0) {
+        throw new Error(`upstream's compiler options: ${errors.map(error => error.messageText).join('; ')}`);
+    }
+    return options;
+}
+
+export function loadUpstream(root, sources) {
+    assertClearedProcess();
+    const refusal = toolchainRefusal(root);
+    if (refusal !== null) throw new Error(`toolchain refused: ${refusal}`);
+    // An absolute path, because `require` reads a relative one against this module and not the working directory.
+    const ts = require(compilerPath(root));
+    const options = compilerOptions(ts, sources);
+    const loaded = new Map();
+
+    function requireFrom(importer, specifier) {
+        return SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
+    }
+
+    function load(path) {
+        const known = loaded.get(path);
+        if (known !== undefined) return known.exports;
+        const module = {exports: {}};
+        loaded.set(path, module);
+        const {outputText} = ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path});
+        const run = compileFunction(outputText, ['require', 'module', 'exports'], {filename: path});
+        run(specifier => requireFrom(path, specifier), module, module.exports);
+        return module.exports;
+    }
+
+    return Object.fromEntries(Object.entries(ENTRIES).map(([name, path]) => [name, load(path)]));
+}

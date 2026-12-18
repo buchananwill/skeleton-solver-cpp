@@ -1,0 +1,1077 @@
+skeleton_index 1
+upstream 206b78d9c5604c3f42eea67ad9ea30da7d26be00
+runtime node 24.6.0 v8 13.6.233.10-node.24 win32 x64
+compiler typescript 5.9.3 3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675
+cases 1071
+case single triangle upstream clean Triangle
+case single square upstream clean Square
+case single rectangle upstream clean Rectangle
+case single pentagon_house upstream clean Pentagon House
+case single default_pentagon upstream clean Default Pentagon
+case single symmetrical_octagon upstream clean Symmetrical Octagon
+case single awkward_hexagon upstream clean Awkward Hexagon
+case single awkward_heptagon upstream clean Awkward Heptagon
+case single impossible_octagon upstream clean Impossible Octagon
+case single broken_polygon upstream clean Broken Polygon
+case single crazy_polygon upstream clean Crazy Polygon
+case single duck_octagon_fails upstream clean Duck Octagon (fails)
+case single duck_octagon_passes upstream clean Duck Octagon (passes)
+case single moorhen_fails upstream clean Moorhen (fails)
+case single moorhen_passes upstream clean Moorhen (passes)
+case single v2_double_reflex_spaceship_fails upstream clean V2 Double Reflex Spaceship (fails)
+case single previously_failed_double_reflex_spaceship_passes upstream clean Previously failed Double Reflex Spaceship (passes)
+case single double_reflex_spaceship_passes upstream clean Double Reflex Spaceship (passes)
+case single convergence_towards_isthmus_succeeds upstream clean Convergence Towards Isthmus (succeeds)
+case single divergence_towards_isthmus_fails_node_7 upstream clean Divergence Towards Isthmus (fails node 7)
+case single divergence_towards_isthmus_fails_node_4 upstream clean Divergence Towards Isthmus (fails node 4)
+case single long_octagon upstream clean Long Octagon
+case single failing_long_octagon upstream clean Failing Long Octagon
+case single failing_gentle_reflex_pentagon upstream clean Failing Gentle Reflex Pentagon
+case single mid_case_success_outer upstream clean Mid-case Success Outer
+case single mid_case_failure_start upstream clean Mid-case Failure Start
+case single mid_case_failure_end upstream clean Mid-case Failure End
+case single mid_case_success_inner upstream clean Mid-case Success Inner
+case single missing_edge_at_node_11 upstream clean Missing Edge at Node 11
+case single causes_missing_secondary_edge upstream clean Causes Missing Secondary Edge
+case single wacky_octagon upstream clean Wacky Octagon
+case single not_solvable_heptagon upstream clean Not Solvable Heptagon
+case single wrong_collision_at_node_10 upstream clean Wrong Collision at Node 10
+case single premature_split_octagon upstream clean Premature Split Octagon
+case single long_unbroken_side_then_extreme_acute_angle upstream clean Long Unbroken Side Then Extreme Acute Angle
+case single incorrect_ordering_e38_e30_collision upstream clean Incorrect Ordering e38-e30 Collision
+case single premature_bisector_split_fails upstream clean Premature Bisector Split (fails)
+case single premature_bisector_split_passes upstream clean Premature Bisector Split (passes)
+case single short_edge_promontory upstream clean Short Edge Promontory
+case single cross upstream clean Cross
+case single t_shape upstream clean T-Shape
+case single golf_cart upstream clean Golf Cart
+case single collinear_dumbbell upstream clean Collinear Dumbbell
+case single asymmetric_dumbbell upstream clean Asymmetric Dumbbell
+case single three_globe_chain upstream clean Three Globe Chain
+case single near_regular_circle_16 upstream clean Near Regular Circle 16
+case single near_regular_circle_32 upstream clean Near Regular Circle 32
+case single near_regular_peanut_32 upstream clean Near Regular Peanut 32
+case single near_regular_ellipse_16 upstream clean Near Regular Ellipse 16
+case single near_regular_ellipse_32 upstream clean Near Regular Ellipse 32
+case single invisible_vertex_rectangle upstream clean Invisible Vertex Rectangle
+case single slightly_deformed_peanut_1 upstream clean Slightly Deformed Peanut 1
+case single slightly_deformed_peanut_2 upstream clean Slightly Deformed Peanut 2
+case single off_edge_jitter_reflex_l_seed_15838 upstream known_defect Off-edge Jitter Reflex L (seed 15838)
+case single off_edge_jitter_reflex_l_seed_55433 upstream known_defect Off-edge Jitter Reflex L (seed 55433)
+case single off_edge_jitter_plus_seed_7919 upstream known_defect Off-edge Jitter Plus (seed 7919)
+case single off_edge_jitter_reflex_l_seed_55433_k_4 upstream known_defect Off-edge Jitter Reflex L (seed 55433, k=4)
+case single near_regular_circle_48 upstream known_defect Near Regular Circle 48
+case single near_regular_rosette5_40 upstream known_defect Near Regular Rosette5 40
+case single offset_cross_junction upstream known_defect Offset Cross Junction
+case weighted weighted_rectangle_fast_floor upstream - Weighted Rectangle (fast floor)
+case weighted weighted_corridor_fast_ceiling upstream - Weighted Corridor (fast ceiling)
+case weighted weighted_l_fast_shelf_beside_slow_riser upstream - Weighted L (fast shelf beside slow riser)
+case weighted weighted_square_weight_change_at_a_1e_3_turn upstream - Weighted Square (weight change at a 1e-3 turn)
+case weighted weighted_bump_sub_floor_weight_change_at_a_visible_turn upstream - Weighted Bump (sub-floor weight change at a visible turn)
+case weighted weighted_square_near_maximum_ratio upstream - Weighted Square (near-maximum ratio)
+case weighted weighted_pentagon_house_asymmetric_roof upstream - Weighted Pentagon House (asymmetric roof)
+case weighted weighted_step_fast_low_floor upstream - Weighted Step (fast low floor)
+case weighted weighted_invisible_vertex_rectangle_weight_change_at_the_invisible_vertex upstream - Weighted Invisible Vertex Rectangle (weight change at the invisible vertex)
+case weighted weighted_invisible_vertex_rectangle_weight_change_at_a_corner upstream - Weighted Invisible Vertex Rectangle (weight change at a corner)
+case weighted weighted_dormer_square_collinear_weight_changes upstream - Weighted Dormer Square (collinear weight changes)
+case weighted weighted_square_alternating_edge_weights upstream - Weighted Square (alternating edge weights)
+case holed holed_f1_turned_square upstream - Holed F1: turned square
+case holed holed_f1_stretched upstream - Holed F1 stretched
+case holed holed_f2_two_holes upstream - Holed F2: two holes
+case holed holed_f3_l_shaped_hole upstream - Holed F3: L-shaped hole
+case holed holed_f4_weighted_hole upstream - Holed F4: weighted hole
+case holed holed_f5_reflex_outline_divides upstream - Holed F5: reflex outline divides
+case holed holed_f5_mirrored upstream - Holed F5 mirrored
+case holed holed_f6_hole_near_a_wall upstream - Holed F6: hole near a wall
+case holed holed_f7_deep_hole upstream - Holed F7: deep hole
+case holed holed_f8_pocket_with_a_hole_inside upstream - Holed F8: pocket with a hole inside
+case holed holed_a_the_concentric_square upstream - Holed A: the concentric square
+case holed holed_a_prime_the_chamfered_concentric_square upstream - Holed A′: the chamfered concentric square
+case holed holed_b_the_off_centre_rectangle upstream - Holed B: the off-centre rectangle
+case holed holed_c1_a_with_the_hole_of_weight_2 upstream - Holed C1: A with the hole of weight 2
+case holed holed_c2_a_with_the_bottom_wall_of_weight_2 upstream - Holed C2: A with the bottom wall of weight 2
+case holed holed_c2_prime_c2_with_the_hole_listed_from_6_4 upstream - Holed C2′: C2 with the hole listed from (6,4)
+case holed holed_d_the_courtyard_with_wings upstream - Holed D: the courtyard with wings
+case holed holed_e_two_holes upstream - Holed E: two holes
+case holed holed_f_an_octagon_in_an_octagon upstream - Holed F: an octagon in an octagon
+case holed holed_g_the_centred_diamond upstream - Holed G: the centred diamond
+case holed holed_h_a_centred_square_turned_0_3_rad upstream - Holed H: a centred square turned 0.3 rad
+case sweep_corpus corpus_0_000001_triangle upstream - corpus@0.000001:Triangle
+case sweep_corpus corpus_0_000001_square upstream - corpus@0.000001:Square
+case sweep_corpus corpus_0_000001_rectangle upstream - corpus@0.000001:Rectangle
+case sweep_corpus corpus_0_000001_pentagon_house upstream - corpus@0.000001:Pentagon House
+case sweep_corpus corpus_0_000001_default_pentagon upstream - corpus@0.000001:Default Pentagon
+case sweep_corpus corpus_0_000001_symmetrical_octagon upstream - corpus@0.000001:Symmetrical Octagon
+case sweep_corpus corpus_0_000001_awkward_hexagon upstream - corpus@0.000001:Awkward Hexagon
+case sweep_corpus corpus_0_000001_awkward_heptagon upstream - corpus@0.000001:Awkward Heptagon
+case sweep_corpus corpus_0_000001_impossible_octagon upstream - corpus@0.000001:Impossible Octagon
+case sweep_corpus corpus_0_000001_broken_polygon upstream - corpus@0.000001:Broken Polygon
+case sweep_corpus corpus_0_000001_crazy_polygon upstream - corpus@0.000001:Crazy Polygon
+case sweep_corpus corpus_0_000001_duck_octagon_fails upstream - corpus@0.000001:Duck Octagon (fails)
+case sweep_corpus corpus_0_000001_duck_octagon_passes upstream - corpus@0.000001:Duck Octagon (passes)
+case sweep_corpus corpus_0_000001_moorhen_fails upstream - corpus@0.000001:Moorhen (fails)
+case sweep_corpus corpus_0_000001_moorhen_passes upstream - corpus@0.000001:Moorhen (passes)
+case sweep_corpus corpus_0_000001_v2_double_reflex_spaceship_fails upstream - corpus@0.000001:V2 Double Reflex Spaceship (fails)
+case sweep_corpus corpus_0_000001_previously_failed_double_reflex_spaceship_passes upstream - corpus@0.000001:Previously failed Double Reflex Spaceship (passes)
+case sweep_corpus corpus_0_000001_double_reflex_spaceship_passes upstream - corpus@0.000001:Double Reflex Spaceship (passes)
+case sweep_corpus corpus_0_000001_convergence_towards_isthmus_succeeds upstream - corpus@0.000001:Convergence Towards Isthmus (succeeds)
+case sweep_corpus corpus_0_000001_divergence_towards_isthmus_fails_node_7 upstream - corpus@0.000001:Divergence Towards Isthmus (fails node 7)
+case sweep_corpus corpus_0_000001_divergence_towards_isthmus_fails_node_4 upstream - corpus@0.000001:Divergence Towards Isthmus (fails node 4)
+case sweep_corpus corpus_0_000001_long_octagon upstream - corpus@0.000001:Long Octagon
+case sweep_corpus corpus_0_000001_failing_long_octagon upstream - corpus@0.000001:Failing Long Octagon
+case sweep_corpus corpus_0_000001_failing_gentle_reflex_pentagon upstream - corpus@0.000001:Failing Gentle Reflex Pentagon
+case sweep_corpus corpus_0_000001_mid_case_success_outer upstream - corpus@0.000001:Mid-case Success Outer
+case sweep_corpus corpus_0_000001_mid_case_failure_start upstream - corpus@0.000001:Mid-case Failure Start
+case sweep_corpus corpus_0_000001_mid_case_failure_end upstream - corpus@0.000001:Mid-case Failure End
+case sweep_corpus corpus_0_000001_mid_case_success_inner upstream - corpus@0.000001:Mid-case Success Inner
+case sweep_corpus corpus_0_000001_missing_edge_at_node_11 upstream - corpus@0.000001:Missing Edge at Node 11
+case sweep_corpus corpus_0_000001_causes_missing_secondary_edge upstream - corpus@0.000001:Causes Missing Secondary Edge
+case sweep_corpus corpus_0_000001_wacky_octagon upstream - corpus@0.000001:Wacky Octagon
+case sweep_corpus corpus_0_000001_not_solvable_heptagon upstream - corpus@0.000001:Not Solvable Heptagon
+case sweep_corpus corpus_0_000001_wrong_collision_at_node_10 upstream - corpus@0.000001:Wrong Collision at Node 10
+case sweep_corpus corpus_0_000001_premature_split_octagon upstream - corpus@0.000001:Premature Split Octagon
+case sweep_corpus corpus_0_000001_long_unbroken_side_then_extreme_acute_angle upstream - corpus@0.000001:Long Unbroken Side Then Extreme Acute Angle
+case sweep_corpus corpus_0_000001_incorrect_ordering_e38_e30_collision upstream - corpus@0.000001:Incorrect Ordering e38-e30 Collision
+case sweep_corpus corpus_0_000001_premature_bisector_split_fails upstream - corpus@0.000001:Premature Bisector Split (fails)
+case sweep_corpus corpus_0_000001_premature_bisector_split_passes upstream - corpus@0.000001:Premature Bisector Split (passes)
+case sweep_corpus corpus_0_000001_short_edge_promontory upstream - corpus@0.000001:Short Edge Promontory
+case sweep_corpus corpus_0_000001_cross upstream - corpus@0.000001:Cross
+case sweep_corpus corpus_0_000001_t_shape upstream - corpus@0.000001:T-Shape
+case sweep_corpus corpus_0_000001_golf_cart upstream - corpus@0.000001:Golf Cart
+case sweep_corpus corpus_0_000001_collinear_dumbbell upstream - corpus@0.000001:Collinear Dumbbell
+case sweep_corpus corpus_0_000001_asymmetric_dumbbell upstream - corpus@0.000001:Asymmetric Dumbbell
+case sweep_corpus corpus_0_000001_three_globe_chain upstream - corpus@0.000001:Three Globe Chain
+case sweep_corpus corpus_0_000001_near_regular_circle_16 upstream - corpus@0.000001:Near Regular Circle 16
+case sweep_corpus corpus_0_000001_near_regular_circle_32 upstream - corpus@0.000001:Near Regular Circle 32
+case sweep_corpus corpus_0_000001_near_regular_peanut_32 upstream - corpus@0.000001:Near Regular Peanut 32
+case sweep_corpus corpus_0_000001_near_regular_ellipse_16 upstream - corpus@0.000001:Near Regular Ellipse 16
+case sweep_corpus corpus_0_000001_near_regular_ellipse_32 upstream - corpus@0.000001:Near Regular Ellipse 32
+case sweep_corpus corpus_0_000001_invisible_vertex_rectangle upstream - corpus@0.000001:Invisible Vertex Rectangle
+case sweep_corpus corpus_0_000001_slightly_deformed_peanut_1 upstream - corpus@0.000001:Slightly Deformed Peanut 1
+case sweep_corpus corpus_0_000001_slightly_deformed_peanut_2 upstream - corpus@0.000001:Slightly Deformed Peanut 2
+case sweep_corpus corpus_0_000001_off_edge_jitter_reflex_l_seed_15838 upstream - corpus@0.000001:Off-edge Jitter Reflex L (seed 15838)
+case sweep_corpus corpus_0_000001_off_edge_jitter_reflex_l_seed_55433 upstream - corpus@0.000001:Off-edge Jitter Reflex L (seed 55433)
+case sweep_corpus corpus_0_000001_off_edge_jitter_plus_seed_7919 upstream - corpus@0.000001:Off-edge Jitter Plus (seed 7919)
+case sweep_corpus corpus_0_000001_off_edge_jitter_reflex_l_seed_55433_k_4 upstream - corpus@0.000001:Off-edge Jitter Reflex L (seed 55433, k=4)
+case sweep_corpus corpus_0_000001_near_regular_circle_48 upstream - corpus@0.000001:Near Regular Circle 48
+case sweep_corpus corpus_0_000001_near_regular_rosette5_40 upstream - corpus@0.000001:Near Regular Rosette5 40
+case sweep_corpus corpus_0_000001_offset_cross_junction upstream - corpus@0.000001:Offset Cross Junction
+case sweep_corpus corpus_0_00001_triangle upstream - corpus@0.00001:Triangle
+case sweep_corpus corpus_0_00001_square upstream - corpus@0.00001:Square
+case sweep_corpus corpus_0_00001_rectangle upstream - corpus@0.00001:Rectangle
+case sweep_corpus corpus_0_00001_pentagon_house upstream - corpus@0.00001:Pentagon House
+case sweep_corpus corpus_0_00001_default_pentagon upstream - corpus@0.00001:Default Pentagon
+case sweep_corpus corpus_0_00001_symmetrical_octagon upstream - corpus@0.00001:Symmetrical Octagon
+case sweep_corpus corpus_0_00001_awkward_hexagon upstream - corpus@0.00001:Awkward Hexagon
+case sweep_corpus corpus_0_00001_awkward_heptagon upstream - corpus@0.00001:Awkward Heptagon
+case sweep_corpus corpus_0_00001_impossible_octagon upstream - corpus@0.00001:Impossible Octagon
+case sweep_corpus corpus_0_00001_broken_polygon upstream - corpus@0.00001:Broken Polygon
+case sweep_corpus corpus_0_00001_crazy_polygon upstream - corpus@0.00001:Crazy Polygon
+case sweep_corpus corpus_0_00001_duck_octagon_fails upstream - corpus@0.00001:Duck Octagon (fails)
+case sweep_corpus corpus_0_00001_duck_octagon_passes upstream - corpus@0.00001:Duck Octagon (passes)
+case sweep_corpus corpus_0_00001_moorhen_fails upstream - corpus@0.00001:Moorhen (fails)
+case sweep_corpus corpus_0_00001_moorhen_passes upstream - corpus@0.00001:Moorhen (passes)
+case sweep_corpus corpus_0_00001_v2_double_reflex_spaceship_fails upstream - corpus@0.00001:V2 Double Reflex Spaceship (fails)
+case sweep_corpus corpus_0_00001_previously_failed_double_reflex_spaceship_passes upstream - corpus@0.00001:Previously failed Double Reflex Spaceship (passes)
+case sweep_corpus corpus_0_00001_double_reflex_spaceship_passes upstream - corpus@0.00001:Double Reflex Spaceship (passes)
+case sweep_corpus corpus_0_00001_convergence_towards_isthmus_succeeds upstream - corpus@0.00001:Convergence Towards Isthmus (succeeds)
+case sweep_corpus corpus_0_00001_divergence_towards_isthmus_fails_node_7 upstream - corpus@0.00001:Divergence Towards Isthmus (fails node 7)
+case sweep_corpus corpus_0_00001_divergence_towards_isthmus_fails_node_4 upstream - corpus@0.00001:Divergence Towards Isthmus (fails node 4)
+case sweep_corpus corpus_0_00001_long_octagon upstream - corpus@0.00001:Long Octagon
+case sweep_corpus corpus_0_00001_failing_long_octagon upstream - corpus@0.00001:Failing Long Octagon
+case sweep_corpus corpus_0_00001_failing_gentle_reflex_pentagon upstream - corpus@0.00001:Failing Gentle Reflex Pentagon
+case sweep_corpus corpus_0_00001_mid_case_success_outer upstream - corpus@0.00001:Mid-case Success Outer
+case sweep_corpus corpus_0_00001_mid_case_failure_start upstream - corpus@0.00001:Mid-case Failure Start
+case sweep_corpus corpus_0_00001_mid_case_failure_end upstream - corpus@0.00001:Mid-case Failure End
+case sweep_corpus corpus_0_00001_mid_case_success_inner upstream - corpus@0.00001:Mid-case Success Inner
+case sweep_corpus corpus_0_00001_missing_edge_at_node_11 upstream - corpus@0.00001:Missing Edge at Node 11
+case sweep_corpus corpus_0_00001_causes_missing_secondary_edge upstream - corpus@0.00001:Causes Missing Secondary Edge
+case sweep_corpus corpus_0_00001_wacky_octagon upstream - corpus@0.00001:Wacky Octagon
+case sweep_corpus corpus_0_00001_not_solvable_heptagon upstream - corpus@0.00001:Not Solvable Heptagon
+case sweep_corpus corpus_0_00001_wrong_collision_at_node_10 upstream - corpus@0.00001:Wrong Collision at Node 10
+case sweep_corpus corpus_0_00001_premature_split_octagon upstream - corpus@0.00001:Premature Split Octagon
+case sweep_corpus corpus_0_00001_long_unbroken_side_then_extreme_acute_angle upstream - corpus@0.00001:Long Unbroken Side Then Extreme Acute Angle
+case sweep_corpus corpus_0_00001_incorrect_ordering_e38_e30_collision upstream - corpus@0.00001:Incorrect Ordering e38-e30 Collision
+case sweep_corpus corpus_0_00001_premature_bisector_split_fails upstream - corpus@0.00001:Premature Bisector Split (fails)
+case sweep_corpus corpus_0_00001_premature_bisector_split_passes upstream - corpus@0.00001:Premature Bisector Split (passes)
+case sweep_corpus corpus_0_00001_short_edge_promontory upstream - corpus@0.00001:Short Edge Promontory
+case sweep_corpus corpus_0_00001_cross upstream - corpus@0.00001:Cross
+case sweep_corpus corpus_0_00001_t_shape upstream - corpus@0.00001:T-Shape
+case sweep_corpus corpus_0_00001_golf_cart upstream - corpus@0.00001:Golf Cart
+case sweep_corpus corpus_0_00001_collinear_dumbbell upstream - corpus@0.00001:Collinear Dumbbell
+case sweep_corpus corpus_0_00001_asymmetric_dumbbell upstream - corpus@0.00001:Asymmetric Dumbbell
+case sweep_corpus corpus_0_00001_three_globe_chain upstream - corpus@0.00001:Three Globe Chain
+case sweep_corpus corpus_0_00001_near_regular_circle_16 upstream - corpus@0.00001:Near Regular Circle 16
+case sweep_corpus corpus_0_00001_near_regular_circle_32 upstream - corpus@0.00001:Near Regular Circle 32
+case sweep_corpus corpus_0_00001_near_regular_peanut_32 upstream - corpus@0.00001:Near Regular Peanut 32
+case sweep_corpus corpus_0_00001_near_regular_ellipse_16 upstream - corpus@0.00001:Near Regular Ellipse 16
+case sweep_corpus corpus_0_00001_near_regular_ellipse_32 upstream - corpus@0.00001:Near Regular Ellipse 32
+case sweep_corpus corpus_0_00001_invisible_vertex_rectangle upstream - corpus@0.00001:Invisible Vertex Rectangle
+case sweep_corpus corpus_0_00001_slightly_deformed_peanut_1 upstream - corpus@0.00001:Slightly Deformed Peanut 1
+case sweep_corpus corpus_0_00001_slightly_deformed_peanut_2 upstream - corpus@0.00001:Slightly Deformed Peanut 2
+case sweep_corpus corpus_0_00001_off_edge_jitter_reflex_l_seed_15838 upstream - corpus@0.00001:Off-edge Jitter Reflex L (seed 15838)
+case sweep_corpus corpus_0_00001_off_edge_jitter_reflex_l_seed_55433 upstream - corpus@0.00001:Off-edge Jitter Reflex L (seed 55433)
+case sweep_corpus corpus_0_00001_off_edge_jitter_plus_seed_7919 upstream - corpus@0.00001:Off-edge Jitter Plus (seed 7919)
+case sweep_corpus corpus_0_00001_off_edge_jitter_reflex_l_seed_55433_k_4 upstream - corpus@0.00001:Off-edge Jitter Reflex L (seed 55433, k=4)
+case sweep_corpus corpus_0_00001_near_regular_circle_48 upstream - corpus@0.00001:Near Regular Circle 48
+case sweep_corpus corpus_0_00001_near_regular_rosette5_40 upstream - corpus@0.00001:Near Regular Rosette5 40
+case sweep_corpus corpus_0_00001_offset_cross_junction upstream - corpus@0.00001:Offset Cross Junction
+case sweep_fine fine_circle48_100000000 upstream - fine:circle48@100000000
+case sweep_fine fine_circle48_200000000 upstream - fine:circle48@200000000
+case sweep_fine fine_circle48_300000000 upstream - fine:circle48@300000000
+case sweep_fine fine_circle48_400000000 upstream - fine:circle48@400000000
+case sweep_fine fine_circle48_500000000 upstream - fine:circle48@500000000
+case sweep_fine fine_circle48_600000000 upstream - fine:circle48@600000000
+case sweep_fine fine_circle48_700000000 upstream - fine:circle48@700000000
+case sweep_fine fine_circle48_800000000 upstream - fine:circle48@800000000
+case sweep_fine fine_circle48_900000000 upstream - fine:circle48@900000000
+case sweep_fine fine_circle48_1000000000 upstream - fine:circle48@1000000000
+case sweep_fine fine_circle48_2000000000 upstream - fine:circle48@2000000000
+case sweep_fine fine_circle48_3000000000 upstream - fine:circle48@3000000000
+case sweep_fine fine_circle48_4000000000 upstream - fine:circle48@4000000000
+case sweep_fine fine_circle48_5000000000 upstream - fine:circle48@5000000000
+case sweep_fine fine_circle48_6000000000 upstream - fine:circle48@6000000000
+case sweep_fine fine_circle48_7000000000 upstream - fine:circle48@7000000000
+case sweep_fine fine_circle48_8000000000 upstream - fine:circle48@8000000000
+case sweep_fine fine_circle48_9000000000 upstream - fine:circle48@9000000000
+case sweep_fine fine_circle48_10000000000 upstream - fine:circle48@10000000000
+case sweep_fine fine_circle48_20000000000 upstream - fine:circle48@20000000000
+case sweep_fine fine_circle48_30000000000 upstream - fine:circle48@30000000000
+case sweep_fine fine_circle48_40000000000 upstream - fine:circle48@40000000000
+case sweep_fine fine_circle48_50000000000 upstream - fine:circle48@50000000000
+case sweep_fine fine_circle48_60000000000 upstream - fine:circle48@60000000000
+case sweep_fine fine_circle48_70000000000 upstream - fine:circle48@70000000000
+case sweep_fine fine_circle48_80000000000 upstream - fine:circle48@80000000000
+case sweep_fine fine_circle48_90000000000 upstream - fine:circle48@90000000000
+case sweep_fine fine_circle48_100000000000 upstream - fine:circle48@100000000000
+case sweep_fine fine_circle48_200000000000 upstream - fine:circle48@200000000000
+case sweep_fine fine_circle48_300000000000 upstream - fine:circle48@300000000000
+case sweep_fine fine_circle48_400000000000 upstream - fine:circle48@400000000000
+case sweep_fine fine_circle48_500000000000 upstream - fine:circle48@500000000000
+case sweep_fine fine_circle48_600000000000 upstream - fine:circle48@600000000000
+case sweep_fine fine_circle48_700000000000 upstream - fine:circle48@700000000000
+case sweep_fine fine_circle48_800000000000 upstream - fine:circle48@800000000000
+case sweep_fine fine_circle48_900000000000 upstream - fine:circle48@900000000000
+case sweep_fine fine_circle48_1000000000000 upstream - fine:circle48@1000000000000
+case sweep_fine fine_circle48_2000000000000 upstream - fine:circle48@2000000000000
+case sweep_fine fine_circle48_3000000000000 upstream - fine:circle48@3000000000000
+case sweep_fine fine_circle48_4000000000000 upstream - fine:circle48@4000000000000
+case sweep_fine fine_circle48_5000000000000 upstream - fine:circle48@5000000000000
+case sweep_fine fine_circle48_6000000000000 upstream - fine:circle48@6000000000000
+case sweep_fine fine_circle48_7000000000000 upstream - fine:circle48@7000000000000
+case sweep_fine fine_circle48_8000000000000 upstream - fine:circle48@8000000000000
+case sweep_fine fine_circle48_9000000000000 upstream - fine:circle48@9000000000000
+case sweep_fine fine_circle48_10000000000000 upstream - fine:circle48@10000000000000
+case sweep_fine fine_rosette40_100000000 upstream - fine:rosette40@100000000
+case sweep_fine fine_rosette40_200000000 upstream - fine:rosette40@200000000
+case sweep_fine fine_rosette40_300000000 upstream - fine:rosette40@300000000
+case sweep_fine fine_rosette40_400000000 upstream - fine:rosette40@400000000
+case sweep_fine fine_rosette40_500000000 upstream - fine:rosette40@500000000
+case sweep_fine fine_rosette40_600000000 upstream - fine:rosette40@600000000
+case sweep_fine fine_rosette40_700000000 upstream - fine:rosette40@700000000
+case sweep_fine fine_rosette40_800000000 upstream - fine:rosette40@800000000
+case sweep_fine fine_rosette40_900000000 upstream - fine:rosette40@900000000
+case sweep_fine fine_rosette40_1000000000 upstream - fine:rosette40@1000000000
+case sweep_fine fine_rosette40_2000000000 upstream - fine:rosette40@2000000000
+case sweep_fine fine_rosette40_3000000000 upstream - fine:rosette40@3000000000
+case sweep_fine fine_rosette40_4000000000 upstream - fine:rosette40@4000000000
+case sweep_fine fine_rosette40_5000000000 upstream - fine:rosette40@5000000000
+case sweep_fine fine_rosette40_6000000000 upstream - fine:rosette40@6000000000
+case sweep_fine fine_rosette40_7000000000 upstream - fine:rosette40@7000000000
+case sweep_fine fine_rosette40_8000000000 upstream - fine:rosette40@8000000000
+case sweep_fine fine_rosette40_9000000000 upstream - fine:rosette40@9000000000
+case sweep_fine fine_rosette40_10000000000 upstream - fine:rosette40@10000000000
+case sweep_fine fine_rosette40_20000000000 upstream - fine:rosette40@20000000000
+case sweep_fine fine_rosette40_30000000000 upstream - fine:rosette40@30000000000
+case sweep_fine fine_rosette40_40000000000 upstream - fine:rosette40@40000000000
+case sweep_fine fine_rosette40_50000000000 upstream - fine:rosette40@50000000000
+case sweep_fine fine_rosette40_60000000000 upstream - fine:rosette40@60000000000
+case sweep_fine fine_rosette40_70000000000 upstream - fine:rosette40@70000000000
+case sweep_fine fine_rosette40_80000000000 upstream - fine:rosette40@80000000000
+case sweep_fine fine_rosette40_90000000000 upstream - fine:rosette40@90000000000
+case sweep_fine fine_rosette40_100000000000 upstream - fine:rosette40@100000000000
+case sweep_fine fine_rosette40_200000000000 upstream - fine:rosette40@200000000000
+case sweep_fine fine_rosette40_300000000000 upstream - fine:rosette40@300000000000
+case sweep_fine fine_rosette40_400000000000 upstream - fine:rosette40@400000000000
+case sweep_fine fine_rosette40_500000000000 upstream - fine:rosette40@500000000000
+case sweep_fine fine_rosette40_600000000000 upstream - fine:rosette40@600000000000
+case sweep_fine fine_rosette40_700000000000 upstream - fine:rosette40@700000000000
+case sweep_fine fine_rosette40_800000000000 upstream - fine:rosette40@800000000000
+case sweep_fine fine_rosette40_900000000000 upstream - fine:rosette40@900000000000
+case sweep_fine fine_rosette40_1000000000000 upstream - fine:rosette40@1000000000000
+case sweep_fine fine_rosette40_2000000000000 upstream - fine:rosette40@2000000000000
+case sweep_fine fine_rosette40_3000000000000 upstream - fine:rosette40@3000000000000
+case sweep_fine fine_rosette40_4000000000000 upstream - fine:rosette40@4000000000000
+case sweep_fine fine_rosette40_5000000000000 upstream - fine:rosette40@5000000000000
+case sweep_fine fine_rosette40_6000000000000 upstream - fine:rosette40@6000000000000
+case sweep_fine fine_rosette40_7000000000000 upstream - fine:rosette40@7000000000000
+case sweep_fine fine_rosette40_8000000000000 upstream - fine:rosette40@8000000000000
+case sweep_fine fine_rosette40_9000000000000 upstream - fine:rosette40@9000000000000
+case sweep_fine fine_rosette40_10000000000000 upstream - fine:rosette40@10000000000000
+case sweep_offedge offedge_l_k1_s7919 upstream - offedge:L:k1:s7919
+case sweep_alongedge alongedge_l_k1_s7919 upstream - alongedge:L:k1:s7919
+case sweep_offedge offedge_l_k1_s15838 upstream - offedge:L:k1:s15838
+case sweep_alongedge alongedge_l_k1_s15838 upstream - alongedge:L:k1:s15838
+case sweep_offedge offedge_l_k1_s23757 upstream - offedge:L:k1:s23757
+case sweep_alongedge alongedge_l_k1_s23757 upstream - alongedge:L:k1:s23757
+case sweep_offedge offedge_l_k1_s31676 upstream - offedge:L:k1:s31676
+case sweep_alongedge alongedge_l_k1_s31676 upstream - alongedge:L:k1:s31676
+case sweep_offedge offedge_l_k1_s39595 upstream - offedge:L:k1:s39595
+case sweep_alongedge alongedge_l_k1_s39595 upstream - alongedge:L:k1:s39595
+case sweep_offedge offedge_l_k1_s47514 upstream - offedge:L:k1:s47514
+case sweep_alongedge alongedge_l_k1_s47514 upstream - alongedge:L:k1:s47514
+case sweep_offedge offedge_l_k1_s55433 upstream - offedge:L:k1:s55433
+case sweep_alongedge alongedge_l_k1_s55433 upstream - alongedge:L:k1:s55433
+case sweep_offedge offedge_l_k1_s63352 upstream - offedge:L:k1:s63352
+case sweep_alongedge alongedge_l_k1_s63352 upstream - alongedge:L:k1:s63352
+case sweep_offedge offedge_l_k2_s7919 upstream - offedge:L:k2:s7919
+case sweep_alongedge alongedge_l_k2_s7919 upstream - alongedge:L:k2:s7919
+case sweep_offedge offedge_l_k2_s15838 upstream - offedge:L:k2:s15838
+case sweep_alongedge alongedge_l_k2_s15838 upstream - alongedge:L:k2:s15838
+case sweep_offedge offedge_l_k2_s23757 upstream - offedge:L:k2:s23757
+case sweep_alongedge alongedge_l_k2_s23757 upstream - alongedge:L:k2:s23757
+case sweep_offedge offedge_l_k2_s31676 upstream - offedge:L:k2:s31676
+case sweep_alongedge alongedge_l_k2_s31676 upstream - alongedge:L:k2:s31676
+case sweep_offedge offedge_l_k2_s39595 upstream - offedge:L:k2:s39595
+case sweep_alongedge alongedge_l_k2_s39595 upstream - alongedge:L:k2:s39595
+case sweep_offedge offedge_l_k2_s47514 upstream - offedge:L:k2:s47514
+case sweep_alongedge alongedge_l_k2_s47514 upstream - alongedge:L:k2:s47514
+case sweep_offedge offedge_l_k2_s55433 upstream - offedge:L:k2:s55433
+case sweep_alongedge alongedge_l_k2_s55433 upstream - alongedge:L:k2:s55433
+case sweep_offedge offedge_l_k2_s63352 upstream - offedge:L:k2:s63352
+case sweep_alongedge alongedge_l_k2_s63352 upstream - alongedge:L:k2:s63352
+case sweep_offedge offedge_l_k3_s7919 upstream - offedge:L:k3:s7919
+case sweep_alongedge alongedge_l_k3_s7919 upstream - alongedge:L:k3:s7919
+case sweep_offedge offedge_l_k3_s15838 upstream - offedge:L:k3:s15838
+case sweep_alongedge alongedge_l_k3_s15838 upstream - alongedge:L:k3:s15838
+case sweep_offedge offedge_l_k3_s23757 upstream - offedge:L:k3:s23757
+case sweep_alongedge alongedge_l_k3_s23757 upstream - alongedge:L:k3:s23757
+case sweep_offedge offedge_l_k3_s31676 upstream - offedge:L:k3:s31676
+case sweep_alongedge alongedge_l_k3_s31676 upstream - alongedge:L:k3:s31676
+case sweep_offedge offedge_l_k3_s39595 upstream - offedge:L:k3:s39595
+case sweep_alongedge alongedge_l_k3_s39595 upstream - alongedge:L:k3:s39595
+case sweep_offedge offedge_l_k3_s47514 upstream - offedge:L:k3:s47514
+case sweep_alongedge alongedge_l_k3_s47514 upstream - alongedge:L:k3:s47514
+case sweep_offedge offedge_l_k3_s55433 upstream - offedge:L:k3:s55433
+case sweep_alongedge alongedge_l_k3_s55433 upstream - alongedge:L:k3:s55433
+case sweep_offedge offedge_l_k3_s63352 upstream - offedge:L:k3:s63352
+case sweep_alongedge alongedge_l_k3_s63352 upstream - alongedge:L:k3:s63352
+case sweep_offedge offedge_l_k4_s7919 upstream - offedge:L:k4:s7919
+case sweep_alongedge alongedge_l_k4_s7919 upstream - alongedge:L:k4:s7919
+case sweep_offedge offedge_l_k4_s15838 upstream - offedge:L:k4:s15838
+case sweep_alongedge alongedge_l_k4_s15838 upstream - alongedge:L:k4:s15838
+case sweep_offedge offedge_l_k4_s23757 upstream - offedge:L:k4:s23757
+case sweep_alongedge alongedge_l_k4_s23757 upstream - alongedge:L:k4:s23757
+case sweep_offedge offedge_l_k4_s31676 upstream - offedge:L:k4:s31676
+case sweep_alongedge alongedge_l_k4_s31676 upstream - alongedge:L:k4:s31676
+case sweep_offedge offedge_l_k4_s39595 upstream - offedge:L:k4:s39595
+case sweep_alongedge alongedge_l_k4_s39595 upstream - alongedge:L:k4:s39595
+case sweep_offedge offedge_l_k4_s47514 upstream - offedge:L:k4:s47514
+case sweep_alongedge alongedge_l_k4_s47514 upstream - alongedge:L:k4:s47514
+case sweep_offedge offedge_l_k4_s55433 upstream - offedge:L:k4:s55433
+case sweep_alongedge alongedge_l_k4_s55433 upstream - alongedge:L:k4:s55433
+case sweep_offedge offedge_l_k4_s63352 upstream - offedge:L:k4:s63352
+case sweep_alongedge alongedge_l_k4_s63352 upstream - alongedge:L:k4:s63352
+case sweep_offedge offedge_l_k5_s7919 upstream - offedge:L:k5:s7919
+case sweep_alongedge alongedge_l_k5_s7919 upstream - alongedge:L:k5:s7919
+case sweep_offedge offedge_l_k5_s15838 upstream - offedge:L:k5:s15838
+case sweep_alongedge alongedge_l_k5_s15838 upstream - alongedge:L:k5:s15838
+case sweep_offedge offedge_l_k5_s23757 upstream - offedge:L:k5:s23757
+case sweep_alongedge alongedge_l_k5_s23757 upstream - alongedge:L:k5:s23757
+case sweep_offedge offedge_l_k5_s31676 upstream - offedge:L:k5:s31676
+case sweep_alongedge alongedge_l_k5_s31676 upstream - alongedge:L:k5:s31676
+case sweep_offedge offedge_l_k5_s39595 upstream - offedge:L:k5:s39595
+case sweep_alongedge alongedge_l_k5_s39595 upstream - alongedge:L:k5:s39595
+case sweep_offedge offedge_l_k5_s47514 upstream - offedge:L:k5:s47514
+case sweep_alongedge alongedge_l_k5_s47514 upstream - alongedge:L:k5:s47514
+case sweep_offedge offedge_l_k5_s55433 upstream - offedge:L:k5:s55433
+case sweep_alongedge alongedge_l_k5_s55433 upstream - alongedge:L:k5:s55433
+case sweep_offedge offedge_l_k5_s63352 upstream - offedge:L:k5:s63352
+case sweep_alongedge alongedge_l_k5_s63352 upstream - alongedge:L:k5:s63352
+case sweep_offedge offedge_l_k6_s7919 upstream - offedge:L:k6:s7919
+case sweep_alongedge alongedge_l_k6_s7919 upstream - alongedge:L:k6:s7919
+case sweep_offedge offedge_l_k6_s15838 upstream - offedge:L:k6:s15838
+case sweep_alongedge alongedge_l_k6_s15838 upstream - alongedge:L:k6:s15838
+case sweep_offedge offedge_l_k6_s23757 upstream - offedge:L:k6:s23757
+case sweep_alongedge alongedge_l_k6_s23757 upstream - alongedge:L:k6:s23757
+case sweep_offedge offedge_l_k6_s31676 upstream - offedge:L:k6:s31676
+case sweep_alongedge alongedge_l_k6_s31676 upstream - alongedge:L:k6:s31676
+case sweep_offedge offedge_l_k6_s39595 upstream - offedge:L:k6:s39595
+case sweep_alongedge alongedge_l_k6_s39595 upstream - alongedge:L:k6:s39595
+case sweep_offedge offedge_l_k6_s47514 upstream - offedge:L:k6:s47514
+case sweep_alongedge alongedge_l_k6_s47514 upstream - alongedge:L:k6:s47514
+case sweep_offedge offedge_l_k6_s55433 upstream - offedge:L:k6:s55433
+case sweep_alongedge alongedge_l_k6_s55433 upstream - alongedge:L:k6:s55433
+case sweep_offedge offedge_l_k6_s63352 upstream - offedge:L:k6:s63352
+case sweep_alongedge alongedge_l_k6_s63352 upstream - alongedge:L:k6:s63352
+case sweep_offedge offedge_l_k7_s7919 upstream - offedge:L:k7:s7919
+case sweep_alongedge alongedge_l_k7_s7919 upstream - alongedge:L:k7:s7919
+case sweep_offedge offedge_l_k7_s15838 upstream - offedge:L:k7:s15838
+case sweep_alongedge alongedge_l_k7_s15838 upstream - alongedge:L:k7:s15838
+case sweep_offedge offedge_l_k7_s23757 upstream - offedge:L:k7:s23757
+case sweep_alongedge alongedge_l_k7_s23757 upstream - alongedge:L:k7:s23757
+case sweep_offedge offedge_l_k7_s31676 upstream - offedge:L:k7:s31676
+case sweep_alongedge alongedge_l_k7_s31676 upstream - alongedge:L:k7:s31676
+case sweep_offedge offedge_l_k7_s39595 upstream - offedge:L:k7:s39595
+case sweep_alongedge alongedge_l_k7_s39595 upstream - alongedge:L:k7:s39595
+case sweep_offedge offedge_l_k7_s47514 upstream - offedge:L:k7:s47514
+case sweep_alongedge alongedge_l_k7_s47514 upstream - alongedge:L:k7:s47514
+case sweep_offedge offedge_l_k7_s55433 upstream - offedge:L:k7:s55433
+case sweep_alongedge alongedge_l_k7_s55433 upstream - alongedge:L:k7:s55433
+case sweep_offedge offedge_l_k7_s63352 upstream - offedge:L:k7:s63352
+case sweep_alongedge alongedge_l_k7_s63352 upstream - alongedge:L:k7:s63352
+case sweep_offedge offedge_l_k8_s7919 upstream - offedge:L:k8:s7919
+case sweep_alongedge alongedge_l_k8_s7919 upstream - alongedge:L:k8:s7919
+case sweep_offedge offedge_l_k8_s15838 upstream - offedge:L:k8:s15838
+case sweep_alongedge alongedge_l_k8_s15838 upstream - alongedge:L:k8:s15838
+case sweep_offedge offedge_l_k8_s23757 upstream - offedge:L:k8:s23757
+case sweep_alongedge alongedge_l_k8_s23757 upstream - alongedge:L:k8:s23757
+case sweep_offedge offedge_l_k8_s31676 upstream - offedge:L:k8:s31676
+case sweep_alongedge alongedge_l_k8_s31676 upstream - alongedge:L:k8:s31676
+case sweep_offedge offedge_l_k8_s39595 upstream - offedge:L:k8:s39595
+case sweep_alongedge alongedge_l_k8_s39595 upstream - alongedge:L:k8:s39595
+case sweep_offedge offedge_l_k8_s47514 upstream - offedge:L:k8:s47514
+case sweep_alongedge alongedge_l_k8_s47514 upstream - alongedge:L:k8:s47514
+case sweep_offedge offedge_l_k8_s55433 upstream - offedge:L:k8:s55433
+case sweep_alongedge alongedge_l_k8_s55433 upstream - alongedge:L:k8:s55433
+case sweep_offedge offedge_l_k8_s63352 upstream - offedge:L:k8:s63352
+case sweep_alongedge alongedge_l_k8_s63352 upstream - alongedge:L:k8:s63352
+case sweep_offedge offedge_l_k9_s7919 upstream - offedge:L:k9:s7919
+case sweep_alongedge alongedge_l_k9_s7919 upstream - alongedge:L:k9:s7919
+case sweep_offedge offedge_l_k9_s15838 upstream - offedge:L:k9:s15838
+case sweep_alongedge alongedge_l_k9_s15838 upstream - alongedge:L:k9:s15838
+case sweep_offedge offedge_l_k9_s23757 upstream - offedge:L:k9:s23757
+case sweep_alongedge alongedge_l_k9_s23757 upstream - alongedge:L:k9:s23757
+case sweep_offedge offedge_l_k9_s31676 upstream - offedge:L:k9:s31676
+case sweep_alongedge alongedge_l_k9_s31676 upstream - alongedge:L:k9:s31676
+case sweep_offedge offedge_l_k9_s39595 upstream - offedge:L:k9:s39595
+case sweep_alongedge alongedge_l_k9_s39595 upstream - alongedge:L:k9:s39595
+case sweep_offedge offedge_l_k9_s47514 upstream - offedge:L:k9:s47514
+case sweep_alongedge alongedge_l_k9_s47514 upstream - alongedge:L:k9:s47514
+case sweep_offedge offedge_l_k9_s55433 upstream - offedge:L:k9:s55433
+case sweep_alongedge alongedge_l_k9_s55433 upstream - alongedge:L:k9:s55433
+case sweep_offedge offedge_l_k9_s63352 upstream - offedge:L:k9:s63352
+case sweep_alongedge alongedge_l_k9_s63352 upstream - alongedge:L:k9:s63352
+case sweep_offedge offedge_l_k10_s7919 upstream - offedge:L:k10:s7919
+case sweep_alongedge alongedge_l_k10_s7919 upstream - alongedge:L:k10:s7919
+case sweep_offedge offedge_l_k10_s15838 upstream - offedge:L:k10:s15838
+case sweep_alongedge alongedge_l_k10_s15838 upstream - alongedge:L:k10:s15838
+case sweep_offedge offedge_l_k10_s23757 upstream - offedge:L:k10:s23757
+case sweep_alongedge alongedge_l_k10_s23757 upstream - alongedge:L:k10:s23757
+case sweep_offedge offedge_l_k10_s31676 upstream - offedge:L:k10:s31676
+case sweep_alongedge alongedge_l_k10_s31676 upstream - alongedge:L:k10:s31676
+case sweep_offedge offedge_l_k10_s39595 upstream - offedge:L:k10:s39595
+case sweep_alongedge alongedge_l_k10_s39595 upstream - alongedge:L:k10:s39595
+case sweep_offedge offedge_l_k10_s47514 upstream - offedge:L:k10:s47514
+case sweep_alongedge alongedge_l_k10_s47514 upstream - alongedge:L:k10:s47514
+case sweep_offedge offedge_l_k10_s55433 upstream - offedge:L:k10:s55433
+case sweep_alongedge alongedge_l_k10_s55433 upstream - alongedge:L:k10:s55433
+case sweep_offedge offedge_l_k10_s63352 upstream - offedge:L:k10:s63352
+case sweep_alongedge alongedge_l_k10_s63352 upstream - alongedge:L:k10:s63352
+case sweep_offedge offedge_plus_k1_s7919 upstream - offedge:plus:k1:s7919
+case sweep_alongedge alongedge_plus_k1_s7919 upstream - alongedge:plus:k1:s7919
+case sweep_offedge offedge_plus_k1_s15838 upstream - offedge:plus:k1:s15838
+case sweep_alongedge alongedge_plus_k1_s15838 upstream - alongedge:plus:k1:s15838
+case sweep_offedge offedge_plus_k1_s23757 upstream - offedge:plus:k1:s23757
+case sweep_alongedge alongedge_plus_k1_s23757 upstream - alongedge:plus:k1:s23757
+case sweep_offedge offedge_plus_k1_s31676 upstream - offedge:plus:k1:s31676
+case sweep_alongedge alongedge_plus_k1_s31676 upstream - alongedge:plus:k1:s31676
+case sweep_offedge offedge_plus_k1_s39595 upstream - offedge:plus:k1:s39595
+case sweep_alongedge alongedge_plus_k1_s39595 upstream - alongedge:plus:k1:s39595
+case sweep_offedge offedge_plus_k1_s47514 upstream - offedge:plus:k1:s47514
+case sweep_alongedge alongedge_plus_k1_s47514 upstream - alongedge:plus:k1:s47514
+case sweep_offedge offedge_plus_k1_s55433 upstream - offedge:plus:k1:s55433
+case sweep_alongedge alongedge_plus_k1_s55433 upstream - alongedge:plus:k1:s55433
+case sweep_offedge offedge_plus_k1_s63352 upstream - offedge:plus:k1:s63352
+case sweep_alongedge alongedge_plus_k1_s63352 upstream - alongedge:plus:k1:s63352
+case sweep_offedge offedge_plus_k2_s7919 upstream - offedge:plus:k2:s7919
+case sweep_alongedge alongedge_plus_k2_s7919 upstream - alongedge:plus:k2:s7919
+case sweep_offedge offedge_plus_k2_s15838 upstream - offedge:plus:k2:s15838
+case sweep_alongedge alongedge_plus_k2_s15838 upstream - alongedge:plus:k2:s15838
+case sweep_offedge offedge_plus_k2_s23757 upstream - offedge:plus:k2:s23757
+case sweep_alongedge alongedge_plus_k2_s23757 upstream - alongedge:plus:k2:s23757
+case sweep_offedge offedge_plus_k2_s31676 upstream - offedge:plus:k2:s31676
+case sweep_alongedge alongedge_plus_k2_s31676 upstream - alongedge:plus:k2:s31676
+case sweep_offedge offedge_plus_k2_s39595 upstream - offedge:plus:k2:s39595
+case sweep_alongedge alongedge_plus_k2_s39595 upstream - alongedge:plus:k2:s39595
+case sweep_offedge offedge_plus_k2_s47514 upstream - offedge:plus:k2:s47514
+case sweep_alongedge alongedge_plus_k2_s47514 upstream - alongedge:plus:k2:s47514
+case sweep_offedge offedge_plus_k2_s55433 upstream - offedge:plus:k2:s55433
+case sweep_alongedge alongedge_plus_k2_s55433 upstream - alongedge:plus:k2:s55433
+case sweep_offedge offedge_plus_k2_s63352 upstream - offedge:plus:k2:s63352
+case sweep_alongedge alongedge_plus_k2_s63352 upstream - alongedge:plus:k2:s63352
+case sweep_offedge offedge_plus_k3_s7919 upstream - offedge:plus:k3:s7919
+case sweep_alongedge alongedge_plus_k3_s7919 upstream - alongedge:plus:k3:s7919
+case sweep_offedge offedge_plus_k3_s15838 upstream - offedge:plus:k3:s15838
+case sweep_alongedge alongedge_plus_k3_s15838 upstream - alongedge:plus:k3:s15838
+case sweep_offedge offedge_plus_k3_s23757 upstream - offedge:plus:k3:s23757
+case sweep_alongedge alongedge_plus_k3_s23757 upstream - alongedge:plus:k3:s23757
+case sweep_offedge offedge_plus_k3_s31676 upstream - offedge:plus:k3:s31676
+case sweep_alongedge alongedge_plus_k3_s31676 upstream - alongedge:plus:k3:s31676
+case sweep_offedge offedge_plus_k3_s39595 upstream - offedge:plus:k3:s39595
+case sweep_alongedge alongedge_plus_k3_s39595 upstream - alongedge:plus:k3:s39595
+case sweep_offedge offedge_plus_k3_s47514 upstream - offedge:plus:k3:s47514
+case sweep_alongedge alongedge_plus_k3_s47514 upstream - alongedge:plus:k3:s47514
+case sweep_offedge offedge_plus_k3_s55433 upstream - offedge:plus:k3:s55433
+case sweep_alongedge alongedge_plus_k3_s55433 upstream - alongedge:plus:k3:s55433
+case sweep_offedge offedge_plus_k3_s63352 upstream - offedge:plus:k3:s63352
+case sweep_alongedge alongedge_plus_k3_s63352 upstream - alongedge:plus:k3:s63352
+case sweep_offedge offedge_plus_k4_s7919 upstream - offedge:plus:k4:s7919
+case sweep_alongedge alongedge_plus_k4_s7919 upstream - alongedge:plus:k4:s7919
+case sweep_offedge offedge_plus_k4_s15838 upstream - offedge:plus:k4:s15838
+case sweep_alongedge alongedge_plus_k4_s15838 upstream - alongedge:plus:k4:s15838
+case sweep_offedge offedge_plus_k4_s23757 upstream - offedge:plus:k4:s23757
+case sweep_alongedge alongedge_plus_k4_s23757 upstream - alongedge:plus:k4:s23757
+case sweep_offedge offedge_plus_k4_s31676 upstream - offedge:plus:k4:s31676
+case sweep_alongedge alongedge_plus_k4_s31676 upstream - alongedge:plus:k4:s31676
+case sweep_offedge offedge_plus_k4_s39595 upstream - offedge:plus:k4:s39595
+case sweep_alongedge alongedge_plus_k4_s39595 upstream - alongedge:plus:k4:s39595
+case sweep_offedge offedge_plus_k4_s47514 upstream - offedge:plus:k4:s47514
+case sweep_alongedge alongedge_plus_k4_s47514 upstream - alongedge:plus:k4:s47514
+case sweep_offedge offedge_plus_k4_s55433 upstream - offedge:plus:k4:s55433
+case sweep_alongedge alongedge_plus_k4_s55433 upstream - alongedge:plus:k4:s55433
+case sweep_offedge offedge_plus_k4_s63352 upstream - offedge:plus:k4:s63352
+case sweep_alongedge alongedge_plus_k4_s63352 upstream - alongedge:plus:k4:s63352
+case sweep_offedge offedge_plus_k5_s7919 upstream - offedge:plus:k5:s7919
+case sweep_alongedge alongedge_plus_k5_s7919 upstream - alongedge:plus:k5:s7919
+case sweep_offedge offedge_plus_k5_s15838 upstream - offedge:plus:k5:s15838
+case sweep_alongedge alongedge_plus_k5_s15838 upstream - alongedge:plus:k5:s15838
+case sweep_offedge offedge_plus_k5_s23757 upstream - offedge:plus:k5:s23757
+case sweep_alongedge alongedge_plus_k5_s23757 upstream - alongedge:plus:k5:s23757
+case sweep_offedge offedge_plus_k5_s31676 upstream - offedge:plus:k5:s31676
+case sweep_alongedge alongedge_plus_k5_s31676 upstream - alongedge:plus:k5:s31676
+case sweep_offedge offedge_plus_k5_s39595 upstream - offedge:plus:k5:s39595
+case sweep_alongedge alongedge_plus_k5_s39595 upstream - alongedge:plus:k5:s39595
+case sweep_offedge offedge_plus_k5_s47514 upstream - offedge:plus:k5:s47514
+case sweep_alongedge alongedge_plus_k5_s47514 upstream - alongedge:plus:k5:s47514
+case sweep_offedge offedge_plus_k5_s55433 upstream - offedge:plus:k5:s55433
+case sweep_alongedge alongedge_plus_k5_s55433 upstream - alongedge:plus:k5:s55433
+case sweep_offedge offedge_plus_k5_s63352 upstream - offedge:plus:k5:s63352
+case sweep_alongedge alongedge_plus_k5_s63352 upstream - alongedge:plus:k5:s63352
+case sweep_offedge offedge_plus_k6_s7919 upstream - offedge:plus:k6:s7919
+case sweep_alongedge alongedge_plus_k6_s7919 upstream - alongedge:plus:k6:s7919
+case sweep_offedge offedge_plus_k6_s15838 upstream - offedge:plus:k6:s15838
+case sweep_alongedge alongedge_plus_k6_s15838 upstream - alongedge:plus:k6:s15838
+case sweep_offedge offedge_plus_k6_s23757 upstream - offedge:plus:k6:s23757
+case sweep_alongedge alongedge_plus_k6_s23757 upstream - alongedge:plus:k6:s23757
+case sweep_offedge offedge_plus_k6_s31676 upstream - offedge:plus:k6:s31676
+case sweep_alongedge alongedge_plus_k6_s31676 upstream - alongedge:plus:k6:s31676
+case sweep_offedge offedge_plus_k6_s39595 upstream - offedge:plus:k6:s39595
+case sweep_alongedge alongedge_plus_k6_s39595 upstream - alongedge:plus:k6:s39595
+case sweep_offedge offedge_plus_k6_s47514 upstream - offedge:plus:k6:s47514
+case sweep_alongedge alongedge_plus_k6_s47514 upstream - alongedge:plus:k6:s47514
+case sweep_offedge offedge_plus_k6_s55433 upstream - offedge:plus:k6:s55433
+case sweep_alongedge alongedge_plus_k6_s55433 upstream - alongedge:plus:k6:s55433
+case sweep_offedge offedge_plus_k6_s63352 upstream - offedge:plus:k6:s63352
+case sweep_alongedge alongedge_plus_k6_s63352 upstream - alongedge:plus:k6:s63352
+case sweep_offedge offedge_plus_k7_s7919 upstream - offedge:plus:k7:s7919
+case sweep_alongedge alongedge_plus_k7_s7919 upstream - alongedge:plus:k7:s7919
+case sweep_offedge offedge_plus_k7_s15838 upstream - offedge:plus:k7:s15838
+case sweep_alongedge alongedge_plus_k7_s15838 upstream - alongedge:plus:k7:s15838
+case sweep_offedge offedge_plus_k7_s23757 upstream - offedge:plus:k7:s23757
+case sweep_alongedge alongedge_plus_k7_s23757 upstream - alongedge:plus:k7:s23757
+case sweep_offedge offedge_plus_k7_s31676 upstream - offedge:plus:k7:s31676
+case sweep_alongedge alongedge_plus_k7_s31676 upstream - alongedge:plus:k7:s31676
+case sweep_offedge offedge_plus_k7_s39595 upstream - offedge:plus:k7:s39595
+case sweep_alongedge alongedge_plus_k7_s39595 upstream - alongedge:plus:k7:s39595
+case sweep_offedge offedge_plus_k7_s47514 upstream - offedge:plus:k7:s47514
+case sweep_alongedge alongedge_plus_k7_s47514 upstream - alongedge:plus:k7:s47514
+case sweep_offedge offedge_plus_k7_s55433 upstream - offedge:plus:k7:s55433
+case sweep_alongedge alongedge_plus_k7_s55433 upstream - alongedge:plus:k7:s55433
+case sweep_offedge offedge_plus_k7_s63352 upstream - offedge:plus:k7:s63352
+case sweep_alongedge alongedge_plus_k7_s63352 upstream - alongedge:plus:k7:s63352
+case sweep_offedge offedge_plus_k8_s7919 upstream - offedge:plus:k8:s7919
+case sweep_alongedge alongedge_plus_k8_s7919 upstream - alongedge:plus:k8:s7919
+case sweep_offedge offedge_plus_k8_s15838 upstream - offedge:plus:k8:s15838
+case sweep_alongedge alongedge_plus_k8_s15838 upstream - alongedge:plus:k8:s15838
+case sweep_offedge offedge_plus_k8_s23757 upstream - offedge:plus:k8:s23757
+case sweep_alongedge alongedge_plus_k8_s23757 upstream - alongedge:plus:k8:s23757
+case sweep_offedge offedge_plus_k8_s31676 upstream - offedge:plus:k8:s31676
+case sweep_alongedge alongedge_plus_k8_s31676 upstream - alongedge:plus:k8:s31676
+case sweep_offedge offedge_plus_k8_s39595 upstream - offedge:plus:k8:s39595
+case sweep_alongedge alongedge_plus_k8_s39595 upstream - alongedge:plus:k8:s39595
+case sweep_offedge offedge_plus_k8_s47514 upstream - offedge:plus:k8:s47514
+case sweep_alongedge alongedge_plus_k8_s47514 upstream - alongedge:plus:k8:s47514
+case sweep_offedge offedge_plus_k8_s55433 upstream - offedge:plus:k8:s55433
+case sweep_alongedge alongedge_plus_k8_s55433 upstream - alongedge:plus:k8:s55433
+case sweep_offedge offedge_plus_k8_s63352 upstream - offedge:plus:k8:s63352
+case sweep_alongedge alongedge_plus_k8_s63352 upstream - alongedge:plus:k8:s63352
+case sweep_offedge offedge_plus_k9_s7919 upstream - offedge:plus:k9:s7919
+case sweep_alongedge alongedge_plus_k9_s7919 upstream - alongedge:plus:k9:s7919
+case sweep_offedge offedge_plus_k9_s15838 upstream - offedge:plus:k9:s15838
+case sweep_alongedge alongedge_plus_k9_s15838 upstream - alongedge:plus:k9:s15838
+case sweep_offedge offedge_plus_k9_s23757 upstream - offedge:plus:k9:s23757
+case sweep_alongedge alongedge_plus_k9_s23757 upstream - alongedge:plus:k9:s23757
+case sweep_offedge offedge_plus_k9_s31676 upstream - offedge:plus:k9:s31676
+case sweep_alongedge alongedge_plus_k9_s31676 upstream - alongedge:plus:k9:s31676
+case sweep_offedge offedge_plus_k9_s39595 upstream - offedge:plus:k9:s39595
+case sweep_alongedge alongedge_plus_k9_s39595 upstream - alongedge:plus:k9:s39595
+case sweep_offedge offedge_plus_k9_s47514 upstream - offedge:plus:k9:s47514
+case sweep_alongedge alongedge_plus_k9_s47514 upstream - alongedge:plus:k9:s47514
+case sweep_offedge offedge_plus_k9_s55433 upstream - offedge:plus:k9:s55433
+case sweep_alongedge alongedge_plus_k9_s55433 upstream - alongedge:plus:k9:s55433
+case sweep_offedge offedge_plus_k9_s63352 upstream - offedge:plus:k9:s63352
+case sweep_alongedge alongedge_plus_k9_s63352 upstream - alongedge:plus:k9:s63352
+case sweep_offedge offedge_plus_k10_s7919 upstream - offedge:plus:k10:s7919
+case sweep_alongedge alongedge_plus_k10_s7919 upstream - alongedge:plus:k10:s7919
+case sweep_offedge offedge_plus_k10_s15838 upstream - offedge:plus:k10:s15838
+case sweep_alongedge alongedge_plus_k10_s15838 upstream - alongedge:plus:k10:s15838
+case sweep_offedge offedge_plus_k10_s23757 upstream - offedge:plus:k10:s23757
+case sweep_alongedge alongedge_plus_k10_s23757 upstream - alongedge:plus:k10:s23757
+case sweep_offedge offedge_plus_k10_s31676 upstream - offedge:plus:k10:s31676
+case sweep_alongedge alongedge_plus_k10_s31676 upstream - alongedge:plus:k10:s31676
+case sweep_offedge offedge_plus_k10_s39595 upstream - offedge:plus:k10:s39595
+case sweep_alongedge alongedge_plus_k10_s39595 upstream - alongedge:plus:k10:s39595
+case sweep_offedge offedge_plus_k10_s47514 upstream - offedge:plus:k10:s47514
+case sweep_alongedge alongedge_plus_k10_s47514 upstream - alongedge:plus:k10:s47514
+case sweep_offedge offedge_plus_k10_s55433 upstream - offedge:plus:k10:s55433
+case sweep_alongedge alongedge_plus_k10_s55433 upstream - alongedge:plus:k10:s55433
+case sweep_offedge offedge_plus_k10_s63352 upstream - offedge:plus:k10:s63352
+case sweep_alongedge alongedge_plus_k10_s63352 upstream - alongedge:plus:k10:s63352
+case sweep_ladder ladder_1x_s0 upstream - ladder:1x:s0
+case sweep_ladder ladder_1x_s1 upstream - ladder:1x:s1
+case sweep_ladder ladder_1x_s2 upstream - ladder:1x:s2
+case sweep_ladder ladder_1x_s3 upstream - ladder:1x:s3
+case sweep_ladder ladder_1x_s4 upstream - ladder:1x:s4
+case sweep_ladder ladder_1x_s5 upstream - ladder:1x:s5
+case sweep_ladder ladder_1x_s6 upstream - ladder:1x:s6
+case sweep_ladder ladder_1x_s7 upstream - ladder:1x:s7
+case sweep_ladder ladder_3x_s0 upstream - ladder:3x:s0
+case sweep_ladder ladder_3x_s1 upstream - ladder:3x:s1
+case sweep_ladder ladder_3x_s2 upstream - ladder:3x:s2
+case sweep_ladder ladder_3x_s3 upstream - ladder:3x:s3
+case sweep_ladder ladder_3x_s4 upstream - ladder:3x:s4
+case sweep_ladder ladder_3x_s5 upstream - ladder:3x:s5
+case sweep_ladder ladder_3x_s6 upstream - ladder:3x:s6
+case sweep_ladder ladder_3x_s7 upstream - ladder:3x:s7
+case sweep_ladder ladder_10x_s0 upstream - ladder:10x:s0
+case sweep_ladder ladder_10x_s1 upstream - ladder:10x:s1
+case sweep_ladder ladder_10x_s2 upstream - ladder:10x:s2
+case sweep_ladder ladder_10x_s3 upstream - ladder:10x:s3
+case sweep_ladder ladder_10x_s4 upstream - ladder:10x:s4
+case sweep_ladder ladder_10x_s5 upstream - ladder:10x:s5
+case sweep_ladder ladder_10x_s6 upstream - ladder:10x:s6
+case sweep_ladder ladder_10x_s7 upstream - ladder:10x:s7
+case sweep_ladder ladder_15x_s0 upstream - ladder:15x:s0
+case sweep_ladder ladder_15x_s1 upstream - ladder:15x:s1
+case sweep_ladder ladder_15x_s2 upstream - ladder:15x:s2
+case sweep_ladder ladder_15x_s3 upstream - ladder:15x:s3
+case sweep_ladder ladder_15x_s4 upstream - ladder:15x:s4
+case sweep_ladder ladder_15x_s5 upstream - ladder:15x:s5
+case sweep_ladder ladder_15x_s6 upstream - ladder:15x:s6
+case sweep_ladder ladder_15x_s7 upstream - ladder:15x:s7
+case sweep_ladder ladder_30x_s0 upstream - ladder:30x:s0
+case sweep_ladder ladder_30x_s1 upstream - ladder:30x:s1
+case sweep_ladder ladder_30x_s2 upstream - ladder:30x:s2
+case sweep_ladder ladder_30x_s3 upstream - ladder:30x:s3
+case sweep_ladder ladder_30x_s4 upstream - ladder:30x:s4
+case sweep_ladder ladder_30x_s5 upstream - ladder:30x:s5
+case sweep_ladder ladder_30x_s6 upstream - ladder:30x:s6
+case sweep_ladder ladder_30x_s7 upstream - ladder:30x:s7
+case sweep_ladder ladder_100x_s0 upstream - ladder:100x:s0
+case sweep_ladder ladder_100x_s1 upstream - ladder:100x:s1
+case sweep_ladder ladder_100x_s2 upstream - ladder:100x:s2
+case sweep_ladder ladder_100x_s3 upstream - ladder:100x:s3
+case sweep_ladder ladder_100x_s4 upstream - ladder:100x:s4
+case sweep_ladder ladder_100x_s5 upstream - ladder:100x:s5
+case sweep_ladder ladder_100x_s6 upstream - ladder:100x:s6
+case sweep_ladder ladder_100x_s7 upstream - ladder:100x:s7
+case sweep_regular regular_3 upstream - regular:3
+case sweep_regular regular_4 upstream - regular:4
+case sweep_regular regular_5 upstream - regular:5
+case sweep_regular regular_6 upstream - regular:6
+case sweep_regular regular_7 upstream - regular:7
+case sweep_regular regular_8 upstream - regular:8
+case sweep_regular regular_9 upstream - regular:9
+case sweep_regular regular_10 upstream - regular:10
+case sweep_regular regular_11 upstream - regular:11
+case sweep_regular regular_12 upstream - regular:12
+case sweep_regular regular_13 upstream - regular:13
+case sweep_regular regular_14 upstream - regular:14
+case sweep_regular regular_15 upstream - regular:15
+case sweep_regular regular_16 upstream - regular:16
+case sweep_regular regular_17 upstream - regular:17
+case sweep_regular regular_18 upstream - regular:18
+case sweep_regular regular_19 upstream - regular:19
+case sweep_regular regular_20 upstream - regular:20
+case sweep_regular regular_21 upstream - regular:21
+case sweep_regular regular_22 upstream - regular:22
+case sweep_regular regular_23 upstream - regular:23
+case sweep_regular regular_24 upstream - regular:24
+case sweep_regular regular_25 upstream - regular:25
+case sweep_regular regular_26 upstream - regular:26
+case sweep_regular regular_27 upstream - regular:27
+case sweep_regular regular_28 upstream - regular:28
+case sweep_regular regular_29 upstream - regular:29
+case sweep_regular regular_30 upstream - regular:30
+case sweep_regular regular_31 upstream - regular:31
+case sweep_regular regular_32 upstream - regular:32
+case sweep_regular regular_33 upstream - regular:33
+case sweep_regular regular_34 upstream - regular:34
+case sweep_regular regular_35 upstream - regular:35
+case sweep_regular regular_36 upstream - regular:36
+case sweep_regular regular_37 upstream - regular:37
+case sweep_regular regular_38 upstream - regular:38
+case sweep_regular regular_39 upstream - regular:39
+case sweep_regular regular_40 upstream - regular:40
+case sweep_regular regular_41 upstream - regular:41
+case sweep_regular regular_42 upstream - regular:42
+case sweep_regular regular_43 upstream - regular:43
+case sweep_regular regular_44 upstream - regular:44
+case sweep_regular regular_45 upstream - regular:45
+case sweep_regular regular_46 upstream - regular:46
+case sweep_regular regular_47 upstream - regular:47
+case sweep_regular regular_48 upstream - regular:48
+case sweep_regular regular_49 upstream - regular:49
+case sweep_regular regular_50 upstream - regular:50
+case sweep_regular regular_51 upstream - regular:51
+case sweep_regular regular_52 upstream - regular:52
+case sweep_regular regular_53 upstream - regular:53
+case sweep_regular regular_54 upstream - regular:54
+case sweep_regular regular_55 upstream - regular:55
+case sweep_regular regular_56 upstream - regular:56
+case sweep_regular regular_57 upstream - regular:57
+case sweep_regular regular_58 upstream - regular:58
+case sweep_regular regular_59 upstream - regular:59
+case sweep_regular regular_60 upstream - regular:60
+case sweep_regular regular_61 upstream - regular:61
+case sweep_regular regular_62 upstream - regular:62
+case sweep_regular regular_63 upstream - regular:63
+case sweep_regular regular_64 upstream - regular:64
+case sweep_holed holed_0_000001_holed_f1_turned_square upstream - holed@0.000001:Holed F1: turned square
+case sweep_holed holed_0_00001_holed_f1_turned_square upstream - holed@0.00001:Holed F1: turned square
+case sweep_holed holed_holed_f1_turned_square_100000000 upstream - holed:Holed F1: turned square@100000000
+case sweep_holed holed_holed_f1_turned_square_1000000000 upstream - holed:Holed F1: turned square@1000000000
+case sweep_holed holed_holed_f1_turned_square_10000000000 upstream - holed:Holed F1: turned square@10000000000
+case sweep_holed holed_holed_f1_turned_square_100000000000 upstream - holed:Holed F1: turned square@100000000000
+case sweep_holed holed_holed_f1_turned_square_1000000000000 upstream - holed:Holed F1: turned square@1000000000000
+case sweep_holed holed_holed_f1_turned_square_10000000000000 upstream - holed:Holed F1: turned square@10000000000000
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s0 upstream - holed:Holed F1: turned square:jitter1x:s0
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s1 upstream - holed:Holed F1: turned square:jitter1x:s1
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s2 upstream - holed:Holed F1: turned square:jitter1x:s2
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s3 upstream - holed:Holed F1: turned square:jitter1x:s3
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s4 upstream - holed:Holed F1: turned square:jitter1x:s4
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s5 upstream - holed:Holed F1: turned square:jitter1x:s5
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s6 upstream - holed:Holed F1: turned square:jitter1x:s6
+case sweep_holed holed_holed_f1_turned_square_jitter1x_s7 upstream - holed:Holed F1: turned square:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f1_stretched upstream - holed@0.000001:Holed F1 stretched
+case sweep_holed holed_0_00001_holed_f1_stretched upstream - holed@0.00001:Holed F1 stretched
+case sweep_holed holed_holed_f1_stretched_100000000 upstream - holed:Holed F1 stretched@100000000
+case sweep_holed holed_holed_f1_stretched_1000000000 upstream - holed:Holed F1 stretched@1000000000
+case sweep_holed holed_holed_f1_stretched_10000000000 upstream - holed:Holed F1 stretched@10000000000
+case sweep_holed holed_holed_f1_stretched_100000000000 upstream - holed:Holed F1 stretched@100000000000
+case sweep_holed holed_holed_f1_stretched_1000000000000 upstream - holed:Holed F1 stretched@1000000000000
+case sweep_holed holed_holed_f1_stretched_10000000000000 upstream - holed:Holed F1 stretched@10000000000000
+case sweep_holed holed_holed_f1_stretched_jitter1x_s0 upstream - holed:Holed F1 stretched:jitter1x:s0
+case sweep_holed holed_holed_f1_stretched_jitter1x_s1 upstream - holed:Holed F1 stretched:jitter1x:s1
+case sweep_holed holed_holed_f1_stretched_jitter1x_s2 upstream - holed:Holed F1 stretched:jitter1x:s2
+case sweep_holed holed_holed_f1_stretched_jitter1x_s3 upstream - holed:Holed F1 stretched:jitter1x:s3
+case sweep_holed holed_holed_f1_stretched_jitter1x_s4 upstream - holed:Holed F1 stretched:jitter1x:s4
+case sweep_holed holed_holed_f1_stretched_jitter1x_s5 upstream - holed:Holed F1 stretched:jitter1x:s5
+case sweep_holed holed_holed_f1_stretched_jitter1x_s6 upstream - holed:Holed F1 stretched:jitter1x:s6
+case sweep_holed holed_holed_f1_stretched_jitter1x_s7 upstream - holed:Holed F1 stretched:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f2_two_holes upstream - holed@0.000001:Holed F2: two holes
+case sweep_holed holed_0_00001_holed_f2_two_holes upstream - holed@0.00001:Holed F2: two holes
+case sweep_holed holed_holed_f2_two_holes_100000000 upstream - holed:Holed F2: two holes@100000000
+case sweep_holed holed_holed_f2_two_holes_1000000000 upstream - holed:Holed F2: two holes@1000000000
+case sweep_holed holed_holed_f2_two_holes_10000000000 upstream - holed:Holed F2: two holes@10000000000
+case sweep_holed holed_holed_f2_two_holes_100000000000 upstream - holed:Holed F2: two holes@100000000000
+case sweep_holed holed_holed_f2_two_holes_1000000000000 upstream - holed:Holed F2: two holes@1000000000000
+case sweep_holed holed_holed_f2_two_holes_10000000000000 upstream - holed:Holed F2: two holes@10000000000000
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s0 upstream - holed:Holed F2: two holes:jitter1x:s0
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s1 upstream - holed:Holed F2: two holes:jitter1x:s1
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s2 upstream - holed:Holed F2: two holes:jitter1x:s2
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s3 upstream - holed:Holed F2: two holes:jitter1x:s3
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s4 upstream - holed:Holed F2: two holes:jitter1x:s4
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s5 upstream - holed:Holed F2: two holes:jitter1x:s5
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s6 upstream - holed:Holed F2: two holes:jitter1x:s6
+case sweep_holed holed_holed_f2_two_holes_jitter1x_s7 upstream - holed:Holed F2: two holes:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f3_l_shaped_hole upstream - holed@0.000001:Holed F3: L-shaped hole
+case sweep_holed holed_0_00001_holed_f3_l_shaped_hole upstream - holed@0.00001:Holed F3: L-shaped hole
+case sweep_holed holed_holed_f3_l_shaped_hole_100000000 upstream - holed:Holed F3: L-shaped hole@100000000
+case sweep_holed holed_holed_f3_l_shaped_hole_1000000000 upstream - holed:Holed F3: L-shaped hole@1000000000
+case sweep_holed holed_holed_f3_l_shaped_hole_10000000000 upstream - holed:Holed F3: L-shaped hole@10000000000
+case sweep_holed holed_holed_f3_l_shaped_hole_100000000000 upstream - holed:Holed F3: L-shaped hole@100000000000
+case sweep_holed holed_holed_f3_l_shaped_hole_1000000000000 upstream - holed:Holed F3: L-shaped hole@1000000000000
+case sweep_holed holed_holed_f3_l_shaped_hole_10000000000000 upstream - holed:Holed F3: L-shaped hole@10000000000000
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s0 upstream - holed:Holed F3: L-shaped hole:jitter1x:s0
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s1 upstream - holed:Holed F3: L-shaped hole:jitter1x:s1
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s2 upstream - holed:Holed F3: L-shaped hole:jitter1x:s2
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s3 upstream - holed:Holed F3: L-shaped hole:jitter1x:s3
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s4 upstream - holed:Holed F3: L-shaped hole:jitter1x:s4
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s5 upstream - holed:Holed F3: L-shaped hole:jitter1x:s5
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s6 upstream - holed:Holed F3: L-shaped hole:jitter1x:s6
+case sweep_holed holed_holed_f3_l_shaped_hole_jitter1x_s7 upstream - holed:Holed F3: L-shaped hole:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f4_weighted_hole upstream - holed@0.000001:Holed F4: weighted hole
+case sweep_holed holed_0_00001_holed_f4_weighted_hole upstream - holed@0.00001:Holed F4: weighted hole
+case sweep_holed holed_holed_f4_weighted_hole_100000000 upstream - holed:Holed F4: weighted hole@100000000
+case sweep_holed holed_holed_f4_weighted_hole_1000000000 upstream - holed:Holed F4: weighted hole@1000000000
+case sweep_holed holed_holed_f4_weighted_hole_10000000000 upstream - holed:Holed F4: weighted hole@10000000000
+case sweep_holed holed_holed_f4_weighted_hole_100000000000 upstream - holed:Holed F4: weighted hole@100000000000
+case sweep_holed holed_holed_f4_weighted_hole_1000000000000 upstream - holed:Holed F4: weighted hole@1000000000000
+case sweep_holed holed_holed_f4_weighted_hole_10000000000000 upstream - holed:Holed F4: weighted hole@10000000000000
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s0 upstream - holed:Holed F4: weighted hole:jitter1x:s0
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s1 upstream - holed:Holed F4: weighted hole:jitter1x:s1
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s2 upstream - holed:Holed F4: weighted hole:jitter1x:s2
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s3 upstream - holed:Holed F4: weighted hole:jitter1x:s3
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s4 upstream - holed:Holed F4: weighted hole:jitter1x:s4
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s5 upstream - holed:Holed F4: weighted hole:jitter1x:s5
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s6 upstream - holed:Holed F4: weighted hole:jitter1x:s6
+case sweep_holed holed_holed_f4_weighted_hole_jitter1x_s7 upstream - holed:Holed F4: weighted hole:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f5_reflex_outline_divides upstream - holed@0.000001:Holed F5: reflex outline divides
+case sweep_holed holed_0_00001_holed_f5_reflex_outline_divides upstream - holed@0.00001:Holed F5: reflex outline divides
+case sweep_holed holed_holed_f5_reflex_outline_divides_100000000 upstream - holed:Holed F5: reflex outline divides@100000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_1000000000 upstream - holed:Holed F5: reflex outline divides@1000000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_10000000000 upstream - holed:Holed F5: reflex outline divides@10000000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_100000000000 upstream - holed:Holed F5: reflex outline divides@100000000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_1000000000000 upstream - holed:Holed F5: reflex outline divides@1000000000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_10000000000000 upstream - holed:Holed F5: reflex outline divides@10000000000000
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s0 upstream - holed:Holed F5: reflex outline divides:jitter1x:s0
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s1 upstream - holed:Holed F5: reflex outline divides:jitter1x:s1
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s2 upstream - holed:Holed F5: reflex outline divides:jitter1x:s2
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s3 upstream - holed:Holed F5: reflex outline divides:jitter1x:s3
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s4 upstream - holed:Holed F5: reflex outline divides:jitter1x:s4
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s5 upstream - holed:Holed F5: reflex outline divides:jitter1x:s5
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s6 upstream - holed:Holed F5: reflex outline divides:jitter1x:s6
+case sweep_holed holed_holed_f5_reflex_outline_divides_jitter1x_s7 upstream - holed:Holed F5: reflex outline divides:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f5_mirrored upstream - holed@0.000001:Holed F5 mirrored
+case sweep_holed holed_0_00001_holed_f5_mirrored upstream - holed@0.00001:Holed F5 mirrored
+case sweep_holed holed_holed_f5_mirrored_100000000 upstream - holed:Holed F5 mirrored@100000000
+case sweep_holed holed_holed_f5_mirrored_1000000000 upstream - holed:Holed F5 mirrored@1000000000
+case sweep_holed holed_holed_f5_mirrored_10000000000 upstream - holed:Holed F5 mirrored@10000000000
+case sweep_holed holed_holed_f5_mirrored_100000000000 upstream - holed:Holed F5 mirrored@100000000000
+case sweep_holed holed_holed_f5_mirrored_1000000000000 upstream - holed:Holed F5 mirrored@1000000000000
+case sweep_holed holed_holed_f5_mirrored_10000000000000 upstream - holed:Holed F5 mirrored@10000000000000
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s0 upstream - holed:Holed F5 mirrored:jitter1x:s0
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s1 upstream - holed:Holed F5 mirrored:jitter1x:s1
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s2 upstream - holed:Holed F5 mirrored:jitter1x:s2
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s3 upstream - holed:Holed F5 mirrored:jitter1x:s3
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s4 upstream - holed:Holed F5 mirrored:jitter1x:s4
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s5 upstream - holed:Holed F5 mirrored:jitter1x:s5
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s6 upstream - holed:Holed F5 mirrored:jitter1x:s6
+case sweep_holed holed_holed_f5_mirrored_jitter1x_s7 upstream - holed:Holed F5 mirrored:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f6_hole_near_a_wall upstream - holed@0.000001:Holed F6: hole near a wall
+case sweep_holed holed_0_00001_holed_f6_hole_near_a_wall upstream - holed@0.00001:Holed F6: hole near a wall
+case sweep_holed holed_holed_f6_hole_near_a_wall_100000000 upstream - holed:Holed F6: hole near a wall@100000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_1000000000 upstream - holed:Holed F6: hole near a wall@1000000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_10000000000 upstream - holed:Holed F6: hole near a wall@10000000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_100000000000 upstream - holed:Holed F6: hole near a wall@100000000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_1000000000000 upstream - holed:Holed F6: hole near a wall@1000000000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_10000000000000 upstream - holed:Holed F6: hole near a wall@10000000000000
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s0 upstream - holed:Holed F6: hole near a wall:jitter1x:s0
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s1 upstream - holed:Holed F6: hole near a wall:jitter1x:s1
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s2 upstream - holed:Holed F6: hole near a wall:jitter1x:s2
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s3 upstream - holed:Holed F6: hole near a wall:jitter1x:s3
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s4 upstream - holed:Holed F6: hole near a wall:jitter1x:s4
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s5 upstream - holed:Holed F6: hole near a wall:jitter1x:s5
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s6 upstream - holed:Holed F6: hole near a wall:jitter1x:s6
+case sweep_holed holed_holed_f6_hole_near_a_wall_jitter1x_s7 upstream - holed:Holed F6: hole near a wall:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f7_deep_hole upstream - holed@0.000001:Holed F7: deep hole
+case sweep_holed holed_0_00001_holed_f7_deep_hole upstream - holed@0.00001:Holed F7: deep hole
+case sweep_holed holed_holed_f7_deep_hole_100000000 upstream - holed:Holed F7: deep hole@100000000
+case sweep_holed holed_holed_f7_deep_hole_1000000000 upstream - holed:Holed F7: deep hole@1000000000
+case sweep_holed holed_holed_f7_deep_hole_10000000000 upstream - holed:Holed F7: deep hole@10000000000
+case sweep_holed holed_holed_f7_deep_hole_100000000000 upstream - holed:Holed F7: deep hole@100000000000
+case sweep_holed holed_holed_f7_deep_hole_1000000000000 upstream - holed:Holed F7: deep hole@1000000000000
+case sweep_holed holed_holed_f7_deep_hole_10000000000000 upstream - holed:Holed F7: deep hole@10000000000000
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s0 upstream - holed:Holed F7: deep hole:jitter1x:s0
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s1 upstream - holed:Holed F7: deep hole:jitter1x:s1
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s2 upstream - holed:Holed F7: deep hole:jitter1x:s2
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s3 upstream - holed:Holed F7: deep hole:jitter1x:s3
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s4 upstream - holed:Holed F7: deep hole:jitter1x:s4
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s5 upstream - holed:Holed F7: deep hole:jitter1x:s5
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s6 upstream - holed:Holed F7: deep hole:jitter1x:s6
+case sweep_holed holed_holed_f7_deep_hole_jitter1x_s7 upstream - holed:Holed F7: deep hole:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f8_pocket_with_a_hole_inside upstream - holed@0.000001:Holed F8: pocket with a hole inside
+case sweep_holed holed_0_00001_holed_f8_pocket_with_a_hole_inside upstream - holed@0.00001:Holed F8: pocket with a hole inside
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_100000000 upstream - holed:Holed F8: pocket with a hole inside@100000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_1000000000 upstream - holed:Holed F8: pocket with a hole inside@1000000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_10000000000 upstream - holed:Holed F8: pocket with a hole inside@10000000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_100000000000 upstream - holed:Holed F8: pocket with a hole inside@100000000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_1000000000000 upstream - holed:Holed F8: pocket with a hole inside@1000000000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_10000000000000 upstream - holed:Holed F8: pocket with a hole inside@10000000000000
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s0 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s0
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s1 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s1
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s2 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s2
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s3 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s3
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s4 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s4
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s5 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s5
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s6 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s6
+case sweep_holed holed_holed_f8_pocket_with_a_hole_inside_jitter1x_s7 upstream - holed:Holed F8: pocket with a hole inside:jitter1x:s7
+case sweep_holed holed_0_000001_holed_a_the_concentric_square upstream - holed@0.000001:Holed A: the concentric square
+case sweep_holed holed_0_00001_holed_a_the_concentric_square upstream - holed@0.00001:Holed A: the concentric square
+case sweep_holed holed_holed_a_the_concentric_square_100000000 upstream - holed:Holed A: the concentric square@100000000
+case sweep_holed holed_holed_a_the_concentric_square_1000000000 upstream - holed:Holed A: the concentric square@1000000000
+case sweep_holed holed_holed_a_the_concentric_square_10000000000 upstream - holed:Holed A: the concentric square@10000000000
+case sweep_holed holed_holed_a_the_concentric_square_100000000000 upstream - holed:Holed A: the concentric square@100000000000
+case sweep_holed holed_holed_a_the_concentric_square_1000000000000 upstream - holed:Holed A: the concentric square@1000000000000
+case sweep_holed holed_holed_a_the_concentric_square_10000000000000 upstream - holed:Holed A: the concentric square@10000000000000
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s0 upstream - holed:Holed A: the concentric square:jitter1x:s0
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s1 upstream - holed:Holed A: the concentric square:jitter1x:s1
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s2 upstream - holed:Holed A: the concentric square:jitter1x:s2
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s3 upstream - holed:Holed A: the concentric square:jitter1x:s3
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s4 upstream - holed:Holed A: the concentric square:jitter1x:s4
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s5 upstream - holed:Holed A: the concentric square:jitter1x:s5
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s6 upstream - holed:Holed A: the concentric square:jitter1x:s6
+case sweep_holed holed_holed_a_the_concentric_square_jitter1x_s7 upstream - holed:Holed A: the concentric square:jitter1x:s7
+case sweep_holed holed_0_000001_holed_a_prime_the_chamfered_concentric_square upstream - holed@0.000001:Holed A′: the chamfered concentric square
+case sweep_holed holed_0_00001_holed_a_prime_the_chamfered_concentric_square upstream - holed@0.00001:Holed A′: the chamfered concentric square
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_100000000 upstream - holed:Holed A′: the chamfered concentric square@100000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_1000000000 upstream - holed:Holed A′: the chamfered concentric square@1000000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_10000000000 upstream - holed:Holed A′: the chamfered concentric square@10000000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_100000000000 upstream - holed:Holed A′: the chamfered concentric square@100000000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_1000000000000 upstream - holed:Holed A′: the chamfered concentric square@1000000000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_10000000000000 upstream - holed:Holed A′: the chamfered concentric square@10000000000000
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s0 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s0
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s1 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s1
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s2 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s2
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s3 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s3
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s4 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s4
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s5 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s5
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s6 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s6
+case sweep_holed holed_holed_a_prime_the_chamfered_concentric_square_jitter1x_s7 upstream - holed:Holed A′: the chamfered concentric square:jitter1x:s7
+case sweep_holed holed_0_000001_holed_b_the_off_centre_rectangle upstream - holed@0.000001:Holed B: the off-centre rectangle
+case sweep_holed holed_0_00001_holed_b_the_off_centre_rectangle upstream - holed@0.00001:Holed B: the off-centre rectangle
+case sweep_holed holed_holed_b_the_off_centre_rectangle_100000000 upstream - holed:Holed B: the off-centre rectangle@100000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_1000000000 upstream - holed:Holed B: the off-centre rectangle@1000000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_10000000000 upstream - holed:Holed B: the off-centre rectangle@10000000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_100000000000 upstream - holed:Holed B: the off-centre rectangle@100000000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_1000000000000 upstream - holed:Holed B: the off-centre rectangle@1000000000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_10000000000000 upstream - holed:Holed B: the off-centre rectangle@10000000000000
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s0 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s0
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s1 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s1
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s2 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s2
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s3 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s3
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s4 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s4
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s5 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s5
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s6 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s6
+case sweep_holed holed_holed_b_the_off_centre_rectangle_jitter1x_s7 upstream - holed:Holed B: the off-centre rectangle:jitter1x:s7
+case sweep_holed holed_0_000001_holed_c1_a_with_the_hole_of_weight_2 upstream - holed@0.000001:Holed C1: A with the hole of weight 2
+case sweep_holed holed_0_00001_holed_c1_a_with_the_hole_of_weight_2 upstream - holed@0.00001:Holed C1: A with the hole of weight 2
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_100000000 upstream - holed:Holed C1: A with the hole of weight 2@100000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_1000000000 upstream - holed:Holed C1: A with the hole of weight 2@1000000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_10000000000 upstream - holed:Holed C1: A with the hole of weight 2@10000000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_100000000000 upstream - holed:Holed C1: A with the hole of weight 2@100000000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_1000000000000 upstream - holed:Holed C1: A with the hole of weight 2@1000000000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_10000000000000 upstream - holed:Holed C1: A with the hole of weight 2@10000000000000
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s0 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s0
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s1 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s1
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s2 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s2
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s3 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s3
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s4 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s4
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s5 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s5
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s6 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s6
+case sweep_holed holed_holed_c1_a_with_the_hole_of_weight_2_jitter1x_s7 upstream - holed:Holed C1: A with the hole of weight 2:jitter1x:s7
+case sweep_holed holed_0_000001_holed_c2_a_with_the_bottom_wall_of_weight_2 upstream - holed@0.000001:Holed C2: A with the bottom wall of weight 2
+case sweep_holed holed_0_00001_holed_c2_a_with_the_bottom_wall_of_weight_2 upstream - holed@0.00001:Holed C2: A with the bottom wall of weight 2
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_100000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@100000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_1000000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@1000000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_10000000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@10000000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_100000000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@100000000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_1000000000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@1000000000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_10000000000000 upstream - holed:Holed C2: A with the bottom wall of weight 2@10000000000000
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s0 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s0
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s1 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s1
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s2 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s2
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s3 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s3
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s4 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s4
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s5 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s5
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s6 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s6
+case sweep_holed holed_holed_c2_a_with_the_bottom_wall_of_weight_2_jitter1x_s7 upstream - holed:Holed C2: A with the bottom wall of weight 2:jitter1x:s7
+case sweep_holed holed_0_000001_holed_c2_prime_c2_with_the_hole_listed_from_6_4 upstream - holed@0.000001:Holed C2′: C2 with the hole listed from (6,4)
+case sweep_holed holed_0_00001_holed_c2_prime_c2_with_the_hole_listed_from_6_4 upstream - holed@0.00001:Holed C2′: C2 with the hole listed from (6,4)
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_100000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@100000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_1000000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@1000000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_10000000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@10000000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_100000000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@100000000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_1000000000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@1000000000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_10000000000000 upstream - holed:Holed C2′: C2 with the hole listed from (6,4)@10000000000000
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s0 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s0
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s1 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s1
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s2 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s2
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s3 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s3
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s4 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s4
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s5 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s5
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s6 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s6
+case sweep_holed holed_holed_c2_prime_c2_with_the_hole_listed_from_6_4_jitter1x_s7 upstream - holed:Holed C2′: C2 with the hole listed from (6,4):jitter1x:s7
+case sweep_holed holed_0_000001_holed_d_the_courtyard_with_wings upstream - holed@0.000001:Holed D: the courtyard with wings
+case sweep_holed holed_0_00001_holed_d_the_courtyard_with_wings upstream - holed@0.00001:Holed D: the courtyard with wings
+case sweep_holed holed_holed_d_the_courtyard_with_wings_100000000 upstream - holed:Holed D: the courtyard with wings@100000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_1000000000 upstream - holed:Holed D: the courtyard with wings@1000000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_10000000000 upstream - holed:Holed D: the courtyard with wings@10000000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_100000000000 upstream - holed:Holed D: the courtyard with wings@100000000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_1000000000000 upstream - holed:Holed D: the courtyard with wings@1000000000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_10000000000000 upstream - holed:Holed D: the courtyard with wings@10000000000000
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s0 upstream - holed:Holed D: the courtyard with wings:jitter1x:s0
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s1 upstream - holed:Holed D: the courtyard with wings:jitter1x:s1
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s2 upstream - holed:Holed D: the courtyard with wings:jitter1x:s2
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s3 upstream - holed:Holed D: the courtyard with wings:jitter1x:s3
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s4 upstream - holed:Holed D: the courtyard with wings:jitter1x:s4
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s5 upstream - holed:Holed D: the courtyard with wings:jitter1x:s5
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s6 upstream - holed:Holed D: the courtyard with wings:jitter1x:s6
+case sweep_holed holed_holed_d_the_courtyard_with_wings_jitter1x_s7 upstream - holed:Holed D: the courtyard with wings:jitter1x:s7
+case sweep_holed holed_0_000001_holed_e_two_holes upstream - holed@0.000001:Holed E: two holes
+case sweep_holed holed_0_00001_holed_e_two_holes upstream - holed@0.00001:Holed E: two holes
+case sweep_holed holed_holed_e_two_holes_100000000 upstream - holed:Holed E: two holes@100000000
+case sweep_holed holed_holed_e_two_holes_1000000000 upstream - holed:Holed E: two holes@1000000000
+case sweep_holed holed_holed_e_two_holes_10000000000 upstream - holed:Holed E: two holes@10000000000
+case sweep_holed holed_holed_e_two_holes_100000000000 upstream - holed:Holed E: two holes@100000000000
+case sweep_holed holed_holed_e_two_holes_1000000000000 upstream - holed:Holed E: two holes@1000000000000
+case sweep_holed holed_holed_e_two_holes_10000000000000 upstream - holed:Holed E: two holes@10000000000000
+case sweep_holed holed_holed_e_two_holes_jitter1x_s0 upstream - holed:Holed E: two holes:jitter1x:s0
+case sweep_holed holed_holed_e_two_holes_jitter1x_s1 upstream - holed:Holed E: two holes:jitter1x:s1
+case sweep_holed holed_holed_e_two_holes_jitter1x_s2 upstream - holed:Holed E: two holes:jitter1x:s2
+case sweep_holed holed_holed_e_two_holes_jitter1x_s3 upstream - holed:Holed E: two holes:jitter1x:s3
+case sweep_holed holed_holed_e_two_holes_jitter1x_s4 upstream - holed:Holed E: two holes:jitter1x:s4
+case sweep_holed holed_holed_e_two_holes_jitter1x_s5 upstream - holed:Holed E: two holes:jitter1x:s5
+case sweep_holed holed_holed_e_two_holes_jitter1x_s6 upstream - holed:Holed E: two holes:jitter1x:s6
+case sweep_holed holed_holed_e_two_holes_jitter1x_s7 upstream - holed:Holed E: two holes:jitter1x:s7
+case sweep_holed holed_0_000001_holed_f_an_octagon_in_an_octagon upstream - holed@0.000001:Holed F: an octagon in an octagon
+case sweep_holed holed_0_00001_holed_f_an_octagon_in_an_octagon upstream - holed@0.00001:Holed F: an octagon in an octagon
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_100000000 upstream - holed:Holed F: an octagon in an octagon@100000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_1000000000 upstream - holed:Holed F: an octagon in an octagon@1000000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_10000000000 upstream - holed:Holed F: an octagon in an octagon@10000000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_100000000000 upstream - holed:Holed F: an octagon in an octagon@100000000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_1000000000000 upstream - holed:Holed F: an octagon in an octagon@1000000000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_10000000000000 upstream - holed:Holed F: an octagon in an octagon@10000000000000
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s0 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s0
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s1 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s1
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s2 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s2
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s3 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s3
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s4 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s4
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s5 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s5
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s6 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s6
+case sweep_holed holed_holed_f_an_octagon_in_an_octagon_jitter1x_s7 upstream - holed:Holed F: an octagon in an octagon:jitter1x:s7
+case sweep_holed holed_0_000001_holed_g_the_centred_diamond upstream - holed@0.000001:Holed G: the centred diamond
+case sweep_holed holed_0_00001_holed_g_the_centred_diamond upstream - holed@0.00001:Holed G: the centred diamond
+case sweep_holed holed_holed_g_the_centred_diamond_100000000 upstream - holed:Holed G: the centred diamond@100000000
+case sweep_holed holed_holed_g_the_centred_diamond_1000000000 upstream - holed:Holed G: the centred diamond@1000000000
+case sweep_holed holed_holed_g_the_centred_diamond_10000000000 upstream - holed:Holed G: the centred diamond@10000000000
+case sweep_holed holed_holed_g_the_centred_diamond_100000000000 upstream - holed:Holed G: the centred diamond@100000000000
+case sweep_holed holed_holed_g_the_centred_diamond_1000000000000 upstream - holed:Holed G: the centred diamond@1000000000000
+case sweep_holed holed_holed_g_the_centred_diamond_10000000000000 upstream - holed:Holed G: the centred diamond@10000000000000
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s0 upstream - holed:Holed G: the centred diamond:jitter1x:s0
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s1 upstream - holed:Holed G: the centred diamond:jitter1x:s1
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s2 upstream - holed:Holed G: the centred diamond:jitter1x:s2
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s3 upstream - holed:Holed G: the centred diamond:jitter1x:s3
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s4 upstream - holed:Holed G: the centred diamond:jitter1x:s4
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s5 upstream - holed:Holed G: the centred diamond:jitter1x:s5
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s6 upstream - holed:Holed G: the centred diamond:jitter1x:s6
+case sweep_holed holed_holed_g_the_centred_diamond_jitter1x_s7 upstream - holed:Holed G: the centred diamond:jitter1x:s7
+case sweep_holed holed_0_000001_holed_h_a_centred_square_turned_0_3_rad upstream - holed@0.000001:Holed H: a centred square turned 0.3 rad
+case sweep_holed holed_0_00001_holed_h_a_centred_square_turned_0_3_rad upstream - holed@0.00001:Holed H: a centred square turned 0.3 rad
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_100000000 upstream - holed:Holed H: a centred square turned 0.3 rad@100000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_1000000000 upstream - holed:Holed H: a centred square turned 0.3 rad@1000000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_10000000000 upstream - holed:Holed H: a centred square turned 0.3 rad@10000000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_100000000000 upstream - holed:Holed H: a centred square turned 0.3 rad@100000000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_1000000000000 upstream - holed:Holed H: a centred square turned 0.3 rad@1000000000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_10000000000000 upstream - holed:Holed H: a centred square turned 0.3 rad@10000000000000
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s0 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s0
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s1 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s1
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s2 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s2
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s3 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s3
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s4 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s4
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s5 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s5
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s6 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s6
+case sweep_holed holed_holed_h_a_centred_square_turned_0_3_rad_jitter1x_s7 upstream - holed:Holed H: a centred square turned 0.3 rad:jitter1x:s7
+end

@@ -1,0 +1,624 @@
+// Each refusal and each proof fires on a plant (oracle decision 42). The plants are temporary copies.
+// Run: node tools/oracle/oracle.test.mjs [upstream-root [export-directory]]
+// Without an export directory, the tests of the proofs make an export of their own.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join, resolve} from 'node:path';
+import {after, before, describe, it} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {doubleFromBits, parseCase, parseNumber, parseTrace} from './format_reader.mjs';
+import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
+import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
+import {
+    DIGEST_TEST, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, readGoldens, readIndex, readPinnedDigests,
+} from './proof.mjs';
+import {recordCase} from './solve_record.mjs';
+import {
+    DEFAULT_UPSTREAM, TSCONFIG, assertCheckoutUnchanged, checkoutRefusal, environmentWithout, parseBatch,
+    readCheckoutState, readPinnedSources,
+} from './upstream_checkout.mjs';
+import {COMPILER_PACKAGE, ENTRIES, loadUpstream, runNode, toolchainRefusal} from './upstream_modules.mjs';
+
+const TOOL = dirname(fileURLToPath(import.meta.url));
+const MAIN = join(TOOL, 'main.mjs');
+const [givenRoot, givenExport] = process.argv.slice(2);
+const ROOT = resolve(givenRoot ?? DEFAULT_UPSTREAM);
+/** The suites the plants are made in: they hold every pin and every refused case. */
+const SUBSET_SUITES = ['single', 'weighted', 'holed'];
+/** What the proof says of those suites for what they leave out, by decision 9's table. */
+const LEFT_OUT = [
+    ...[
+        ['sweep_corpus', 120], ['sweep_fine', 92], ['sweep_offedge', 160], ['sweep_alongedge', 160],
+        ['sweep_ladder', 48], ['sweep_regular', 62], ['sweep_holed', 336],
+    ].map(([suite, count]) => `index.txt: suite ${suite} holds 0 cases, not ${count}`),
+    'index.txt: 93 cases, not 1071',
+];
+const SQUARE_CASE = 'cases/single/square.case';
+const SQUARE_TRACE = 'cases/single/square.trace';
+
+const scratch = mkdtempSync(join(tmpdir(), 'oracle-test-'));
+after(() => rmSync(scratch, {recursive: true, force: true}));
+const emptyDirectory = name => mkdtempSync(join(scratch, `${name}-`));
+
+/** Applies `change` to a file, and fails if the plant changed nothing. */
+function rewrite(directory, path, change) {
+    const text = readFileSync(join(directory, path), 'utf8');
+    const changed = change(text);
+    assert.notEqual(changed, text, `the plant changed nothing in ${path}`);
+    writeFileSync(join(directory, path), changed);
+}
+
+const dropFirst = kind => text => text.replace(new RegExp(`^${kind} .*\\n`, 'm'), '');
+
+/** `installed`, seeing what `change` makes of the wavefront at each boundary. */
+const changedProbe = (installed, change) => installed && {
+    stepBoundary: ({graph, acceptedEdges, wavefront}, inputs) =>
+        installed.stepBoundary({graph, acceptedEdges, wavefront: {...wavefront, ...change(graph)}}, inputs),
+};
+
+describe('the checkout refusals', () => {
+    /** A repository of one commit, made without the user's Git configuration. */
+    function repository() {
+        const root = emptyDirectory('checkout');
+        const config = join(emptyDirectory('config'), 'gitconfig');
+        writeFileSync(config, '');
+        const env = {
+            ...environmentWithout(key => key.startsWith('GIT_')),
+            GIT_CONFIG_GLOBAL: config,
+            GIT_CONFIG_NOSYSTEM: '1',
+            GIT_AUTHOR_NAME: 'plant',
+            GIT_AUTHOR_EMAIL: 'plant@example.invalid',
+            GIT_COMMITTER_NAME: 'plant',
+            GIT_COMMITTER_EMAIL: 'plant@example.invalid',
+        };
+        const git = (...args) => execFileSync('git', ['-C', root, ...args], {env, stdio: 'pipe'}).toString().trim();
+        git('init', '--quiet');
+        writeUnder(root, 'inner/tracked', 'one\n');
+        git('add', 'inner/tracked');
+        git('commit', '--quiet', '-m', 'plant');
+        return {root, git, commit: git('rev-parse', 'HEAD')};
+    }
+
+    it('passes a clean checkout, untracked paths under its own Saved/ included', () => {
+        const {root, commit} = repository();
+        assert.equal(checkoutRefusal(root, commit), null);
+        writeUnder(root, 'Saved/notes/kept', 'kept\n');
+        assert.equal(checkoutRefusal(root, commit), null);
+    });
+
+    it('refuses what is not the root of a checkout', () => {
+        const {root, commit} = repository();
+        assert.equal(checkoutRefusal(join(root, 'inner'), commit), 'not_repository_root');
+        assert.equal(checkoutRefusal(join(root, '.git'), commit), 'not_repository_root');
+        assert.equal(checkoutRefusal(join(root, 'absent'), commit), 'not_repository_root');
+        assert.equal(checkoutRefusal(join(root, 'inner', 'tracked'), commit), 'not_repository_root');
+        assert.equal(checkoutRefusal(emptyDirectory('outside'), commit), 'not_repository_root');
+    });
+
+    it('throws a failure of Git that is no refusal', () => {
+        const {root, commit} = repository();
+        appendFileSync(join(root, '.git', 'config'), '[broken\n');
+        assert.throws(() => checkoutRefusal(root, commit), /bad config/);
+    });
+
+    it('refuses another commit', () => {
+        const {root} = repository();
+        assert.equal(checkoutRefusal(root, '0'.repeat(40)), 'wrong_commit');
+    });
+
+    const DIRT = {
+        'an untracked path': ({root}) => writeUnder(root, 'planted.oracle', 'two\n'),
+        'a nested Saved/': ({root}) => writeUnder(root, 'inner/Saved/planted.oracle', 'two\n'),
+        'an unstaged change': ({root}) => writeUnder(root, 'inner/tracked', 'two\n'),
+        'a staged change': ({root, git}) => {
+            writeUnder(root, 'inner/tracked', 'two\n');
+            git('add', 'inner/tracked');
+        },
+    };
+    for (const [what, plant] of Object.entries(DIRT)) {
+        it(`refuses ${what} as dirty`, () => {
+            const checkout = repository();
+            plant(checkout);
+            assert.equal(checkoutRefusal(checkout.root, checkout.commit), 'dirty');
+        });
+    }
+
+    it('fails an operation over which the state changed', () => {
+        const {root} = repository();
+        const state = readCheckoutState(root);
+        assertCheckoutUnchanged(root, state);
+        writeUnder(root, 'Saved/planted.oracle', 'two\n');
+        assert.throws(() => assertCheckoutUnchanged(root, state), /status changed/);
+    });
+});
+
+describe('the pinned blobs', () => {
+    const ENTRIES = [{oid: 'a1', path: 'one'}];
+    const read = answer => parseBatch(Buffer.from(answer), ENTRIES);
+
+    it('reads each answer by its size', () => {
+        assert.deepEqual(read('a1 blob 3\nab\n\n'), new Map([['one', 'ab\n']]));
+    });
+
+    it('fails on a size that is none or does not fit, and on what is no blob', () => {
+        for (const answer of ['a1 blob x\nab\n', 'a1 blob 9\nab\n', 'a1 blob\nab\n']) {
+            assert.throws(() => read(answer), /bytes for one/, answer);
+        }
+        assert.throws(() => read('a1 missing\n'), /no blob for one/);
+    });
+});
+
+describe('the toolchain refusals', () => {
+    function compilerRoot(manifest) {
+        const root = emptyDirectory('toolchain');
+        writeUnder(root, `${COMPILER_PACKAGE}/package.json`, manifest);
+        writeUnder(root, `${COMPILER_PACKAGE}/lib/typescript.js`, '// not the pinned compiler\n');
+        return root;
+    }
+    const versioned = version => compilerRoot(JSON.stringify({version}));
+
+    it('passes the pinned toolchain', () => {
+        assert.equal(toolchainRefusal(ROOT), null);
+    });
+
+    it('refuses another runtime', () => {
+        const arch = Object.getOwnPropertyDescriptor(process, 'arch');
+        Object.defineProperty(process, 'arch', {...arch, value: 'arm64'});
+        try {
+            assert.equal(toolchainRefusal(ROOT), 'runtime');
+        } finally {
+            Object.defineProperty(process, 'arch', arch);
+        }
+    });
+
+    it('refuses a missing compiler, another version and other bytes', () => {
+        assert.equal(toolchainRefusal(emptyDirectory('toolchain')), 'compiler_missing');
+        assert.equal(toolchainRefusal(versioned('0.0.0')), 'compiler_version');
+        assert.equal(toolchainRefusal(versioned(COMPILER.version)), 'compiler_hash');
+    });
+
+    it('fails by name on a manifest that is no JSON', () => {
+        assert.throws(() => toolchainRefusal(compilerRoot('{')), /package\.json is not JSON/);
+    });
+
+    it('loads nothing with a refused toolchain', () => {
+        assert.throws(() => loadUpstream(versioned(COMPILER.version), new Map()), /toolchain refused: compiler_hash/);
+    });
+});
+
+describe('the child modes', () => {
+    it('refuses an order that is neither, and a missing argument', () => {
+        assert.throws(() => runNode([MAIN, 'emit', ROOT, emptyDirectory('export'), 'sideways']), /exit status 1/);
+        assert.throws(() => runNode([MAIN, 'emit', ROOT]), /exit status 2/);
+    });
+});
+
+describe('the format', () => {
+    // Bit patterns from IEEE 754, not from the writer.
+    const SPELLINGS = [
+        ['0', '0000000000000000'],
+        ['-0', '8000000000000000'],
+        ['5e-324', '0000000000000001'],
+        ['1.7976931348623157e+308', '7fefffffffffffff'],
+        ['0.1', '3fb999999999999a'],
+        ['-0.3333333333333333', 'bfd5555555555555'],
+        ['1.0000000000000002', '3ff0000000000001'],
+        ['inf', '7ff0000000000000'],
+        ['-inf', 'fff0000000000000'],
+        ['nan', '7ff8000000000000'],
+    ];
+
+    it('spells and reads each number by its bits', () => {
+        for (const [spelling, bits] of SPELLINGS) {
+            const value = doubleFromBits(BigInt(`0x${bits}`));
+            assert.equal(formatNumber(value), spelling);
+            assert.equal(parseNumber(spelling), value);
+        }
+    });
+
+    it('refuses what is no number', () => {
+        for (const token of ['', '-', '+1', '1.', '.5', '0x1', 'NaN', 'Infinity', '1e999']) {
+            assert.throws(() => parseNumber(token), /not a number/, token);
+        }
+    });
+
+    const REFUSED = [
+        'skeleton_case 1',
+        'loops 1',
+        'loop 0 3',
+        'vertex 0 0 0 -0',
+        'vertex 0 1 0 1',
+        'vertex 0 2 1 nan',
+        'weights 0 -',
+        'option perceptual_floor -',
+        'option noise_floor -',
+        'option winding -',
+        'outcome refused non_finite_vertex 0 vertex 2',
+        'end',
+        '',
+    ].join('\n');
+
+    it('reads a refused case, with LF or CRLF', () => {
+        const expected = {
+            vertices: [{x: 0, y: -0}, {x: 0, y: 1}, {x: 1, y: NaN}],
+            options: {},
+            outcome: {refusal: {kind: 'non-finite-vertex', loop: 0, index: 2}},
+        };
+        assert.deepEqual(parseCase(REFUSED), expected);
+        assert.deepEqual(parseCase(REFUSED.replaceAll('\n', '\r\n')), expected);
+    });
+
+    it('reads a given winding as given', () => {
+        for (const [word, normaliseWinding] of [['normalise', true], ['as_given', false]]) {
+            const text = REFUSED.replace('option winding -', `option winding ${word}`);
+            assert.deepEqual(parseCase(text).options, {normaliseWinding});
+        }
+    });
+
+    const CUTS = {
+        'an unknown record': text => text.replace('end\n', 'colour red\nend\n'),
+        'an unknown format number': text => text.replace('skeleton_case 1', 'skeleton_case 2'),
+        'an unknown winding': text => text.replace('option winding -', 'option winding widdershins'),
+        'a missing value': text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0'),
+        'a surplus value': text => text.replace('vertex 0 1 0 1', 'vertex 0 1 0 1 1'),
+        'a missing record': text => text.replace('vertex 0 1 0 1\n', ''),
+        'a file without end': text => text.replace('end\n', ''),
+        'a record after end': text => `${text}end\n`,
+        'another index word': text => text.replace('vertex 2\nend', 'edge 2\nend'),
+    };
+    for (const [what, cut] of Object.entries(CUTS)) {
+        it(`refuses ${what}`, () => {
+            const text = cut(REFUSED);
+            assert.notEqual(text, REFUSED);
+            assert.throws(() => parseCase(text), Error);
+        });
+    }
+
+    it('writes no case whose diagnostic has an unknown oracle', () => {
+        const centre = {x: 0, y: 0};
+        const result = {
+            complete: true,
+            normalisation: {centre, toUnitScale: 1, fromUnitScale: 1, degenerateExtent: false},
+            loopMaps: [],
+            diagnostics: [{kind: 'causality-violation', oracle: 'area', elementId: 0, magnitude: 1}],
+        };
+        const record = {
+            item: {suite: 'single', name: 'planted', vertices: [], options: {}},
+            outcome: {stepped: {result, snapshots: [], firstFailedSnapshot: null}},
+        };
+        assert.throws(() => formatCase(record), /case single_planted: no causality oracle 'area'/);
+    });
+});
+
+describe('the case names', () => {
+    const upstreamTitled = titles => ({
+        fixtures: {
+            FULL_CORPUS: titles.map(name => ({name, vertices: []})),
+            WEIGHTED_TEST_POLYGONS: [],
+            HOLED_TEST_POLYGONS: [],
+            isKnownDefectPolygon: () => false,
+        },
+        sweep: {allCells: () => [], holedCells: () => []},
+    });
+
+    it('lowers a title mechanically', () => {
+        const [item] = gatherCases(upstreamTitled(['(Holed) C2′: from (6,4)']));
+        assert.equal(item.name, 'holed_c2_prime_from_6_4');
+    });
+
+    it('fails on a collision, and on a character it has no rule for', () => {
+        assert.throws(() => gatherCases(upstreamTitled(['A b', 'a-B'])), /two cases are named single_a_b/);
+        assert.throws(() => gatherCases(upstreamTitled(['café'])), /no naming rule/);
+    });
+});
+
+describe('the record and the proofs of an export', () => {
+    let sources;
+    let upstream;
+    let subset;
+
+    function exported() {
+        const directory = emptyDirectory('export');
+        runNode([MAIN, 'emit', ROOT, directory, 'forward']);
+        return directory;
+    }
+
+    /** The subset suites of an export, as an export of their own. */
+    function subsetOf(full) {
+        const directory = emptyDirectory('subset');
+        const kept = readIndex(full).filter(row => SUBSET_SUITES.includes(row.suite));
+        writeUnder(directory, 'index.txt', formatIndex(kept));
+        cpSync(join(full, 'numbers.txt'), join(directory, 'numbers.txt'));
+        for (const suite of SUBSET_SUITES) {
+            cpSync(join(full, 'cases', suite), join(directory, 'cases', suite), {recursive: true});
+        }
+        return directory;
+    }
+
+    before(() => {
+        sources = readPinnedSources(ROOT, UPSTREAM_COMMIT);
+        upstream = loadUpstream(ROOT, sources);
+        subset = subsetOf(givenExport ?? exported());
+    });
+
+    /** A copy of the subset with `plant` applied. */
+    function planted(plant) {
+        const copy = emptyDirectory('plant');
+        cpSync(subset, copy, {recursive: true});
+        plant(copy);
+        return copy;
+    }
+
+    const plantedFile = (path, change) => planted(directory => rewrite(directory, path, change));
+
+    /** The proof's failures of a copy, beyond those of its being a subset. */
+    const failuresOf = copy => proveExport(upstream, sources, copy).filter(failure => !LEFT_OUT.includes(failure));
+
+    function assertFailure(failures, pattern) {
+        assert.ok(failures.some(failure => pattern.test(failure)), `no ${pattern} in ${JSON.stringify(failures)}`);
+    }
+
+    it('proves the unplanted copy but for the suites it leaves out', () => {
+        const copy = planted(() => {});
+        assert.deepEqual(proveExport(upstream, sources, copy), LEFT_OUT);
+        assert.deepEqual(compareTrees(subset, copy), {failures: [], reports: []});
+    });
+
+    it('fails on a corpus shortened before its index was written', () => {
+        const copy = planted(directory => {
+            rewrite(directory, 'index.txt',
+                text => text.replace(/^case single square .*\n/m, '').replace('cases 93', 'cases 92'));
+            rmSync(join(directory, SQUARE_CASE));
+            rmSync(join(directory, SQUARE_TRACE));
+        });
+        assert.deepEqual(failuresOf(copy), [
+            'index.txt: suite single holds 59 cases, not 60',
+            'index.txt: 92 cases, not 1071',
+            'pin Square: 0 cases bear the name',
+        ]);
+    });
+
+    it('fails on an index line that is not upstream\'s', () => {
+        const enrolled = plantedFile('index.txt',
+            text => text.replace('case single square upstream clean ', 'case single square upstream known_defect '));
+        assertFailure(failuresOf(enrolled), /^index\.txt: the line of single_square is not upstream's$/);
+        const renamed = plantedFile('index.txt', text => text.replace('case single square ', 'case single squarf '));
+        assertFailure(failuresOf(renamed), /^index\.txt: upstream has no case single_squarf$/);
+    });
+
+    const solveOf = (vertices, options) =>
+        () => recordCase(upstream, {suite: 'single', name: 'planted', title: 'planted', roster: '-', vertices, options});
+    const BOW_TIE = [{x: 0, y: 0}, {x: 10, y: 10}, {x: 10, y: 0}, {x: 0, y: 10}];
+
+    it('fails by name on what the format cannot say', () => {
+        assert.throws(solveOf(BOW_TIE, {}), /case single_planted: a self-intersecting solve/);
+        assert.throws(solveOf(BOW_TIE, {colour: 1}), /case single_planted: unknown option: colour/);
+        assert.throws(solveOf(BOW_TIE, {holes: []}), /case single_planted: an explicitly empty holes array/);
+        assert.throws(solveOf([null, null, null], {}), /case single_planted: /);
+    });
+
+    /** An upstream whose `entry` answers with what `change` makes of the real answer. */
+    const answering = (entry, change) => ({
+        ...upstream,
+        core: {
+            ...upstream.core,
+            [entry]: (vertices, options) => change(upstream.core[entry](vertices, options), vertices),
+        },
+    });
+
+    /** An upstream whose stepped solve has `change` made to its first snapshot. */
+    const snapshotting = change => answering('solveSkeletonStepped', stepped =>
+        ({...stepped, snapshots: [change(stepped.snapshots[0]), ...stepped.snapshots.slice(1)]}));
+
+    /** An upstream whose probe shows the recorder what `change` makes of the wavefront at each boundary. */
+    const linking = change => ({
+        ...upstream,
+        probe: {
+            setWavefrontProbe: installed => upstream.probe.setWavefrontProbe(changedProbe(installed, change)),
+        },
+    });
+
+    const ASSERTIONS = {
+        'solveSkeleton differing from the stepped solve': [
+            () => answering('solveSkeleton', result => ({...result, complete: !result.complete})),
+            /differ in complete/,
+        ],
+        'a last snapshot that is not the final graph': [
+            () => answering('solveSkeletonStepped',
+                stepped => ({...stepped, snapshots: stepped.snapshots.slice(0, -1)})),
+            /the last snapshot is not the final graph/,
+        ],
+        'weights that are not the graph\'s': [
+            () => answering('solveSkeletonStepped', stepped => ({
+                ...stepped,
+                result: {...stepped.result, weights: stepped.result.weights.map(weight => 2 * weight)},
+            })),
+            /result\.weights is not the graph's/,
+        ],
+        'a solve that mutates its input': [
+            () => answering('solveSkeletonStepped', (stepped, vertices) => {
+                vertices.reverse();
+                return stepped;
+            }),
+            /mutated its input or options/,
+        ],
+        'ids that are not indices': [
+            () => snapshotting(graph =>
+                ({...graph, nodes: graph.nodes.map(node => ({...node, id: node.id + 1}))})),
+            /ids are not indices/,
+        ],
+        'a snapshot with other loops than the graph': [
+            () => snapshotting(graph => ({...graph, loops: []})),
+            /a snapshot differs from the graph in loops/,
+        ],
+        'a probe that is never called': [
+            () => ({...upstream, probe: {setWavefrontProbe: () => {}}}),
+            /the boundaries and the snapshots differ in number/,
+        ],
+        'an index on a refusal kind that has none': [
+            () => answering('solveSkeletonStepped', () => {
+                throw new upstream.core.SkeletonInputRefusal('loop-table', 'planted', {index: 0});
+            }),
+            /an index on the refusal kind loop-table/,
+        ],
+        'a link on an exterior edge': [
+            () => linking(() => ({clockwiseNeighbour: [1]})),
+            /edge 0 holds the wavefront link 1/,
+        ],
+        'a link to no edge': [
+            () => linking(({edges, numExteriorNodes}) => ({
+                clockwiseNeighbour: [...new Array(numExteriorNodes).fill(-1), edges.length],
+            })),
+            /holds the wavefront link/,
+        ],
+        'links beyond the edges': [
+            () => linking(({edges}) => ({clockwiseNeighbour: new Array(edges.length + 1).fill(-1)})),
+            /a wavefront link beyond the edges/,
+        ],
+    };
+    for (const [what, [plant, failure]] of Object.entries(ASSERTIONS)) {
+        it(`fails a record on ${what}`, () => {
+            const square = gatherCases(upstream).find(item => item.suite === 'single' && item.name === 'square');
+            assert.throws(() => recordCase(plant(), square), failure);
+        });
+    }
+
+    it('loads nothing with Node options set', () => {
+        process.env.NODE_OPTIONS = '--no-warnings';
+        try {
+            assert.throws(() => loadUpstream(ROOT, sources), /not loaded with NODE_OPTIONS set/);
+        } finally {
+            delete process.env.NODE_OPTIONS;
+        }
+    });
+
+    it('loads no module from outside the pinned blobs', () => {
+        const {probe} = ENTRIES;
+        const importing = new Map(sources).set(probe, `import 'left-pad';\n${sources.get(probe)}`);
+        assert.throws(() => loadUpstream(ROOT, importing), /module outside the pinned blobs: left-pad from /);
+        const cut = new Map(sources);
+        assert.ok(cut.delete(probe.replace('wavefront-check', 'wavefront-links')));
+        assert.throws(() => loadUpstream(ROOT, cut), /module outside the pinned blobs: .*wavefront-links/);
+    });
+
+    it('loads nothing without upstream\'s compiler options', () => {
+        const under = text => () => loadUpstream(ROOT, new Map(sources).set(TSCONFIG, text));
+        assert.throws(under('{}'), /holds no compilerOptions/);
+        assert.throws(under('{'), /tsconfig\.base\.json is not JSON/);
+    });
+
+    it('finds 60 and 21 pins, and fails on a table that holds another number', () => {
+        assert.equal(readPinnedDigests(sources).size, 81);
+        const short = sources.get(DIGEST_TEST).replace(/^ {4}'Triangle': .*\n/m, '');
+        assert.throws(() => readPinnedDigests(new Map(sources).set(DIGEST_TEST, short)), /holds 59 pins, not 60/);
+    });
+
+    /** Moves node 0 of the final snapshot by one unit in the last place. */
+    function moveNodeZero(text) {
+        const lines = text.split('\n');
+        const at = lines.findLastIndex(line => line.startsWith('node 0 '));
+        const [, , x, y] = lines[at].split(' ');
+        const view = new DataView(new ArrayBuffer(8));
+        view.setFloat64(0, parseNumber(x));
+        lines[at] = `node 0 ${formatNumber(doubleFromBits(view.getBigUint64(0) + 1n))} ${y}`;
+        return lines.join('\n');
+    }
+
+    it('breaks each pin by a changed node coordinate', () => {
+        const pinned = readIndex(subset).filter(row => PINNED_SUITES.has(row.suite))
+            .map(row => casePath(row, 'case'));
+        const copy = planted(directory => pinned.forEach(path => rewrite(directory, path, moveNodeZero)));
+        const failures = failuresOf(copy).filter(failure => failure.startsWith('pin '));
+        assert.equal(failures.length, 81);
+        assert.ok(failures.every(failure => /the digest from .* differs/.test(failure)));
+    });
+
+    const ZEROES = {
+        'of an input': /^(vertex 0 0 0) (0)$/m,
+        'of a snapshot': /^(edge \d+ \d+(?: \S+)?) (-?0)(?=$| )/m,
+    };
+    const flipZero = pattern => text =>
+        text.replace(pattern, (_line, head, zero) => `${head} ${zero === '0' ? '-0' : '0'}`);
+    for (const [where, pattern] of Object.entries(ZEROES)) {
+        it(`fails on a flipped zero ${where}`, () => {
+            const copy = plantedFile(SQUARE_CASE, flipZero(pattern));
+            assertFailure(failuresOf(copy), /single\/square\.case: differs from the live solve/);
+        });
+    }
+
+    it('fails on a dropped record of a case and of a trace', () => {
+        assertFailure(failuresOf(plantedFile(SQUARE_CASE, dropFirst('in'))), /single\/square\.case: .*missing/);
+        assertFailure(failuresOf(plantedFile(SQUARE_TRACE, dropFirst('position'))), /single\/square\.trace: /);
+    });
+
+    const subsetText = path => readFileSync(join(subset, path), 'utf8');
+
+    it('reads no trace that lacks a record of an interior edge, or its exterior count', () => {
+        const trace = subsetText(SQUARE_TRACE);
+        for (const kind of ['max_offset', 'link']) {
+            assert.throws(() => parseTrace(dropFirst(kind)(trace)), new RegExp(`${kind} 4 is missing`));
+        }
+        assert.throws(() => parseTrace(dropFirst('exterior')(trace)), /expected 'exterior'/);
+        assert.throws(() => parseTrace(trace.replace('\nexterior 4\n', '\nexterior 99\n')), /no ids lie from 99/);
+    });
+
+    it('reads no record out of place, and no unknown oracle', () => {
+        const text = subsetText(SQUARE_CASE);
+        assert.throws(() => parseCase(text.replace(/^(node 0 .*\n)/m, '$1$1')), /node 0 is out of place/);
+        const diagnosed = text.replace('\ndiagnostics 0\n',
+            '\ndiagnostics 1\ndiagnostic 0 causality_violation area edge 4 1\n');
+        assert.throws(() => parseCase(diagnosed), /no causality oracle 'area'/);
+    });
+
+    const NUMBERS = {
+        'a number that does not give its bits': [
+            // The next double's spelling beside 0.1's bits.
+            text => text.replace('number 0.1 ', 'number 0.10000000000000002 '),
+            /^numbers\.txt: number 7 /,
+        ],
+        'a number that is not decision 26\'s': [
+            text => text.replace(/^number 0\.1 .*$/m, 'number 1 3ff0000000000000'),
+            /^numbers\.txt: number 7 /,
+        ],
+        'a number too few': [dropFirst('number'), /^numbers\.txt: 38 numbers, not 39$/],
+    };
+    for (const [what, [change, failure]] of Object.entries(NUMBERS)) {
+        it(`fails on ${what}`, () => {
+            assertFailure(failuresOf(plantedFile('numbers.txt', change)), failure);
+        });
+    }
+
+    it('fails on a missing file', () => {
+        const copy = planted(directory => rmSync(join(directory, SQUARE_CASE)));
+        assertFailure(failuresOf(copy), /^missing: cases\/single\/square\.case$/);
+        assert.deepEqual(compareTrees(subset, copy).failures, [`missing: ${SQUARE_CASE}`]);
+    });
+
+    it('fails on a surplus file', () => {
+        const copy = planted(directory => writeUnder(directory, 'cases/single/planted.case', 'planted\n'));
+        assertFailure(failuresOf(copy), /^surplus: cases\/single\/planted\.case$/);
+        assert.deepEqual(compareTrees(subset, copy).failures, ['surplus: cases/single/planted.case']);
+    });
+
+    const incomplete = text => text.replace('\ncomplete 1\n', '\ncomplete 0\n');
+
+    it('fails on a differing byte, and only reports it in the case file of a golden', () => {
+        const changed = plantedFile(SQUARE_CASE, incomplete);
+        assert.deepEqual(compareTrees(subset, changed), {failures: [`differs: ${SQUARE_CASE}`], reports: []});
+        const golden = planted(directory => {
+            rewrite(directory, 'index.txt',
+                text => text.replace('case single square upstream ', 'case single square SSC.D1 '));
+            rewrite(directory, SQUARE_CASE, incomplete);
+        });
+        assert.equal(readGoldens(subset).size, 0);
+        assert.equal(readGoldens(golden).size, 1);
+        assertNoGoldens(subset);
+        assert.throws(() => assertNoGoldens(golden), /holds 1 golden case/);
+        assert.deepEqual(compareTrees(subset, golden), {failures: [], reports: [`differs: ${SQUARE_CASE}`]});
+        rewrite(golden, SQUARE_TRACE, dropFirst('position'));
+        assert.deepEqual(compareTrees(subset, golden).failures, [`differs: ${SQUARE_TRACE}`]);
+    });
+});

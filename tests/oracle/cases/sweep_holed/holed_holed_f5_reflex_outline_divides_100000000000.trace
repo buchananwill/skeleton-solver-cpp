@@ -1,0 +1,203 @@
+skeleton_trace 1
+boundaries 6
+exterior 11
+boundary 0 11 22 22
+inputs 1
+input 0 11 11 12 13 14 15 16 17 18 19 20 21
+position 0 -0.625 -0.1875
+position 1 -0.59375 0.1875
+position 2 -0.0625 0.20625019073486328
+position 3 0 -0.09375
+position 4 0.0625 0.19999980926513672
+position 5 0.625 0.17500019073486328
+position 6 0.59375 -0.20625019073486328
+position 7 -0.2696218490600586 0.008691787719726562
+position 8 -0.32119178771972656 0.042878150939941406
+position 9 -0.3553781509399414 -0.008691787719726562
+position 10 -0.30380821228027344 -0.042878150939941406
+max_offset 11 0.39561212666632384
+max_offset 12 0.39364509698310446
+max_offset 13 0.38636067716531397
+max_offset 14 0.021295889300624597
+max_offset 15 0.3886378407628149
+max_offset 16 0.39371548579700877
+max_offset 17 0.39310456743445293
+max_offset 18 0.17187264899874963
+max_offset 19 0.11049303268298008
+max_offset 20 0.18693616244473152
+max_offset 21 0.1082457689381769
+accepted 0 0
+accepted 1 0
+accepted 2 0
+accepted 3 0
+accepted 4 0
+accepted 5 0
+accepted 6 0
+accepted 7 0
+accepted 8 0
+accepted 9 0
+accepted 10 0
+accepted 11 0
+accepted 12 0
+accepted 13 0
+accepted 14 0
+accepted 15 0
+accepted 16 0
+accepted 17 0
+accepted 18 0
+accepted 19 0
+accepted 20 0
+accepted 21 0
+link 11 12 17
+link 12 13 11
+link 13 14 12
+link 14 15 13
+link 15 16 14
+link 16 17 15
+link 17 11 16
+link 18 19 21
+link 19 20 18
+link 20 21 19
+link 21 18 20
+boundary 1 12 24 24
+inputs 2
+input 0 4 15 16 17 22
+input 1 8 11 12 13 18 19 20 21 23
+position 11 -0.00018189279002287062 -0.1794530367160616
+max_offset 22 0.38665148570372765
+max_offset 23 0.38269246034030385
+accepted 14 1
+accepted 22 0
+accepted 23 0
+link 11 12 23
+link 13 23 12
+link 14 - -
+link 15 16 22
+link 17 22 16
+link 22 15 17
+link 23 11 13
+boundary 2 14 27 27
+inputs 2
+input 0 3 15 22 24
+input 1 9 11 12 13 18 19 20 23 25 26
+position 12 0.41540864257965127 -0.009679802971514467
+position 13 -0.28616571984828465 -0.12991173687747126
+max_offset 24 0.19953980582445963
+max_offset 25 0.1586413077363814
+max_offset 26 0.20631342418500015
+accepted 5 1
+accepted 16 1
+accepted 17 1
+accepted 21 1
+accepted 24 0
+accepted 25 0
+accepted 26 0
+link 11 12 25
+link 15 24 22
+link 16 - -
+link 17 - -
+link 18 19 26
+link 20 25 19
+link 21 - -
+link 22 15 24
+link 23 26 13
+link 24 22 15
+link 25 11 20
+link 26 18 23
+boundary 3 16 29 29
+inputs 2
+input 0 5 11 12 20 25 27
+input 1 5 13 18 23 26 28
+position 14 0.22017013054742848 -0.003840617174673552
+position 15 -0.33927420923437407 0.1320819861078224
+max_offset 27 0.20681772511843055
+max_offset 28 0.16287804164283243
+accepted 3 1
+accepted 4 1
+accepted 15 1
+accepted 19 1
+accepted 22 1
+accepted 24 1
+accepted 27 0
+accepted 28 0
+link 12 27 11
+link 13 23 28
+link 15 - -
+link 18 28 26
+link 19 - -
+link 20 25 27
+link 22 - -
+link 24 - -
+link 27 20 12
+link 28 13 18
+boundary 4 18 33 33
+inputs 4
+input 0 3 12 27 29
+input 1 3 11 25 30
+input 2 3 13 28 31
+input 3 3 23 26 32
+position 16 -0.5045912280036481 -0.03893862351872175
+position 17 -0.13007689813954168 0.036978807196375016
+max_offset 29 0.1687992596093757
+max_offset 30 0.19340159546693186
+max_offset 31 0.1755259096539536
+max_offset 32 0.19144617266586472
+accepted 18 1
+accepted 20 1
+accepted 29 0
+accepted 30 0
+accepted 31 0
+accepted 32 0
+link 11 30 25
+link 12 27 29
+link 13 31 28
+link 18 - -
+link 20 - -
+link 23 26 32
+link 25 11 30
+link 26 32 23
+link 27 29 12
+link 28 13 31
+link 29 12 27
+link 30 25 11
+link 31 28 13
+link 32 23 26
+boundary 5 22 33 33
+inputs 0
+position 18 -0.47075862724896245 0.058476585498760614
+position 19 -0.49130353600630744 -0.06636720059706358
+position 20 -0.16028154099143233 0.0815679243654117
+position 21 -0.14818942968035856 -0.05719942327399761
+accepted 0 1
+accepted 1 1
+accepted 2 1
+accepted 6 1
+accepted 7 1
+accepted 8 1
+accepted 9 1
+accepted 10 1
+accepted 11 1
+accepted 12 1
+accepted 13 1
+accepted 23 1
+accepted 25 1
+accepted 26 1
+accepted 27 1
+accepted 28 1
+accepted 29 1
+accepted 30 1
+accepted 31 1
+accepted 32 1
+link 11 - -
+link 12 - -
+link 13 - -
+link 23 - -
+link 25 - -
+link 26 - -
+link 27 - -
+link 28 - -
+link 29 - -
+link 30 - -
+link 31 - -
+link 32 - -
+end
