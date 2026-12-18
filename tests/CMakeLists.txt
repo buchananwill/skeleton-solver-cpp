@@ -112,6 +112,9 @@ list(REMOVE_DUPLICATES suites)
 # A list cannot cross the command line of add_test, so the emulator's words are joined with a bar.
 string(REPLACE ";" "|" emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")
 set(reports "${CMAKE_BINARY_DIR}/test_reports")
+# The runner stops a suite's program before CTest stops the runner, which would leave the program running.
+set(suite_program_seconds 270)
+set(suite_ctest_seconds 300)
 
 foreach(suite IN LISTS suites)
     add_test(NAME "${suite}"
@@ -120,6 +123,7 @@ foreach(suite IN LISTS suites)
             "-DSUITE=${suite}"
             "-DREPORT=${reports}/${suite}.xml"
             "-DEMULATOR=${emulator}"
+            "-DSUITE_SECONDS=${suite_program_seconds}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/run_suite.cmake")
-    set_tests_properties("${suite}" PROPERTIES TIMEOUT 300)
+    set_tests_properties("${suite}" PROPERTIES TIMEOUT ${suite_ctest_seconds})
 endforeach()

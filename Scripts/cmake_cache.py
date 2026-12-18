@@ -1,0 +1,45 @@
+"""Reading a CMake cache: its entries, and the tools among them that must be held to the allowed roots
+(foundation decision 44).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import NamedTuple
+
+CACHE_NAME = "CMakeCache.txt"
+CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER)?"
+                          r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"
+                          r"|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|READELF|ADDR2LINE|DLLTOOL|GCOV|MT"
+                          r"|MAKE_PROGRAM|COMMAND|CTEST_COMMAND|CPACK_COMMAND|CROSSCOMPILING_EMULATOR)")
+CACHE_ENTRY = re.compile(r"(?P<name>[A-Za-z0-9_]+):(?P<kind>[A-Z]+)=(?P<value>.*)")
+NO_TOOL = ":"  # what CMake caches for a tool the platform has no use for, as CMAKE_RANLIB under MSVC
+NOT_FOUND = "NOTFOUND"  # how CMake's value for a tool it looked for and did not find ends
+
+
+class CacheEntry(NamedTuple):
+    name: str
+    kind: str
+    value: str
+
+
+def cache_entries(cache: Path) -> list[CacheEntry]:
+    lines = cache.read_text(encoding="utf-8", errors="replace").splitlines()
+    return [CacheEntry(**found.groupdict()) for found in map(CACHE_ENTRY.fullmatch, lines) if found]
+
+
+def is_placeholder(value: str) -> bool:
+    return value in ("", NO_TOOL) or value.endswith(NOT_FOUND)
+
+
+def names_a_tool(entry: CacheEntry) -> bool:
+    is_listed = CACHED_TOOLS.fullmatch(entry.name) is not None
+    # CMake finds tools of its own that the list does not foresee, and caches each as a path to a file.
+    is_cmake_file = entry.kind == "FILEPATH" and entry.name.startswith("CMAKE_")
+    return (is_listed or is_cmake_file) and not is_placeholder(entry.value)
+
+
+def cached_tools(cache: Path) -> list[CacheEntry]:
+    """Each tool the cache names, its value cut to the program: a launcher's or an emulator's value is a list."""
+    return [entry._replace(value=entry.value.split(";")[0]) for entry in cache_entries(cache) if names_a_tool(entry)]
