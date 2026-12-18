@@ -38,8 +38,8 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
   probes/                           pun_{good,field,parameter,missed_field}.cpp,
                                     planted_{results,faults}_{main.cpp,manifest.txt}
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
-Scripts/  (modules, no command line) toolchains.py (environment, pins, reach), builds.py, lint.py (the operation),
-                                    lint_{files,text_rules,tidy}.py, lint_waivers.py, lint_samples.py (what it owns),
+Scripts/  (modules, no command line) toolchains.py (environment, pins, reach), programs.py, builds.py, lint.py,
+                                    lint_{files,source,text_rules,tidy}.py, lint_waivers.py, lint_samples.py,
                                     lint_proof.py, gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}

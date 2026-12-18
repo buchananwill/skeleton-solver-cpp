@@ -595,6 +595,13 @@ For the lead:
 - **118. The user, 2026-12-18: Unit 1's text patch may be applied: CLAUDE.md, four cpp-* agent definitions and
   standing-cpp-team, as Saved/Reviews/feature-standalone-solver/unit-1-texts.patch holds it.**
   - It answers SSC.D117's question as put, for that patch alone. It is no standing permission to edit such files.
+- **119. The second shape review of unit 1 amends §1's module list twice and is declined once.**
+  - F4 is accepted: the scanner and Source become lint_source.py, as the rules, tidy and lint all read them.
+  - F7 is accepted: running a program and Git become programs.py, which builds and the gate will also use, and
+    toolchains.py keeps environment, pins and reach.
+  - F6 is declined: the static-state analysis is one text rule's own body and changes with that rule, so a module for it
+    is a concept more than it saves (LE.R7, SSC.D50).
+  - Every other finding stands for the next revision.
 
 ## Findings
 
