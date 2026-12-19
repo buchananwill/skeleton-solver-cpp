@@ -1,8 +1,7 @@
 #include "solve_stages_event_states.h"
 
-#include "arrival.h"
 #include "collision_event.h"
-#include "geometry_roles.h"
+#include "solve_stages_arrival_values.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -17,8 +16,7 @@ namespace skeleton_solver_tests::detail
 skeleton_solver::detail::collision_event make_hand_event(hand_event const& described)
 {
     return skeleton_solver::detail::collision_event{
-        .arrival = {.distance = skeleton_solver::detail::arrival_distance{described.distance},
-                    .weight = skeleton_solver::detail::edge_weight{described.weight}},
+        .arrival = make_arrival(described.distance, described.weight),
         .position = described.position,
         .edges = {.instigator = skeleton_solver::detail::instigator_id{skeleton_solver::edge_id{described.instigator}},
                   .target = skeleton_solver::detail::collision_target_id{skeleton_solver::edge_id{described.target}}},

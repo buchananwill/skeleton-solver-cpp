@@ -273,7 +273,7 @@ void check_cluster(cluster_row const& row)
         skeleton_solver::detail::cluster_merges(events, perceptual_floor_length{1.0});
     ASSERT_TRUE(std::holds_alternative<std::vector<coincident_merge>>(result))
         << "a failure where merges were expected";
-    std::vector<coincident_merge> const& merges = std::get<std::vector<coincident_merge>>(result);
+    auto const& merges = std::get<std::vector<coincident_merge>>(result);
     ASSERT_EQ(merges.size(), row.expected.size());
     for (std::size_t index = 0; index < merges.size(); ++index)
     {

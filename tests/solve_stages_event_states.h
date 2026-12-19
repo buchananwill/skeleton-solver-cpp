@@ -13,10 +13,10 @@ namespace skeleton_solver_tests::detail
 {
 struct hand_event
 {
-    double distance;
+    double distance{};
     skeleton_solver::vector2 position;
-    int instigator;
-    int target;
+    int instigator{};
+    int target{};
     skeleton_solver::detail::collision_type type{skeleton_solver::detail::collision_type::interior_pair};
     double weight{1.0};
 };
