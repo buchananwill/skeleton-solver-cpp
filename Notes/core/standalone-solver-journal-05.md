@@ -656,6 +656,153 @@ For the lead:
     `terminate_edges_at_point` are unchanged.
   - Expected figure on the unit's own tree: 4,542 passed, none red (4,541 plus one new row). The verifier runs after the
     LLVM and node 9 builds.
+- **254. The user, 2026-12-19: The user's instinct, 2026-12-19: public inputs of NaN are rejected, and a NaN in any
+  public output is per se a bug; the lead adopts this as the invariant that replaces the NaN-payload exception.**
+  - **Inputs are already refused:** node 6 refuses a non-finite vertex (`non_finite_vertex`) and a weight that is not
+    finite and positive (decision 17: `!is_finite(w) || w <= 0`, so NaN and -0 are refused); no input NaN is "sanitised"
+    into a solve.
+  - **Outputs:** if no public output can hold NaN, the promise "same bits on every supported platform" needs no NaN
+    exception, and the unproven hole of SSC.F107 closes by invariant, not by wording; a test asserts it over the corpus
+    and the families.
+  - **The one known source is `max_offset`** (node 7 events 14: it "ignores a time below zero and otherwise keeps the
+    `minimum`, so either zero and NaN can be stored"), which reproduces upstream's `Math.min` NaN propagation. Until
+    node 12 any NaN in a public output is a known upstream defect under SSC.D10 (an issue note and a failing test of the
+    correct result) unless the lead rules a deliberate deviation that refuses a NaN at the public boundary; the corpus
+    run decides which, as it shows whether a NaN ever escapes.
+- **255. The user, 2026-12-19: The user's steer, 2026-12-19: a negative zero in a public position or length is an
+  artefact of the arithmetic path and not geometry, and the user dislikes the library emitting it; the lead is to find
+  out whether public outputs can be normalised to +0 and what that costs.**
+  - The lead's reading: in plane geometry `-0` and `+0` are one point, and IEEE keeps the sign only for limits and
+    branch cuts, so the one place it can matter here is `atan2` on a direction along the negative x axis (a branch cut
+    of the angle's range), not a coordinate.
+  - **Open, to be measured, not assumed:** how many public outputs carry `-0` across the corpus, and whether normalising
+    them to +0 changes any downstream bit when output feeds input in recursion (node 11); the inventory's `_signed_zero`
+    stage rows and the oracle vectors currently pin the sign.
+  - A normalisation would be a recorded deviation from the TypeScript's bits, taken now with a difference-register entry
+    or at node 12; the user rules which, on the measurement.
+- **256. The user, 2026-12-19: The user rules, 2026-12-19: count the negative zeros in the oracle's public outputs now;
+  if there are none, or under about ten, decline to match the behaviour; the lead reads the rule as "decline unless
+  normalising changes a downstream result", and that reading is for the user to confirm.**
+  - **The lead's first Grep, before the count is made properly:** 6,127 `-0` tokens in 402 files of tests/oracle, with
+    inputs and outputs not separated, so the threshold is not met by the raw figure and the proper count of public
+    outputs is the measurement's Part A.
+  - A read-only Sonnet measurement (Saved/Reviews/feature-standalone-solver/negative-zero-measurement.md) separates
+    input from outcome records by family and field kind (Part A), and tests whether normalising input `-0` or output
+    `-0` to +0 changes any upstream result, recursion regions included (Part B).
+  - Any downstream change the test finds is a finding about the TypeScript's fragility and no veto on declining.
+- **257. feature/llvm-22 (316f21e) is merged into feature/standalone-solver on the verifier's record, and node 7's unit
+  2 draft (f00669a, feature/solver-wall-time) goes to both reviewers.**
+  - **The record the lead read:** tree 316f21e clean before and after; `tooling` ran 455 tests in 735 s and passed (OK);
+    `configure windows_clang_sanitised` passed; `test windows_clang_sanitised` passed with 4,541 passed, none red, on
+    clang 22.1.8 (pinned), with no error or warning in the captured output; `build/windows_clang_sanitised/pictures`
+    holds 93 `.svg` files (60 `single`, 12 `weighted`, 21 `holed`), file presence only. The compiler's identity rests on
+    the tool's printed toolchain line, not on the CMake cache.
+  - **What the figures do not cover:** the decision 28 and 47 measurement jobs and the decision 35 sample re-proof are
+    not done; `linux_clang_sanitised` and `configure linux_arm64_clang` are not run; the job calls for `verify all` (it
+    changes the toolchain and presets, SSC.D208), taken with unit 2's close on the merged tree.
+  - **The merge brings the three CLAUDE.md edits the user approved (SSC.D199)** and leaves the `verify all` row's "a
+    numeric primitive" wording, which is the user's: the row now adds "a toolchain pin" and still lists the numeric
+    primitive.
+  - **Unit 2's draft (46 stage rows):** the implementer gave neither `wall_time` nor `graph_denormalisation` a fusion
+    probe, against the lead's brief, because after reusing `dot`, `subtract` and `denormalise_position` neither performs
+    floating-point arithmetic of its own; under decision 49 as amended (SSC.D231) that ruling stands and the safety
+    reviewer verifies it by reading. Unit 2 is cut from unit 1's first draft, so a rebase onto unit 1's revision is owed
+    before its build.
+- **258. The user, 2026-12-19: The user rules, 2026-12-19: the "no public NaN or infinity" invariant is confirmed, and
+  the library declines to match a negative zero: no public output carries -0.**
+  - **The invariant (amends SSC.D254's proposal to a ruling):** no public output double is NaN or infinite; a test
+    asserts it over the corpus and the node 7 families. Together with the decline below, the promise "same version,
+    input and options give the same bits on every supported platform" is stated without a NaN exception.
+  - **The decline (on SSC.F108):** the only `-0` upstream emits is in an edge's basis vector, 3,635 tokens in 280 case
+    files and none in a position, length, offset time or any other field; normalising it, or the input sign of any zero,
+    changed no downstream result in 714 solves and 1,080 recursion trees (the recursion zero is vacuous). The library
+    normalises a `-0` basis component to +0 at the public boundary, as a recorded deviation from the TypeScript's bits,
+    with an invariant row beside the NaN and infinity ones.
+  - **Internal values are unchanged:** parity inside a solve is untouched, since only the public result is normalised
+    and strips and rings carry no basis.
+  - The user's reason for the second ruling: angles 2 pi apart are semantically identical.
+- **259. Node 7's unit 2, safety review cycle 1, is in (6 findings, 1 unconfirmed): F6 is declined for unit 2 and put to
+  the lead as a cross-unit convention, and the revision waits for the style report.**
+  - **Port fidelity: no finding:** the reviewer compared the offset, clearance, direction and rate oracles,
+    `make_wall_segment`, the dating wall and the denormalisation step for step with upstream at the pin, including
+    `value_or(source)`, `read_weight_or_unit`, the two loops and the probe decision (only `causality_check` has
+    arithmetic of its own).
+  - **F6? declined for unit 2:** `make_wall_segment` and `inward_distance_from_wall` index `edges` and `nodes`
+    unchecked, as upstream does and as unit 1's `get_edge` and `get_node` do; where upstream throws a TypeError on a bad
+    id the C++ would be undefined, reachable only from a malformed graph the solver itself built. Whether those two
+    readers range-check once, or the ids of a solver-built graph are trusted as a documented contract proved under the
+    address sanitiser, is one convention for every later unit, so the lead rules it before unit 3 is briefed, not unit 2
+    alone.
+  - F1 to F5 accepted as reported: rows for the exact-sign half of antiparallel (parents (0,0), a sine under the bar, a
+    negative rate), a clearance and offset row with a `to_unit` other than 1, a sine of 1e-5 to tell
+    `max(perceptual, conditioning)` from the perceptual bound alone, tests for the three untested guards, and an
+    offset-skip row for a node with no interior edge.
+- **260. The user, 2026-12-19: The user approves, 2026-12-19: installing a Linux x64 Node 24.6.0 in Ubuntu for the
+  second-platform oracle run, and deleting the leftover Saved/scratch_manifest.py.**
+  - **Done:** the lead downloaded node-v24.6.0-linux-x64.tar.xz and SHASUMS256.txt from nodejs.org/dist/v24.6.0 into the
+    new empty directory /home/thele/node-24.6.0-download in Ubuntu, verified the tarball's SHA-256 against the published
+    list (OK; the list itself came over HTTPS, and its GPG signature was not checked), and unpacked it to
+    /home/thele/toolchains/node-v24.6.0-linux-x64, with no PATH, registry or WSL setting changed. It reports Node
+    v24.6.0, V8 13.6.233.10-node.24, linux x64: the same Node and V8 the oracle pins on win32 x64, so a comparison
+    isolates the platform.
+  - The throwaway Saved/scratch_manifest.py (untracked, a regeneration script of the node 9 manifest) is deleted.
+  - A Sonnet measurement runs the oracle's export under the Linux Node in a scratch copy with only the platform guard
+    relaxed, and compares every data set with the committed tests/oracle by hash; the committed guard and data are
+    untouched. Its record is Saved/Reviews/feature-standalone-solver/oracle-second-platform-linux.md.
+- **261. Unit 1's branch takes the arc branch by merge, a verifier runs its first build, and the lead corrects the
+  expected figure: 4,568, not 4,542.**
+  - Unit 1's branch (feature/solver-state, revision 191acc0) was cut from c650acc and so lacked LLVM 22 and the audit-2
+    fixes; the arc branch is merged into it (a merge into a topic branch, never the reverse), so the build runs on the
+    toolchain that will merge.
+  - **The figure:** the arc base is 4,541 and unit 1 adds 27 stage rows (`state` 13, `graph_edits` 14): 4,568 passed,
+    none red. SSC.D253's "4,542" and the implementer's "4,541 plus one new row" counted only the row added in the
+    revision and are withdrawn.
+  - The verifier runs the full `test windows_clang_sanitised` (smoke and picture check included) and reports the
+    manifest's `skeleton.solve_stages.` row count, the picture directory's file count and any LLVM 22 warning.
+- **262. Node 7's unit 2, cycle 1, is ruled: the safety (6, one unconfirmed) and style (33, one unconfirmed) reports go
+  to one fresh implementer, who first merges unit 1's revision into unit 2's branch.**
+  - **Safety F6 declined, and the cross-unit convention is ruled:** ids of a solver-built graph are trusted by contract
+    (node 6 validates the input, the solver builds the graph); where upstream guards `!edge`, `!node` or `?.` the port
+    keeps a range check, and where it does not the code indexes through unit 1's `get_edge` and `get_node`, the one
+    indexing site; a bad id is a solver bug the address sanitiser finds in the stage rows and the corpus. Every later
+    unit follows this.
+  - **Style F8 adjudicated (SSC.D231's one file per feature against SSC.D253's suite-wide pun-check file):** per-feature
+    files `solve_stages_<feature>_pun_checks.cpp`, since a suite-wide file is the collision point that parallel writers
+    share; unit 1's `solve_stages_pun_checks.cpp` keeps its name, as it covers the suite's first two features. F7: every
+    test file carries the `solve_stages_` prefix. F33: the three NaN and signed-zero rows get their suffixes, so
+    SSC.D251's rule covers unit 2.
+  - **The unconfirmed style finding (`!travel` at causality_check.cpp:358-359)** is ruled by evidence: remove it, run
+    `dev.py lint` on the file, and keep the check only if clang-tidy's unchecked-optional-access check then fails.
+  - All other findings accepted as reported; unit 2's revision stays unbuilt until review, then waits its turn for a
+    verifier.
+- **263. The output-invariant amendment (e4b13fa, DIFF-70) is accepted, and the lead rules its four open questions.**
+  - **Q1, the comparison against upstream: a narrow, named excuse.** `find_outcome_differences` stays strict on every
+    bit except one: a `-0` component in the recorded outcome is read as +0 (DIFF-70), so the 235 corpus cases whose
+    upstream basis holds `-0` do not differ, no case is marked in the index, and the viewer shows no spurious
+    difference; the C++ output's +0 must equal that reading.
+  - **Q2, snapshots:** the invariants (no NaN, no infinity, no `-0` in any public double) are rows of their own over the
+    whole `stepped_solve_outcome`, final result and every snapshot, run over every corpus case and every family case
+    including `unwound`; `find_unsoundness` and its skip of `unwound` stay as they are.
+  - **Q3, other routes to a NaN or `-0`:** the normalisation is general, not only the basis: the result's last step sets
+    every `-0` among the public doubles to +0 (positions, lengths, bases, offsets and a causality magnitude, which is
+    `-0` when a dot is +0), so DIFF-70 and node 7 40 read "any `-0`". A NaN magnitude for a NaN travel (node 7 37) is
+    upstream behaviour kept under SSC.D10 like `max_offset`, found by the invariant rows if the corpus ever shows one;
+    no refusal is added.
+  - **Q4:** one row `skeleton.single_loop.diff_70` pins the deviation (a case whose upstream basis holds `-0` solves to
+    +0 and nothing inside the solve moves), as retirement 9 asks.
+  - The edits to DIFF-70, scope 21 and 47, proof 9, node 7 40 and `find_outcome_differences` follow in one small spec
+    job.
+- **264. The user, 2026-12-19: The user approves, 2026-12-19: the cpp-style patch for CPS.R70, R71 and R73 and the edit
+  of CLAUDE.md's `verify all` row, both applied.**
+  - **The patch** (Saved/Reviews/feature-standalone-solver/cpp-style-r70-r71-r73.patch) is applied to
+    .claude/skills/cpp-style/SKILL.md: CPS.R70 gains the third exception (`vector2` and `double` against
+    `normalisation`, placed beside the public types' checks alone, SSC.D178); CPS.R71 says the defaulted equality is
+    constrained to a value type that is not floating-point and library code compares floating-point values through
+    `.value` (SSC.D167); CPS.R73 puts the public API boundary at `solver/include/` and says `solver/src` headers are not
+    exempt (SSC.D167). This closes the user's wait on SSC.D118's skill text.
+  - **The CLAUDE.md edit** deletes ", a numeric primitive" from the `verify all` row, so it reads: "all fifteen when a
+    unit changes the guard, the environment check, a flag, a preset or a toolchain pin", matching SSC.D208; the pin was
+    added by the LLVM 22 job (SSC.D199).
 
 ## Findings
 
@@ -730,3 +877,23 @@ For the lead:
   - If the inference holds, scope 47's promise needs one of two ruled changes: canonicalise a NaN in every public
     output, at the cost of a check, or state the promise as "the same bits, any NaN payload excepted". The user rules
     which.
+- **F108. Upstream emits a negative zero only in an edge's basis vector, and normalising it to +0 changed no downstream
+  result in anything run: 3,635 `-0` tokens in 280 of the committed case files, every one in `edges[].basisVector` (y
+  3,488, x 147), none in a position, interior-edge length, `maxOffset`, normalisation, loop map or weight.** (a
+  read-only measurement delegate (Saved/Reviews/feature-standalone-solver/negative-zero-measurement.md), read by the
+  lead, 2026-12-19)
+  - **Inputs:** 0 `-0` tokens in the input records of the committed cases; the boundary data holds 7 deliberate `-0`
+    inputs (5 normalisation, 2 weight_door) that are refusal tests.
+  - **Part B(1):** of the 1,071 cases, 714 have no holes; 712 solved and 2 were refused, and all 714 re-solved with 0
+    differences in graph, snapshots, diagnostics, completeness, normalisation, loop maps, weights and refusals. A live
+    result carries `-0` in 235 of the 712 solved cases (160,845 tokens across the final graph and every snapshot), all
+    in basis vectors. Flipping every `+0` input coordinate to `-0` (201 coordinates in 46 cases) also gave 0
+    differences.
+  - **Part B(2), recursion:** the delegate mirrored `subdivideRecursively`'s driver (it matched the real function bit
+    for bit in all 1,080 runs: 180 single-loop polygons, 6 three-level configurations each, 55,662 nodes) and found no
+    `-0` anywhere in the trees; the 0 differences there are vacuous, because strips and rings carry no basis. Weighted
+    and holed cases were not run through recursion (it takes one ring and no holes), and the `boundary/` and `numeric/`
+    data got no split.
+  - **Where it could still matter:** a basis vector is a direction, the one place a sign of zero selects a side of
+    `atan2`'s branch cut, so a host calling `atan2` on a public basis would get angles 2 pi apart for one geometric
+    direction; node 10's own `compute_direction_angle` takes position differences, not the basis.
