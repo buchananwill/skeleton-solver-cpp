@@ -14,6 +14,7 @@
 #include <cstring>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -72,4 +73,14 @@
 #include "diagnostic_blocking.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "skeleton_hole_count.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "step_failure.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "exterior_graph.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "graph_edits.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "edge_queries.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solver_state.cpp"
 #pragma GCC optimize("fp-contract=fast")
