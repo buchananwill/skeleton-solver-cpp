@@ -267,7 +267,12 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     `num_exterior_nodes` negative or above the node or edge count, `exterior_weights` not that long, an in- or
     out-edge id outside the edges, an edge's source or present target outside the nodes, an exterior edge without a
     target, an interior edge's id outside `num_exterior_nodes` to the edge count, or a parent outside the exterior ids
-    (§5 question 3). Values are not checked: a NaN or infinite position computes through as upstream's does (CSAFE.R16).
+    (§5 question 3), and, for `compute_strips` alone and after its empty-graph return (9), a loop table that does not
+    tile the exterior ids exactly once (amended by SSC.D281). `check_graph_shape` also refuses, as `malformed_result`,
+    a graph holding a non-finite position, basis component, exterior weight or present `max_offset`, since a
+    hand-built result is an input (SSC.D254) and node 7's results are finite by scope 47; a NaN `max_offset` that node 7
+    keeps from upstream as a known defect ([events](./single-loop-events-decisions.md) 14) is refused with the rest
+    (amended by SSC.D290).
 15. **Absences upstream tolerates stay tolerated**: an interior edge without a target is skipped by the projection and
     by the faces, a node without a dating wall has no time, and a face point without a time reads +0, as `?? 0` does.
 16. **`untraceable_face` is the geometric fallback walk's failure** (DIFF-58): a node with no neighbour, an arrival its
@@ -396,8 +401,10 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
 ### What rests on node 7, and what waits
 
 47. **The layer is a function of `graph` and `complete` alone**, as upstream's reads nothing else of the result, so
-    with node 7's graphs equal to upstream's bit for bit (node 7 40, node 7 proof 22) this layer's results are too, and
-    its tests read the oracle's recorded results and need no solve.
+    on one graph its results equal upstream's bit for bit, and its tests read the oracle's recorded results and need no
+    solve. It reads bases (22, 23), so over node 7's graphs, which equal upstream's bit for bit (node 7 40, node 7 proof
+    22) but for DIFF-70's `-0` set to +0, upstream's only `-0` being a basis component (SSC.F108), parity holds modulo
+    that normalisation; whether it moves a value of this layer is *(unmeasured)* (amended by SSC.D290).
 48. **Node 7's four helpers are written once, as node 7 §1 declares them**: whichever node builds first adds
     `wall_time` and `exterior_graph` with node 7's stage rows for them, and the other uses them; decision 14's check
     runs before any of them reads a caller's graph.

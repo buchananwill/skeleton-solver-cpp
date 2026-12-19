@@ -1,9 +1,8 @@
-#include "fp_environment_scope.h"
 #include "geometry_checks.h"
 #include "geometry_environment.h"
 #include "geometry_rows.h"
 #include "geometry_scenes.h"
-#include "probe_result.h"
+#include "probe_after.h"
 #include "refused_change.h"
 #include "test_registry.h"
 
@@ -18,15 +17,8 @@
 
 namespace skeleton_solver_tests::detail
 {
-struct geometry_probe_result
-{
-    change_applied changed;
-    environment_supported supported;
-    std::optional<skeleton_solver::geometry_error> projectable;
-};
-
-[[nodiscard]] geometry_probe_result probe_geometry_after(std::function<bool()> const& change,
-                                                         skeleton_solver::solve_result const& solved);
+bool apply_then_project(std::function<bool()> const& apply, skeleton_solver::solve_result const& solved,
+                        std::optional<skeleton_solver::geometry_error>& projectable);
 void add_environment_row(refused_change const& row);
 
 void add_environment_rows()
@@ -39,25 +31,25 @@ void add_environment_rows()
     }
 }
 
-// The result is incomplete, so that the refusal names the environment only where the environment is checked first.
-geometry_probe_result probe_geometry_after(std::function<bool()> const& change,
-                                           skeleton_solver::solve_result const& solved)
+bool apply_then_project(std::function<bool()> const& apply, skeleton_solver::solve_result const& solved,
+                        std::optional<skeleton_solver::geometry_error>& projectable)
 {
-    fp_environment_scope const scope;
-    bool const changed = change();
-    return {.changed = change_applied{changed},
-            .supported = environment_supported{skeleton_solver::detail::is_geometry_environment_supported()},
-            .projectable = skeleton_solver::detail::check_projectable(solved)};
+    bool const changed = apply();
+    projectable = skeleton_solver::detail::check_projectable(solved);
+    return changed;
 }
 
 void add_environment_row(refused_change const& row)
 {
     add_test("skeleton.geometry.stages.environment." + std::string{row.name}, [apply = row.apply] {
-        auto const solved = make_result(make_square_graph(), completeness::incomplete);
-        auto const result = probe_geometry_after(apply, solved);
+        // Incomplete, so that the refusal names the environment only where the environment is checked first.
+        auto const incomplete = make_result(make_exterior_square_graph(), completeness::incomplete);
+        std::optional<skeleton_solver::geometry_error> projectable;
+        auto const result = probe_after(
+            [&apply, &incomplete, &projectable] { return apply_then_project(apply, incomplete, projectable); });
         EXPECT_TRUE(result.changed.value);
         EXPECT_FALSE(result.supported.value);
-        expect_geometry_outcome(result.projectable,
+        expect_geometry_outcome(projectable,
                                 skeleton_solver::geometry_error_kind::unsupported_floating_point_environment);
     });
 }

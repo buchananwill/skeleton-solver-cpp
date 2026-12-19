@@ -32,8 +32,7 @@ using edge_id_count = strong_value<struct edge_id_count_tag, std::size_t>;
 [[nodiscard]] bool has_valid_nodes(graph const& solved);
 [[nodiscard]] bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count);
 [[nodiscard]] bool has_valid_edges(graph const& solved, exterior_id_count exterior_count);
-[[nodiscard]] bool is_interior_edge_valid(interior_edge const& candidate,
-                                          exterior_id_count exterior_count,
+[[nodiscard]] bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count exterior_count,
                                           edge_id_count edge_count);
 [[nodiscard]] bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count);
 [[nodiscard]] bool is_loop_within(loop entry, std::size_t total);
@@ -148,10 +147,9 @@ bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count ext
 
 bool has_valid_edges(graph const& solved, exterior_id_count exterior_count)
 {
-    return std::ranges::all_of(std::views::iota(std::size_t{0}, solved.edges.size()),
-                               [&solved, exterior_count](std::size_t index) {
-                                   return is_edge_valid(solved, index, exterior_count);
-                               });
+    return std::ranges::all_of(
+        std::views::iota(std::size_t{0}, solved.edges.size()),
+        [&solved, exterior_count](std::size_t index) { return is_edge_valid(solved, index, exterior_count); });
 }
 
 bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count exterior_count, edge_id_count edge_count)

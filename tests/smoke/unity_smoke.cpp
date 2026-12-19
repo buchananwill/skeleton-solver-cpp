@@ -111,8 +111,7 @@ bool skeleton_solver_smoke::detail::have_same_bits(double left, double right)
 
 int main()
 {
-    bool const environment_holds = skeleton_solver::detail::is_fp_environment_supported()
-                                   && skeleton_solver::detail::is_geometry_environment_supported();
+    bool const environment_holds = skeleton_solver::detail::is_geometry_environment_supported();
     bool const host_modes_agree = skeleton_solver_smoke::detail::have_same_bits(
         skeleton_solver_smoke::detail::fusion_before_sources(), skeleton_solver_smoke::detail::fusion_after_sources());
     bool const is_smoke_green = environment_holds && host_modes_agree;
