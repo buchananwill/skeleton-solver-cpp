@@ -803,6 +803,44 @@ For the lead:
   - **The CLAUDE.md edit** deletes ", a numeric primitive" from the `verify all` row, so it reads: "all fifteen when a
     unit changes the guard, the environment check, a flag, a preset or a toolchain pin", matching SSC.D208; the pin was
     added by the LLVM 22 job (SSC.D199).
+- **265. The user, 2026-12-19: The user approves, 2026-12-19, the three older non-blocking items: further white papers
+  to cite, one second GoogleTest download for a full comparison of the vendored tree, and removing spent worktrees after
+  the merges once their notes are copied out.**
+  - **White papers (SSC.D28, SSC.F29):** an invitation for the user to supply more; nothing for the lead to do until one
+    is supplied.
+  - **GoogleTest:** a read-only Sonnet job (Saved/Reviews/feature-standalone-solver/googletest-comparison.md) fetches
+    the one recorded commit into a new empty directory outside the tracked tree, verifies its hash, and compares every
+    vendored file by SHA-256; SSC.D143's quoted hash has 41 hex characters, so it is mistyped, and the job reports what
+    the vendored tree itself records. It authorises no other fetch.
+  - **Worktrees:** removal waits for the merges, and every working note and review under a worktree's own Saved/ is
+    copied out first, because `git worktree remove` deletes ignored files with the directory; never `git clean`.
+  - **The lead accepts the spec writer's three choices** (SSC.D263): the invariant rows and the `diff_70` row under the
+    existing `skeleton.single_loop` suite, the `diff_70` row's wording as ruled, and finite positions covered by the
+    invariant rows.
+- **266. Node 7's unit 1 (feature/solver-state, merge head 34f68f8) is merged into the arc branch on the verifier's
+  record: 4,568 passed, none red, on `windows_clang_sanitised` with clang 22.1.8.**
+  - **The record the lead read:** tree 34f68f8 clean before and after; `test: PASS`,
+    `windows_clang_sanitised: PASS 4568 passed, red: none`, which equals the corrected expectation of SSC.D261 (4,541
+    plus 27 stage rows, counted in the manifest under `skeleton.solve_stages.`);
+    `build/windows_clang_sanitised/pictures` holds 93 `.svg` files. The only `warning:` lines in the build tree are two
+    CMake configure-probe lines from lld-link (`ignoring unknown argument '-v'` and `'-V'`); compile warnings were not
+    echoed by the tool, so their absence rests on the build tree only.
+  - **What the figure does not cover:** `verify`'s three closing presets (`windows_msvc` and `linux_gcc_fma` are not run
+    on this unit) and the unit's own `tooling` need (none: no script changed); they come with unit 2's close on the
+    merged tree, or at the node's gate (SSC.D208).
+- **267. The user, 2026-12-19: The user approves node 10's spec, 2026-12-19, on condition that question 7's
+  recommendation (keep `strong_value` bare for now) is unchanged after the discussion; it is unchanged, and the spec is
+  approved and merged (b39ad00).**
+  - **Question 7 stays:** `strong_value` is bare (no arithmetic, no ordering); each node 10 result is typed by role;
+    arithmetic and comparison read `.value` inside the one probed source that owns the operation (node 10 decision 53);
+    whether a quantity may opt in to arithmetic or ordering is a separate ruling after the inlining-cost and fusion
+    measurements.
+  - **Status:** `offsets-faces-decisions.md` and `offsets-faces-proof-decisions.md` are `approved`; the merge resolves
+    the index conflict by keeping both new lines and dropping the line of the issue note that `fix/audit-2` deleted.
+  - **Question 1 (atan2 from fdlibm, with its notice) is approved as recommended, conditional on a read-only check of
+    the source and licence:** the lead owes it and has dispatched it
+    (Saved/Reviews/feature-standalone-solver/atan2-source-and-licence.md); if the check disagrees with the spec's belief
+    that V8 ports fdlibm's `atan2`, the lead returns to the user before node 10's code starts.
 
 ## Findings
 
@@ -897,3 +935,14 @@ For the lead:
   - **Where it could still matter:** a basis vector is a direction, the one place a sign of zero selects a side of
     `atan2`'s branch cut, so a host calling `atan2` on a public basis would get angles 2 pi apart for one geometric
     direction; node 10's own `compute_direction_angle` takes position differences, not the basis.
+- **F109. The vendored GoogleTest is byte-identical to a fresh download of the recorded commit: all 37 vendored files
+  (36 under `include/` and `src/` plus LICENSE) match by SHA-256, none differ and none exist only in the vendored
+  copy.** (a read-only comparison delegate (Saved/Reviews/feature-standalone-solver/googletest-comparison.md), read by
+  the lead, 2026-12-19)
+  - The recorded commit is `52eb8108c5bdec04579160ae17225d66034bd723` (40 characters), found in
+    Notes/core/foundation-decisions.md line 278 and the journals; `git ls-remote --tags origin v1.17.0` agrees, and the
+    shallow fetch's `FETCH_HEAD` equals it. The vendored directory holds no provenance note of its own.
+  - **Not compared:** git history objects (working-tree bytes only), and the 114 files of `googletest/googletest/` that
+    are not vendored (CMakeLists.txt, README.md, cmake/, samples/, test/), which the delegate did not assess for the
+    build.
+  - SSC.D143 prints the hash with a stray extra `0` (41 characters); it is a typo.
