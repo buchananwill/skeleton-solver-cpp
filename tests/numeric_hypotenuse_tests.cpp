@@ -44,9 +44,10 @@ struct exact_case
 void check_exact_values()
 {
     std::vector<exact_case> const cases{
-        {{.x = 3.0, .y = 4.0}, 5.0}, {{.x = 4.0, .y = 3.0}, 5.0},  {{.x = -3.0, .y = -4.0}, 5.0},
-        {{.x = 0.0, .y = 3.0}, 3.0}, {{.x = -3.0, .y = 0.0}, 3.0}, {{.x = 0.75, .y = 1.0}, 1.25},
-        {{.x = 1.5, .y = 2.0}, 2.5}, {{.x = 0.0, .y = 0.0}, 0.0},
+        {.operands = {.x = 3.0, .y = 4.0}, .expected = 5.0},   {.operands = {.x = 4.0, .y = 3.0}, .expected = 5.0},
+        {.operands = {.x = -3.0, .y = -4.0}, .expected = 5.0}, {.operands = {.x = 0.0, .y = 3.0}, .expected = 3.0},
+        {.operands = {.x = -3.0, .y = 0.0}, .expected = 3.0},  {.operands = {.x = 0.75, .y = 1.0}, .expected = 1.25},
+        {.operands = {.x = 1.5, .y = 2.0}, .expected = 2.5},   {.operands = {.x = 0.0, .y = 0.0}, .expected = 0.0},
     };
     for (auto const& [operands, expected] : cases)
     {
