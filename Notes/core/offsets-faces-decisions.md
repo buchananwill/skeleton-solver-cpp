@@ -2,7 +2,7 @@
 title: "Offsets and Faces: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-19
 part_of: [standalone-solver-roadmap.md]
 ---
