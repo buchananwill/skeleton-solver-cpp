@@ -6,6 +6,8 @@
 #include "geometry_fusion_probe.h"
 #include "tolerance_constants.h"
 
+#include <skeleton_solver/vector2.h>
+
 #include <array>
 #include <bit>
 #include <cmath>
@@ -87,7 +89,7 @@ direction_angle compute_direction_angle(vector2 direction)
 
 double_words split_double(double value)
 {
-    std::uint64_t const bits = std::bit_cast<std::uint64_t>(value);
+    auto const bits = std::bit_cast<std::uint64_t>(value);
     auto const high = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bits >> 32));
     return {.high = high, .magnitude = high & 0x7fffffff, .low = static_cast<std::uint32_t>(bits & 0xffffffffU)};
 }

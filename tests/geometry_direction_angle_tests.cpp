@@ -3,8 +3,6 @@
 #include "same_bits.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/vector2.h>
-
 #include <gtest/gtest.h>
 
 #include <limits>
