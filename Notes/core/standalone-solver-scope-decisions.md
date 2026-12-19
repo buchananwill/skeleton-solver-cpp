@@ -295,6 +295,7 @@ nodes' specs.
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
       and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
+    - a `-0` basis component is returned as +0, and no value inside a solve changes (DIFF-70; amended by SSC.D258);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin.
@@ -368,7 +369,8 @@ nodes' specs.
 
 47. **Determinism is permanent**: one version of the library, given the same input and options, returns the same bits on
     every supported platform, compiler and build configuration, in Core, Geometry and Parcels alike, with every maths
-    function that can reach output owned by the library or exact under IEEE 754.
+    function that can reach output owned by the library or exact under IEEE 754. No public output double is NaN,
+    infinite or `-0` (DIFF-70), so the promise has no NaN exception (amended by SSC.D258).
 48. **The parity milestone is the user's ruling on evidence**: Core, Geometry and recursion match the pinned upstream
     commit outside the registered deviations, and that commit of this repository is tagged.
 49. **From parity this repository is the frontier**: it may cure, improve or re-architect without waiting on the

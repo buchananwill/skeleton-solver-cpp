@@ -337,8 +337,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 ### The result
 
 40. **Denormalising moves exactly two things, once per graph**: each position by `denormalise_position` and each
-    present `max_offset` by `denormalise_length`. Bases, weights and lengths are untouched, and each snapshot is carried
-    back on its own.
+    present `max_offset` by `denormalise_length`. Bases, weights and lengths are not denormalised, and each snapshot is
+    carried back on its own. After that, and after the causality check has read the result's graph, each `-0`
+    component of a basis is set to +0, in the result's graph and in every snapshot (DIFF-70, scope 21); this is the
+    result's last change to a double, and no value inside the solve changes (amended by SSC.D258).
 41. **Diagnostics have upstream's order** (DIFF-44): the boundary's, every step failure in order, the solve's own
     reports in order, the causality violations, then one `unresolved_edges` if any interior edge has no target. So
     `single_offset_cross_junction` reads `step_failure`, `coaxial_completion`, `unresolved_edges` *(measured)*.

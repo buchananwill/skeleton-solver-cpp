@@ -163,8 +163,9 @@ tests/oracle/solve/index.txt
 9. **A sound result is all of these, derived by the test from the public result and never from the solver's
    diagnostics alone** (CT.R8):
    - `complete`, and no diagnostic but `winding_normalised` and `vertices_canonicalised`;
-   - finite positions, ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that
-     node's `in_edges`, which ascend;
+   - no double of the result or of any snapshot is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D258);
+   - ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that node's `in_edges`,
+     which ascend;
    - every culled edge ends at its source and no other edge does;
    - the arcs, one per node pair, culled edges left out, form one tree that reaches every exterior node;
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
