@@ -10,11 +10,14 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/case_paths.cpp
     src/case_record.cpp
     src/diagnostic_names.cpp
+    src/difference_log.cpp
     src/first_word.cpp
+    src/graph_comparison.cpp
     src/index_entry.cpp
     src/number_vector.cpp
     src/numeric_group.cpp
     src/numeric_index.cpp
+    src/outcome_comparison.cpp
     src/outline_records.cpp
     src/parse_token.cpp
     src/provenance.cpp

@@ -1,4 +1,4 @@
-#include "source.h"
+#include "replay_source.h"
 
 #include <skeleton_solver/strong_value.h>
 
@@ -7,6 +7,7 @@
 #include <ios>
 #include <iostream>
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_demo/svg.h>
 #include <string>
 #include <string_view>
@@ -38,7 +39,7 @@ exit_code run_command(std::vector<std::string> const& arguments)
 
 exit_code draw_case(case_file_path const& input, svg_file_path const& output)
 {
-    std::variant<scene, source_failure> const read = read_scene(input.value);
+    std::variant<scene, source_failure> const read = read_replay_scene(input.value);
     if (std::holds_alternative<source_failure>(read))
     {
         std::cerr << std::get<source_failure>(read).message << '\n';

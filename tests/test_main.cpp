@@ -36,5 +36,7 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_headless_demo_mapping_tests();
     skeleton_solver_tests::add_headless_demo_refusal_tests();
     skeleton_solver_tests::add_headless_demo_source_tests();
+    skeleton_solver_tests::add_interactive_demo_tests();
+    skeleton_solver_tests::add_oracle_reader_outcome_tests();
     return RUN_ALL_TESTS();
 }

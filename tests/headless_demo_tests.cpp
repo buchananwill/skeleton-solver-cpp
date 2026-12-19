@@ -2,7 +2,7 @@
 #include "corpus_read.h"
 #include "expect_read.h"
 #include "picture_reading.h"
-#include "source.h"
+#include "replay_source.h"
 #include "suites.h"
 #include "test_registry.h"
 
@@ -75,7 +75,7 @@ void check_rendered_case(skeleton_solver_oracle::index_entry const& entry)
 {
     std::string const relative = skeleton_solver_oracle::make_case_path(entry);
     std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
-        skeleton_solver_demo::read_scene(make_corpus_path(relative));
+        skeleton_solver_demo::read_replay_scene(make_corpus_path(relative));
     std::optional<std::string> const case_text = read_oracle_file(relative);
     bool const is_unread = !std::holds_alternative<skeleton_solver_demo::scene>(read) || !case_text;
     if (is_unread)

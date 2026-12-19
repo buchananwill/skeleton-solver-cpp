@@ -1,5 +1,5 @@
 #include "pun_check.h"
-#include "source.h"
+#include "replay_source.h"
 
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
