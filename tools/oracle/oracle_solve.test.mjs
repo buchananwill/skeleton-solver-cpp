@@ -4,23 +4,29 @@ import assert from 'node:assert/strict';
 import {readFileSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {before, describe, it} from 'node:test';
-import {boundaryCase, ring} from './boundary_shapes.mjs';
-import {writeUnder} from './corpus.mjs';
+import {boundaryCase, boundaryId, ring} from './boundary_shapes.mjs';
+import {assertNamedCases, writeUnder} from './corpus.mjs';
 import {SOLVE_DIRECTORY} from './data_sets.mjs';
 import {
     ENVELOPE_CUTS, ROOT, dropFirst, emptyDirectory, plantedCopy, refusesEachCut, rewrite,
 } from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
-import {findGaps, unreachedBlocksOf} from './solve_coverage.mjs';
-import {assertNoOutlinePredicate, gatherSolveCases} from './solve_corpus.mjs';
-import {gatherSolve} from './solve_data.mjs';
-import {solveCaseId} from './solve_families.mjs';
+import {blockKey, findGaps, unreachedBlocksOf} from './solve_coverage.mjs';
+import {assertNoOutlinePredicate, gatherSolve, gatherSolveCases} from './solve_corpus.mjs';
 import {formatSolveIndex, parseSolveIndex, solvePath, writeSolve} from './solve_format.mjs';
-import {proveSolveFiles} from './solve_proof.mjs';
+import {proveSolveData, proveSolveFiles} from './solve_proof.mjs';
 import {recordCase} from './solve_record.mjs';
-import {SOLVER_FILES, UNREACHED_BLOCKS} from './solve_unreached.mjs';
+import {assertSortWitnesses} from './solve_sorts.mjs';
+import {NEVER_CALLED, NOT_PORTED, SOLVER_FILES, STAGE_TEST, UNREACHED_BLOCKS} from './solve_unreached.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
 import {loadUpstream} from './upstream_modules.mjs';
+
+/** The features of the unit split, under which a stage row lies (`skeleton.solve_stages.<feature>.<row>`). */
+const FEATURES = [
+    'state', 'graph_edits', 'causality', 'denormalisation', 'links', 'arrivals', 'bisectors', 'splits', 'pricing',
+    'memo', 'event_order', 'coincidence', 'ladder', 'pair', 'triangle', 'layer_links', 'merges', 'layer_events',
+    'births', 'layer', 'driver', 'pipeline',
+];
 
 describe('the solve data', () => {
     const SQUARE = 'roster_reversed/single_square';
@@ -40,7 +46,7 @@ describe('the solve data', () => {
     const failuresOf = copy => proveSolveFiles(gathered, copy);
     const plantedFile = (path, change) => failuresOf(planted(directory =>
         rewrite(directory, `${SOLVE_DIRECTORY}/${path}`, change)));
-    const recordNamed = id => gathered.records.find(({item}) => `${item.family}/${item.name}` === id);
+    const recordNamed = id => gathered.records.find(({item}) => boundaryId(item) === id);
     const writtenText = path => readFileSync(join(written, SOLVE_DIRECTORY, path), 'utf8');
     const inFamily = family => gathered.records.filter(({item}) => item.family === family);
 
@@ -57,8 +63,8 @@ describe('the solve data', () => {
 
     it('marks the 27-gon with DIFF-67 and nothing else', () => {
         const marked = gathered.cases.filter(({deviation}) => deviation !== null)
-            .map(item => [solveCaseId(item), item.deviation]);
-        assert.deepEqual(marked, [['sort_regular_27', 'diff_67']]);
+            .map(item => [boundaryId(item), item.deviation]);
+        assert.deepEqual(marked, [['sort/regular_27', 'diff_67']]);
     });
 
     it('winds the roster the other way, and upstream says so in every solved case', () => {
@@ -110,28 +116,37 @@ describe('the solve data', () => {
         const {fixtures} = upstream;
         const short = {...upstream, fixtures: {...fixtures, FULL_CORPUS: fixtures.FULL_CORPUS.slice(1)}};
         assert.throws(() => gatherSolveCases(short), /the roster holds 71 cases, not 72/);
+        const defective = {...upstream, fixtures: {...fixtures, isKnownDefectPolygon: () => true}};
+        assert.throws(() => gatherSolveCases(defective), /the clean fixtures number 0, not 53/);
+    });
+
+    it('fails where two cases have one id', () => {
+        const [first] = gathered.cases;
+        assert.throws(() => assertNamedCases([first, first]), /two cases are named exhibits\/seed_795/);
+        assert.throws(() => assertNamedCases([boundaryCase('exhibits', 'Bad Name', [])]),
+            /exhibits\/Bad Name is no family and name/);
     });
 
     it('fails where a case meets an outline predicate', () => {
         const bowTie = boundaryCase('exhibits', 'bow_tie', ring([[0, 0], [10, 10], [10, 0], [0, 10]]));
         assert.throws(() => assertNoOutlinePredicate(upstream, [bowTie]),
-            /exhibits_bow_tie meets the outline predicates/);
+            /exhibits\/bow_tie meets the outline predicates/);
     });
 
     it('fails where a single-loop step is of several rings, and not a holed one', () => {
         const severalRings = {...upstream, ringsOfWavefront: () => [[0, 1, 2], [3, 4, 5]]};
         const {item} = recordNamed(SQUARE);
-        assert.throws(() => recordCase(severalRings, item, solveCaseId),
+        assert.throws(() => recordCase(severalRings, item, boundaryId),
             /input 0 of boundary 0 is a step of 2 rings/);
         const holed = {...item, options: {holes: [{vertices: ring([[2, 2], [4, 2], [4, 4], [2, 4]])}]}};
-        assert.doesNotThrow(() => recordCase(severalRings, holed, solveCaseId));
+        assert.doesNotThrow(() => recordCase(severalRings, holed, boundaryId));
     });
 
     describe('the index', () => {
         it('reads back what it wrote, and writes again what it read', () => {
-            const text = formatSolveIndex(gathered.cases);
+            const text = formatSolveIndex(gathered.index);
             const read = parseSolveIndex(text);
-            assert.deepEqual(read, gathered.cases.map(({family, name, deviation}) => ({family, name, deviation})));
+            assert.deepEqual(read, gathered.index);
             assert.equal(formatSolveIndex(read), text);
         });
 
@@ -148,36 +163,76 @@ describe('the solve data', () => {
         refusesEachCut('refuses an index with', CUTS, () => writtenText('index.txt'), parseSolveIndex);
     });
 
+    describe('the sorts of the witnesses', () => {
+        const sortCase = name => gathered.cases.find(item => item.family === 'sort' && item.name === name);
+        const squareAs = name => ({...recordNamed(SQUARE).item, family: 'sort', name});
+
+        it('holds for the 23-gon and the 27-gon', () => {
+            assert.doesNotThrow(() => assertSortWitnesses(upstream, gathered.cases));
+        });
+
+        it('fails where the 23-gon makes no sort of 64 items, and where the 27-gon makes none that differs', () => {
+            assert.throws(() => assertSortWitnesses(upstream, [squareAs('regular_23'), squareAs('regular_27')]),
+                /the 23-gon makes no sort of 64 items or more/);
+            assert.throws(() => assertSortWitnesses(upstream, [sortCase('regular_23'), squareAs('regular_27')]),
+                /the 27-gon makes no sort of 64 items or more that a textbook merge sort orders otherwise/);
+        });
+    });
+
     describe('the block coverage', () => {
-        const BY_TIME = {file: 'coincident-events', fn: 'canonicalEventOrder', block: '{ return byTime; }'};
-        const named = (blocks, wanted) => blocks.some(block => Object.entries(wanted).every(([key, value]) =>
-            block[key] === value));
+        const caseNamed = name => gathered.cases.find(item => item.name === name);
+        const square = () => recordNamed(SQUARE).item;
+        const CROSS_RING_RUNS = {file: 'vertex-event', fn: 'crossRingRuns', block: NEVER_CALLED};
 
         it('sees a block reached by one case and not by another', () => {
-            const caseNamed = name => gathered.cases.find(item => item.name === name);
-            const castle = unreachedBlocksOf(upstream, [caseNamed('castle_triangle_completion')]);
-            const square = unreachedBlocksOf(upstream, [caseNamed('single_square')]);
-            assert.equal(named(castle, BY_TIME), false);
-            assert.equal(named(square, BY_TIME), true);
+            const byPlace = {
+                file: 'coincident-events', fn: 'canonicalEventOrder', block: 'if (first.position.x !== second.position',
+            };
+            const reachedBy = item =>
+                !unreachedBlocksOf(upstream, [item]).some(block => blockKey(block) === blockKey(byPlace));
+            assert.equal(reachedBy(caseNamed('event_order_tie_first')), true);
+            assert.equal(reachedBy(square()), false);
+        });
+
+        it('sees a function that no case called, which V8 does not report', () => {
+            const unreached = unreachedBlocksOf(upstream, [square()]);
+            assert.ok(unreached.some(block => blockKey(block) === blockKey(CROSS_RING_RUNS)));
+            const without = UNREACHED_BLOCKS.filter(entry => blockKey(entry) !== blockKey(CROSS_RING_RUNS));
+            const unaccounted =
+                "vertex-event: crossRingRuns: no case reaches '(never called)', and the reviewed list has no entry";
+            assert.ok(findGaps([CROSS_RING_RUNS], without).includes(unaccounted));
+            assert.equal(findGaps([CROSS_RING_RUNS], UNREACHED_BLOCKS).includes(unaccounted), false);
         });
 
         it('fails on an unreached block that no entry accounts for, and an entry that names no unreached block', () => {
             const unreached = [{file: 'wall-time', fn: 'datingWallOf', block: 'return undefined;'}];
-            const stale = {file: 'wall-time', fn: 'gapOnFasterWall', block: 'x', verdict: 'stage_test', by: 'a'};
+            const stale = {file: 'wall-time', fn: 'gapOnFasterWall', block: 'x', verdict: STAGE_TEST, by: 'a'};
+            const entry = {...unreached[0], verdict: STAGE_TEST, by: 'a'};
             assert.deepEqual(findGaps(unreached, []),
                 ["wall-time: datingWallOf: no case reaches 'return undefined;', and the reviewed list has no entry"]);
-            assert.deepEqual(findGaps(unreached, [{...unreached[0], verdict: 'stage_test', by: 'a'}]), []);
-            assert.deepEqual(findGaps(unreached, [{...unreached[0], verdict: 'stage_test', by: 'a'}, stale]),
+            assert.deepEqual(findGaps(unreached, [entry]), []);
+            assert.deepEqual(findGaps(unreached, [entry, stale]),
                 ["the reviewed list names wall-time: gapOnFasterWall: 'x', which is reached or absent"]);
         });
 
-        it('keeps each reviewed entry to one verdict, one block and a file that node 7 ports', () => {
-            const names = UNREACHED_BLOCKS.map(({file, fn, block}) => `${file}|${fn}|${block}`);
-            assert.equal(new Set(names).size, names.length);
+        it('fails the proof where a case that reaches a block is dropped', () => {
+            const kept = ({family}) => family !== 'branches';
+            const dropped = {
+                cases: gathered.cases.filter(kept),
+                index: gathered.index.filter(kept),
+                records: gathered.records.filter(({item}) => kept(item)),
+            };
+            assert.ok(proveSolveData(upstream, dropped, written).some(failure => failure.includes('no case reaches')));
+        });
+
+        it('keeps each reviewed entry to one verdict, one block, a ported file and a named stage row', () => {
+            const keys = UNREACHED_BLOCKS.map(blockKey);
+            assert.equal(new Set(keys).size, keys.length);
+            const rowOfFeature = new RegExp(`^skeleton\\.solve_stages\\.(${FEATURES.join('|')})\\.[a-z0-9_]+$`);
             for (const {file, verdict, by} of UNREACHED_BLOCKS) {
                 assert.ok(SOLVER_FILES.includes(file));
-                assert.ok(['not_ported', 'stage_test'].includes(verdict));
-                assert.ok(by.length > 0);
+                assert.ok([NOT_PORTED, STAGE_TEST].includes(verdict));
+                assert.ok(verdict === NOT_PORTED ? by.startsWith('decision ') : rowOfFeature.test(by), by);
             }
         });
     });

@@ -1,6 +1,6 @@
 // One case solved, recorded and asserted (oracle decisions 14, 17, 19, 20 and 22). It records and does not judge.
 import {isDeepStrictEqual} from 'node:util';
-import {caseId} from './corpus.mjs';
+import {hasHoles} from './boundary_shapes.mjs';
 
 const OPTION_KEYS = new Set(['weights', 'holes', 'perceptualFloor', 'noiseFloor', 'normaliseWinding']);
 const HOLE_KEYS = new Set(['vertices', 'weights']);
@@ -117,6 +117,7 @@ function solveStepped(upstream, item) {
     probe.setWavefrontProbe({
         stepBoundary: (context, inputs) => {
             boundaries.push(captureBoundary(context, inputs));
+            // From the instance that no coverage session watches, so that this reads no counted block.
             ringCounts.push(inputs.map(input => upstream.ringsOfWavefront(context, input.interiorEdges).length));
         },
     });
@@ -164,12 +165,12 @@ function solveCase(upstream, item) {
     assertNoEmptyHoles(item.options);
     const outcome = solveStepped(upstream, item);
     if ('stepped' in outcome) assertPublicResult(upstream, item, outcome);
-    if ('stepped' in outcome && item.options.holes === undefined) assertStepsOfOneRing(outcome.ringCounts);
+    if ('stepped' in outcome && !hasHoles(item)) assertStepsOfOneRing(outcome.ringCounts);
     return outcome;
 }
 
 /** `run`'s answer, where its failure names the case, by `identify` (decision 19). */
-export function namingCase(item, run, identify = caseId) {
+export function namingCase(item, run, identify) {
     try {
         return run();
     } catch (error) {
@@ -178,6 +179,6 @@ export function namingCase(item, run, identify = caseId) {
     }
 }
 
-export function recordCase(upstream, item, identify = caseId) {
+export function recordCase(upstream, item, identify) {
     return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}), identify);
 }

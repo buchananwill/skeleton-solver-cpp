@@ -12,15 +12,15 @@ import {fileURLToPath} from 'node:url';
 import {writeBoundary} from './boundary_format.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary} from './boundary_record.mjs';
-import {casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {caseId, casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY, SOLVE_DIRECTORY} from './data_sets.mjs';
-import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
+import {formatIndex, formatNumbers, recordFiles} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
-import {gatherSolve} from './solve_data.mjs';
+import {gatherSolve} from './solve_corpus.mjs';
 import {writeSolve} from './solve_format.mjs';
 import {proveSolveData} from './solve_proof.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -66,17 +66,20 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
-/** The boundary data alone, which fails unless it proves its coverage (boundary decision 56). */
-function emitBoundary(root, directory) {
-    const {upstream} = openUpstream(root);
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
-}
+/**
+ * The data sets besides the case corpus, each the mode that writes it alone and the directory it lies in: the boundary
+ * data, which fails unless it proves its coverage (boundary decision 56), and the solve data.
+ */
+const DATA_SETS = {
+    boundary: {directory: BOUNDARY_DIRECTORY, write: (upstream, to) => writeBoundary(gatherBoundary(upstream), to)},
+    solve: {directory: SOLVE_DIRECTORY, write: (upstream, to) => writeSolve(gatherSolve(upstream), to)},
+};
 
-/** The solve data alone, which a child under another mode of Node writes. */
-function emitSolve(root, directory) {
+/** The mode that writes `set` alone, which a child under another mode of Node runs. */
+const emitSet = set => (root, directory) => {
     const {upstream} = openUpstream(root);
-    writeSolve(gatherSolve(upstream), join(directory, SOLVE_DIRECTORY));
-}
+    DATA_SETS[set].write(upstream, join(directory, DATA_SETS[set].directory));
+};
 
 /**
  * Solves every case and writes the export, in list order or its reverse, the numeric vectors, the boundary data and the
@@ -87,16 +90,14 @@ function emit(root, directory, order) {
     const {upstream} = openUpstream(root);
     const cases = gatherCases(upstream);
     for (const item of ORDERS[order](cases)) {
-        const record = recordCase(upstream, item);
-        writeUnder(directory, casePath(item, 'case'), formatCase(record));
-        const trace = formatTrace(record);
-        if (trace !== null) writeUnder(directory, casePath(item, 'trace'), trace);
+        for (const {path, text} of recordFiles(recordCase(upstream, item, caseId), casePath, caseId)) {
+            writeUnder(directory, path, text);
+        }
     }
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
-    writeSolve(gatherSolve(upstream), join(directory, SOLVE_DIRECTORY));
+    for (const {directory: set, write} of Object.values(DATA_SETS)) write(upstream, join(directory, set));
 }
 
 function prove(root, directory) {
@@ -105,7 +106,7 @@ function prove(root, directory) {
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
         ...proveBoundary(upstream, directory),
-        ...proveSolveData(upstream, directory),
+        ...proveSolveData(upstream, gatherSolve(upstream), directory),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -121,15 +122,14 @@ function proveFreshExport(root, scratch) {
     // 33); they hold no golden.
     const jitlessNumeric = join(scratch, 'jitless-numeric');
     runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
-    const jitlessBoundary = join(scratch, 'jitless-boundary');
-    runNode(['--jitless', SCRIPT, 'boundary', root, jitlessBoundary]);
-    const jitlessSolve = join(scratch, 'jitless-solve');
-    runNode(['--jitless', SCRIPT, 'solve', root, jitlessSolve]);
+    const jitlessSets = Object.entries(DATA_SETS).flatMap(([mode, {directory: set}]) => {
+        const jitless = join(scratch, `jitless-${mode}`);
+        runNode(['--jitless', SCRIPT, mode, root, jitless]);
+        return compareTrees(join(first, set), join(jitless, set), NO_GOLDENS).failures;
+    });
     assertNoFailures('determinism under --jitless', [
         ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
-        ...compareTrees(join(first, BOUNDARY_DIRECTORY), join(jitlessBoundary, BOUNDARY_DIRECTORY), NO_GOLDENS)
-            .failures,
-        ...compareTrees(join(first, SOLVE_DIRECTORY), join(jitlessSolve, SOLVE_DIRECTORY), NO_GOLDENS).failures,
+        ...jitlessSets,
     ]);
     runNode([SCRIPT, 'prove', root, first]);
     // Each detector fires on a plant before any success is reported (decision 42).
@@ -179,8 +179,8 @@ const MODES = {
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
-    boundary: {fewest: 2, most: 2, run: emitBoundary},
-    solve: {fewest: 2, most: 2, run: emitSolve},
+    boundary: {fewest: 2, most: 2, run: emitSet('boundary')},
+    solve: {fewest: 2, most: 2, run: emitSet('solve')},
     prove: {fewest: 2, most: 2, run: prove},
 };
 

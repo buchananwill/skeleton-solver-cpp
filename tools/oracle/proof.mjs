@@ -7,6 +7,7 @@ import {caseId, casePath, gatherCases} from './corpus.mjs';
 import {DATA_DIRECTORIES, NUMERIC_DIRECTORY, dataPrefix} from './data_sets.mjs';
 import {doubleFromBits, sameDouble} from './double_bits.mjs';
 import {parseCase, parseIndex, parseNumbers, parseNumber, parseTrace} from './format_reader.mjs';
+import {isRefused} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -283,18 +284,24 @@ function difference(directory, path, parse, expected) {
         isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : [`${path}: differs from the live solve`]);
 }
 
+/**
+ * A record's case file and, unless upstream refused it, its trace file, each as the `path` that `pathOf` gives, the
+ * `parse` that reads it and what it must read back as.
+ */
+export function recordedFiles(record, pathOf) {
+    const caseFile = {path: pathOf(record.item, 'case'), parse: parseCase, expected: asParsed(record)};
+    if (isRefused(record)) return [caseFile];
+    return [caseFile, {path: pathOf(record.item, 'trace'), parse: parseTrace, expected: record.outcome.boundaries}];
+}
+
 /** One indexed case against a fresh solve of it: the files it names, and what differs. */
 function proveCase(upstream, item, row, directory) {
-    const record = recordCase(upstream, item);
+    const files = recordedFiles(recordCase(upstream, item, caseId), casePath);
     const failures = row.title === item.title && row.roster === item.roster
         ? []
         : [`index.txt: the line of ${caseId(item)} is not upstream's`];
-    const caseFile = casePath(row, 'case');
-    failures.push(...difference(directory, caseFile, parseCase, asParsed(record)));
-    if ('refusal' in record.outcome) return {files: [caseFile], failures};
-    const traceFile = casePath(row, 'trace');
-    failures.push(...difference(directory, traceFile, parseTrace, record.outcome.boundaries));
-    return {files: [caseFile, traceFile], failures};
+    failures.push(...files.flatMap(({path, parse, expected}) => difference(directory, path, parse, expected)));
+    return {files: files.map(({path}) => path), failures};
 }
 
 /**
@@ -324,6 +331,12 @@ export function proveExport(upstream, sources, directory) {
 /** What a data set's file says of itself against the live gather: nothing where it reads back as `expected`. */
 export const matchesLive = (parse, expected) => text =>
     isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : ['differs from the live gather'];
+
+/** An index's text against the live gather: as `format` writes it, and read back by `parse` as it was. */
+export const indexFailures = (format, parse, expected) => text => [
+    ...text === format(expected) ? [] : ['differs from the live gather'],
+    ...isDeepStrictEqual(parse(text), expected) ? [] : ['reads back as another index'],
+];
 
 /**
  * Proves one data set from its text: its index by `index`, each file by its `check`, both answering the reasons they

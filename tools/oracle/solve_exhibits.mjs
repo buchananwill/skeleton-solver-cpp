@@ -51,6 +51,3 @@ export const EXHIBITS = [
     ['fuzz_147', FUZZ_147, {weights: FUZZ_147_WEIGHTS}],
     ['fuzz_138', FUZZ_138, {weights: FUZZ_138_WEIGHTS}],
 ];
-
-/** The bare shape of the collinear samples' L, which is upstream's reflex L wound clockwise. */
-export const REFLEX_L = ring([[100, 100], [100, 400], [250, 400], [250, 250], [400, 250], [400, 100]]);

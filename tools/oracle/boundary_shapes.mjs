@@ -43,6 +43,9 @@ export const withMidpoints = vertices => vertices.flatMap((vertex, i) => {
 
 export const boundaryCase = (family, name, vertices, options = {}) => ({family, name, vertices, options});
 
+/** Whether a case's options give it a hole. */
+export const hasHoles = ({options}) => (options.holes ?? []).length > 0;
+
 /** A family's constructor of cases, which binds the family once. */
 export const caseOf = family => (name, vertices, options) => boundaryCase(family, name, vertices, options);
 

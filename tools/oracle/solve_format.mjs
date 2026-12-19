@@ -2,22 +2,22 @@
 // oracle 1's grammar unchanged, and `skeleton_solve_index 1` under a first line of its own. The index's parser shares
 // no code with its writer: it reads through the case reader's records.
 import {recordsOf, readProvenance} from './format_reader.mjs';
-import {formatCase, formatTrace, fileText, provenanceLines} from './format_writer.mjs';
+import {boundaryId} from './boundary_shapes.mjs';
+import {recordFiles, fileText, provenanceLines} from './format_writer.mjs';
 import {writeDataSet} from './data_sets.mjs';
-import {solveCaseId} from './solve_families.mjs';
 
 /** `diff_` and two digits: the register row that marks a case, as the index spells it. */
 const DEVIATION = /^diff_[0-9]{2}$/;
 
 /** Where a case's file lies under the solve directory, by `extension`: `case` or `trace`. */
-export const solvePath = ({family, name}, extension) => `${family}/${name}.${extension}`;
+export const solvePath = (item, extension) => `${boundaryId(item)}.${extension}`;
 
-export function formatSolveIndex(cases) {
+export function formatSolveIndex(index) {
     return fileText([
         'skeleton_solve_index 1',
         ...provenanceLines(),
-        `cases ${cases.length}`,
-        ...cases.map(({family, name, deviation}) => `case ${family} ${name} ${deviation ?? '-'}`),
+        `cases ${index.length}`,
+        ...index.map(({family, name, deviation}) => `case ${family} ${name} ${deviation ?? '-'}`),
         'end',
     ]);
 }
@@ -40,16 +40,8 @@ export function parseSolveIndex(text) {
     return cases;
 }
 
-/** The files of a record: its case, and its trace unless it was refused. */
-export function solveFiles(record) {
-    const trace = formatTrace(record);
-    return [
-        {path: solvePath(record.item, 'case'), text: formatCase(record, solveCaseId)},
-        ...trace === null ? [] : [{path: solvePath(record.item, 'trace'), text: trace}],
-    ];
-}
-
 /** Writes every record's files and the index under `directory`. */
-export function writeSolve({records, cases}, directory) {
-    writeDataSet({files: records.flatMap(solveFiles), index: formatSolveIndex(cases)}, directory);
+export function writeSolve({records, index}, directory) {
+    const files = records.flatMap(record => recordFiles(record, solvePath, boundaryId));
+    writeDataSet({files, index: formatSolveIndex(index)}, directory);
 }

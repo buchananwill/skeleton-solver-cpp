@@ -25,15 +25,20 @@ const CANONICALISATION_MODULE = straightSkeleton('canonicalisation');
 export const NUMERIC_MODULES = [
     'core-functions', 'planar-geometry', 'intersection-edges', 'constants', 'normalisation', 'polygon-decomposition',
 ].map(straightSkeleton);
-/** Whether a script's name is a numeric module's, in whichever instance {@link loaderOf} named it. */
-export const isNumericScript = url => NUMERIC_MODULES.includes(url.split('?')[0]);
+/** What {@link loaderOf} puts after a module's path to name one instance of it: `?`, the kind and the count. */
+const INSTANCE_MARK = '?';
+const NUMERIC_KIND = 'numeric';
+const SOLVER_KIND = 'solver';
+const instanceName = (kind, count) => `${INSTANCE_MARK}${kind}=${count}`;
+/** The path of the module that a script was compiled from, in whichever instance it was named. */
+export const pathOfScript = url => url.split(INSTANCE_MARK)[0];
+export const isNumericScript = url => NUMERIC_MODULES.includes(pathOfScript(url));
+export const isSolverInstance = url => url.includes(instanceName(SOLVER_KIND, ''));
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
     straightSkeleton('planar-geometry'), CANONICALISATION_MODULE, straightSkeleton('diagnostic-kinds'),
 ];
-/** What follows a script's path in the name of each instance of the solver that `freshSolver` makes. */
-export const SOLVER_INSTANCE = '?solver=';
 const CLEARED = new Set(['NODE_OPTIONS', 'NODE_COMPILE_CACHE']);
 
 const none = () => {};
@@ -118,7 +123,30 @@ function compilerOptions(ts, sources) {
 const transpiled = ({ts, options, sources}, path) =>
     ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path}).outputText;
 
-/** Counts the instances that `freshNumeric` gave, each of which names its scripts apart. */
+/** The initialiser that a declaration names its function by, as V8 names `const f = () => {}` `f`. */
+const isFunctionValue = (ts, node) => node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
+
+/**
+ * The names of the functions that a pinned source's JavaScript declares, one per declaration, V8's way: a function, a
+ * method, and a variable or property that holds a function. Anonymous functions are not among them.
+ */
+function declaredFunctionNames({ts, options, sources}, path) {
+    const file = ts.createSourceFile(path, transpiled({ts, options, sources}, path), ts.ScriptTarget.ESNext, true);
+    const names = [];
+    const visit = node => {
+        const holdsFunction = (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node))
+            && isFunctionValue(ts, node.initializer);
+        const isDeclaration = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
+        if ((holdsFunction || isDeclaration) && node.name !== undefined && ts.isIdentifier(node.name)) {
+            names.push(node.name.text);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(file);
+    return names;
+}
+
+/** Counts the instances that `freshNumeric` and `freshSolver` gave, each of which names its scripts apart. */
 let freshInstances = 0;
 
 /**
@@ -162,13 +190,15 @@ export function loadUpstream(root, sources) {
         numeric: mergedExports(NUMERIC_MODULES.map(load)),
         // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
         freshNumeric: math =>
-            mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `?instance=${++freshInstances}`, math))),
+            mergedExports(NUMERIC_MODULES.map(
+                loaderOf(compilation, instanceName(NUMERIC_KIND, ++freshInstances), math))),
         // The solver compiled anew, for block coverage of a solve, under names of its own (see `freshNumeric`).
         freshSolver: () => {
-            const loadFresh = loaderOf(compilation, `${SOLVER_INSTANCE}${++freshInstances}`, Math);
+            const loadFresh = loaderOf(compilation, instanceName(SOLVER_KIND, ++freshInstances), Math);
             return {core: loadFresh(ENTRIES.core), probe: loadFresh(ENTRIES.probe)};
         },
         transpiledSource: path => transpiled(compilation, path),
+        declaredFunctions: path => declaredFunctionNames(compilation, path),
         // Read at each boundary of a solve, from the instance that no coverage session watches.
         ringsOfWavefront: entries.core.ringsOfWavefront,
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),

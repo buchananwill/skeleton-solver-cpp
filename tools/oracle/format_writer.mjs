@@ -1,6 +1,5 @@
 // Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this
 // but the bits of a double (double_bits.mjs).
-import {caseId} from './corpus.mjs';
 import {doubleBits} from './double_bits.mjs';
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
 import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
@@ -135,7 +134,7 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
     ];
 }
 
-export function formatCase({item, outcome}, identify = caseId) {
+export function formatCase({item, outcome}, identify) {
     return namingCase(item, () => {
         const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
         return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
@@ -154,10 +153,13 @@ function boundaryRecords({positions, maxOffsets, accepted, wavefront}, numExteri
     ];
 }
 
-/** `null` for a refused case, which has no trace. */
-export function formatTrace({outcome}) {
-    if ('refusal' in outcome) return null;
-    const {boundaries, stepped} = outcome;
+/** Whether upstream refused the case, which leaves it no trace. */
+export const isRefused = ({outcome}) => 'refusal' in outcome;
+
+/** `null` for a refused case. */
+export function formatTrace(record) {
+    if (isRefused(record)) return null;
+    const {boundaries, stepped} = record.outcome;
     const {numExteriorNodes} = stepped.result.graph;
     const changed = changedRecords();
     return fileText([
@@ -172,6 +174,15 @@ export function formatTrace({outcome}) {
         ]),
         'end',
     ]);
+}
+
+/** A record's case file and, unless it was refused, its trace file, each as `{path, text}` at `pathOf(item, kind)`. */
+export function recordFiles(record, pathOf, identify) {
+    const trace = formatTrace(record);
+    return [
+        {path: pathOf(record.item, 'case'), text: formatCase(record, identify)},
+        ...trace === null ? [] : [{path: pathOf(record.item, 'trace'), text: trace}],
+    ];
 }
 
 export function formatIndex(cases) {
