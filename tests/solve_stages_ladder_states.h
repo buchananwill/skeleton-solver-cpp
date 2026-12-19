@@ -14,10 +14,10 @@ inline constexpr double lane_length = 1e-6;
 
 struct ladder_bisector
 {
-    int source_node;
+    int source_node{};
     skeleton_solver::vector2 basis;
-    int clockwise_wall;
-    int widdershins_wall;
+    int clockwise_wall{};
+    int widdershins_wall{};
 };
 
 // The square's four exterior nodes, then `hand_nodes` as nodes 4 on, then `bisectors` as edges 4 on.

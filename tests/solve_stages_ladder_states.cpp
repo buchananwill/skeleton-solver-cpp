@@ -7,8 +7,6 @@
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
-#include <vector>
-
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::clockwise_parent_id;

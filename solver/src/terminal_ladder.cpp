@@ -194,10 +194,10 @@ std::optional<std::vector<arrival>> find_arrivals_at_anchor(solver_state const& 
 // Anchored on the first arrival, each compared with that one and never chained.
 bool are_arrivals_simultaneous(std::span<arrival const> arrivals)
 {
-    for (arrival const& each : arrivals)
+    for (std::size_t index = 0; index < arrivals.size(); ++index)
     {
         arrival_order const order =
-            compare_arrivals(each, arrivals.front(), simultaneity_window_length{held_simultaneity_window});
+            compare_arrivals(arrivals[index], arrivals.front(), simultaneity_window_length{held_simultaneity_window});
         if (order != arrival_order::same)
         {
             return false;
