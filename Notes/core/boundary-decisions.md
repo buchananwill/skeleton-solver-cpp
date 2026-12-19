@@ -84,8 +84,11 @@ using canonicalise_outcome = std::variant<canonical_polygon, input_refusal>;
 [[nodiscard]] std::size_t count_skeleton_holes(graph const& solved);
 ```
 
-**Private, in namespace `skeleton_solver::detail`.** Only what more than one file calls is shown (CPS.R72); a file's
-own helpers are declared at the top of its `.cpp`.
+**Private, in namespace `skeleton_solver::detail`.** Every private header that more than one file includes is named
+here (CPS.R72), and the header is the declaration: a built header is named by its path and carries no copy, and only a
+declaration in a file not yet built is written out, in the block below. A file's own helpers are declared at the top of
+its `.cpp`. Named by path, built: `refusal.h`, `boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h` and
+`loop_crossing.h`.
 
 ```cpp
 // boundary.h: boundary-stage.ts PreparedBoundary and prepareBoundary
@@ -467,9 +470,8 @@ tests/oracle/boundary/<family>/<name>.boundary
     green on all three squares, and the issue is deleted in the commit of the fix that turns it green, with no name in
     the known-red list.
 62. **Tests call `prepare_boundary` through its private header** (foundation 13): node 7's solve calls it (CT.R13).
-63. **Each unit closes on `verify all`**, as each computes doubles whose bits the oracle pins
-    ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop. The node exits on
-    `gate` and `oracle check`, and completes with `verified_by: [skeleton.boundary]`.
+63. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208). The node
+    exits on `gate` and `oracle check`, and completes with `verified_by: [skeleton.boundary]`.
 
 ### Order of work
 
