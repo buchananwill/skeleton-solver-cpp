@@ -39,6 +39,9 @@ skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
 
+// Gives an added edge its target, and so the target's in-edges and the source's out-edges.
+void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
+
 // The node a step result holds; where it holds a failure, the row fails and the node is -1.
 [[nodiscard]] skeleton_solver::node_id
 expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result);
@@ -49,6 +52,10 @@ void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_i
 [[nodiscard]] int target_of(skeleton_solver::graph const& solved, std::size_t index);
 [[nodiscard]] skeleton_solver::vector2 point(double x, double y);
 [[nodiscard]] std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids);
+[[nodiscard]] std::vector<skeleton_solver::edge_id> make_edge_ids(std::vector<int> const& numbers);
+void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
+// Every edge's source, target and basis.
+void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 }

@@ -1,6 +1,5 @@
 #include "collision_event.h"
 #include "edge_queries.h"
-#include "graph_edits.h"
 #include "same_bits.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_ladder_states.h"
@@ -302,8 +301,8 @@ solver_state make_closing_state()
     solver_state state = make_ladder_state(
         {.hand_nodes = {},
          .bisectors = {make_parallel_parented(0, point(0.5, 0.5)), make_parallel_parented(1, point(0.5, 0.5))}});
-    set_links(state, 4, 5, 5);
-    set_links(state, 5, 4, 4);
+    set_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{5});
+    set_links(state, edge_id{5}, clockwise_number{4}, widdershins_number{4});
     return state;
 }
 
@@ -395,10 +394,8 @@ void check_closure_terminates_culls_accepts_and_retires()
     EXPECT_TRUE(skeleton_solver::detail::is_accepted(state, edge_id{4}));
     EXPECT_TRUE(skeleton_solver::detail::is_accepted(state, edge_id{5}));
     EXPECT_FALSE(skeleton_solver::detail::is_accepted(state, edge_id{3}));
-    EXPECT_EQ(number_link(state.wavefront[4].clockwise.value), -1);
-    EXPECT_EQ(number_link(state.wavefront[4].widdershins.value), -1);
-    EXPECT_EQ(number_link(state.wavefront[5].clockwise.value), -1);
-    EXPECT_EQ(number_link(state.wavefront[5].widdershins.value), -1);
+    expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{-1});
+    expect_links(state, edge_id{5}, clockwise_number{-1}, widdershins_number{-1});
 }
 
 // Edge 4 is born at node 0 and edge 5 at node 1, so closing at node 0 makes only edge 4 a self-loop.
@@ -422,8 +419,7 @@ void check_closing_on_a_source_culls_only_that_edge()
 void check_terminated_edge_is_not_terminated_again()
 {
     solver_state state = make_closing_state();
-    state.graph.edges[4].target = node_id{1};
-    skeleton_solver::detail::add_in_edge(state.graph.nodes[1], edge_id{4});
+    connect_hand_edge(state.graph, edge_id{4}, node_id{1});
     std::vector<edge_id> const ids = make_edge_ids({4, 5});
     std::optional<step_failure_kind> const failed =
         skeleton_solver::detail::apply_closure(state, ids, closure_position{point(1, 1)});
@@ -441,8 +437,8 @@ void check_terminated_edge_is_not_terminated_again()
 void check_finished_self_loop_is_culled_without_termination_nan()
 {
     solver_state state = make_closing_state();
-    state.graph.edges[4].target = node_id{0};
-    state.graph.edges[5].target = node_id{2};
+    connect_hand_edge(state.graph, edge_id{4}, node_id{0});
+    connect_hand_edge(state.graph, edge_id{5}, node_id{2});
     std::vector<edge_id> const ids = make_edge_ids({4, 5});
     std::optional<step_failure_kind> const failed =
         skeleton_solver::detail::apply_closure(state, ids, closure_position{point(not_a_number, 0)});
@@ -452,7 +448,7 @@ void check_finished_self_loop_is_culled_without_termination_nan()
     EXPECT_FALSE(is_culled(state, 5));
     EXPECT_TRUE(skeleton_solver::detail::is_accepted(state, edge_id{4}));
     EXPECT_TRUE(skeleton_solver::detail::is_accepted(state, edge_id{5}));
-    EXPECT_EQ(number_link(state.wavefront[4].clockwise.value), -1);
+    expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{-1});
 }
 
 // The failure comes with the state as it was: nothing terminated, culled, accepted or retired.
@@ -470,7 +466,7 @@ void check_non_finite_position_fails_before_any_change_nan()
     EXPECT_FALSE(is_culled(state, 5));
     EXPECT_FALSE(skeleton_solver::detail::is_accepted(state, edge_id{4}));
     EXPECT_FALSE(skeleton_solver::detail::is_accepted(state, edge_id{5}));
-    EXPECT_EQ(number_link(state.wavefront[4].clockwise.value), 5);
-    EXPECT_EQ(number_link(state.wavefront[5].widdershins.value), 4);
+    expect_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{5});
+    expect_links(state, edge_id{5}, clockwise_number{4}, widdershins_number{4});
 }
 }

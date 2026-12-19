@@ -2,7 +2,6 @@
 
 #include "solver_state.h"
 
-#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/vector2.h>
 
 #include <vector>
@@ -29,5 +28,4 @@ struct ladder_setup
 };
 
 [[nodiscard]] skeleton_solver::detail::solver_state make_ladder_state(ladder_setup const& setup);
-[[nodiscard]] std::vector<skeleton_solver::edge_id> make_edge_ids(std::vector<int> const& numbers);
 }

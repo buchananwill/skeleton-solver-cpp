@@ -4,15 +4,13 @@
 
 #include <skeleton_solver/graph.h>
 
-// Decision 51's four exempt lists: two arrivals of one operation share a type.
+// Decision 51 exempts three lists of this file, compare_arrivals, get_later_arrival and do_arrivals_share_moment, each
+// of two arrivals of one operation, which share a type.
 namespace skeleton_solver_tests
 {
 template <>
 inline constexpr bool is_exempt<skeleton_solver::detail::arrival, skeleton_solver::detail::arrival> = true;
 }
-
-// The checked lists take a graph, which arrivals.h only forward-declares, and the check needs it complete.
-static_assert(sizeof(skeleton_solver::graph) > 0);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_time));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_source_offset));

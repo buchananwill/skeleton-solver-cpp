@@ -5,6 +5,7 @@
 namespace skeleton_solver::detail
 {
 [[nodiscard]] bool arrivals_avoids_fusion();
+[[nodiscard]] bool causality_check_avoids_fusion();
 [[nodiscard]] bool fp_environment_avoids_fusion();
 [[nodiscard]] bool hypotenuse_avoids_fusion();
 [[nodiscard]] bool loop_crossing_avoids_fusion();

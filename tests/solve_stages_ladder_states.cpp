@@ -34,14 +34,4 @@ solver_state make_ladder_state(ladder_setup const& setup)
     }
     return state;
 }
-
-std::vector<edge_id> make_edge_ids(std::vector<int> const& numbers)
-{
-    std::vector<edge_id> ids;
-    for (int const number : numbers)
-    {
-        ids.push_back(edge_id{number});
-    }
-    return ids;
-}
 }
