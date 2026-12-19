@@ -14,7 +14,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <variant>
@@ -22,28 +24,30 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] std::size_t to_slot(edge_id id);
 [[nodiscard]] wavefront_links const& get_links(solver_state const& state, edge_id id);
-[[nodiscard]] wavefront_links& get_links(solver_state& state, edge_id id);
+void store_links(solver_state& state, edge_id id, wavefront_links links);
 [[nodiscard]] std::optional<wavefront_member> read_stored_clockwise(solver_state const& state,
                                                                     edge_id id); // storedClockwiseOf
-[[nodiscard]] bool is_link_to(std::optional<wavefront_member> const& link, edge_id id);
+[[nodiscard]] bool is_link_to(std::optional<wavefront_member> link, edge_id id);
 [[nodiscard]] std::optional<wavefront_member> find_ring_successor(solver_state const& state, wavefront_member member);
-[[nodiscard]] std::vector<bool> mark_edges(solver_state const& state, std::span<edge_id const> ids);
-[[nodiscard]] wavefront_ring trace_ring(solver_state const& state, edge_id start, std::vector<bool>& placed);
+[[nodiscard]] std::set<int> collect_ids(std::span<edge_id const> ids);
+[[nodiscard]] wavefront_ring trace_ring(solver_state const& state, edge_id start, std::set<int>& placed);
 
 void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node)
 {
     for (std::size_t node = 0; node < bisector_at_node.size(); ++node)
     {
         exterior_id const wall{static_cast<int>(node)};
-        auto const clockwise_node =
-            static_cast<std::size_t>(get_adjacent_exterior_edge(state.graph, wall, ring_direction::clockwise).value);
-        auto const widdershins_node =
-            static_cast<std::size_t>(get_adjacent_exterior_edge(state.graph, wall, ring_direction::widdershins).value);
-        get_links(state, bisector_at_node[node]) =
-            wavefront_links{.clockwise = clockwise_link{wavefront_member{bisector_at_node[clockwise_node]}},
-                            .widdershins = widdershins_link{wavefront_member{bisector_at_node[widdershins_node]}}};
+        edge_id const clockwise_wall =
+            to_edge_id(get_adjacent_exterior_edge(state.graph, wall, ring_direction::clockwise));
+        edge_id const widdershins_wall =
+            to_edge_id(get_adjacent_exterior_edge(state.graph, wall, ring_direction::widdershins));
+        // Exterior edge e leaves exterior node e, so a wall's id indexes the bisector born at its node.
+        store_links(
+            state, bisector_at_node[node],
+            wavefront_links{.clockwise = clockwise_link{wavefront_member{bisector_at_node[to_slot(clockwise_wall)]}},
+                            .widdershins =
+                                widdershins_link{wavefront_member{bisector_at_node[to_slot(widdershins_wall)]}}});
     }
 }
 
@@ -51,16 +55,16 @@ void retire_bisectors(solver_state& state, std::span<edge_id const> ids)
 {
     for (edge_id const id : ids)
     {
-        get_links(state, id) = wavefront_links{};
+        if (id.value >= 0)
+        {
+            store_links(state, id, wavefront_links{});
+        }
     }
 }
 
 bool are_neighbours(solver_state const& state, colliding_edges pair)
 {
-    edge_id const instigator = pair.instigator.value;
-    edge_id const target = pair.target.value;
-    return is_link_to(read_stored_clockwise(state, instigator), target)
-           || is_link_to(read_stored_clockwise(state, target), instigator);
+    return find_collapse_sides(state, pair).has_value();
 }
 
 std::optional<collapse_sides> find_collapse_sides(solver_state const& state, colliding_edges pair)
@@ -103,10 +107,13 @@ bool is_refused_by_neighbours(solver_state const& state, instigator_id instigato
 
 std::vector<linked_segment> find_linked_segments(solver_state const& state, exterior_id wall)
 {
+    edge_id const wall_edge = to_edge_id(wall);
     std::vector<linked_segment> segments;
     for (interior_edge const& bisector : state.graph.interior_edges)
     {
-        if (is_live_bisector(state, bisector.edge_id) && bisector.clockwise_parent.value == to_edge_id(wall))
+        bool const is_live_on_wall =
+            is_live_bisector(state, bisector.edge_id) && bisector.clockwise_parent.value == wall_edge;
+        if (is_live_on_wall)
         {
             segments.push_back(linked_segment{.from = segment_from_id{bisector.edge_id},
                                               .to = clockwise_link{read_stored_clockwise(state, bisector.edge_id)}});
@@ -117,11 +124,11 @@ std::vector<linked_segment> find_linked_segments(solver_state const& state, exte
 
 std::vector<wavefront_ring> find_rings(solver_state const& state, std::span<edge_id const> ids)
 {
-    std::vector<bool> placed(state.wavefront.size(), false);
+    std::set<int> placed;
     std::vector<wavefront_ring> rings;
     for (edge_id const start : ids)
     {
-        if (!placed[to_slot(start)])
+        if (!placed.contains(start.value))
         {
             rings.push_back(trace_ring(state, start, placed));
         }
@@ -132,17 +139,12 @@ std::vector<wavefront_ring> find_rings(solver_state const& state, std::span<edge
 std::vector<wavefront_ring> find_rings_among(solver_state const& state, std::span<edge_id const> ids)
 {
     std::vector<wavefront_ring> rings = find_rings(state, ids);
-    std::vector<bool> const among = mark_edges(state, ids);
+    std::set<int> const among = collect_ids(ids);
     for (wavefront_ring& ring : rings)
     {
-        std::erase_if(ring.value, [&among](edge_id member) { return !among[to_slot(member)]; });
+        std::erase_if(ring.value, [&among](edge_id member) { return !among.contains(member.value); });
     }
     return rings;
-}
-
-std::size_t to_slot(edge_id id)
-{
-    return static_cast<std::size_t>(id.value);
 }
 
 wavefront_links const& get_links(solver_state const& state, edge_id id)
@@ -150,9 +152,9 @@ wavefront_links const& get_links(solver_state const& state, edge_id id)
     return state.wavefront[to_slot(id)];
 }
 
-wavefront_links& get_links(solver_state& state, edge_id id)
+void store_links(solver_state& state, edge_id id, wavefront_links links)
 {
-    return state.wavefront[to_slot(id)];
+    state.wavefront[to_slot(id)] = links;
 }
 
 std::optional<wavefront_member> read_stored_clockwise(solver_state const& state, edge_id id)
@@ -161,49 +163,44 @@ std::optional<wavefront_member> read_stored_clockwise(solver_state const& state,
     return is_stored ? get_links(state, id).clockwise.value : std::nullopt;
 }
 
-bool is_link_to(std::optional<wavefront_member> const& link, edge_id id)
+bool is_link_to(std::optional<wavefront_member> link, edge_id id)
 {
     wavefront_member const expected{id};
     return link == expected;
 }
 
 // A ring is the orbit of the stored clockwise links alone: a token, which only a layer can read, ends it as an absent
-// link does.
+// link or a negative id does, before that link joins the ring.
 std::optional<wavefront_member> find_ring_successor(solver_state const& state, wavefront_member member)
 {
-    if (!std::holds_alternative<edge_id>(member))
+    std::optional<wavefront_member> const link = read_stored_clockwise(state, std::get<edge_id>(member));
+    if (!link.has_value() || !std::holds_alternative<edge_id>(*link))
     {
         return std::nullopt;
     }
-    std::optional<wavefront_member> const link = read_stored_clockwise(state, std::get<edge_id>(member));
-    bool const is_token = link.has_value() && std::holds_alternative<birth_token>(*link);
-    return is_token ? std::nullopt : link;
+    return std::get<edge_id>(*link).value >= 0 ? link : std::nullopt;
 }
 
-std::vector<bool> mark_edges(solver_state const& state, std::span<edge_id const> ids)
+std::set<int> collect_ids(std::span<edge_id const> ids)
 {
-    std::vector<bool> marked(state.wavefront.size(), false);
-    for (edge_id const id : ids)
-    {
-        marked[to_slot(id)] = true;
-    }
-    return marked;
+    std::set<int> collected;
+    std::ranges::transform(ids, std::inserter(collected, collected.end()), [](edge_id id) { return id.value; });
+    return collected;
 }
 
-wavefront_ring trace_ring(solver_state const& state, edge_id start, std::vector<bool>& placed)
+wavefront_ring trace_ring(solver_state const& state, edge_id start, std::set<int>& placed)
 {
     auto const next = [&state](wavefront_member member) { return find_ring_successor(state, member); };
     std::vector<edge_id> ring{start};
-    placed[to_slot(start)] = true;
+    placed.insert(start.value);
     for (wavefront_member const& member : find_orbit(next, wavefront_member{start}))
     {
         edge_id const id = std::get<edge_id>(member);
-        if (placed[to_slot(id)])
+        if (!placed.insert(id.value).second)
         {
             break;
         }
         ring.push_back(id);
-        placed[to_slot(id)] = true;
     }
     return wavefront_ring{std::move(ring)};
 }

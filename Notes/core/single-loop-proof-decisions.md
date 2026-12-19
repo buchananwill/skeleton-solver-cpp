@@ -167,7 +167,8 @@ tests/oracle/solve/index.txt
    - ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that node's `in_edges`,
      which ascend;
    - every culled edge ends at its source and no other edge does;
-   - the arcs, one per node pair, culled edges left out, form one tree that reaches every exterior node;
+   - the arcs, one per node pair, culled edges left out, form one connected graph that reaches every exterior node and
+     whose cycle rank equals the hole count, which on one loop is one tree (amended by SSC.D275);
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
    - the test's own copy of the four causality oracles finds nothing at the solve's floor.
 10. **A case that fails soundness with no issue note naming it stops the work and goes to the lead** (CT.R12): it is

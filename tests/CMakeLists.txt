@@ -65,10 +65,20 @@ add_executable(skeleton_solver_tests
     solve_stages_tests.cpp
     solve_stages_state_tests.cpp
     solve_stages_graph_edit_tests.cpp
-    solve_stages_link_states.cpp
-    solve_stages_links_tests.cpp
-    solve_stages_arrivals_tests.cpp
     solve_stages_pun_checks.cpp
+    solve_stages_wall_time_tests.cpp
+    solve_stages_causality_checks.cpp
+    solve_stages_causality_scenes.cpp
+    solve_stages_causality_tests.cpp
+    solve_stages_denormalisation_tests.cpp
+    solve_stages_link_states.cpp
+    solve_stages_link_rings_tests.cpp
+    solve_stages_link_queries_tests.cpp
+    solve_stages_arrival_values.cpp
+    solve_stages_arrival_comparison_tests.cpp
+    solve_stages_arrival_construction_tests.cpp
+    solve_stages_causality_pun_checks.cpp
+    solve_stages_denormalisation_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
