@@ -1,10 +1,10 @@
-#include "stage_states.h"
+#include "solve_stages_checks.h"
 
 #include "same_bits.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "tolerance_constants.h"
-#include "wavefront_member.h"
+#include "wavefront_link_types.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
@@ -40,6 +40,14 @@ prepared_boundary make_l_boundary()
                          {{.start = skeleton_solver::exterior_id{0}, .count = 6}});
 }
 
+prepared_boundary make_weighted_boundary()
+{
+    prepared_boundary boundary = make_boundary({point(0, 0), point(0, 2), point(4, 2), point(4, -3)},
+                                               {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
+    boundary.weights = {1, 1, 1, 0.2};
+    return boundary;
+}
+
 prepared_boundary make_holed_boundary()
 {
     return make_boundary(
@@ -70,12 +78,12 @@ skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count
     skeleton_solver::detail::solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     for (int born = 0; born < count; ++born)
     {
-        static_cast<void>(add_hand_bisector(
+        add_hand_bisector(
             state,
             hand_bisector{.source = skeleton_solver::node_id{0},
                           .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
                           .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
-                          .basis = skeleton_solver::vector2{.x = 0.5, .y = 0.5}}));
+                          .basis = point(0.5, 0.5)});
     }
     return state;
 }
@@ -85,6 +93,15 @@ skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_
     skeleton_solver::node_id const id{static_cast<int>(solved.nodes.size())};
     solved.nodes.push_back(skeleton_solver::node{.position = position, .in_edges = {}, .out_edges = {}});
     return id;
+}
+
+void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target)
+{
+    auto const index = static_cast<std::size_t>(id.value);
+    solved.edges[index].target = target;
+    auto const source = static_cast<std::size_t>(solved.edges[index].source.value);
+    solved.nodes[source].out_edges.value.push_back(id);
+    solved.nodes[static_cast<std::size_t>(target.value)].in_edges.value.push_back(id);
 }
 
 int target_of(skeleton_solver::graph const& solved, std::size_t index)
@@ -129,10 +146,20 @@ void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector
     EXPECT_TRUE(have_same_bits(name + ".y", "expected", actual.y, expected.y));
 }
 
+void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
+{
+    ASSERT_EQ(actual.edges.size(), expected.edges.size());
+    for (std::size_t index = 0; index < actual.edges.size(); ++index)
+    {
+        EXPECT_EQ(actual.edges[index].source.value, expected.edges[index].source.value) << "source of edge " << index;
+        EXPECT_EQ(target_of(actual, index), target_of(expected, index)) << "target of edge " << index;
+        expect_same_vector(actual.edges[index].basis, expected.edges[index].basis, "edge " + std::to_string(index));
+    }
+}
+
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
 {
     ASSERT_EQ(actual.nodes.size(), expected.nodes.size());
-    ASSERT_EQ(actual.edges.size(), expected.edges.size());
     EXPECT_EQ(actual.interior_edges.size(), expected.interior_edges.size());
     EXPECT_EQ(actual.num_exterior_nodes, expected.num_exterior_nodes);
     for (std::size_t index = 0; index < actual.nodes.size(); ++index)
@@ -144,12 +171,7 @@ void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::gr
         EXPECT_EQ(list_ids(actual.nodes[index].out_edges.value), list_ids(expected.nodes[index].out_edges.value))
             << "out-edges of node " << index;
     }
-    for (std::size_t index = 0; index < actual.edges.size(); ++index)
-    {
-        EXPECT_EQ(actual.edges[index].source.value, expected.edges[index].source.value) << "source of edge " << index;
-        EXPECT_EQ(target_of(actual, index), target_of(expected, index)) << "target of edge " << index;
-        expect_same_vector(actual.edges[index].basis, expected.edges[index].basis, "edge " + std::to_string(index));
-    }
+    expect_same_edges(actual, expected);
 }
 
 prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,

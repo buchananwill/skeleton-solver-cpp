@@ -6,7 +6,7 @@
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/graph.h"
-#include "wavefront_member.h"
+#include "wavefront_link_types.h"
 
 #include <vector>
 

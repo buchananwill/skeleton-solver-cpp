@@ -3,6 +3,7 @@
 #include "exterior_graph.h"
 
 #include "boundary.h"
+#include "edge_queries.h"
 #include "geometry_roles.h"
 #include "graph_edits.h"
 #include "ring.h"
@@ -14,7 +15,6 @@
 #include "vector_math.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <iterator>
 
@@ -61,18 +61,16 @@ exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ri
     return exterior_id{around.start.value + static_cast<int>(stepped)};
 }
 
-// Each edge's target is the source of the next edge of its own loop.
 void add_exterior_edge(graph& built, exterior_id source)
 {
     exterior_id const target = get_adjacent_exterior_edge(built, source, ring_direction::clockwise);
-    auto const source_index = static_cast<std::size_t>(source.value);
-    auto const target_index = static_cast<std::size_t>(target.value);
-    vector2 const basis = make_basis(segment{.start = segment_start{built.nodes[source_index].position},
-                                             .end = segment_end{built.nodes[target_index].position}});
-    built.edges.push_back(edge{.source = node_id{source.value}, .target = node_id{target.value}, .basis = basis});
-    built.nodes[source_index].out_edges.value.push_back(edge_id{source.value});
-    std::array<edge_id, 1> const arriving{edge_id{source.value}};
-    add_in_edges(built.nodes[target_index], arriving);
+    node_id const source_node{source.value};
+    node_id const target_node{target.value};
+    vector2 const basis = make_basis(segment{.start = segment_start{get_node(built, source_node).position},
+                                             .end = segment_end{get_node(built, target_node).position}});
+    built.edges.push_back(edge{.source = source_node, .target = target_node, .basis = basis});
+    get_node(built, source_node).out_edges.value.push_back(to_edge_id(source));
+    add_in_edge(get_node(built, target_node), to_edge_id(source));
 }
 }
 

@@ -6,7 +6,7 @@
 #include "exterior_graph.h"
 #include "skeleton_solver/graph.h"
 #include "tolerances.h"
-#include "wavefront_member.h"
+#include "wavefront_link_types.h"
 
 #include <cstddef>
 #include <utility>

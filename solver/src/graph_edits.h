@@ -1,7 +1,6 @@
 #pragma once
 
 #include "skeleton_solver/element_ids.h"
-#include "skeleton_solver/vector2.h"
 #include "step_failure.h"
 
 #include <span>
@@ -11,6 +10,7 @@ namespace skeleton_solver
 {
 struct graph;
 struct node;
+struct vector2;
 
 namespace detail
 {
@@ -18,6 +18,7 @@ struct colliding_edges;
 struct solver_state;
 
 void add_in_edges(node& receiving, std::span<edge_id const> ids); // addInEdges
+void add_in_edge(node& receiving, edge_id id);                    // addInEdges of one
 // terminateEdgesAtPoint, with findOrAddNode
 [[nodiscard]] step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids,
                                                             vector2 position);

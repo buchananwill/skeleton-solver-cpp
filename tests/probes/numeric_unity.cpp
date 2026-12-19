@@ -86,6 +86,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "wall_time.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "causality_readers.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "causality_check.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"

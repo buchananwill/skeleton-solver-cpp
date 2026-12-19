@@ -166,9 +166,14 @@ def run_or_refuse(what: str, command: Sequence[str | Path] | str, environment: M
                   cwd: Path | None = None, data: bytes = b"") -> subprocess.CompletedProcess[bytes]:
     """Run a program that has to succeed."""
     done = run(command, environment, cwd=cwd, data=data)
+    require_succeeded(what, done)
+    return done
+
+
+def require_succeeded(what: str, done: subprocess.CompletedProcess[bytes]) -> None:
+    """A program that ran and had to succeed, wherever it ran."""
     if done.returncode != 0:
         raise Refusal(f"{what} failed: {text_of(done.stderr).strip()}")
-    return done
 
 
 def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: Path, seconds: float | None = None) -> int:

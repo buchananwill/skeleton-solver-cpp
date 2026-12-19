@@ -19,6 +19,31 @@ edge_id to_edge_id(exterior_id wall)
     return edge_id{wall.value};
 }
 
+exterior_id to_exterior_id(edge_id id)
+{
+    return exterior_id{id.value};
+}
+
+edge const& get_edge(graph const& solved, edge_id id)
+{
+    return solved.edges[static_cast<std::size_t>(id.value)];
+}
+
+edge& get_edge(graph& solved, edge_id id)
+{
+    return solved.edges[static_cast<std::size_t>(id.value)];
+}
+
+node const& get_node(graph const& solved, node_id id)
+{
+    return solved.nodes[static_cast<std::size_t>(id.value)];
+}
+
+node& get_node(graph& solved, node_id id)
+{
+    return solved.nodes[static_cast<std::size_t>(id.value)];
+}
+
 interior_edge const& get_interior_edge(graph const& solved, edge_id id)
 {
     return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
@@ -26,12 +51,12 @@ interior_edge const& get_interior_edge(graph const& solved, edge_id id)
 
 exterior_id get_clockwise_parent(graph const& solved, edge_id bisector)
 {
-    return exterior_id{get_interior_edge(solved, bisector).clockwise_parent.value.value};
+    return to_exterior_id(get_interior_edge(solved, bisector).clockwise_parent.value);
 }
 
 exterior_id get_widdershins_parent(graph const& solved, edge_id bisector)
 {
-    return exterior_id{get_interior_edge(solved, bisector).widdershins_parent.value.value};
+    return to_exterior_id(get_interior_edge(solved, bisector).widdershins_parent.value);
 }
 
 double get_weight(graph const& solved, exterior_id wall)
@@ -41,14 +66,19 @@ double get_weight(graph const& solved, exterior_id wall)
 
 vector2 get_source_position(graph const& solved, edge_id id)
 {
-    node_id const source = solved.edges[static_cast<std::size_t>(id.value)].source;
-    return solved.nodes[static_cast<std::size_t>(source.value)].position;
+    return get_node(solved, get_edge(solved, id).source).position;
 }
 
 ray make_edge_ray(graph const& solved, edge_id id)
 {
-    return ray{.source = ray_source{get_source_position(solved, id)},
-               .basis = ray_basis{solved.edges[static_cast<std::size_t>(id.value)].basis}};
+    return ray{.source = ray_source{get_source_position(solved, id)}, .basis = ray_basis{get_edge(solved, id).basis}};
+}
+
+bool is_interior_edge(graph const& solved, edge_id id)
+{
+    bool const is_past_walls = id.value >= solved.num_exterior_nodes;
+    return is_past_walls
+           && static_cast<std::size_t>(id.value - solved.num_exterior_nodes) < solved.interior_edges.size();
 }
 
 edge_rank get_edge_rank(graph const& solved, edge_id id)
@@ -57,18 +87,17 @@ edge_rank get_edge_rank(graph const& solved, edge_id id)
     {
         return edge_rank::exterior;
     }
-    node_id const source = solved.edges[static_cast<std::size_t>(id.value)].source;
+    node_id const source = get_edge(solved, id).source;
     return source.value < solved.num_exterior_nodes ? edge_rank::primary : edge_rank::secondary;
 }
 
 bool is_reflex(graph const& solved, edge_id bisector)
 {
-    exterior_id const parent = get_clockwise_parent(solved, bisector);
-    vector2 const parent_basis = solved.edges[static_cast<std::size_t>(parent.value)].basis;
-    vector2 const own_basis = solved.edges[static_cast<std::size_t>(bisector.value)].basis;
-    return dot(parent_basis, own_basis) < 0;
+    edge_id const parent = to_edge_id(get_clockwise_parent(solved, bisector));
+    return dot(get_edge(solved, parent).basis, get_edge(solved, bisector).basis) < 0;
 }
 
+// An id that is not born yet is not accepted, so a read past `accepted` is false.
 bool is_accepted(solver_state const& state, edge_id id)
 {
     auto const index = static_cast<std::size_t>(id.value);
@@ -77,9 +106,7 @@ bool is_accepted(solver_state const& state, edge_id id)
 
 bool is_live_bisector(solver_state const& state, edge_id id)
 {
-    bool const is_interior = id.value >= state.graph.num_exterior_nodes;
-    bool const is_born = static_cast<std::size_t>(id.value) < state.graph.edges.size();
-    return is_interior && is_born && !is_accepted(state, id);
+    return is_interior_edge(state.graph, id) && !is_accepted(state, id);
 }
 }
 

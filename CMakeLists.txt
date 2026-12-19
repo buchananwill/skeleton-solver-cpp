@@ -59,6 +59,15 @@ function(skeleton_solver_apply_build_mode)
 endfunction()
 skeleton_solver_apply_build_mode()
 
+set(skeleton_solver_asan_runtime "")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sanitizer_runtime.cmake")
+if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*address")
+    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-resource-dir
+        OUTPUT_VARIABLE resource_directory OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    cmake_path(CONVERT "${resource_directory}" TO_CMAKE_PATH_LIST resource_directory NORMALIZE)
+    skeleton_solver_find_sanitizer_runtime("${resource_directory}")
+endif()
+
 # The framework is added before the warnings, so that it inherits none of them.
 add_subdirectory(tests/third_party)
 

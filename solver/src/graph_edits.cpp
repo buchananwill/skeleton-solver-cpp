@@ -3,6 +3,7 @@
 #include "graph_edits.h"
 
 #include "collision_event.h"
+#include "edge_queries.h"
 #include "number_semantics.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
@@ -27,24 +28,33 @@ namespace skeleton_solver::detail
 
 void add_in_edges(node& receiving, std::span<edge_id const> ids)
 {
+    // `ids` may span receiving's own in-edges, which the insert would invalidate.
     std::vector<edge_id> const added{ids.begin(), ids.end()};
     std::vector<edge_id>& held = receiving.in_edges.value;
     held.insert(held.end(), added.begin(), added.end());
     sort_stably(std::span<edge_id>{held}, [](edge_id first, edge_id second) { return first.value < second.value; });
 }
 
+void add_in_edge(node& receiving, edge_id id)
+{
+    std::array<edge_id, 1> const added{id};
+    add_in_edges(receiving, added);
+}
+
 step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids, vector2 position)
 {
+    // The edits below rewrite node in-edges, which `ids` may span.
+    std::vector<edge_id> const terminating{ids.begin(), ids.end()};
     step_result<node_id> const found = find_or_add_node(state.graph, position);
     if (std::holds_alternative<step_failure_kind>(found))
     {
         return found;
     }
     node_id const placed = std::get<node_id>(found);
-    add_in_edges(state.graph.nodes[static_cast<std::size_t>(placed.value)], ids);
-    for (edge_id const id : ids)
+    add_in_edges(get_node(state.graph, placed), terminating);
+    for (edge_id const id : terminating)
     {
-        state.graph.edges[static_cast<std::size_t>(id.value)].target = placed;
+        get_edge(state.graph, id).target = placed;
     }
     return placed;
 }
@@ -53,14 +63,12 @@ void cross_wire(graph& solved, colliding_edges pair)
 {
     edge_id const first = pair.instigator.value;
     edge_id const second = pair.target.value;
-    node_id const first_source = solved.edges[static_cast<std::size_t>(first.value)].source;
-    node_id const second_source = solved.edges[static_cast<std::size_t>(second.value)].source;
-    solved.edges[static_cast<std::size_t>(first.value)].target = second_source;
-    solved.edges[static_cast<std::size_t>(second.value)].target = first_source;
-    std::array<edge_id, 1> const second_added{second};
-    std::array<edge_id, 1> const first_added{first};
-    add_in_edges(solved.nodes[static_cast<std::size_t>(first_source.value)], second_added);
-    add_in_edges(solved.nodes[static_cast<std::size_t>(second_source.value)], first_added);
+    node_id const first_source = get_edge(solved, first).source;
+    node_id const second_source = get_edge(solved, second).source;
+    get_edge(solved, first).target = second_source;
+    get_edge(solved, second).target = first_source;
+    add_in_edge(get_node(solved, first_source), second);
+    add_in_edge(get_node(solved, second_source), first);
 }
 
 void accept_edges(solver_state& state, std::span<edge_id const> ids)
@@ -84,7 +92,6 @@ std::optional<node_id> find_node_at_point(graph const& solved, vector2 position)
     return std::nullopt;
 }
 
-// A node is found before it is added; a non-finite position fails and changes nothing.
 step_result<node_id> find_or_add_node(graph& solved, vector2 position)
 {
     bool const is_placeable = is_finite(position.x) && is_finite(position.y);

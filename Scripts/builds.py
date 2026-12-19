@@ -1,18 +1,14 @@
 """The presets' operations: configure, build, test, verify and render (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11; headless demo decisions 16 and 33).
+verification decisions 7 to 11; headless demo decisions 16 and 33; LLVM 22 toolchain decisions 12 to 22).
 
 Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
-one. Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage
-adds. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
+one. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
 in WSL by a name its own `PATH` resolves under `/usr`.
 """
 
 from __future__ import annotations
 
-import os
-import posixpath
 import re
-import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -20,9 +16,13 @@ from typing import NamedTuple
 import cmake_cache
 import judging
 import pictures
+import pin_checks
 import programs
-from programs import SYSTEM32, WINDOWS, Refusal
-from toolchains import REPOSITORY, Toolchain, Verdict, worst
+import toolchains
+from programs import Refusal
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root, run_stage,
+                      run_wsl, tail_of, wsl_path)
+from toolchains import Toolchain, Verdict, worst
 
 PRESETS = (
     "windows_msvc", "windows_clang", "linux_gcc", "linux_clang", "windows_msvc_fma", "windows_clang_fma",
@@ -35,17 +35,7 @@ DEBUG_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # every ot
 CMAKE_DIRECTORY = Path("Common7") / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
 CMAKE_BIN = CMAKE_DIRECTORY / "CMake" / "bin"
 NINJA_DIRECTORY = CMAKE_DIRECTORY / "Ninja"
-WSL = SYSTEM32 / "wsl.exe"
-DISTRIBUTION = "Ubuntu"
-LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
-LINUX_ROOT = "/usr"
 ARM_EMULATOR = ("/usr/bin/qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
-STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
-BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
-TIMEOUT_EXIT = 124  # `timeout` stopped what it ran
-UNRUN_EXITS = (125, 126, 127)  # `timeout` or `env` could not run what they were given
-LAST_LINUX_EXIT = 255  # a code beyond it is `wsl.exe`'s own failure
-SHOWN_LINES = 200  # of a failed stage's output, from its end
 
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
@@ -53,15 +43,6 @@ SVG_TARGET = "skeleton_svg"
 REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
-Done = subprocess.CompletedProcess[bytes]
-
-
-class BuildFailure(Exception):
-    """A stage that ran and failed: the operation that meets it is FAIL, and the lines say how."""
-
-    def __init__(self, lines: Sequence[str]):
-        super().__init__("\n".join(lines))
-        self.lines = tuple(lines)
 
 
 class PresetReport(NamedTuple):
@@ -69,14 +50,6 @@ class PresetReport(NamedTuple):
     verdict: Verdict
     figure: str
     notes: tuple[str, ...]
-
-
-class Session(NamedTuple):
-    """A preset, the toolchain it runs in and, for a test, the filter."""
-
-    preset: str
-    toolchain: Toolchain
-    test_filter: str | None = None
 
 
 Goal = Callable[[Session], str]
@@ -87,59 +60,13 @@ def require_preset(preset: str) -> None:
         raise Refusal(f"no preset named {preset}; the presets are {' '.join(PRESETS)}")
 
 
-def is_linux(session: Session) -> bool:
-    return session.preset.startswith("linux_")
-
-
 def build_directory(session: Session) -> Path:
-    return REPOSITORY / "build" / session.preset
-
-
-def wsl_path(path: Path) -> str:
-    return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
-
-
-def tail_of(done: Done) -> list[str]:
-    lines = (programs.text_of(done.stdout) + programs.text_of(done.stderr)).splitlines()
-    return lines[-SHOWN_LINES:]
+    return toolchains.REPOSITORY / "build" / session.preset
 
 
 def require_success(what: str, done: Done) -> None:
     if done.returncode != 0:
         raise BuildFailure([f"{what} failed with exit code {done.returncode}", *tail_of(done)])
-
-
-# -- where a stage runs ------------------------------------------------------------------------------------------------
-
-
-def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], seconds: float) -> Done:
-    """A timeout fails the stage as verification decision 11 says."""
-    try:
-        return programs.run(command, environment, cwd=REPOSITORY, seconds=seconds)
-    except programs.Timeout as timeout:
-        raise BuildFailure([str(timeout)]) from timeout
-
-
-def run_wsl(words: Sequence[str], variables: Mapping[str, str]) -> Done:
-    programs.require_tool(WSL, [WINDOWS])
-    inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
-    command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(REPOSITORY), "--exec", "timeout", str(STAGE_SECONDS), *inside]
-    done = run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
-    require_ran_in_wsl(" ".join(words), done)
-    return done
-
-
-def wsl_message(done: Done) -> str:
-    # wsl.exe writes its own messages in UTF-16.
-    return " ".join(tail_of(done)).replace("\0", "")
-
-
-def require_ran_in_wsl(what: str, done: Done) -> None:
-    """A stage the inner `timeout` stopped fails; what `timeout`, `env` or `wsl.exe` could not run is refused."""
-    if done.returncode == TIMEOUT_EXIT:
-        raise BuildFailure([programs.stopped_line(STAGE_SECONDS, what), *tail_of(done)])
-    if done.returncode in UNRUN_EXITS or done.returncode > LAST_LINUX_EXIT:
-        raise Refusal(f"WSL could not run {what}, exit code {done.returncode}: {wsl_message(done)}")
 
 
 def cmake_tool(session: Session, name: str) -> Path:
@@ -148,15 +75,20 @@ def cmake_tool(session: Session, name: str) -> Path:
     return programs.require_tool(path, session.toolchain.roots)
 
 
+def cmake_variables(session: Session) -> dict[str, str]:
+    """What CMake alone is given beyond its environment: the host's pinned root, whatever the caller's value."""
+    return {toolchains.LLVM_VARIABLE: pinned_llvm_root(session)}
+
+
 def run_cmake(session: Session, *arguments: str) -> Done:
     """CMake in the environment the toolchain built, with CMake's Ninja beside it."""
     if is_linux(session):
-        return run_wsl(["cmake", *arguments], {})
+        return run_wsl(["cmake", *arguments], cmake_variables(session))
     installation = session.toolchain.installation
     path = ";".join([str(installation / CMAKE_BIN), str(installation / NINJA_DIRECTORY),
                      session.toolchain.environment["PATH"]])
-    return run_stage([cmake_tool(session, "cmake"), *arguments], session.toolchain.environment | {"PATH": path},
-                     STAGE_SECONDS)
+    environment = session.toolchain.environment | {"PATH": path} | cmake_variables(session)
+    return run_stage([cmake_tool(session, "cmake"), *arguments], environment, STAGE_SECONDS)
 
 
 def run_ctest(session: Session, arguments: Sequence[str], variables: Mapping[str, str]) -> Done:
@@ -183,68 +115,39 @@ def find_target(session: Session, target: str) -> Path:
     return found[0]
 
 
-# -- the cache ---------------------------------------------------------------------------------------------------------
-
-
-def is_inside_linux_roots(value: str) -> bool:
-    normal = posixpath.normpath(value)
-    roots = [LINUX_ROOT, wsl_path(REPOSITORY)]
-    return posixpath.isabs(value) and any(normal == root or normal.startswith(f"{root}/") for root in roots)
-
-
-def require_cached_path(session: Session, name: str, value: str) -> None:
-    if is_linux(session):
-        if not is_inside_linux_roots(value):
-            raise Refusal(f"outside /usr and the snapshot, not opened: {name} is {value}")
-    elif not os.path.isabs(value):
-        raise Refusal(f"relative path in the cache: {name} is {value}")
-    else:
-        programs.require_inside(value, session.toolchain.roots)
-
-
 def expected_build_type(session: Session) -> str:
     return "Debug" if session.preset in DEBUG_PRESETS else "Release"
 
 
 def require_build_type(session: Session, cache: Path) -> None:
     """The configured preset has the build type the spec names for it."""
-    found = {entry.name: entry.value for entry in cmake_cache.cache_entries(cache)}.get("CMAKE_BUILD_TYPE", "none")
+    found = cmake_cache.entry_value(cache, "CMAKE_BUILD_TYPE", "none")
     if found != expected_build_type(session):
         raise BuildFailure([f"{session.preset} is configured as {found}, and its build type is "
                             f"{expected_build_type(session)}"])
 
 
-def resolved_in_wsl(values: Sequence[str]) -> list[str]:
-    """The values with their links followed, by `realpath` (which opens nothing); run on values already inside."""
-    done = run_wsl(["realpath", "-m", "--", *values], {})
-    resolved = programs.text_of(done.stdout).splitlines()
-    if done.returncode != 0 or len(resolved) != len(values):
-        raise Refusal("WSL could not resolve the cached tool paths")
-    return resolved
-
-
-def check_cache(session: Session, cache: Path) -> None:
-    """Refuse a compiler, linker or tool that the cache holds outside the allowed roots, links followed (decision 44)."""
-    tools = cmake_cache.cached_tools(cache)
-    for tool in tools:
-        require_cached_path(session, tool.name, tool.value)
-    if is_linux(session) and tools:
-        for tool, resolved in zip(tools, resolved_in_wsl([tool.value for tool in tools])):
-            require_cached_path(session, tool.name, resolved)
-
-
 # -- the stages --------------------------------------------------------------------------------------------------------
 
 
+def configure_arguments(session: Session, cache: Path) -> list[str]:
+    """An existing cache is refused unless its tools are inside the roots, and then asked whether it is stale."""
+    if not cache.is_file():
+        return ["--preset", session.preset]
+    held = pin_checks.held_tools(session, cache)
+    fresh = ["--fresh"] if pin_checks.needs_fresh_configure(session, cache, held) else []
+    return ["--preset", session.preset, *fresh]
+
+
 def configure(session: Session) -> str:
-    """An existing cache is checked before CMake reads it, and the cache CMake writes before anything is built."""
+    """The cache CMake writes is checked before anything is built."""
     cache = build_directory(session) / cmake_cache.CACHE_NAME
-    if cache.is_file():
-        check_cache(session, cache)
-    require_success("configure", run_cmake(session, "--preset", session.preset))
+    if is_linux(session) and is_clang(session):
+        pin_checks.require_linux_clang(session)
+    require_success("configure", run_cmake(session, *configure_arguments(session, cache)))
     if not cache.is_file():
         raise BuildFailure([f"configure left no {cache}"])
-    check_cache(session, cache)
+    pin_checks.check_configured(session, cache)
     require_build_type(session, cache)
     return ""
 
@@ -284,10 +187,10 @@ def svg_tool(session: Session) -> pictures.Run:
 
 
 def picture_problems(session: Session) -> list[str]:
-    cases = pictures.read_cases(REPOSITORY)
+    cases = pictures.read_cases(toolchains.REPOSITORY)
     run = svg_tool(session)
-    pictures.empty_directory(REPOSITORY / picture_directory(session.preset))
-    return pictures.check_problems(run, REPOSITORY, picture_directory(session.preset), cases)
+    pictures.empty_directory(toolchains.REPOSITORY / picture_directory(session.preset))
+    return pictures.check_problems(run, toolchains.REPOSITORY, picture_directory(session.preset), cases)
 
 
 def unfiltered_problems(session: Session) -> list[str]:
@@ -304,16 +207,16 @@ def test(session: Session) -> str:
     reports = judging.report_directory(build_directory(session))
     judging.clear_reports(reports)
     # Gone until the picture check draws, so that a run that stops before it leaves nothing to compare.
-    pictures.remove_directory(REPOSITORY / picture_directory(session.preset))
+    pictures.remove_directory(toolchains.REPOSITORY / picture_directory(session.preset))
     build(session)
-    manifest = judging.read_manifest(REPOSITORY)
+    manifest = judging.read_manifest(toolchains.REPOSITORY)
     selected = judging.select(filter_, manifest)
     if not selected:
         raise BuildFailure([f"the filter selects no test of the manifest: {filter_}"])
     ran = run_suites(session, sorted({judging.suite_of(name) for name in selected}))
     listed = judging.select(filter_, list_tests(session))
     reported, unread = judging.read_reports(reports)
-    judgement = judging.judge(REPOSITORY, manifest, selected, listed, reported)
+    judgement = judging.judge(toolchains.REPOSITORY, manifest, selected, listed, reported)
     beyond = unfiltered_problems(session) if filter_ is None else []
     problems = [*unread, *judgement.problems, *beyond]
     if problems:
@@ -326,9 +229,9 @@ def render_of(cases: Sequence[pictures.Case]) -> Goal:
 
     def render(session: Session) -> str:
         build(session)
-        directory = REPOSITORY / RENDER_DIRECTORY
+        directory = toolchains.REPOSITORY / RENDER_DIRECTORY
         pictures.empty_directory(directory)
-        problems = pictures.draw_cases(svg_tool(session), REPOSITORY, RENDER_DIRECTORY, cases)
+        problems = pictures.draw_cases(svg_tool(session), toolchains.REPOSITORY, RENDER_DIRECTORY, cases)
         (directory / pictures.PAGE).write_text(pictures.index_page(cases), encoding="utf-8", newline="\n")
         if problems:
             raise BuildFailure(problems)
@@ -373,9 +276,9 @@ def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filt
 def compare_pictures(presets: Sequence[str]) -> Verdict:
     """Every preset's pictures byte for byte the reference preset's. A preset that did not reach its picture check has
     no directory and is passed over, as it has already said why."""
-    cases = pictures.roster_cases(pictures.read_cases(REPOSITORY))
-    reference = REPOSITORY / picture_directory(REFERENCE_PRESET)
-    drawn = [REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
+    cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
+    reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
+    drawn = [toolchains.REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
     problems = [problem for directory in drawn if reference.is_dir() and directory.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
     for problem in problems:

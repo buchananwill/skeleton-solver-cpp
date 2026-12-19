@@ -33,6 +33,7 @@ add_library(skeleton_solver_core STATIC
     src/edge_queries.cpp
     src/solver_state.cpp
     src/wall_time.cpp
+    src/causality_readers.cpp
     src/causality_check.cpp
     src/graph_denormalisation.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)

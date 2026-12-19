@@ -5,8 +5,8 @@
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
 
+#include <bit>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 
 namespace skeleton_solver::detail
@@ -47,10 +47,7 @@ bool keeps_subnormals()
 
 bool has_any_bit_set(double value)
 {
-    // std::memcpy, because std::bit_cast is a template, whose code can escape the floating-point guard.
-    std::uint64_t bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits != 0;
+    return std::bit_cast<std::uint64_t>(value) != 0;
 }
 
 bool reads_subnormals()

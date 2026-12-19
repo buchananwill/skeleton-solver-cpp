@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import contextlib
 import io
+import subprocess
 import unittest
 from unittest import mock
 
 import lint
 import lint_files
 import lint_tidy
+import programs
 from lint_files import Finding
 from lint_waivers import Waiver
 from test_support import ScratchRepository, resolved_toolchain
@@ -37,6 +39,34 @@ class FormatTest(ScratchRepository):
         self.write("inner/a.cpp", "int  f();\n")
         self.write(".clang-format-ignore", "*\ninner/*\n**/*.cpp\n")
         self.assertEqual(len(lint.format_findings(TOOLCHAIN, self.root, "inner/a.cpp")), 1)
+
+    def test_standard_input_is_named_beneath_the_file_so_that_the_name_is_no_file_and_keeps_its_suffix(self):
+        self.write("solver/src/a.cpp", "int f();\n")
+        self.write("solver/include/skeleton_solver/b.h", "int g();\n")
+        for relative in ("solver/src/a.cpp", "solver/include/skeleton_solver/b.h"):
+            with self.subTest(relative=relative):
+                assumed = lint.assumed_name(self.root, relative)
+                self.assertEqual(assumed, self.root / relative / relative.rsplit("/", 1)[1])
+                self.assertTrue((self.root / relative).is_file())
+                self.assertFalse(assumed.exists())
+
+    def test_an_empty_output_for_a_file_with_content_is_refused_and_never_written(self):
+        path = self.write("solver/src/a.cpp", "int  f();\n")
+        empty = subprocess.CompletedProcess([], 0, b"", b"")
+        real = programs.run_or_refuse
+
+        def formatter_gives_nothing(what, *arguments, **keywords):
+            # Listing the files is git's call through the same function, and it stays real.
+            return empty if what.startswith("clang-format") else real(what, *arguments, **keywords)
+
+        with mock.patch.object(programs, "run_or_refuse", side_effect=formatter_gives_nothing):
+            with self.assertRaisesRegex(Refusal, "no output for solver/src/a.cpp"):
+                lint.format_files(TOOLCHAIN, self.root, [])
+        self.assertEqual(path.read_bytes(), b"int  f();\n")
+
+    def test_an_empty_file_that_the_formatter_leaves_empty_is_no_refusal(self):
+        self.write("solver/src/a.cpp", "")
+        self.assertEqual(lint.read_and_format(TOOLCHAIN, self.root, "solver/src/a.cpp"), (b"", b""))
 
     def test_another_extension_is_refused_before_anything_is_written(self):
         first = self.write("solver/src/a.cpp", "int  f();\n")

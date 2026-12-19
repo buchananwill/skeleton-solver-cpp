@@ -1,7 +1,6 @@
 #pragma once
 
 #include "skeleton_solver/element_ids.h"
-#include "skeleton_solver/vector2.h"
 
 #include <optional>
 
@@ -9,12 +8,14 @@
 namespace skeleton_solver
 {
 struct graph;
+struct vector2;
 
 namespace detail
 {
 struct segment;
 
-// A wall's own source and target nodes; upstream's `edge.target!`.
+// A wall's own source and target nodes. Upstream asserts the target, and a graph from `make_exterior_graph` gives every
+// wall one, so the segment degenerates to a point at the source only on a graph that has none.
 [[nodiscard]] segment make_wall_segment(graph const& solved, exterior_id wall);
 // distanceToWallLine: unsigned, from the wall's supporting line.
 [[nodiscard]] double distance_to_wall_line(graph const& solved, exterior_id wall, vector2 point);
