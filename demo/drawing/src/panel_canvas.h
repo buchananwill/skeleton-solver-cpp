@@ -1,11 +1,10 @@
 #pragma once
 
-#include "element_class.h"
-
 #include <skeleton_solver/strong_value.h>
 
 #include <array>
 #include <optional>
+#include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/panel_view.h>
 #include <string>
 

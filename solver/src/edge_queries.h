@@ -30,6 +30,7 @@ enum class edge_rank { exterior, primary, secondary };
 [[nodiscard]] double get_weight(graph const& solved, exterior_id wall);     // weightOf
 [[nodiscard]] vector2 get_source_position(graph const& solved, edge_id id); // sourcePosition
 [[nodiscard]] ray make_edge_ray(graph const& solved, edge_id id);           // projectRay, projectRayInterior
+[[nodiscard]] bool is_interior_edge(graph const& solved, edge_id id);       // an id that holds an interior edge
 [[nodiscard]] edge_rank get_edge_rank(graph const& solved, edge_id id);     // edgeRank
 [[nodiscard]] bool is_reflex(graph const& solved, edge_id bisector);        // isReflexEdge
 [[nodiscard]] bool is_accepted(solver_state const& state, edge_id id);      // isAccepted

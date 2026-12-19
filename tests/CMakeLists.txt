@@ -60,6 +60,8 @@ add_executable(skeleton_solver_tests
     headless_demo_mapping_tests.cpp
     headless_demo_refusal_tests.cpp
     headless_demo_source_tests.cpp
+    headless_demo_class_tests.cpp
+    headless_demo_look_tests.cpp
     headless_demo_pun_checks.cpp
     solve_stages_checks.cpp
     solve_stages_tests.cpp
@@ -70,7 +72,14 @@ add_executable(skeleton_solver_tests
     solve_stages_arrivals_tests.cpp
     solve_stages_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
-    solve_stages_arrivals_pun_checks.cpp)
+    solve_stages_arrivals_pun_checks.cpp
+    solve_stages_wall_time_tests.cpp
+    solve_stages_causality_checks.cpp
+    solve_stages_causality_scenes.cpp
+    solve_stages_causality_tests.cpp
+    solve_stages_denormalisation_tests.cpp
+    solve_stages_causality_pun_checks.cpp
+    solve_stages_denormalisation_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
