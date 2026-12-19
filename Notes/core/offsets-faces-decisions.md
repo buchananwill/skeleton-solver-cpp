@@ -382,7 +382,10 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     `compute_hypotenuse`, `Math.abs` is `std::fabs`, `Math.min` and `Math.max` are `minimum` and `maximum`, a number as
     a condition is `is_truthy`, and a comparison written out stays written out.
 44. **`compute_direction_angle` is the pinned runtime's `Math.atan2`, bit for bit, owned by the library** (scope 26, 47,
-    DIFF-47), in a guarded source with its probe, and proved by vectors (geometry proof 5); its source is §5 question 1.
+    DIFF-47), in a guarded source with its probe, and proved by vectors (geometry proof 5); its source is §5 question 1:
+    V8 13.6.233.10's `v8::base::ieee754::atan2` of `src/base/ieee754.cc`, with that file's `atan`, compiled with
+    floating-point contraction off, and its notice is Sun Microsystems' 1993 notice with V8's BSD 3-clause text
+    (amended by SSC.D268).
 45. **Each tolerance keeps upstream's value, space and name** (DIFF-17): `clip_depth_epsilon`,
     `frontage_scale_fraction`, `cut_fraction_epsilon` and `segment_cross_sine_epsilon` are 1e-9, absolute or relative
     as upstream states, each declared in the one source that reads it.
@@ -446,7 +449,7 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Where does the owned `atan2` come from? | **Port fdlibm's `atan2`, which V8's `base::ieee754` carries** *(inferred, unmeasured)*, with its notice added to `THIRD_PARTY_NOTICES.md` beside scope 5's three, and a delegate allowed one fetch of the notice text, as SSC.D113 allowed for PNPOLY. The vectors of geometry proof 5 decide: any differing bit is a porting bug. |
+| 1 | Where does the owned `atan2` come from? | **Port V8 13.6.233.10's `v8::base::ieee754::atan2` of `src/base/ieee754.cc`, together with that file's `atan`** (amended by SSC.D268): V8 adapted it from fdlibm, in FreeBSD msun's variant, which has the `m &= 1` step in the `k > 60` branch that netlib 5.3 lacks. Its notice is added to `THIRD_PARTY_NOTICES.md` beside scope 5's three, carrying both Sun Microsystems' 1993 notice and V8's BSD 3-clause text and naming the file and the version, and a delegate is allowed one fetch of the notice text, as SSC.D113 allowed for PNPOLY. The port is compiled with floating-point contraction off. The vectors of geometry proof 5 decide: any differing bit is a porting bug. |
 | 2 | Does Geometry check the floating-point environment? | **Yes, extending DIFF-06 to Geometry's entries**: its sources' fusion probes cannot join core's check (decision 3), and a host thread can change rounding between a solve and a projection. The register's DIFF-06 row is amended to say so. |
 | 3 | Is a hand-built result with ids out of range refused? | **Yes, as `malformed_result`, a new deviation DIFF-69**: scope 14 forbids the undefined behaviour, and mimicking JavaScript's `undefined` at each read would copy upstream's mixture of skipping and `TypeError`. No solve produces such a result. |
 | 4 | What do CAP-18's three helpers compute? | **Strip area as upstream's tests: the boundary's absolute area less each hole's; ring area signed, clockwise negative; boundary scale as `exteriorScale`: the bounding diagonal, 1 when it is not positive**, each area by `compute_signed_area`, the relative shoelace, so a far translation keeps it (DIFF-08's reason). Upstream exports none, so none is compared. |
