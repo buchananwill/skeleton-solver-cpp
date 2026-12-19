@@ -852,6 +852,185 @@ For the lead:
     reading, and the `atan2` vectors decide).
   - Node 10 may begin its code when its prerequisites merge; the first unit that needs `atan2` re-checks the cutoff
     difference between `atan` in V8 (2^-27) and netlib (2^-29) by the vectors.
+- **269. The user, 2026-12-19: The user approves, 2026-12-19, a first-pass spec for node 8 (the holed solver) now,
+  before node 7's units 13 to 18 are briefed.**
+  - **The aim is to test node 7's seam while it is cheap to change:** the claim that node 8 "adds paths and rewrites
+    none" (single-loop-decisions.md line 207) is proved only when units 15 to 18 exist; a seam report
+    (Saved/Reviews/feature-standalone-solver/node8-seam-report.md) lists every place node 7's approved specs or its unit
+    plan must change or are ambiguous, and which of units 15 to 18 each would force to change.
+  - **Stage one** is the scope (every upstream multi-ring site node 7 does not port), the holed test data families and
+    size, the exit criteria and the holed issue notes; **stage two** is the declarations, marked "to confirm against
+    node 7 units 15 to 18".
+  - An Opus spec writer works on docs/holed-solver-spec (Saved/worktrees/node8-spec, from e3df45a); its questions go to
+    the user, and nothing merges or is built from it before the user approves.
+- **270. The user, 2026-12-19: The user rules, 2026-12-19: dispatch everything that can already run in parallel, without
+  re-ordering; the lead dispatches four jobs and a verifier, each against merged dependencies only.**
+  - **Node 7 units 3 and 4 together** (`feature/solver-links-arrivals`, Saved/worktrees/solver-u34, from e3df45a): the
+    two units depend on unit 1 alone, which is merged and green; the lead merged the independent pair as recommended
+    (SSC.D228). The rest of the solver waits on them or on unit 2.
+  - **Node 9's drawing's move** (`feature/demo-drawing-public`, Saved/worktrees/demo-drawing-public, from the arc head):
+    by the exit spec's wait table it waits only on node 4's drawing and node 6's types, both merged; the interaction
+    layer, which links the drawing's public headers, waits on this draft and on the document unit.
+  - **Node 10, two jobs** (its spec is approved and it needs only node 6's public types, node 5's primitives and the
+    oracle): an Opus read-only split into units (Saved/Reviews/feature-standalone-solver/node10-offsets-units.md) and
+    its oracle data (`feature/offsets-faces-vectors`, Saved/worktrees/node10-data, up to 8 MB).
+  - **A verifier** runs unit 2's revision dece114 (first build; expected 4,627 passed, none red: 4,541 plus unit 1's 27
+    plus unit 2's 59).
+  - **Not dispatched, because they depend on unmerged work or on a ruling:** the interaction layer and the viewer (the
+    document unit and the drawing's move), units 5 to 12 (units 3 and 4, and unit 2 for unit 6), units 13 to 18 (the
+    node 8 seam report, SSC.D269), and the post-LLVM measurements (a free machine).
+- **271. Node 7's data revision (a25b787, feature/single-loop-vectors, on 808b1ce) goes to a second review cycle, and
+  the lead rules the implementer's interpretations: the spec wins where the unit plan differs.**
+  - **The implementer's own record** (not a verifier's): `oracle export` and `oracle check` PASS with upstream's root
+    D:/Coding/procedural-geometry-ideas, node tests 152 of 152, "proved 1071 cases"; the data is 136 cases, 1,885 KB
+    (the castle case removed, SSC.D242); a verifier runs `oracle check` after review.
+  - **Ruled:** node 7 decision 3 wins over the unit plan: `makeOffsetDistance` and `sourceOffsetDistance` are
+    `not_ported` as functions (the plan's "port the value of them" in units 4 and 7 means the arrival's offset-distance
+    field is computed as the spec says, with no function of that name), and the units file is not amended;
+    `isPrimaryNonReflex` and `isAcceptedInterior` stay `not_ported` under decision 3's rule ("what no solve reads is not
+    ported") with the caller search as evidence, so no spec amendment now; `String(e)` under decision 22 by the same
+    kind of search.
+  - **For the reviewers to test:** the stage-row names and the verdicts of 45 never-called functions, which are the
+    implementer's judgement under proof 14's rubric, and the new `(never called)` coverage block, which closes the hole
+    that V8 reports only compiled functions.
+- **272. Node 9's drawing's move (6de62b7, feature/demo-drawing-public, e3df45a..6de62b7) goes to both reviewers,
+  unbuilt, with `check: PASS` on a clean commit; the safety reviewer is asked to prove the pictures byte-identical by
+  reading.**
+  - It makes five headers public under demo/drawing/include/skeleton_solver_demo (`element_class.h`, `edge_class.h`,
+    `element_colour.h`, `page_colour.h`, `report_lines.h`) and builds the style sheet at runtime from the colour
+    getters; the implementer's four readings of the old style sheet (the plain and failed fills, the `mark` colour, the
+    ink) are the riskiest points for a picture byte.
+  - **One deliberate behaviour change:** `classify_interior_edge` indexes the previous edge by `record.edge_id` through
+    `find_index`, so an invalid id gives "not previously targeted" and no undefined behaviour.
+  - **No tests were added, as briefed;** whether the public functions' coverage through the pictures alone meets SF.R15,
+    or direct rows are needed, is put to the safety reviewer, and the lead rules on its finding.
+- **273. The drawing's move, safety review cycle 1, is in (6 findings, 2 unconfirmed, all coverage): the pictures are
+  proved byte-identical by reading, and the revision waits for the style report.**
+  - **Cleared by the reviewer:** `make_style_sheet()` produces the old literal text exactly (rule order, `rule_end`, the
+    `path.outline` rule's `;stroke:none}`, lowercase hex, six-digit padding, all ten class colours and both region
+    fills), `make_background_fill()` gives `fill="#ffffff"`, `classify_interior_edge` reproduces every branch of the old
+    code, name lookup after the move resolves (ADL for `spell`), and no other target lists the moved sources.
+  - **F1, F3, F4, F6 accepted:** direct rows for `classify_interior_edge` (the seven the reviewer lists), `get_colour`
+    and `get_region_colour` (all ten classes and both region fills), the whole style sheet (against the full expected
+    text, or per rule), and one row for the page's background fill (`fill="#ffffff"` and `<style>`).
+  - **F2 ruled:** an invalid id (negative, or at least `before.size()`) yields `newly_targeted`, a defined behaviour
+    that the public header's comment states and two rows pin (a negative id and an id beyond `before`).
+  - **F5 upheld, by removing the branch:** `make_colour_text` pads with a fixed-width conversion that has no padding
+    branch, so no branch is left that no input reaches.
+- **274. Node 10 is split into 13 units (Saved/Reviews/feature-standalone-solver/node10-offsets-units.md); the lead
+  rules the questions that are his and puts the split to the user before any unit is dispatched.**
+  - **The units:** G1 target, errors, checks and environment (creates `skeleton_solver_geometry`, adds `pi` to
+    `tolerance_constants.h`, closes on `verify all` because it adds an environment check); G2 the `atan2` port; G3 strip
+    types and measures; G4 node times (builds only after node 7's unit 2 merges); G5 offset projection; G6 faces; G7
+    clip and tile union; G8 street runs; G9 corner correction; G10 `compute_strips`; then three proof units: G11 the
+    reader and digest, G12 the suites and known reds, G13 parity. Ten sources carry a fusion probe; `geometry_checks`,
+    `geometry_environment` and `node_offsets.cpp` carry none.
+  - **Q9 ruled:** a fusion probe joined into the geometry environment check does not call for `verify all`, as for node
+    7's unit 2 (SSC.D231's reading of SSC.D208): only G1, which creates the check, closes on all fifteen.
+  - **Recommendations accepted by the lead:** the `atan2` vectors must hit the two places where V8's `atan2` differs
+    from netlib 5.3 (the 2^-29 to 2^-27 cutoff band, and the `k > 60`, `x < 0` branch), by adding those inputs to the
+    `boundary` group or counting them in the exporter, since SSC.D268's re-check is real only if they do (the node 10
+    data unit gets this in its revision); and SSC.D251's eleven rules extend to node 10's units, with decision 45
+    overriding its tolerance-header rule.
+  - **Four collisions the spec does not cover, for the briefs:** the unity build would redefine a second `pi`, `tiny` or
+    `zero` (and `atan` beside `::atan`) in `skeleton_solver::detail` from the fdlibm port; a test file named
+    `tests/geometry_checks.h` would shadow `solver/src/geometry_checks.h`; the smoke check in `tests/CMakeLists.txt`
+    reads only the core target's sources, so G1 extends it; and the DIFF-06 amendment and DIFF-69 row are not in the
+    difference register yet, a notes edit that goes with G1.
+  - **Dispatch waits for the user:** the lead recommends G1 first, then G2 and G3 cut from G1's draft, G4 after node 7's
+    unit 2 merges.
+- **275. Node 8's first-pass spec (630c40c, docs/holed-solver-spec, proposed) and its 23-item seam report are in; the
+  lead rules the seam items that change only node 7's text, so units 13 to 18 can be briefed, and leaves node 8's own
+  questions to the user.**
+  - **The spec:** two files (holed-solver-decisions.md, 436 lines, 48 decisions, declarations marked "to confirm against
+    node 7 units 15 to 18"; holed-solver-proof-decisions.md, 201 lines) and the report, listing what node 8 ports
+    (`step-driver.ts`'s several-ring branch, `algorithm-complex-cases.ts`, `whole-events.ts`, `vertex-event.ts`'s
+    `crossRingRuns`, `gapDirection`, `wallFacingGap` and `bisectionsForMergeOnWall`, `linkMergeGapOnWall`, all of
+    `flat-rings.ts`, `ring-components.ts` and `holed-guard.ts`) and what no solve calls (`checkSharedParents`,
+    `linkInitialRing`, the two primary-bisector lookups, `loopNeighbours`).
+  - **The data it needs is small:** 357 holed cases are already committed; three new families (about 0.3 MB,
+    unmeasured): `holed_exhibits` (10), `holed_specimens` (16) and `holed_branches`; 71 of the 336 sweep cells have
+    trouble (29 refused by name, 7 blocked by the guard, 5 with an unculled self-loop, 30 complete with a causality
+    violation).
+  - **Ruled, applied by an Opus spec job:** S1 to S8, S10 (wording only), S13, S15, S17 to S20 and S23 amend node 7's
+    events and single-loop specs and the unit plan; the chief changes are a placement variant and optional third front
+    on `whole_merge`, a `bear_whole_merge` dispatch that unit 18 calls, runs, gaps and `bear_gaps` declared in
+    `vertex_event.h`, unit 18 writing upstream's eight layer phases as named calls, and `order_child_steps` typed for
+    components.
+  - **S23 is a standing warning, not an edit of code:** node 6's `is_degenerate_ring` tests `<` where upstream's ring
+    components test `!(>)`, and the causality rate's antiparallel test is a different expression from
+    `wallsAreAntiparallel`; neither is consolidated, since results differ at the bar and on NaN.
+  - **Left to the user:** S9 (the mapping of a failure kind to a diagnostic kind), S21 (node 9's frame check), the 21
+    appended failure kinds, keeping the `several_rings` name, the `plan_node` pun exception, and the proof spec's three
+    questions (notes for 42 sweep cells, K2 and fuzz 199 red, the exporter computing moved specimens).
+- **276. The drawing's move, cycle 1, is ruled: the safety (6, per SSC.D273) and style (10, none unconfirmed) reports go
+  to one fresh implementer on feature/demo-drawing-public.**
+  - The safety rulings of SSC.D273 stand (direct rows for `classify_interior_edge`, `get_colour`, `get_region_colour`,
+    the style sheet and the background fill; an invalid id yields `newly_targeted`, stated and pinned; the padding
+    branch removed); all ten style findings are accepted as reported.
+  - The new rows may change no production behaviour and no picture byte; the verifier holds `dev.py render`'s 93 files
+    byte-identical before and after, then runs the sanitised loop.
+- **277. Node 7's unit 2 (feature/solver-wall-time, 1aa07e2) is merged into the arc branch on the verifier's record:
+  4,627 passed, none red, on `windows_clang_sanitised` with clang 22.1.8.**
+  - **The record the lead read:** tree 1aa07e2 clean before and after; `test: PASS`,
+    `windows_clang_sanitised: PASS 4627 passed, red: none`, equal to the expectation (4,541 plus unit 1's 27 plus unit
+    2's 59); the output has no `error:`, `warning:`, `FAILED` or `Traceback` line (a five-line file, as the tool does
+    not echo compiler output); `build/windows_clang_sanitised/pictures` holds 93 `.svg` files (60 `single`, 12
+    `weighted`, 21 `holed`). The verifier did not print or check the 86-row `skeleton.solve_stages.` count, which the
+    previous verifier's record at dece114 gave as 86 and the fix did not change.
+  - **What the figure does not cover:** `verify`'s other closing presets (`windows_msvc`, `linux_gcc_fma`), and the
+    unit's own `tooling` need (none: no script changed); the node's gate runs everything (SSC.D208), and the
+    fifteen-preset runs wait for the merged tree.
+  - **Findings of the review that stand as the record of the unit:** every safety and style finding answered fixed, bar
+    safety F6 (declined: ids of a solver-built graph are trusted by contract, SSC.D262) and style F30 (rebutted: the
+    formatter rewrites the probe layout).
+- **278. Node 7's data, cycle 2, is ruled: the safety (4, one unconfirmed) and style (26) reports go to one fresh
+  implementer, and this is the data's last review cycle: the verifier's `oracle check` follows.**
+  - **The reviewer's checks:** cycle 1's F1 to F5, F7 and F10 hold; no ported function falls through the coverage (the
+    delegate's own script listed every function literal V8 did not report: each is nested in a never-called named
+    function or in a zero-count range, bar tslib's `__importStar`, and the 45 `never` entries match the unreported named
+    functions exactly).
+  - **F1, F2, F3 accepted; F4 (unconfirmed) upheld in a narrow form:** the exporter calls `checkWavefront` at every
+    boundary for the coverage session only and asserts no breach on the corpus's clean runs, recording no new field; the
+    three functions leave the reviewed list. The `String(e)` citation moves to decision 23.
+  - **The stale unit-plan text** (units 4 and 7 saying "port the value of" `makeOffsetDistance` and
+    `sourceOffsetDistance`) contradicts decision 3; the plan is amended with the seam changes (SSC.D275).
+  - All 26 style findings accepted, including two cycle-1 re-raises (the threaded identity function, and the duplicated
+    `ringsOfWavefront` comment) fixed by structure, not by comment.
+- **279. Node 7's units 3 and 4 (97d0e13, feature/solver-links-arrivals, e3df45a..97d0e13) go to both reviewers,
+  unbuilt, with `check: PASS` on a clean commit; the expected figure is 4,634 passed, none red.**
+  - It adds `orbit.h` (`find_orbit<Next>`, a constrained template), `wavefront_links.{h,cpp}` (events §1's nine
+    functions) and `arrivals.{h,cpp}` (`arrival_order` and eight functions), one fusion probe (`arrivals_avoids_fusion`;
+    `wavefront_links.cpp` and `orbit.h` have none) and 66 stage rows (28 `links`, 38 `arrivals`).
+  - **A point for unit 5's brief, ruled now:** `link_initial_rings` does not grow `state.wavefront`, where upstream's
+    `openWavefrontSlot` does; unit 1 sizes `wavefront` as long as `graph.edges`, so unit 5's `create_bisector` pushes a
+    slot whenever it pushes an edge, and the brief states it; the safety reviewer is asked whether code and spec agree.
+  - **The unit plan's "included through `solver_state.h`" for `wavefront_links.h` is superseded:** unit 1's header
+    includes only `wavefront_link_types.h`, each caller includes `wavefront_links.h` itself, which is the cheaper
+    compile cost.
+- **280. Node 7's seam is made ready for node 8 (953bc78), and the lead rules the five items the amendment left open;
+  units 13 to 18 may now be briefed when their dependencies merge.**
+  - **The amendments:** `find_or_add_node` is declared in `graph_edits.h` (S18); node 7 decision 4 and §4 say node 8
+    narrows the `several_rings` refusal to a step holding a ring of fewer than three bisectors, as upstream keeps it
+    (S10); decision 7 records where the holed guard sits (S13); proof 9's soundness rule is "connected, reaching every
+    exterior node, cycle rank equal to the hole count" (S15); `vertex_event.h` declares `merge_run`,
+    `find_contiguous_runs`, `make_merge_gaps` and `bear_gaps` (S3); `whole_merge` is
+    `{merge, placement, optional third_front}` with `meeting` always empty on node 7 (S1) and `bear_whole_merge` is the
+    layer's only way to bear a whole merge (S2); `order_child_steps` takes `child_group` (a ring, or node 8's component)
+    and `find_children_of_one_ring` is declared (S7); `make_vertex_at_offset` joins `split_validation.h` (S17); events
+    63 lists upstream's phases as named calls (S5, S6, S8), 64 and 71 say "on a step of one ring" (S4, S20); S23 is a
+    standing warning in events §3.
+  - **The writer's roster cost:** it merged five roster blocks in events §1 (no declaration changed) to stay under 500
+    lines, and the unit plan (untracked) is amended for units 1, 6, 14, 15, 16, 17 and 18.
+  - **S19 ruled: the struck-piece helper stays file-local in `layer_links.cpp`** (with `cutSegment`), where node 8's
+    `link_merge_gap_on_wall` lands; declaring it would need a piece type with role types and five parameters, over the
+    four-parameter limit, for no caller outside the file.
+  - **S11 ruled yes:** unit 19 writes the several-ring branch of the driver as one replaceable statement, and its stage
+    row is `driver.several_rings`. **S12 ruled yes:** a failure-kind `switch` has no `default`, so -Wswitch catches an
+    added kind, as unit 1's `step_failure.cpp` does. **S16 ruled yes:** node 8 removes the 21 `several_rings` rows and
+    the parity check's `awaiting` field, and units 22 and 23 register the holed rows from one list. **S22 ruled no:**
+    the plan's list of unported sites stays as it is.
+  - **Still the user's:** S9 (a failure kind's diagnostic kind), S21 (node 9's frame check), and node 8's own questions.
 
 ## Findings
 
@@ -982,3 +1161,41 @@ For the lead:
     absence only; node 15 checks on a real Node.
   - **Not verified:** a running Node 24.6.0's behaviour, other code generators, the `atan` cutoff's effect on any bit,
     netlib's `s_atan.c` header text, the notice's legal sufficiency.
+- **F111. The oracle reproduces the committed `tests/oracle` byte for byte under Linux x64 Node 24.6.0 (V8
+  13.6.233.10-node.24): every data set matches, so the TypeScript standard is the same on Windows and Linux for this V8,
+  on x64.** (a read-only measurement delegate (Saved/Reviews/feature-standalone-solver/oracle-second-platform-linux.md),
+  read by the lead, 2026-12-19)
+  - **Result:** cases (case and trace files) 2,140 of 2,140, numeric 200 of 200, boundary 356 of 356 and the two root
+    files (`index.txt`, `numbers.txt`) all MATCH by SHA-256 on two fresh exports (the plain `emit forward` and the
+    `first` export of the full `check` run). The `check` run's forward and reverse exports, determinism comparison,
+    `--jitless` numeric and boundary exports and `prove` ("proved 1071 cases") passed. There is no separate solve-data
+    directory under `tests/oracle` on the arc branch.
+  - **The scratch copy relaxed two guards only:** the platform and arch comparison in `isPinnedRuntime()` (the Node and
+    V8 version comparisons stay) and the `dirty` test (`upstream_checkout.mjs`; from WSL git reports all 827 tracked
+    files of the Windows checkout as modified because that checkout has `core.autocrlf=true`; the oracle reads blobs
+    through `git ls-tree` and `git cat-file`, not the working tree, and the `wrong_commit` check stayed). The 5 failures
+    of `oracle.test.mjs` (122 passed) are the self-tests of exactly those two relaxed checks (one `runtime`, four
+    `dirty`).
+  - **What it does not show:** ARM64 (no ARM64 Node exists here, though `qemu-aarch64` does), another V8 version, or the
+    Math functions beyond `hypot` that nodes 10 and 15 will use (their vectors are node 10's data unit); the committed
+    guard and data are untouched, and `oracle export` was not run.
+- **F112. Node 7's unit 2 at dece114 builds clean on clang 22.1.8 (no compile or link error, no warning in the log) but
+  has one red: `skeleton.solve_stages.causality.offset_later_target_is_clean` reports one violation where it expects
+  none (tests/solve_stages_causality_checks.cpp:35); 4,626 passed against the expected 4,627 and none red, the picture
+  check passed with 93 `.svg` files, and the manifest has the expected 86 `skeleton.solve_stages.` rows.** (a
+  cpp-verifier's record the lead read, 2026-12-19)
+  - The other 85 rows of the suite pass, which includes all 10 rows added for the safety review and every
+    denormalisation row.
+  - **It is a fault of the code or of the row, not found yet:** a fresh implementer names the single violation the code
+    reports and rules which side is wrong against node 7 decisions 33 to 40 and upstream's `causality-check.ts`; the row
+    is never weakened.
+- **F113. Unit 2's red row `offset_later_target_is_clean` was a fault of its scene, not of the code: the hand-built 2x2
+  square put node 5 at (0.6, 1.5), only 0.5 from the top wall, so the clearance oracle correctly reported one violation
+  of magnitude 0.1 (reached 0.6 against standing 0.5, plus the floor 1e-6, decision 36), while the offset oracle
+  correctly reported none.** (an implementer's diagnosis of a verifier's red, read by the lead, 2026-12-19)
+  - Every other offset row has a target at x of 0.5 or less, no farther than the top wall's 0.5, which kept the
+    clearance oracle quiet; this row alone exceeded it.
+  - The fix (1aa07e2) moves node 5 to y = 1.25, so wall 0 stays its nearest wall for any target x up to 0.75, and only
+    the offset oracle can speak; no `solver/` file changed and the manifest is unchanged. The implementer traced the
+    weighted scene by hand and found no fault; the exterior-target scene passed in the record and was not re-traced. The
+    lead's check is the verifier's rerun, expected 4,627 passed, none red.

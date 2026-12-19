@@ -25,4 +25,6 @@ void add_headless_demo_report_tests();
 void add_headless_demo_mapping_tests();
 void add_headless_demo_refusal_tests();
 void add_headless_demo_source_tests();
+void add_headless_demo_class_tests();
+void add_headless_demo_look_tests();
 }

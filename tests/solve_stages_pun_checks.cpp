@@ -34,6 +34,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_widdershi
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_weight));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_source_position));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_edge_ray));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_interior_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_edge_rank));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_reflex));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_accepted));
