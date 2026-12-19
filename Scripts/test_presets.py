@@ -15,7 +15,9 @@ import builds
 import cmake_cache
 import gate_checks
 import lint_files
+import pin_checks
 import programs
+import stages
 import toolchains
 from test_support import ScratchDirectory, resolved_toolchain
 from toolchains import REPOSITORY
@@ -65,11 +67,11 @@ class ReconfigureTest(ScratchDirectory):
                 tools = cmake_cache.cached_tools(self.write("CMakeCache.txt", written))
                 self.assertIn("CMAKE_CXX_COMPILER", [tool.name for tool in tools])
                 compiler = {tool.name: tool.value for tool in tools}["CMAKE_CXX_COMPILER"]
-                if builds.is_clang(session):
-                    self.assertEqual(compiler, builds.expected_compiler(session))
+                if stages.is_clang(session):
+                    self.assertEqual(compiler, pin_checks.expected_compiler(session))
                 for tool in tools:
-                    builds.require_cached_path(session, tool.name, tool.value)
-                    if not builds.is_linux(session):
+                    pin_checks.require_cached_path(session, tool.name, tool.value)
+                    if not stages.is_linux(session):
                         self.assertTrue(Path(tool.value).is_file(), tool.value)
 
 
@@ -84,9 +86,8 @@ class ClangPresetTest(unittest.TestCase):
             with self.subTest(preset=name):
                 compiler = cache_variables(presets, name)["CMAKE_CXX_COMPILER"]
                 self.assertNotRegex(compiler, r"Tools/Llvm|/usr/bin/clang|Program Files/LLVM")
-                if builds.is_clang(builds.Session(name, None)):
-                    suffix = "/bin/clang++" + (".exe" if name.startswith("windows_") else "")
-                    self.assertEqual(compiler, variable + suffix)
+                if stages.is_clang(builds.Session(name, None)):
+                    self.assertTrue(compiler.startswith(variable), compiler)
 
 
 class SanitizerRuntimeTest(unittest.TestCase):

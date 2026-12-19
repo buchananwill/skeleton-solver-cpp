@@ -27,7 +27,8 @@ ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every wa
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
-CONFIGURATION_ERROR_LINE = re.compile(rf"\[{CONFIGURATION_ERROR}[,\]]")  # it names no file, so no diagnostic holds it
+# It names no file, so no diagnostic holds it, and the check list that brackets it may name it anywhere.
+CONFIGURATION_ERROR_LINE = re.compile(rf"\[(?:[\w.+=-]+,)*{CONFIGURATION_ERROR}(?:,[\w.+=-]+)*\]")
 DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
                         r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
 

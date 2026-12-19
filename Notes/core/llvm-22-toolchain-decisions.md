@@ -53,13 +53,17 @@ def require_toolset_headers(reported: Sequence[str], environment: Mapping[str, s
 ```python
 COMPILER_RECORD = "CMakeCXXCompiler.cmake"                      # under CMakeFiles/<version>/
 
-def recorded_compilers(directory: Path) -> list[str]: ...       # each record's CMAKE_CXX_COMPILER
+def recorded_compilers(directory: Path) -> list[str]: ...       # each record's CMAKE_CXX_COMPILER, "" where it sets none
 ```
 
-**`Scripts/builds.py`**
+**`Scripts/stages.py`** and **`Scripts/pin_checks.py`** (amended by SSC.D225: these were declared in `builds.py`, which
+keeps the operations; `Session` and `run_wsl` moved beneath the checks)
 
 ```python
+# stages.py
 def is_clang(session: Session) -> bool: ...
+
+# pin_checks.py
 def expected_compiler(session: Session) -> str | None: ...     # None where the preset is not clang
 def needs_fresh_configure(session: Session, cache: Path) -> bool: ...
 def require_linux_clang(session: Session) -> None: ...
@@ -100,7 +104,7 @@ these presets stands, and `windows_clang_exceptions_rtti` follows `windows_clang
 **`CMakeLists.txt`**, at the root
 
 ```cmake
-# For Windows clang with the address sanitizer in CMAKE_CXX_FLAGS: that compiler's ASan DLL, copied at configure.
+# Idempotent for an output directory (amended by SSC.D225); the DLL's place is found once, at the root.
 function(skeleton_solver_deploy_sanitizer_runtime target)
 ```
 
@@ -213,12 +217,16 @@ CustomChecks:
     SDK 10.0.26100, and the Windows presets prove the builds *(unmeasured)*.
 25. **`windows_clang_sanitised` keeps ASan with UBSan and the static C runtime, `MultiThreaded`**: the Windows x64
     release carries both sanitizers' runtimes and the thunk for that C runtime.
-26. **A sanitised Windows clang build copies `clang_rt.asan_dynamic-x86_64.dll` at configure, once for each output
-    directory of an executable**, as clang 22 links ASan as that DLL whatever the C runtime:
+26. **A sanitised Windows clang build copies `clang_rt.asan_dynamic-x86_64.dll` at configure, ~~once for each output
+    directory of an executable~~ one copy for each output directory** (amended by SSC.D225), as clang 22 links ASan as
+    that DLL whatever the C runtime:
     - `tests/CMakeLists.txt` calls `skeleton_solver_deploy_sanitizer_runtime` for its two executables, and the list of
-      every other executable target, present or later, calls it for its own;
-    - whether the build has the sanitizer is read from `CMAKE_CXX_FLAGS`;
-    - the DLL comes from the resource directory of the compiler in use, and configure fails if it is absent;
+      every other executable target, present or later, calls it for its own; the
+      function copies nothing into a directory it has already filled, so two executables of one directory make two
+      calls and one copy, and `SanitizerRuntimeTest` polices the calls;
+    - whether the build has the sanitizer is read from `CMAKE_CXX_FLAGS`, once at the root;
+    - the DLL comes from the resource directory of the compiler in use, found once at the root, and configure fails if
+      it is absent;
     - it is never a step after each link, where two parallel links would write one DLL.
 27. **Nothing is added to the `PATH` of a built program**, so foundation 43's run-time rule holds: the copied DLL's
     imports are in System32 on this machine, `VCRUNTIME140.dll` through the Visual C++ redistributable and not Windows.

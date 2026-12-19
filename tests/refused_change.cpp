@@ -5,10 +5,12 @@
 #include <array>
 #include <cfenv>
 #include <cstdint>
+#include <functional>
 #include <string_view>
 
 namespace skeleton_solver_tests::detail
 {
+[[nodiscard]] refused_change make_function_row(std::string_view name, std::function<bool()> const& apply);
 [[nodiscard]] refused_change make_rounding_row(std::string_view name, int mode);
 [[nodiscard]] refused_change make_control_bit_row(std::string_view name, std::uint64_t bit);
 
@@ -19,8 +21,13 @@ std::array<refused_change, 5> make_refused_changes()
         make_rounding_row("downward", FE_DOWNWARD),
         make_rounding_row("toward_zero", FE_TOWARDZERO),
         make_control_bit_row("flushed.ftz", flush_results_bit),
-        {.name = "flushed.daz", .apply = flush_subnormal_inputs},
+        make_function_row("flushed.daz", flush_subnormal_inputs),
     }};
+}
+
+refused_change make_function_row(std::string_view name, std::function<bool()> const& apply)
+{
+    return {.name = name, .apply = apply};
 }
 
 refused_change make_rounding_row(std::string_view name, int mode)

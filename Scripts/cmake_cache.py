@@ -26,9 +26,18 @@ class CacheEntry(NamedTuple):
     value: str
 
 
+class ToolPath(NamedTuple):
+    name: str  # of the cache entry or the record that holds it
+    value: str
+
+
 def cache_entries(cache: Path) -> list[CacheEntry]:
     lines = cache.read_text(encoding="utf-8", errors="replace").splitlines()
     return [CacheEntry(**found.groupdict()) for found in map(CACHE_ENTRY.fullmatch, lines) if found]
+
+
+def entry_value(cache: Path, name: str, default: str) -> str:
+    return {entry.name: entry.value for entry in cache_entries(cache)}.get(name, default)
 
 
 def is_placeholder(value: str) -> bool:
@@ -42,13 +51,21 @@ def names_a_tool(entry: CacheEntry) -> bool:
     return (is_listed or is_cmake_file) and not is_placeholder(entry.value)
 
 
-def cached_tools(cache: Path) -> list[CacheEntry]:
+def cached_tools(cache: Path) -> list[ToolPath]:
     """Each tool the cache names, its value cut to the program: a launcher's or an emulator's value is a list."""
-    return [entry._replace(value=entry.value.split(";")[0]) for entry in cache_entries(cache) if names_a_tool(entry)]
+    return [ToolPath(entry.name, entry.value.split(";")[0]) for entry in cache_entries(cache) if names_a_tool(entry)]
 
 
 def recorded_compilers(directory: Path) -> list[str]:
-    """Each record's CMAKE_CXX_COMPILER: CMake builds with the recorded compiler, which a reconfigure may not update."""
+    """Each record's CMAKE_CXX_COMPILER, and an empty value for a record that sets none: CMake builds with the recorded
+    compiler, which a reconfigure may not update."""
     records = sorted((directory / "CMakeFiles").glob(f"*/{COMPILER_RECORD}"))
-    return [found[1] for record in records
-            for found in RECORDED_COMPILER.finditer(record.read_text(encoding="utf-8", errors="replace"))]
+    found = [[each[1] for each in RECORDED_COMPILER.finditer(record.read_text(encoding="utf-8", errors="replace"))]
+             for record in records]
+    return [value for values in found for value in values or [""]]
+
+
+def named_tools(cache: Path) -> list[ToolPath]:
+    """The tools the cache names and the compilers recorded beside it, which CMake builds with."""
+    recorded = [ToolPath(COMPILER_RECORD, value) for value in recorded_compilers(cache.parent)]
+    return [*cached_tools(cache), *recorded]

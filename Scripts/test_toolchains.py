@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -84,7 +85,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_another_version_is_refused(self):
         with self.assertRaisesRegex(Refusal, "and the pin is 22.1.8"):
-            toolchains.require_version(GIT, TOOLCHAIN.environment)
+            toolchains.require_version(GIT, toolchains.run_in(TOOLCHAIN.environment))
 
 
 class ResolveRefusalTest(unittest.TestCase):
@@ -162,20 +163,21 @@ class RootsTest(unittest.TestCase):
     def test_a_path_inside_another_llvm_is_refused_as_text_alone_whatever_its_spelling(self):
         windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
         slashed = windows[0].replace("\\", "/") + "/x64"
-        cases = ((windows, str(TOOLCHAIN.installation / "vc" / "tools" / "llvm" / "x64" / "bin"), True),
-                 (windows, slashed, True),
-                 (windows, r"C:\Toolchains\llvm-22.1.8\bin", False),
-                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-21/bin/clang", True),
-                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-22/lib/clang/22", True),
-                 ([toolchains.OTHER_LINUX_LLVM], f"{toolchains.LINUX_LLVM}/bin/clang", False),
-                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/gcc/x86_64-linux-gnu/15", False))
-        for others, path, refused in cases:
+        cases = ((windows, str(TOOLCHAIN.installation / "vc" / "tools" / "llvm" / "x64" / "bin")), (windows, slashed),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-21/bin/clang"),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-22/lib/clang/22"))
+        for others, path in cases:
+            with self.subTest(path=path), self.assertRaisesRegex(Refusal, "inside another LLVM"):
+                toolchains.refuse_other_llvm(path, others)
+
+    def test_a_path_inside_the_pinned_install_or_beside_another_llvm_is_not_refused(self):
+        windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
+        cases = ((windows, r"C:\Toolchains\llvm-22.1.8\bin"),
+                 ([toolchains.OTHER_LINUX_LLVM], f"{toolchains.LINUX_LLVM}/bin/clang"),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/gcc/x86_64-linux-gnu/15"))
+        for others, path in cases:
             with self.subTest(path=path):
-                if refused:
-                    with self.assertRaisesRegex(Refusal, "inside another LLVM"):
-                        toolchains.refuse_other_llvm(path, others)
-                else:
-                    toolchains.refuse_other_llvm(path, others)
+                toolchains.refuse_other_llvm(path, others)
 
     def test_an_msvc_toolset_other_than_the_one_in_use_is_refused_and_the_one_in_use_is_not(self):
         toolset = TOOLCHAIN.installation / "VC" / "Tools" / "MSVC"
@@ -187,6 +189,22 @@ class RootsTest(unittest.TestCase):
         for other in (toolset / "14.43.34808" / "include", toolset / "14.43.34808" / "atlmfc" / "include"):
             with self.subTest(other=other), self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir"):
                 toolchains.require_toolset_headers([str(other)], environment)
+
+    def test_a_link_spelt_outside_a_toolset_that_leads_into_another_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            toolset = Path(folder) / "VC" / "Tools" / "MSVC"
+            (toolset / "14.43.34808" / "include").mkdir(parents=True)
+            (toolset / "14.44.35207").mkdir()
+            link = Path(folder) / "headers"
+            made = programs.run([SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link,
+                                 toolset / "14.43.34808" / "include"], programs.bare_environment())
+            self.assertEqual(made.returncode, 0, made.stderr)
+            try:
+                environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
+                with self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir"):
+                    toolchains.require_toolset_headers([str(link)], environment)
+            finally:
+                os.rmdir(link)
 
     def test_visual_studio_s_llvm_is_dropped_from_each_search_path_and_nothing_else_is_touched(self):
         llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
@@ -207,6 +225,34 @@ class RootsTest(unittest.TestCase):
     def test_git_is_allowed_for_git_alone(self):
         self.assertFalse(programs.is_inside(GIT, TOOLCHAIN.roots))
         self.assertTrue(programs.is_inside(GIT, [GIT_ROOT]))
+
+
+class ClangRunTest(unittest.TestCase):
+    """A clang that does not answer is refused, at each of the three questions that `check_clang_reports` asks."""
+
+    GOOD = subprocess.CompletedProcess([], 0, b"C:\\vs\\lib\\clang\\22\n", b"")
+    BAD = subprocess.CompletedProcess([], 1, b"", b"it broke")
+
+    def refusal_when_asked(self, answers: list[subprocess.CompletedProcess[bytes]]) -> str:
+        with mock.patch.object(programs, "run", side_effect=answers), self.assertRaises(Refusal) as refusal:
+            toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, TOOLCHAIN.roots,
+                                           TOOLCHAIN.installation)
+        return str(refusal.exception)
+
+    def test_a_failed_resource_directory_question_is_refused(self):
+        self.assertEqual(self.refusal_when_asked([self.BAD]), "clang -print-resource-dir failed: it broke")
+
+    def test_a_failed_report_for_either_target_is_refused(self):
+        report = subprocess.CompletedProcess([], 0, b"", ReportTest.REPORT.encode())
+        for earlier, target in ((0, toolchains.TARGETS[0]), (1, toolchains.TARGETS[1])):
+            with self.subTest(target=target):
+                refusal = self.refusal_when_asked([self.GOOD, *([report] * earlier), self.BAD])
+                self.assertEqual(refusal, f"clang -v for {target} failed: it broke")
+
+    def test_a_version_answer_that_is_the_pin_but_exits_non_zero_is_refused(self):
+        said = subprocess.CompletedProcess([], 1, f"clang version {toolchains.LLVM_VERSION}".encode(), b"")
+        with self.assertRaisesRegex(Refusal, f"and the pin is {toolchains.LLVM_VERSION}"):
+            toolchains.require_version(TOOLCHAIN.clang, lambda _command: said)
 
 
 class ReportTest(unittest.TestCase):

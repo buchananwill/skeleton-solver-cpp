@@ -39,6 +39,11 @@ WRONG_TYPES = (
 )
 
 
+def setUpModule() -> None:
+    global TOOLCHAIN
+    TOOLCHAIN = resolved_toolchain()
+
+
 class BranchTest(unittest.TestCase):
     def test_joins_a_continued_line_and_numbers_where_it_starts(self):
         self.assertEqual([(first, joined) for first, _, joined in lint_tidy.logical_lines("a \\\nb\nc \\")],
@@ -103,10 +108,15 @@ class ExitCodeTest(ScratchRepository):
             with self.subTest(code=code), self.assertRaisesRegex(Refusal, "clang-tidy failed"):
                 self.analysed(code, output)
 
+    def test_a_configuration_error_is_refused_wherever_its_name_stands_in_the_bracketed_list(self):
+        for brackets in ("clang-tidy-config", "clang-tidy-config,-warnings-as-errors",
+                         "-warnings-as-errors,clang-tidy-config", "a-check,clang-tidy-config,-warnings-as-errors"):
+            with self.subTest(brackets=brackets), self.assertRaisesRegex(Refusal, "refused its configuration"):
+                self.analysed(1, f"error: bad query [{brackets}]\n".encode())
 
-def setUpModule() -> None:
-    global TOOLCHAIN
-    TOOLCHAIN = resolved_toolchain()
+    def test_a_check_that_only_contains_the_error_s_name_is_no_configuration_error(self):
+        diagnostic = b"a.cpp:1:1: error: refused [my-clang-tidy-config-extra,-warnings-as-errors]\n"
+        self.assertEqual(self.analysed(1, diagnostic), ["my-clang-tidy-config-extra"])
 
 
 def with_custom_check(config: str, query: str) -> str:
@@ -167,10 +177,12 @@ class CustomCheckTest(ScratchRepository):
         path = self.root / lint_files.TIDY_CONFIG
         self.assertEqual(self.verified(path), [])
         text = path.read_text(encoding="utf-8")
-        for planted in (text.replace("misc-const-correctness,", "misc-const-correctnes,", 1),
-                        text.replace("custom-demo", "custom-other", 1),
-                        text.replace("misc-const-correctness.AnalyzeValues", "misc-const-correctness.AnalyzeValue", 1)):
-            with self.subTest(planted=planted != text):
+        plants = (("a misspelt check", text.replace("misc-const-correctness,", "misc-const-correctnes,", 1)),
+                  ("an undeclared custom name", text.replace("custom-demo", "custom-other", 1)),
+                  ("a misspelt option",
+                   text.replace("misc-const-correctness.AnalyzeValues", "misc-const-correctness.AnalyzeValue", 1)))
+        for label, planted in plants:
+            with self.subTest(planted=label):
                 self.assertNotEqual(planted, text)
                 path.write_text(planted, encoding="utf-8", newline="\n")
                 self.assertTrue(self.verified(path))

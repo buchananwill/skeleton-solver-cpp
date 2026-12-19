@@ -10,7 +10,7 @@ import os
 import posixpath
 import re
 import subprocess
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import Enum
 from pathlib import Path
 from typing import NamedTuple
@@ -32,6 +32,7 @@ VISUAL_STUDIO_VERSIONS = "[17.0,18.0)"  # that release's installer versions
 INSTALLER = PROGRAM_FILES_X86 / "Microsoft Visual Studio" / "Installer"
 SEARCH_PATHS = ("PATH", "INCLUDE", "EXTERNAL_INCLUDE", "LIB", "LIBPATH")
 BUILT_VARIABLES = ("VCToolsVersion", "VCToolsInstallDir", "WindowsSDKVersion")  # what resolve reads
+Run = Callable[[Sequence[str | Path]], subprocess.CompletedProcess[bytes]]  # a program on the host that asks
 
 
 class Verdict(Enum):
@@ -66,6 +67,14 @@ class Toolchain(NamedTuple):
 # -- reach -------------------------------------------------------------------------------------------------------------
 
 
+def windows_llvm_tool(name: str) -> Path:
+    return WINDOWS_LLVM / "bin" / f"{name}.exe"
+
+
+def linux_llvm_tool(name: str) -> str:
+    return f"{LINUX_LLVM}/bin/{name}"
+
+
 def allowed_roots(installation: Path) -> tuple[Path, ...]:
     return (installation, INSTALLER, PROGRAM_FILES_X86 / "Windows Kits", PROGRAM_FILES_X86 / "Microsoft SDKs", WINDOWS,
             REPOSITORY, WINDOWS_LLVM)
@@ -76,13 +85,18 @@ def windows_other_llvms(installation: Path) -> list[str]:
     return [os.path.realpath(installation / VISUAL_STUDIO_LLVM)]
 
 
-def llvm_spelling(path: str) -> str:
+def spelling(path: str) -> str:
+    """The one form in which two paths are compared as text: slashes, dots and case do not matter."""
     return posixpath.normpath(path.replace("\\", "/")).casefold()
 
 
+def is_other_llvm(path: str, others: Sequence[str]) -> bool:
+    """Whether a path, already resolved, begins with another LLVM's."""
+    return any(spelling(path).startswith(spelling(other)) for other in others)
+
+
 def refuse_other_llvm(path: str, others: Sequence[str]) -> None:
-    """Refuse a path, already resolved, that begins with another LLVM's; case and slash form do not matter."""
-    if any(llvm_spelling(path).startswith(llvm_spelling(other)) for other in others):
+    if is_other_llvm(path, others):
         raise Refusal(f"inside another LLVM, not opened: {path}")
 
 
@@ -125,10 +139,11 @@ def added_path_entries(bare: Mapping[str, str], built: Mapping[str, str]) -> Ite
 
 def without_other_llvm(environment: Mapping[str, str], installation: Path) -> dict[str, str]:
     """The environment without any search-path entry inside Visual Studio's LLVM, which vcvars puts first on PATH."""
-    others = [installation / VISUAL_STUDIO_LLVM]
+    others = windows_other_llvms(installation)
 
     def kept(value: str) -> str:
-        return ";".join(part for part in value.split(";") if not part or not programs.is_inside(part, others))
+        return ";".join(part for part in value.split(";")
+                        if not part or not is_other_llvm(os.path.realpath(part), others))
 
     return {name: kept(value) if name.upper() in SEARCH_PATHS else value for name, value in environment.items()}
 
@@ -155,24 +170,45 @@ def reported_paths(report: str) -> list[str]:
     return [line.strip() for line in searched[1].splitlines()] + [path.strip() for path in named]
 
 
+def is_in_a_toolset(path: str) -> bool:
+    lowered = [part.casefold() for part in Path(path).parts]
+    return any(lowered[index:index + 2] == list(MSVC_TOOLSETS) for index in range(len(lowered)))
+
+
 def require_toolset_headers(reported: Sequence[str], environment: Mapping[str, str]) -> None:
-    """Every MSVC toolset directory that clang reports is under VCToolsInstallDir, not another installed toolset."""
+    """Every MSVC toolset directory that clang reports, as spelt and with links followed, is under VCToolsInstallDir,
+    not another installed toolset."""
     toolset = Path(environment["VCToolsInstallDir"])
     for path in reported:
-        lowered = [part.casefold() for part in Path(path).parts]
-        in_a_toolset = any(lowered[index:index + 2] == list(MSVC_TOOLSETS) for index in range(len(lowered)))
-        if in_a_toolset and not programs.is_inside(path, [toolset]):
-            raise Refusal(f"in an MSVC toolset other than VCToolsInstallDir, not opened: {path}")
+        for form in (path, os.path.realpath(path)):
+            if is_in_a_toolset(form) and not programs.is_inside(form, [toolset]):
+                raise Refusal(f"in an MSVC toolset other than VCToolsInstallDir, not opened: {path}")
+
+
+def run_in(environment: Mapping[str, str]) -> Run:
+    """Programs run on Windows, in this environment."""
+
+    def run(command: Sequence[str | Path]) -> subprocess.CompletedProcess[bytes]:
+        return programs.run(command, environment)
+
+    return run
+
+
+def clang_reported_paths(clang: Path | str, run: Run, targets: Sequence[str], source: str) -> list[str]:
+    """The resource directory and what `clang -v` names for each target, from the host's own run of the compiler."""
+    resource = run([clang, "-print-resource-dir"])
+    programs.require_succeeded("clang -print-resource-dir", resource)
+    paths = [programs.text_of(resource.stdout).strip()]
+    for target in targets:
+        report = run([clang, f"--target={target}", "-v", "-E", "-x", "c++", source])
+        programs.require_succeeded(f"clang -v for {target}", report)
+        paths += reported_paths(programs.text_of(report.stderr))
+    return paths
 
 
 def check_clang_reports(clang: Path, environment: Mapping[str, str], roots: Sequence[Path],
                         installation: Path) -> None:
-    resource = programs.run_or_refuse("clang -print-resource-dir", [clang, "-print-resource-dir"], environment)
-    paths = [programs.text_of(resource.stdout).strip()]
-    for target in TARGETS:
-        command = [clang, f"--target={target}", "-v", "-E", "-x", "c++", "-"]
-        report = programs.run_or_refuse(f"clang -v for {target}", command, environment)
-        paths += reported_paths(programs.text_of(report.stderr))
+    paths = clang_reported_paths(clang, run_in(environment), TARGETS, "-")
     others = windows_other_llvms(installation)
     for path in paths:
         programs.require_inside(path, roots)
@@ -185,15 +221,12 @@ def reported_version(done: subprocess.CompletedProcess[bytes]) -> str:
     return found[1] if found else "none"
 
 
-def require_pinned_version(tool: object, done: subprocess.CompletedProcess[bytes]) -> None:
+def require_version(tool: Path | str, run: Run) -> None:
     """The answer of `<tool> --version` is exactly the pinned release."""
+    done = run([tool, "--version"])
     version = reported_version(done)
     if done.returncode != 0 or version != LLVM_VERSION:
         raise Refusal(f"{tool} is version {version}, and the pin is {LLVM_VERSION}")
-
-
-def require_version(tool: Path, environment: Mapping[str, str]) -> None:
-    require_pinned_version(tool, programs.run([tool, "--version"], environment))
 
 
 def resolve() -> Toolchain:
@@ -202,11 +235,10 @@ def resolve() -> Toolchain:
     roots = allowed_roots(installation)
     environment = without_other_llvm(developer_environment(installation, bare), installation)
     check_search_paths(bare, environment, roots)
-    llvm = WINDOWS_LLVM / "bin"
-    names = ("clang++.exe", "clang-format.exe", "clang-tidy.exe")
-    tools = [programs.require_tool(llvm / name, roots) for name in names]
+    names = ("clang++", "clang-format", "clang-tidy")
+    tools = [programs.require_tool(windows_llvm_tool(name), roots) for name in names]
     for tool in tools:
-        require_version(tool, environment)
+        require_version(tool, run_in(environment))
     clang, clang_format, clang_tidy = tools
     check_clang_reports(clang, environment, roots, installation)
     programs.require_tool(programs.GIT, [programs.GIT_ROOT])
