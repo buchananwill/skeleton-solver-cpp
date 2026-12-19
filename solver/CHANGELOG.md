@@ -45,6 +45,10 @@ This directory is vendored by copying it alone, and this file says what each ver
 - Added the public header `geometry_error.h` under `skeleton_solver/`, which declares `geometry_error` and
   `geometry_error_kind`, and the static target `skeleton_solver::geometry`, which links `skeleton_solver::core` and
   holds the geometry layer.
+- Added the type-only public headers `strip.h` and `strip_options.h` under `skeleton_solver/`, which declare `strip`,
+  `strip_options`, `corner_context` and their types, and the public header `geometry_measures.h`, which declares
+  `compute_strip_area`, `compute_ring_area` and `compute_boundary_scale` with `strip_area`, `ring_area` and
+  `boundary_scale`.
 
 ### Output changes
 

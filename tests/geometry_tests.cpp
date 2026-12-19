@@ -7,5 +7,6 @@ void add_geometry_tests()
 {
     detail::add_check_rows();
     detail::add_environment_rows();
+    detail::add_measure_rows();
 }
 }

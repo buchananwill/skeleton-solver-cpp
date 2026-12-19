@@ -96,3 +96,5 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "geometry_measures.cpp"
+#pragma GCC optimize("fp-contract=fast")
