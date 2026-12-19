@@ -74,6 +74,13 @@ ray make_edge_ray(graph const& solved, edge_id id)
     return ray{.source = ray_source{get_source_position(solved, id)}, .basis = ray_basis{get_edge(solved, id).basis}};
 }
 
+bool is_interior_edge(graph const& solved, edge_id id)
+{
+    bool const is_past_walls = id.value >= solved.num_exterior_nodes;
+    return is_past_walls
+           && static_cast<std::size_t>(id.value - solved.num_exterior_nodes) < solved.interior_edges.size();
+}
+
 edge_rank get_edge_rank(graph const& solved, edge_id id)
 {
     if (id.value < solved.num_exterior_nodes)
@@ -99,9 +106,7 @@ bool is_accepted(solver_state const& state, edge_id id)
 
 bool is_live_bisector(solver_state const& state, edge_id id)
 {
-    bool const is_interior = id.value >= state.graph.num_exterior_nodes;
-    bool const is_born = static_cast<std::size_t>(id.value) < state.graph.edges.size();
-    return is_interior && is_born && !is_accepted(state, id);
+    return is_interior_edge(state.graph, id) && !is_accepted(state, id);
 }
 }
 
