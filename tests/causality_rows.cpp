@@ -44,6 +44,7 @@ struct causality_row
     double tolerance;
 };
 
+void add_causality_table(std::vector<causality_row> const& rows);
 void check_causality_row(causality_row const& row);
 void check_violations_ordered_by_oracle();
 void check_one_sentence_per_oracle();
@@ -57,18 +58,23 @@ void check_node_without_interior_edge_skipped();
 
 void add_causality_rows()
 {
-    for (auto make_rows : {make_offset_rows, make_clearance_rows, make_direction_rows, make_rate_rows})
-    {
-        for (causality_row const& row : make_rows())
-        {
-            add_test("skeleton.solve_stages.causality." + row.name, [row] { check_causality_row(row); });
-        }
-    }
+    add_causality_table(make_offset_rows());
+    add_causality_table(make_clearance_rows());
+    add_causality_table(make_direction_rows());
+    add_causality_table(make_rate_rows());
     add_test("skeleton.solve_stages.causality.ordered_by_oracle_then_id", check_violations_ordered_by_oracle);
     add_test("skeleton.solve_stages.causality.one_sentence_per_oracle", check_one_sentence_per_oracle);
     add_test("skeleton.solve_stages.causality.node_without_interior_edge_skipped",
              check_node_without_interior_edge_skipped);
     add_wall_time_rows();
+}
+
+void add_causality_table(std::vector<causality_row> const& rows)
+{
+    for (causality_row const& row : rows)
+    {
+        add_test("skeleton.solve_stages.causality." + row.name, [row] { check_causality_row(row); });
+    }
 }
 
 void check_causality_row(causality_row const& row)

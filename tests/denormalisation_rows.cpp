@@ -28,6 +28,7 @@ void check_positions_and_max_offsets_move();
 void check_nothing_else_moves();
 void check_absent_max_offset_stays_absent();
 void check_identity_changes_nothing();
+void expect_max_offset(skeleton_solver::interior_edge const& edge, double expected);
 // The square and a node at (0.5, 0.25); edge 4 has a max offset of 0.5 and edge 5 none, and the weights are 1 to 4.
 [[nodiscard]] graph make_scaled_scene();
 // Centre (10, -4) and a factor of 4 out of unit space, and 0.25 into it.
@@ -62,6 +63,16 @@ normalisation make_shifted_and_scaled()
                          .degenerate_extent = false};
 }
 
+void expect_max_offset(skeleton_solver::interior_edge const& edge, double expected)
+{
+    if (!edge.max_offset)
+    {
+        ADD_FAILURE() << "no max offset where " << expected << " was expected";
+        return;
+    }
+    EXPECT_TRUE(have_same_bits("max offset", "expected", edge.max_offset->value, expected));
+}
+
 void check_positions_and_max_offsets_move()
 {
     graph scene = make_scaled_scene();
@@ -71,8 +82,7 @@ void check_positions_and_max_offsets_move()
     expect_same_vector(scene.nodes[2].position, point(18, 4), "node 2");
     expect_same_vector(scene.nodes[3].position, point(18, -4), "node 3");
     expect_same_vector(scene.nodes[4].position, point(12, -3), "node 4");
-    ASSERT_TRUE(scene.interior_edges[0].max_offset.has_value());
-    EXPECT_TRUE(have_same_bits("max offset", "expected", scene.interior_edges[0].max_offset->value, 2.0));
+    expect_max_offset(scene.interior_edges[0], 2.0);
 }
 
 void check_absent_max_offset_stays_absent()
@@ -120,7 +130,6 @@ void check_identity_changes_nothing()
     {
         expect_same_vector(after.nodes[index].position, before.nodes[index].position, "node " + std::to_string(index));
     }
-    ASSERT_TRUE(after.interior_edges[0].max_offset.has_value());
-    EXPECT_TRUE(have_same_bits("max offset", "expected", after.interior_edges[0].max_offset->value, 0.5));
+    expect_max_offset(after.interior_edges[0], 0.5);
 }
 }

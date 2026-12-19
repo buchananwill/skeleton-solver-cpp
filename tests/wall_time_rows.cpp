@@ -5,8 +5,6 @@
 #include "wall_time.h"
 
 #include <skeleton_solver/element_ids.h>
-#include <skeleton_solver/graph.h>
-#include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
 
@@ -16,9 +14,7 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::edge_id;
 using skeleton_solver::exterior_id;
-using skeleton_solver::graph;
 using skeleton_solver::node_id;
-using skeleton_solver::vector2;
 using skeleton_solver::detail::solver_state;
 
 void check_line_is_unsigned_and_unbounded();
@@ -47,7 +43,11 @@ void add_wall_time_rows()
 
 void expect_wall(std::optional<exterior_id> actual, int expected)
 {
-    ASSERT_TRUE(actual.has_value());
+    if (!actual)
+    {
+        ADD_FAILURE() << "no dating wall where wall " << expected << " was expected";
+        return;
+    }
     EXPECT_EQ(actual->value, expected);
 }
 

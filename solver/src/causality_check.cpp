@@ -23,7 +23,6 @@
 #include "vector_math.h"
 #include "wall_time.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <optional>
@@ -179,7 +178,8 @@ std::optional<vector2> find_basis(graph const& solved, edge_id id)
 
 std::vector<segment> make_wall_segments(graph const& solved)
 {
-    std::size_t const count = std::min(static_cast<std::size_t>(solved.num_exterior_nodes), solved.edges.size());
+    auto const exterior_count = static_cast<std::size_t>(solved.num_exterior_nodes);
+    std::size_t const count = solved.edges.size() < exterior_count ? solved.edges.size() : exterior_count;
     std::vector<segment> walls;
     walls.reserve(count);
     for (std::size_t wall = 0; wall < count; ++wall)
@@ -334,7 +334,7 @@ void add_clearance_violations(graph const& solved, std::span<std::optional<arriv
 {
     std::vector<segment> const walls = make_wall_segments(solved);
     edge_weight const slowest{find_slowest_weight(solved)};
-    for (std::size_t at = static_cast<std::size_t>(solved.num_exterior_nodes); at < solved.nodes.size(); ++at)
+    for (auto at = static_cast<std::size_t>(solved.num_exterior_nodes); at < solved.nodes.size(); ++at)
     {
         std::optional<arrival> const dated = find_arrival(arrivals, node_id{static_cast<int>(at)});
         if (!dated)

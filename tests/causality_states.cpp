@@ -60,16 +60,21 @@ void compare_violation(skeleton_solver::diagnostic const& actual, expected_viola
 {
     EXPECT_EQ(actual.kind, skeleton_solver::diagnostic_kind::causality_violation);
     EXPECT_FALSE(actual.detail.empty());
-    ASSERT_TRUE(actual.causality.has_value());
-    EXPECT_EQ(actual.causality->oracle, expected.oracle);
-    EXPECT_TRUE(actual.causality->element_id == expected.element) << "the element differs, or is of the other kind";
+    if (!actual.causality)
+    {
+        ADD_FAILURE() << "the diagnostic carries no causality detail";
+        return;
+    }
+    skeleton_solver::causality_detail const& found = *actual.causality;
+    EXPECT_EQ(found.oracle, expected.oracle);
+    EXPECT_TRUE(found.element_id == expected.element) << "the element differs, or is of the other kind";
     if (tolerance == 0)
     {
-        EXPECT_TRUE(have_same_number("magnitude", "expected", actual.causality->magnitude, expected.magnitude));
+        EXPECT_TRUE(have_same_number("magnitude", "expected", found.magnitude, expected.magnitude));
     }
     else
     {
-        EXPECT_NEAR(actual.causality->magnitude, expected.magnitude, tolerance);
+        EXPECT_NEAR(found.magnitude, expected.magnitude, tolerance);
     }
 }
 }

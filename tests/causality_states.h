@@ -1,7 +1,6 @@
 #pragma once
 
 #include "solver_state.h"
-#include "stage_states.h"
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
@@ -33,9 +32,9 @@ void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id 
 
 struct expected_violation
 {
-    skeleton_solver::causality_oracle oracle;
+    skeleton_solver::causality_oracle oracle{};
     std::variant<skeleton_solver::edge_id, skeleton_solver::node_id> element;
-    double magnitude; // a NaN stands for any NaN
+    double magnitude{}; // a NaN stands for any NaN
 };
 
 // A tolerance of 0 compares each magnitude bit for bit; any other is for a decimal with no binary form.
