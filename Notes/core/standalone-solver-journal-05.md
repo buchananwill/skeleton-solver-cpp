@@ -170,5 +170,21 @@ For the lead:
   - **Node 9 builds `demo/document` first, in its first part, and node 7's demo move waits on it:** proof 34's wait
     table says so. Node 9's first part waits on nothing, so the wait costs nothing.
   - Node 7's solver, its stage tests and its data do not wait on `demo/document`.
+- **212. Two implementers are dispatched, 2026-12-19, at b1da201: node 9's `demo/document` and `demo/replay`, and node
+  7's test data.**
+  - Node 9's unit is on feature/demo-document (worktree Saved/worktrees/node9-doc) and delivers the parser,
+    `source_failure` and `demo/replay` that SSC.D211 puts first. The drawing's move, interaction and the solver wait for
+    it or for the spec's own order.
+  - Node 7's data unit is on feature/single-loop-vectors (Saved/worktrees/node7-data) and may export up to 3 MB
+    (SSC.D186).
+  - Both return unbuilt drafts, which the lead sends to both reviewers before any verifier runs.
+- **213. The user, 2026-12-19: The LLVM 22 job is dispatched ahead of the node 7 and 9 reviews, 2026-12-19, at the
+  user's word, and the roadmap's state table is brought up to the journals.**
+  - The implementer works on feature/llvm-22 (worktree Saved/worktrees/llvm22) from b1da201, to
+    llvm-22-toolchain-decisions.md, installing and downloading nothing.
+  - The `verify all` row of CLAUDE.md (SSC.D208's narrowing) stays out of the job: the lead puts it to the user with the
+    job's approved edits (SSC.D199).
+  - The roadmap table now records node 1's remaining unit 3 debts, node 4's viewing as done, nodes 7 and 9 as started,
+    the narrowed verification, the overdue audit and the push.
 
 ## Findings
