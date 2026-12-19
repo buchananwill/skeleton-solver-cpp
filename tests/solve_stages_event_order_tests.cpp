@@ -42,7 +42,7 @@ struct edge_ids_row
     int expected;
 };
 
-struct moment_row
+struct earliest_row
 {
     std::string name;
     std::vector<hand_event> given;
@@ -60,12 +60,12 @@ struct order_row
 };
 
 void add_edge_ids_rows();
-void add_moment_rows();
+void add_earliest_rows();
 void add_order_rows();
 void add_place_order_rows();
 void add_precedence_rows();
 void check_edge_ids(edge_ids_row const& row);
-void check_moment(moment_row const& row);
+void check_earliest(earliest_row const& row);
 void check_order(order_row const& row);
 void check_stable_merge_path_keeps_given_order();
 [[nodiscard]] solver_state make_ray_state(std::vector<vector2> const& bases, double floor);
@@ -73,7 +73,7 @@ void check_stable_merge_path_keeps_given_order();
 void add_event_order_rows()
 {
     add_edge_ids_rows();
-    add_moment_rows();
+    add_earliest_rows();
     add_order_rows();
     add_place_order_rows();
     add_precedence_rows();
@@ -96,10 +96,10 @@ void add_edge_ids_rows()
 }
 
 // The distances are given beside 2^-46, which is 64 ulps of 1, the moment bar at unit weights.
-void add_moment_rows()
+void add_earliest_rows()
 {
     constexpr double bar = 0x1p-46;
-    std::vector<moment_row> const rows{
+    std::vector<earliest_row> const rows{
         {.name = "empty", .given = {}, .expected = {}},
         {.name = "exact_ties_keep_given_order",
          .given = {{.distance = 2, .position = point(0, 0), .instigator = 5, .target = 9},
@@ -129,9 +129,9 @@ void add_moment_rows()
          .given = {{.distance = not_a_number, .position = point(0, 0), .instigator = 0, .target = 9},
                    {.distance = 1, .position = point(0, 0), .instigator = 1, .target = 9}},
          .expected = {{0, 9}}}};
-    for (moment_row const& row : rows)
+    for (earliest_row const& row : rows)
     {
-        add_test("skeleton.solve_stages.event_order.earliest_moment." + row.name, [row] { check_moment(row); });
+        add_test("skeleton.solve_stages.event_order.earliest_moment." + row.name, [row] { check_earliest(row); });
     }
 }
 
@@ -329,7 +329,7 @@ void check_edge_ids(edge_ids_row const& row)
     EXPECT_EQ(skeleton_solver::detail::compare_edge_ids(made(row.first), made(row.second)), row.expected);
 }
 
-void check_moment(moment_row const& row)
+void check_earliest(earliest_row const& row)
 {
     std::vector<collision_event> const events = make_hand_events(row.given);
     EXPECT_EQ(list_edge_pairs(skeleton_solver::detail::find_earliest_moment(events)), row.expected);
