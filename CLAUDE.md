@@ -70,8 +70,8 @@ permanent**: the same version, input and options give the same bits on every sup
 ## Commands
 
 Work on the code and its tooling goes through one script, `python Scripts/dev.py`, run at the repository root from
-PowerShell or Git Bash. **No agent types a tool's flags.** It runs Visual Studio 2022's clang-format and clang-tidy by
-absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy](./.clang-tidy).
+PowerShell or Git Bash. **No agent types a tool's flags.** It runs the pinned LLVM 22.1.8's clang-format and clang-tidy
+by absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy](./.clang-tidy).
 
 | Operation | What it does |
 |---|---|
@@ -81,7 +81,7 @@ absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy]
 | `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
 | `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits |
-| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a numeric primitive, a flag or a preset; a unit closes on one of them. It also requires every preset's pictures byte-identical to `windows_msvc`'s |
+| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to `windows_msvc`'s |
 | `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
@@ -95,5 +95,5 @@ absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy]
   reds, and the vendored GoogleTest 1.17.0 is the framework. A figure is the count passed and the named reds.
 - **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21).
 - **Never modify the `C:/Program Files/LLVM` install.**
-- Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, clang, CMake, Ninja, the aarch64 cross GCC and
-  `qemu-aarch64`.
+- Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, CMake, Ninja, the aarch64 cross GCC and `qemu-aarch64`;
+  its clang is the pinned install at `/usr/local/lib/llvm-22.1.8`.

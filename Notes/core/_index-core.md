@@ -42,14 +42,18 @@ date: 2026-12-17
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
   canonicalisation, winding, loop tables and maps.
+- [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
+  the order of work.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
   and their order, the layer, the pair and the triangle.
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
   reds, the parity check and the demo's move to the C++ solver.
-- [Environment check without a public path](./ISSUE-environment-check-no-public-path.md): issue: its tests reach
-  into `detail` until node 6's solve.
+- [Offsets and faces](./offsets-faces-decisions.md): node 10's spec, approved: node times, the offset wavefront, strips
+  with grouping and corner correction, and the measures.
+- [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
+  the `atan2` vectors, the tests, the invariants and the known reds.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

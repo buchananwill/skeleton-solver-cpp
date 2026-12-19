@@ -9,12 +9,33 @@ import {NUMERIC_DIRECTORY} from './data_sets.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
 import {fusedMultiplyAdd, fusionDiffers} from './numeric_fusion.mjs';
+import {underObservation} from './numeric_observation.mjs';
 import {sortGroups} from './numeric_sort.mjs';
 import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantedCopy, refusesEachCut, rewrite} from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, compareTrees, proveNumeric} from './proof.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
 import {NUMERIC_MODULES, loadUpstream} from './upstream_modules.mjs';
+
+describe('the observation of Math.min and Math.max', () => {
+    const unreachedBy = calls => underObservation(math => () => calls(math), (evaluate, unreached) =>
+        unreached(evaluate, []));
+
+    it('reports both sides of an extreme whose every call tied', () => {
+        assert.deepEqual(unreachedBy(math => math.min(1, 1)),
+            ['Math.min never gave its first operand', 'Math.min never gave its second operand']);
+    });
+
+    it('reports the side that no call gave, a tie being neither', () => {
+        assert.deepEqual(unreachedBy(math => [math.max(1, 2), math.max(3, 3)]),
+            ['Math.max never gave its first operand']);
+    });
+
+    it('reports nothing where each side was given, or no call had two operands', () => {
+        assert.deepEqual(unreachedBy(math => [math.min(1, 2), math.min(2, 1), math.max(1, 2), math.max(2, 1)]), []);
+        assert.deepEqual(unreachedBy(math => math.min(1, 2, 3)), []);
+    });
+});
 
 describe('the numeric vectors', () => {
     const WINDOW = 1024;

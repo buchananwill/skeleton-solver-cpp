@@ -26,14 +26,17 @@ vertex is 3, at (2, 2), with clockwise parent 3 and widdershins parent 2.
 ```text
 solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals, collision_event.h, collision,
               split_events, split_validation, bisection, event_order, coincident_events, layer_links, vertex_event,
-              whole_events, terminal_ladder, terminal_cases, layer_events, layer_births, layer_children, layer,
-              collision_handling: each {h,cpp} unless a header alone is named
+              whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder, terminal_cases,
+              layer_events, layer_births, layer_children, layer, collision_handling: each {h,cpp} unless a header alone
+              is named
 ```
 
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.
 `solver_state`, `step_input`, `step_result` and `ring_direction` are node 7's §1.
 
-`solver/src/wavefront_member.h`
+`solver/src/wavefront_member.h`, and the three link structs that `solver_state` and the functions of
+`wavefront_links.h` use, in `solver/src/wavefront_link_types.h`, which includes `wavefront_member.h` (amended by
+SSC.D228 and SSC.D253)
 
 ```cpp
 // wavefront_member.h: upstream's numbers in the link arrays: an id, a token below -1, or -1 as no value
@@ -50,27 +53,20 @@ using first_departure_id = strong_value<struct first_departure_id_tag, edge_id>;
 using widdershins_collider_id = strong_value<struct widdershins_collider_id_tag, edge_id>;
 using clockwise_collider_id = strong_value<struct clockwise_collider_id_tag, edge_id>;
 using wavefront_ring = strong_value<struct wavefront_ring_tag, std::vector<edge_id>>; // clockwise
+struct wavefront_links { clockwise_link clockwise; widdershins_link widdershins; };
+struct linked_segment { segment_from_id from; clockwise_link to; }; // a segment before it is known to be sound
+struct collapse_sides { widdershins_collider_id widdershins; clockwise_collider_id clockwise; };
 ```
 
-`solver/src/orbit.h`
+`solver/src/orbit.h`, `solver/src/arrival.h`, `solver/src/collision_event.h`, each from its comment
 
 ```cpp
 // orbit.h: wavefront-links.ts orbit, read whole; the ids after start, ended before a repeat or an absent link
 template <typename Next>
 std::vector<wavefront_member> find_orbit(Next const& next, wavefront_member start);
-```
-
-`solver/src/arrival.h`
-
-```cpp
-using arrival_distance = strong_value<struct arrival_distance_tag, double>;
+using arrival_distance = strong_value<struct arrival_distance_tag, double>; // arrival.h
 struct arrival { arrival_distance distance; edge_weight weight; }; // Arrival, less its budget
-```
-
-`solver/src/collision_event.h`
-
-```cpp
-enum class collision_type                                          // in CollisionTypePriority's order
+enum class collision_type // collision_event.h; in CollisionTypePriority's order
 {
     interior_pair, interior_non_adjacent, interior_against_exterior, phantom_divergent_offset, out_of_bounds,
 };
@@ -88,12 +84,9 @@ struct collision_event
 struct collision_memo { std::map<std::array<int, 2>, std::vector<collision_event>> events; }; // [instigator, target]
 ```
 
-`solver/src/wavefront_links.h`
+`solver/src/wavefront_links.h`, functions only (amended by SSC.D228)
 
 ```cpp
-struct wavefront_links { clockwise_link clockwise; widdershins_link widdershins; };
-struct linked_segment { segment_from_id from; clockwise_link to; }; // a segment before it is known to be sound
-struct collapse_sides { widdershins_collider_id widdershins; clockwise_collider_id clockwise; };
 void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node);
 void retire_bisectors(solver_state& state, std::span<edge_id const> ids);
 bool are_neighbours(solver_state const& state, colliding_edges pair);
@@ -135,9 +128,10 @@ edge_id create_bisector(solver_state& state, bisection born);
 step_result<edge_id> bear_bisector(solver_state& state, bisection born); // refuses an accepted parent
 ```
 
-`solver/src/split_validation.h`, `solver/src/split_events.h`
+`solver/src/split_validation.h`, `solver/src/split_events.h`; `vertexAtOffset` is shared (amended by SSC.D275)
 
 ```cpp
+vector2 make_vertex_at_offset(graph const& solved, edge_id bisector, wall_basis wall, perpendicular_distance offset);
 step_result<std::vector<wavefront_segment>> find_validating_segments(solver_state const& state,
     instigator_id instigator, exterior_id wall, arrival at);
 step_result<std::optional<collision_event>> make_split_via_bisector(solver_state const& state, colliding_edges pair,
@@ -212,30 +206,35 @@ std::vector<birth_token> find_droppable_births(solver_state const& state, layer_
 void settle_layer(solver_state& state, layer_links& layer);
 ```
 
-`solver/src/vertex_event.h`
+`solver/src/vertex_event.h`, then the types alone of node 8's `cross_ring_runs.h` and `third_fronts.h`, then
+`whole_events.h` and `collision_handling.h`, each from its trailing comment; on node 7 `meeting` is empty and
+`bear_whole_merge` bears the ring placement through `bear_merge` (amended by SSC.D275)
 
 ```cpp
-using merge_arrivals = strong_value<struct merge_arrivals_tag, std::vector<edge_id>>;
+using merge_arrivals = strong_value<struct merge_arrivals_tag, std::vector<edge_id>>; // vertex_event.h
 struct ring_arrivals { wavefront_ring ring; merge_arrivals arrivals; };
+using merge_run = strong_value<struct merge_run_tag, std::vector<edge_id>>; // contiguous, in its ring's clockwise order
+std::vector<merge_run> find_contiguous_runs(wavefront_ring const& ring, std::span<edge_id const> members);
+std::vector<merge_gap> make_merge_gaps(graph const& solved, std::span<merge_run const> runs);    // mergeGaps
+std::vector<birth_token> bear_gaps(solver_state& state, layer_links& layer, std::span<merge_gap const> gaps,
+                                   node_id source);                                             // bearGaps
 std::vector<birth_token> bear_merge(solver_state& state, layer_links& layer, ring_arrivals const& met, node_id source);
-```
-
-`solver/src/whole_events.h`
-
-```cpp
-struct whole_merge { coincident_merge merge; wavefront_ring ring; }; // node 8 adds the placement across rings
+using cross_ring_runs = std::array<merge_run, 2>;                      // cross_ring_runs.h; two rings' runs
+using merge_placement = std::variant<wavefront_ring, cross_ring_runs>; // node 7 places every merge on one ring
+using facing_gap = strong_value<struct facing_gap_tag, int>;           // third_fronts.h; an index into the gaps
+struct third_front_cut { std::vector<merge_gap> gaps; facing_gap facing; wavefront_segment segment; };
+struct third_front { std::vector<collision_event> splits; std::optional<third_front_cut> cut; }; // no cut: refused
+struct merge_termination { merge_arrivals arrivals; node_id node; }; // whole_events.h
+struct whole_merge { coincident_merge merge; merge_placement placement; std::optional<third_front> meeting; };
 step_result<std::optional<std::vector<whole_merge>>> find_whole_events(solver_state const& state,
     std::span<wavefront_ring const> rings, std::span<collision_event const> events);
-```
-
-`solver/src/collision_handling.h`
-
-```cpp
+std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& layer, whole_merge const& whole,
+                                          merge_termination const& at); // the layer's only bearing of a whole merge
 step_result<std::vector<birth_token>> handle_collision_event(solver_state& state, layer_links& layer,
-                                                             collision_event event);
+                                                             collision_event event); // collision_handling.h
 ```
 
-`solver/src/terminal_ladder.h`
+`solver/src/terminal_ladder.h`, `solver/src/terminal_cases.h`, each from its comment
 
 ```cpp
 using closure_position = strong_value<struct closure_position_tag, vector2>;
@@ -244,26 +243,25 @@ std::vector<exterior_id> find_distinct_parents(graph const& solved, std::span<ed
 std::optional<closure_position> find_degenerate_closure(solver_state const& state, std::span<edge_id const> ids);
 std::optional<terminal_rung> climb_terminal_ladder(solver_state& state, std::span<edge_id const> ids);
 std::optional<step_failure_kind> apply_closure(solver_state& state, std::span<edge_id const> ids, closure_position at);
-```
-
-`solver/src/terminal_cases.h`
-
-```cpp
-std::optional<step_failure_kind> handle_pair(solver_state& state, std::array<edge_id, 2> pair);
+std::optional<step_failure_kind> handle_pair(solver_state& state, std::array<edge_id, 2> pair); // terminal_cases.h
 std::optional<step_failure_kind> handle_triangle(solver_state& state, std::array<edge_id, 3> triangle);
 ```
 
-`solver/src/layer_events.h`, `solver/src/layer_births.h`, `solver/src/layer_children.h`, `solver/src/layer.h`
+`solver/src/layer_events.h`, `solver/src/layer_births.h`, `solver/src/layer_children.h`, `solver/src/layer.h` (amended
+by SSC.D275)
 
 ```cpp
 // layer_events.h, layer_births.h, layer_children.h, layer.h: algorithm-complex-cases.ts
 using partition_birth_ids = strong_value<struct partition_birth_ids_tag, std::vector<edge_id>>;
 struct layer_births { std::vector<edge_id> outgoing; partition_birth_ids partitions; };
+using child_group = strong_value<struct child_group_tag, std::vector<edge_id>>; // a ring, or node 8's component
 step_result<std::vector<collision_event>> create_collisions(solver_state& state, std::span<edge_id const> members);
 std::vector<collision_event> select_layer_window(std::span<collision_event const> events);
 step_result<layer_births> bear_births(solver_state& state, layer_links& layer, std::span<edge_id const> members,
                                       std::span<std::vector<birth_token> const> borne);
-std::vector<step_input> order_child_steps(std::span<wavefront_ring const> groups, layer_births const& births);
+std::vector<step_input> order_child_steps(std::span<child_group const> groups, std::span<edge_id const> outgoing,
+                                          partition_birth_ids const& partitions); // orderChildren
+std::vector<step_input> find_children_of_one_ring(solver_state const& state, layer_births const& births);
 step_result<std::vector<step_input>> handle_layer(solver_state& state, step_input const& input,
                                                   std::span<wavefront_ring const> rings);
 ```
@@ -427,18 +425,21 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 59. **Read, retire and link keep each writer's order**, which decides the links on a ring of two: collapse,
     vertex-to-vertex and split retire before they link, and a merge links every gap before it retires.
 60. **A struck segment is read through this layer's successors and cuts**, one step of successor and never a walk, and
-    a cut segment's piece is chosen by upstream's piece rule, by the instigator's ring first and position along the
-    wall last.
+    a cut segment's piece is chosen by upstream's piece rule, by the striker's ring, which the caller gives (a split's
+    is its instigator's), first and position along the wall last (amended by SSC.D275).
 61. **A token leaves the pending births before it is replaced by its id**, so its writes to its own former self do
     nothing.
 62. **Settling splices the unborn out in creation order, each reading the links the last left.**
 
 ### The generic layer
 
-63. **A layer runs in upstream's phases and no event is resolved before the event set is final**: events, window,
-    ladder if there is none, whole or narrowed resolution, every event resolved, births, children.
+63. **A layer runs in upstream's phases, each a named call, and no event is resolved before the event set is final**:
+    events, window, ladder if there is none (a function of its own), resolution, whole or narrowed (returning it with
+    the final event set), every event resolved, births, children (given the input, final events and births), where
+    node 8 adds its ring check, third fronts, refusal and children of several rings (amended by SSC.D275).
 64. **A layer that cannot be whole is narrowed to its earliest moment and asked again**, and is pairwise only where
-    that cannot be whole either. Whole means every merge on one ring and no edge in two merges.
+    that cannot be whole either. On a step of one ring, whole means every merge on it and no edge in two merges
+    (amended by SSC.D275).
 65. **Whole resolution takes every merge in order and then every split in edge-id order at its sited position**, and
     each merge terminates and accepts its unaccepted arrivals, if two or more, before it bears its gaps.
 66. **An event whose instigator or target is accepted when it is resolved bears nothing and changes nothing.**
@@ -449,9 +450,9 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     pending ring, and a later one of equal start and source is dropped only where the links allow it.
 70. **The outgoing bisectors are the surviving members in input order, the partition births, then the collapse
     births**, and each is numbered as it is born.
-71. **With no partition birth there is one child, of all the outgoing, whatever its rings.** Otherwise each ring among
-    them is a child listing its members in outgoing order, ordered by its earliest partition birth, those with none
-    last, then by its first member's place.
+71. **On a step of one ring, with no partition birth there is one child, of all the outgoing, whatever its rings.**
+    Otherwise each ring among them is a child listing its members in outgoing order, ordered by its earliest partition
+    birth, those with none last, then by its first member's place (amended by SSC.D275).
 
 ### The pair and the triangle
 
@@ -489,6 +490,8 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 ## 3. Deferred (explicitly out of scope)
 
 - Merges across rings, third fronts, flat rings and components: node 8, through `whole_merge` and `handle_layer`.
+- Consolidating node 6's `is_degenerate_ring` (`<`) with node 8's ring test (`!(>)`), or node 7 38's antiparallel test
+  with `wallsAreAntiparallel`: never, as each pair's results differ at the bar and on NaN (amended by SSC.D275).
 - Upstream's measured alternatives to a held window, bar or rule: after parity (scope 25, 49).
 
 ## 4. Retirement

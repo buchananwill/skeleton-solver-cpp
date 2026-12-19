@@ -57,9 +57,13 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
     field's value.
   - Exception: a point's `(x, y)`.
   - Exception: a directed edge's `(source, target)`, which are both node ids.
+  - Exception: `vector2` and `double` against `normalisation`, placed beside the public types' checks alone
+    (SSC.D178).
 - **[CPS.R71 strong-value-only]** Write a strong type only as an alias of `strong_value<Tag, Value>`, an open struct
   with a public `value`, a defaulted default constructor, an explicit converting constructor and defaulted equality,
   and with no ordering or arithmetic; this need is one `CPS.R67 open-data-by-default` accepts.
+  - The defaulted equality is constrained to a value type that is not floating-point, and library code compares
+    floating-point values through `.value` (SSC.D167).
 
 ## Dependencies
 
@@ -167,7 +171,8 @@ never whether the right design is made.
     value in a container, take a `std::optional<std::reference_wrapper<T>>`; it becomes `std::optional<T&>` when the
     library moves to C++26. Use the optional form rarely.
   - A raw pointer is allowed at the public API boundary and where its author justifies it. The boundary is a function
-    that a header under `solver/` declares outside `detail` for a host to call, and nothing else.
+    that a header under `solver/include/` declares outside `detail` for a host to call, and nothing else; headers under
+    `solver/src` are not exempt (SSC.D167).
   - The justification is an entry with a reason in `Scripts/lint_waivers.py`, never a comment in source.
   - Where the function also mutates, `CSAFE.R25 no-aliased-input` decides between a reference and a value.
 - **[CPS.R45 no-pointless-move]** Never `std::move` a trivially copyable value or a prvalue.

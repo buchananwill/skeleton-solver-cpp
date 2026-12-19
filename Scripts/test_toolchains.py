@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,12 +14,12 @@ from unittest import mock
 import lint_proof
 import programs
 import toolchains
-from test_support import resolved_toolchain
+from test_support import junction, resolved_toolchain
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 from toolchains import Verdict
 
 HOSTILE = ("PATH", "INCLUDE", "LIB", "LIBPATH", "CL", "CC", "CXX", "VCINSTALLDIR", "VCToolsInstallDir",
-           "UE_SDKS_ROOT", "UE_ROOT", "LLVM_PATH", "CCC_OVERRIDE_OPTIONS")
+           "UE_SDKS_ROOT", "UE_ROOT", "LLVM_PATH", "CCC_OVERRIDE_OPTIONS", toolchains.LLVM_VARIABLE)
 FOREIGN = r"C:\Program Files\LLVM\include"
 
 
@@ -62,11 +63,18 @@ class ResolveTest(unittest.TestCase):
                 toolchains.resolve()
             self.assertEqual(list(planted.glob("*.ran")), [])
 
-    def test_tools_are_visual_studio_s_by_absolute_path(self):
-        llvm = TOOLCHAIN.installation / "VC" / "Tools" / "Llvm" / "x64" / "bin"
+    def test_tools_are_the_pinned_install_s_by_absolute_path(self):
         for tool in (TOOLCHAIN.clang, TOOLCHAIN.clang_format, TOOLCHAIN.clang_tidy):
             self.assertTrue(tool.is_absolute())
-            self.assertEqual(tool.parent, llvm)
+            self.assertEqual(tool.parent, toolchains.WINDOWS_LLVM / "bin")
+        self.assertEqual(toolchains.WINDOWS_LLVM, Path(r"C:\Toolchains\llvm-22.1.8"))
+
+    def test_the_built_environment_holds_no_search_path_entry_inside_visual_studio_s_llvm(self):
+        others = [TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM]
+        for name, part in ((name, part) for name, value in TOOLCHAIN.environment.items()
+                           if name.upper() in toolchains.SEARCH_PATHS for part in value.split(";") if part):
+            with self.subTest(name=name, part=part):
+                self.assertFalse(programs.is_inside(part, others))
 
     def test_visual_studio_2022_alone_is_asked_for(self):
         found = vswhere_saying(b"C:\\vs\r\n")
@@ -76,8 +84,8 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(command[command.index("-version") + 1], "[17.0,18.0)")
 
     def test_another_version_is_refused(self):
-        with self.assertRaisesRegex(Refusal, "and the pin is 19.1.5"):
-            toolchains.require_version(GIT, TOOLCHAIN.environment)
+        with self.assertRaisesRegex(Refusal, "and the pin is 22.1.8"):
+            toolchains.require_version(GIT, toolchains.run_in(TOOLCHAIN.environment))
 
 
 class ResolveRefusalTest(unittest.TestCase):
@@ -100,6 +108,16 @@ class ResolveRefusalTest(unittest.TestCase):
     def test_a_foreign_path_that_clang_reports(self):
         self.assertIn(FOREIGN, self.refused("reported_paths", mock.Mock(return_value=[FOREIGN])))
 
+    def test_a_path_inside_visual_studio_s_llvm_that_clang_reports_although_the_roots_allow_it(self):
+        other = str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64" / "lib" / "clang" / "19")
+        self.assertIn("inside another LLVM, not opened: ",
+                      self.refused("reported_paths", mock.Mock(return_value=[other])))
+
+    def test_a_toolset_that_is_not_the_one_in_use_that_clang_reports(self):
+        other = str(TOOLCHAIN.installation / "VC" / "Tools" / "MSVC" / "14.0.0" / "include")
+        self.assertIn(f"other than VCToolsInstallDir, not opened: {other}",
+                      self.refused("reported_paths", mock.Mock(return_value=[other])))
+
     def test_no_visual_studio(self):
         self.assertEqual(self.refused("run", vswhere_saying(b""), programs), "vswhere found no Visual Studio 2022")
 
@@ -111,6 +129,7 @@ class ResolveRefusalTest(unittest.TestCase):
     def test_a_git_outside_its_root(self):
         elsewhere = Path(r"C:\tools\git.exe")
         self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere, programs))
+
 
 class DeveloperEnvironmentTest(unittest.TestCase):
     def refusal_of(self, batch: str) -> str:
@@ -124,7 +143,12 @@ class DeveloperEnvironmentTest(unittest.TestCase):
         self.assertIn("vcvars64.bat failed", self.refusal_of("@exit /b 1\r\n"))
 
     def test_a_variable_that_is_read_and_was_not_set_is_refused(self):
-        self.assertIn("vcvars64.bat set no WindowsSDKVersion", self.refusal_of("@set VCToolsVersion=1\r\n"))
+        batch = "@set VCToolsVersion=1\r\n@set VCToolsInstallDir=C:\\toolset\\\r\n"
+        self.assertIn("vcvars64.bat set no WindowsSDKVersion:", self.refusal_of(batch))
+
+    def test_every_variable_that_is_missing_is_named(self):
+        self.assertIn("vcvars64.bat set no VCToolsVersion, VCToolsInstallDir, WindowsSDKVersion:",
+                      self.refusal_of("@rem sets nothing\r\n"))
 
 
 class RootsTest(unittest.TestCase):
@@ -132,7 +156,61 @@ class RootsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(toolchains, "reported_paths",
                                                                         return_value=[]):
             with self.assertRaisesRegex(Refusal, "outside the allowed roots.*clang"):
-                toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, [Path(folder)])
+                toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, [Path(folder)],
+                                               TOOLCHAIN.installation)
+
+    def test_the_roots_gain_the_pinned_install_alone_and_not_its_parent(self):
+        roots = toolchains.allowed_roots(TOOLCHAIN.installation)
+        self.assertIn(toolchains.WINDOWS_LLVM, roots)
+        self.assertNotIn(toolchains.WINDOWS_LLVM.parent, roots)
+        self.assertFalse(programs.is_inside(toolchains.WINDOWS_LLVM.parent / "other", roots))
+
+    def test_a_path_inside_another_llvm_is_refused_as_text_alone_whatever_its_spelling(self):
+        windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
+        slashed = windows[0].replace("\\", "/") + "/x64"
+        cases = ((windows, str(TOOLCHAIN.installation / "vc" / "tools" / "llvm" / "x64" / "bin")), (windows, slashed),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-21/bin/clang"),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-22/lib/clang/22"))
+        for others, path in cases:
+            with self.subTest(path=path), self.assertRaisesRegex(Refusal, "inside another LLVM"):
+                toolchains.refuse_other_llvm(path, others)
+
+    def test_a_path_inside_the_pinned_install_or_beside_another_llvm_is_not_refused(self):
+        windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
+        cases = ((windows, r"C:\Toolchains\llvm-22.1.8\bin"),
+                 ([toolchains.OTHER_LINUX_LLVM], f"{toolchains.LINUX_LLVM}/bin/clang"),
+                 ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/gcc/x86_64-linux-gnu/15"))
+        for others, path in cases:
+            with self.subTest(path=path):
+                toolchains.refuse_other_llvm(path, others)
+
+    def test_an_msvc_toolset_other_than_the_one_in_use_is_refused_and_the_one_in_use_is_not(self):
+        toolset = TOOLCHAIN.installation / "VC" / "Tools" / "MSVC"
+        environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
+        toolchains.require_toolset_headers(
+            [str(toolset / "14.44.35207" / "include"), str(toolset / "14.44.35207" / "atlmfc" / "include"),
+             r"C:\Windows Kits\10\include\ucrt", str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)],
+            environment)
+        for other in (toolset / "14.43.34808" / "include", toolset / "14.43.34808" / "atlmfc" / "include"):
+            with self.subTest(other=other), self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir"):
+                toolchains.require_toolset_headers([str(other)], environment)
+
+    def test_a_link_spelt_outside_a_toolset_that_leads_into_another_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            toolset = Path(folder) / "VC" / "Tools" / "MSVC"
+            (toolset / "14.43.34808" / "include").mkdir(parents=True)
+            (toolset / "14.44.35207").mkdir()
+            environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
+            with (junction(Path(folder) / "headers", toolset / "14.43.34808" / "include") as link,
+                  self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir")):
+                toolchains.require_toolset_headers([str(link)], environment)
+
+    def test_visual_studio_s_llvm_is_dropped_from_each_search_path_and_nothing_else_is_touched(self):
+        llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
+        built = {"Path": f"{llvm / 'bin'};{SYSTEM32};", "INCLUDE": f"{llvm / 'include'};{SYSTEM32}",
+                 "VCINSTALLDIR": str(llvm), "LIB": str(llvm / "lib")}
+        self.assertEqual(toolchains.without_other_llvm(built, TOOLCHAIN.installation),
+                         {"Path": f"{SYSTEM32};", "INCLUDE": str(SYSTEM32), "VCINSTALLDIR": str(llvm), "LIB": ""})
 
     def test_each_foreign_path_is_refused_in_each_search_path(self):
         foreign = (r"C:\Program Files\Epic Games\UE_5.6\Engine", r"C:\AutoSDK\Win64",
@@ -148,11 +226,39 @@ class RootsTest(unittest.TestCase):
         self.assertTrue(programs.is_inside(GIT, [GIT_ROOT]))
 
 
+class ClangRunTest(unittest.TestCase):
+    """A clang that does not answer is refused, at each question that `check_clang_reports` asks and at the version
+    that `require_version` asks."""
+
+    GOOD = subprocess.CompletedProcess([], 0, b"C:\\vs\\lib\\clang\\22\n", b"")
+    BAD = subprocess.CompletedProcess([], 1, b"", b"it broke")
+
+    def refusal_when_asked(self, answers: list[subprocess.CompletedProcess[bytes]]) -> str:
+        with mock.patch.object(programs, "run", side_effect=answers), self.assertRaises(Refusal) as refusal:
+            toolchains.check_clang_reports(TOOLCHAIN.clang, TOOLCHAIN.environment, TOOLCHAIN.roots,
+                                           TOOLCHAIN.installation)
+        return str(refusal.exception)
+
+    def test_a_failed_resource_directory_question_is_refused(self):
+        self.assertEqual(self.refusal_when_asked([self.BAD]), "clang -print-resource-dir failed: it broke")
+
+    def test_a_failed_report_for_either_target_is_refused(self):
+        report = subprocess.CompletedProcess([], 0, b"", ReportTest.REPORT.encode())
+        for earlier, target in ((0, toolchains.TARGETS[0]), (1, toolchains.TARGETS[1])):
+            with self.subTest(target=target):
+                refusal = self.refusal_when_asked([self.GOOD, *([report] * earlier), self.BAD])
+                self.assertEqual(refusal, f"clang -v for {target} failed: it broke")
+
+    def test_a_version_answer_that_is_the_pin_but_exits_non_zero_is_refused(self):
+        said = subprocess.CompletedProcess([], 1, f"clang version {toolchains.LLVM_VERSION}".encode(), b"")
+        with self.assertRaisesRegex(Refusal, f"and the pin is {toolchains.LLVM_VERSION}"):
+            toolchains.require_version(TOOLCHAIN.clang, lambda _command: said)
+
+
 class ReportTest(unittest.TestCase):
     REPORT = "\n".join([
-        "clang version 19.1.5",
+        "clang version 22.1.8",
         r"InstalledDir: C:\vs\bin",
-        r"Configuration file: C:\Program Files\LLVM\bin\clang.cfg",
         '#include "..." search starts here:',
         "#include <...> search starts here:",
         r" C:\vs\include",
@@ -161,13 +267,18 @@ class ReportTest(unittest.TestCase):
         "",
     ])
 
-    def test_names_include_directories_configuration_files_and_installation(self):
-        self.assertEqual(toolchains.reported_paths(self.REPORT),
-                         [r"C:\vs\include", r"C:\kits\ucrt", r"C:\vs\bin", r"C:\Program Files\LLVM\bin\clang.cfg"])
+    def test_names_include_directories_and_installation(self):
+        self.assertEqual(toolchains.reported_paths(self.REPORT), [r"C:\vs\include", r"C:\kits\ucrt", r"C:\vs\bin"])
+
+    def test_a_configuration_file_is_refused_wherever_it_lies_and_on_either_host(self):
+        for line in (r"Configuration file: C:\Toolchains\llvm-22.1.8\bin\clang.cfg",
+                     "Configuration file: /usr/bin/clang.cfg", "User configuration file: /home/someone/clang.cfg"):
+            with self.subTest(line=line), self.assertRaisesRegex(Refusal, "configuration file"):
+                toolchains.reported_paths(self.REPORT.replace("InstalledDir", f"{line}\nInstalledDir"))
 
     def test_a_report_without_a_search_list_is_refused(self):
         with self.assertRaises(Refusal):
-            toolchains.reported_paths("clang version 19.1.5\n")
+            toolchains.reported_paths("clang version 22.1.8\n")
 
 
 if __name__ == "__main__":

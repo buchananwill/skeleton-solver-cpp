@@ -5,8 +5,8 @@
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
 
+#include <bit>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 
 namespace skeleton_solver::detail
@@ -18,10 +18,11 @@ bool reads_subnormals();
 
 bool is_fp_environment_supported()
 {
-    bool const sources_avoid_fusion =
-        fp_environment_avoids_fusion() && hypotenuse_avoids_fusion() && loop_crossing_avoids_fusion()
-        && planar_geometry_avoids_fusion() && ray_intersection_avoids_fusion() && tolerances_avoids_fusion()
-        && vector_math_avoids_fusion() && weight_door_avoids_fusion() && normalisation_conversions_avoids_fusion();
+    bool const sources_avoid_fusion = fp_environment_avoids_fusion() && hypotenuse_avoids_fusion()
+                                      && loop_crossing_avoids_fusion() && planar_geometry_avoids_fusion()
+                                      && ray_intersection_avoids_fusion() && tolerances_avoids_fusion()
+                                      && vector_math_avoids_fusion() && weight_door_avoids_fusion()
+                                      && normalisation_conversions_avoids_fusion() && causality_check_avoids_fusion();
     return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && sources_avoid_fusion;
 }
 
@@ -46,10 +47,7 @@ bool keeps_subnormals()
 
 bool has_any_bit_set(double value)
 {
-    // std::memcpy, because std::bit_cast is a template, whose code can escape the floating-point guard.
-    std::uint64_t bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    return bits != 0;
+    return std::bit_cast<std::uint64_t>(value) != 0;
 }
 
 bool reads_subnormals()

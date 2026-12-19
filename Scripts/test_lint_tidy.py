@@ -2,25 +2,47 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import re
 import subprocess
 import unittest
+from pathlib import Path
 from unittest import mock
 
+import lint
 import lint_files
 import lint_proof
 import lint_tidy
 import programs
-from test_support import ScratchRepository
+from lint_waivers import Waiver
+from test_support import ScratchRepository, resolved_toolchain
 from programs import Refusal
-from toolchains import TARGETS, Toolchain
+from toolchains import REPOSITORY, TARGETS, Toolchain, Verdict
 
 TARGET = TARGETS[0]
 OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
+SOURCE = "solver/src/a.cpp"
+LIST_END = "  readability-use-anyofallof\nWarningsAsErrors"
+CUSTOM_CHECK = """CustomChecks:
+  - Name: demo
+    Query: |
+      {query}
+    Diagnostic:
+      - {{BindName: f, Message: found, Level: Warning}}
+"""
+FOUND_FUNCTION = 'match functionDecl(hasName("f")).bind("f")'
+UNPARSABLE = 'match noSuchMatcher().bind("f")'
 WRONG_TYPES = (
     ('{"warnings": {"gnu_and_clang": "-Wall", "clang": []}, ' + OFF + "}").encode(),
     ('{"warnings": {"gnu_and_clang": [1], "clang": []}, ' + OFF + "}").encode(),
     ('{"warnings": {"gnu_and_clang": [], "clang": {}}, ' + OFF + "}").encode(),
 )
+
+
+def setUpModule() -> None:
+    global TOOLCHAIN
+    TOOLCHAIN = resolved_toolchain()
 
 
 class BranchTest(unittest.TestCase):
@@ -96,6 +118,85 @@ class ExitCodeTest(ScratchRepository):
         for code, output in ((1, b""), (3, diagnostic), (-11, diagnostic), (0xC0000005, diagnostic)):
             with self.subTest(code=code), self.assertRaisesRegex(Refusal, "clang-tidy failed"):
                 self.analysed(code, output)
+
+    def test_a_configuration_error_is_refused_wherever_its_name_stands_in_the_bracketed_list(self):
+        for brackets in ("clang-tidy-config", "clang-tidy-config,-warnings-as-errors",
+                         "-warnings-as-errors,clang-tidy-config", "a-check,clang-tidy-config,-warnings-as-errors"):
+            with self.subTest(brackets=brackets), self.assertRaisesRegex(Refusal, "refused its configuration"):
+                self.analysed(1, f"error: bad query [{brackets}]\n".encode())
+
+    def test_a_check_that_only_contains_the_error_s_name_is_no_configuration_error(self):
+        diagnostic = b"a.cpp:1:1: error: refused [my-clang-tidy-config-extra,-warnings-as-errors]\n"
+        self.assertEqual(self.analysed(1, diagnostic), ["my-clang-tidy-config-extra"])
+
+
+def with_custom_check(config: str, query: str) -> str:
+    """The root configuration in the form of a custom check: its name at the end of the list and its section last."""
+    assert LIST_END in config
+    listed = config.replace(LIST_END, "  readability-use-anyofallof,\n  custom-demo\nWarningsAsErrors")
+    return listed + CUSTOM_CHECK.format(query=query)
+
+
+def verification_problems(output: str, config: str) -> list[str]:
+    """The lines of `--verify-config` that are not the unknown name of a custom check the configuration declares."""
+    section = config.partition("CustomChecks:")[2]
+    declared = {f"custom-{name}" for name in re.findall(r"^\s*- Name: (\S+)\s*$", section, re.MULTILINE)}
+    tolerated = [f"unknown check '{name}' [-verify-config]" for name in declared]
+    lines = [line.strip() for line in output.splitlines() if line.strip() not in ("", "No config errors detected.")]
+    return [line for line in lines if not any(line.endswith(each) for each in tolerated)]
+
+
+class CustomCheckTest(ScratchRepository):
+    def configure(self, query: str) -> None:
+        path = self.root / lint_files.TIDY_CONFIG
+        path.write_text(with_custom_check(path.read_text(encoding="utf-8"), query), encoding="utf-8", newline="\n")
+
+    def verified(self, config: Path) -> list[str]:
+        command = [TOOLCHAIN.clang_tidy, "--verify-config", lint_tidy.CUSTOM_CHECKS_FLAG, f"--config-file={config}"]
+        done = programs.run(command, TOOLCHAIN.environment)
+        return verification_problems(programs.text_of(done.stdout + done.stderr), config.read_text(encoding="utf-8"))
+
+    def test_every_run_passes_the_custom_checks_flag(self):
+        done = subprocess.CompletedProcess([], 0, b"", b"")
+        with mock.patch.object(programs, "run", return_value=done) as run:
+            lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE)
+        self.assertEqual(len(run.call_args_list), len(TARGETS))
+        for call in run.call_args_list:
+            self.assertIn(lint_tidy.CUSTOM_CHECKS_FLAG, call.args[0])
+
+    def test_a_custom_check_fires_by_its_name_through_lints_own_invocation(self):
+        self.configure(FOUND_FUNCTION)
+        self.write(SOURCE, "int f();\nint g();\n")
+        found = [(finding.line, finding.check) for finding in lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE)]
+        self.assertEqual(found, [(1, "custom-demo")])
+
+    def test_an_unparsable_query_beside_a_waived_finding_never_gives_pass(self):
+        self.configure(UNPARSABLE)
+        self.write(SOURCE, "long f();\n")
+        waivers = [Waiver(SOURCE, "google-runtime-int", "long f();", "the host's type")]
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers)
+        self.assertEqual(len(report.refusals), 1)
+        self.assertIn(lint_tidy.CONFIGURATION_ERROR, report.refusals[0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertNotEqual(lint.report_findings(report), Verdict.PASS)
+
+    def test_the_root_configuration_verifies_with_no_unknown_check(self):
+        self.assertEqual(self.verified(REPOSITORY / lint_files.TIDY_CONFIG), [])
+
+    def test_a_declared_custom_check_is_the_one_unknown_name_that_verification_tolerates(self):
+        self.configure(FOUND_FUNCTION)
+        path = self.root / lint_files.TIDY_CONFIG
+        self.assertEqual(self.verified(path), [])
+        text = path.read_text(encoding="utf-8")
+        plants = (("a misspelt check", text.replace("misc-const-correctness,", "misc-const-correctnes,", 1)),
+                  ("an undeclared custom name", text.replace("custom-demo", "custom-other", 1)),
+                  ("a misspelt option",
+                   text.replace("misc-const-correctness.AnalyzeValues", "misc-const-correctness.AnalyzeValue", 1)))
+        for label, planted in plants:
+            with self.subTest(planted=label):
+                self.assertNotEqual(planted, text)
+                path.write_text(planted, encoding="utf-8", newline="\n")
+                self.assertTrue(self.verified(path))
 
 
 if __name__ == "__main__":

@@ -56,6 +56,10 @@ void check_report(std::string_view case_text, drawn_page const& page);
 [[nodiscard]] bool starts_report_line(std::string_view line, line_start const& start);
 void check_fit(skeleton_solver_demo::scene const& drawn, drawn_page const& page);
 void check_points_inside(skeleton_solver_demo::scene const& drawn);
+void check_loops_inside(skeleton_solver_demo::panel_view view,
+                        std::vector<std::vector<skeleton_solver::vector2>> const& loops);
+void check_stepped_inside(skeleton_solver_demo::panel_view view, skeleton_solver::stepped_solve_result const& stepped);
+void check_nodes_inside(skeleton_solver_demo::panel_view view, skeleton_solver::graph const& drawn_graph);
 void check_inside(skeleton_solver_demo::panel_view view, skeleton_solver::vector2 point);
 [[nodiscard]] double find_larger_extent(std::vector<std::array<int, 2>> const& points);
 }
@@ -264,24 +268,39 @@ void check_points_inside(skeleton_solver_demo::scene const& drawn)
 {
     std::optional<skeleton_solver_demo::panel_view> const view = skeleton_solver_demo::fit_view(drawn);
     ASSERT_TRUE(view.has_value());
-    for (auto const& loop : drawn.loops)
+    check_loops_inside(*view, drawn.loops);
+    if (std::holds_alternative<skeleton_solver::stepped_solve_result>(drawn.outcome))
+    {
+        check_stepped_inside(*view, std::get<skeleton_solver::stepped_solve_result>(drawn.outcome));
+    }
+}
+
+void check_loops_inside(skeleton_solver_demo::panel_view view,
+                        std::vector<std::vector<skeleton_solver::vector2>> const& loops)
+{
+    for (auto const& loop : loops)
     {
         for (auto const& vertex : loop)
         {
-            check_inside(*view, vertex);
+            check_inside(view, vertex);
         }
     }
-    if (!std::holds_alternative<skeleton_solver::stepped_solve_result>(drawn.outcome))
+}
+
+void check_stepped_inside(skeleton_solver_demo::panel_view view, skeleton_solver::stepped_solve_result const& stepped)
+{
+    for (auto const& snapshot : stepped.snapshots)
     {
-        return;
+        check_nodes_inside(view, snapshot);
     }
-    // The result's graph is the last snapshot's.
-    for (auto const& snapshot : std::get<skeleton_solver::stepped_solve_result>(drawn.outcome).snapshots)
+    check_nodes_inside(view, stepped.result.graph);
+}
+
+void check_nodes_inside(skeleton_solver_demo::panel_view view, skeleton_solver::graph const& drawn_graph)
+{
+    for (auto const& node : drawn_graph.nodes)
     {
-        for (auto const& node : snapshot.nodes)
-        {
-            check_inside(*view, node.position);
-        }
+        check_inside(view, node.position);
     }
 }
 

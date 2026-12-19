@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
+import os
 import shutil
 import tempfile
 import time
 import unittest
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +17,7 @@ import gate_checks
 import lint_proof
 import programs
 import toolchains
+from programs import SYSTEM32
 from toolchains import REPOSITORY
 
 GROWTH = 4  # how much larger the second probe of each shape is
@@ -47,6 +50,17 @@ def assert_scanned_in_linear_time(test: unittest.TestCase, probes_of: Callable[[
             larger_seconds = seconds_to_scan(scan, larger)
             test.assertLess(larger_seconds, MOST_SLOWER * max(smaller_seconds, TIMING_FLOOR))
             test.assertLess(larger_seconds, PROBE_SECONDS)
+
+
+@contextlib.contextmanager
+def junction(link: Path, target: Path) -> Iterator[Path]:
+    """A directory junction at `link` that leads to `target`, removed on leaving."""
+    made = programs.run([SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, target], programs.bare_environment())
+    programs.require_succeeded("mklink", made)
+    try:
+        yield link
+    finally:
+        os.rmdir(link)
 
 
 def report_xml(suite: str, body: str) -> str:
