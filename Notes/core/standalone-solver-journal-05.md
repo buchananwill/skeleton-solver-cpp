@@ -841,6 +841,17 @@ For the lead:
     the source and licence:** the lead owes it and has dispatched it
     (Saved/Reviews/feature-standalone-solver/atan2-source-and-licence.md); if the check disagrees with the spec's belief
     that V8 ports fdlibm's `atan2`, the lead returns to the user before node 10's code starts.
+- **268. Node 10's atan2 source is V8 13.6.233.10's `ieee754.cc`, and the approved spec says so (4b4efd7): question 1's
+  recommendation stands as the user approved it (SSC.D267), with the source named and the check done.**
+  - **The amendment:** decision 44 and §5 question 1 now name `v8::base::ieee754::atan2` of `src/base/ieee754.cc`
+    together with that file's `atan`, FreeBSD msun's variant (the `m &= 1` step in the `k > 60` branch that netlib 5.3
+    lacks), compiled with floating-point contraction off; the notice in THIRD_PARTY_NOTICES.md carries Sun Microsystems'
+    1993 notice and V8's BSD 3-clause text, naming the file and the version. The proof spec names no source and is
+    unchanged.
+  - **The evidence:** SSC.F110 (the delegate read the source and the licence; nothing was run, so "same bits" rests on
+    reading, and the `atan2` vectors decide).
+  - Node 10 may begin its code when its prerequisites merge; the first unit that needs `atan2` re-checks the cutoff
+    difference between `atan` in V8 (2^-27) and netlib (2^-29) by the vectors.
 
 ## Findings
 
@@ -946,3 +957,28 @@ For the lead:
     are not vendored (CMakeLists.txt, README.md, cmake/, samples/, test/), which the delegate did not assess for the
     build.
   - SSC.D143 prints the hash with a stray extra `0` (41 characters); it is a typo.
+- **F110. Node 10's belief is confirmed: V8 13.6.233.10 implements `Math.atan2` with `v8::base::ieee754::atan2`
+  (src/base/ieee754.cc, line 1228), adapted from fdlibm under Sun's permissive notice, and never calls the C library's
+  `atan2`; but V8's variant is FreeBSD's, not netlib's 5.3, and it needs V8's `atan` too.** (a read-only research
+  delegate (Saved/Reviews/feature-standalone-solver/atan2-source-and-licence.md), read by the lead, 2026-12-19)
+  - **Chain:** the builtin `MathAtan2` (math.tq) calls `Float64Atan2`, which on x64 becomes
+    `ExternalReference::ieee754_atan2_function`, `base::ieee754::atan2`; TurboFan's constant folding calls the same
+    function; Node 24.6.0 reports V8 13.6.233.10 and its deps/v8/src/base/ieee754.cc is byte-identical to the tag's
+    (only the x64 generator was read).
+  - **Notice:** the file head says "adapted from fdlibm" and carries Sun Microsystems' 1993 notice ("Permission to use,
+    copy, modify, and distribute this software is freely granted, provided that this notice is preserved"), then
+    "modified significantly by Google Inc. Copyright 2016 the V8 project authors"; V8's LICENSE is BSD 3-clause.
+    Carrying both texts in THIRD_PARTY_NOTICES.md, naming `src/base/ieee754.cc` at V8 13.6.233.10, is the safe course
+    (the two-layer reading is the delegate's, and it is not legal advice).
+  - **Bits:** V8 and FreeBSD add `m &= 1` in the `k > 60` branch, which netlib 5.3 lacks, so V8 differs from netlib's
+    bits for |y/x| > 2^60 with x < 0; V8's `atan` cutoff is 2^-27 as FreeBSD's (netlib: 2^-29), expected to round the
+    same but not proven. V8's other edits (renaming, `bit_cast` word extraction, `volatile` constants, `-z` for a
+    sign-bit flip) change no bit.
+  - **Contraction:** V8's and Node's build files set `-ffp-contract=off` only for s390x and ppc64 (and non-clang
+    riscv64); nothing for x64 or arm64, so the port compiles this code with contraction off.
+  - **For node 15:** `ieee754.cc` also holds `log`, `sin` and `cos` under the one notice, but with
+    `V8_USE_LIBM_TRIG_FUNCTIONS` (on in V8's GN build under clang) `sin` and `cos` can fall to glibc's LGPL copies at
+    runtime; no match for that macro was found in Node 24.6.0's gyp files, which suggests fdlibm, by inference from
+    absence only; node 15 checks on a real Node.
+  - **Not verified:** a running Node 24.6.0's behaviour, other code generators, the `atan` cutoff's effect on any bit,
+    netlib's `s_atan.c` header text, the notice's legal sufficiency.

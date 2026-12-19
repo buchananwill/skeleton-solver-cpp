@@ -455,6 +455,8 @@ For the lead:
   - The next dispatch is an Opus spec writer for the amendment: the move and the new rules' decisions (the helper sweep
     of SSC.D124, a text rule for CPS.R73 and the static-function extension), since the R73 rule's detection is design
     work.
+  - **AMENDED by finding SSC.F109:** The commit hash is 52eb8108c5bdec04579160ae17225d66034bd723 (40 characters): the
+    text above has a stray extra 0 after d66.
 - **144. The user, 2026-12-18: The user lifts SSC.D102's limit for node 6 alone on 2026-12-18, and node 6's decision
   spec is delegated to an Opus spec writer in its own worktree; nodes 7 to 10 stay unplanned.**
   - SSC.D102 held planning at node 5 so that nodes 6 to 8 and 9 would wait for concrete types. Node 4's approved spec
