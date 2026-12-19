@@ -4,9 +4,8 @@
 
 #include "fusion_probe_definition.h"
 #include "geometry_fusion_probe.h"
+#include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
-
-#include <skeleton_solver/vector2.h>
 
 #include <array>
 #include <bit>
