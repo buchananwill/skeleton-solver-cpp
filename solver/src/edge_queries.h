@@ -25,6 +25,7 @@ enum class edge_rank { exterior, primary, secondary };
 [[nodiscard]] node const& get_node(graph const& solved, node_id id);
 [[nodiscard]] node& get_node(graph& solved, node_id id);
 [[nodiscard]] interior_edge const& get_interior_edge(graph const& solved, edge_id id); // getInteriorWithId
+[[nodiscard]] interior_edge& get_editable_interior_edge(graph& solved, edge_id id);    // getInteriorWithId, to write
 [[nodiscard]] exterior_id get_clockwise_parent(graph const& solved, edge_id bisector);
 [[nodiscard]] exterior_id get_widdershins_parent(graph const& solved, edge_id bisector);
 [[nodiscard]] double get_weight(graph const& solved, exterior_id wall);     // weightOf

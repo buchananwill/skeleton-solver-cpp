@@ -49,6 +49,11 @@ interior_edge const& get_interior_edge(graph const& solved, edge_id id)
     return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
 }
 
+interior_edge& get_editable_interior_edge(graph& solved, edge_id id)
+{
+    return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
+}
+
 exterior_id get_clockwise_parent(graph const& solved, edge_id bisector)
 {
     return to_exterior_id(get_interior_edge(solved, bisector).clockwise_parent.value);

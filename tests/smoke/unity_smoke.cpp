@@ -84,6 +84,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "skeleton_normalisation.cpp"
 #include "solver_state.cpp"
 #include "step_failure.cpp"
+#include "terminal_ladder.cpp"
 #include "tolerances.cpp"
 #include "vector_math.cpp"
 #include "wavefront_links.cpp"
