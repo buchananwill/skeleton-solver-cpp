@@ -79,6 +79,12 @@ add_executable(skeleton_solver_tests
     solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp
+    solve_stages_split_states.cpp
+    solve_stages_split_checks.cpp
+    solve_stages_split_validation_rows.cpp
+    solve_stages_split_event_rows.cpp
+    solve_stages_splits_tests.cpp
+    solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
