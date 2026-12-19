@@ -1,5 +1,4 @@
 #include "arrival.h"
-#include "boundary.h"
 #include "collision_event.h"
 #include "edge_queries.h"
 #include "exterior_graph.h"

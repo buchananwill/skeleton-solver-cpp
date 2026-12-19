@@ -1,7 +1,6 @@
 #include "collision_event.h"
 #include "edge_queries.h"
 #include "graph_edits.h"
-#include "same_bits.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "stage_states.h"
@@ -55,10 +54,10 @@ void add_graph_edit_rows()
              check_node_added_at_exact_position);
     constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
     constexpr double infinity = std::numeric_limits<double>::infinity();
-    std::vector<non_finite_row> const rows{{.name = "nan_x", .position = {not_a_number, 1}},
-                                           {.name = "nan_y", .position = {1, not_a_number}},
-                                           {.name = "infinite_x", .position = {infinity, 1}},
-                                           {.name = "negative_infinite_y", .position = {1, -infinity}}};
+    std::vector<non_finite_row> const rows{{.name = "nan_x", .position = {.x = not_a_number, .y = 1}},
+                                           {.name = "nan_y", .position = {.x = 1, .y = not_a_number}},
+                                           {.name = "infinite_x", .position = {.x = infinity, .y = 1}},
+                                           {.name = "negative_infinite_y", .position = {.x = 1, .y = -infinity}}};
     for (non_finite_row const& row : rows)
     {
         add_test("skeleton.solve_stages.graph_edits.non_finite_node." + row.name,
@@ -96,10 +95,8 @@ void check_lowest_id_in_box()
     EXPECT_EQ(state.graph.nodes.size(), 6U);
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{4, 5}));
     EXPECT_TRUE(state.graph.nodes[5].in_edges.value.empty());
-    ASSERT_TRUE(state.graph.edges[4].target.has_value());
-    ASSERT_TRUE(state.graph.edges[5].target.has_value());
-    EXPECT_EQ(state.graph.edges[4].target->value, 4);
-    EXPECT_EQ(state.graph.edges[5].target->value, 4);
+    EXPECT_EQ(target_of(state.graph, 4), 4);
+    EXPECT_EQ(target_of(state.graph, 5), 4);
 }
 
 void check_exterior_node_found()
@@ -123,8 +120,7 @@ void check_node_added_at_exact_position()
     ASSERT_EQ(state.graph.nodes.size(), 5U);
     expect_same_vector(state.graph.nodes[4].position, position, "the added node");
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{4}));
-    ASSERT_TRUE(state.graph.edges[4].target.has_value());
-    EXPECT_EQ(state.graph.edges[4].target->value, 4);
+    EXPECT_EQ(target_of(state.graph, 4), 4);
 }
 
 // The failure is the first act: the graph, the acceptances and the diagnostics are as they were.
@@ -170,10 +166,8 @@ void check_cross_wire_swaps_targets()
     solver_state state = make_square_state_with_bisectors(2);
     state.graph.edges[5].source = node_id{1};
     skeleton_solver::detail::cross_wire(state.graph, make_colliding_pair(4, 5));
-    ASSERT_TRUE(state.graph.edges[4].target.has_value());
-    ASSERT_TRUE(state.graph.edges[5].target.has_value());
-    EXPECT_EQ(state.graph.edges[4].target->value, 1);
-    EXPECT_EQ(state.graph.edges[5].target->value, 0);
+    EXPECT_EQ(target_of(state.graph, 4), 1);
+    EXPECT_EQ(target_of(state.graph, 5), 0);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 5}));
     EXPECT_EQ(list_ids(state.graph.nodes[1].in_edges.value), (std::vector<int>{0, 4}));
 }
@@ -182,10 +176,8 @@ void check_cross_wire_shared_source()
 {
     solver_state state = make_square_state_with_bisectors(2);
     skeleton_solver::detail::cross_wire(state.graph, make_colliding_pair(5, 4));
-    ASSERT_TRUE(state.graph.edges[4].target.has_value());
-    ASSERT_TRUE(state.graph.edges[5].target.has_value());
-    EXPECT_EQ(state.graph.edges[4].target->value, 0);
-    EXPECT_EQ(state.graph.edges[5].target->value, 0);
+    EXPECT_EQ(target_of(state.graph, 4), 0);
+    EXPECT_EQ(target_of(state.graph, 5), 0);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 4, 5}));
 }
 

@@ -8,6 +8,7 @@
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
@@ -42,6 +43,9 @@ expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const
 void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result,
                     skeleton_solver::detail::step_failure_kind expected);
 
+// The node an edge runs to, or -1 where it has none yet.
+[[nodiscard]] int target_of(skeleton_solver::graph const& solved, std::size_t index);
+[[nodiscard]] skeleton_solver::vector2 point(double x, double y);
 [[nodiscard]] std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);

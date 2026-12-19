@@ -2,6 +2,7 @@
 
 #include "same_bits.h"
 #include "solver_state.h"
+#include "step_failure.h"
 #include "tolerance_constants.h"
 #include "wavefront_member.h"
 
@@ -29,20 +30,22 @@ using skeleton_solver::detail::prepared_boundary;
 
 prepared_boundary make_square_boundary()
 {
-    return make_boundary({{0, 0}, {0, 2}, {2, 2}, {2, 0}}, {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
+    return make_boundary({point(0, 0), point(0, 2), point(2, 2), point(2, 0)},
+                         {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
 }
 
 prepared_boundary make_l_boundary()
 {
-    return make_boundary({{0, 0}, {0, 4}, {2, 4}, {2, 2}, {4, 2}, {4, 0}},
+    return make_boundary({point(0, 0), point(0, 4), point(2, 4), point(2, 2), point(4, 2), point(4, 0)},
                          {{.start = skeleton_solver::exterior_id{0}, .count = 6}});
 }
 
 prepared_boundary make_holed_boundary()
 {
-    return make_boundary({{0, 0}, {0, 6}, {6, 6}, {6, 0}, {2, 2}, {4, 2}, {4, 4}, {2, 4}},
-                         {{.start = skeleton_solver::exterior_id{0}, .count = 4},
-                          {.start = skeleton_solver::exterior_id{4}, .count = 4}});
+    return make_boundary(
+        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)},
+        {{.start = skeleton_solver::exterior_id{0}, .count = 4},
+         {.start = skeleton_solver::exterior_id{4}, .count = 4}});
 }
 
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born)
@@ -82,6 +85,16 @@ skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_
     skeleton_solver::node_id const id{static_cast<int>(solved.nodes.size())};
     solved.nodes.push_back(skeleton_solver::node{.position = position, .in_edges = {}, .out_edges = {}});
     return id;
+}
+
+int target_of(skeleton_solver::graph const& solved, std::size_t index)
+{
+    return solved.edges[index].target.value_or(skeleton_solver::node_id{-1}).value;
+}
+
+skeleton_solver::vector2 point(double x, double y)
+{
+    return skeleton_solver::vector2{.x = x, .y = y};
 }
 
 skeleton_solver::node_id expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result)
@@ -134,13 +147,7 @@ void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::gr
     for (std::size_t index = 0; index < actual.edges.size(); ++index)
     {
         EXPECT_EQ(actual.edges[index].source.value, expected.edges[index].source.value) << "source of edge " << index;
-        EXPECT_EQ(actual.edges[index].target.has_value(), expected.edges[index].target.has_value())
-            << "target of edge " << index;
-        if (actual.edges[index].target.has_value() && expected.edges[index].target.has_value())
-        {
-            EXPECT_EQ(actual.edges[index].target->value, expected.edges[index].target->value)
-                << "target of edge " << index;
-        }
+        EXPECT_EQ(target_of(actual, index), target_of(expected, index)) << "target of edge " << index;
         expect_same_vector(actual.edges[index].basis, expected.edges[index].basis, "edge " + std::to_string(index));
     }
 }
