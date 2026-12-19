@@ -102,6 +102,25 @@ struct prepared_boundary
 using boundary_outcome = std::variant<prepared_boundary, input_refusal>;
 [[nodiscard]] boundary_outcome prepare_boundary(std::span<vector2 const> outline, solve_options options);
 inline constexpr std::size_t max_input_vertices = std::size_t{1} << 20;   // input_checks.h: DIFF-05's bound
+// refusal.h: input-refusal.ts InputRefusalPlace
+struct refusal_place { std::optional<loop_index> loop; decltype(input_refusal::index) index; };
+[[nodiscard]] input_refusal make_refusal(refusal_kind kind, refusal_place place = {});
+// boundary_settings.h: the resolved options
+struct boundary_settings { perceptual_floor_length perceptual_floor; noise_floor_length noise_floor; winding_policy winding{}; };
+[[nodiscard]] perceptual_floor_length resolve_perceptual_floor(std::optional<perceptual_floor_length> given);
+[[nodiscard]] bool is_valid_perceptual_floor(perceptual_floor_length floor);
+[[nodiscard]] boundary_settings resolve_settings(solve_options options);
+[[nodiscard]] bool has_valid_floors(boundary_settings settings);
+// input_checks.h: the caller's loops and the checks before any geometry
+[[nodiscard]] bool is_within_input_bounds(std::span<vector2 const> outline, std::span<hole const> holes);
+[[nodiscard]] std::vector<caller_loop> list_caller_loops(std::span<vector2 const> outline, solve_options options);
+[[nodiscard]] std::optional<input_refusal> find_unsolvable_loop_refusal(std::span<caller_loop const> caller_loops);
+// ring.h: arithmetic around a ring
+using ring_size = strong_value<struct ring_size_tag, std::size_t>;
+inline constexpr std::size_t minimum_ring_size = 3;
+[[nodiscard]] std::size_t get_previous_index(std::size_t index, ring_size count);
+[[nodiscard]] std::size_t get_next_index(std::size_t index, ring_size count);
+[[nodiscard]] segment get_ring_edge(std::span<vector2 const> ring, std::size_t index);   // from vertex `index` to the next
 // weight_door.h: weightsAtTheDoorForLoops and weightChangeVertexIndices
 struct caller_loop { std::span<vector2 const> vertices; std::span<double const> weights; loop_index loop; };
 using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusal>;      // each loop's divided weights
@@ -116,9 +135,24 @@ using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusa
                                                      std::span<input_vertex_index const> pins);
 // loop_maps.h: the loop table and buildLoopMap
 enum class winding_reversal { kept, reversed };
+// where edge `edge` of an m-ring goes when the ring is reversed: (m - 2 - edge) mod m
+[[nodiscard]] std::size_t mirror_edge_index(std::size_t edge, ring_size count);
 [[nodiscard]] std::vector<loop> build_loop_table(std::span<std::vector<vector2> const> wound_rings);
 [[nodiscard]] loop_map build_loop_map(std::span<std::optional<canonical_vertex_index> const> index_remap,
                                       int wound_count, exterior_id start, winding_reversal reversal);
+// loop_winding.h: boundary-stage.ts, canonicalisation and winding
+enum class loop_set { single, holed };
+struct wound_loop { std::vector<double> weights; std::vector<std::optional<canonical_vertex_index>> index_remap; winding_reversal reversal{}; };
+struct wound_loops { std::vector<std::vector<vector2>> rings; std::vector<wound_loop> loops; std::vector<diagnostic> diagnostics; };
+using wound_outcome = std::variant<wound_loops, input_refusal>;
+[[nodiscard]] loop_set find_loop_set(std::size_t loop_count);
+[[nodiscard]] wound_outcome wind_loops(std::span<std::vector<vector2> const> unit_loops,
+                                       std::span<std::vector<double> const> door_weights, boundary_settings settings);
+// loop_crossing.h: polygon-decomposition.ts
+struct loop_crossing { first_edge_index first; second_edge_index second; };    // CrossingPoint's two edges
+[[nodiscard]] bool is_crossing_away_from_ends(segment first, segment second, perceptual_floor_length floor);
+[[nodiscard]] std::optional<loop_crossing> find_first_crossing(std::span<vector2 const> ring,
+                                                               perceptual_floor_length floor);
 // loop_relations.h: skeleton-loops.ts
 enum class loop_conflict_kind { self_crossing, degenerate_hole, crossing, contact, hole_outside_outline, hole_inside_hole };
 struct loop_conflict { loop_conflict_kind kind{}; std::vector<loop_index> loops; };
@@ -467,9 +501,10 @@ tests/oracle/boundary/<family>/<name>.boundary
     green on all three squares, and the issue is deleted in the commit of the fix that turns it green, with no name in
     the known-red list.
 62. **Tests call `prepare_boundary` through its private header** (foundation 13): node 7's solve calls it (CT.R13).
-63. **Each unit closes on `verify all`**, as each computes doubles whose bits the oracle pins
-    ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop. The node exits on
-    `gate` and `oracle check`, and completes with `verified_by: [skeleton.boundary]`.
+63. **Each unit closes on `verify`'s three presets**, with `test windows_clang_sanitised` as its loop, and the node's
+    `gate` runs everything (amended by SSC.D208; [verification](./verification-decisions.md) 4). ~~Was: each unit
+    closes on `verify all`, as each computes doubles whose bits the oracle pins.~~ The node exits on `gate` and
+    `oracle check`, and completes with `verified_by: [skeleton.boundary]`.
 
 ### Order of work
 
