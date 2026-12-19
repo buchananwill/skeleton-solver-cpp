@@ -4734,5 +4734,6 @@ skeleton.solve_stages.splits.accepted.blocks_via_a_bisector.widdershins_parent
 skeleton.solve_stages.splits.direction.names_the_side_of_the_bisector
 skeleton.solve_stages.splits.rank.exterior_target_has_no_split
 skeleton.solve_stages.splits.kind.only_the_reversed_ray_reaches_keeps_the_forward_kind
+skeleton.solve_stages.splits.non_finite.unmet_forward_ray_is_refused
 skeleton.solve_stages.splits.broken_link.fails_via_a_bisector
 skeleton.solve_stages.splits.broken_link.fails_from_a_wall

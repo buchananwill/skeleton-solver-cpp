@@ -63,6 +63,7 @@ void check_accepted_blocks_via_a_bisector(accepted_row const& row);
 void check_direction_names_the_side_of_the_bisector();
 void check_exterior_target_has_no_split();
 void check_reversed_ray_only_keeps_the_forward_kind();
+void check_unmet_forward_ray_is_refused();
 void check_broken_link_fails_via_a_bisector();
 void check_broken_link_fails_from_a_wall();
 
@@ -106,6 +107,8 @@ void add_split_event_rows()
     add_test("skeleton.solve_stages.splits.rank.exterior_target_has_no_split", check_exterior_target_has_no_split);
     add_test("skeleton.solve_stages.splits.kind.only_the_reversed_ray_reaches_keeps_the_forward_kind",
              check_reversed_ray_only_keeps_the_forward_kind);
+    add_test("skeleton.solve_stages.splits.non_finite.unmet_forward_ray_is_refused",
+             check_unmet_forward_ray_is_refused);
     add_test("skeleton.solve_stages.splits.broken_link.fails_via_a_bisector", check_broken_link_fails_via_a_bisector);
     add_test("skeleton.solve_stages.splits.broken_link.fails_from_a_wall", check_broken_link_fails_from_a_wall);
 }
@@ -284,6 +287,17 @@ void check_reversed_ray_only_keeps_the_forward_kind()
                                 .edges = make_collision_pair(edge_id{4}, edge_id{1}),
                                 .kind = intersection_kind::diverging,
                                 .struck = make_struck_segment(exterior_id{1}, edge_id{5}, edge_id{6})});
+}
+
+// The forward ray is parallel and unmet, (infinity, infinity), while the reversed ray reaches the line, so the direct
+// strike travels -infinity and prices the arrival +infinity. Every vertex it then places is NaN, no end ray converges,
+// and the call refuses without a failure. Only a secondary instigator beside a wall's source reaches this: a primary
+// one is a wall's node, which canonicalisation keeps a floor away from every other.
+void check_unmet_forward_ray_is_refused()
+{
+    solver_state state = make_strike_state(point(0.5, 0.5));
+    edge_id const beside = add_instigator_beside_wall_source(state);
+    expect_no_split(split_from_wall(state, beside));
 }
 
 void check_broken_link_fails_via_a_bisector()

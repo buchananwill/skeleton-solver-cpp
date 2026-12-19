@@ -73,6 +73,15 @@ edge_id add_secondary_instigator(solver_state& state)
                                                   .basis = point(0.5, 0.5)});
 }
 
+edge_id add_instigator_beside_wall_source(solver_state& state)
+{
+    node_id const source = add_hand_node(state.graph, point(0, 1.9999995));
+    return add_hand_bisector(state, hand_bisector{.source = source,
+                                                  .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                                  .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                                                  .basis = point(-1, 1e-9)});
+}
+
 solver_state make_l_split_state()
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_l_boundary());

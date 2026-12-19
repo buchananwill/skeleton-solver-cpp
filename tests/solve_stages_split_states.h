@@ -27,6 +27,9 @@ inline constexpr skeleton_solver::exterior_id strike_wall{1};
 [[nodiscard]] skeleton_solver::detail::solver_state make_reversed_reach_state();
 // The strike scene's instigator, moved to a node that no wall starts: a secondary bisector, at (1, 0).
 [[nodiscard]] skeleton_solver::edge_id add_secondary_instigator(skeleton_solver::detail::solver_state& state);
+// A secondary bisector from a node 5e-7 below wall 1's source, which is within the 1e-6 floor of it, along (-1, 1e-9):
+// nearly antiparallel to the wall, so its direct strike travels the forward ray's unmet infinity.
+[[nodiscard]] skeleton_solver::edge_id add_instigator_beside_wall_source(skeleton_solver::detail::solver_state& state);
 // The L's bisectors 6 to 11, one at each node and linked as one ring, each with the unit bisector's direction scaled by
 // 1/sqrt(2) to (+-0.5, +-0.5).
 [[nodiscard]] skeleton_solver::detail::solver_state make_l_split_state();
