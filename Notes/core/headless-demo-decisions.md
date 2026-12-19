@@ -136,8 +136,8 @@ struct source_failure { std::string message; };      // was: source.h; demo/docu
 
 ### Layers
 
-1. **The demo has three targets in one direction**: `skeleton_svg` links the source, the source links the drawing and
-   the reader, and the drawing links `skeleton_solver::core` alone.
+1. **The demo has three targets in one direction**: `skeleton_svg` links the source, the source links the drawing,
+   the reader and (amended by SSC.D211) `demo/document`, and the drawing links `skeleton_solver::core` alone.
 2. **The drawing takes the public types as they are**, so node 7's solve and node 9's replay (SSC.D103) hand it a
    `stepped_solve_outcome` with no mapping. The `scene` adds only what that cannot say, the caller's loops, which a
    refusal does not hold and a result holds only canonicalised. Node 7 replaces `read_scene` in `skeleton_svg` and

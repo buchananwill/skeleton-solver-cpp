@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 4 Journal
 
-**This is the head of the thread**, continuing [session 3](standalone-solver-journal-03.md). Decisions continue at 166
-and findings at F77, cited project-wide as SSC.D166 and SSC.F77.
+**Superseded as head by [session 5](standalone-solver-journal-05.md),** closed at session 5 begins on 2026-12-19 with
+decision 208 and finding F101. Continues [session 3](standalone-solver-journal-03.md). Decisions continue at 166 and
+findings at F77, cited project-wide as SSC.D166 and SSC.F77.
 
 ## Reading order for a fresh context
 

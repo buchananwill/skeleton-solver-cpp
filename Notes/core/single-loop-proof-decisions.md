@@ -271,7 +271,7 @@ tests/oracle/solve/index.txt
     | the data | the user's agreement to its size |
     | the solver and its stage tests | node 5's primitives and node 6's boundary stage, each merged and verified |
     | the step and soundness suites, the known reds | the data, and the notes naming their rows |
-    | the demo's move | node 4's drawing slice, merged |
+    | the demo's move | node 4's drawing slice, merged, and (amended by SSC.D211) node 9's `demo/document` parser, merged |
     | the node's completion | node 1's gate |
 
 35. **The implementing change carries its standing texts**: the issue notes gain their rows' names, the core index the
