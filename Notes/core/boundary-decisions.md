@@ -11,16 +11,16 @@ part_of: [standalone-solver-roadmap.md]
 
 This spec traverses node 6, Boundary and public types, of the [roadmap](./standalone-solver-roadmap.md), under the
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It builds what happens to a caller's loops before the
-solver sees them, from the environment check to the loop relations, with every refusal a value, the public types and
-helpers that go with it, and the oracle data that makes the exit, "every refusal kind and every boundary result matches
-the oracle", measurable. It fixes declarations (§1) and behaviour (§2), without function bodies. The user lifted
-SSC.D102's limit for this node (SSC.D144). [Headless demo](./headless-demo-decisions.md) is "node 4 n",
-[numeric foundation](./numeric-foundation-decisions.md) "node 5 n", the [oracle](./oracle-decisions.md) "oracle n",
+solver sees them, from the environment check to the loop relations, with every refusal a value, and the public types
+and helpers that go with it. It has one component spec, [proof](./boundary-proof-decisions.md) ("proof n"), the oracle
+data, tests, tiers and order of work that make the exit, "every refusal kind and every boundary result matches the
+oracle", measurable; it keeps decisions 53 to 65 under their numbers, so "node 6 n" names one decision in one of the
+two files. Each fixes declarations (§1) and behaviour (§2), without function bodies. The user lifted SSC.D102's limit
+for this node (SSC.D144). [Numeric foundation](./numeric-foundation-decisions.md) is "node 5 n",
 [foundation](./foundation-decisions.md) "foundation n", and `DIFF-nn` a row of the
 [retirement spec](./reference-retirement-decisions.md) or [register](./difference-register.md). Upstream is read at
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. *(interpretation)* marks this
-writer's reading of the TypeScript or an approved text, *(inferred)* a reading not run, and *(unmeasured)* what was not
-tried; nothing here was run.
+writer's reading of the TypeScript or an approved text, and *(inferred)* a reading not run; nothing here was run.
 
 ## 1. Type Roster
 
@@ -38,10 +38,7 @@ solver/src/                       boundary, boundary_settings, input_checks, loo
                                   skeleton_normalisation, loop_maps, loop_relations, outline_rules, ring, refusal:
                                   each {h,cpp}; and one .cpp per public header above that declares a function
 solver/CHANGELOG.md               one line under `### API changes` naming the new headers and functions
-tests/                            boundary_tests.cpp (add_boundary_tests in suites.h)
-tests/oracle/boundary/            index.txt, <family>/<name>.boundary
-tools/oracle_reader/              gains the reader of tests/oracle/boundary (node 4 14)
-tools/oracle/                     boundary_corpus.mjs, boundary_record.mjs, boundary_format.mjs
+tests/, tools/                    the suite, the boundary data, its reader and its exporter: proof §1
 ```
 
 **Public, in namespace `skeleton_solver`.** `hole`, `solve_options` and `is_blocking` are scope §1's, repeated for the
@@ -85,115 +82,10 @@ using canonicalise_outcome = std::variant<canonical_polygon, input_refusal>;
 ```
 
 **Private, in namespace `skeleton_solver::detail`.** Every private header that more than one file includes is named
-here (CPS.R72), and the header is the declaration: a built header is named by its path and carries no copy, and only a
-declaration in a file not yet built is written out, in the block below. A file's own helpers are declared at the top of
-its `.cpp`. Named by path, built: `refusal.h`, `boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h` and
-`loop_crossing.h`.
-
-```cpp
-// boundary.h: boundary-stage.ts PreparedBoundary and prepareBoundary
-struct prepared_boundary
-{
-    skeleton_solver::normalisation normalisation;   // the one transform of every loop
-    std::vector<loop> loops;                        // the loop table, 0 the outline
-    std::vector<loop_map> loop_maps;                // by caller loop
-    std::vector<vector2> vertices;                  // unit space, in exterior id order
-    std::vector<double> weights;                    // divided by the slowest, in exterior id order
-    std::vector<diagnostic> diagnostics;            // per loop, vertices_canonicalised before winding_normalised
-    perceptual_floor_length perceptual_floor;       // the resolved floor, which the solve reads (SSC.D191)
-};
-using boundary_outcome = std::variant<prepared_boundary, input_refusal>;
-[[nodiscard]] boundary_outcome prepare_boundary(std::span<vector2 const> outline, solve_options options);
-inline constexpr std::size_t max_input_vertices = std::size_t{1} << 20;   // input_checks.h: DIFF-05's bound
-// weight_door.h: weightsAtTheDoorForLoops and weightChangeVertexIndices
-struct caller_loop { std::span<vector2 const> vertices; std::span<double const> weights; loop_index loop; };
-using door_outcome = std::variant<std::vector<std::vector<double>>, input_refusal>;      // each loop's divided weights
-[[nodiscard]] door_outcome pass_weight_door(std::span<std::vector<vector2> const> unit_loops,
-                                            std::span<caller_loop const> caller_loops, perceptual_floor_length floor);
-[[nodiscard]] std::vector<input_vertex_index> find_weight_change_vertices(std::span<double const> weights);
-// skeleton_normalisation.h: makeSkeletonNormalisation over the loops concatenated, and normalisePolygon
-[[nodiscard]] normalisation make_normalisation(std::span<std::span<vector2 const> const> loops);
-[[nodiscard]] std::vector<vector2> normalise_ring(std::span<vector2 const> ring, normalisation across);
-// canonicalisation.h: canonicalisePolygon
-[[nodiscard]] canonical_polygon canonicalise_polygon(std::span<vector2 const> ring, noise_floor_length floor,
-                                                     std::span<input_vertex_index const> pins);
-// loop_maps.h: the loop table and buildLoopMap
-enum class winding_reversal { kept, reversed };
-[[nodiscard]] std::vector<loop> build_loop_table(std::span<std::vector<vector2> const> wound_rings);
-[[nodiscard]] loop_map build_loop_map(std::span<std::optional<canonical_vertex_index> const> index_remap,
-                                      int wound_count, exterior_id start, winding_reversal reversal);
-// loop_relations.h: skeleton-loops.ts
-enum class loop_conflict_kind { self_crossing, degenerate_hole, crossing, contact, hole_outside_outline, hole_inside_hole };
-struct loop_conflict { loop_conflict_kind kind{}; std::vector<loop_index> loops; };
-[[nodiscard]] std::optional<loop_conflict> find_loop_conflict(std::span<std::vector<vector2> const> loops,
-                                                              perceptual_floor_length floor);
-[[nodiscard]] bool is_degenerate_ring(std::span<vector2 const> ring, perceptual_floor_length floor); // isDegenerateHole
-// outline_rules.h: DIFF-02, DIFF-03 and DIFF-66 on a single loop
-[[nodiscard]] std::optional<refusal_kind> find_outline_refusal(std::span<vector2 const> outline,
-                                                               perceptual_floor_length floor);
-```
-
-**`tools/oracle_reader`, in namespace `skeleton_solver_oracle`.** Public types are returned and never copied (node 4
-14); `case_input` and `case_name` are node 4's.
-
-```cpp
-using family_name = strong_value<struct family_name_tag, std::string>;
-enum class outline_predicate { crossing, degenerate, zero_perimeter, contact };      // in this order
-struct blocking_entry { skeleton_solver::diagnostic_kind kind{}; bool blocking{}; };
-struct corpus_outline_entry { std::string case_id; std::vector<outline_predicate> holding; };
-struct boundary_case_entry { family_name family; case_name name; };
-struct boundary_index { std::vector<blocking_entry> blocking; std::vector<corpus_outline_entry> corpus_outlines;
-                        std::vector<boundary_case_entry> cases; };
-struct boundary_result { skeleton_solver::normalisation normalisation; std::vector<skeleton_solver::loop> loops;
-                         std::vector<skeleton_solver::loop_map> loop_maps;
-                         std::vector<skeleton_solver::vector2> unit_vertices; std::vector<double> weights;
-                         std::vector<skeleton_solver::diagnostic_kind> diagnostics;
-                         std::vector<outline_predicate> outline; };                 // outline: single loop only
-struct boundary_record { case_input input; std::variant<boundary_result, skeleton_solver::input_refusal> outcome;
-                         std::optional<skeleton_solver::canonicalise_outcome> for_solve; };  // single loop only
-[[nodiscard]] read_result<boundary_index> read_boundary_index(std::string_view text);
-[[nodiscard]] read_result<boundary_record> read_boundary_case(std::string_view text);
-[[nodiscard]] std::string make_boundary_case_path(boundary_case_entry const& entry); // relative to tests/oracle
-```
-
-**`tools/oracle`, in TypeScript's notation**
-
-```ts
-// was: no boundary, the exports of boundary-stage, skeleton-loops, polygon-decomposition, planar-geometry,
-// canonicalisation and diagnostic-kinds
-export interface Upstream { core: object; probe: object; fixtures: object; sweep: object; numeric: object; boundary: object }
-export interface BoundaryCase { family: string; name: string; vertices: Vector2[]; options: SolveSkeletonOptions }
-export function gatherBoundaryCases(upstream: Upstream): BoundaryCase[];                // boundary_corpus.mjs
-export function recordBoundaryCase(upstream: Upstream, item: BoundaryCase): BoundaryRecord; // boundary_record.mjs
-export function formatBoundaryCase(record: BoundaryRecord): string;                     // boundary_format.mjs
-export function formatBoundaryIndex(upstream: Upstream, cases: readonly BoundaryCase[]): string;
-export function parseBoundaryCase(text: string): BoundaryRecord;                        // shares no code with format
-```
-
-```text
-tests/oracle/boundary/index.txt              in oracle §1's notation
-  skeleton_boundary_index 1                  then oracle index.txt's upstream, runtime and compiler lines
-  blocking <diagnostic_kind> <flag>          * all 13 of scope §1, in its order
-  corpus_outline <suite> <name> <count> (crossing|degenerate|zero_perimeter|contact)*   * only where count > 0
-  cases <count>
-  case <family> <name>                       *
-  end
-tests/oracle/boundary/<family>/<name>.boundary
-  skeleton_boundary 1
-  loops ... option winding ...               a case file's input records, as oracle §1
-  outcome refused <refusal_kind> <loop>|- (vertex <i>|edge <i>|-)
-  outcome prepared                           then, as a case file spells them:
-  normalisation ...  loop_table ...  loop_span ...  vertex_to_node ...  edge_to_edge ...  reversed ...
-  unit_vertex <id> <x> <y>                   * in exterior id order
-  exterior_weights <numbers>
-  diagnostics <count>, then diagnostic <i> <diagnostic_kind>                  *
-  outline <count> (crossing|degenerate|zero_perimeter|contact)*                single loop only
-  for_solve refused <refusal_kind> <loop>|- (vertex <i>|edge <i>|-)           single loop only, or the three below
-  for_solve solved <vertex count> <removed> <max deviation> <pinned> <pinned under floor>
-  for_solve_vertex <i> <x> <y>               *
-  for_solve_remap <ids, a removed vertex as ->
-  end
-```
+here (CPS.R72), and the header is the declaration: a built header is named by its path and carries no copy. A file's
+own helpers are declared at the top of its `.cpp`. Named by path, built, each in `solver/src/`: `refusal.h`,
+`boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h`, `loop_crossing.h`, `boundary.h`, `weight_door.h`,
+`skeleton_normalisation.h`, `canonicalisation.h`, `loop_maps.h`, `loop_relations.h` and `outline_rules.h`.
 
 ## 2. Decisions / Specification
 
@@ -213,8 +105,9 @@ tests/oracle/boundary/<family>/<name>.boundary
    the smoke includes each new header.
 3. **A new free function has a new header and source pair** (CPS.R6, CPS.R9, CPS.R10), so the widely included
    `diagnostic.h` and `normalisation.h` stay declarations of types alone.
-4. **The pun check covers every struct and parameter list of §1** (scope 68, CPS.R70, foundation 23), the public ones
-   in this node and the reader's beside them; `canonical_polygon`'s three counts are typed for that reason.
+4. **The pun check covers every struct and parameter list of §1 and proof §1** (scope 68, CPS.R70, foundation 23),
+   the public ones in this node and the reader's beside them; `canonical_polygon`'s three counts are typed for that
+   reason.
 
 ### Refusals
 
@@ -417,75 +310,9 @@ tests/oracle/boundary/<family>/<name>.boundary
     (CSAFE.R22), every conversion checked (CSAFE.R23) and every geometric loop bounded (CSAFE.R24).
 52. **`prepared_boundary` owns everything it holds** (scope 16, CSAFE.R1): no view into the caller's input survives.
 
-### Oracle data
+### Oracle data, tests and order of work
 
-53. **Node 3's exporter writes and checks the boundary data through its two operations** (oracle 52, SSC.D70), under
-    first lines of its own (oracle 32), with oracle 23 to 31's text rules. Export removes what the boundary index no
-    longer names, and the reader refuses what oracle 31 and node 4 9 refuse.
-54. **Upstream computes every expectation** (CT.R4): `prepareBoundary`, `canonicaliseForSolve`, `findFirstCrossing`,
-    `isDegenerateHole`, `ringPerimeter`, `findLoopConflict` and `isBlockingDiagnosticKind`. The exporter restates only
-    `solveSkeletonObserved`'s three defaults, which decision 56 proves against the solve, and decision 44's refusal.
-55. **The families supply what the corpus lacks** (oracle 52: one refusal kind of eight, no reversed loop, no
-    `as_given`), from integers and upstream's own constants:
-
-    | Family | Contents |
-    |---|---|
-    | `vertex_checks` | 0, 1 and 2 vertices; NaN and both infinities in x and in y at the first, a middle and the last vertex; each on the outline and on a second hole; a short count before a non-finite vertex |
-    | `weight_door` | short and long counts per loop; a hole's count after the outline's 0; 0, -0, -1, NaN and both infinities on outline and hole; the ratio at the bound and one ulp either side, across loops, at three floors; a turn sine at the bar and one ulp either side, at a hole's vertex 0; caller weights that differ but divide equal |
-    | `winding` | an outline and up to two holes, each wound either way, weighted and not, under both policies; a single loop wound widdershins under `as_given`; a degenerate hole wound clockwise under `as_given` |
-    | `loop_conflicts` | each of the six kinds, its first loop the outline and a later hole, after removals and after reversal |
-    | `canonicalisation` | collinear samples, a staircase above the floor as a run, pins under weights, a ring held at three, equal deviations, noise floors 0 and above and below the perceptual floor |
-    | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out (2^1022 and the next double out are prepared), node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
-    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal; a holed input of half side 4.4e307 with no conflict, refused |
-    | `options` | perceptual floors 0, -1, NaN, infinity, 1e-300 and 0.5; noise floors -1, NaN and infinity |
-    | `outline_rules` | a figure eight, a pinch, near contact one ulp either side of the floor, a zero-area triangle, three and four coincident points |
-    | `roster_reversed` | the 93 roster cases with every loop reversed under `normalise`, and the 21 holed ones again under `as_given` |
-
-56. **The export fails unless the data proves itself**: every upstream kind of decision 6 but the two that decision 7
-    and DIFF-10 retire is refused, with each loop and index form that the kind admits; every conflict kind fires, by
-    `findLoopConflict` observed on the case; an outline and a hole are reversed; a pinned vertex survives where it would
-    have been removed; `degenerate_extent` is set, and `extent_out_of_range` is the kind of each `extent` row that sets it; every refusal equals what `solveSkeleton` throws; and every prepared
-    case's normalisation, maps and weights equal `solveSkeleton`'s where it returns maps.
-57. **The index lists each corpus case whose prepared outline meets an outline predicate**, so a corpus row that a
-    deviation changes is named for it, and holds upstream's classification of the 13 kinds.
-58. **About 2 MB is committed** *(unmeasured)*, by an estimate of 900 cases of under 2 KB and the reversed rosters; if
-    the export exceeds 4 MB the lead puts its size to the user before it is committed, as SSC.D113 did for node 5.
-
-### Tests and tiers
-
-59. **The suite is `skeleton.boundary`**, with one row per case or table entry (CT.R3), comparing by bits, a refusal by
-    kind, loop and index alone:
-
-    | Test | Rows | Asserts |
-    |---|---|---|
-    | `corpus.<id>` | the 1,071 cases | the refusal, or the case's normalisation, loop table, maps, exterior weights and hole count, `denormalise_position` of each unit vertex against the exterior node of that id, and the boundary's diagnostics as the case's leading ones, with neither kind later |
-    | `oracle.<id>` | the boundary cases no deviation touches | the whole record, unit vertices included |
-    | `diff_02.<id>`, `diff_03.<id>`, `diff_04.<id>`, `diff_66.<id>`, `diff_68.<id>` | the cases, corpus ones included, that the record's options or outline predicates place under that row | the deviation's refusal with decision 8's places |
-    | `for_solve.<id>` | the single-loop boundary cases | `canonicalise_for_solve` against the record |
-    | `blocking.<kind>` | 13 | `is_blocking` against the index |
-    | `diff_05.*`, `diff_06.*`, `conversions.*` | hand-written | a loop count, a vertex sum and `canonicalise_for_solve`'s vertices each one over the bound and at it; each non-default rounding mode and flush mode inside `fp_environment_scope` (foundation 13); the six conversions on power-of-two scales, whose results are exact |
-
-60. **Every row that prepares asserts decision 35's invariants and an identical second preparation** (CT.R8, CT.R9).
-61. **The extreme-extent issue's test is this node's at the boundary** (node 5 34): decision 44's refusal turns it
-    green on all three squares, and the issue is deleted in the commit of the fix that turns it green, with no name in
-    the known-red list.
-62. **Tests call `prepare_boundary` through its private header** (foundation 13): node 7's solve calls it (CT.R13).
-63. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208). The node
-    exits on `gate` and `oracle check`, and completes with `verified_by: [skeleton.boundary]`.
-
-### Order of work
-
-64. **The node runs in three units, in this order**: the exporter's families, index and proof with the committed data;
-    then the public headers, the changelog line and the boundary reader; then the C++ stage, helpers and suite, built
-    loop by loop in decision 10's order, the normalisation and canonicalisation first.
-65. **The units wait as follows, and on nothing else** (SSC.D116):
-
-    | Unit | Waits on |
-    |---|---|
-    | the exporter's families and data | node 5's vector exporter, merged |
-    | the public headers and the reader | node 1's unit 2's first verified loop (SSC.D158) and node 4's first slice, merged, and node 4's change of decision 2 |
-    | the C++ stage and suite | node 5's primitives, merged and verified |
-    | the node's completion | node 1's gate |
+Decisions 53 to 65 are [proof](./boundary-proof-decisions.md)'s, under these numbers.
 
 ## 3. Deferred (explicitly out of scope)
 

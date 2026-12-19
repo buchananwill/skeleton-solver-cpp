@@ -42,6 +42,8 @@ date: 2026-12-17
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
   canonicalisation, winding, loop tables and maps.
+- [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
+  the order of work.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
