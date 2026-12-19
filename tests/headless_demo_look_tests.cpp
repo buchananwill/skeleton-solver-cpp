@@ -28,6 +28,7 @@ void check_style_sheet();
 void check_page_background();
 // The page's style sheet, from `<style>` to `</style>` and its line end, or nothing where the page has none.
 [[nodiscard]] std::string read_style_sheet(std::string_view picture);
+[[nodiscard]] std::string draw_square_picture();
 
 inline constexpr std::array<std::pair<element_class, std::uint32_t>, 10> class_colours{{
     {element_class::outline, 0x222222},
@@ -100,13 +101,13 @@ void check_region_colours()
 
 void check_style_sheet()
 {
-    std::string const picture = skeleton_solver_demo::draw_svg(make_square_scene());
+    std::string const picture = draw_square_picture();
     EXPECT_EQ(read_style_sheet(picture), std::string{expected_style_sheet});
 }
 
 void check_page_background()
 {
-    std::string const picture = skeleton_solver_demo::draw_svg(make_square_scene());
+    std::string const picture = draw_square_picture();
     std::size_t const sheet_end = picture.find("</style>\n");
     std::size_t const background = picture.find(R"(<rect fill="#ffffff" x="0" y="0" width="1280" height=")");
     ASSERT_NE(sheet_end, std::string::npos);
@@ -114,6 +115,12 @@ void check_page_background()
     EXPECT_LT(sheet_end, background) << "the background must follow the style sheet and precede what it paints over";
     EXPECT_NE(picture.find(R"(<rect fill="none" stroke="#cccccc" x="0" y="0" width="640" height="640"/>)"),
               std::string::npos);
+}
+
+std::string draw_square_picture()
+{
+    skeleton_solver_demo::scene const drawn = make_square_scene();
+    return skeleton_solver_demo::draw_svg(drawn);
 }
 
 std::string read_style_sheet(std::string_view picture)

@@ -20,6 +20,8 @@ namespace detail
 {
 using skeleton_solver_demo::shown_moment;
 
+enum class culling { live, culled };
+
 struct classify_row
 {
     std::string name;
@@ -34,7 +36,7 @@ void check_culled();
 void check_targeted();
 void check_invalid_id();
 [[nodiscard]] skeleton_solver::edge make_shown(std::optional<int> target);
-[[nodiscard]] skeleton_solver::interior_edge make_record(int id, bool is_culled);
+[[nodiscard]] skeleton_solver::interior_edge make_record(int id, culling state);
 [[nodiscard]] std::string describe(std::optional<skeleton_solver_demo::element_class> drawn_as);
 void check_rows(std::vector<classify_row> const& rows, skeleton_solver_demo::previous_edges before);
 }
@@ -55,10 +57,26 @@ void check_untargeted()
     std::vector<skeleton_solver::edge> const before{make_shown(5), make_shown(std::nullopt)};
     check_rows(
         {
-            {"culled, step", make_shown(std::nullopt), make_record(0, true), shown_moment::step, "none"},
-            {"culled, result", make_shown(std::nullopt), make_record(0, true), shown_moment::result, "none"},
-            {"live, step", make_shown(std::nullopt), make_record(0, false), shown_moment::step, "open"},
-            {"live, result", make_shown(std::nullopt), make_record(0, false), shown_moment::result, "unresolved"},
+            {.name = "culled, step",
+             .shown = make_shown(std::nullopt),
+             .record = make_record(0, culling::culled),
+             .moment = shown_moment::step,
+             .expected = "none"},
+            {.name = "culled, result",
+             .shown = make_shown(std::nullopt),
+             .record = make_record(0, culling::culled),
+             .moment = shown_moment::result,
+             .expected = "none"},
+            {.name = "live, step",
+             .shown = make_shown(std::nullopt),
+             .record = make_record(0, culling::live),
+             .moment = shown_moment::step,
+             .expected = "open"},
+            {.name = "live, result",
+             .shown = make_shown(std::nullopt),
+             .record = make_record(0, culling::live),
+             .moment = shown_moment::result,
+             .expected = "unresolved"},
         },
         std::span{before});
 }
@@ -68,10 +86,26 @@ void check_culled()
     std::vector<skeleton_solver::edge> const before{make_shown(5), make_shown(std::nullopt)};
     check_rows(
         {
-            {"culled, step", make_shown(5), make_record(0, true), shown_moment::step, "culled"},
-            {"culled, result", make_shown(5), make_record(0, true), shown_moment::result, "culled"},
-            {"culled, of a new target", make_shown(7), make_record(0, true), shown_moment::step, "culled"},
-            {"culled, beyond the step before", make_shown(7), make_record(2, true), shown_moment::step, "culled"},
+            {.name = "culled, step",
+             .shown = make_shown(5),
+             .record = make_record(0, culling::culled),
+             .moment = shown_moment::step,
+             .expected = "culled"},
+            {.name = "culled, result",
+             .shown = make_shown(5),
+             .record = make_record(0, culling::culled),
+             .moment = shown_moment::result,
+             .expected = "culled"},
+            {.name = "culled, of a new target",
+             .shown = make_shown(7),
+             .record = make_record(0, culling::culled),
+             .moment = shown_moment::step,
+             .expected = "culled"},
+            {.name = "culled, beyond the step before",
+             .shown = make_shown(7),
+             .record = make_record(2, culling::culled),
+             .moment = shown_moment::step,
+             .expected = "culled"},
         },
         std::span{before});
 }
@@ -80,14 +114,38 @@ void check_targeted()
 {
     std::vector<skeleton_solver::edge> const before{make_shown(5), make_shown(std::nullopt)};
     std::vector<classify_row> const rows{
-        {"same target", make_shown(5), make_record(0, false), shown_moment::step, "skeleton"},
-        {"other target", make_shown(7), make_record(0, false), shown_moment::step, "new"},
-        {"target the step before lacked", make_shown(5), make_record(1, false), shown_moment::step, "new"},
-        {"same target, result", make_shown(5), make_record(0, false), shown_moment::result, "skeleton"},
+        {.name = "same target",
+         .shown = make_shown(5),
+         .record = make_record(0, culling::live),
+         .moment = shown_moment::step,
+         .expected = "skeleton"},
+        {.name = "other target",
+         .shown = make_shown(7),
+         .record = make_record(0, culling::live),
+         .moment = shown_moment::step,
+         .expected = "new"},
+        {.name = "target the step before lacked",
+         .shown = make_shown(5),
+         .record = make_record(1, culling::live),
+         .moment = shown_moment::step,
+         .expected = "new"},
+        {.name = "same target, result",
+         .shown = make_shown(5),
+         .record = make_record(0, culling::live),
+         .moment = shown_moment::result,
+         .expected = "skeleton"},
     };
     check_rows(rows, std::span{before});
-    check_rows({{"no step before", make_shown(5), make_record(0, false), shown_moment::step, "skeleton"},
-                {"no step before, result", make_shown(7), make_record(1, false), shown_moment::result, "skeleton"}},
+    check_rows({{.name = "no step before",
+                 .shown = make_shown(5),
+                 .record = make_record(0, culling::live),
+                 .moment = shown_moment::step,
+                 .expected = "skeleton"},
+                {.name = "no step before, result",
+                 .shown = make_shown(7),
+                 .record = make_record(1, culling::live),
+                 .moment = shown_moment::result,
+                 .expected = "skeleton"}},
                std::nullopt);
 }
 
@@ -96,12 +154,28 @@ void check_invalid_id()
     std::vector<skeleton_solver::edge> const before{make_shown(5), make_shown(std::nullopt)};
     check_rows(
         {
-            {"id of the count", make_shown(5), make_record(2, false), shown_moment::step, "new"},
-            {"id beyond the count", make_shown(5), make_record(99, false), shown_moment::step, "new"},
-            {"negative id", make_shown(5), make_record(-1, false), shown_moment::step, "new"},
+            {.name = "id of the count",
+             .shown = make_shown(5),
+             .record = make_record(2, culling::live),
+             .moment = shown_moment::step,
+             .expected = "new"},
+            {.name = "id beyond the count",
+             .shown = make_shown(5),
+             .record = make_record(99, culling::live),
+             .moment = shown_moment::step,
+             .expected = "new"},
+            {.name = "negative id",
+             .shown = make_shown(5),
+             .record = make_record(-1, culling::live),
+             .moment = shown_moment::step,
+             .expected = "new"},
         },
         std::span{before});
-    check_rows({{"negative id, no step before", make_shown(5), make_record(-1, false), shown_moment::step, "skeleton"}},
+    check_rows({{.name = "negative id, no step before",
+                 .shown = make_shown(5),
+                 .record = make_record(-1, culling::live),
+                 .moment = shown_moment::step,
+                 .expected = "skeleton"}},
                std::nullopt);
 }
 
@@ -114,14 +188,14 @@ skeleton_solver::edge make_shown(std::optional<int> target)
     };
 }
 
-skeleton_solver::interior_edge make_record(int id, bool is_culled)
+skeleton_solver::interior_edge make_record(int id, culling state)
 {
     return skeleton_solver::interior_edge{.edge_id = skeleton_solver::edge_id{id},
                                           .clockwise_parent = {},
                                           .widdershins_parent = {},
                                           .length = {},
                                           .max_offset = std::nullopt,
-                                          .culled = is_culled};
+                                          .culled = state == culling::culled};
 }
 
 std::string describe(std::optional<skeleton_solver_demo::element_class> drawn_as)
