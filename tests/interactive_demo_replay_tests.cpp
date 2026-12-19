@@ -2,6 +2,7 @@
 #include "interactive_demo_rows.h"
 #include "replay_source.h"
 #include "solve_input_bits.h"
+#include "source_failure_message.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/floor_lengths.h>
@@ -24,7 +25,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-[[nodiscard]] std::string make_oracle_directory();
 void check_committed_list();
 void check_missing_list();
 void check_malformed_list();
@@ -34,7 +34,6 @@ void check_unread_record();
 void check_holed_scene();
 void check_made_solve_input();
 void check_made_solve_input_of_defaults();
-void check_starting_input();
 
 void add_replay_rows()
 {
@@ -47,17 +46,12 @@ void add_replay_rows()
     add_test("skeleton.interactive_demo.replay.holed_scene", check_holed_scene);
     add_test("skeleton.interactive_demo.replay.made_solve_input", check_made_solve_input);
     add_test("skeleton.interactive_demo.replay.made_solve_input_of_defaults", check_made_solve_input_of_defaults);
-    add_test("skeleton.interactive_demo.starting_input.the_l", check_starting_input);
-}
-
-std::string make_oracle_directory()
-{
-    return SKELETON_SOLVER_ORACLE_DIRECTORY;
 }
 
 void check_committed_list()
 {
-    auto const read = skeleton_solver_demo::read_replay_list(make_oracle_directory());
+    std::variant<std::vector<skeleton_solver_oracle::index_entry>, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_list(make_oracle_directory());
     ASSERT_TRUE(std::holds_alternative<std::vector<skeleton_solver_oracle::index_entry>>(read));
     auto const& entries = std::get<std::vector<skeleton_solver_oracle::index_entry>>(read);
     ASSERT_EQ(entries.size(), 1071U);
@@ -67,24 +61,24 @@ void check_committed_list()
 
 void check_missing_list()
 {
-    auto const read = skeleton_solver_demo::read_replay_list("no_such_directory");
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(read));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(read).message,
-              "no_such_directory/index.txt:0: unreadable_file");
+    std::variant<std::vector<skeleton_solver_oracle::index_entry>, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_list("no_such_directory");
+    EXPECT_EQ(get_failure_message(read), "no_such_directory/index.txt:0: unreadable_file");
 }
 
 // The boundary data's index is a file of another format.
 void check_malformed_list()
 {
     std::string const directory = make_oracle_directory() + "/boundary";
-    auto const read = skeleton_solver_demo::read_replay_list(directory);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(read));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(read).message, directory + "/index.txt:1: wrong_format");
+    std::variant<std::vector<skeleton_solver_oracle::index_entry>, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_list(directory);
+    EXPECT_EQ(get_failure_message(read), directory + "/index.txt:1: wrong_format");
 }
 
 void check_solved_record()
 {
-    auto const read = skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case"));
+    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case"));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read));
     auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
     ASSERT_EQ(record.input.loops.size(), 1U);
@@ -98,8 +92,9 @@ void check_solved_record()
 
 void check_refused_record()
 {
-    auto const read = skeleton_solver_demo::read_replay_case(
-        make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case"));
+    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_case(
+            make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case"));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read));
     auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
     EXPECT_EQ(record.input.loops[0].weights.value_or(std::vector<double>{}).size(), 8U);
@@ -110,21 +105,21 @@ void check_refused_record()
 
 void check_unread_record()
 {
-    auto const unreadable = skeleton_solver_demo::read_replay_case("no_such_case.case");
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(unreadable));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(unreadable).message,
-              "no_such_case.case:0: unreadable_file");
+    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const unreadable =
+        skeleton_solver_demo::read_replay_case("no_such_case.case");
+    EXPECT_EQ(get_failure_message(unreadable), "no_such_case.case:0: unreadable_file");
     std::string const path = make_corpus_path("index.txt");
-    auto const malformed = skeleton_solver_demo::read_replay_case(path);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(malformed));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(malformed).message, path + ":1: wrong_format");
+    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const malformed =
+        skeleton_solver_demo::read_replay_case(path);
+    EXPECT_EQ(get_failure_message(malformed), path + ":1: wrong_format");
 }
 
 // The scene's loops are the record's, hole included, and its outcome is the record's.
 void check_holed_scene()
 {
-    auto const read = skeleton_solver_demo::read_replay_scene(
-        make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case"));
+    std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
+        skeleton_solver_demo::read_replay_scene(
+            make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case"));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::scene>(read));
     auto const& drawn = std::get<skeleton_solver_demo::scene>(read);
     ASSERT_EQ(drawn.loops.size(), 2U);
@@ -167,21 +162,5 @@ void check_made_solve_input_of_defaults()
         .noise_floor = std::nullopt,
         .winding = skeleton_solver::winding_policy::normalise};
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::make_solve_input(recorded), expected));
-}
-
-// SSC.D201's L, in screen-pixel units, clockwise with y up.
-void check_starting_input()
-{
-    skeleton_solver_demo::solve_input const expected{.loops = {{.vertices = {{.x = 0, .y = 0},
-                                                                             {.x = 0, .y = 800},
-                                                                             {.x = 400, .y = 800},
-                                                                             {.x = 400, .y = 400},
-                                                                             {.x = 800, .y = 400},
-                                                                             {.x = 800, .y = 0}},
-                                                                .weights = {}}},
-                                                     .perceptual_floor = std::nullopt,
-                                                     .noise_floor = std::nullopt,
-                                                     .winding = skeleton_solver::winding_policy::normalise};
-    EXPECT_TRUE(have_same_input(skeleton_solver_demo::make_starting_input(), expected));
 }
 }

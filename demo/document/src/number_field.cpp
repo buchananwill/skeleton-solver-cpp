@@ -1,4 +1,4 @@
-#include "count_field.h"
+#include "number_grammar.h"
 
 #include <array>
 #include <charconv>
@@ -9,7 +9,6 @@
 #include <skeleton_solver_demo/number_field.h>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 namespace skeleton_solver_demo
 {
@@ -17,15 +16,13 @@ namespace detail
 {
 [[nodiscard]] bool did_consume(std::string_view& text, char wanted);
 [[nodiscard]] std::size_t consume_digits(std::string_view& text);
-[[nodiscard]] bool did_consume_whole_without_leading_zero(std::string_view& text);
 [[nodiscard]] bool did_consume_exponent(std::string_view& text);
 [[nodiscard]] bool is_decimal(std::string_view text);
-template <typename Value>
-[[nodiscard]] std::optional<Value> convert_text(std::string_view text);
 
 inline constexpr std::size_t longest_number_text = 32;
 }
 
+// The same shortest-text writer as describe in the oracle reader's difference_log.cpp, which a test holds equal.
 std::string format_number(double value)
 {
     // The standard library's spellings of a value that is not finite differ between platforms.
@@ -65,17 +62,6 @@ std::optional<double> parse_number(std::string_view text)
 
 namespace detail
 {
-std::optional<int> parse_count(std::string_view text)
-{
-    std::string_view rest = text;
-    bool const is_whole = did_consume_whole_without_leading_zero(rest) && rest.empty();
-    if (!is_whole)
-    {
-        return std::nullopt;
-    }
-    return convert_text<int>(text);
-}
-
 bool did_consume(std::string_view& text, char wanted)
 {
     if (!text.starts_with(wanted))
@@ -107,6 +93,7 @@ bool did_consume_exponent(std::string_view& text)
     return has_sign && consume_digits(text) > 0;
 }
 
+// A copy of the oracle reader's number grammar in parse_token.cpp, as this library links core alone.
 // The finite spellings of ECMAScript's Number::toString and `-0`, where std::from_chars accepts more.
 bool is_decimal(std::string_view text)
 {
@@ -115,19 +102,6 @@ bool is_decimal(std::string_view text)
     bool const is_fraction_sound = !did_consume(text, '.') || consume_digits(text) > 0;
     bool const is_exponent_sound = !did_consume(text, 'e') || did_consume_exponent(text);
     return is_whole_sound && is_fraction_sound && is_exponent_sound && text.empty();
-}
-
-// std::from_chars over a text whose form the caller has held to the grammar; out of range is a failure.
-template <typename Value>
-std::optional<Value> convert_text(std::string_view text)
-{
-    Value value{};
-    std::from_chars_result const result = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (result.ec != std::errc{})
-    {
-        return std::nullopt;
-    }
-    return value;
 }
 }
 }

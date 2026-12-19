@@ -18,8 +18,9 @@ namespace detail
                                                       skeleton_solver_demo::input_loop const& expected);
 [[nodiscard]] testing::AssertionResult have_same_numbers(std::string const& name, std::vector<double> const& actual,
                                                          std::vector<double> const& expected);
-[[nodiscard]] testing::AssertionResult have_same_floor(std::string const& name, std::optional<double> actual,
-                                                       std::optional<double> expected);
+template <typename Floor>
+[[nodiscard]] testing::AssertionResult have_same_floor(std::string const& name, std::optional<Floor> actual,
+                                                       std::optional<Floor> expected);
 }
 
 testing::AssertionResult have_same_input(skeleton_solver_demo::solve_input const& actual,
@@ -38,16 +39,14 @@ testing::AssertionResult have_same_input(skeleton_solver_demo::solve_input const
             return same_loop;
         }
     }
-    testing::AssertionResult const same_perceptual = detail::have_same_floor(
-        "perceptual_floor", actual.perceptual_floor ? std::optional{actual.perceptual_floor->value} : std::nullopt,
-        expected.perceptual_floor ? std::optional{expected.perceptual_floor->value} : std::nullopt);
+    testing::AssertionResult const same_perceptual =
+        detail::have_same_floor("perceptual_floor", actual.perceptual_floor, expected.perceptual_floor);
     if (!same_perceptual)
     {
         return same_perceptual;
     }
-    testing::AssertionResult const same_noise = detail::have_same_floor(
-        "noise_floor", actual.noise_floor ? std::optional{actual.noise_floor->value} : std::nullopt,
-        expected.noise_floor ? std::optional{expected.noise_floor->value} : std::nullopt);
+    testing::AssertionResult const same_noise =
+        detail::have_same_floor("noise_floor", actual.noise_floor, expected.noise_floor);
     if (!same_noise)
     {
         return same_noise;
@@ -108,8 +107,9 @@ testing::AssertionResult have_same_numbers(std::string const& name, std::vector<
     return testing::AssertionSuccess();
 }
 
-testing::AssertionResult have_same_floor(std::string const& name, std::optional<double> actual,
-                                         std::optional<double> expected)
+template <typename Floor>
+testing::AssertionResult have_same_floor(std::string const& name, std::optional<Floor> actual,
+                                         std::optional<Floor> expected)
 {
     if (actual.has_value() != expected.has_value())
     {
@@ -119,7 +119,7 @@ testing::AssertionResult have_same_floor(std::string const& name, std::optional<
     {
         return testing::AssertionSuccess();
     }
-    return have_same_number(name, "expected " + name, *actual, *expected);
+    return have_same_number(name, "expected " + name, actual->value, expected->value);
 }
 }
 }

@@ -3,6 +3,7 @@
 #include "count_field.h"
 #include "input_failure.h"
 #include "record_cursor.h"
+#include "record_words.h"
 
 #include <skeleton_solver/vector2.h>
 
@@ -39,7 +40,7 @@ skeleton_solver::vector2 read_point(record_cursor& cursor)
 
 bool did_consume_dash(record_cursor& cursor)
 {
-    if (!cursor.next_word_is("-"))
+    if (!cursor.next_word_is(absent_word))
     {
         return false;
     }

@@ -1,6 +1,8 @@
-#include <skeleton_solver/winding_policy.h>
+#include "record_words.h"
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/number_field.h>
@@ -13,35 +15,51 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
+void append_record(std::string& text, std::vector<std::string_view> const& fields);
 void append_loop(std::string& text, std::size_t place, input_loop const& loop);
 void append_weights(std::string& text, std::size_t place, std::vector<double> const& weights);
 void append_options(std::string& text, solve_input const& input);
 template <typename Floor>
-void append_floor(std::string& text, std::string_view name, std::optional<Floor> const& floor);
+void append_floor(std::string& text, std::string_view name, std::optional<Floor> floor);
 }
 
 std::string format_solve_input(solve_input const& input)
 {
-    std::string text = "skeleton_case 1\nloops " + std::to_string(input.loops.size()) + '\n';
+    std::string text;
+    detail::append_record(text, {detail::format_line});
+    detail::append_record(text, {detail::loops_word, std::to_string(input.loops.size())});
     for (std::size_t place = 0; place < input.loops.size(); ++place)
     {
         detail::append_loop(text, place, input.loops[place]);
     }
     detail::append_options(text, input);
-    text += "end\n";
+    detail::append_record(text, {detail::end_word});
     return text;
 }
 
 namespace detail
 {
+// The fields joined by single spaces, and a line feed.
+void append_record(std::string& text, std::vector<std::string_view> const& fields)
+{
+    std::string_view separator;
+    for (std::string_view const field : fields)
+    {
+        text += separator;
+        text += field;
+        separator = " ";
+    }
+    text += '\n';
+}
+
 void append_loop(std::string& text, std::size_t place, input_loop const& loop)
 {
     std::string const loop_place = std::to_string(place);
-    text += "loop " + loop_place + ' ' + std::to_string(loop.vertices.size()) + '\n';
+    append_record(text, {loop_word, loop_place, std::to_string(loop.vertices.size())});
     for (std::size_t at = 0; at < loop.vertices.size(); ++at)
     {
-        text += "vertex " + loop_place + ' ' + std::to_string(at) + ' ' + format_number(loop.vertices[at].x) + ' '
-                + format_number(loop.vertices[at].y) + '\n';
+        append_record(text, {vertex_word, loop_place, std::to_string(at), format_number(loop.vertices[at].x),
+                             format_number(loop.vertices[at].y)});
     }
     append_weights(text, place, loop.weights);
 }
@@ -49,34 +67,32 @@ void append_loop(std::string& text, std::size_t place, input_loop const& loop)
 // The empty array is written `-`, as the oracle writes an omitted one.
 void append_weights(std::string& text, std::size_t place, std::vector<double> const& weights)
 {
-    text += "weights " + std::to_string(place);
+    std::string const weights_place = std::to_string(place);
     if (weights.empty())
     {
-        text += " -\n";
+        append_record(text, {weights_word, weights_place, absent_word});
         return;
     }
-    text += ' ' + std::to_string(weights.size());
-    for (double const weight : weights)
-    {
-        text += ' ' + format_number(weight);
-    }
-    text += '\n';
+    std::vector<std::string> numbers;
+    std::ranges::transform(weights, std::back_inserter(numbers), format_number);
+    std::string const count = std::to_string(weights.size());
+    std::vector<std::string_view> fields{weights_word, weights_place, count};
+    fields.insert(fields.end(), numbers.begin(), numbers.end());
+    append_record(text, fields);
 }
 
 void append_options(std::string& text, solve_input const& input)
 {
-    append_floor(text, "perceptual_floor", input.perceptual_floor);
-    append_floor(text, "noise_floor", input.noise_floor);
-    bool const is_as_given = input.winding == skeleton_solver::winding_policy::as_given;
-    text += is_as_given ? "option winding as_given\n" : "option winding normalise\n";
+    append_floor(text, perceptual_floor_word, input.perceptual_floor);
+    append_floor(text, noise_floor_word, input.noise_floor);
+    append_record(text, {option_word, winding_word, spell_winding(input.winding)});
 }
 
 template <typename Floor>
-void append_floor(std::string& text, std::string_view name, std::optional<Floor> const& floor)
+void append_floor(std::string& text, std::string_view name, std::optional<Floor> floor)
 {
-    text += "option ";
-    text += name;
-    text += ' ' + (floor ? format_number(floor->value) : std::string{"-"}) + '\n';
+    std::string const spelled = floor ? format_number(floor->value) : std::string{absent_word};
+    append_record(text, {option_word, name, spelled});
 }
 }
 }

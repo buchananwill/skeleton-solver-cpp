@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 import lint_files
+import lint_proof
 import lint_tidy
 import programs
 from test_support import ScratchRepository
@@ -51,6 +52,16 @@ class CompileFlagsTest(ScratchRepository):
     def test_only_a_file_outside_solver_sees_the_tests_and_the_framework(self):
         self.assertNotIn("-isystem", self.flags("solver/src/a.cpp"))
         self.assertIn("-isystem", self.flags("tests/a.cpp"))
+
+    def test_a_file_outside_solver_sees_what_the_demo_and_the_tools_publish(self):
+        lint_proof.write(self.root, "demo/CMakeLists.txt", "target_include_directories(first PUBLIC one/include)\n"
+                         "target_include_directories(second PRIVATE no)\n")
+        lint_proof.write(self.root, "tools/reader/CMakeLists.txt", "target_include_directories(third PUBLIC include)\n")
+        flags = self.flags("tests/a.cpp")
+        self.assertIn(str(self.root / "demo" / "one" / "include"), flags)
+        self.assertIn(str(self.root / "tools" / "reader" / "include"), flags)
+        self.assertNotIn(str(self.root / "demo" / "no"), flags)
+        self.assertNotIn(str(self.root / "demo" / "one" / "include"), self.flags("solver/src/a.cpp"))
 
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
         flags = self.flags(lint_files.GUARD_END)

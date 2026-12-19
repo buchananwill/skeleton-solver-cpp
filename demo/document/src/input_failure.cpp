@@ -3,7 +3,6 @@
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace skeleton_solver_demo::detail
 {
@@ -31,10 +30,15 @@ std::string_view spell(input_fault fault)
     return "unknown";
 }
 
+std::string describe_fault_line(int line, std::string_view fault)
+{
+    std::string message = std::to_string(line) + ": ";
+    message += fault;
+    return message;
+}
+
 source_failure make_source_failure(input_failure failure)
 {
-    std::string message = std::to_string(failure.line) + ": ";
-    message += spell(failure.fault);
-    return source_failure{.message = std::move(message)};
+    return source_failure{.message = describe_fault_line(failure.line, spell(failure.fault))};
 }
 }

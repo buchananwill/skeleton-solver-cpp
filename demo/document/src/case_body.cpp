@@ -3,6 +3,7 @@
 #include "input_failure.h"
 #include "record_cursor.h"
 #include "record_text.h"
+#include "record_words.h"
 
 #include <cstddef>
 #include <limits>
@@ -25,7 +26,7 @@ std::variant<case_body, input_failure> find_case_body(std::string_view text)
     {
         return input_failure{.fault = input_fault::unreadable_file, .line = 0};
     }
-    bool const is_of_format = !lines.empty() && lines.front() == "skeleton_case 1";
+    bool const is_of_format = !lines.empty() && lines.front() == format_line;
     if (!is_of_format)
     {
         return input_failure{.fault = input_fault::wrong_format, .line = 1};
@@ -34,11 +35,11 @@ std::variant<case_body, input_failure> find_case_body(std::string_view text)
     for (std::size_t at = 1; at < lines.size(); ++at)
     {
         std::string_view const word = get_first_word(lines[at]);
-        if (word == "outcome")
+        if (word == outcome_word)
         {
             return case_body{.records = std::move(records), .ending = case_ending::recorded_outcome};
         }
-        if (word == "end")
+        if (word == end_word)
         {
             return end_body(lines, at, std::move(records));
         }
@@ -51,7 +52,7 @@ std::variant<case_body, input_failure> end_body(std::vector<std::string_view> co
                                                 std::vector<input_line> records)
 {
     int const line = static_cast<int>(at) + 1;
-    if (lines[at] != "end")
+    if (lines[at] != end_word)
     {
         return input_failure{.fault = input_fault::wrong_value_count, .line = line};
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <skeleton_solver_demo/source_failure.h>
+#include <string>
 #include <string_view>
 
 namespace skeleton_solver_demo::detail
@@ -24,5 +25,7 @@ struct input_failure
 };
 
 [[nodiscard]] std::string_view spell(input_fault fault);
-[[nodiscard]] source_failure make_source_failure(input_failure failure); // `<line>: <fault>`
+// `<line>: <fault>`, which is a failure's message and the end of a located one.
+[[nodiscard]] std::string describe_fault_line(int line, std::string_view fault);
+[[nodiscard]] source_failure make_source_failure(input_failure failure);
 }

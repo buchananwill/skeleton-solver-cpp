@@ -20,14 +20,17 @@ target_link_libraries(skeleton_solver_demo_drawing PUBLIC skeleton_solver::core)
 add_library(skeleton_solver_demo_document STATIC
     document/src/case_body.cpp
     document/src/case_file.cpp
+    document/src/count_field.cpp
     document/src/field_readers.cpp
     document/src/format_input.cpp
     document/src/input_failure.cpp
     document/src/input_records.cpp
+    document/src/located_failure.cpp
     document/src/number_field.cpp
     document/src/parse_case.cpp
     document/src/record_cursor.cpp
     document/src/record_text.cpp
+    document/src/record_words.cpp
     document/src/solve_input.cpp)
 target_include_directories(skeleton_solver_demo_document PUBLIC document/include)
 target_link_libraries(skeleton_solver_demo_document PUBLIC skeleton_solver::core)

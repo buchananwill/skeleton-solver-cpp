@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/scene.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
@@ -90,9 +91,7 @@ std::variant<Value, source_failure> read_file(std::string const& path, Read read
 
 source_failure describe_failure(std::string const& path, skeleton_solver_oracle::read_failure failure)
 {
-    std::string message = path + ":" + std::to_string(failure.line) + ": ";
-    message += skeleton_solver_oracle::spell(failure.fault);
-    return source_failure{.message = std::move(message)};
+    return make_located_failure({.path = path, .line = failure.line}, skeleton_solver_oracle::spell(failure.fault));
 }
 }
 }

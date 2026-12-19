@@ -1,5 +1,4 @@
 #include "corpus_read.h"
-#include "expect_read.h"
 #include "suites.h"
 #include "test_registry.h"
 
@@ -7,6 +6,7 @@
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/strong_value.h>
 
 #include <gtest/gtest.h>
 
@@ -20,6 +20,7 @@
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -29,35 +30,38 @@ namespace detail
 {
 using result_change = std::function<void(skeleton_solver::stepped_solve_result&)>;
 using refusal_change = std::function<void(skeleton_solver::input_refusal&)>;
+using difference_place = skeleton_solver::strong_value<struct difference_place_tag, std::string>;
+using difference_line = skeleton_solver::strong_value<struct difference_line_tag, std::string>;
 
 struct changed_row
 {
     std::string name;
-    std::string place; // the one line's start
+    difference_place place; // the one line's start
     result_change change;
 };
 
-struct refused_row
+struct changed_refusal_row
 {
     std::string name;
-    std::vector<std::string> places; // each line's start, in order
+    std::vector<difference_place> places; // each line's start, in order
     refusal_change change;
 };
 
-[[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_triangle();
 [[nodiscard]] skeleton_solver_oracle::case_record make_expected_with_diagnostic();
 [[nodiscard]] skeleton_solver_oracle::case_record make_refused_record();
 [[nodiscard]] skeleton_solver::diagnostic make_causality();
 [[nodiscard]] std::vector<changed_row> make_changed_rows();
-[[nodiscard]] std::vector<refused_row> make_refused_rows();
+[[nodiscard]] std::vector<changed_refusal_row> make_changed_refusal_rows();
 [[nodiscard]] double make_other_nan();
 void check_changed(changed_row const& row);
-void check_refused(refused_row const& row);
+void check_changed_refusal(changed_refusal_row const& row);
 void check_equal_solved();
 void check_equal_refused();
 void check_ignored_details();
 void check_nans();
 void check_outcome_kinds();
+void check_diagnostic_kinds_spelled();
+void check_refusal_kinds_spelled();
 }
 
 void add_oracle_reader_outcome_tests()
@@ -66,29 +70,21 @@ void add_oracle_reader_outcome_tests()
     {
         add_test("skeleton.oracle_reader.outcome.changed_" + row.name, [row] { detail::check_changed(row); });
     }
-    for (auto const& row : detail::make_refused_rows())
+    for (auto const& row : detail::make_changed_refusal_rows())
     {
-        add_test("skeleton.oracle_reader.outcome.refusal_" + row.name, [row] { detail::check_refused(row); });
+        add_test("skeleton.oracle_reader.outcome.refusal_" + row.name, [row] { detail::check_changed_refusal(row); });
     }
     add_test("skeleton.oracle_reader.outcome.equal_solved", detail::check_equal_solved);
     add_test("skeleton.oracle_reader.outcome.equal_refused", detail::check_equal_refused);
     add_test("skeleton.oracle_reader.outcome.details_are_ignored", detail::check_ignored_details);
     add_test("skeleton.oracle_reader.outcome.nans_are_equal_by_being_nan", detail::check_nans);
     add_test("skeleton.oracle_reader.outcome.solved_against_refused", detail::check_outcome_kinds);
+    add_test("skeleton.oracle_reader.outcome.diagnostic_kinds_are_spelled", detail::check_diagnostic_kinds_spelled);
+    add_test("skeleton.oracle_reader.outcome.refusal_kinds_are_spelled", detail::check_refusal_kinds_spelled);
 }
 
 namespace detail
 {
-std::optional<skeleton_solver_oracle::case_record> read_triangle()
-{
-    std::optional<std::string> const text = read_oracle_file("cases/single/triangle.case");
-    if (!text)
-    {
-        return std::nullopt;
-    }
-    return expect_read(skeleton_solver_oracle::read_case(*text));
-}
-
 skeleton_solver::diagnostic make_causality()
 {
     return skeleton_solver::diagnostic{
@@ -102,7 +98,9 @@ skeleton_solver::diagnostic make_causality()
 // The triangle's record with one causality diagnostic added, so that each field of one can be changed.
 skeleton_solver_oracle::case_record make_expected_with_diagnostic()
 {
-    skeleton_solver_oracle::case_record record = read_triangle().value_or(skeleton_solver_oracle::case_record{});
+    skeleton_solver_oracle::case_record record =
+        read_parsed("cases/single/triangle.case", skeleton_solver_oracle::read_case)
+            .value_or(skeleton_solver_oracle::case_record{});
     if (std::holds_alternative<skeleton_solver::stepped_solve_result>(record.outcome))
     {
         std::get<skeleton_solver::stepped_solve_result>(record.outcome).result.diagnostics.push_back(make_causality());
@@ -130,126 +128,217 @@ std::vector<changed_row> make_changed_rows()
     using skeleton_solver::stepped_solve_result;
     return {
         {.name = "node_position_by_one_bit",
-         .place = "snapshot 0 node 0 position x",
+         .place = difference_place{"snapshot 0 node 0 position x"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.snapshots[0].nodes[0].position.x =
                      std::nextafter(changed.snapshots[0].nodes[0].position.x, 1.0);
              }},
         {.name = "node_of_a_later_snapshot",
-         .place = "snapshot 1 node 3 position y",
+         .place = difference_place{"snapshot 1 node 3 position y"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.snapshots[1].nodes[3].position.y =
                      std::nextafter(changed.snapshots[1].nodes[3].position.y, 9.0);
              }},
         {.name = "signed_zero",
-         .place = "snapshot 0 node 0 position x",
+         .place = difference_place{"snapshot 0 node 0 position x"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[0].nodes[0].position.x = -0.0; }},
         {.name = "in_edge_id",
-         .place = "snapshot 1 node 3 in_edges item 0",
+         .place = difference_place{"snapshot 1 node 3 in_edges item 0"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[1].nodes[3].in_edges.value[0].value = 7; }},
+        {.name = "in_edge_added",
+         .place = difference_place{"snapshot 0 node 0 in_edges count"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].nodes[0].in_edges.value.push_back(skeleton_solver::edge_id{0});
+             }},
+        {.name = "out_edge_added",
+         .place = difference_place{"snapshot 0 node 0 out_edges count"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].nodes[0].out_edges.value.push_back(skeleton_solver::edge_id{0});
+             }},
+        {.name = "node_dropped",
+         .place = difference_place{"snapshot 0 node count"},
+         .change = [](stepped_solve_result& changed) { changed.snapshots[0].nodes.pop_back(); }},
+        {.name = "edge_dropped",
+         .place = difference_place{"snapshot 0 edge count"},
+         .change = [](stepped_solve_result& changed) { changed.snapshots[0].edges.pop_back(); }},
+        {.name = "edge_source",
+         .place = difference_place{"snapshot 0 edge 0 source"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].edges[0].source =
+                     skeleton_solver::node_id{changed.snapshots[0].edges[0].source.value + 1};
+             }},
         {.name = "edge_target_removed",
-         .place = "snapshot 1 edge 3 target",
+         .place = difference_place{"snapshot 1 edge 3 target"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[1].edges[3].target = std::nullopt; }},
         {.name = "edge_target",
-         .place = "snapshot 0 edge 0 target",
+         .place = difference_place{"snapshot 0 edge 0 target"},
          .change =
              [](stepped_solve_result& changed) { changed.snapshots[0].edges[0].target = skeleton_solver::node_id{2}; }},
         {.name = "edge_basis",
-         .place = "snapshot 0 edge 0 basis y",
+         .place = difference_place{"snapshot 0 edge 0 basis y"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[0].edges[0].basis.y *= -1; }},
+        {.name = "edge_basis_x",
+         .place = difference_place{"snapshot 0 edge 0 basis x"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].edges[0].basis.x = std::nextafter(changed.snapshots[0].edges[0].basis.x, 99.0);
+             }},
+        {.name = "interior_edge_dropped",
+         .place = difference_place{"snapshot 0 interior edge count"},
+         .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges.pop_back(); }},
+        {.name = "interior_edge_id",
+         .place = difference_place{"snapshot 0 interior edge 0 edge_id"},
+         .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].edge_id.value += 1; }},
+        {.name = "interior_edge_clockwise_parent",
+         .place = difference_place{"snapshot 0 interior edge 0 clockwise_parent"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].interior_edges[0].clockwise_parent.value.value += 1;
+             }},
+        {.name = "interior_edge_widdershins_parent",
+         .place = difference_place{"snapshot 0 interior edge 0 widdershins_parent"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].interior_edges[0].widdershins_parent.value.value += 1;
+             }},
+        {.name = "interior_edge_length",
+         .place = difference_place{"snapshot 0 interior edge 0 length"},
+         .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].length.value += 1; }},
         {.name = "interior_edge_culled",
-         .place = "snapshot 0 interior edge 0 culled",
+         .place = difference_place{"snapshot 0 interior edge 0 culled"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].culled = true; }},
         {.name = "interior_edge_max_offset_removed",
-         .place = "snapshot 0 interior edge 0 max_offset",
+         .place = difference_place{"snapshot 0 interior edge 0 max_offset"},
          .change =
              [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].max_offset = std::nullopt; }},
         {.name = "snapshot_dropped",
-         .place = "snapshot count",
+         .place = difference_place{"snapshot count"},
          .change = [](stepped_solve_result& changed) { changed.snapshots.pop_back(); }},
+        {.name = "result_graph_exterior_node_count",
+         .place = difference_place{"result graph num_exterior_nodes"},
+         .change = [](stepped_solve_result& changed) { changed.result.graph.num_exterior_nodes += 1; }},
         {.name = "result_graph_exterior_weight",
-         .place = "result graph exterior_weights item 0",
+         .place = difference_place{"result graph exterior_weights item 0"},
          .change = [](stepped_solve_result& changed) { changed.result.graph.exterior_weights[0] = 2; }},
+        {.name = "result_graph_exterior_weight_added",
+         .place = difference_place{"result graph exterior_weights count"},
+         .change = [](stepped_solve_result& changed) { changed.result.graph.exterior_weights.push_back(1); }},
+        {.name = "result_graph_loop_dropped",
+         .place = difference_place{"result graph loop count"},
+         .change = [](stepped_solve_result& changed) { changed.result.graph.loops.pop_back(); }},
+        {.name = "result_graph_loop_start",
+         .place = difference_place{"result graph loop 0 start"},
+         .change = [](stepped_solve_result& changed) { changed.result.graph.loops[0].start.value += 1; }},
         {.name = "result_graph_loop_count",
-         .place = "result graph loop 0 count",
+         .place = difference_place{"result graph loop 0 count"},
          .change = [](stepped_solve_result& changed) { changed.result.graph.loops[0].count += 1; }},
         {.name = "completeness",
-         .place = "complete",
+         .place = difference_place{"complete"},
          .change = [](stepped_solve_result& changed) { changed.result.complete = false; }},
         {.name = "normalisation_centre",
-         .place = "normalisation centre x",
+         .place = difference_place{"normalisation centre x"},
          .change = [](stepped_solve_result& changed) { changed.result.normalisation.centre.x += 1; }},
+        {.name = "normalisation_centre_y",
+         .place = difference_place{"normalisation centre y"},
+         .change = [](stepped_solve_result& changed) { changed.result.normalisation.centre.y += 1; }},
+        {.name = "normalisation_to_unit_scale",
+         .place = difference_place{"normalisation to_unit_scale"},
+         .change = [](stepped_solve_result& changed) { changed.result.normalisation.to_unit_scale.value += 1; }},
+        {.name = "normalisation_from_unit_scale",
+         .place = difference_place{"normalisation from_unit_scale"},
+         .change = [](stepped_solve_result& changed) { changed.result.normalisation.from_unit_scale.value += 1; }},
+        {.name = "normalisation_degenerate_extent",
+         .place = difference_place{"normalisation degenerate_extent"},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.result.normalisation.degenerate_extent = !changed.result.normalisation.degenerate_extent;
+             }},
+        {.name = "loop_map_dropped",
+         .place = difference_place{"loop map count"},
+         .change = [](stepped_solve_result& changed) { changed.result.loop_maps.pop_back(); }},
         {.name = "loop_map_reversed",
-         .place = "loop map 0 reversed",
+         .place = difference_place{"loop map 0 reversed"},
          .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].reversed = true; }},
         {.name = "loop_map_vertex_removed",
-         .place = "loop map 0 vertex_to_node item 0",
+         .place = difference_place{"loop map 0 vertex_to_node item 0"},
          .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].vertex_to_node[0] = std::nullopt; }},
+        {.name = "loop_map_vertex_dropped",
+         .place = difference_place{"loop map 0 vertex_to_node count"},
+         .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].vertex_to_node.pop_back(); }},
+        {.name = "loop_map_edge",
+         .place = difference_place{"loop map 0 edge_to_edge item 0"},
+         .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].edge_to_edge[0].value += 1; }},
+        {.name = "loop_map_edge_dropped",
+         .place = difference_place{"loop map 0 edge_to_edge count"},
+         .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].edge_to_edge.pop_back(); }},
         {.name = "first_failed_snapshot",
-         .place = "first failed snapshot",
+         .place = difference_place{"first failed snapshot"},
          .change = [](stepped_solve_result& changed) { changed.first_failed_snapshot = 0; }},
         {.name = "diagnostic_added",
-         .place = "diagnostic count",
+         .place = difference_place{"diagnostic count"},
          .change = [](stepped_solve_result& changed) { changed.result.diagnostics.push_back(make_causality()); }},
         {.name = "diagnostic_removed",
-         .place = "diagnostic count",
+         .place = difference_place{"diagnostic count"},
          .change = [](stepped_solve_result& changed) { changed.result.diagnostics.clear(); }},
         {.name = "diagnostic_kind",
-         .place = "diagnostic 0 kind",
+         .place = difference_place{"diagnostic 0 kind"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.result.diagnostics[0].kind = skeleton_solver::diagnostic_kind::step_failure;
              }},
         {.name = "diagnostic_oracle",
-         .place = "diagnostic 0 oracle",
+         .place = difference_place{"diagnostic 0 oracle"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.result.diagnostics[0].causality->oracle = skeleton_solver::causality_oracle::offset;
              }},
         {.name = "diagnostic_element_kind",
-         .place = "diagnostic 0 element kind",
+         .place = difference_place{"diagnostic 0 element kind"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.result.diagnostics[0].causality->element_id = skeleton_solver::edge_id{1};
              }},
         {.name = "diagnostic_element",
-         .place = "diagnostic 0 element",
+         .place = difference_place{"diagnostic 0 element"},
          .change =
              [](stepped_solve_result& changed) {
                  changed.result.diagnostics[0].causality->element_id = skeleton_solver::node_id{2};
              }},
         {.name = "diagnostic_magnitude",
-         .place = "diagnostic 0 magnitude",
+         .place = difference_place{"diagnostic 0 magnitude"},
          .change = [](stepped_solve_result& changed) { changed.result.diagnostics[0].causality->magnitude = 0.25; }},
         {.name = "diagnostic_causality_removed",
-         .place = "diagnostic 0 causality",
+         .place = difference_place{"diagnostic 0 causality"},
          .change = [](stepped_solve_result& changed) { changed.result.diagnostics[0].causality = std::nullopt; }},
     };
 }
 
-std::vector<refused_row> make_refused_rows()
+std::vector<changed_refusal_row> make_changed_refusal_rows()
 {
     using skeleton_solver::input_refusal;
     return {
         {.name = "kind",
-         .places = {"refusal kind"},
+         .places = {difference_place{"refusal kind"}},
          .change = [](input_refusal& changed) { changed.kind = skeleton_solver::refusal_kind::weight_ratio; }},
         {.name = "loop",
-         .places = {"refusal loop"},
+         .places = {difference_place{"refusal loop"}},
          .change = [](input_refusal& changed) { changed.loop = skeleton_solver::loop_index{0}; }},
         {.name = "loop_removed",
-         .places = {"refusal loop"},
+         .places = {difference_place{"refusal loop"}},
          .change = [](input_refusal& changed) { changed.loop = std::nullopt; }},
         {.name = "index_kind",
-         .places = {"refusal index kind"},
+         .places = {difference_place{"refusal index kind"}},
          .change = [](input_refusal& changed) { changed.index = skeleton_solver::input_vertex_index{2}; }},
         {.name = "index",
-         .places = {"refusal index"},
+         .places = {difference_place{"refusal index"}},
          .change = [](input_refusal& changed) { changed.index = skeleton_solver::input_edge_index{3}; }},
         {.name = "index_removed",
-         .places = {"refusal index kind", "refusal index"},
+         .places = {difference_place{"refusal index kind"}, difference_place{"refusal index"}},
          .change = [](input_refusal& changed) { changed.index = std::nullopt; }},
     };
 }
@@ -264,10 +353,10 @@ void check_changed(changed_row const& row)
     row.change(std::get<skeleton_solver::stepped_solve_result>(actual));
     std::vector<std::string> const differences = skeleton_solver_oracle::find_outcome_differences(actual, expected);
     ASSERT_EQ(differences.size(), 1U);
-    EXPECT_TRUE(differences[0].starts_with(row.place + ": actual ")) << differences[0];
+    EXPECT_TRUE(differences[0].starts_with(row.place.value + ": actual ")) << differences[0];
 }
 
-void check_refused(refused_row const& row)
+void check_changed_refusal(changed_refusal_row const& row)
 {
     skeleton_solver_oracle::case_record const expected = make_refused_record();
     skeleton_solver::stepped_solve_outcome actual = expected.outcome;
@@ -276,7 +365,7 @@ void check_refused(refused_row const& row)
     ASSERT_EQ(differences.size(), row.places.size());
     for (std::size_t at = 0; at < differences.size(); ++at)
     {
-        EXPECT_TRUE(differences[at].starts_with(row.places[at] + ": actual ")) << differences[at];
+        EXPECT_TRUE(differences[at].starts_with(row.places[at].value + ": actual ")) << differences[at];
     }
 }
 
@@ -329,6 +418,56 @@ void check_outcome_kinds()
         skeleton_solver_oracle::find_outcome_differences(refused.outcome, solved);
     ASSERT_EQ(refused_for_solved.size(), 1U);
     EXPECT_EQ(refused_for_solved[0], "outcome: actual refused, expected solved");
+}
+
+// A kind is described by the word the oracle's files spell it with, and an id by the name of what it is of.
+void check_diagnostic_kinds_spelled()
+{
+    using skeleton_solver::stepped_solve_result;
+    std::vector<std::pair<result_change, difference_line>> const changes{
+        {[](stepped_solve_result& changed) {
+             changed.result.diagnostics[0].kind = skeleton_solver::diagnostic_kind::step_failure;
+         },
+         difference_line{"diagnostic 0 kind: actual step_failure, expected causality_violation"}},
+        {[](stepped_solve_result& changed) {
+             changed.result.diagnostics[0].causality->oracle = skeleton_solver::causality_oracle::offset;
+         },
+         difference_line{"diagnostic 0 oracle: actual offset, expected clearance"}},
+        {[](stepped_solve_result& changed) {
+             changed.result.diagnostics[0].causality->element_id = skeleton_solver::edge_id{1};
+         },
+         difference_line{"diagnostic 0 element kind: actual edge, expected node"}},
+    };
+    skeleton_solver_oracle::case_record const expected = make_expected_with_diagnostic();
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(expected.outcome));
+    for (auto const& [change, line] : changes)
+    {
+        skeleton_solver::stepped_solve_outcome actual = expected.outcome;
+        change(std::get<skeleton_solver::stepped_solve_result>(actual));
+        std::vector<std::string> const differences = skeleton_solver_oracle::find_outcome_differences(actual, expected);
+        ASSERT_EQ(differences.size(), 1U);
+        EXPECT_EQ(differences[0], line.value);
+    }
+}
+
+void check_refusal_kinds_spelled()
+{
+    using skeleton_solver::input_refusal;
+    std::vector<std::pair<refusal_change, difference_line>> const changes{
+        {[](input_refusal& changed) { changed.kind = skeleton_solver::refusal_kind::weight_ratio; },
+         difference_line{"refusal kind: actual weight_ratio, expected weight_count"}},
+        {[](input_refusal& changed) { changed.index = skeleton_solver::input_vertex_index{2}; },
+         difference_line{"refusal index kind: actual vertex, expected edge"}},
+    };
+    skeleton_solver_oracle::case_record const expected = make_refused_record();
+    for (auto const& [change, line] : changes)
+    {
+        skeleton_solver::stepped_solve_outcome actual = expected.outcome;
+        change(std::get<skeleton_solver::input_refusal>(actual));
+        std::vector<std::string> const differences = skeleton_solver_oracle::find_outcome_differences(actual, expected);
+        ASSERT_EQ(differences.size(), 1U);
+        EXPECT_EQ(differences[0], line.value);
+    }
 }
 }
 }

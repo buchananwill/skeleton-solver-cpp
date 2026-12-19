@@ -62,8 +62,12 @@ add_executable(skeleton_solver_tests
     headless_demo_source_tests.cpp
     headless_demo_pun_checks.cpp
     solve_input_bits.cpp
+    demo_case_fixtures.cpp
+    number_rows.cpp
     interactive_demo_tests.cpp
     interactive_demo_fault_tests.cpp
+    interactive_demo_accepted_tests.cpp
+    interactive_demo_file_tests.cpp
     interactive_demo_saving_tests.cpp
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp

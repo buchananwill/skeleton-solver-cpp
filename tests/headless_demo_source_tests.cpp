@@ -1,5 +1,6 @@
 #include "corpus_path.h"
 #include "replay_source.h"
+#include "source_failure_message.h"
 #include "suites.h"
 #include "test_registry.h"
 
@@ -30,8 +31,7 @@ void check_unread_file()
 {
     std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
         skeleton_solver_demo::read_replay_scene("no_such_case.case");
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(read));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(read).message, "no_such_case.case:0: unreadable_file");
+    EXPECT_EQ(get_failure_message(read), "no_such_case.case:0: unreadable_file");
 }
 
 // The index is a file that is read and is no case.
@@ -40,8 +40,7 @@ void check_malformed_file()
     std::string const path = make_corpus_path("index.txt");
     std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
         skeleton_solver_demo::read_replay_scene(path);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::source_failure>(read));
-    EXPECT_EQ(std::get<skeleton_solver_demo::source_failure>(read).message, path + ":1: wrong_format");
+    EXPECT_EQ(get_failure_message(read), path + ":1: wrong_format");
 }
 }
 }

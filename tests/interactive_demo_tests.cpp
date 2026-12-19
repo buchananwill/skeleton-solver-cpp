@@ -27,6 +27,8 @@ void add_interactive_demo_tests()
 {
     detail::add_input_file_rows();
     detail::add_input_fault_rows();
+    detail::add_input_accepted_rows();
+    detail::add_case_file_rows();
     detail::add_input_saving_rows();
     detail::add_number_field_rows();
     detail::add_replay_rows();

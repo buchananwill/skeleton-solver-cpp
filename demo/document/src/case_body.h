@@ -17,6 +17,7 @@ struct case_body
     case_ending ending{};
 };
 
-// Where the text is not a case that reaches `end` or `outcome`, or has text after `end`, the failure.
+// Where the text is not a case that reaches `end` or `outcome`, or has text after `end`, the failure. A copy of the
+// oracle reader's read_records in text_record.cpp, as this library links core alone.
 [[nodiscard]] std::variant<case_body, input_failure> find_case_body(std::string_view text);
 }

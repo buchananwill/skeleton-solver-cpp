@@ -15,6 +15,7 @@ struct input_line
     std::string_view text; // borrows the text it was read from
 };
 
+// A copy of the oracle reader's record_reader for the input records, as this library links core alone.
 // Walks the input records in order. After the first fault every read gives an empty value and no record is next, so
 // that a reader's loops end without testing each read; that agreement of the fault with the position is its invariant.
 class record_cursor

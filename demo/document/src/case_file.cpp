@@ -1,4 +1,5 @@
 #include "input_failure.h"
+#include "parse_case_text.h"
 
 #include <array>
 #include <cstddef>
@@ -7,10 +8,13 @@
 #include <ios>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
+#include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
+#include <string_view>
 #include <system_error>
+#include <utility>
 #include <variant>
 
 namespace skeleton_solver_demo
@@ -20,8 +24,10 @@ namespace detail
 [[nodiscard]] std::optional<std::string> read_file_text(std::string const& path);
 [[nodiscard]] std::optional<source_failure> find_unreplaceable(std::string const& path);
 [[nodiscard]] bool did_write_text(std::string const& path, std::string const& text);
+[[nodiscard]] bool did_replace_file(std::string const& path, std::string const& text);
 [[nodiscard]] source_failure make_path_failure(std::string const& path, std::string const& reason);
-[[nodiscard]] source_failure locate_failure(std::string const& path, source_failure const& failure);
+
+inline constexpr std::string_view staged_suffix = ".saving";
 }
 
 std::variant<parsed_case, source_failure> read_case_file(std::string const& path)
@@ -29,15 +35,15 @@ std::variant<parsed_case, source_failure> read_case_file(std::string const& path
     std::optional<std::string> const text = detail::read_file_text(path);
     if (!text)
     {
-        return detail::locate_failure(
-            path, detail::make_source_failure({.fault = detail::input_fault::unreadable_file, .line = 0}));
+        return make_located_failure({.path = path, .line = 0}, detail::spell(detail::input_fault::unreadable_file));
     }
-    std::variant<parsed_case, source_failure> parsed = parse_case(*text);
-    if (std::holds_alternative<source_failure>(parsed))
+    std::variant<parsed_case, detail::input_failure> parsed = detail::parse_case_text(*text);
+    if (std::holds_alternative<detail::input_failure>(parsed))
     {
-        return detail::locate_failure(path, std::get<source_failure>(parsed));
+        auto const& failure = std::get<detail::input_failure>(parsed);
+        return make_located_failure({.path = path, .line = failure.line}, detail::spell(failure.fault));
     }
-    return parsed;
+    return std::get<parsed_case>(std::move(parsed));
 }
 
 std::optional<source_failure> write_solve_input(std::string const& path, solve_input const& input)
@@ -46,7 +52,7 @@ std::optional<source_failure> write_solve_input(std::string const& path, solve_i
     {
         return refusal;
     }
-    if (!detail::did_write_text(path, format_solve_input(input)))
+    if (!detail::did_replace_file(path, format_solve_input(input)))
     {
         return detail::make_path_failure(path, "not written");
     }
@@ -97,8 +103,8 @@ std::optional<source_failure> find_unreplaceable(std::string const& path)
     {
         return make_path_failure(path, "not replaced, it is no file that can be read");
     }
-    std::variant<parsed_case, source_failure> const parsed = parse_case(*text);
-    if (std::holds_alternative<source_failure>(parsed))
+    std::variant<parsed_case, input_failure> const parsed = parse_case_text(*text);
+    if (std::holds_alternative<input_failure>(parsed))
     {
         return make_path_failure(path, "not replaced, it is no input file");
     }
@@ -117,14 +123,26 @@ bool did_write_text(std::string const& path, std::string const& text)
     return !file.fail();
 }
 
+// The text goes to a file beside the path first, so that a write that fails leaves the path as it was.
+bool did_replace_file(std::string const& path, std::string const& text)
+{
+    std::string const staged = path + std::string{staged_suffix};
+    std::error_code error;
+    if (did_write_text(staged, text))
+    {
+        std::filesystem::rename(staged, path, error);
+        if (!error)
+        {
+            return true;
+        }
+    }
+    static_cast<void>(std::filesystem::remove(staged, error));
+    return false;
+}
+
 source_failure make_path_failure(std::string const& path, std::string const& reason)
 {
     return source_failure{.message = path + ": " + reason};
-}
-
-source_failure locate_failure(std::string const& path, source_failure const& failure)
-{
-    return source_failure{.message = path + ":" + failure.message};
 }
 }
 }
