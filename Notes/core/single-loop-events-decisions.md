@@ -33,8 +33,9 @@ solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals,
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.
 `solver_state`, `step_input`, `step_result` and `ring_direction` are node 7's §1.
 
-`solver/src/wavefront_member.h`, which also holds the three link structs that `solver_state` and the functions of
-`wavefront_links.h` use (amended by SSC.D228)
+`solver/src/wavefront_member.h`, and the three link structs that `solver_state` and the functions of
+`wavefront_links.h` use, in `solver/src/wavefront_link_types.h`, which includes `wavefront_member.h` (amended by
+SSC.D228 and SSC.D253)
 
 ```cpp
 // wavefront_member.h: upstream's numbers in the link arrays: an id, a token below -1, or -1 as no value

@@ -429,6 +429,233 @@ For the lead:
   - **Order of work:** WRITE, REVIEW, REVISE, REVIEW, REVISE, then BUILD satisfies the rule of two edit stages since the
     last build (there is none); the verifier then runs `tooling` and a configure of `windows_clang_sanitised` and judges
     the rest (SSC.D232).
+- **235. fix/audit-2 (4dc9dd2) is merged into feature/standalone-solver, no fast-forward, on the verifier's records: its
+  unit closes on `verify all` later, with unit 2's close on the merged tree (SSC.D230).**
+  - **The record the lead read:** the tree 4dc9dd2, clean before and after. Four filtered runs on
+    `windows_clang_sanitised` passed, 1,118 in all with none red (6 `skeleton.fp_environment`, 7
+    `skeleton.boundary.diff_05`, 5 `skeleton.boundary.diff_06`, 1,100 `skeleton.headless_demo`), and
+    `oracle_numeric.test.mjs` passed 29 of 29 with upstream's root D:/Coding/procedural-geometry-ideas passed as its
+    argument, the three `Math.min` and `Math.max` observation tests among them (SSC.F102).
+  - **What the figures do not cover:** the full suite (4,541) was not run, and `verify`'s three presets and `verify all`
+    have not run on the merged tree; the audit's merge to main needs the audit covering the head being merged
+    (SSC.D214).
+  - The merge was clean: proof 32's amendment on this branch and the spec amendments of 811d184 and e4329ff touched
+    different decisions.
+- **236. The boundary spec split is accepted (2faa079): boundary-decisions.md (329 lines, decisions 1 to 52) and
+  boundary-proof-decisions.md (172 lines, decisions 53 to 65, cited "proof n").**
+  - Decisions 53 to 65 keep their numbers, so every "node 6 n", code comment and journal citation still resolves, and
+    the code comments and archived records are left unedited.
+  - The private block of boundary §1 is gone: its 13 built headers are named by path and the header is the declaration
+    (SSC.D227). The agent confirmed each header exists and declares what the block showed.
+- **237. Node 9's document unit revision (c2c2594, feature/demo-document) is accepted for build, not for a third review;
+  a verifier runs the unfiltered sanitised loop on it, the first build of this tree.**
+  - Every finding of both reports is answered fixed, bar shape F16 (rebutted: the rename and the rebuild of
+    `oracle_source.cpp` already share one commit and amending is forbidden) and F26 as ruled; the rebuttal is upheld,
+    since a history rewrite is the only remedy and none is wanted.
+  - **Safety F1 reverses the draft's interpretation 5:** saving stages `<path>.saving` and renames it over the path.
+  - **Shape F11 and F25 change the text of difference lines** (kinds print by name, not number); two new rows pin the
+    text, and the implementer found no other consumer.
+  - The unit calls for `tooling` at its close, as `Scripts/lint_tidy.py` now derives its include list from the targets'
+    CMake; the closing `verify`'s three presets follow the sanitised loop. The expected figure is 5,812 passed, none
+    red, which is the implementer's count and unverified.
+- **238. The user, 2026-12-19: The user's steer, 2026-12-19: a scalar result is typed by the quantity it is, and an
+  angle is not a distance, a length or an area; node 10's spec is amended to type its results by role and to put the
+  arithmetic-and-ordering policy to the user as question 9.**
+  - The user's examples are node 10's `compute_ring_area` and `compute_direction_angle`; the spec already declares
+    `interior_angle` but its `compute_interior_angle` returns a bare `double`, which the amendment corrects.
+  - The amendment types `strip_area`, `ring_area`, `boundary_scale`, `direction_angle` and `interior_angle` as
+    `strong_value<Tag, double>` roles (CPS.R70, SSC.D48), keeps arithmetic and comparison on `.value` inside the one
+    probed source that owns them, and does not rule whether `strong_value` may gain opt-in arithmetic or ordering: that
+    is the user's, and touches CPS.R71 and SSC.D48.
+  - The amendment is a proposed-spec edit on docs/offsets-faces-spec: nothing merges or is built from it before the user
+    approves the spec.
+- **239. Node 10's typed-results amendment is accepted (5c71a99, docs/offsets-faces-spec), with one renumbering: the
+  user's new question is question 7 of the main spec, not 9.**
+  - The spec's results are typed by role (decisions 51 to 53 appended after 50, so 1 to 50 keep their numbers):
+    `strip_area`, `ring_area` (signed, clockwise negative), `boundary_scale`, `direction_angle` (radians in [-pi, pi])
+    and `interior_angle` (radians in (0, 2 pi]); arithmetic and comparison read `.value` inside the one probed source
+    that owns the operation.
+  - **The lead accepts two things the writer added or placed:** `compute_wall_length` returns the spec's
+    already-declared `wall_length` (the same inconsistency as `compute_interior_angle`), and the mitre classifier sits
+    in `corner_transfer`, which the spec does not state elsewhere, so the user checks it at approval.
+  - The main spec's questions are now 1 to 7, the proof spec's 1 and 2: the policy question on arithmetic and ordering
+    is main question 7, ruled by the user.
+- **240. Node 7's data draft (808b1ce, feature/single-loop-vectors, on c650acc) is in review: 1.3 MB of data (137 cases,
+  133 traces), under the 3 MB agreement, and no ruling by the user is needed on its size.**
+  - The implementer ran `oracle export` and `oracle check` itself, against upstream's root
+    D:/Coding/procedural-geometry-ideas, both PASS; that is the export proving itself (the brief allowed it) and is not
+    a verifier's record, so a verifier still runs `oracle check` on this tree after review (SSC.F102).
+  - The implementer's 137-entry reviewed list (53 `not_ported`, 84 `stage_test`) invents stage-row names: under SSC.D228
+    the unit that creates a row fixes its name, so the safety reviewer is asked to hold the names to the feature names
+    of the unit split, and any that cannot follow them come back for a ruling.
+  - Both reviewers are dispatched; `solve_index` and `outcome_comparison` for `tools/oracle_reader` (C++) are not in
+    this unit, as the implementer reported.
+- **241. The LLVM 22 cycle-2 revision (1dec2bc, feature/llvm-22) is accepted for build and queued behind node 9's
+  verifier, since one verifier runs at a time (SSC.D196).**
+  - All cycle-2 findings are answered fixed: a record with no compiler line is a missing recorded compiler and
+    configures with `--fresh` (decision 22 amended, SSC.D233); the global property is gone and `file(COPY)` skips an
+    unchanged file (CMake 3.31's file.rst line 505); `stages.py` is `sessions.py`; the deploy functions live in
+    cmake/sanitizer_runtime.cmake, which a scratch project can reach; three scratch-project tests cover the two-target
+    copy, an absent DLL and no runtime found.
+  - **The verifier's run, when its turn comes:** `python Scripts/dev.py tooling` (the changed Python, the new
+    `SanitizerRuntimeTest` cases and the rewritten compilerless-record tests have never run), then
+    `configure windows_clang_sanitised` and `test windows_clang_sanitised`, the real proof that the DLL copy and the
+    `refused_change.cpp` rewrite work. `test linux_clang_sanitised` and `configure linux_arm64_clang` follow once.
+  - The implementer's note that the scratch tests assume VS's bundled Ninja is untested: a failure there is read as a
+    harness fault first.
+- **242. Node 7's data unit, cycle 1, is ruled: the safety (10, three unconfirmed) and style (26) reports go to one
+  fresh implementer on feature/single-loop-vectors; the unsound castle case is removed.**
+  - **Safety F2 ruled:** a family case that records a `causality_violation` and is on no red-list note is unsound
+    (decisions 10 and 21 send it to the lead), and a family exists to reach blocks and never to exhibit a defect;
+    `castle_triangle_completion` is removed and its blocks return to the reviewed list as `stage_test`, unless a sound
+    case reaches them.
+  - **Safety F9 and F10 upheld, F8 declined:** the 27-gon witness is asserted to differ from a textbook merge sort at 64
+    or more items and the 23-gon to reach 64 or more (its DIFF-67 claim waits for the C++); the castle's false comment
+    is corrected; parking 84 blocks as `stage_test` with named rows is the proof 14 rubric, so the thin search is stated
+    honestly and not a defect.
+  - **Safety F1:** V8 reports only compiled functions, so a ported function that no case calls was invisible to the
+    block proof; the proof now fails on a ported function with no coverage entry, with a plant test.
+  - **Safety F4 and F5:** `normalisation.ts` and `wavefront-check.ts` join the ported files, and every cited stage-row
+    name follows the unit split's feature names, as SSC.D228 requires.
+  - Style: all 26 accepted, chiefly reuse of the boundary exporter's id, case record, uniqueness checks and writers
+    where the draft copied them.
+- **243. Node 7's unit 1 draft (ba5823e, feature/solver-state, c650acc..ba5823e) goes to both reviewers, and unit 2 is
+  dispatched on a branch cut from it.**
+  - Unit 1 is unbuilt, `check: PASS` on a clean commit. The implementer places the three link structs in
+    `wavefront_member.h` (SSC.D228), claims no source needs a fusion probe (none performs floating-point arithmetic of
+    its own), and registers its rows by one suite entry plus a rows file per feature.
+  - **Unit 2 (`feature/solver-wall-time`, Saved/worktrees/solver-u2) is cut from unit 1's draft ba5823e so it writes
+    against real headers;** its sources do compute, so each carries a probe (SSC.D231). It builds after unit 1 merges,
+    and a revision of unit 1 may change signatures it calls: its report names them.
+  - Unit 1's merge waits for review, one revision at most before the first build, and the verifier's turn (one at a
+    time, SSC.D196); the LLVM 22 verifier is running now.
+- **244. The user, 2026-12-19: The user rules, 2026-12-19: the scaffolding inventory and the oracle on a second platform
+  are dispatched now, the inlining-cost and fusion-versus-outcome measurements wait until LLVM 22 merges so they use the
+  pinned toolchain.**
+  - The inventory is a read-only Opus job (Saved/Reviews/feature-standalone-solver/scaffolding-inventory.md): every
+    decision that shapes numerical code is classed determinism, parity or both, with its evidence or "none", and with
+    what node 12 may simplify; it ends with one-line rules for node 7's units 3 to 20 so they are written plainly now.
+    It amends and rules nothing.
+  - The second-platform run is a read-only Sonnet measurement
+    (Saved/Reviews/feature-standalone-solver/oracle-second-platform.md): it records each Node and V8 version, installs
+    and downloads nothing, runs the oracle's check in WSL only if a documented-version Node is already there, and
+    reports MATCH or DIFFER per data set; the user decides any install.
+  - **The user's concern the jobs answer:** by node 12 most numerical code exists, so the cost of a Chesterton's fence
+    that comes down must be known before node 7's bulk is written, and the standard the C++ is held to is the TypeScript
+    run on one platform only (journal search, 2026-12-19: no earlier cross-platform comparison).
+- **245. Node 9's fix a69bba2 (feature/demo-document, on c2c2594) is accepted for the verifier's next turn; it follows
+  the LLVM 22 verifier, which is running.**
+  - The diagnosis is the lead's to check against the case file, not to retell: the verifier's rerun is the proof (the
+    red row passes, 5,812 passed, none red, picture check clean).
+  - That rerun is the full sanitised loop again (the picture check never ran), followed by `tooling` and `verify`'s
+    three presets at the unit's close (SSC.D237).
+- **246. Node 7's unit 1, safety review cycle 1, is in (3 findings, 1 unconfirmed): F2 is upheld, and the revision waits
+  for the style report.**
+  - **F2 upheld:** `terminate_edges_at_point` re-reads its `ids` span after `add_in_edges` has re-sorted or grown a
+    node's `in_edges`, so a later unit that passes a span over that node's own `in_edges` would dangle (CSAFE.R25); the
+    function takes the ids it needs by value, or copies them before the first edit, so the guarantee is the function's
+    and no caller has to know.
+  - F1 (the `weighted_defect` row never sets a non-unit weight, so it passes for any `is_reflex` that reads only the dot
+    of two bases) and F3 (the four `is_reflex` rows differ only in data and become one row table, CT.R3) are accepted as
+    reported.
+  - **The reviewer traced and cleared:** `terminate_edges_at_point`, `cross_wire`, `is_reflex`, `is_accepted`,
+    `is_live_bisector` and `find_loop` against upstream, the re-resolution of ids, the bounded loops, the absence of any
+    fusion probe's need, and that every one of the 26 rows can fail. `accept_edges` indexing unchecked (a later unit
+    grows `accepted` with `graph.edges`) is not a finding.
+- **247. The LLVM 22 verifier's first step failed: `tooling` at 1dec2bc ran 454 tests in 860 s and failed 2; configure
+  and the sanitised test were not run (the stop rule), and a fresh implementer fixes the two tests while node 9's
+  verifier takes the verifier's turn.**
+  - **The two reds:** `test_lint.FormatTest.test_an_empty_output_for_a_file_with_content_is_refused_and_never_written`
+    ("Refusal not raised", Scripts/test_lint.py:57) and
+    `test_toolchains.DeveloperEnvironmentTest.test_a_variable_that_is_read_and_was_not_set_is_refused` (the message now
+    lists `VCToolsInstallDir` first, which decision 21 made a required built variable, test_toolchains.py:146).
+  - The verifier read both as expectation mismatches and did not investigate; the lead does not take that as a
+    diagnosis, so the implementer names for each whether the code or the test is wrong, and never weakens a refusal.
+  - **Order:** node 9's verifier runs a69bba2's full sanitised loop now (one verifier at a time, SSC.D196); the LLVM
+    tree's `tooling`, configure and sanitised test run again after the fix, in that order.
+- **248. Node 7's unit 1, cycle 1, is ruled: the safety (3) and style (18, none unconfirmed) reports go to one fresh
+  implementer on feature/solver-state.**
+  - Safety F2 upheld (by-value or copied ids), F1 and F3 accepted; all 18 style findings accepted, with
+    `solver_state.h`'s include fan-out named as the solver's compile-cost decision and each new header's include count
+    reported.
+  - **Unit 2 is cut from the draft ba5823e and calls three of unit 1's readers** (`get_interior_edge`,
+    `get_clockwise_parent`, `get_weight`): unit 1 keeps those signatures unless a finding forces a change, and reports
+    any it changes.
+  - The first build of unit 1 is the next stage after this revision (write, review, revise, build), and it takes a
+    verifier's turn after the LLVM and node 9 builds.
+- **249. The user, 2026-12-19: The user's steer, 2026-12-19: node 10's spec has no further objection outside the
+  floating-point and determinism issues under discussion, and every numeric policy is to balance three pillars: raw
+  performance, maintainability and reliability.**
+  - **Raw performance** is a key pillar of any C++ offering. **Maintainability** means DRY code with no ceremony just to
+    perform arithmetic, and strong typing must not trade one cognitive load for another, since bugs grow in whichever
+    load there is. **Reliability** means determinism claims that are proven and that a user can rely on, with the
+    failure boundary for extreme inputs known.
+  - **The lead found, by search, that performance is not yet a recorded pillar:** no benchmark file exists in the
+    repository, and the roadmap and vision name none; scope decision 52's deferral says only that a faster algorithm is
+    a candidate after parity "once hardening has measured the cost". So no cost claim about the floating-point
+    discipline, out-of-line primitives or strong types can be measured today beyond SSC.F27's per-call figures.
+  - Node 10's spec stays proposed and its approval waits on the numeric policy ruling (question 7 and the determinism
+    policy), which takes the inventory, the two measurements after LLVM 22 merges and the second-platform run as its
+    evidence.
+- **250. The two LLVM tooling reds were faults of the tests, and the fix 316f21e (feature/llvm-22, on 1dec2bc) is
+  accepted for the verifier's next turn, after node 9's verifier.**
+  - **`FormatTest...empty_output...`:** the test patched `programs.run_or_refuse` for every caller, including the `git`
+    listing that `lint.format_files` runs first, so no file was selected and the refusal was never reached; the mock now
+    answers only a `clang-format` call. The refusal in `lint.py` is unchanged and the test still fails if its
+    `if original and not done.stdout` check is removed.
+  - **`DeveloperEnvironmentTest...not_set_is_refused`:** the code lists every missing variable in one message, so the
+    test's arrangement set only some; it now sets all but `WindowsSDKVersion`, and a new test asserts the full list for
+    a batch that sets nothing. No refusal was weakened.
+  - **The lead's check:** decision 21 of the spec says only that every reported MSVC toolset directory is under
+    `VCToolsInstallDir`; the "names every missing variable" behaviour rests on the code of `developer_environment`, not
+    on that decision's text, so the verifier's full `tooling` run is the proof. The implementer's note that other tests
+    may patch `programs.run_or_refuse` wholesale is a lead to that run.
+  - **The verifier then runs, in order:** `tooling` again (the earlier run failed, so the filtered form of two modules
+    is not enough), `configure windows_clang_sanitised`, and the full `test windows_clang_sanitised`.
+- **251. Node 7's units 3 to 20 follow the inventory's eleven one-line rules for parity-only constructs, and a brief
+  cites this decision instead of restating them; where a rule contradicts a spec, the spec wins and the implementer
+  reports it.**
+  - The rules (from Saved/Reviews/feature-standalone-solver/scaffolding-inventory.md): upstream expressions keep their
+    grouping as written (naming a sub-expression is free, regrouping is not); comparisons are copied literally with a
+    why-comment citing the decision where a form looks wrong; callers reach arrivals only through `arrivals.h`; each
+    comparator is one named function passed to `sort_stably`; every length goes through `compute_hypotenuse` or
+    `size_of_vector`, never an inline `sqrt`; thresholds come only by name from the tolerance headers; ties are a
+    forward loop with strict `<`; the memo is confined to one lookup and one store; spellings that differ in the sign of
+    zero each get a name; `is_truthy` appears only where upstream uses a number as a condition, and each reproduced
+    defect stays in one function; stage rows that exist for NaN or signed zero carry a `_nan` or `_signed_zero` suffix,
+    so node 12 can find them.
+  - **Their purpose** is the user's: the parity choice lives in one named place pinned by one named test, so node 12
+    simplifies by editing a place and not by rewriting call sites.
+- **252. Node 9's fixed tree a69bba2 passes its sanitised loop (5,812 passed, none red, clang 19.1.5), and its picture
+  proof is deferred to the closing `verify`, since the verifier's log shows no picture output and the lead found no
+  `pictures` directory in the worktree.**
+  - The verifier's record: tree clean before and after, `windows_clang_sanitised: PASS 5812 passed, red: none` and
+    `test: PASS`; the previous red `changed_interior_edge_length` is fixed.
+  - **The picture check is unresolved, not failed:** `builds.test` runs it unfiltered through `unfiltered_problems` and
+    raises on any problem, so a PASS implies it ran without one (the lead's reading of Scripts/builds.py lines 293 to
+    321), yet the verifier saw no `skeleton_svg` output and the lead found no files under build/windows_clang_sanitised
+    in the worktree, where the tool may keep its build directory elsewhere; the closing `verify` requires every preset's
+    pictures byte-identical to `windows_msvc`'s and so proves the pictures or fails by name.
+  - **The unit's close** is `tooling` (the `lint_tidy.py` change) and `verify`'s three presets, queued after the LLVM 22
+    tree's run; the verifier then reports whether the pictures exist and how many files.
+  - The LLVM 22 verifier runs now on 316f21e: `tooling` in full, `configure windows_clang_sanitised`, then the full
+    sanitised test, stopping at the first failure.
+- **253. Node 7's unit 1 revision (191acc0, feature/solver-state, on ba5823e) is accepted for the first build, and the
+  three link structs live in their own header `wavefront_link_types.h`, which amends SSC.D228's placement.**
+  - The style review's F2 asked for the structs out of `wavefront_member.h`; the implementer made
+    `wavefront_link_types.h` (its one project include is `wavefront_member.h`), leaving `wavefront_links.h` for
+    functions only. Events §1's prose is amended to say so (SSC.D228, this decision); the declarations in the §1 code
+    block are unchanged.
+  - **Safety F1, as the implementer read it:** upstream's `isReflexEdge` is exactly the dot of two bases, so no faithful
+    port can fail a row that "reads only the dot"; the row now sets a real 0.2 wall weight on a quadrilateral and fails
+    an `is_reflex` made geometric. The lead accepts that reading.
+  - Unit 2 (cut from ba5823e) follows: any of its files using `wavefront_links`, `linked_segment` or `collapse_sides`
+    include `wavefront_link_types.h`, its CMake lists and includes follow the renamed test files (`solve_stages_checks`,
+    `solve_stages_state_tests`, `solve_stages_graph_edit_tests`, `solve_stages_pun_checks`), and `make_bisector` is gone
+    (use `hand_bisector{...}`); signatures of `get_interior_edge`, `get_clockwise_parent`, `get_weight` and
+    `terminate_edges_at_point` are unchanged.
+  - Expected figure on the unit's own tree: 4,542 passed, none red (4,541 plus one new row). The verifier runs after the
+    LLVM and node 9 builds.
 
 ## Findings
 
@@ -441,3 +668,65 @@ For the lead:
     on the same missing root.
   - The node 7 data unit and every `oracle export` or `oracle check` need the root passed explicitly (`dev.py oracle`
     takes an upstream-root argument).
+- **F103. Node 9's document unit at c2c2594 builds clean with LLVM 19.1.5 on `windows_clang_sanitised` but has one red:
+  `skeleton.oracle_reader.outcome.changed_interior_edge_length` reports no difference where one is expected
+  (tests/oracle_reader_outcome_tests.cpp:355); 5,811 passed against the expected 5,812, and the picture check did not
+  run.** (a cpp-verifier's record the lead read, 2026-12-19)
+  - The verifier's tree was clean before and after and the run lasted about 442 s; CTest passed 9 of 10 suites and
+    `skeleton.oracle_reader` ran 1,628 tests, 1,627 passed.
+  - **It is a defect of the new comparison or of its new row, since the row was added to answer safety F3 (a row for
+    every compared field):** the manifest lists the row and marks no known red.
+  - A fresh implementer finds which; the picture check, `tooling` and the closing `verify`'s three presets are all still
+    to run on this unit.
+- **F104. The red `skeleton.oracle_reader.outcome.changed_interior_edge_length` was a fault of the row and not of the
+  comparison: the triangle case holds DBL_MAX as every interior edge's `length` at snapshot 0, so the row's
+  `length.value += 1` changed nothing.** (an implementer's diagnosis of a verifier's red, read by the lead, 2026-12-19)
+  - tests/oracle/cases/single/triangle.case lines 45 to 47 hold 1.7976931348623157e+308 there (the length sentinel), and
+    DBL_MAX plus one is DBL_MAX, so `compare_interior_edge` (graph_comparison.cpp:60, through `compare_value`) correctly
+    reported no difference.
+  - The fix a69bba2 assigns `length{1.0}`, a value that differs, and keeps the row's expectation (exactly one line); the
+    implementer read all 49 sibling rows against the triangle's actual values and found each changes a value.
+  - **A row that adds to or scales a `length` of a sentinel-bearing case has the same fault:** rows set an absolute
+    finite value.
+- **F105. The oracle is pinned to one runtime and platform by design, so no second-platform comparison is possible
+  without a deliberate change: `toolchainRefusal` returns `runtime` unless Node, V8, platform and arch all equal
+  tools/oracle/pins.mjs's `RUNTIME` (Node 24.6.0, V8 13.6.233.10-node.24, win32, x64).** (a read-only measurement
+  delegate, read by the lead, 2026-12-19)
+  - The WSL Ubuntu distro has no Linux Node: its `node` is the Windows pnpm-managed Node 22.0.0 (V8 12.4.254.14-node.10)
+    reached by interop, and the pinned Node 24.6.0 is the Windows one; `qemu-aarch64` is in Ubuntu but there is no ARM64
+    Node.
+  - So the TypeScript standard has been one platform's, by the oracle's own guard, and nothing on file compares it
+    elsewhere; Core's arithmetic and `sqrt` are fixed by ECMAScript, while `Math.hypot` and, from node 10, `atan2` are
+    one V8 build's.
+  - A measurement needs a Linux x64 Node 24.6.0 (or an ARM64 one for the existing qemu) installed by the user, and a
+    scratch copy of the oracle with the runtime guard relaxed, kept outside the repository; the committed guard stays.
+- **F106. Most of the verbose numerical machinery serves determinism or type safety, not parity, so most of it does not
+  come down at node 12; what node 12 removes is mostly which expression or comparison stands at a site, and the
+  inventory counts about 157 rows, roughly 94 parity-only, 28 determinism, 19 both and 16 type-safety or logic rules
+  (the delegate's own count, unchecked).** (a read-only inventory delegate
+  (Saved/Reviews/feature-standalone-solver/scaffolding-inventory.md), read by the lead, 2026-12-19)
+  - **Stays after node 12:** the guard, the per-source fusion probes, the ARM64 scan and unity probe, the out-of-line
+    rule (numeric 26), the ban on standard templates computing on doubles, bit reads to classify NaN and infinity, the
+    owned `hypot`, exponent and sort, no floating-point code in public headers, strong types and pun checks. Most of
+    their rows rest on measurements (F14, F17, F20, F27, numeric 22 and 28).
+  - **Four constructs split:** `hypot` (owning one is determinism, V8's algorithm is parity), the exponent (owning one
+    is determinism, inferred; its 19 runs of V8 thresholds are parity), the sort (defined for any predicate is
+    determinism, V8's insertion rule below 64 items is parity, the merge from 64 items is determinism) and iteration
+    order (determinism is determinism, insertion order is parity).
+  - **Deletable at node 12:** the exponent table (derivation, not run: one threshold 0x6a09e667f3bcd), the sort's
+    insertion branch, `compute_hypotenuse` in Core (F27: 0 of 10,121 results changed by the plain root of squares, 2.07
+    against 4.54 ns), the observable memo, the two spellings of one rate, and sort-then-take-first where a minimum scan
+    would do.
+  - **Evidence is uneven:** most parity rows cite a rule showing bits can differ; only F27, the sort measurements in
+    numeric §5, F10 D5 and F23 measure how often output moves.
+  - **CSAFE.R16, R17, R18's exception and R19 name the TypeScript in their text**, so a standing skill carries
+    scaffolding whose reasons need restating at node 12.
+- **F107. The promise "the same bits on every supported platform" may have a hole at NaN: a NaN made by arithmetic is
+  0xfff8... on x64 SSE and 0x7ff8... on AArch64, only a NaN made by a helper is pinned (numeric 12), and the tests count
+  any NaN as equal to any other, so they cannot see it (inference: not run).** (a read-only inventory delegate,
+  inference from the code it read, 2026-12-19)
+  - A public field can hold NaN: node 7's events 14 lets `max_offset` do so, and numeric 37 and proof 12 treat all NaNs
+    as equal.
+  - If the inference holds, scope 47's promise needs one of two ruled changes: canonicalise a NaN in every public
+    output, at the cost of a check, or state the promise as "the same bits, any NaN payload excepted". The user rules
+    which.
