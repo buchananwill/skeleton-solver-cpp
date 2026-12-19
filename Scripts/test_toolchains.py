@@ -102,6 +102,16 @@ class ResolveRefusalTest(unittest.TestCase):
         with mock.patch.object(toolchains, "check_clang_reports"):
             self.assertIn(FOREIGN, self.refused("developer_environment", mock.Mock(return_value=built)))
 
+    def test_an_outside_entry_that_leads_into_visual_studio_s_llvm_is_refused_and_not_dropped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            llvm = Path(folder) / "llvm"
+            llvm.mkdir()
+            others = mock.Mock(return_value=[os.path.realpath(llvm)])
+            with (junction(Path(folder) / "link", llvm) as link, mock.patch.object(toolchains, "check_clang_reports"),
+                  mock.patch.object(toolchains, "windows_other_llvms", others)):
+                built = TOOLCHAIN.environment | {"INCLUDE": str(link)}
+                self.assertIn(str(link), self.refused("developer_environment", mock.Mock(return_value=built)))
+
     def test_another_llvm_version(self):
         self.assertIn("and the pin is 0.0.0", self.refused("LLVM_VERSION", "0.0.0"))
 
@@ -209,8 +219,21 @@ class RootsTest(unittest.TestCase):
         llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
         built = {"Path": f"{llvm / 'bin'};{SYSTEM32};", "INCLUDE": f"{llvm / 'include'};{SYSTEM32}",
                  "VCINSTALLDIR": str(llvm), "LIB": str(llvm / "lib")}
-        self.assertEqual(toolchains.without_other_llvm(built, TOOLCHAIN.installation),
+        self.assertEqual(toolchains.without_other_llvm(built, TOOLCHAIN.installation, TOOLCHAIN.roots),
                          {"Path": f"{SYSTEM32};", "INCLUDE": str(SYSTEM32), "VCINSTALLDIR": str(llvm), "LIB": ""})
+
+    def test_an_entry_outside_the_roots_is_kept_as_spelt_and_never_resolved(self):
+        opened: list[str] = []
+
+        def resolver(path: str | Path) -> str:
+            opened.append(str(path))
+            return str(path)
+
+        built = {"INCLUDE": f"{FOREIGN};{SYSTEM32}"}
+        with mock.patch.object(os.path, "realpath", resolver):
+            kept = toolchains.without_other_llvm(built, TOOLCHAIN.installation, TOOLCHAIN.roots)
+        self.assertEqual(kept, built)
+        self.assertNotIn(FOREIGN, opened)
 
     def test_each_foreign_path_is_refused_in_each_search_path(self):
         foreign = (r"C:\Program Files\Epic Games\UE_5.6\Engine", r"C:\AutoSDK\Win64",

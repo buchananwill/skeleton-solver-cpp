@@ -56,6 +56,8 @@ date: 2026-12-17
   the `atan2` vectors, the tests, the invariants and the known reds.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
+- [Weighted reflex misclassified](./ISSUE-weighted-reflex-misclassified.md): issue: a convex corner between walls of
+  unequal weight is read as reflex.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
   unculled, a ring that cannot close or a misplaced node.
 - [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is

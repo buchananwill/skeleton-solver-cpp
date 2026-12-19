@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 import builds
@@ -97,11 +99,9 @@ class SanitizerRuntimeTest(ScratchDirectory):
 project(scratch LANGUAGES NONE)
 include("{module}")
 {find}
-add_custom_target(first)
-add_custom_target(second)
-skeleton_solver_deploy_sanitizer_runtime(first)
-skeleton_solver_deploy_sanitizer_runtime(second)
+{targets}
 """
+    TARGET = "add_custom_target({name})\nskeleton_solver_deploy_sanitizer_runtime({name})\n"
 
     def test_every_executable_target_deploys_the_sanitizer_runtime_for_itself(self):
         """A later executable that skips the call would fail to start in the sanitised Windows clang build."""
@@ -113,13 +113,15 @@ skeleton_solver_deploy_sanitizer_runtime(second)
             with self.subTest(relative=relative):
                 self.assertEqual(deployed, executables)
 
-    def configure_scratch(self, resource_directory: Path | None) -> sessions.Done:
-        """A project of two targets in one directory that deploy the runtime found under the resource directory, or
-        find none where it is None, configured by CMake alone."""
+    def configure_scratch(self, resource_directory: Path | None,
+                          targets: Sequence[str] = ("first", "second")) -> sessions.Done:
+        """A project whose targets, in one directory, deploy the runtime found under the resource directory, or find
+        none where it is None, configured by CMake alone."""
         find = "" if resource_directory is None else (
             f'skeleton_solver_find_sanitizer_runtime("{resource_directory.as_posix()}")')
         module = (REPOSITORY / "cmake" / "sanitizer_runtime.cmake").as_posix()
-        self.write("project/CMakeLists.txt", self.PROJECT.format(module=module, find=find))
+        declared = "".join(self.TARGET.format(name=name) for name in targets)
+        self.write("project/CMakeLists.txt", self.PROJECT.format(module=module, find=find, targets=declared))
         installation = resolved_toolchain().installation
         ninja = installation / builds.NINJA_DIRECTORY / "ninja.exe"
         command = [installation / builds.CMAKE_BIN / "cmake.exe", "-S", self.root / "project", "-B",
@@ -133,6 +135,19 @@ skeleton_solver_deploy_sanitizer_runtime(second)
         self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
         (copy,) = (self.root / "build").glob("*.dll")
         self.assertEqual((copy.name, copy.read_bytes()), (runtime.name, runtime.read_bytes()))
+
+    def test_a_second_target_of_one_directory_does_not_copy_again(self):
+        self.write(f"compiler/{self.RUNTIME.as_posix()}", "the runtime")
+        done = self.configure_scratch(self.root / "compiler", ("first",))
+        self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
+        (copy,) = (self.root / "build").glob("*.dll")
+        stamp = copy.stat()
+        marked = b"THE RUNTIME"  # the copy's length and time are kept, so that only a rewrite could change it
+        copy.write_bytes(marked)
+        os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        done = self.configure_scratch(self.root / "compiler", ("second",))
+        self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
+        self.assertEqual(copy.read_bytes(), marked)
 
     def test_a_build_that_found_no_runtime_deploys_none(self):
         done = self.configure_scratch(None)

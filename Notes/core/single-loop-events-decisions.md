@@ -301,7 +301,8 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     `zero_rate_sine_bar`, the basis is negated only if `cross(clockwise, widdershins) < 0` and those raw parents are not
     within the angular resolution.
 12. **A bisector is reflex where the dot of its clockwise parent's basis and its own is below zero**, weights or none,
-    which is upstream's defect on weighted input and is reproduced. Worked: -0.707 for the L's vertex 3, so reflex, and
+    which is upstream's defect on weighted input, reproduced and recorded in
+    [the issue note](./ISSUE-weighted-reflex-misclassified.md). Worked: -0.707 for the L's vertex 3, so reflex, and
     +0.707 for the square's vertex 0.
 13. **A birth scans every wall but its two parents, in id order, to bound its life**: a wall counts where both
     distances are positive against its ray from its source node and again against its ray from its target node with

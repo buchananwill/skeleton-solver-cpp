@@ -1,10 +1,12 @@
 #include "causality_check.h"
+#include "hypotenuse.h"
 #include "solve_stages_causality_checks.h"
 #include "solve_stages_causality_scenes.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "test_registry.h"
+#include "tolerances.h"
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
@@ -15,6 +17,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <set>
@@ -60,6 +63,7 @@ void check_node_without_interior_edge_skipped();
 [[nodiscard]] std::vector<causality_row> make_rate_rows();
 [[nodiscard]] std::vector<causality_row> make_skipped_edge_rows();
 [[nodiscard]] graph make_scene_with_wall_basis(graph scene, exterior_id wall, vector2 basis);
+[[nodiscard]] double find_antiparallel_sine_at_the_bar();
 
 void add_causality_rows()
 {
@@ -132,6 +136,13 @@ std::vector<causality_row> make_offset_rows()
         {.name = "offset_to_an_exterior_node_is_dated_at_zero",
          .scene = make_exterior_target_scene(),
          .expected = {make_edge_violation(causality_oracle::offset, edge_id{4}, 0.5)}},
+        // The direction oracle alone reports a NaN travel, so the offset comparison's silence is what is shown.
+        {.name = "offset_target_not_a_number_is_clean_nan",
+         .scene = make_offset_scene(not_a_number),
+         .expected = {make_edge_violation(causality_oracle::direction, edge_id{4}, not_a_number)}},
+        {.name = "offset_target_on_the_wall_line_violates_signed_zero",
+         .scene = make_offset_scene(-0.0),
+         .expected = {make_edge_violation(causality_oracle::offset, edge_id{4}, 0.5)}},
     };
 }
 
@@ -177,6 +188,13 @@ std::vector<causality_row> make_clearance_rows()
         {.name = "clearance_reads_every_loop",
          .scene = make_holed_clearance_scene(),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{8}, 2.5)}},
+        // The direction oracle alone reports each of these two, so the clearance comparison's silence is what is shown.
+        {.name = "clearance_not_a_number_is_clean_nan",
+         .scene = make_clearance_scene(not_a_number, {1, 1, 1, 1}),
+         .expected = {make_edge_violation(causality_oracle::direction, edge_id{4}, not_a_number)}},
+        {.name = "clearance_on_the_wall_line_is_clean_signed_zero",
+         .scene = make_clearance_scene(-0.0, {1, 1, 1, 1}),
+         .expected = {make_edge_violation(causality_oracle::direction, edge_id{4}, -0.0)}},
     };
 }
 
@@ -232,6 +250,8 @@ std::vector<causality_row> make_rate_rows()
                                                              .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                                              .widdershins_parent = widdershins_parent_id{edge_id{2}},
                                                              .basis = point(-1e-9, 1)});
+    double const sine_at_the_bar = find_antiparallel_sine_at_the_bar();
+    double const sine_under_the_bar = std::nextafter(sine_at_the_bar, 0.0);
     return {
         {.name = "rate_negative_violates",
          .scene = make_rate_scene(hand_bisector{.source = node_id{0},
@@ -285,7 +305,32 @@ std::vector<causality_row> make_rate_rows()
                                                 .widdershins_parent = widdershins_parent_id{edge_id{99}},
                                                 .basis = point(-1, 0)}),
          .expected = {}},
+        {.name = "rate_negative_zero_is_clean_signed_zero",
+         .scene = make_rate_scene(hand_bisector{.source = node_id{0},
+                                                .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                                .widdershins_parent = widdershins_parent_id{edge_id{1}},
+                                                .basis = point(-0.0, 1)}),
+         .expected = {}},
+        {.name = "rate_antiparallel_sine_at_the_bar_violates",
+         .scene = make_scene_with_wall_basis(antiparallel, exterior_id{2}, point(-sine_at_the_bar, -1)),
+         .expected = {make_edge_violation(causality_oracle::rate, edge_id{4}, 1e-9)}},
+        {.name = "rate_antiparallel_sine_one_ulp_under_the_bar_is_clean",
+         .scene = make_scene_with_wall_basis(antiparallel, exterior_id{2}, point(-sine_under_the_bar, -1)),
+         .expected = {}},
     };
+}
+
+// The sine of the walls' angle at which `is_antiparallel`'s two sides are equal, which the strict comparison puts out.
+double find_antiparallel_sine_at_the_bar()
+{
+    double const resolution = skeleton_solver::detail::compute_angular_resolution(default_floor).value;
+    double sine = resolution;
+    for (int round = 0; round < 3; ++round)
+    {
+        sine = resolution * skeleton_solver::detail::compute_hypotenuse(0, 1)
+               * skeleton_solver::detail::compute_hypotenuse(sine, 1);
+    }
+    return sine;
 }
 
 // Each edge here is read by oracles that find upstream's `continue` on an absent element, and none of them violates.

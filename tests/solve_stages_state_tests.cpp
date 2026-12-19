@@ -21,6 +21,7 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <set>
 #include <string>
 #include <string_view>
@@ -78,8 +79,6 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.edge_ranks", check_edge_ranks);
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
     constexpr double inward = 0.7071067811865476;
-    // weighted_defect: at the convex corner of node 0, walls of weight 1 and 0.2 give the velocity (1, -0.5), whose dot
-    // with the clockwise parent's basis (0, 1) is negative, which upstream reads as reflex.
     std::vector<reflex_row> const reflex_rows{
         {.name = "l_vertex_3",
          .boundary = make_l_boundary(),
@@ -101,13 +100,27 @@ void add_state_rows()
                                    .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                    .widdershins_parent = widdershins_parent_id{edge_id{3}},
                                    .basis = point(1, -0.5)},
-         .is_expected_reflex = true},
+         .is_expected_reflex = false},
         {.name = "zero_dot",
          .boundary = make_square_boundary(),
          .bisector = hand_bisector{.source = node_id{0},
                                    .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                    .widdershins_parent = widdershins_parent_id{edge_id{3}},
                                    .basis = point(1, 0)},
+         .is_expected_reflex = false},
+        {.name = "nan_dot_is_not_reflex_nan",
+         .boundary = make_square_boundary(),
+         .bisector = hand_bisector{.source = node_id{0},
+                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                                   .basis = point(std::numeric_limits<double>::quiet_NaN(), 1)},
+         .is_expected_reflex = false},
+        {.name = "negative_zero_dot_is_not_reflex_signed_zero",
+         .boundary = make_square_boundary(),
+         .bisector = hand_bisector{.source = node_id{0},
+                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                                   .basis = point(-1, -0.0)},
          .is_expected_reflex = false}};
     for (reflex_row const& row : reflex_rows)
     {
