@@ -90,6 +90,93 @@ class ClangPresetTest(unittest.TestCase):
                     self.assertTrue(compiler.startswith(variable), compiler)
 
 
+def declared_presets() -> dict[str, dict]:
+    document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
+    return {preset["name"]: preset for preset in document["configurePresets"]}
+
+
+class ViewerPresetTest(unittest.TestCase):
+    THIRD_PARTY = "demo/third_party/CMakeLists.txt"
+    OPTION = "SKELETON_SOLVER_VIEWER"
+
+    def commands(self, relative: str) -> list[gate_checks.Command]:
+        return gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
+
+    def test_the_viewer_preset_adds_the_option_and_a_c_compiler_to_the_msvc_preset_and_nothing_else(self):
+        presets = declared_presets()
+        self.assertEqual(presets[builds.VIEWER_PRESET]["inherits"], "windows_msvc")
+        added = {variable: value for variable, value in cache_variables(presets, builds.VIEWER_PRESET).items()
+                 if cache_variables(presets, "windows_msvc").get(variable) != value}
+        self.assertEqual(added, {"CMAKE_C_COMPILER": "cl", self.OPTION: "ON"})
+
+    def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_the_viewer_is_the_sixteenth(self):
+        presets = declared_presets()
+        visible = sorted(name for name, preset in presets.items() if not preset.get("hidden"))
+        self.assertEqual(visible, sorted([*builds.PRESETS, builds.VIEWER_PRESET]))
+        for name in builds.PRESETS:
+            with self.subTest(preset=name):
+                self.assertTrue({self.OPTION, "CMAKE_C_COMPILER"}.isdisjoint(cache_variables(presets, name)))
+
+    def test_the_root_adds_the_third_party_directory_only_inside_the_option_and_before_the_build_mode(self):
+        commands = self.commands("CMakeLists.txt")
+        names = [each.name for each in commands]
+        option = next(each for each in commands if each.name == "option" and each.arguments[0].text == self.OPTION)
+        self.assertEqual(option.arguments[-1].text, "OFF")
+        opened = next(index for index, each in enumerate(commands)
+                      if each.name == "if" and each.arguments and each.arguments[0].text == self.OPTION)
+        self.assertEqual(commands[opened + 1].name, "add_subdirectory")
+        self.assertEqual(commands[opened + 1].arguments[0].text, "demo/third_party")
+        self.assertEqual(names[opened + 2], "endif")
+        applied = [index for index, each in enumerate(commands) if each.name == "skeleton_solver_apply_build_mode"]
+        self.assertGreater(applied[-1], opened + 2)
+        self.assertEqual([each.arguments[0].text for each in commands if each.name == "add_subdirectory"
+                          and each.arguments[0].text.startswith("demo/third")], ["demo/third_party"])
+
+    def test_each_pin_is_a_url_with_a_sha256_held_in_the_downloads_directory(self):
+        declared = {each.arguments[0].text: [argument.text for argument in each.arguments[1:]]
+                    for each in self.commands(self.THIRD_PARTY) if each.name == "fetchcontent_declare"}
+        self.assertEqual(sorted(declared), ["imgui", "sdl3"])
+        for name, arguments in declared.items():
+            with self.subTest(name=name):
+                url = arguments[arguments.index("URL") + 1]
+                self.assertRegex(url, r"^https://github\.com/(libsdl-org/SDL|ocornut/imgui)/\S+\.tar\.gz$")
+                self.assertRegex(arguments[arguments.index("URL_HASH") + 1], r"^SHA256=[0-9a-f]{64}$")
+                self.assertEqual(arguments[arguments.index("DOWNLOAD_DIR") + 1], "${CMAKE_SOURCE_DIR}/build/downloads")
+
+    def test_only_the_two_pins_are_fetched_and_no_system_copy_or_vendored_tree_is_used(self):
+        names = [each.name for each in self.commands(self.THIRD_PARTY)]
+        self.assertEqual(names.count("fetchcontent_declare"), 2)
+        self.assertEqual(names.count("fetchcontent_makeavailable"), 1)
+        self.assertTrue({"find_package", "fetchcontent_populate", "add_subdirectory", "install"}.isdisjoint(names))
+
+    def test_sdl_is_static_and_trimmed_and_imgui_has_its_two_definitions(self):
+        commands = self.commands(self.THIRD_PARTY)
+        trimmed = [argument.text for each in commands if each.name == "foreach" for argument in each.arguments]
+        self.assertEqual(trimmed[3:], ["SDL_SHARED", "SDL_TEST_LIBRARY", "SDL_TESTS", "SDL_EXAMPLES", "SDL_INSTALL",
+                                       "SDL_AUDIO", "SDL_CAMERA", "SDL_GPU", "SDL_HAPTIC", "SDL_HIDAPI",
+                                       "SDL_JOYSTICK", "SDL_POWER", "SDL_SENSOR"])
+        sets = [[argument.text for argument in each.arguments] for each in commands if each.name == "set"]
+        self.assertIn(["SDL_STATIC", "ON"], sets)
+        definitions = [[argument.text for argument in each.arguments] for each in commands
+                       if each.name == "target_compile_definitions" and each.arguments[1].text == "PUBLIC"]
+        self.assertEqual(definitions, [["skeleton_solver_imgui", "PUBLIC", "IMGUI_DISABLE_OBSOLETE_FUNCTIONS",
+                                        "IMGUI_DISABLE_DEFAULT_FONT_BITMAP"]])
+
+    def test_the_two_third_party_targets_inherit_neither_the_warnings_nor_the_mode_header(self):
+        """Options of a directory reach the targets made after them, so what the root does first decides."""
+        root = self.commands("CMakeLists.txt")
+        names = [each.name for each in root]
+        added = names.index("add_subdirectory")
+        self.assertEqual(root[added].arguments[0].text, "demo/third_party")
+        options = ("add_compile_options", "add_link_options")
+        last_function_end = len(names) - 1 - names[::-1].index("endfunction")
+        after_the_mode_function = [index for index, name in enumerate(names)
+                                   if name in options and index > last_function_end]
+        self.assertTrue(after_the_mode_function)
+        self.assertLess(added, min(after_the_mode_function))
+        self.assertTrue(set(options).isdisjoint(each.name for each in self.commands(self.THIRD_PARTY)))
+
+
 class SanitizerRuntimeTest(ScratchDirectory):
     DEPLOY = "skeleton_solver_deploy_sanitizer_runtime"
     RUNTIME = Path("lib") / "windows" / "clang_rt.asan_dynamic-x86_64.dll"

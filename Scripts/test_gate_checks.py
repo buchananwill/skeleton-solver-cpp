@@ -88,6 +88,18 @@ class SolverTextTest(unittest.TestCase):
                 self.assertEqual({(each.check, each.line) for each in found},
                                  {(gate_checks.FORBIDDEN_NAME_CHECK, 2)})
 
+    def test_sdl_dear_imgui_and_the_viewer_are_named_in_any_spelling(self):
+        names = ("SDL", "sdl3-static", "SDL_Init", "imgui", "Dear ImGui", "ImGui_ImplSDL3", "viewer", "Viewer",
+                 "skeleton_viewer", "skeleton_solver_demo_viewer", "SKELETON_SOLVER_VIEWER")
+        for name in names:
+            with self.subTest(name=name):
+                found = solver_findings(f"// a\n// {name}\n", "solver/notes.md")
+                self.assertEqual({(each.check, each.line) for each in found},
+                                 {(gate_checks.FORBIDDEN_NAME_CHECK, 2)})
+
+    def test_text_that_only_resembles_a_viewer_name_is_silent(self):
+        self.assertEqual(solver_findings("sdls\nmsdl\nviewers\nreviewer\npreviewer\nsd l\nim gui\n", "solver/notes.md"), [])
+
     def test_text_that_only_resembles_a_name_is_silent(self):
         self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\ndemonstrate\nmodemo\ncausality_oracle\n", "solver/notes.md"), [])
 

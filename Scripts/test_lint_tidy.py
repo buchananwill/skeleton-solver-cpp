@@ -74,6 +74,18 @@ class CompileFlagsTest(ScratchRepository):
         self.assertNotIn("-isystem", self.flags("solver/src/a.cpp"))
         self.assertIn("-isystem", self.flags("tests/a.cpp"))
 
+    def test_only_a_window_file_sees_the_fetched_headers_as_system_headers(self):
+        deps = self.root / "build" / lint_files.VIEWER_PRESET / "_deps"
+        fetched = [["-isystem", str(deps / "sdl3-src" / "include")], ["-isystem", str(deps / "imgui-src")],
+                   ["-isystem", str(deps / "imgui-src" / "backends")]]
+        for relative, sees in (("demo/viewer/a.cpp", True), ("tests/viewer_check/main.cpp", True),
+                               ("demo/drawing/src/a.cpp", False), ("tests/a.cpp", False)):
+            with self.subTest(relative=relative):
+                flags = self.flags(relative)
+                for pair in fetched:
+                    present = any(flags[index:index + 2] == pair for index in range(len(flags) - 1))
+                    self.assertEqual(present, sees, pair)
+
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
         flags = self.flags(lint_files.GUARD_END)
         self.assertEqual(flags[-4:], ["-x", "c++-header", "-include", str(self.root / lint_files.GUARD)])

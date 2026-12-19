@@ -54,6 +54,7 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     programs.report_tree(REPOSITORY)
+    print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
     return lint_and_report(toolchain, [], gate_checks.source_findings(REPOSITORY))
 
 
@@ -112,6 +113,12 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     return verdict_of(code)
 
 
+def viewer_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    if targets != ["check"]:
+        raise Refusal(f"viewer takes check, not {' '.join(targets)}")
+    return builds.check_viewer(toolchain)
+
+
 class Operation(NamedTuple):
     perform: Callable[[Toolchain, Sequence[str]], Verdict]
     usage: str  # what it acts on, as its usage line shows it
@@ -134,6 +141,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
+    "viewer": Operation(viewer_operation, "check", "build windows_viewer, then clang-tidy the window's sources and run "
+                        "the frame check", fewest=1, most=1),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 

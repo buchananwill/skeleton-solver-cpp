@@ -15,10 +15,13 @@ from typing import NamedTuple
 
 import cmake_cache
 import judging
+import lint
 import pictures
 import pin_checks
 import programs
 import toolchains
+from lint_files import VIEWER_PRESET
+from lint_waivers import WAIVERS
 from programs import Refusal
 from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root, run_stage,
                       run_wsl, tail_of, wsl_path)
@@ -258,19 +261,50 @@ def perform(goal: Goal, session: Session) -> PresetReport:
     return PresetReport(preset=session.preset, verdict=Verdict.INCOMPLETE, figure="", notes=notes)
 
 
+def print_report(report: PresetReport) -> Verdict:
+    for note in report.notes:
+        print(f"  {note}")
+    print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
+    return report.verdict
+
+
 def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filter: str | None = None) -> Verdict:
     """The goal on each preset in turn, each printed as it ends, and the worst of their verdicts: a concurrency bound
     waits for a measurement (verification decision 11)."""
     for preset in presets:
         require_preset(preset)
-    verdicts: list[Verdict] = []
-    for preset in presets:
-        report = perform(goal, Session(preset, toolchain, test_filter))
-        for note in report.notes:
-            print(f"  {note}")
-        print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
-        verdicts.append(report.verdict)
-    return worst(verdicts)
+    return worst([print_report(perform(goal, Session(preset, toolchain, test_filter))) for preset in presets])
+
+
+# -- the window --------------------------------------------------------------------------------------------------------
+
+
+def window_tidy_problems(session: Session) -> list[str]:
+    """The compiled analysis of the window's sources, against the headers the build fetched."""
+    report = lint.window_report(session.toolchain, toolchains.REPOSITORY, WAIVERS)
+    if report.findings:
+        return [lint.finding_line(finding) for finding in report.findings]
+    if report.refusals:
+        raise Refusal("; ".join(report.refusals))
+    return []
+
+
+def frame_check(session: Session) -> str:
+    """The frame check is unit 11's, so a preset that has built and tidied cannot yet pass."""
+    raise Refusal(f"no frame check exists yet for {session.preset}: tests/viewer_check is unit 11's")
+
+
+def viewer_goal(session: Session) -> str:
+    build(session)
+    problems = window_tidy_problems(session)
+    if problems:
+        raise BuildFailure(problems)
+    return frame_check(session)
+
+
+def check_viewer(toolchain: Toolchain) -> Verdict:
+    """`viewer check`: the viewer preset built, the window's sources tidied, and then the frame check."""
+    return print_report(perform(viewer_goal, Session(VIEWER_PRESET, toolchain)))
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:

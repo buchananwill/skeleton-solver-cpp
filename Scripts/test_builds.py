@@ -17,12 +17,14 @@ from unittest import mock
 import builds
 import cmake_cache
 import judging
+import lint
 import pictures
 import pin_checks
 import programs
 import sessions
 import toolchains
 from builds import PresetReport
+from lint_files import Finding
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
 from test_support import ScratchDirectory, accept_every_tool, report_xml
@@ -218,6 +220,13 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(len(set(builds.PRESETS)), 15)
         self.assertEqual(builds.CLOSING_PRESETS, ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"))
         self.assertLessEqual(set(builds.CLOSING_PRESETS), set(builds.PRESETS))
+
+    def test_the_viewer_preset_is_none_of_the_fifteen_so_no_other_operation_takes_it(self):
+        self.assertEqual(builds.VIEWER_PRESET, "windows_viewer")
+        self.assertNotIn(builds.VIEWER_PRESET, builds.PRESETS)
+        self.assertNotIn(builds.VIEWER_PRESET, builds.CLOSING_PRESETS)
+        with self.assertRaisesRegex(Refusal, "no preset named windows_viewer"):
+            builds.require_preset(builds.VIEWER_PRESET)
 
     def test_an_unknown_preset_is_refused_with_the_roster(self):
         with self.assertRaisesRegex(Refusal, "no preset named windows_gcc; the presets are windows_msvc "):
@@ -766,6 +775,55 @@ class PictureOperationsTest(ScratchDirectory):
             builds.render_of(CASES[:2])(self.session)
         self.assertEqual(failure.exception.lines, ("single_case_1: wrote no file",))
         self.assertTrue((directory / pictures.PAGE).is_file())
+
+
+class ViewerCheckTest(BuildsTest):
+    preset = builds.VIEWER_PRESET
+
+    def check(self, report: lint.Report) -> tuple[Verdict, list[str], mock.Mock]:
+        output = io.StringIO()
+        with mock.patch.object(lint, "window_report", return_value=report) as window, \
+                contextlib.redirect_stdout(output):
+            verdict = builds.check_viewer(self.toolchain)
+        return verdict, output.getvalue().splitlines(), window
+
+    def test_it_builds_the_viewer_preset_and_then_tidies_the_window_against_what_the_build_fetched(self):
+        _, _, window = self.check(lint.Report([], []))
+        self.assertEqual(len(self.fake.ran("--preset", builds.VIEWER_PRESET)), 1)
+        self.assertEqual(len(self.fake.ran("--build", f"build/{builds.VIEWER_PRESET}")), 1)
+        window.assert_called_once()
+        self.assertEqual(window.call_args.args[:2], (self.toolchain, self.repository))
+
+    def test_with_no_frame_check_yet_a_clean_build_and_tidy_is_incomplete_and_says_so(self):
+        verdict, lines, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.INCOMPLETE)
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(lines[0], "no frame check exists yet for windows_viewer")
+        self.assertEqual(lines[1], "windows_viewer: INCOMPLETE")
+
+    def test_a_tidy_finding_fails_the_preset_and_is_named_by_its_line(self):
+        found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "no header providing vector")
+        verdict, lines, _ = self.check(lint.Report([found], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines, ["  demo/viewer/a.cpp:3: misc-include-cleaner: no header providing vector",
+                                 "windows_viewer: FAIL"])
+
+    def test_a_finding_outranks_a_tidy_that_could_not_run_on_another_file(self):
+        found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "unused")
+        verdict, lines, _ = self.check(lint.Report([found], ["clang-tidy failed on b.cpp"]))
+        self.assertEqual((verdict, lines[-1]), (Verdict.FAIL, "windows_viewer: FAIL"))
+
+    def test_a_tidy_that_could_not_run_leaves_the_preset_incomplete_with_its_reason(self):
+        verdict, lines, _ = self.check(lint.Report([], ["clang-tidy failed on b.cpp"]))
+        self.assertEqual(verdict, Verdict.INCOMPLETE)
+        self.assertIn("  refused: clang-tidy failed on b.cpp", lines)
+
+    def test_a_failed_build_fails_before_anything_is_tidied(self):
+        self.fake.build_code = 1
+        verdict, lines, window = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines[-1], "windows_viewer: FAIL")
+        window.assert_not_called()
 
 
 class OperationTest(unittest.TestCase):

@@ -57,6 +57,12 @@ function(skeleton_solver_apply_build_mode)
     skeleton_solver_read_flag_list(force_include force_include ${flag_style})
     add_compile_options("SHELL:${force_include} \"${CMAKE_CURRENT_SOURCE_DIR}/tests/build_mode_check.h\"")
 endfunction()
+
+option(SKELETON_SOLVER_VIEWER "Build the interactive demo; fetches SDL3 and Dear ImGui" OFF)
+if(SKELETON_SOLVER_VIEWER)
+    add_subdirectory(demo/third_party)  # ahead of the build mode and the warnings
+endif()
+
 skeleton_solver_apply_build_mode()
 
 set(skeleton_solver_asan_runtime "")
