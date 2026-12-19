@@ -53,7 +53,13 @@ class FormatTest(ScratchRepository):
     def test_an_empty_output_for_a_file_with_content_is_refused_and_never_written(self):
         path = self.write("solver/src/a.cpp", "int  f();\n")
         empty = subprocess.CompletedProcess([], 0, b"", b"")
-        with mock.patch.object(programs, "run_or_refuse", return_value=empty):
+        real = programs.run_or_refuse
+
+        def formatter_gives_nothing(what, *arguments, **keywords):
+            # Listing the files is git's call through the same function, and it stays real.
+            return empty if what.startswith("clang-format") else real(what, *arguments, **keywords)
+
+        with mock.patch.object(programs, "run_or_refuse", side_effect=formatter_gives_nothing):
             with self.assertRaisesRegex(Refusal, "no output for solver/src/a.cpp"):
                 lint.format_files(TOOLCHAIN, self.root, [])
         self.assertEqual(path.read_bytes(), b"int  f();\n")
