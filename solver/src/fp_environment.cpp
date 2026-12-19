@@ -18,12 +18,11 @@ bool reads_subnormals();
 
 bool is_fp_environment_supported()
 {
-    bool const sources_avoid_fusion = fp_environment_avoids_fusion() && hypotenuse_avoids_fusion()
-                                      && loop_crossing_avoids_fusion() && planar_geometry_avoids_fusion()
-                                      && ray_intersection_avoids_fusion() && tolerances_avoids_fusion()
-                                      && vector_math_avoids_fusion() && weight_door_avoids_fusion()
-                                      && normalisation_conversions_avoids_fusion() && arrivals_avoids_fusion()
-                                      && causality_check_avoids_fusion();
+    bool const sources_avoid_fusion =
+        fp_environment_avoids_fusion() && hypotenuse_avoids_fusion() && loop_crossing_avoids_fusion()
+        && planar_geometry_avoids_fusion() && ray_intersection_avoids_fusion() && tolerances_avoids_fusion()
+        && vector_math_avoids_fusion() && weight_door_avoids_fusion() && normalisation_conversions_avoids_fusion()
+        && causality_check_avoids_fusion() && arrivals_avoids_fusion();
     return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && sources_avoid_fusion;
 }
 
