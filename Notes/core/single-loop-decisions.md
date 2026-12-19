@@ -361,8 +361,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     `sort_stably`, in guarded sources.
 48. **No strong value of a double is compared as such**: code compares `.value`, as `strong_value` withholds equality
     there (SSC.D177), and no public struct gains an operator.
-49. **Each new source that computes carries its fusion probe, joined to `is_fp_environment_supported`** (SSC.D175), and
-    enters the solver's list, the unity smoke and node 5's unity probe.
+49. **Each new source whose own code performs floating-point arithmetic carries its fusion probe, joined to
+    `is_fp_environment_supported`** (SSC.D175), and enters the solver's list, the unity smoke and
+    node 5's unity probe. A source that only compares, or only calls node 5, carries no probe and still enters those
+    three lists (amended by SSC.D231).
 50. **The C++ follows cpp-style and cpp-safety**: open structs and free functions, no raw pointer, at most four
     parameters, ids re-resolved after any growth (CSAFE.R1), every loop bounded by what it walks, and none recursive.
 51. **The pun check covers every struct of the three specs' §1 and every parameter list but four** (scope 68, CPS.R70):

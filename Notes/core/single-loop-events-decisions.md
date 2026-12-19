@@ -33,7 +33,8 @@ solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals,
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.
 `solver_state`, `step_input`, `step_result` and `ring_direction` are node 7's §1.
 
-`solver/src/wavefront_member.h`
+`solver/src/wavefront_member.h`, which also holds the three link structs that `solver_state` and the functions of
+`wavefront_links.h` use (amended by SSC.D228)
 
 ```cpp
 // wavefront_member.h: upstream's numbers in the link arrays: an id, a token below -1, or -1 as no value
@@ -50,6 +51,9 @@ using first_departure_id = strong_value<struct first_departure_id_tag, edge_id>;
 using widdershins_collider_id = strong_value<struct widdershins_collider_id_tag, edge_id>;
 using clockwise_collider_id = strong_value<struct clockwise_collider_id_tag, edge_id>;
 using wavefront_ring = strong_value<struct wavefront_ring_tag, std::vector<edge_id>>; // clockwise
+struct wavefront_links { clockwise_link clockwise; widdershins_link widdershins; };
+struct linked_segment { segment_from_id from; clockwise_link to; }; // a segment before it is known to be sound
+struct collapse_sides { widdershins_collider_id widdershins; clockwise_collider_id clockwise; };
 ```
 
 `solver/src/orbit.h`
@@ -88,12 +92,9 @@ struct collision_event
 struct collision_memo { std::map<std::array<int, 2>, std::vector<collision_event>> events; }; // [instigator, target]
 ```
 
-`solver/src/wavefront_links.h`
+`solver/src/wavefront_links.h`, functions only (amended by SSC.D228)
 
 ```cpp
-struct wavefront_links { clockwise_link clockwise; widdershins_link widdershins; };
-struct linked_segment { segment_from_id from; clockwise_link to; }; // a segment before it is known to be sound
-struct collapse_sides { widdershins_collider_id widdershins; clockwise_collider_id clockwise; };
 void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node);
 void retire_bisectors(solver_state& state, std::span<edge_id const> ids);
 bool are_neighbours(solver_state const& state, colliding_edges pair);
