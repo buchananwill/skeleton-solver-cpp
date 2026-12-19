@@ -158,9 +158,12 @@ using projection_outcome = std::variant<offset_projection, geometry_error>;
 using strips_outcome = std::variant<std::vector<strip>, geometry_error>;
 [[nodiscard]] strips_outcome compute_strips(solve_result const& solved, strip_options const& options);
 // geometry_measures.h: CAP-18 (DIFF-14), as §5 question 4 recommends
-[[nodiscard]] double compute_strip_area(strip const& measured);
-[[nodiscard]] double compute_ring_area(std::span<vector2 const> ring);
-[[nodiscard]] double compute_boundary_scale(std::span<vector2 const> boundary);
+using strip_area = strong_value<struct strip_area_tag, double>;
+using ring_area = strong_value<struct ring_area_tag, double>;          // signed, clockwise negative
+using boundary_scale = strong_value<struct boundary_scale_tag, double>;
+[[nodiscard]] strip_area compute_strip_area(strip const& measured);
+[[nodiscard]] ring_area compute_ring_area(std::span<vector2 const> ring);
+[[nodiscard]] boundary_scale compute_boundary_scale(std::span<vector2 const> boundary);
 ```
 
 **Private, in namespace `skeleton_solver::detail`.** Only what more than one file calls is shown (CPS.R72).
@@ -169,7 +172,8 @@ using strips_outcome = std::variant<std::vector<strip>, geometry_error>;
 // tolerance_constants.h, gains
 inline constexpr double pi = 0x1.921fb54442d18p+1; // Math.PI
 // direction_angle.h
-[[nodiscard]] double compute_direction_angle(vector2 direction); // Math.atan2(direction.y, direction.x)
+using direction_angle = strong_value<struct direction_angle_tag, double>; // radians, in [-pi, pi], as Math.atan2's
+[[nodiscard]] direction_angle compute_direction_angle(vector2 direction);  // Math.atan2(direction.y, direction.x)
 // geometry_environment.h; geometry_fusion_probe.h declares one probe per geometry source, as fusion_probe.h does
 [[nodiscard]] bool is_geometry_environment_supported(); // is_fp_environment_supported and every geometry probe
 // geometry_checks.h
@@ -198,8 +202,9 @@ using outgoing_wall = strong_value<struct outgoing_wall_tag, exterior_id>;
 [[nodiscard]] std::vector<street_run> group_runs(graph const& solved, same_street_predicate const& same_street);
 [[nodiscard]] std::vector<street_run> merge_short_runs(graph const& solved, std::vector<street_run> runs,
                                                        skeleton_solver::min_edge_length floor);
-[[nodiscard]] double compute_interior_angle(graph const& solved, incoming_wall incoming, outgoing_wall outgoing);
-[[nodiscard]] double compute_wall_length(graph const& solved, exterior_id wall);
+[[nodiscard]] skeleton_solver::interior_angle compute_interior_angle(graph const& solved, incoming_wall incoming,
+                                                                     outgoing_wall outgoing);
+[[nodiscard]] skeleton_solver::wall_length compute_wall_length(graph const& solved, exterior_id wall);
 // corner_transfer.h: applyCornerCorrection and all it calls
 void apply_corner_correction(graph const& solved, std::vector<strip>& strips, strip_options const& options);
 ```
@@ -404,6 +409,27 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     | the differential and invariant rows | the data, and the reader's geometry part |
     | the node's completion | node 1's gate |
 
+### Scalars by quantity
+
+51. **Each scalar result is typed by the quantity it is, one `strong_value<Tag, double>` role per result** (CPS.R70,
+    CPS.R71): `strip_area`, `ring_area` and `boundary_scale`; `direction_angle`, in radians over [-pi, pi], the range
+    `Math.atan2` returns; and `interior_angle`, in radians over (0, 2 pi]. The two angles are two roles with two
+    ranges, and each role wraps the double directly, never another role (SSC.D48). `compute_wall_length` returns the
+    `wall_length` that a corner side already holds, by the same rule.
+52. **Every function of §1 that returns or takes one of these quantities uses its type, and its body works on raw
+    doubles inside its own source and wraps only at its boundary**, because `strong_value` has no arithmetic and no
+    ordering (CPS.R71, SSC.D48): `compute_direction_angle` wraps `atan2`'s double once, on return, and
+    `compute_strip_area` subtracts its holes' areas as doubles and wraps the difference.
+53. **Arithmetic and comparison over these quantities read `.value` inside the one probed source that owns the
+    operation, never an operator on the strong type** (CPS.R70, CPS.R71): `skeleton_faces` owns a face walk's turn,
+    `2 * pi` added to a direction-angle difference, and the sort of a node's neighbours on angle (decisions 27, 28);
+    `street_runs` owns an interior angle's difference, the bend `fabs(angle - pi)` and the summed run lengths
+    (decisions 33, 34); `tile_union` owns the stitch's angle deltas (decision 37); and `corner_transfer` owns the
+    mitre classifier's `fabs(angle - pi)` and `angle < pi`, and the least frontage from `compute_boundary_scale`
+    (decisions 38, 40). The tiling check sums areas it computes itself, as raw doubles in the test (geometry proof 11),
+    and the `measures` rows compare a result's `.value`. Whether a quantity may opt in to arithmetic or ordering is §5
+    question 9.
+
 ## 3. Deferred (explicitly out of scope)
 
 - Drawing rings and strips in either demo: node 11, whose exit names the demos.
@@ -426,3 +452,4 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
 | 4 | What do CAP-18's three helpers compute? | **Strip area as upstream's tests: the boundary's absolute area less each hole's; ring area signed, clockwise negative; boundary scale as `exteriorScale`: the bounding diagonal, 1 when it is not positive**, each area by `compute_signed_area`, the relative shoelace, so a far translation keeps it (DIFF-08's reason). Upstream exports none, so none is compared. |
 | 5 | May the node-offset table be indexed by node id, where DIFF-56 follows upstream's map order? | **Yes, under DIFF-65**: every reader, upstream's included, looks a time up by node, and no other output reads the order. |
 | 6 | Does "bit for bit, as recursion needs" cover what recursion does not call? | **Yes: every value of the layer** *(interpretation of scope 26)*, corner correction and minimum lengths included, with recursion's calls as the reason, and its queries in the values form. |
+| 9 | Does `strong_value` stay without arithmetic and ordering while node 10 types its results by quantity? | **Keep `strong_value` bare; type each result by role, as decisions 51 to 53 declare; and rule separately, later, whether a quantity may opt in to concrete arithmetic and ordering.** The cost: each use is an unwrap to `.value`, at every turn, bend, sort and sum of decision 53, and an opt-in policy touches CPS.R71, which gives a strong type no ordering and no arithmetic, and SSC.D48, which kept both out of `strong_value`. |
