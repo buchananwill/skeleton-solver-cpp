@@ -38,6 +38,10 @@ solver/CHANGELOG.md        one line under `### API changes`, naming these header
 tools/oracle_reader/   skeleton_solver_oracle_reader: include/skeleton_solver_oracle/, src/; a header per primary type
 demo/                  CMakeLists.txt
   drawing/             skeleton_solver_demo_drawing: include/skeleton_solver_demo/{scene,panel_view,svg}.h, src/
+                       amended by SSC.D204: also include/skeleton_solver_demo/{element_class,edge_class,
+                       element_colour,page_colour,report_lines}.h, declared by node 9 §1 and its canvas §1
+  document/            skeleton_solver_demo_document, node 9's: include/skeleton_solver_demo/source_failure.h
+                       (amended by SSC.D204)
   source/              skeleton_solver_demo_source: source.h, oracle_source.cpp
   skeleton_svg/        skeleton_svg: main.cpp
 tests/                 oracle_reader_tests.cpp, headless_demo_tests.cpp, public_types_pun_checks.cpp
@@ -123,7 +127,7 @@ struct panel_view { panel_point inset; skeleton_solver::vector2 top_left; view_u
 [[nodiscard]] std::optional<panel_point> map_point(panel_view const& view, skeleton_solver::vector2 point);
 [[nodiscard]] std::string draw_svg(scene const& drawn);
 
-struct source_failure { std::string message; };                               // source.h
+struct source_failure { std::string message; };      // was: source.h; demo/document's source_failure.h (SSC.D204)
 [[nodiscard]] std::variant<scene, source_failure> read_scene(std::string const& path);
 }
 ```

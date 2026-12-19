@@ -27,9 +27,12 @@ tests/                        solve_steps_tests, solve_sound_tests, solve_stages
 tests/parity/main.cpp         skeleton_solver_parity, outside CTest
 tests/oracle/solve/           index.txt, <family>/<name>.case, <family>/<name>.trace
 tools/oracle/                 solve_corpus.mjs, solve_format.mjs, solve_proof.mjs
-tools/oracle_reader/          gains solve_index, its header and source
-demo/source/                  solve_source.cpp: read_scene by the solve; no reader
-demo/replay/                  replay_source.{h,cpp}: skeleton_solver_demo_replay, node 4's oracle source renamed
+tools/oracle_reader/          gains solve_index, its header and source, and outcome_comparison, its header and source
+                              (amended by SSC.D204)
+demo/source/                  solve_source.cpp: read_scene by the solve; no reader; reads through demo/document's
+                              parser and solves by solve_stepped (amended by SSC.D204)
+demo/replay/                  replay_source.{h,cpp}: skeleton_solver_demo_replay, node 4's oracle source renamed, made
+                              by whichever of nodes 7 and 9 lands first (amended by SSC.D204)
 Scripts/dev.py                the parity check inside `test`, `verify` and `gate`
 ```
 
@@ -47,14 +50,22 @@ struct solve_case_entry { solve_family_name family; case_name name; std::optiona
 }
 ```
 
+`tools/oracle_reader/include/skeleton_solver_oracle/outcome_comparison.h` (amended by SSC.D204)
+
+```cpp
+namespace skeleton_solver_oracle
+{
+[[nodiscard]] std::vector<std::string> find_outcome_differences( // was: tests/solve_comparison.h's
+    skeleton_solver::stepped_solve_outcome const& actual, case_record const& expected);
+}
+```
+
 `tests/case_solve.h`, `tests/solve_comparison.h`, `tests/solve_invariants.h`, `tests/wavefront_invariants.h`
 
 ```cpp
 namespace skeleton_solver_tests
 {
 [[nodiscard]] skeleton_solver::stepped_solve_outcome solve_case(skeleton_solver_oracle::case_input const& input);
-[[nodiscard]] std::vector<std::string> find_outcome_differences(
-    skeleton_solver::stepped_solve_outcome const& actual, skeleton_solver_oracle::case_record const& expected);
 [[nodiscard]] std::vector<std::string> find_trace_differences(
     skeleton_solver_oracle::case_input const& input, skeleton_solver_oracle::trace const& expected);
 [[nodiscard]] std::vector<std::string> find_unsoundness(skeleton_solver::solve_result const& result,
@@ -173,7 +184,8 @@ tests/oracle/solve/index.txt
 
 12. **Every comparison is by bits, with NaN equal by being NaN and no tolerance** (oracle 27): topology, counts, every
     order, flags, loop maps, normalisation, each diagnostic's kind, element and magnitude, and the first failed
-    snapshot.
+    snapshot. The outcome's comparison is the reader library's `skeleton_solver_oracle::find_outcome_differences`, so
+    the tests, the parity check and node 9's viewer share one comparison (amended by SSC.D204).
 13. **The trace is read through the production pipeline's observer** (CT.R2, CT.R13): the test passes `solve_observed`
     a reader of its own and reimplements neither the loop nor what precedes it. A token standing in a slot at a boundary
     is a difference, as the trace cannot say one.
@@ -234,11 +246,14 @@ tests/oracle/solve/index.txt
     its exits and the drawing are unchanged.
 28. **Its input is a case file's leading input records**, read by the demo's own small parser up to `outcome` or
     `end`, so `render` and the picture check keep their files, a person can write one by hand, and `skeleton_svg`
-    depends on the library alone as scope §1 says and SSC.D108 allowed only until this node.
-29. **That parser is held to the development reader's over all 1,071 cases by a test**, as it is the one thing the two
-    write twice.
+    depends on the library alone as scope §1 says and SSC.D108 allowed only until this node. That parser is
+    `demo/document`'s, the one node 9's demo uses, and `demo/source/solve_source.cpp` reads through it and solves by
+    `solve_stepped` (amended by SSC.D204).
+29. **That parser, `demo/document`'s (amended by SSC.D204), is held to the development reader's over all 1,071 cases by
+    a test**, as it is the one thing the two write twice.
 30. **The replay stays as a source of its own for the tests, the viewer and divergence hunting** (SSC.D103), and node
-    4's render rows move to it, as a holed solve differs from its record until node 8.
+    4's render rows move to it, as a holed solve differs from its record until node 8. Whichever of nodes 7 and 9 lands
+    first makes `demo/replay`, and until node 7's move `skeleton_svg` calls `read_replay_scene` (amended by SSC.D204).
 31. **The picture check's byte comparison across presets now covers the solver**, since each picture is of a solve made
     on that preset.
 
