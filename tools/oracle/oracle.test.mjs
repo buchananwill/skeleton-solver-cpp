@@ -8,6 +8,7 @@ import {dirname, join} from 'node:path';
 import {describe, before, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import './oracle_boundary.test.mjs';
+import './oracle_geometry.test.mjs';
 import './oracle_numeric.test.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {doubleFromBits} from './double_bits.mjs';

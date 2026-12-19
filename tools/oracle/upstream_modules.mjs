@@ -112,7 +112,7 @@ function compilerOptions(ts, sources) {
     return options;
 }
 
-/** Counts the instances that `freshNumeric` gave, each of which names its scripts apart. */
+/** Counts the instances that `freshNumeric` and `freshCore` gave, each of which names its scripts apart. */
 let freshInstances = 0;
 
 /**
@@ -157,6 +157,8 @@ export function loadUpstream(root, sources) {
         // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
         freshNumeric: math =>
             mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `?instance=${++freshInstances}`, math))),
+        // The whole of core compiled anew, to observe upstream's geometry through a `Math` of its own.
+        freshCore: math => loaderOf(compilation, `?instance=${++freshInstances}`, math)(ENTRIES.core),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),

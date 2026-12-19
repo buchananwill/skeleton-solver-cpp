@@ -3,6 +3,8 @@
 //   main.mjs emit <upstream-root> <directory> forward|reverse
 //   main.mjs numeric <upstream-root> <directory> <window>
 //   main.mjs boundary <upstream-root> <directory>
+//   main.mjs geometry <upstream-root> <directory>
+//   main.mjs geometry_unswept <upstream-root> <directory>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
@@ -12,8 +14,12 @@ import {writeBoundary} from './boundary_format.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary} from './boundary_record.mjs';
 import {casePath, gatherCases, writeUnder} from './corpus.mjs';
-import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
+import {BOUNDARY_DIRECTORY, GEOMETRY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
 import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
+import {gatherGeometryCases, isUnswept} from './geometry_corpus.mjs';
+import {gatherGeometry, gatherGeometryOf} from './geometry_gather.mjs';
+import {writeGeometry} from './geometry_format.mjs';
+import {proveGeometryData} from './geometry_proof.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
@@ -62,13 +68,46 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
-/** The boundary data alone, which fails unless it proves its coverage (boundary decision 56). */
-function emitBoundary(root, directory) {
+/**
+ * The data sets besides the case corpus, each the mode that writes it alone and the directory it lies in: the boundary
+ * data, which fails unless it proves its coverage (boundary decision 56), and the geometry data, which fails unless its
+ * queries reach what geometry proof decision 6 requires.
+ */
+const DATA_SETS = {
+    boundary: {directory: BOUNDARY_DIRECTORY, write: (upstream, to) => writeBoundary(gatherBoundary(upstream), to)},
+    geometry: {directory: GEOMETRY_DIRECTORY, write: (upstream, to) => writeGeometry(gatherGeometry(upstream), to)},
+};
+
+/**
+ * What a child under `--jitless` writes of a data set, where the set holds more than it can solve in the time an
+ * operation has: the mode that writes it, and the failures of a comparison with the whole that are no failure. The
+ * geometry data of the sweep's 941 cells takes some ten minutes to solve there, and its 133 other cases are solved at
+ * once, so the child writes those alone, and its index is the one that differs.
+ */
+const JITLESS_SUBSETS = {
+    geometry: {
+        mode: 'geometry_unswept',
+        excused: failure => failure.startsWith('surplus: ') || failure === 'differs: index.txt',
+    },
+};
+
+/** The mode that writes `set` alone, which a child under another mode of Node runs. */
+const emitSet = set => (root, directory) => {
     const {upstream} = openUpstream(root);
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
+    DATA_SETS[set].write(upstream, join(directory, DATA_SETS[set].directory));
+};
+
+/** The geometry data of the cases that are not the sweep's, alone. */
+function emitGeometryUnswept(root, directory) {
+    const {upstream} = openUpstream(root);
+    const cases = gatherGeometryCases(upstream, isUnswept);
+    writeGeometry(gatherGeometryOf(upstream, cases), join(directory, GEOMETRY_DIRECTORY));
 }
 
-/** Solves every case and writes the export, in list order or its reverse, the numeric vectors and the boundary data. */
+/**
+ * Solves every case and writes the export, in list order or its reverse, the numeric vectors, the boundary data and the
+ * geometry data.
+ */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
@@ -82,7 +121,7 @@ function emit(root, directory, order) {
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
+    for (const {directory: set, write} of Object.values(DATA_SETS)) write(upstream, join(directory, set));
 }
 
 function prove(root, directory) {
@@ -91,6 +130,7 @@ function prove(root, directory) {
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
         ...proveBoundary(upstream, directory),
+        ...proveGeometryData(gatherGeometry(upstream), directory),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -102,16 +142,20 @@ function proveFreshExport(root, scratch) {
     runNode([SCRIPT, 'emit', root, first, 'forward']);
     runNode([SCRIPT, 'emit', root, second, 'reverse']);
     assertNoFailures('determinism', compareTrees(first, second).failures);
-    // The numeric vectors and the boundary data are the same bytes under `--jitless` (numeric decision 33); they hold
-    // no golden.
+    // The numeric vectors, the boundary data and the geometry data are the same bytes under `--jitless` (numeric
+    // decision 33); they hold no golden.
     const jitlessNumeric = join(scratch, 'jitless-numeric');
     runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
-    const jitlessBoundary = join(scratch, 'jitless-boundary');
-    runNode(['--jitless', SCRIPT, 'boundary', root, jitlessBoundary]);
+    const jitlessSets = Object.entries(DATA_SETS).flatMap(([name, {directory: set}]) => {
+        const {mode = name, excused = () => false} = JITLESS_SUBSETS[name] ?? {};
+        const jitless = join(scratch, `jitless-${name}`);
+        runNode(['--jitless', SCRIPT, mode, root, jitless]);
+        return compareTrees(join(jitless, set), join(first, set), NO_GOLDENS).failures
+            .filter(failure => !excused(failure));
+    });
     assertNoFailures('determinism under --jitless', [
         ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
-        ...compareTrees(join(first, BOUNDARY_DIRECTORY), join(jitlessBoundary, BOUNDARY_DIRECTORY), NO_GOLDENS)
-            .failures,
+        ...jitlessSets,
     ]);
     runNode([SCRIPT, 'prove', root, first]);
     // Each detector fires on a plant before any success is reported (decision 42).
@@ -161,7 +205,9 @@ const MODES = {
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
-    boundary: {fewest: 2, most: 2, run: emitBoundary},
+    boundary: {fewest: 2, most: 2, run: emitSet('boundary')},
+    geometry: {fewest: 2, most: 2, run: emitSet('geometry')},
+    geometry_unswept: {fewest: 2, most: 2, run: emitGeometryUnswept},
     prove: {fewest: 2, most: 2, run: prove},
 };
 

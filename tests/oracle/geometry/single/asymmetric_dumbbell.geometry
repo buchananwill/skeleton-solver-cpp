@@ -1,0 +1,742 @@
+skeleton_geometry 1
+node_offsets 16 0 0 0 0 0 0 0 0 0 0 0 0 1 1 7 5
+max_offset 7
+projection 0
+ring 0 12
+ring_vertex 0 0 0 0 12 0
+ring_vertex 0 1 0 10 13 1
+ring_vertex 0 2 10 10 14 2
+ring_vertex 0 3 10 6 15 3
+ring_vertex 0 4 20 6 16 4
+ring_vertex 0 5 20 12 17 5
+ring_vertex 0 6 34 12 18 6
+ring_vertex 0 7 34 -2 19 7
+ring_vertex 0 8 20 -2 20 8
+ring_vertex 0 9 20 4 21 9
+ring_vertex 0 10 10 4 22 10
+ring_vertex 0 11 10 0 23 11
+projection 1.4000000000000001
+ring 0 5
+ring_vertex 0 0 1.4000000000000001 1.4000000000000001 12 0
+ring_vertex 0 1 1.4000000000000001 8.6 13 1
+ring_vertex 0 2 8.6 8.6 14 2
+ring_vertex 0 3 8.6 5 25 10
+ring_vertex 0 4 8.6 1.4000000000000001 23 11
+ring 1 5
+ring_vertex 1 0 21.4 5 24 4
+ring_vertex 1 1 21.4 10.6 17 5
+ring_vertex 1 2 32.6 10.6 18 6
+ring_vertex 1 3 32.6 -0.5999999999999999 19 7
+ring_vertex 1 4 21.4 -0.5999999999999999 20 8
+projection 1.75
+ring 0 5
+ring_vertex 0 0 1.7499999999999998 1.7499999999999998 12 0
+ring_vertex 0 1 1.7499999999999998 8.25 13 1
+ring_vertex 0 2 8.25 8.25 14 2
+ring_vertex 0 3 8.25 5 25 10
+ring_vertex 0 4 8.25 1.7499999999999998 23 11
+ring 1 5
+ring_vertex 1 0 21.75 5 24 4
+ring_vertex 1 1 21.75 10.25 17 5
+ring_vertex 1 2 32.25 10.25 18 6
+ring_vertex 1 3 32.25 -0.2500000000000002 19 7
+ring_vertex 1 4 21.75 -0.2500000000000002 20 8
+projection 3.5
+ring 0 5
+ring_vertex 0 0 3.4999999999999996 3.4999999999999996 12 0
+ring_vertex 0 1 3.4999999999999996 6.5 13 1
+ring_vertex 0 2 6.5 6.5 14 2
+ring_vertex 0 3 6.5 5 25 10
+ring_vertex 0 4 6.5 3.4999999999999996 23 11
+ring 1 5
+ring_vertex 1 0 23.5 5 24 4
+ring_vertex 1 1 23.5 8.5 17 5
+ring_vertex 1 2 30.5 8.5 18 6
+ring_vertex 1 3 30.5 1.4999999999999996 19 7
+ring_vertex 1 4 23.5 1.4999999999999996 20 8
+projection 4.2
+ring 0 5
+ring_vertex 0 0 4.2 4.2 12 0
+ring_vertex 0 1 4.2 5.8 13 1
+ring_vertex 0 2 5.8 5.8 14 2
+ring_vertex 0 3 5.8 5 25 10
+ring_vertex 0 4 5.8 4.2 23 11
+ring 1 5
+ring_vertex 1 0 24.2 5 24 4
+ring_vertex 1 1 24.2 7.8 17 5
+ring_vertex 1 2 29.8 7.8 18 6
+ring_vertex 1 3 29.8 2.2 19 7
+ring_vertex 1 4 24.2 2.2 20 8
+projection 7
+projection 0.9999999999999999
+digest da6937a657f8a0be
+projection 1
+digest dbfc8758a58353ec
+projection 1.0000000000000002
+digest 351e5d6e1ca16418
+projection 4.999999999999999
+digest 33d3b9f8cf63c7fd
+projection 5
+digest 448f15d54b7e19bb
+projection 5.000000000000001
+digest 6ab258297cfae359
+projection 6.999999999999999
+digest 4b833804142e18d0
+projection 7
+digest cbf29ce484222325
+projection 7.000000000000001
+digest cbf29ce484222325
+strips 0 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 0
+strip_boundary 1 0
+strip_boundary 2 0
+strip_boundary 3 0
+strip_boundary 4 0
+strip_boundary 5 0
+strip_boundary 6 0
+strip_boundary 7 0
+strip_boundary 8 0
+strip_boundary 9 0
+strip_boundary 10 0
+strip_boundary 11 0
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 1.4000000000000001 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 1.4000000000000001 8.6 1.4000000000000001 1.4000000000000001
+strip_boundary 1 4 0 10 10 10 8.6 8.6 1.4000000000000001 8.6
+strip_boundary 2 5 10 10 10 6 9 5 8.6 5 8.6 8.6
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 21.4 10.6 21.4 5 21 5
+strip_boundary 5 4 20 12 34 12 32.6 10.6 21.4 10.6
+strip_boundary 6 4 34 12 34 -2 32.6 -0.5999999999999999 32.6 10.6
+strip_boundary 7 4 34 -2 20 -2 21.4 -0.5999999999999999 32.6 -0.5999999999999999
+strip_boundary 8 5 20 -2 20 4 21 5 21.4 5 21.4 -0.5999999999999999
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 8.6 1.4000000000000001 8.6 5 9 5
+strip_boundary 11 4 10 0 0 0 1.4000000000000001 1.4000000000000001 8.6 1.4000000000000001
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 1.75 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 1.75 8.25 1.75 1.75
+strip_boundary 1 4 0 10 10 10 8.25 8.25 1.75 8.25
+strip_boundary 2 5 10 10 10 6 9 5 8.25 5 8.25 8.25
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 21.75 10.25 21.75 5 21 5
+strip_boundary 5 4 20 12 34 12 32.25 10.25 21.75 10.25
+strip_boundary 6 4 34 12 34 -2 32.25 -0.25 32.25 10.25
+strip_boundary 7 4 34 -2 20 -2 21.75 -0.25 32.25 -0.25
+strip_boundary 8 5 20 -2 20 4 21 5 21.75 5 21.75 -0.25
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 8.25 1.75 8.25 5 9 5
+strip_boundary 11 4 10 0 0 0 1.75 1.75 8.25 1.75
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 3.5 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 3.5 6.5 3.5 3.5
+strip_boundary 1 4 0 10 10 10 6.5 6.5 3.5 6.5
+strip_boundary 2 5 10 10 10 6 9 5 6.5 5 6.5 6.5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 23.5 8.5 23.5 5 21 5
+strip_boundary 5 4 20 12 34 12 30.5 8.5 23.5 8.5
+strip_boundary 6 4 34 12 34 -2 30.5 1.5 30.5 8.5
+strip_boundary 7 4 34 -2 20 -2 23.5 1.5 30.5 1.5
+strip_boundary 8 5 20 -2 20 4 21 5 23.5 5 23.5 1.5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 6.5 3.5 6.5 5 9 5
+strip_boundary 11 4 10 0 0 0 3.5 3.5 6.5 3.5
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 4.2 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 4.2 5.8 4.2 4.2
+strip_boundary 1 4 0 10 10 10 5.8 5.8 4.2 5.8
+strip_boundary 2 5 10 10 10 6 9 5 5.8 5 5.8 5.8
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 24.2 7.8 24.2 5 21 5
+strip_boundary 5 4 20 12 34 12 29.8 7.8 24.2 7.8
+strip_boundary 6 4 34 12 34 -2 29.8 2.2 29.8 7.8
+strip_boundary 7 4 34 -2 20 -2 24.2 2.2 29.8 2.2
+strip_boundary 8 5 20 -2 20 4 21 5 24.2 5 24.2 2.2
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 5.8 4.2 5.8 5 9 5
+strip_boundary 11 4 10 0 0 0 4.2 4.2 5.8 4.2
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 7 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 3 0 0 0 10 5 5
+strip_boundary 1 3 0 10 10 10 5 5
+strip_boundary 2 4 10 10 10 6 9 5 5 5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 4 20 6 20 12 27 5 21 5
+strip_boundary 5 3 20 12 34 12 27 5
+strip_boundary 6 3 34 12 34 -2 27 5
+strip_boundary 7 3 34 -2 20 -2 27 5
+strip_boundary 8 4 20 -2 20 4 21 5 27 5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 4 10 4 10 0 5 5 9 5
+strip_boundary 11 3 10 0 0 0 5 5
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 1.75 merge_group 2
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 2 0 1 2 1 1
+strip 1 2 2 3 2 1 1
+strip 2 2 4 5 2 1 1
+strip 3 2 6 7 2 1 1
+strip 4 2 8 9 2 1 1
+strip 5 2 10 11 2 1 1
+strip_boundary 0 6 0 0 0 10 10 10 8.25 8.25 1.75 8.25 1.75 1.75
+strip_boundary 1 7 10 10 10 6 20 6 21 5 9 5 8.25 5 8.25 8.25
+strip_boundary 2 7 20 6 20 12 34 12 32.25 10.25 21.75 10.25 21.75 5 21 5
+strip_boundary 3 6 34 12 34 -2 20 -2 21.75 -0.25 32.25 -0.25 32.25 10.25
+strip_boundary 4 7 20 -2 20 4 10 4 9 5 21 5 21.75 5 21.75 -0.25
+strip_boundary 5 7 10 4 10 0 0 0 1.75 1.75 8.25 1.75 8.25 5 9 5
+strip_frontage 0 3 0 0 0 10 10 10
+strip_frontage 1 3 10 10 10 6 20 6
+strip_frontage 2 3 20 6 20 12 34 12
+strip_frontage 3 3 34 12 34 -2 20 -2
+strip_frontage 4 3 20 -2 20 4 10 4
+strip_frontage 5 3 10 4 10 0 0 0
+strips 4.2 merge_group 2
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 2 0 1 2 1 1
+strip 1 2 2 3 2 1 1
+strip 2 2 4 5 2 1 1
+strip 3 2 6 7 2 1 1
+strip 4 2 8 9 2 1 1
+strip 5 2 10 11 2 1 1
+strip_boundary 0 6 0 0 0 10 10 10 5.8 5.8 4.2 5.8 4.2 4.2
+strip_boundary 1 7 10 10 10 6 20 6 21 5 9 5 5.8 5 5.8 5.8
+strip_boundary 2 7 20 6 20 12 34 12 29.8 7.8 24.2 7.8 24.2 5 21 5
+strip_boundary 3 6 34 12 34 -2 20 -2 24.2 2.2 29.8 2.2 29.8 7.8
+strip_boundary 4 7 20 -2 20 4 10 4 9 5 21 5 24.2 5 24.2 2.2
+strip_boundary 5 7 10 4 10 0 0 0 4.2 4.2 5.8 4.2 5.8 5 9 5
+strip_frontage 0 3 0 0 0 10 10 10
+strip_frontage 1 3 10 10 10 6 20 6
+strip_frontage 2 3 20 6 20 12 34 12
+strip_frontage 3 3 34 12 34 -2 20 -2
+strip_frontage 4 3 20 -2 20 4 10 4
+strip_frontage 5 3 10 4 10 0 0 0
+strips 7 merge_group 2
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 2 0 1 2 1 1
+strip 1 2 2 3 2 1 1
+strip 2 2 4 5 2 1 1
+strip 3 2 6 7 2 1 1
+strip 4 2 8 9 2 1 1
+strip 5 2 10 11 2 1 1
+strip_boundary 0 4 0 0 0 10 10 10 5 5
+strip_boundary 1 6 10 10 10 6 20 6 21 5 9 5 5 5
+strip_boundary 2 5 20 6 20 12 34 12 27 5 21 5
+strip_boundary 3 4 34 12 34 -2 20 -2 27 5
+strip_boundary 4 6 20 -2 20 4 10 4 9 5 21 5 27 5
+strip_boundary 5 5 10 4 10 0 0 0 5 5 9 5
+strip_frontage 0 3 0 0 0 10 10 10
+strip_frontage 1 3 10 10 10 6 20 6
+strip_frontage 2 3 20 6 20 12 34 12
+strip_frontage 3 3 34 12 34 -2 20 -2
+strip_frontage 4 3 20 -2 20 4 10 4
+strip_frontage 5 3 10 4 10 0 0 0
+strips 1.75 merge_group 3
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 3 0 1 2 3 1 1 1
+strip 1 3 3 4 5 3 1 1 1
+strip 2 3 6 7 8 3 1 1 1
+strip 3 3 9 10 11 3 1 1 1
+strip_boundary 0 9 0 0 0 10 10 10 10 6 9 5 8.25 5 8.25 8.25 1.75 8.25 1.75 1.75
+strip_boundary 1 9 10 6 20 6 20 12 34 12 32.25 10.25 21.75 10.25 21.75 5 21 5 9 5
+strip_boundary 2 9 34 12 34 -2 20 -2 20 4 21 5 21.75 5 21.75 -0.25 32.25 -0.25 32.25 10.25
+strip_boundary 3 9 20 4 10 4 10 0 0 0 1.75 1.75 8.25 1.75 8.25 5 9 5 21 5
+strip_frontage 0 4 0 0 0 10 10 10 10 6
+strip_frontage 1 4 10 6 20 6 20 12 34 12
+strip_frontage 2 4 34 12 34 -2 20 -2 20 4
+strip_frontage 3 4 20 4 10 4 10 0 0 0
+strips 4.2 merge_group 3
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 3 0 1 2 3 1 1 1
+strip 1 3 3 4 5 3 1 1 1
+strip 2 3 6 7 8 3 1 1 1
+strip 3 3 9 10 11 3 1 1 1
+strip_boundary 0 9 0 0 0 10 10 10 10 6 9 5 5.8 5 5.8 5.8 4.2 5.8 4.2 4.2
+strip_boundary 1 9 10 6 20 6 20 12 34 12 29.8 7.8 24.2 7.8 24.2 5 21 5 9 5
+strip_boundary 2 9 34 12 34 -2 20 -2 20 4 21 5 24.2 5 24.2 2.2 29.8 2.2 29.8 7.8
+strip_boundary 3 9 20 4 10 4 10 0 0 0 4.2 4.2 5.8 4.2 5.8 5 9 5 21 5
+strip_frontage 0 4 0 0 0 10 10 10 10 6
+strip_frontage 1 4 10 6 20 6 20 12 34 12
+strip_frontage 2 4 34 12 34 -2 20 -2 20 4
+strip_frontage 3 4 20 4 10 4 10 0 0 0
+strips 7 merge_group 3
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 3 0 1 2 3 1 1 1
+strip 1 3 3 4 5 3 1 1 1
+strip 2 3 6 7 8 3 1 1 1
+strip 3 3 9 10 11 3 1 1 1
+strip_boundary 0 6 0 0 0 10 10 10 10 6 9 5 5 5
+strip_boundary 1 7 10 6 20 6 20 12 34 12 27 5 21 5 9 5
+strip_boundary 2 6 34 12 34 -2 20 -2 20 4 21 5 27 5
+strip_boundary 3 7 20 4 10 4 10 0 0 0 5 5 9 5 21 5
+strip_frontage 0 4 0 0 0 10 10 10 10 6
+strip_frontage 1 4 10 6 20 6 20 12 34 12
+strip_frontage 2 4 34 12 34 -2 20 -2 20 4
+strip_frontage 3 4 20 4 10 4 10 0 0 0
+strips 1.75 merge_group 4
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 4 0 1 2 3 4 1 1 1 1
+strip 1 4 4 5 6 7 4 1 1 1 1
+strip 2 4 8 9 10 11 4 1 1 1 1
+strip_boundary 0 11 0 0 0 10 10 10 10 6 20 6 21 5 9 5 8.25 5 8.25 8.25 1.75 8.25 1.75 1.75
+strip_boundary 1 11 20 6 20 12 34 12 34 -2 20 -2 21.75 -0.25 32.25 -0.25 32.25 10.25 21.75 10.25 21.75 5 21 5
+strip_boundary 2 12 20 -2 20 4 10 4 10 0 0 0 1.75 1.75 8.25 1.75 8.25 5 9 5 21 5 21.75 5 21.75 -0.25
+strip_frontage 0 5 0 0 0 10 10 10 10 6 20 6
+strip_frontage 1 5 20 6 20 12 34 12 34 -2 20 -2
+strip_frontage 2 5 20 -2 20 4 10 4 10 0 0 0
+strips 4.2 merge_group 4
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 4 0 1 2 3 4 1 1 1 1
+strip 1 4 4 5 6 7 4 1 1 1 1
+strip 2 4 8 9 10 11 4 1 1 1 1
+strip_boundary 0 11 0 0 0 10 10 10 10 6 20 6 21 5 9 5 5.8 5 5.8 5.8 4.2 5.8 4.2 4.2
+strip_boundary 1 11 20 6 20 12 34 12 34 -2 20 -2 24.2 2.2 29.8 2.2 29.8 7.8 24.2 7.8 24.2 5 21 5
+strip_boundary 2 12 20 -2 20 4 10 4 10 0 0 0 4.2 4.2 5.8 4.2 5.8 5 9 5 21 5 24.2 5 24.2 2.2
+strip_frontage 0 5 0 0 0 10 10 10 10 6 20 6
+strip_frontage 1 5 20 6 20 12 34 12 34 -2 20 -2
+strip_frontage 2 5 20 -2 20 4 10 4 10 0 0 0
+strips 7 merge_group 4
+street_calls 12 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 0
+strip 0 4 0 1 2 3 4 1 1 1 1
+strip 1 4 4 5 6 7 4 1 1 1 1
+strip 2 4 8 9 10 11 4 1 1 1 1
+strip_boundary 0 8 0 0 0 10 10 10 10 6 20 6 21 5 9 5 5 5
+strip_boundary 1 7 20 6 20 12 34 12 34 -2 20 -2 27 5 21 5
+strip_boundary 2 9 20 -2 20 4 10 4 10 0 0 0 5 5 9 5 21 5 27 5
+strip_frontage 0 5 0 0 0 10 10 10 10 6 20 6
+strip_frontage 1 5 20 6 20 12 34 12 34 -2 20 -2
+strip_frontage 2 5 20 -2 20 4 10 4 10 0 0 0
+strips 3.5 min_edge_length 10
+street_calls 0
+strip 0 1 0 1 1
+strip 1 2 1 2 2 1 1
+strip 2 2 3 4 2 1 1
+strip 3 1 5 1 1
+strip 4 1 6 1 1
+strip 5 2 7 8 2 1 1
+strip 6 2 9 10 2 1 1
+strip 7 1 11 1 1
+strip_boundary 0 4 0 0 0 10 3.5 6.5 3.5 3.5
+strip_boundary 1 7 0 10 10 10 10 6 9 5 6.5 5 6.5 6.5 3.5 6.5
+strip_boundary 2 7 10 6 20 6 20 12 23.5 8.5 23.5 5 21 5 9 5
+strip_boundary 3 4 20 12 34 12 30.5 8.5 23.5 8.5
+strip_boundary 4 4 34 12 34 -2 30.5 1.5 30.5 8.5
+strip_boundary 5 7 34 -2 20 -2 20 4 21 5 23.5 5 23.5 1.5 30.5 1.5
+strip_boundary 6 7 20 4 10 4 10 0 6.5 3.5 6.5 5 9 5 21 5
+strip_boundary 7 4 10 0 0 0 3.5 3.5 6.5 3.5
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 3 0 10 10 10 10 6
+strip_frontage 2 3 10 6 20 6 20 12
+strip_frontage 3 2 20 12 34 12
+strip_frontage 4 2 34 12 34 -2
+strip_frontage 5 3 34 -2 20 -2 20 4
+strip_frontage 6 3 20 4 10 4 10 0
+strip_frontage 7 2 10 0 0 0
+strips 3.5 mitre 0
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 3.5 3.5 0 3.5 0 10 3.5 10 3.5 6.5
+strip_boundary 1 5 10 10 10 6.5 6.5 6.5 3.5 6.5 3.5 10
+strip_boundary 2 5 6.5 6.5 10 6.5 10 6 9 5 6.5 5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 8.5 23.5 8.5 23.5 5 21 5 20 6
+strip_boundary 5 6 34 12 34 8.5 30.5 8.5 23.5 8.5 20 8.5 20 12
+strip_boundary 6 5 34 -2 30.5 -2 30.5 1.5 30.5 8.5 34 8.5
+strip_boundary 7 5 20 -2 20 1.5 23.5 1.5 30.5 1.5 30.5 -2
+strip_boundary 8 5 23.5 1.5 20 1.5 20 4 21 5 23.5 5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 3.5 6.5 3.5 6.5 5 9 5 10 4
+strip_boundary 11 6 0 0 0 3.5 3.5 3.5 6.5 3.5 10 3.5 10 0
+strip_frontage 0 2 0 3.5 0 10
+strip_frontage 1 2 3.5 10 10 10
+strip_frontage 2 2 10 6.5 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 8.5
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 8.5 34 -2
+strip_frontage 7 2 30.5 -2 20 -2
+strip_frontage 8 2 20 1.5 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 3.5
+strip_frontage 11 2 10 0 0 0
+strips 3.5 mitre 0.39269908169872414
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 3.5 3.5 0 3.5 0 10 3.5 10 3.5 6.5
+strip_boundary 1 5 10 10 10 6.5 6.5 6.5 3.5 6.5 3.5 10
+strip_boundary 2 5 6.5 6.5 10 6.5 10 6 9 5 6.5 5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 8.5 23.5 8.5 23.5 5 21 5 20 6
+strip_boundary 5 6 34 12 34 8.5 30.5 8.5 23.5 8.5 20 8.5 20 12
+strip_boundary 6 5 34 -2 30.5 -2 30.5 1.5 30.5 8.5 34 8.5
+strip_boundary 7 5 20 -2 20 1.5 23.5 1.5 30.5 1.5 30.5 -2
+strip_boundary 8 5 23.5 1.5 20 1.5 20 4 21 5 23.5 5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 3.5 6.5 3.5 6.5 5 9 5 10 4
+strip_boundary 11 6 0 0 0 3.5 3.5 3.5 6.5 3.5 10 3.5 10 0
+strip_frontage 0 2 0 3.5 0 10
+strip_frontage 1 2 3.5 10 10 10
+strip_frontage 2 2 10 6.5 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 8.5
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 8.5 34 -2
+strip_frontage 7 2 30.5 -2 20 -2
+strip_frontage 8 2 20 1.5 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 3.5
+strip_frontage 11 2 10 0 0 0
+strips 3.5 mitre 3.141592653589793
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 3.5 6.5 3.5 3.5
+strip_boundary 1 4 0 10 10 10 6.5 6.5 3.5 6.5
+strip_boundary 2 5 10 10 10 6 9 5 6.5 5 6.5 6.5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 23.5 8.5 23.5 5 21 5
+strip_boundary 5 4 20 12 34 12 30.5 8.5 23.5 8.5
+strip_boundary 6 4 34 12 34 -2 30.5 1.5 30.5 8.5
+strip_boundary 7 4 34 -2 20 -2 23.5 1.5 30.5 1.5
+strip_boundary 8 5 20 -2 20 4 21 5 23.5 5 23.5 1.5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 6.5 3.5 6.5 5 9 5
+strip_boundary 11 4 10 0 0 0 3.5 3.5 6.5 3.5
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+strips 3.5 corner previous
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 3.5 3.5 0 3.5 0 10 3.5 10 3.5 6.5
+strip_boundary 1 5 10 10 10 6.5 6.5 6.5 3.5 6.5 3.5 10
+strip_boundary 2 5 6.5 6.5 10 6.5 10 6 9 5 6.5 5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 6 20 12 23.5 12 23.5 8.5 23.5 5 21 5 20 6
+strip_boundary 5 5 34 12 34 8.5 30.5 8.5 23.5 8.5 23.5 12
+strip_boundary 6 5 34 -2 30.5 -2 30.5 1.5 30.5 8.5 34 8.5
+strip_boundary 7 5 20 -2 20 1.5 23.5 1.5 30.5 1.5 30.5 -2
+strip_boundary 8 5 23.5 1.5 20 1.5 20 4 21 5 23.5 5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 6 10 0 6.5 0 6.5 3.5 6.5 5 9 5 10 4
+strip_boundary 11 5 0 0 0 3.5 3.5 3.5 6.5 3.5 6.5 0
+strip_frontage 0 2 0 3.5 0 10
+strip_frontage 1 2 3.5 10 10 10
+strip_frontage 2 2 10 6.5 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 23.5 12 34 12
+strip_frontage 6 2 34 8.5 34 -2
+strip_frontage 7 2 30.5 -2 20 -2
+strip_frontage 8 2 20 1.5 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 6.5 0 0 0
+corner 0 0 10 1 0 1 1 10 10 10 10 1.5707963267948966 3.5 0 1 previous
+corner 1 10 10 1 1 1 2 10 4 10 4 1.5707963267948966 3.5 1 2 previous
+corner 2 10 6 1 2 1 3 4 10 4 10 4.71238898038469 3.5 2 3 previous
+corner 3 20 6 1 3 1 4 10 6 10 6 4.71238898038469 3.5 3 4 previous
+corner 4 20 12 1 4 1 5 6 14 6 14 1.5707963267948966 3.5 4 5 previous
+corner 5 34 12 1 5 1 6 14 14 14 14 1.5707963267948966 3.5 5 6 previous
+corner 6 34 -2 1 6 1 7 14 14 14 14 1.5707963267948966 3.5 6 7 previous
+corner 7 20 -2 1 7 1 8 14 6 14 6 1.5707963267948966 3.5 7 8 previous
+corner 8 20 4 1 8 1 9 6 10 6 10 4.71238898038469 3.5 8 9 previous
+corner 9 10 4 1 9 1 10 10 4 10 4 4.71238898038469 3.5 9 10 previous
+corner 10 10 0 1 10 1 11 4 10 4 10 1.5707963267948966 3.5 10 11 previous
+corner 11 0 0 1 11 1 0 10 10 10 10 1.5707963267948966 3.5 11 0 previous
+strips 3.5 corner next
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 3.5 3.5 3.5 0 0 0 0 6.5 3.5 6.5
+strip_boundary 1 5 6.5 10 6.5 6.5 3.5 6.5 0 6.5 0 10
+strip_boundary 2 6 6.5 6.5 6.5 10 10 10 10 6 9 5 6.5 5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 8.5 23.5 8.5 23.5 5 21 5 20 6
+strip_boundary 5 5 30.5 12 30.5 8.5 23.5 8.5 20 8.5 20 12
+strip_boundary 6 5 34 1.5 30.5 1.5 30.5 8.5 30.5 12 34 12
+strip_boundary 7 5 23.5 -2 23.5 1.5 30.5 1.5 34 1.5 34 -2
+strip_boundary 8 6 23.5 1.5 23.5 -2 20 -2 20 4 21 5 23.5 5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 3.5 6.5 3.5 6.5 5 9 5 10 4
+strip_boundary 11 5 3.5 0 3.5 3.5 6.5 3.5 10 3.5 10 0
+strip_frontage 0 2 0 0 0 6.5
+strip_frontage 1 2 0 10 6.5 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 8.5
+strip_frontage 5 2 20 12 30.5 12
+strip_frontage 6 2 34 12 34 1.5
+strip_frontage 7 2 34 -2 23.5 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 3.5
+strip_frontage 11 2 10 0 3.5 0
+corner 0 0 10 1 0 1 1 10 10 10 10 1.5707963267948966 3.5 0 1 next
+corner 1 10 10 1 1 1 2 10 4 10 4 1.5707963267948966 3.5 1 2 next
+corner 2 10 6 1 2 1 3 4 10 4 10 4.71238898038469 3.5 2 3 next
+corner 3 20 6 1 3 1 4 10 6 10 6 4.71238898038469 3.5 3 4 next
+corner 4 20 12 1 4 1 5 6 14 6 14 1.5707963267948966 3.5 4 5 next
+corner 5 34 12 1 5 1 6 14 14 14 14 1.5707963267948966 3.5 5 6 next
+corner 6 34 -2 1 6 1 7 14 14 14 14 1.5707963267948966 3.5 6 7 next
+corner 7 20 -2 1 7 1 8 14 6 14 6 1.5707963267948966 3.5 7 8 next
+corner 8 20 4 1 8 1 9 6 10 6 10 4.71238898038469 3.5 8 9 next
+corner 9 10 4 1 9 1 10 10 4 10 4 4.71238898038469 3.5 9 10 next
+corner 10 10 0 1 10 1 11 4 10 4 10 1.5707963267948966 3.5 10 11 next
+corner 11 0 0 1 11 1 0 10 10 10 10 1.5707963267948966 3.5 11 0 next
+strips 3.5 corner none
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 4 0 0 0 10 3.5 6.5 3.5 3.5
+strip_boundary 1 4 0 10 10 10 6.5 6.5 3.5 6.5
+strip_boundary 2 5 10 10 10 6 9 5 6.5 5 6.5 6.5
+strip_boundary 3 4 10 6 20 6 21 5 9 5
+strip_boundary 4 5 20 6 20 12 23.5 8.5 23.5 5 21 5
+strip_boundary 5 4 20 12 34 12 30.5 8.5 23.5 8.5
+strip_boundary 6 4 34 12 34 -2 30.5 1.5 30.5 8.5
+strip_boundary 7 4 34 -2 20 -2 23.5 1.5 30.5 1.5
+strip_boundary 8 5 20 -2 20 4 21 5 23.5 5 23.5 1.5
+strip_boundary 9 4 20 4 10 4 9 5 21 5
+strip_boundary 10 5 10 4 10 0 6.5 3.5 6.5 5 9 5
+strip_boundary 11 4 10 0 0 0 3.5 3.5 6.5 3.5
+strip_frontage 0 2 0 0 0 10
+strip_frontage 1 2 0 10 10 10
+strip_frontage 2 2 10 10 10 6
+strip_frontage 3 2 10 6 20 6
+strip_frontage 4 2 20 6 20 12
+strip_frontage 5 2 20 12 34 12
+strip_frontage 6 2 34 12 34 -2
+strip_frontage 7 2 34 -2 20 -2
+strip_frontage 8 2 20 -2 20 4
+strip_frontage 9 2 20 4 10 4
+strip_frontage 10 2 10 4 10 0
+strip_frontage 11 2 10 0 0 0
+corner 0 0 10 1 0 1 1 10 10 10 10 1.5707963267948966 3.5 0 1 none
+corner 1 10 10 1 1 1 2 10 4 10 4 1.5707963267948966 3.5 1 2 none
+corner 2 10 6 1 2 1 3 4 10 4 10 4.71238898038469 3.5 2 3 none
+corner 3 20 6 1 3 1 4 10 6 10 6 4.71238898038469 3.5 3 4 none
+corner 4 20 12 1 4 1 5 6 14 6 14 1.5707963267948966 3.5 4 5 none
+corner 5 34 12 1 5 1 6 14 14 14 14 1.5707963267948966 3.5 5 6 none
+corner 6 34 -2 1 6 1 7 14 14 14 14 1.5707963267948966 3.5 6 7 none
+corner 7 20 -2 1 7 1 8 14 6 14 6 1.5707963267948966 3.5 7 8 none
+corner 8 20 4 1 8 1 9 6 10 6 10 4.71238898038469 3.5 8 9 none
+corner 9 10 4 1 9 1 10 10 4 10 4 4.71238898038469 3.5 9 10 none
+corner 10 10 0 1 10 1 11 4 10 4 10 1.5707963267948966 3.5 10 11 none
+corner 11 0 0 1 11 1 0 10 10 10 10 1.5707963267948966 3.5 11 0 none
+end

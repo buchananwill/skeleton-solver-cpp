@@ -1,0 +1,18 @@
+skeleton_geometry 1
+digest node_offsets 3d4bddba781117eb
+max_offset 50.00076832171315
+projection 10.000153664342632
+digest ba13ad1571de4eb4
+projection 25.000384160856576
+digest a2c75c4fb9082450
+projection 50.00076832171315
+digest cbf29ce484222325
+strips 10.000153664342632 plain
+digest bc7f4e1116f5ea1c
+strips 25.000384160856576 plain
+digest 6f03b45e2bae1250
+strips 50.00076832171315 plain
+digest 37cb15447a546ec8
+strips 30.00046099302789 merge_group 2
+digest 2aef9d3675b6925b
+end

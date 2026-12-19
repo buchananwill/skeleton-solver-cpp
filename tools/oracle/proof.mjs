@@ -257,7 +257,7 @@ const withoutFalseCulled = graph => ({
 });
 
 /** A live record in the shape the reader answers with: no `detail` and no `context`. */
-function asParsed({item, outcome}) {
+export function asParsed({item, outcome}) {
     const input = {vertices: item.vertices, options: item.options};
     if ('refusal' in outcome) return {...input, outcome: {refusal: outcome.refusal}};
     const {snapshots, result, firstFailedSnapshot} = outcome.stepped;
@@ -324,6 +324,12 @@ export function proveExport(upstream, sources, directory) {
 /** What a data set's file says of itself against the live gather: nothing where it reads back as `expected`. */
 export const matchesLive = (parse, expected) => text =>
     isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : ['differs from the live gather'];
+
+/** An index's text against the live gather: as `format` writes it, and read back by `parse` as it was. */
+export const indexFailures = (format, parse, expected) => text => [
+    ...text === format(expected) ? [] : ['differs from the live gather'],
+    ...isDeepStrictEqual(parse(text), expected) ? [] : ['reads back as another index'],
+];
 
 /**
  * Proves one data set from its text: its index by `index`, each file by its `check`, both answering the reasons they
