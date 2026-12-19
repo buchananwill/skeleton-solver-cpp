@@ -112,67 +112,6 @@ void check_exterior_node(graph const& built, expected_ring const& expected, std:
     EXPECT_EQ(list_ids(built.nodes[index].in_edges.value), arriving) << "in-edges of node " << index;
 }
 
-void check_copied_tables(graph const& built, prepared_boundary const& boundary);
-void check_square_graph();
-void check_l_graph();
-void check_two_loops();
-void check_tolerances();
-void check_fresh_state();
-void check_edge_ranks();
-void check_merged_birth_rank();
-void check_l_vertex_reflex();
-void check_square_vertex_not_reflex();
-void check_weighted_defect_reflex();
-void check_zero_dot_not_reflex();
-void check_readers();
-void check_failure_sentences();
-[[nodiscard]] hand_bisector make_bisector(int source, int clockwise_wall, int widdershins_wall, vector2 basis);
-
-void add_state_rows()
-{
-    add_test("skeleton.solve_stages.state.exterior_graph_square", check_square_graph);
-    add_test("skeleton.solve_stages.state.exterior_graph_l", check_l_graph);
-    add_test("skeleton.solve_stages.state.two_loops_wrap_per_loop", check_two_loops);
-    add_test("skeleton.solve_stages.state.tolerances_derived_once", check_tolerances);
-    add_test("skeleton.solve_stages.state.fresh_state", check_fresh_state);
-    add_test("skeleton.solve_stages.state.edge_ranks", check_edge_ranks);
-    add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
-    add_test("skeleton.solve_stages.state.is_reflex.l_vertex_3", check_l_vertex_reflex);
-    add_test("skeleton.solve_stages.state.is_reflex.square_vertex_0", check_square_vertex_not_reflex);
-    add_test("skeleton.solve_stages.state.is_reflex.weighted_defect", check_weighted_defect_reflex);
-    add_test("skeleton.solve_stages.state.is_reflex.zero_dot", check_zero_dot_not_reflex);
-    add_test("skeleton.solve_stages.state.readers", check_readers);
-    add_test("skeleton.solve_stages.state.failure_sentences_distinct", check_failure_sentences);
-}
-
-// An edge arrives at the node its target names, and each node's in-edges are those ascending.
-void check_exterior_graph(graph const& built, expected_ring const& expected)
-{
-    ASSERT_EQ(built.nodes.size(), expected.positions.size());
-    ASSERT_EQ(built.edges.size(), expected.positions.size());
-    EXPECT_TRUE(built.interior_edges.empty());
-    EXPECT_EQ(built.num_exterior_nodes, static_cast<int>(expected.positions.size()));
-    for (std::size_t index = 0; index < expected.positions.size(); ++index)
-    {
-        std::string const name = "edge " + std::to_string(index);
-        expect_same_vector(built.nodes[index].position, expected.positions[index], "node " + std::to_string(index));
-        EXPECT_EQ(built.edges[index].source.value, static_cast<int>(index)) << name;
-        ASSERT_TRUE(built.edges[index].target.has_value()) << name;
-        EXPECT_EQ(built.edges[index].target->value, expected.targets[index]) << name;
-        expect_same_vector(built.edges[index].basis, expected.bases[index], name);
-        EXPECT_EQ(list_ids(built.nodes[index].out_edges.value), std::vector<int>{static_cast<int>(index)}) << name;
-        std::vector<int> arriving;
-        for (std::size_t other = 0; other < expected.targets.size(); ++other)
-        {
-            if (expected.targets[other] == static_cast<int>(index))
-            {
-                arriving.push_back(static_cast<int>(other));
-            }
-        }
-        EXPECT_EQ(list_ids(built.nodes[index].in_edges.value), arriving) << "in-edges of node " << index;
-    }
-}
-
 void check_copied_tables(graph const& built, prepared_boundary const& boundary)
 {
     EXPECT_EQ(built.exterior_weights, boundary.weights);
