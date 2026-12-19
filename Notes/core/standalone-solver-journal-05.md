@@ -149,6 +149,9 @@ For the lead:
 15. **Size-cost warning** (SSC.D221): measure canonicalise_polygon and find_loop_conflict's contact search over a size
     ladder, then set the demo's warning threshold from the table and give node 17's documentation its numbers. Decide
     then whether the library offers an estimate function (new public API).
+16. **Stale module list** (SSC.D234): foundation-decisions.md's list of Scripts modules omits pictures.py,
+    lint_raw_pointers.py, lint_scopes.py, lint_statics.py and review.py, and names a gate.py that does not exist;
+    correct it when the gate unit lands.
 
 ## Decisions
 
@@ -357,6 +360,8 @@ For the lead:
     none blocks units 1 and 2.
   - **The lead recommends the five merges (3+4, 8+9, 11+12, 13+14, 16+17), about 15 units,** since each unit costs a
     review cycle and one serial verify: the user decides.
+  - **AMENDED by decision SSC.D233:** Q9's corpus rows wait on the solver, the notes naming their rows and node 9's
+    demo/document parser (Q6), not on the solver alone; the spec edit e4329ff is right and the lead's brief was loose.
 - **229. Node 10's spec is drafted and unmerged: a5f8919 on docs/offsets-faces-spec (Saved/worktrees/node10-spec),
   status proposed, two files (offsets-faces-decisions.md with 50 decisions and 6 questions,
   offsets-faces-proof-decisions.md with 14 decisions and 2 questions); it goes to the user for its eight questions
@@ -403,6 +408,27 @@ For the lead:
     stays `--fresh` per decision 22; the safety reviewer is asked to test it.
   - The job closes on `tooling` plus a configure of `windows_clang_sanitised`, since the CMake change is only
     text-checked; it changes the toolchain and presets, so it also calls for `verify all` (SSC.D208).
+- **233. LLVM 22's safety review, cycle 2 (2 findings, 1 unconfirmed): all seven cycle-1 findings are closed, F1 is
+  ruled toward the spec, and the revision waits for the style report.**
+  - **F1 upheld, remedy `--fresh` (amends SSC.D224's F5 remedy and the implementer's refusal):** a cache record with no
+    compiler line, or an empty one, is a missing recorded compiler, which decision 22 configures with `--fresh`; no spec
+    amendment is needed, and the post-configure pin check still proves the result. A cache that names a tool outside the
+    allowed roots is still refused.
+  - **F2 accepted:** the deploy function's once-per-directory dedupe and the root's `FATAL_ERROR` on an absent DLL get a
+    test, as a tooling test over a scratch CMake project, since `SanitizerRuntimeTest` checks only that each executable
+    calls it.
+  - The reviewer found nothing lost in the move to `stages.py` and `pin_checks.py`.
+- **234. LLVM 22, cycle 2, is ruled: the safety (2) and shape (19, none unconfirmed) reports go to one fresh
+  implementer, and the next stage after that revision is the build, not a third review.**
+  - **Shape F18's global property is removed:** `file(COPY)` already optimises out a file that exists at the destination
+    with the same timestamp, so the property `skeleton_solver_deployed_directories` repeats it; safety F2's test then
+    proves two calls into one directory leave one correct copy and the root's `FATAL_ERROR` on an absent DLL.
+  - **Shape F13:** the foundation module-list line gets its marker and the decision 51 table its row. The list was
+    already stale (it omits `pictures.py`, `lint_raw_pointers.py`, `lint_scopes.py`, `lint_statics.py` and `review.py`
+    and names a `gate.py` that does not exist), which is outside this job and goes to open items.
+  - **Order of work:** WRITE, REVIEW, REVISE, REVIEW, REVISE, then BUILD satisfies the rule of two edit stages since the
+    last build (there is none); the verifier then runs `tooling` and a configure of `windows_clang_sanitised` and judges
+    the rest (SSC.D232).
 
 ## Findings
 
