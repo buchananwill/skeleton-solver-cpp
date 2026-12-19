@@ -46,13 +46,14 @@ std::vector<std::string> find_outcome_differences(skeleton_solver::stepped_solve
                                                   case_record const& expected)
 {
     detail::difference_log log;
-    auto const* const actual_result = std::get_if<skeleton_solver::stepped_solve_result>(&actual);
-    auto const* const expected_result = std::get_if<skeleton_solver::stepped_solve_result>(&expected.outcome);
-    if (actual_result != nullptr && expected_result != nullptr)
+    bool const is_actual_solved = std::holds_alternative<skeleton_solver::stepped_solve_result>(actual);
+    bool const is_expected_solved = std::holds_alternative<skeleton_solver::stepped_solve_result>(expected.outcome);
+    if (is_actual_solved && is_expected_solved)
     {
-        detail::compare_results(log, *actual_result, *expected_result);
+        detail::compare_results(log, std::get<skeleton_solver::stepped_solve_result>(actual),
+                                std::get<skeleton_solver::stepped_solve_result>(expected.outcome));
     }
-    else if (actual_result == nullptr && expected_result == nullptr)
+    else if (!is_actual_solved && !is_expected_solved)
     {
         detail::compare_refusals(log, std::get<skeleton_solver::input_refusal>(actual),
                                  std::get<skeleton_solver::input_refusal>(expected.outcome));
