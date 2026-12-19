@@ -31,10 +31,11 @@ skeleton_solver::detail::prepared_boundary make_wide_holed_boundary()
 
 void expect_max_offset_near(std::optional<skeleton_solver::offset_time> actual, std::optional<double> expected)
 {
-    ASSERT_EQ(actual.has_value(), expected.has_value());
-    if (expected.has_value())
+    if (!actual.has_value() || !expected.has_value())
     {
-        EXPECT_NEAR(actual->value, *expected, 1e-12);
+        EXPECT_EQ(actual.has_value(), expected.has_value());
+        return;
     }
+    EXPECT_NEAR(actual->value, *expected, 1e-12);
 }
 }
