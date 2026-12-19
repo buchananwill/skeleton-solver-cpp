@@ -1,8 +1,8 @@
 #include "pun_check.h"
-#include "replay_source.h"
 
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/source_failure.h>
 
 // A panel_point is a point, whose (x, y) is scope 68's exemption, so it holds no pair to check.
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::scene, loops, outcome);

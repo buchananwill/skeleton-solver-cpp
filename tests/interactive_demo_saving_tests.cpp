@@ -3,7 +3,6 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/floor_lengths.h>
-#include <skeleton_solver/vector2.h>
 #include <skeleton_solver/winding_policy.h>
 
 #include <gtest/gtest.h>
@@ -35,6 +34,7 @@ struct scratch_directory
 
 [[nodiscard]] skeleton_solver_demo::solve_input make_small_input();
 [[nodiscard]] skeleton_solver_demo::solve_input make_optioned_input();
+[[nodiscard]] std::string get_message(std::optional<skeleton_solver_demo::source_failure> const& refusal);
 [[nodiscard]] std::string read_back(std::filesystem::path const& path);
 void write_out(std::filesystem::path const& path, std::string const& text);
 void check_created_file();
@@ -93,6 +93,11 @@ skeleton_solver_demo::solve_input make_optioned_input()
     return input;
 }
 
+std::string get_message(std::optional<skeleton_solver_demo::source_failure> const& refusal)
+{
+    return refusal ? refusal->message : "no refusal";
+}
+
 std::string read_back(std::filesystem::path const& path)
 {
     std::ifstream file{path, std::ios::binary};
@@ -144,8 +149,7 @@ void check_oracle_record_kept()
     write_out(file, text);
     std::optional<skeleton_solver_demo::source_failure> const refusal =
         skeleton_solver_demo::write_solve_input(file.string(), make_optioned_input());
-    ASSERT_TRUE(refusal.has_value());
-    EXPECT_EQ(refusal->message, file.string() + ": not replaced, it holds an outcome");
+    EXPECT_EQ(get_message(refusal), file.string() + ": not replaced, it holds an outcome");
     EXPECT_EQ(read_back(file), text);
 }
 
@@ -156,8 +160,7 @@ void check_unrelated_file_kept()
     write_out(file, "shopping list\n");
     std::optional<skeleton_solver_demo::source_failure> const refusal =
         skeleton_solver_demo::write_solve_input(file.string(), make_small_input());
-    ASSERT_TRUE(refusal.has_value());
-    EXPECT_EQ(refusal->message, file.string() + ": not replaced, it is no input file");
+    EXPECT_EQ(get_message(refusal), file.string() + ": not replaced, it is no input file");
     EXPECT_EQ(read_back(file), "shopping list\n");
 }
 
@@ -168,8 +171,7 @@ void check_empty_file_kept()
     write_out(file, "");
     std::optional<skeleton_solver_demo::source_failure> const refusal =
         skeleton_solver_demo::write_solve_input(file.string(), make_small_input());
-    ASSERT_TRUE(refusal.has_value());
-    EXPECT_EQ(refusal->message, file.string() + ": not replaced, it is no input file");
+    EXPECT_EQ(get_message(refusal), file.string() + ": not replaced, it is no input file");
     EXPECT_EQ(read_back(file), "");
 }
 
@@ -178,8 +180,7 @@ void check_directory_refused()
     scratch_directory const scratch{"refuses_a_directory"};
     std::optional<skeleton_solver_demo::source_failure> const refusal =
         skeleton_solver_demo::write_solve_input(scratch.path.string(), make_small_input());
-    ASSERT_TRUE(refusal.has_value());
-    EXPECT_EQ(refusal->message, scratch.path.string() + ": not replaced, it is no file that can be read");
+    EXPECT_EQ(get_message(refusal), scratch.path.string() + ": not replaced, it is no file that can be read");
 }
 
 void check_missing_directory_not_written()
@@ -188,8 +189,7 @@ void check_missing_directory_not_written()
     std::string const path = (scratch.path / "absent" / "new.case").string();
     std::optional<skeleton_solver_demo::source_failure> const refusal =
         skeleton_solver_demo::write_solve_input(path, make_small_input());
-    ASSERT_TRUE(refusal.has_value());
-    EXPECT_EQ(refusal->message, path + ": not written");
+    EXPECT_EQ(get_message(refusal), path + ": not written");
 }
 
 void check_saved_input_read_back()

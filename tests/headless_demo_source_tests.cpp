@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <variant>
 

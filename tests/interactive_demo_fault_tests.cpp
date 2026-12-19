@@ -4,7 +4,6 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/floor_lengths.h>
-#include <skeleton_solver/vector2.h>
 #include <skeleton_solver/winding_policy.h>
 
 #include <gtest/gtest.h>

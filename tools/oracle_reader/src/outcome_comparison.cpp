@@ -8,7 +8,6 @@
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>

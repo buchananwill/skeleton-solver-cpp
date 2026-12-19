@@ -1,9 +1,7 @@
-#include <skeleton_solver/vector2.h>
 #include <skeleton_solver/winding_policy.h>
 
 #include <optional>
 #include <skeleton_solver_demo/solve_input.h>
-#include <vector>
 
 namespace skeleton_solver_demo
 {

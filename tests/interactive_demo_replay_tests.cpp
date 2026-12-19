@@ -102,8 +102,7 @@ void check_refused_record()
         make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case"));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read));
     auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
-    ASSERT_TRUE(record.input.loops[0].weights.has_value());
-    EXPECT_EQ(record.input.loops[0].weights->size(), 8U);
+    EXPECT_EQ(record.input.loops[0].weights.value_or(std::vector<double>{}).size(), 8U);
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(record.outcome));
     EXPECT_EQ(std::get<skeleton_solver::input_refusal>(record.outcome).kind,
               skeleton_solver::refusal_kind::weight_change_without_corner);

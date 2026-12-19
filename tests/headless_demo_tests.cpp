@@ -20,6 +20,7 @@
 #include <optional>
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_demo/svg.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>

@@ -3,7 +3,6 @@
 #include "input_failure.h"
 #include "record_text.h"
 
-#include <cstddef>
 #include <optional>
 #include <string_view>
 #include <utility>
