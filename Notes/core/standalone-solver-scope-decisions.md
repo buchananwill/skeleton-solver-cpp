@@ -308,11 +308,15 @@ nodes' specs.
     silently.
 26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it decides
     by computed identically on every platform, because recursion feeds its output back into the solver and spreads a
-    one-bit difference through the tree.
+    one-bit difference through the tree. *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is outside this
+    rule until a site calls it, and a site may call it only where the bit parity is shown.
 
 ### Determinism
 
 27. **The library owns its `hypot`**, because the platform's differed from upstream's on 38% of measured inputs.
+    *(amended by SSC.D297)* It owns two forms: `compute_hypotenuse_slow`, V8's, for every site in the caller's units,
+    and `compute_hypotenuse`, a plain root with an `assert` of its unit-space contract (SSC.D293), which no site calls
+    until its bit parity over the corpus is shown (scope 26, SSC.D292).
 28. **Every library source guards its own floating point**, setting precise semantics and contraction off ahead of any
     other code, so a host needs no compiler flag; it refuses to compile only where the guard is known to fail and the
     compiler makes that detectable, as GCC and clang do for fast and finite-only maths.

@@ -50,6 +50,7 @@ All of `solver/`'s C++ is in `skeleton_solver::detail`, laid out compactly here.
 [[nodiscard]] double minimum_of(std::span<double const> values); // Math.min(...values)
 [[nodiscard]] double maximum_of(std::span<double const> values); // Math.max(...values)
 // hypotenuse.h, binary_exponent.h: the owned maths
+[[nodiscard]] double compute_hypotenuse(double first, double second);      // unit space: sqrt(x * x + y * y), asserted
 [[nodiscard]] double compute_hypotenuse_slow(double first, double second); // Math.hypot(a, b) (amended by SSC.D297)
 [[nodiscard]] int nearest_exponent(double side);                 // normalisation.ts: Math.round(Math.log2(side))
 [[nodiscard]] double power_of_two(int exponent);                 // normalisation.ts: 2 ** exponent
@@ -169,7 +170,7 @@ using first_segment_parameter = strong_value<struct first_segment_parameter_tag,
 using second_segment_parameter = strong_value<struct second_segment_parameter_tag, double>;
 struct segment_intersection { first_segment_parameter first; second_segment_parameter second; vector2 point; };
 [[nodiscard]] std::size_t get_next_index(std::size_t index, ring_size count);   // ring.h, around a ring
-[[nodiscard]] double compute_distance(vector2 from, vector2 to);                // compute_hypotenuse of to - from
+[[nodiscard]] double compute_distance(vector2 from, vector2 to);                // compute_hypotenuse_slow of to - from (amended by SSC.D297)
 [[nodiscard]] std::optional<segment_intersection> intersect_segments(segment first, segment second);
 [[nodiscard]] double compute_signed_area(std::span<vector2 const> ring);
 [[nodiscard]] perimeter_length compute_ring_perimeter(std::span<vector2 const> ring);
@@ -262,8 +263,8 @@ values, in the declaration's order of parameters and fields:
 ### Fidelity
 
 5. **Each function evaluates its upstream body's operations in that order with those comparisons** (CSAFE.R16, DIFF-45,
-   DIFF-48), taking `compute_hypotenuse` where upstream writes `Math.hypot` and the root of squares where it writes
-   that.
+   DIFF-48), taking `compute_hypotenuse_slow` where upstream writes `Math.hypot` and the root of squares where it writes
+   that *(amended by SSC.D297)*.
 6. **A comparison keeps its form and is never negated**, as the two differ on NaN:
    - `intersect_segments` rejects on `tA < 0 || tA > 1 || tB < 0 || tB > 1`, so a NaN parameter is returned as a hit;
    - a guard written `<=` a rounding bound lets NaN through, and `normalise_vector` substitutes (0, 0) for exactly 0;
@@ -301,13 +302,19 @@ values, in the declaration's order of parameters and fields:
 
 ### `hypot`
 
-13. **`compute_hypotenuse` is the pinned runtime's `Math.hypot` of two numbers** (scope 27, DIFF-46): infinity if
+13. **`compute_hypotenuse_slow` is the pinned runtime's `Math.hypot` of two numbers** (scope 27, DIFF-46) *(amended by
+    SSC.D297)*: infinity if
     either is infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and
     `i`, `j` each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
-14. **For two operands that is the V8 approach whole**, as its sum's compensation is never non-zero where it is read
+    *(amended by SSC.D297)* The name `compute_hypotenuse` is now the fast form, `sqrt(x * x + y * y)` with an `assert`
+    of its contract, for a caller in unit space: both operands finite, the larger magnitude at most 4 and zero or at
+    least 1e-150. It is no `Math.hypot` and has no call site in this node. A spec that cites `compute_hypotenuse` for a
+    site in the caller's units, as node 6's checks, the causality check and node 10 do, means the slow form.
+14. **For two operands the slow form is the V8 approach whole** *(amended by SSC.D297)*, as its sum's compensation is never non-zero where it is read
     *(inferred)*. It differed from the runtime on 0 of 4,001,849 pairs, and the root of squares on 1,497,922
     *(measured)*.
-15. **Each notice arrives with its routine** (scope 5, foundation 17). `hypot`'s says that it follows V8's approach,
+15. **Each notice arrives with its routine** (scope 5, foundation 17). `hypot`'s says that it follows V8's approach
+    *(amended by SSC.D297: for the slow form; the fast form is a plain root and owes V8 nothing)*,
     with `Copyright 2014, the V8 project authors. All rights reserved.` and the BSD-3-Clause text of V8's licence, read
     in a copy bundled with installed software. `is_point_in_polygon` has PNPOLY's form, and its notice
     carries W. R. Franklin's text verbatim from the author's page, fetched under SSC.D113.
@@ -372,7 +379,7 @@ values, in the declaration's order of parameters and fields:
     *(amended by SSC.D297)* One more inline definition is allowed in a private header: `has_nan_bits` in
     `bit_classification.h`, a bit classification by `std::bit_cast` with no floating-point arithmetic, which `is_nan`
     and the slow `hypot` share. It was bit-identical to the out-of-line call on 10,000,000 inputs (SSC.F115)
-    *(measured)*, and `compute_hypotenuse_slow` is 3.1 ns of 9.1 faster without the two calls.
+    *(measured)*; the two calls cost about 3.1 ns of the slow form's 9.1.
 27. **The primitives call `std::fabs`, `std::sqrt` and `std::bit_cast` and no other standard maths or algorithm over
     doubles.** `hypot` and the exponent are all that this node must own (scope 47): the rest that upstream's Core takes
     from `Math` is exact or correctly rounded, and `atan2`, `log`, `sin` and `cos` were found in nodes 10 and 15 alone.

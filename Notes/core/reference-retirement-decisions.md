@@ -145,9 +145,9 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | DIFF-43 | Absent loop maps | Distinguishable from an empty list | An empty list (P:D11) |
 | DIFF-44 | The order of diagnostic kinds | Upstream's declaration order | One kind moved (P:2.3) |
 | DIFF-45 | Contraction and evaluation | No fusing, precise semantics and upstream's product order, with componentwise division (scope 28) | A per-file pin that is empty on two of three compilers and leaves header arithmetic uncovered (P:H1, A9) |
-| DIFF-46 | `hypot` | The pinned runtime's at every `Math.hypot` site, parcels' run length included, and the root of squares only where upstream writes it. The two differ on 379,539 of 1,000,000 pairs *[M]* | The root of squares, at least in part *[I]* (P:H2, D10; C:2.2) |
+| DIFF-46 | `hypot` | The pinned runtime's at every `Math.hypot` site, parcels' run length included, and the root of squares only where upstream writes it. The two differ on 379,539 of 1,000,000 pairs *[M]*. Here `compute_hypotenuse_slow` is that runtime's; a unit-space site takes the plain `compute_hypotenuse` only after the differential shows no bit change (SSC.D292, SSC.D293) (amended by SSC.D297) | The root of squares, at least in part *[I]* (P:H2, D10; C:2.2) |
 | DIFF-47 | Angles that decide | `atan2` as upstream's, identical on every platform (scope 26) | The platform's (P:H2) |
-| DIFF-48 | Vector, distance and ring primitives | Upstream's bodies: exact-zero normalisation, exact equality or the named box, and no default tolerance | Several are external to the audited code and unknown (P:1.1; C:2.2) |
+| DIFF-48 | Vector, distance and ring primitives | Upstream's bodies: exact-zero normalisation, exact equality or the named box, and no default tolerance; the distance primitive calls `compute_hypotenuse_slow` (amended by SSC.D297) | Several are external to the audited code and unknown (P:1.1; C:2.2) |
 | DIFF-49 | Infinity as an initial bound | Infinity | The largest finite double (P:H5) |
 | DIFF-50 | The constant √2 | The nearest double | Assumed equal *[I]* (P:H6) |
 | DIFF-51 | Stable sorts | Ties keep the given order, and a subtraction comparator's NaN reads as equal | Stability and NaN handling vary by site (P:H3; C:2.4) |

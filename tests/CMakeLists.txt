@@ -41,6 +41,7 @@ add_executable(skeleton_solver_tests
     numeric_planar_evaluations.cpp
     numeric_sort_evaluations.cpp
     numeric_sort_tests.cpp
+    numeric_hypotenuse_tests.cpp
     numeric_pun_checks.cpp
     numeric_reader_tests.cpp
     boundary_checks.cpp

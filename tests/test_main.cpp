@@ -28,6 +28,7 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_oracle_reader_boundary_value_tests();
     skeleton_solver_tests::add_numeric_tests();
     skeleton_solver_tests::add_numeric_sort_tests();
+    skeleton_solver_tests::add_numeric_hypotenuse_tests();
     skeleton_solver_tests::add_numeric_reader_tests();
     skeleton_solver_tests::add_boundary_tests();
     skeleton_solver_tests::add_solve_stages_tests();
