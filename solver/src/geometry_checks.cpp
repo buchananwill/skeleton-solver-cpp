@@ -21,7 +21,7 @@ bool is_count_at_most(int count, std::size_t limit);
 bool are_edge_ids_in(std::vector<edge_id> const& ids, std::size_t edge_count);
 bool has_valid_exterior_count(graph const& solved);
 bool has_valid_nodes(graph const& solved);
-bool is_edge_valid(edge const& candidate, bool is_exterior, std::size_t node_count);
+bool is_edge_valid(graph const& solved, std::size_t index);
 bool has_valid_edges(graph const& solved);
 bool is_interior_edge_valid(interior_edge const& candidate, std::size_t exterior_count, std::size_t edge_count);
 bool has_valid_interior_edges(graph const& solved);
@@ -116,19 +116,20 @@ bool has_valid_nodes(graph const& solved)
     });
 }
 
-bool is_edge_valid(edge const& candidate, bool is_exterior, std::size_t node_count)
+bool is_edge_valid(graph const& solved, std::size_t index)
 {
+    edge const& candidate = solved.edges[index];
+    std::size_t const node_count = solved.nodes.size();
+    bool const is_exterior = index < static_cast<std::size_t>(solved.num_exterior_nodes);
     bool const is_target_valid = candidate.target ? is_index_in(candidate.target->value, node_count) : !is_exterior;
     return is_index_in(candidate.source.value, node_count) && is_target_valid;
 }
 
 bool has_valid_edges(graph const& solved)
 {
-    auto const exterior_count = static_cast<std::size_t>(solved.num_exterior_nodes);
     for (std::size_t index = 0; index < solved.edges.size(); ++index)
     {
-        bool const is_exterior = index < exterior_count;
-        if (!is_edge_valid(solved.edges[index], is_exterior, solved.nodes.size()))
+        if (!is_edge_valid(solved, index))
         {
             return false;
         }
