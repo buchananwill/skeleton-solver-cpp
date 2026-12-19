@@ -103,6 +103,40 @@ is standalone-solver-roadmap.md, all beside this journal.
 10. **Narrowed verification** (SSC.D208): put CLAUDE.md's `verify all` line (drop "a numeric primitive") to the user
     with the LLVM 22 job's edit of the same row, and check the cpp-verifier brief and standing-cpp-team say nothing
     wider.
+11. **HANDOVER, written 2026-12-19 when the lead's context filled (session 5, last entries SSC.D305, SSC.F116; numbering
+    continues at SSC.D306 and SSC.F117).** Load arc-lead and standing-cpp-team; run `journal.py brief`. The arc branch
+    is feature/standalone-solver. Merged this session: LLVM 22.1.8, audit-2 fixes, node 7 units 1 to 4 (4,698 passed,
+    green), the drawing's move, node 10's spec (approved), the seam amendments for node 8, the output invariants
+    (DIFF-70, no public NaN, infinity or -0).
+12. **DISPATCH PAUSE (SSC.D301) is in force** because the machine is saturated (about 17 delegates, each `check` a
+    clang-tidy pool per CPU): dispatch only the lint lock (feature/lint-lock, worktree Saved/worktrees/lint-lock, lint
+    decisions 86 to 94) and verifiers that close a unit, until it lands; the user's standing instruction to dispatch
+    unblocked work (SSC.D285) resumes after. The lint lock merges only after the user ratifies lint §5 (provisional
+    answers: one run, 3,600 s wait, sample proof locked).
+13. **Branches and states (all unbuilt drafts unless stated; worktrees under Saved/worktrees/):** node 7: unit 5
+    revision in flight (solver-u5), unit 6 (solver-u6) and units 8 with 9 (solver-u89) written beside it and not yet
+    reviewed, unit 10 in review (solver-u10, 079dce2), data revision in flight (node7-data), the fast and slow
+    `compute_hypotenuse` unit (solver-hypot, SSC.D293); node 9: document unit green at a69bba2 but unmerged, a merge-fix
+    of the arc head into it in flight (node9-doc), unit 10 in review (demo-viewer-build, 8f0d78a), units 1 and 2 not yet
+    dispatched; node 10: G1 revision in flight (geometry-g1), G2 and G3 written (geometry-g2, geometry-g3), data in
+    flight (node10-data); fixes: fix/audit-3 (fix-audit3, both reviews in, rulings owed), the `max_offset` spec
+    amendment SSC.D300 in flight; docs branches: node 8 (docs/holed-solver-spec), benchmark harness
+    (docs/benchmark-spec). Every draft needs review, then one verifier at a time (SSC.D196), then merge into the arc
+    branch.
+14. **Rulings owed by the lead:** audit-3 fixes (safety 7 findings with one unconfirmed: the oracle vectors do not
+    isolate `is_reflex`, so parity of the weighted value is unproved; style 17); unit 10's reviews; node 9 unit 10's
+    reviews; the `max_offset` trace (Saved/Reviews/feature-standalone-solver/max-offset-meaning.md) against SSC.D305,
+    where the user disputed "rays meet no wall" (the lead's wording was loose and untraced).
+15. **Waiting on the user:** lint §5; node 8 spec (4 + 3 questions, S9, S21); benchmark spec (6 questions); option (a)
+    for the public +infinity `max_offset` (a lean, SSC.D300, pending the trace); page-colour type; a source for the
+    Apache-2.0 text of SDL's bundled Khronos headers; CLAUDE.md's `viewer` row and the lint sentence; node 9 Q4, Q9 to
+    Q11.
+16. **Pending measurements:** the fusion-versus-outcome run (includes the plain-root `hypot` differential, the gate for
+    flipping call sites to the fast form; conditions in SSC.D292); the `compute_hypotenuse` provenance is SSC.F116 (node
+    7 internals in unit space may take the plain root; node 6's pre-normalisation checks and caller-space sites stay
+    slow). Owed at the gate: `verify all`, `tooling` and the other presets for the merged tree (nine presets never
+    built), the third audit's follow-up before any merge to main (SSC.D214: the merge gate cites the audit covering the
+    head).
 
 ## 5. Open items
 
@@ -1031,6 +1065,410 @@ For the lead:
     the parity check's `awaiting` field, and units 22 and 23 register the holed rows from one list. **S22 ruled no:**
     the plan's list of unported sites stays as it is.
   - **Still the user's:** S9 (a failure kind's diagnostic kind), S21 (node 9's frame check), and node 8's own questions.
+- **281. The user, 2026-12-19: The user approves, 2026-12-19, dispatching node 10's unit G1, and the lead rules its open
+  questions.**
+  - **G1 (feature/geometry-target, Saved/worktrees/geometry-g1, from d6cf73b):** creates the `skeleton_solver_geometry`
+    target and its suite, `geometry_error`, the checks and the geometry environment check, and adds `pi` once to
+    `tolerance_constants.h`; it closes on `verify all` because it adds an environment check (SSC.D274); G2 and G3 are
+    cut from its draft.
+  - **Q5 ruled:** a loop table that does not tile is `malformed_result`, added to geometry 14's list by an amendment
+    (SSC.D281); **Q6 yes** (`check_projectable` includes the environment check, in geometry 9's order); **Q7 yes** (one
+    `malformed.<condition>` row per condition asserting every entry, extended by G5 and G10); **Q12** (the changelog's
+    one line grows as each public header lands).
+  - **G1's notes work:** the DIFF-06 amendment and the DIFF-69 row in the difference register.
+- **282. Units 3 and 4, safety review cycle 1, is in (5 findings, 3 unconfirmed): F1, F2 and F3 are upheld, and the
+  revision waits for the style report.**
+  - **The reviewer cleared:** header inclusion, `make_arrival`'s ray basis (every upstream `arrivalOf` caller passes
+    `projectRayInterior(edge)`), `find_orbit` reading the whole orbit (equivalent to stopping at the first placed
+    member, as `next` is pure), both pun checks (the `is_exempt<arrival, arrival>` specialisation covers exactly the
+    three comparators of decision 51), the fusion probe decision, and every compared function operand for operand; it
+    traced the rows' arithmetic by hand and each can fail.
+  - **F1 upheld:** `read_stored_clockwise` keeps upstream's range guard, so a link naming an id past the slots, or a
+    negative one, can enter the orbit, and `trace_ring`, `find_rings` and `find_rings_among` then index `placed` and
+    `among` (sized to the slot count) out of range, where upstream's `Set` just ends the orbit: membership tests are
+    bounds-checked, so such an id ends the orbit.
+  - **F2 upheld:** `retire_bisectors` restores upstream's `id >= 0` guard (SSC.D262 keeps a guard where upstream has
+    one; `edge_id` is a signed int, so -1 would write at SIZE_MAX).
+  - **F3 upheld:** the slot precondition is stated in the declaration comments of `link_initial_rings` and
+    `retire_bisectors`, and unit 5's brief says `create_bisector` pushes `wavefront_links{}` and an `accepted` entry for
+    each new edge id before anything links it, and that `link_initial_rings` runs after all first bisectors exist.
+  - F4 accepted (rows for the guard's id -1 and id past the slots), with the unreachable `!holds_alternative<edge_id>`
+    branch of `find_ring_successor` removed, since no input reaches it; F5 accepted (the 1e-12 tolerance states its
+    reason, CT.R6).
+- **283. Units 3 and 4, cycle 1, are ruled: the safety (5, per SSC.D282) and style (25, one unconfirmed) reports go to
+  one fresh implementer, who first merges the arc branch (unit 2 and the seam amendments) into the unit's branch.**
+  - **Style F1 upheld, and it reaches merged code:** the `static_assert(sizeof(T) > 0)` workaround to quiet
+    `misc-include-cleaner` is a suppression written in source, which CLAUDE.md forbids; it becomes one `lint_waivers.py`
+    entry with a reason, and the revision removes it from every pun-check file including units 1 and 2, proving the
+    waiver with `dev.py lint`.
+  - **Style F6 (unconfirmed) ruled:** the sort row uses a named test-side comparator `by_arrival` (SSC.D251's rule that
+    each comparator is one named function); no production function is added, as the roster has none.
+  - F2 accepted (`to_slot` moves to `edge_queries.h`, unit 1's one indexing helper, beside `get_edge` and `get_node`);
+    the other 24 style findings accepted as reported (rows files split by concern, helper names without padding words,
+    `expect_bits` beside `expect_same_vector`).
+  - Expected figure on the revised tree: 4,627 plus 66 = 4,693 passed, none red.
+- **284. The drawing's move revision (1e0aff9, feature/demo-drawing-public, 6de62b7..1e0aff9) goes to the verifier: the
+  sanitised loop, then a byte comparison of its 93 pictures with the unit 2 tree's (the drawing before the move); the
+  lead rules the one escalated finding.**
+  - **Style F10 ruled, shape stands:** `background_colour` and `ink_colour` remain `element_colour`, as
+    `interactive-demo-canvas-decisions.md` §1 declares them; changing a spec-declared type is the spec owner's call and
+    no reviewer asked for more than a note, so the amendment is left for the user's review of the canvas spec if wanted.
+  - **The revision:** all six safety findings and nine of ten style findings fixed (selectors from `spell`, strong
+    `rule_selector`, `rule_property` and `rule_trailer`, a `make_colour_text` with no padding branch, forward
+    declarations in four headers, one `detail` nesting, `is_newly_targeted` on `edge_id`); eight rows added
+    (`edge_class.untargeted`, `.culled`, `.targeted`, `.invalid_id`, `colour.classes`, `.regions`, `style.sheet`,
+    `page.background`).
+  - **The expected figure is 4,576** (the tree's base 4,568 plus 8). The verifier compares pictures with the unit 2
+    tree's `windows_clang_sanitised` pictures, which ran the picture check green with the pre-move drawing, so no second
+    build is needed; `verify`'s cross-preset comparison still follows at the unit's close.
+- **285. The user, 2026-12-19: The user's standing instruction, 2026-12-19: dispatch unblocked frontier work without
+  asking; the lead asks the user only for what is the user's (a spec's approval, an install or download, a push or merge
+  to main, a ruling that changes the vision or a pillar).**
+  - The user's reason: the lead had asked several times whether to dispatch work that had no reason to wait, which
+    delayed the frontiers.
+  - **The working rule from here:** when a unit's dependencies are merged or have a committed draft, the lead cuts a
+    branch (from the draft where the dependency is unmerged, as unit 2 was cut from unit 1) and dispatches it at once,
+    parallel writing being cheap and only building and verification serial (SSC.D196); a spec, an approved split or a
+    ruling already given is a licence; the lead reports what it dispatched, never proposes it.
+  - **Dispatched under it at once:** the third Opus audit (four work units have merged since the second, past the
+    arc-lead trigger of three), node 7's units 5, 6, 8 with 9 and 10 (cut from units 3 and 4's branch), a split of node
+    9's remaining parts, and the two post-LLVM measurements.
+- **286. The drawing's move (1e0aff9) is merged on the verifier's record, and the lead dispatches eight jobs at once
+  under the user's standing instruction (SSC.D285).**
+  - **The merge record:** tree 1e0aff9 clean before and after; `windows_clang_sanitised: PASS 4576 passed, red: none`,
+    equal to 4,568 plus 8 rows; no warning or error line in the log; the 93 pictures are SHA-256 identical to the unit 2
+    tree's 93 (the drawing before the move), so the move changed no picture byte. The manifest's growth by 8 lines was
+    not checked by the verifier. `verify`'s other presets and the cross-preset picture comparison are still owed at the
+    gate.
+  - **Dispatched:** node 7's units 5 (bisectors), 6 (splits), 8 with 9 (event order, coincidence) and 10 (terminal
+    ladder), each on a branch cut from units 3 and 4's branch (feature/solver-links-arrivals, in revision) and merged
+    back from it before returning; the third Opus audit over c650acc to the arc head; a split of node 9's remaining
+    parts (Saved/Reviews/feature-standalone-solver/node9-demo-units.md); and the two post-LLVM measurements (inlining
+    cost and the owned `hypot`; fusion against outcome, with `hypot` as a plain root), both read-only.
+  - **Waiting by dependency, not by question:** node 10's G2 and G3 (on G1's draft), node 7's units 7, 11 to 18 (on 5,
+    6, 10 and the rest), node 9's interaction layer (on its split), and the document unit's closing `tooling` and
+    `verify` (a verifier's turn).
+- **287. Node 10's G1 (b912720, feature/geometry-target) goes to both reviewers, G2 and G3 are cut from it and
+  dispatched, and units 3 and 4 (20926c6, feature/solver-links-arrivals) go to the verifier: all under the user's
+  standing instruction (SSC.D285).**
+  - **G1 (unbuilt, `check: PASS`):** the `skeleton_solver_geometry` target and alias, `geometry_error.h`, the checks
+    (`check_projectable` environment first, `check_offset` refusing exactly `!(value >= 0)`, `check_graph_shape`,
+    `do_loops_tile`), the geometry environment check, `detail::pi` once, the changelog line, the DIFF-06 amendment and
+    the DIFF-69 row, and 48 rows (expected 4,675 passed); it closes on `verify all`. The amendment of geometry 14 to
+    list the untiled loop table remains the lead's (SSC.D281) and is made with the review rulings.
+  - **G2 (the `atan2` port, feature/geometry-atan2) and G3 (strip types and measures, feature/geometry-strip-types)**
+    are cut from G1's draft; G2's rulings: its constants carry an `atan2_` or `atan_` prefix so no second `pi` collides
+    in the unity build, the vectors take `y` then `x`, vectors and G2 land in one merge and G2 does not merge before the
+    vectors exist (the node 10 data unit is in flight).
+  - **Units 3 and 4's revision** is one merge commit, 20926c6; `placed` and `among` are `std::set<int>` as upstream's
+    `Set` (the lead accepts: bounds-checked vectors would diverge when two rings reach the same bad id, and the set
+    gives no out-of-range access and an orbit that ends); the three `misc-include-cleaner` waivers are exact per (path,
+    check, line) with one reason constant, because the waiver form takes no glob; the verifier's expected figure is
+    4,698.
+- **288. Node 10's G1, safety review cycle 1, is in (5 findings, 2 unconfirmed), and geometry decision 14 is amended to
+  list the untiled loop table; the revision waits for the style report.**
+  - **The amendment (made, SSC.D281):** decision 14's list gains "for `compute_strips` alone and after its empty-graph
+    return (9), a loop table that does not tile the exterior ids exactly once", which is what G1's `do_loops_tile`
+    implements.
+  - **F4 (unconfirmed) upheld, on the register's wording:** DIFF-69 says a loop table that does not tile is refused
+    "before any read", but decision 9 makes only `compute_strips` check the table, so the projection entries never
+    refuse one; the DIFF-69 row says "`compute_strips` refuses" and states the order.
+  - **F5 (unconfirmed) upheld:** `do_loops_tile` allocates `vector<bool>(num_exterior_nodes)` before any shape check, so
+    an `INT_MAX` count is a 256 MB allocation that can throw `bad_alloc` for a caller that skips `check_graph_shape`; it
+    validates the count against the node count before allocating, and its header states the precondition.
+  - **F1, F2, F3 accepted:** `loops_tile.negative_count` is built so a negative count is what refuses it (its first loop
+    is in range), `expect_geometry_outcome` compares `detail` with a literal sentence per kind (and
+    `error_sentences.one_per_kind` pins each kind's text, so swapped sentences fail), and decision 14's five untested
+    edge cases get rows (a negative interior edge id, a clockwise parent negative or past the edge count, a widdershins
+    parent among the interior ids, an empty graph with an empty table, a zero-count loop whose start is past the ids).
+- **289. Node 9's remaining parts are split into 22 units (Saved/Reviews/feature-standalone-solver/node9-demo-units.md),
+  and the lead dispatches the first work and rules the questions that are his.**
+  - **The units:** interaction 1 to 9 (target, selection and edits; camera and mapping; session history, preview and
+    opening; session position, origin and selecting; picking, drag and insertion; fill and look; canvas composition; id
+    labels; inspection and report lines), window 10 to 15 (third party, option, preset and `viewer check`; host, main
+    and the frame check; canvas panel and step bar; canvas controls; case, file and input panels; report and inspection
+    panels), after node 7: 16 to 20 (worker and `solve_stepped`; live solve; the dimmed outcome; comparison; the window
+    on the worker), and closing 21 and 22. Merge candidates 1+2, 3+4, 7+8, 14+15, 17+19 cut the pre-node-7 part from
+    fifteen units to ten; the earliest bootable window (opens recorded cases and steps them, with editing, no live
+    solve) needs units 1 to 8 and 10 to 14.
+  - **Collision to fix first:** a trial merge of `feature/demo-document` into the arc head conflicts in six files
+    (`lint_tidy.py`, `demo/CMakeLists.txt`, `tests/CMakeLists.txt`, `suites.h`, `test_main.cpp`, the manifest), and the
+    document branch lacks the drawing's move's four sources and drops
+    `skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)`, which fails a tooling test; an implementer merges the arc
+    head into the document branch and resolves it, so one verifier turn closes the document unit on the base units 3 to
+    9 need.
+  - **Ruled:** Q1 the interaction's target is declared in `demo/CMakeLists.txt`, where `lint_tidy` reads public include
+    paths; Q2 and Q3 `compose_report` and a hole-placement function belong to the interaction, each with suite rows
+    (viewer 18: the window decides nothing); Q5 `session.differences` arrives with the comparison unit; Q7 unit 10
+    closes on `viewer check`; Q8 node 4's rule stands (fill all loops or none, as filling some paints a hole as region),
+    demo 52 is amended to say so; Q12 `solve_stepped.h` is made by whichever of node 7's demo move and node 9's unit 16
+    lands first, as proof 30 rules for `demo/replay`; Q14 the drawing's `find_index` becomes public in unit 1's change.
+  - **Still the user's or open:** Q4 (the known-defect label has no source: the session's opened case carries no
+    roster), Q9, Q10 and Q11 (whether SDL 3.4.22 can write the frame check's PNG: unmeasured).
+- **290. The third Opus audit (c650acc..8b24811, Saved/Reviews/feature-standalone-solver/audit-3-safety.md) found 9
+  findings, none unconfirmed, and no divergence from the TypeScript in node 7's units 1 and 2; the lead rules all
+  nine.**
+  - **Clean, as the audit checked:** units 1 and 2 match upstream at 206b78d in every operation, order, threshold and
+    special value (the exterior graph, the readers, the graph edits, wall time, all four causality oracles,
+    `deriveArrivals`, `denormaliseGraph`); ids and lifetimes follow SSC.D262; the fusion-probe lists follow node 7 49;
+    the drawing's move's style sheet is byte-identical; the LLVM 22 pin checks, `--fresh` handling, recorded compiler,
+    hostile variable and WSL refusal order hold; the oracle exporter's `tied` logic is correct.
+  - **F1 upheld (important):** `skeleton.solve_stages.state.is_reflex.weighted_defect` expects upstream's wrong answer
+    (reflex at a convex weighted corner) and passes, which CLAUDE.md and CT.R11 forbid; it becomes a known defect: an
+    issue note and a failing row of the correct geometric result, listed in the manifest's known reds, while parity with
+    upstream's value stays proved by the oracle's recorded vectors; events 12's "weighted defect reproduced" is reworded
+    to say so.
+  - **F2 upheld as wording, not as contradiction:** scope 47's invariant is the target and events 14 (a NaN
+    `max_offset`) and node 7 37 (a NaN direction magnitude) reproduce upstream until node 12, so each is stated as a
+    known defect against scope 47 under SSC.D10, with an issue note once the corpus or the invariant rows show one, and
+    no refusal added (SSC.D254).
+  - **F3 upheld:** `toolchains.without_other_llvm` calls `os.path.realpath` (which opens a handle on Windows) on
+    search-path entries before `check_search_paths` refuses the ones outside the roots, against foundation 44's "printed
+    and never opened"; it tests the text against the roots first.
+  - **F4 upheld, and it follows the user's rule (SSC.D254: public outputs of NaN are a bug, inputs of NaN are
+    rejected):** geometry decision 14's "values are not checked" is amended: the layer refuses, as `malformed_result`
+    (DIFF-69), a graph holding a non-finite position, weight or time, since a hand-built result is an input; G1's check,
+    its row "a NaN position accepted" and DIFF-69's text follow in G1's revision.
+  - **F5 upheld:** geometry 47 bases bit parity on node 7's graphs being upstream's bit for bit, which DIFF-70's `-0` to
+    +0 change makes false for a basis component; the spec says whether the layer reads a basis and, if it does not,
+    states that parity holds modulo DIFF-70.
+  - **F6, F7, F8 upheld:** `find_or_add_node` is declared in `graph_edits.h` as SSC.D275 says; the rows proof 14 asks
+    for are written (NaN and `-0` for the offset, clearance and `is_reflex` comparisons, and the antiparallel test
+    exactly at its bar); `SanitizerRuntimeTest.test_two_targets_of_one_directory_leave_one_correct_copy` is made able to
+    fail on a second copy (it asserts the second deploy left the first copy's timestamp unchanged).
+  - **F9 declined:** `make_wall_segment`'s `value_or(source)` stays: a target is never absent on a graph from
+    `make_exterior_graph` (SSC.D262's contract, stated in the header's comment since SSC.D262); upstream's `target!` has
+    no exception-free equivalent in the library.
+- **291. Node 7's units 3 and 4 (feature/solver-links-arrivals, 20926c6) are merged into the arc branch on the
+  verifier's record: 4,698 passed, none red, on `windows_clang_sanitised` with clang 22.1.8; G1's style review is in and
+  G1 goes to a revision; the lead dispatches a catalogue of where a non-finite value can arise.**
+  - **The record the lead read:** tree 20926c6 clean before and after;
+    `windows_clang_sanitised: PASS 4698 passed, red: none`, equal to 4,627 plus 66 plus 5; the manifest holds 157
+    `skeleton.solve_stages.` rows (86 plus 71); 93 pictures (60 `single`, 12 `weighted`, 21 `holed`); no match for warn,
+    error, fail, skip or disabled in the log (a three-line log, since the tool does not echo compile output). `verify`'s
+    other presets and the gate remain owed.
+  - **G1 (node 10), style review cycle 1: 26 findings, none unconfirmed, all accepted:** two break the link of the test
+    executable (`make_square_graph` is defined in geometry_scenes.cpp and in demo_scenes.cpp with the same signature;
+    `make_offset_rows` is declared in two files of one namespace with different return types) and `check: PASS` does not
+    link; the revision also carries SSC.D288's safety rulings and the third audit's F4 (a graph holding a non-finite
+    position, weight, time or basis component is `malformed_result`, SSC.D290).
+  - **The user's architectural point on `compute_hypotenuse` (message after SSC.F114):** validate at the boundary, know
+    where an infinity or NaN can arise internally, put internal checks where they cost nothing in a hot loop. Node 6
+    validates at the boundary (non-finite vertices and weights refused, DIFF-68's extent refusal, normalisation to unit
+    space), but nothing on file catalogues where a non-finite value can arise inside a solve from a valid, normalised
+    input, so a read-only Opus analysis (Saved/Reviews/feature-standalone-solver/nonfinite-provenance.md) states each
+    operation's bound and the cheapest check site, and estimates the labour to replace `compute_hypotenuse` (inference
+    marked).
+- **292. The user, 2026-12-19: The user's steer, 2026-12-19: V8's `hypot` must be safe on any JavaScript number, while
+  this library scales its inputs to a normalised exponent domain, so the two do not face the same problem and the owned
+  `compute_hypotenuse` solves a harder problem than the library has.**
+  - The lead agrees in principle and records the conditions to act on it: (1) the provenance analysis
+    (Saved/Reviews/feature-standalone-solver/nonfinite-provenance.md, scope extended by the lead) shows, from node 6's
+    normalisation and DIFF-68's extent bound, that `sqrt(x*x + y*y)` cannot overflow, and cannot underflow above the
+    floors, at each call site; (2) the plain-root differential of the fusion-versus-outcome measurement shows no output
+    bit change over the corpus, the sweep, the random tie-heavy outlines and the recursion regions; (3) where a call
+    site works in the caller's units, not unit space (node 10's layer after denormalising), the bound is shown for that
+    site separately, since V8's scaling may still earn its place there.
+  - If both hold the swap needs no wait for node 12 and is no deviation; if the differential shows a change, those cases
+    are listed and the swap is a recorded deviation for the user to rule.
+- **293. The user, 2026-12-19: The user rules, 2026-12-19: keep `compute_hypotenuse` as the fast form and add
+  `compute_hypotenuse_slow` (today's V8-scaled body) for every call site that cannot be certain of its scaling contract,
+  and use `assert` to canary the fast form.**
+  - **The user's reason:** node 10 is not the most expensive part of the system (the solve is), so a caller in caller
+    units may stay on the slow form while the solve's hot sites take the fast one.
+  - **The design:** `compute_hypotenuse_slow` is today's `compute_hypotenuse` (V8's scaling by the larger operand,
+    infinity, NaN and zero branches); `compute_hypotenuse` becomes the plain `sqrt(x*x + y*y)` with an `assert` of its
+    contract (operands within the proven bound above and the floor below), so the canary is live wherever `NDEBUG` is
+    off: the sanitised presets are `Debug` (CMakePresets.json, `sanitised`: `CMAKE_BUILD_TYPE` Debug with ASan and
+    UBSan), so every verifier loop and every corpus and fuzz run checks it; the Release presets compile it out.
+  - **Limits recorded, not hidden:** the canary protects only builds where `NDEBUG` is off; CSAFE.R22 forbids `assert`
+    as the only check of an untrusted input, and this is an internal contract between the boundary stage and the solve,
+    not input validation; `solver/` holds no `assert` today (a first, with `bugprone-assert-side-effect` in the lint
+    samples already).
+  - **Migration:** a first commit renames every call to `compute_hypotenuse_slow` (no behaviour change), a second adds
+    the fast `compute_hypotenuse` and flips each site the provenance analysis proves unit-space, so the diff names each
+    changed site; the plain-root differential (fusion-versus-outcome measurement) is the parity gate, and a changed bit
+    makes the flip a recorded deviation for the user. Sites in caller units (node 6's pre-normalisation checks in
+    planar_geometry.cpp, node 10's layer) stay slow unless proved. The unit is dispatched when the provenance analysis
+    and the differential report.
+- **294. The third audit's spec amendments (a6c4e1a) are accepted; node 10's layer refuses a non-finite value, including
+  a NaN `max_offset` kept from upstream, as the price of scope 47.**
+  - **Amended:** events 14 and node 7 37 are stated as known defects against scope 47 under SSC.D10 (no refusal added,
+    an issue note once the invariant rows show one); geometry 14 adds the non-finite refusal to `check_graph_shape` (a
+    position, a basis component, an exterior weight or a present `max_offset`, with "time" read as `max_offset`, the
+    only time field a graph holds); geometry 47 says the layer reads bases (decisions 22 and 23), so parity does not
+    rest on node 7's graphs being bit-for-bit upstream's, and holds apart from DIFF-70 setting a `-0` to +0 (whether
+    that changes any value of this layer is *(unmeasured)*); DIFF-69's row now exists on the arc branch and its "before
+    any read" is corrected to "`compute_strips` alone, after its empty-graph return".
+  - **The writer's one question, ruled:** a NaN `max_offset` that events 14 keeps from upstream makes Geometry refuse
+    that result where upstream computes through; the lead keeps the refusal, since a NaN output is a bug and that case
+    is exactly the known defect (SSC.D254, SSC.D290).
+  - **G1's reviser is told** (by message) to merge the arc branch again, keep the arc's DIFF-69 row, add the refusals to
+    `check_graph_shape` and turn `not_a_number_position_accepted` into `malformed_result` rows. The writer tightened
+    events 14's wording to keep that file at exactly 500 lines.
+- **295. Unit 5, safety review cycle 1, is in (7 findings, 1 unconfirmed): F1 and F7 are ruled, the rest accepted, and
+  the revision waits for the style report.**
+  - **The reviewer compared `bisection.cpp` with upstream step for step** (`addBisectionEdge`, `bisectorOffsetRate`,
+    `ensureBisectionIsInterior`, `createBisectionInteriorEdge` with the bound scan, `bisectWithParams`,
+    `initInteriorEdges`, `updateMaxOffset`) and found no arithmetic or order deviation; `create_bisector` without the
+    refusal is right (`bear_bisector` makes it, as upstream's only throw is in `addBisectionEdge`), the `resize` of
+    `accepted` and `wavefront` matches upstream's growth, the held-offset form equals upstream's `Math.min`, the basis
+    computed before the pushes gives the same values, and the fusion probe claim holds.
+  - **F1 ruled (SF.R13):** the skip of a wall with no `target` is invented behaviour where upstream asserts non-null;
+    the guard stays because `bugprone-unchecked-optional-access` forces one, its comment says it is unreachable on a
+    solver-built graph (SSC.D262's contract), and the row `bound.wall_without_target_is_skipped` is removed, since a row
+    that pins invented behaviour is what SF.R13 forbids: the untested branch is named as a CT.R15 gap in the unit's
+    report.
+  - **F7 (unconfirmed) upheld:** `update_max_offset` becomes file-local (upstream calls it only from
+    `createBisectionInteriorEdge`; a header function that only a test calls is a seam, CT.R13); the `max_offset.*` rows
+    go through `create_bisector`, and any row a NaN weight makes unreachable there is dropped with a CT.R15 note, since
+    a NaN weight also makes the basis NaN and the scan skips it.
+  - **F2 to F6 accepted:** rows for a first bisector's basis and `max_offset` (a hole wall bounding an outline bisector,
+    a hole corner's reflex direction), a bound row whose hit distance is exactly 0 on each ray (`> 0` against `>= 0`), a
+    bound row with an existing interior edge that would bound the new one (a scan to `edges.size()` instead of
+    `num_exterior_nodes`), a held +0 against an offered -0 (`Math.min(+0, -0)` is -0, so `time < held ? time : held`
+    would fail it), and a NaN target position reaching the second `is_ahead_on_both`.
+- **296. The lead dispatches a spec for a machine-wide limit on concurrent lint runs, after the user asked whether the
+  many clang-tidy processes are one agent or several.**
+  - **Answer on record:** several. `Scripts/lint.py` already runs clang-tidy file by file in a
+    `ThreadPoolExecutor(os.cpu_count())` (`programs.parallel_map`), so one `check` is about one process per logical CPU
+    (24 on this machine), and each delegate (up to ten at once, each in its own worktree) ends with its own `check`; no
+    lock or semaphore spans worktrees, so the pools overlap: an implementer measured a `check` at about 15 minutes under
+    load.
+  - The spec (SSC.D296, an Opus job amending the lint and verification specs) fixes the form, the limit, stale-lock
+    recovery by process id and start time, an `INCOMPLETE` refusal on a waiter's timeout, the scope (the clang-tidy
+    stage of `lint` and `check` only), and its tooling tests; it comes back with its open choices as questions for the
+    user.
+  - **The guard-cost measurement's follow-ups (SSC.F115), ruled without asking under SSC.D285:** the two out-of-line
+    `is_nan` calls inside `compute_hypotenuse_slow` are inlined as a bit classification in the same unit that adds the
+    fast form (bit-identical on 10,000,000 inputs per the measurement); a unity or ThinLTO build of the library, which
+    keeps the guard (identical checksums) and removes most of the placement cost, is taken into the benchmark spec's
+    `unity` variant and a later foundation spec amendment, which the user approves with the harness spec.
+- **297. The lead dispatches the fast and slow `compute_hypotenuse` unit (feature/hypotenuse-fast-slow, SSC.D293) on the
+  provenance analysis's classification, and puts one ruling to the user: the public +infinity in `max_offset`.**
+  - **The classification, from SSC.F116:** every call site that exists today stays slow (node 6's pre-normalisation
+    checks in planar_geometry.cpp: a 1e-200 hole has perimeter 0 under a plain root, so refusals could change; the
+    causality check in caller space); the fast form has no call site in this unit and units 8 and 9 (events 48, 50, 52,
+    unit space) call it when they merge; the slow form's two `is_nan` calls are inlined as a bit classification (numeric
+    26 is amended to allow an inline bit-classification helper in a private header).
+  - **To the user, as a ruling that changes a public representation:** the oracle's own solved results hold a public
+    `max_offset` of +infinity ("unbounded life": 44 case files, 144 lines, including the solved, complete
+    `pentagon_house`), so scope 47's "no public NaN or infinity" is false for upstream's results, and under SSC.D290
+    node 10 would refuse node 7's own result. Options: (a) represent "unbounded" as the absent optional at the public
+    boundary, in the same pass as DIFF-70, a recorded deviation that the comparison excuses (a recorded `inf` reads as
+    absent) and that node 10 treats as absent (recommended: it keeps the invariant as the user stated it and uses the
+    type that already exists for absence); (b) keep +infinity as the one documented value and narrow scope 47 to "no
+    NaN, and infinity only as `max_offset`'s unbounded value".
+- **298. Unit 5, cycle 1, is ruled: the safety (7, per SSC.D295) and style (26, none unconfirmed) reports go to one
+  fresh implementer, who merges the arc head first.**
+  - **Style rulings:** the 566-line rows file splits by concern with a rows function per concern (F1, F26); the unit
+    adds the missing non-const `get_interior_edge` to `edge_queries.h` once (16 includers, so the header change is
+    batched here), removing the `.back()` workaround and the collect-then-fold pass (F6, F7); one named exterior-id to
+    node-id conversion in `edge_queries.h` replaces three sites (F3); `find_wall_bound` takes an `exterior_id` wall
+    (F4); row fixtures hold the scene by value, not `std::function` (F11); the other findings accepted.
+  - Safety rulings of SSC.D295 stand (the guard for a wall with no target stays with a comment and no row;
+    `update_max_offset` file-local; five test gaps filled).
+  - Expected figure on the revised tree: 4,698 plus the unit's rows after removals.
+- **299. The third audit's code fixes (61b4cd9, fix/audit-3, 8b24811..61b4cd9) go to both reviewers, unbuilt with
+  `check: PASS`; the expected figure is "4,643 passed, red: skeleton.solve_stages.state.is_reflex.weighted_defect", the
+  manifest's first known red.**
+  - **F1:** `Notes/core/ISSUE-weighted-reflex-misclassified.md` (an exhibit, what the pin returns, the correct geometric
+    result) and the row `is_reflex.weighted_defect` now asserts the correct result so it fails, listed `known_red` in
+    the manifest in the form `Scripts/judging.py` requires; events 12 links the note.
+  - **F3:** `without_other_llvm` takes `roots` and resolves only an entry that passes `programs.is_inside` by its text;
+    `resolve` runs `check_search_paths` on the built environment before dropping anything, so an outside entry that
+    leads into Visual Studio's LLVM is refused where it was dropped silently (the reviewers judge whether any previously
+    accepted configuration changes); three tooling tests.
+  - **F6, F7, F8:** `find_or_add_node` in `graph_edits.h`; nine rows (NaN and -0 for the offset, clearance and
+    `is_reflex` comparisons, the antiparallel test at its bar and one ulp under); a second `SanitizerRuntimeTest` test
+    with a content marker (`file(COPY)` preserves the source's mtime, so a time check cannot show a second copy; the
+    implementer's interpretation, which the reviewers test).
+  - The expected values of the nine rows were derived by hand from production code without a run, so a failure in the
+    verifier's loop makes the derivation the first suspect.
+- **300. The user, 2026-12-19: The user's lean, 2026-12-19: option (a) for the public +infinity `max_offset`, "the
+  principled choice", while asking first what it means; the lead explains it and proceeds with the spec amendment,
+  reversible by one more spec edit if the user disagrees.**
+  - **What it means (the lead's reading of events 13 and 14 and graph.h):** `max_offset` is a bisector's life bound, the
+    earliest offset time at which its ray would meet a wall, found by the birth scan over every wall but its two parents
+    and kept as a minimum; a bound is applied to an event only where it is truthy, and `min(time, +infinity)` is no
+    clamp, so +infinity ("no wall bounds this bisector") and absent ("nothing recorded") clamp nothing alike; the field
+    is a working value of the solve that the public edge record keeps, node 10's `compute_max_offset` is the largest
+    node time and reads no edge `max_offset`, so (a) loses nothing the solver or the layer uses.
+  - **The amendment (SSC.D300):** the result's last pass (node 7 40, with DIFF-70) sets an infinite `max_offset` absent
+    in the result and every snapshot, inside the solve it stays upstream's; scope 47 and 21 say the promise has no
+    exception; proof 12's comparison reads a recorded `inf` as absent; the `diff_70` row pins a solved `pentagon_house`;
+    node 10's decisions 14 and 47 and DIFF-69 say its tests read node 7's recorded results through that same reading.
+- **301. The lead pauses new dispatches until the machine recovers and the lint limit lands, after the user reported 20
+  to 30 active clang-tidy processes, memory at 56% and CPU pinned in the 90s (2026-12-19).**
+  - **The cause is the one SSC.D296 recorded:** about seventeen delegates are active and several run `check` at once,
+    each a pool of one clang-tidy per logical CPU (`programs.parallel_map`, `ThreadPoolExecutor(os.cpu_count())`), with
+    a verifier's build on top; no lock spans worktrees.
+  - **This is a limit of the machine, so it overrides the standing instruction of SSC.D285 for now:** the lead
+    dispatches nothing new except the fix to the contention itself (the implementer of SSC.D296's lint limit, the moment
+    its spec lands) and a verifier that closes a unit; each completed delegate is handled as it returns.
+  - **Sequence:** the lint-limit spec returns; an implementer builds it (a small tooling unit, reviewed, then one
+    `tooling` run); the held jobs (the post-review revisions of units 6, 8 with 9, 10, G2, G3, the unit 5 revision, node
+    9's units 1 and 2 on the document branch) are dispatched as the load falls; the user is told when the pause ends.
+- **302. The lint-limit spec (3b53e00: lint decisions 86 to 94 and §5, verification 8 amended) is in as proposed, and
+  the lead dispatches its implementation on a branch under provisional answers while the user ratifies §5.**
+  - **The spec:** one lint run at a time may run its clang stage across every worktree and clone (86); the lock is an
+    exclusive OS-held lock (`msvcrt.locking`, non-blocking) on `lint.lock` in `skeleton-solver-lint` under the user's
+    local `Temp`, found through the shell's known-folder call and never `TEMP` or `TMP` (a sandbox may give each session
+    its own, which would split the lock), and a run that cannot open it is refused and never goes on unlocked (87); the
+    OS frees the lock when the process ends, even if killed, so no stale lock and no timeout break a live run, a holder
+    record names the process only for the waiter's message (88); the lock covers only the clang stage (the preprocessor
+    pass and clang-tidy), formatting and the text rules run first outside it, and builds and tests never wait on it
+    (89); each run's pool stays at `os.cpu_count()` (90); the waiter prints who holds it, retries once a second and past
+    its wait refuses as `INCOMPLETE`, exit 2 (91); a run that finds the lock free prints byte for byte what it prints
+    today (92); the four tooling tests (93); one sentence for CLAUDE.md's Commands (94, the user's to approve).
+  - **The writer's one departure, accepted:** a stale lock cannot arise (the OS holds it and frees it with the process),
+    which is stronger than the process id and start time the brief asked for; those only decide whether a waiter can
+    name the holder.
+  - **The user's questions (lint §5), with the lead's provisional answers:** one run at a time (recommended: each pool
+    already uses every CPU, so n runs only cut each pool's share); a 3,600-second wait constant; `tooling`'s sample
+    proof takes the same lock in the same unit. The implementer builds on these, each a named constant; nothing merges
+    before the user ratifies.
+- **303. Node 9's unit 10 (8f0d78a, feature/demo-viewer-build) goes to both reviewers, which are read-only and so
+  outside the dispatch pause of SSC.D301.**
+  - **The draft (unbuilt, `check: PASS`):** the `SKELETON_SOLVER_VIEWER` option (off), `demo/third_party/CMakeLists.txt`
+    fetching SDL 3.4.22 and Dear ImGui 1.93.1 by the spec's URLs and hashes (matching, the implementer fetched each once
+    into the ignored build/downloads: SDL3-3.4.22.tar.gz sha256 60311d7e...9427, imgui v1.93.1 sha256 ab054563...e2af,
+    no other fetch), the sixteenth preset `windows_viewer` in neither `PRESETS` nor `CLOSING_PRESETS`, the
+    `viewer check` operation, `lint` and `check` skipping the compiled passes for window files, `VIEWER_LAYER` in the
+    gate's forbidden names, a notices file, and tooling tests; no third-party file is committed (viewer decisions 2 to
+    4: fetched into `build/downloads`, never vendored, so the brief's "committed unmodified" is superseded by the spec).
+  - **Q7 as read by the implementer, ruled for review:** `viewer check` closes with INCOMPLETE ("no frame check exists
+    yet"), not a placeholder PASS; the reviewers judge it.
+  - **Open for the user, raised by the implementer:** the Apache-2.0 licence text for the Khronos EGL, Vulkan and
+    platform headers that SDL bundles is in neither archive, so the notices give their copyright lines and the licence
+    URL; a full text needs a source the user approves (a fetch beyond SSC.D204's two downloads); and `CLAUDE.md`'s
+    `viewer` row and what `check` leaves to it are the user's (exit 16, SSC.D118). Both wait for the review's word on
+    whether the URL form suffices.
+- **304. Node 7's unit 10 (terminal ladder, 079dce2, feature/solver-terminal-ladder) goes to both reviewers, unbuilt
+  with `check: PASS`; its 33 `ladder` rows are checkable at merge.**
+  - It ports all of terminal-ladder.ts (the six declared functions with an internal parallel closure, anti-parallel arm,
+    leading anchor and coaxial completion); `terminal_ladder.cpp` has no fusion probe (its own code only compares);
+    `get_editable_interior_edge` is added to `edge_queries` under a separate name because an overload would make unit
+    1's `decltype(get_interior_edge)` pun check ambiguous (unit 5's revision adds a non-const `get_interior_edge` there,
+    so the reviewers judge the duplication and the merge order).
+  - **The implementer's readings, put to the safety reviewer:** the all-simultaneous scan is an index loop (SSC.D47 bars
+    a standard algorithm whose predicate computes on a double, so `readability-use-anyofallof` is not answered by
+    `all_of`); the diagnostic's `detail` is a fixed sentence (upstream interpolates JS-formatted doubles; detail strings
+    are not output, SSC.D43); TS `every()` is ported literally (the first arrival is compared with itself, so a NaN
+    first arrival refuses the anchor); rung 77's degenerate-before-parallel order cannot be told apart by output, so the
+    rows cover the two orders that can.
+- **305. The user, 2026-12-19: The user disputes the lead's account of the infinite `max_offset`, 2026-12-19: agrees
+  that absent and +infinity have the same effect in the solver, but finds "bisectors whose rays meet no wall"
+  nonsensical, since every interior bisector of a valid polygon must strike an exterior wall somewhere.**
+  - **The lead's account was an inference from the specs and the public type, not a trace of upstream's code,** and its
+    wording "rays meet no wall" was loose: a skeleton arc ends at a node where it meets other arcs, never in a wall's
+    interior, and the scan of events 13 asks something else (whether a wall's moving front overtakes the bisector,
+    tested with the wall's two end-node rays both ahead); a read-only Opus trace
+    (Saved/Reviews/feature-standalone-solver/max-offset-meaning.md) establishes what the number is, traces bisectors 7
+    and 8 of `pentagon_house` through upstream's scan, and lists every read of `maxOffset`.
+  - **SSC.D300's amendment is unaffected in effect** (absent and +infinity clamp nothing alike, which the user agrees
+    with); if the trace shows the infinite value is only a working artefact, the case for returning it absent is
+    stronger, and the lead will say so.
 
 ## Findings
 
@@ -1199,3 +1637,105 @@ For the lead:
     the offset oracle can speak; no `solver/` file changed and the manifest is unchanged. The implementer traced the
     weighted scene by hand and found no fault; the exterior-target scene passed in the record and was not re-traced. The
     lead's check is the verifier's rerun, expected 4,627 passed, none red.
+- **F114. The floating-point discipline's cost is large in a tight loop and zero in a thin wrapper, and the owned
+  `compute_hypotenuse` is about eight times a plain root in throughput; the share of a real solve is unmeasured (no
+  driver and no benchmark exist).** (a read-only measurement delegate
+  (Saved/Reviews/feature-standalone-solver/inlining-cost-measurement.md), read by the lead, 2026-12-19)
+  - **Setup:** AMD Ryzen 9 3900X, clang 22.1.8, the real vector_math, number_semantics, hypotenuse and tolerances
+    sources under the library's guard flags at `-O2` and `-O3` (the preset's Release default is `-O3`), 2,048-element
+    arrays resident in L2, 15 repetitions; the machine was not quiet and the benchmark was not pinned, absolute values
+    moved up to about 40 percent between runs and the ordering held.
+  - **Out of line against inlined, `-O2` medians in ns per element:** `cross` with `dot` 4.50 against 1.05;
+    `min(cross, dot)` 5.64 against 2.49; a five-call composite 9.88 against 3.04. About 1.5 to 2 ns is one call; part of
+    the cross-and-dot gap is vectorisation (SSE2 `mulpd`, `addpd`, `subpd`, `sqrtpd` in the inlined loop), not only call
+    overhead.
+  - **A thin inline wrapper over the out-of-line primitive** (what a quantity type's `operator+` would be) took 8.67
+    against 9.88 for raw calls (`-O3`: 10.5 against 9.71): within the spread, and the emitted code has the same five
+    calls and nothing extra, so such operators cost nothing the primitives do not already cost.
+  - **`hypot`:** `compute_hypotenuse` 9.73 ns in throughput (an inlined copy of its body 5.91, plain `sqrt(x*x+y*y)`
+    1.17, `std::hypot` 8.00); on a dependent chain 17.2 against plain 7.8 and `std::hypot` 11.0 (the ratio to plain is
+    about 8 in throughput and about 2.2 in a chain, which is SSC.F27's ratio; the absolute values differ from F27's
+    4.54, 2.07 and 3.39 and were not reconciled). About 3.8 ns of the 9.7 is the call plus two out-of-line `is_nan`
+    calls into number_semantics.cpp; the rest is two divides, a sqrt and branches.
+  - **No `fma` instruction appears** in either benchmark's assembly.
+  - **Not shown:** the share of a solve, whether real event pricing is throughput- or latency-bound, other CPUs, ARM64,
+    GCC, MSVC, an fma build, and LTO.
+  - **AMENDED by finding SSC.F115:** The measurement did not isolate the guard: its inlined variant was compiled under
+    the same guard flags (fp_guard.h, contraction off, precise), so the 4.3x is the cost of out-of-line placement (a
+    call per operation and lost vectorisation), not of strict floating-point semantics; no benchmark has yet switched
+    the guard off. The title's 'floating-point discipline' conflated the two.
+- **F115. The guard's semantics cost nothing measurable here; out-of-line placement is the 4x, and a unity or ThinLTO
+  build keeps the guard (bit-identical checksums) while removing most of it; the two out-of-line `is_nan` calls are a
+  third of `compute_hypotenuse`'s time.** (a read-only measurement delegate
+  (Saved/Reviews/feature-standalone-solver/guard-cost-measurement.md), read by the lead, 2026-12-19)
+  - **Setup:** AMD Ryzen 9 3900X, clang 22.1.8, `-O2` and `-O3`, with and without `-march=haswell`, five variants
+    (shipped out of line, contraction on, unity, ThinLTO, full LTO) by ten kernels, at least 42 repetitions per cell;
+    the machine was noisy (spreads up to thousands of percent in single cells, medians moving 2 to 5 times between
+    runs), so the report uses minimums and treats differences under 10 to 15 percent as unresolved.
+  - **(A) Guard semantics:** without `-march` no FMA instruction exists, so contraction changes nothing; with
+    `-march=haswell` and contraction off the library and benchmark code contain no FMA (the executables carry 9 FMA
+    instructions in the CRT's own libm in every build), and the results are bit-identical to the base; with contraction
+    on FMA appears and bits change, and the speed gain is not clear (composite 0.97 off, 1.14 on; the inlined hypot body
+    4.14 off, 6.13 on, not investigated). **`-march=haswell` halves the inlined cross and dot with contraction off: the
+    gain is AVX2 vector width, not FMA, so the guard does not forbid it.**
+  - **(B) Placement under the guard, minimums in ns per element, `-O2` no `-march`:** cross and dot 4.12 out of line,
+    0.96 unity, 0.92 ThinLTO, 1.51 full LTO, 1.02 inlined; min 5.84, 2.15, 2.33, 2.48, 2.15; five-call composite 9.13,
+    2.99, 2.80, 2.16, 2.94; `compute_hypotenuse` 9.13, 5.81, 5.22, 4.45, 5.70. Unity and ThinLTO land within about 0.1
+    to 0.2 ns of the inlined copy on cross and dot, min and the composite, at both levels and both architectures; full
+    LTO is not as clean at haswell (composite 2.29 to 2.49 against about 1.1; the delegate did not count call sites).
+    The guard pragmas held in unity and both LTO builds: no FMA beyond the CRT's 9 at haswell, and every guarded
+    variant's result checksum is bit-identical to the shipped build's, while the contraction-on variant's differs, so
+    the check can see a lost guard. `clang++ -flto=thin|-flto -fuse-ld=lld` works from the pinned install.
+  - **(C) `compute_hypotenuse`:** 9.13 as shipped, 6.00 with its two `is_nan` calls inlined (still a call), 5.70 with
+    the body inlined, 1.11 for plain `sqrt(x*x + y*y)`; the two `is_nan` calls cost about 3.1 ns, the out-of-line call
+    about 0.3, the algorithm about 5.7 against 1.1 (plain auto-vectorises and the hypot does not: that share is not
+    separable); the library function, the scratch copy and the inlined body agree bit for bit on 10,000,000 inputs (all
+    784 pairs of 28 special values, signed zeros, infinities, NaNs of both signs with several payloads, denormals,
+    DBL_MAX, plus random bit patterns and exponents), 0 mismatches.
+  - **Not shown:** the share of a real solve (no driver), latency-bound behaviour, whether full LTO left calls, other
+    CPUs, ARM64, GCC, MSVC or `x86-64-v3` itself, and whether a unity or LTO build of the whole library keeps the guard
+    (only four numeric sources plus a scratch benchmark were merged).
+- **F116. Upstream's own solved results contain a public +infinity, in 44 committed case files, against scope 47's "no
+  public output double is NaN or infinite"; and in a solve's unit space the owned hypot's infinity and NaN branches
+  cannot fire, while in node 6 and the causality check's caller space they can matter.** (a read-only analysis
+  (Saved/Reviews/feature-standalone-solver/nonfinite-provenance.md), read by the lead, 2026-12-19)
+  - **The +infinity:** 44 committed `.case` files hold 144 lines of `max_offset <id> inf` (every `inf` token in them; no
+    `nan` or `-inf`): `single/pentagon_house` (bisectors 7 and 8, `solved`, `complete 1`), its two sweep copies,
+    `weighted_pentagon_house_asymmetric_roof`, 14 `sweep_regular` cases and the holed cases with their sweeps. Cause:
+    `make_unmet`'s +infinity passes the life-bound scan's `> 0` test twice, infinity times a non-zero rate is +infinity,
+    `updateMaxOffset` keeps it, denormalising leaves it. It contradicts scope 47, events 14 (which names only zero and
+    NaN) and DIFF-69, and under geometry 14 as amended by SSC.D290 node 10 would refuse node 7's own `pentagon_house`
+    result as `malformed_result`, while geometry 47 has node 10's tests read exactly those recorded results.
+  - **What node 6 guarantees:** the caller extent runs from 2.2251e-308 up to just under 2^1022 times sqrt 2, about
+    6.3557e307 (DIFF-68); both scales are exact powers of two; the unit extent is in [0.7071, 1.4142), each unit
+    coordinate at most about 0.7072 and any difference at most 2.0001; the smallest gap between solved vertices is at
+    least the perceptual floor in rings of four or more and every edge at least twice the floor in triangles, while a
+    single coordinate difference can still be 4.9e-324; the floor itself is bounded though decision 12 does not say so
+    (the weight-ratio refusal turns every input away when f < 1.0049e-14, the area rules when f >= 1); weights after
+    division are in [1, 9.95e13] and the angular resolution in [7.63e-6, 1].
+  - **Spaces:** unit space holds node 6, `size_of_vector` and `normalise_vector` everywhere in node 7,
+    `is_antiparallel`, and units 8 and 9; caller space holds the causality check (it reads the denormalised graph, as
+    upstream does) and all of node 10's sites.
+  - **`compute_hypotenuse`:** in node 7's solve internals the infinity and NaN branches cannot fire (every operand is
+    finite; the zero branch guards only its own divides), and a plain root overflows only above 1.34e154 and loses
+    precision only below 1.49e-154, far outside any solve operand; the remaining question is bit parity (SSC.F27: 0 of
+    10,121). Node 6 is the exception: it measures rings before its refusals have removed tiny edges, so a triangle hole
+    about 1e-200 across has perimeter 0 under a plain root (not refused as degenerate) and a 1e-200 chord changes
+    canonicalisation's deviation branch, which can change whether an input is refused or with which refusal (worked by
+    hand, not run). In caller space the accepted extent goes about 154 decades past 1.34e154: the causality direction
+    oracle would report a false violation with a NaN magnitude above about 9.5e153 under a plain root (the neighbouring
+    products overflow at that scale in upstream too), and node 10's sound extent is about 1e-148 to 1e154 whatever root
+    it uses.
+  - **Other:** `canonicalise_for_solve` has no finiteness check (DIFF-35), so a non-finite input vertex comes back as a
+    NaN vertex in the public result, against SSC.D254 and scope 47; two operations still to come might yield an infinity
+    or NaN and were not settled by reading (unit 6's direct strike where the forward intersection may be the unmet
+    +infinity and q = 0, and unit 12's three-line solve with nearly parallel walls); a NaN `max_offset` (events 14) and
+    a NaN direction magnitude (node 7 37) cannot arise from a validated input while the owned hypot stays (inferred from
+    the bounds, not traced).
+  - **Cheapest check sites:** no hot loop needs one; the pass that DIFF-70 already makes over every public double (node
+    7 40) is the cheapest place for any new check, one classification per double per result.
+  - **Replacing the hypot, labour (inference):** call sites planar_geometry.cpp lines 32, 33, 117, 140 and
+    causality_check.cpp lines 140, 172, 173, plus the specified sites in events 48, 50, 52 and geometry 17, 33, 39 to
+    41; 24 numeric manifest rows and the evaluator; about seven causality stage rows; ten decisions across five specs
+    for a full replacement (one medium unit, two or three reports, `verify all`, `oracle check`); writing units 8 and 9
+    with the plain root from the start costs almost nothing extra; changing `is_antiparallel` is one small unit.
