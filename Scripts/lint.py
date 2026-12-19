@@ -35,14 +35,22 @@ class Report(NamedTuple):
 # -- formatting --------------------------------------------------------------------------------------------------------
 
 
+def assumed_name(root: Path, relative: str) -> Path:
+    """The formatter's name for standard input: it names no existing file, as `relative` is one, and keeps the base name
+    and extension. clang-format applies an ancestor's ignore file to the name of an existing file and writes nothing."""
+    return root / relative / Path(relative).name
+
+
 def read_and_format(toolchain: Toolchain, root: Path, relative: str) -> tuple[bytes, bytes]:
     """The file's bytes, and those the formatter would write, given on standard input so that no ignore file applies."""
     original = (root / relative).read_bytes()
     command = [toolchain.clang_format, f"--style=file:{root / lint_files.FORMAT_CONFIG}",
-               f"--assume-filename={root / relative}"]
+               f"--assume-filename={assumed_name(root, relative)}"]
     done = programs.run_or_refuse(f"clang-format on {relative}", command, toolchain.environment, data=original)
     if done.stderr:
         raise Refusal(f"clang-format complained of {relative}: {programs.text_of(done.stderr).strip()}")
+    if original and not done.stdout:
+        raise Refusal(f"clang-format gave no output for {relative}, so it would empty the file")
     return original, done.stdout
 
 

@@ -69,6 +69,7 @@ target_link_libraries(skeleton_solver_tests
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
+skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
 add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)
@@ -76,6 +77,7 @@ target_compile_features(skeleton_solver_smoke PRIVATE ${core_compile_features})
 target_include_directories(skeleton_solver_smoke PRIVATE
     ${core_include_directories}
     "${core_private_directory}")
+skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_smoke)
 
 # The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing; the
 # unity probe, which nothing here compiles, is held to the library sources too.
@@ -132,7 +134,7 @@ endfunction()
 expect_pun_probe(pun_good compiles "")
 expect_pun_probe(pun_field fails "accidental type pun")
 expect_pun_probe(pun_parameter fails "accidental type pun")
-expect_pun_probe(pun_missed_field fails "decomposes into|names provided|number of identifiers")
+expect_pun_probe(pun_missed_field fails "decomposes into|names were provided|names provided|number of identifiers")
 
 set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")

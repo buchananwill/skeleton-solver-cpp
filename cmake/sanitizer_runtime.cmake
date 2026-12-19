@@ -1,0 +1,20 @@
+# Clang 22 links the address sanitizer on Windows as a DLL whatever the C runtime, and a program finds it beside itself.
+function(skeleton_solver_find_sanitizer_runtime resource_directory)
+    set(runtime "${resource_directory}/lib/windows/clang_rt.asan_dynamic-x86_64.dll")
+    if(NOT EXISTS "${runtime}")
+        message(FATAL_ERROR "skeleton_solver: the compiler has no ${runtime}, which an address-sanitised build runs on")
+    endif()
+    set(skeleton_solver_asan_runtime "${runtime}" PARENT_SCOPE)
+endfunction()
+
+# file(COPY) leaves a file that is already there with the same timestamp, so two targets of one directory share a copy.
+function(skeleton_solver_deploy_sanitizer_runtime target)
+    if(NOT skeleton_solver_asan_runtime)
+        return()
+    endif()
+    get_target_property(output_directory ${target} RUNTIME_OUTPUT_DIRECTORY)
+    if(NOT output_directory)
+        set(output_directory "${CMAKE_CURRENT_BINARY_DIR}")
+    endif()
+    file(COPY "${skeleton_solver_asan_runtime}" DESTINATION "${output_directory}")
+endfunction()

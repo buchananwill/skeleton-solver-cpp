@@ -16,7 +16,7 @@ from unittest import mock
 import programs
 import windows_api
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
-from test_support import ScratchDirectory
+from test_support import ScratchDirectory, junction
 from toolchains import REPOSITORY
 
 LIMIT_SECONDS = 4  # the program's, within which its grandchild has to have started
@@ -172,14 +172,8 @@ class ReachTest(ScratchDirectory):
 
     def test_a_junction_is_followed(self):
         root = self.root / "root"
-        link = root / "link"
-        command = [SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, self.root / "rootless"]
-        done = programs.run(command, programs.bare_environment())
-        self.assertEqual(done.returncode, 0, done.stderr)
-        try:
+        with junction(root / "link", self.root / "rootless") as link:
             self.assertFalse(programs.is_inside(link / "tool.exe", [root]))
-        finally:
-            os.rmdir(link)
 
     def test_a_tool_that_is_absent_or_outside_the_roots(self):
         with self.assertRaisesRegex(Refusal, "no such tool"):

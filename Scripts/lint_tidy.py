@@ -1,6 +1,6 @@
 """The analysis that reads each file compiled: clang-tidy, and which branches either lint target compiles.
 
-Lint decisions 49 and 50.
+Lint decisions 49 and 50, and the LLVM 22 toolchain decisions 38 to 42.
 """
 
 from __future__ import annotations
@@ -21,12 +21,17 @@ from programs import Refusal
 from toolchains import TARGETS, Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
+CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
+CONFIGURATION_ERROR = "clang-tidy-config"  # an error under this name refuses the file's analysis
 ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
-DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
-                        r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
+CHECK_NAME = r"[\w.+=-]+"
+# It names no file, so no diagnostic holds it, and the check list that brackets it may name it anywhere.
+CONFIGURATION_ERROR_LINE = re.compile(rf"\[(?:{CHECK_NAME},)*{CONFIGURATION_ERROR}(?:,{CHECK_NAME})*\]")
+DIAGNOSTIC = re.compile(rf"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
+                        rf"\[(?P<checks>{CHECK_NAME}(?:,{CHECK_NAME})*)\]$", re.MULTILINE)
 
 
 def flag_list(value: object) -> list[str]:
@@ -138,10 +143,12 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
     found: set[Finding] = set()
     development = read_flags(root)
     for target in TARGETS:
-        command = [toolchain.clang_tidy, "--quiet", f"--config-file={root / TIDY_CONFIG}", root / relative, "--",
-                   *compile_flags(root, relative, target, development)]
+        command = [toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={root / TIDY_CONFIG}",
+                   root / relative, "--", *compile_flags(root, relative, target, development)]
         done = programs.run(command, toolchain.environment)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
+        if CONFIGURATION_ERROR_LINE.search(output):
+            raise Refusal(f"clang-tidy refused its configuration on {relative} for {target}: {output.strip()}")
         diagnostics = list(DIAGNOSTIC.finditer(output))
         finished = done.returncode == 0 or (done.returncode == ERRORS_EXIT_CODE and diagnostics)
         if not finished:
