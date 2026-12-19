@@ -13,7 +13,12 @@ from pathlib import Path
 
 import builds
 import cmake_cache
+import gate_checks
+import lint_files
+import pin_checks
 import programs
+import sessions
+import toolchains
 from test_support import ScratchDirectory, resolved_toolchain
 from toolchains import REPOSITORY
 
@@ -54,16 +59,91 @@ class ReconfigureTest(ScratchDirectory):
         toolchain = resolved_toolchain()
         for name in builds.PRESETS:
             with self.subTest(preset=name):
+                session = sessions.Session(name, toolchain)
+                given = toolchain.environment | builds.cmake_variables(session)
                 variables = cache_variables(presets, name)
                 lines = "".join(f"{variable}:UNINITIALIZED={value}\n" for variable, value in variables.items())
-                written = re.sub(r"\$env\{(\w+)\}", lambda found: toolchain.environment[found[1]], lines)
+                written = re.sub(r"\$env\{(\w+)\}", lambda found: given[found[1]], lines)
                 tools = cmake_cache.cached_tools(self.write("CMakeCache.txt", written))
                 self.assertIn("CMAKE_CXX_COMPILER", [tool.name for tool in tools])
-                session = builds.Session(name, toolchain)
+                compiler = {tool.name: tool.value for tool in tools}["CMAKE_CXX_COMPILER"]
+                if sessions.is_clang(session):
+                    self.assertEqual(compiler, pin_checks.expected_compiler(session))
                 for tool in tools:
-                    builds.require_cached_path(session, tool.name, tool.value)
-                    if not builds.is_linux(session):
+                    pin_checks.require_cached_path(session, tool.name, tool.value)
+                    if not sessions.is_linux(session):
                         self.assertTrue(Path(tool.value).is_file(), tool.value)
+
+
+class ClangPresetTest(unittest.TestCase):
+    def test_the_eight_clang_presets_take_the_hosts_pinned_root_and_no_other_llvm_is_named(self):
+        document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
+        presets = {preset["name"]: preset for preset in document["configurePresets"]}
+        variable = f"$env{{{toolchains.LLVM_VARIABLE}}}"
+        self.assertLessEqual({"windows_llvm", "linux_llvm"}, set(presets))
+        self.assertFalse({"vs_clang", "clang"} & set(presets))
+        for name in builds.PRESETS:
+            with self.subTest(preset=name):
+                compiler = cache_variables(presets, name)["CMAKE_CXX_COMPILER"]
+                self.assertNotRegex(compiler, r"Tools/Llvm|/usr/bin/clang|Program Files/LLVM")
+                if sessions.is_clang(sessions.Session(name, None)):
+                    self.assertTrue(compiler.startswith(variable), compiler)
+
+
+class SanitizerRuntimeTest(ScratchDirectory):
+    DEPLOY = "skeleton_solver_deploy_sanitizer_runtime"
+    RUNTIME = Path("lib") / "windows" / "clang_rt.asan_dynamic-x86_64.dll"
+    PROJECT = """cmake_minimum_required(VERSION 3.24)
+project(scratch LANGUAGES NONE)
+include("{module}")
+{find}
+add_custom_target(first)
+add_custom_target(second)
+skeleton_solver_deploy_sanitizer_runtime(first)
+skeleton_solver_deploy_sanitizer_runtime(second)
+"""
+
+    def test_every_executable_target_deploys_the_sanitizer_runtime_for_itself(self):
+        """A later executable that skips the call would fail to start in the sanitised Windows clang build."""
+        listed = lint_files.listed_files(REPOSITORY)
+        for relative in gate_checks.cmake_files(listed):
+            commands = gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
+            executables = sorted(each.arguments[0].text for each in commands if each.name == "add_executable")
+            deployed = sorted(each.arguments[0].text for each in commands if each.name == self.DEPLOY)
+            with self.subTest(relative=relative):
+                self.assertEqual(deployed, executables)
+
+    def configure_scratch(self, resource_directory: Path | None) -> sessions.Done:
+        """A project of two targets in one directory that deploy the runtime found under the resource directory, or
+        find none where it is None, configured by CMake alone."""
+        find = "" if resource_directory is None else (
+            f'skeleton_solver_find_sanitizer_runtime("{resource_directory.as_posix()}")')
+        module = (REPOSITORY / "cmake" / "sanitizer_runtime.cmake").as_posix()
+        self.write("project/CMakeLists.txt", self.PROJECT.format(module=module, find=find))
+        installation = resolved_toolchain().installation
+        ninja = installation / builds.NINJA_DIRECTORY / "ninja.exe"
+        command = [installation / builds.CMAKE_BIN / "cmake.exe", "-S", self.root / "project", "-B",
+                   self.root / "build", "-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}"]
+        return programs.run(command, programs.bare_environment(), seconds=120)
+
+    def test_two_targets_of_one_directory_leave_one_correct_copy(self):
+        runtime = self.root / "compiler" / self.RUNTIME
+        self.write(f"compiler/{self.RUNTIME.as_posix()}", "the runtime")
+        done = self.configure_scratch(self.root / "compiler")
+        self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
+        (copy,) = (self.root / "build").glob("*.dll")
+        self.assertEqual((copy.name, copy.read_bytes()), (runtime.name, runtime.read_bytes()))
+
+    def test_a_build_that_found_no_runtime_deploys_none(self):
+        done = self.configure_scratch(None)
+        self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
+        self.assertEqual(list((self.root / "build").glob("*.dll")), [])
+
+    def test_configure_fails_where_the_compiler_has_no_runtime(self):
+        done = self.configure_scratch(self.root / "compiler")
+        self.assertNotEqual(done.returncode, 0)
+        missing = (self.root / "compiler" / self.RUNTIME).as_posix()
+        self.assertIn(f"the compiler has no {missing}", " ".join(programs.text_of(done.stderr).split()))
 
 
 class SuiteRunnerTest(ScratchDirectory):

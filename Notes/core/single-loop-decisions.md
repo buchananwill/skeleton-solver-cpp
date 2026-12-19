@@ -337,8 +337,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 ### The result
 
 40. **Denormalising moves exactly two things, once per graph**: each position by `denormalise_position` and each
-    present `max_offset` by `denormalise_length`. Bases, weights and lengths are untouched, and each snapshot is carried
-    back on its own.
+    present `max_offset` by `denormalise_length`. Bases, weights and lengths are not denormalised, and each snapshot is
+    carried back on its own. After that, and after the causality check has read the result's graph, each `-0`
+    component of a basis is set to +0, in the result's graph and in every snapshot (DIFF-70, scope 21); this is the
+    result's last change to a double, and no value inside the solve changes (amended by SSC.D258).
 41. **Diagnostics have upstream's order** (DIFF-44): the boundary's, every step failure in order, the solve's own
     reports in order, the causality violations, then one `unresolved_edges` if any interior edge has no target. So
     `single_offset_cross_junction` reads `step_failure`, `coaxial_completion`, `unresolved_edges` *(measured)*.
@@ -361,8 +363,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     `sort_stably`, in guarded sources.
 48. **No strong value of a double is compared as such**: code compares `.value`, as `strong_value` withholds equality
     there (SSC.D177), and no public struct gains an operator.
-49. **Each new source that computes carries its fusion probe, joined to `is_fp_environment_supported`** (SSC.D175), and
-    enters the solver's list, the unity smoke and node 5's unity probe.
+49. **Each new source whose own code performs floating-point arithmetic carries its fusion probe, joined to
+    `is_fp_environment_supported`** (SSC.D175), and enters the solver's list, the unity smoke and
+    node 5's unity probe. A source that only compares, or only calls node 5, carries no probe and still enters those
+    three lists (amended by SSC.D231).
 50. **The C++ follows cpp-style and cpp-safety**: open structs and free functions, no raw pointer, at most four
     parameters, ids re-resolved after any growth (CSAFE.R1), every loop bounded by what it walks, and none recursive.
 51. **The pun check covers every struct of the three specs' §1 and every parameter list but four** (scope 68, CPS.R70):

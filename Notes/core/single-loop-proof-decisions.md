@@ -22,7 +22,10 @@ record signals trouble, one of those on the roster: 2 incomplete and 27 complete
 ## 1. Type Roster
 
 ```text
-tests/                        solve_steps_tests, solve_sound_tests, solve_stages_tests, single_loop_tests: each .cpp
+tests/                        solve_steps_tests, solve_sound_tests, single_loop_tests: each .cpp
+                              solve_stages_tests.cpp, the suite's entry registration alone, and per feature of
+                              skeleton.solve_stages its rows' solve_stages_<feature>_tests.cpp and its pun checks'
+                              <feature>_pun_checks.cpp (amended by SSC.D228, SSC.D231)
                               solve_comparison, solve_invariants, wavefront_invariants, case_solve: each {h,cpp}
 tests/parity/main.cpp         skeleton_solver_parity, outside CTest
 tests/oracle/solve/           index.txt, <family>/<name>.case, <family>/<name>.trace
@@ -143,6 +146,10 @@ tests/oracle/solve/index.txt
      `ringsOfWavefront` observed at that boundary;
    - every block of upstream's functions that node 7 ports is observed reached, by the block coverage node 5's exporter
      uses, or is on a reviewed list of unreached blocks with the stage test that covers it.
+
+   That list cites each stage row by its full name, `skeleton.solve_stages.<feature>.<row>`, which the change that
+   creates the row fixes, and the gate fails when a cited row is not in `tests/test_manifest.txt` (amended by
+   SSC.D228).
 6. **About 2 MB is committed on the user's agreement** *(unmeasured: 134 cases at the rosters' mean of 14 KB, and the
    `branches` family)*, and an export over 3 MB returns to the user before it is committed, as under SSC.D113.
 
@@ -156,8 +163,9 @@ tests/oracle/solve/index.txt
 9. **A sound result is all of these, derived by the test from the public result and never from the solver's
    diagnostics alone** (CT.R8):
    - `complete`, and no diagnostic but `winding_normalised` and `vertices_canonicalised`;
-   - finite positions, ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that
-     node's `in_edges`, which ascend;
+   - no double of the result or of any snapshot is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D258);
+   - ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that node's `in_edges`,
+     which ascend;
    - every culled edge ends at its source and no other edge does;
    - the arcs, one per node pair, culled edges left out, form one tree that reaches every exterior node;
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
@@ -181,6 +189,15 @@ tests/oracle/solve/index.txt
     | `skeleton.single_loop.diff_07.<row>` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
     | `skeleton.single_loop.demo.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
     | `skeleton.solve_stages.<feature>.<row>` | hand-written | below |
+
+    Each feature of `skeleton.solve_stages` has its own file of rows, `tests/solve_stages_<feature>_tests.cpp`, named
+    for it, and its own pun-check file, `tests/<feature>_pun_checks.cpp`; `tests/solve_stages_tests.cpp` holds only the
+    suite's entry registration, which adds every feature's rows (amended by SSC.D228, SSC.D231).
+
+    A template or a `std::function` alias whose parameter list cannot be pun-checked as declared, as `find_orbit` and
+    `step_observer`, is checked through a concrete instantiation. Where even that is impossible the unit stops and
+    reports it to the lead, as [node 7](./single-loop-decisions.md) 51 allows no further exemption (amended by
+    SSC.D231).
 
 12. **Every comparison is by bits, with NaN equal by being NaN and no tolerance** (oracle 27): topology, counts, every
     order, flags, loop maps, normalisation, each diagnostic's kind, element and magnitude, and the first failed
@@ -236,7 +253,8 @@ tests/oracle/solve/index.txt
     *(interpretation of SSC.D77, for the lead)*.
 25. **It runs where the picture check does**, after the suites of an unfiltered `test`, in `verify` and in the gate,
     on every preset and under its emulator. It prints `parity <compared> equal <n> excused <n> awaiting <n>` and each
-    differing id, a difference fails the operation, and none of it enters a suite's figure.
+    differing id, a difference fails the operation, and none of it enters a suite's figure. It goes into `test` and
+    `verify` before node 1's gate exists, and into the gate when the gate lands (amended by SSC.D228).
 26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's, and a
     missing case each fail it.
 
@@ -259,8 +277,7 @@ tests/oracle/solve/index.txt
 
 ### Tiers and waits
 
-32. **Each unit closes on `verify all`**, as each adds a fusion probe to the environment check or computes pinned bits
-    ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop.
+32. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208).
 33. **The node exits on `gate` and `oracle check`** with the reds exactly the named list and parity at no unexcused
     difference, and completes with `verified_by: [skeleton.solve_steps, skeleton.solve_sound, skeleton.solve_stages,
     skeleton.single_loop]`.
@@ -270,7 +287,9 @@ tests/oracle/solve/index.txt
     |---|---|
     | the data | the user's agreement to its size |
     | the solver and its stage tests | node 5's primitives and node 6's boundary stage, each merged and verified |
-    | the step and soundness suites, the known reds | the data, and the notes naming their rows |
+    | the suites' corpus rows, their known reds among them | (amended by SSC.D228) the solver, never the data, as they need only the committed corpus; the notes naming their rows; and node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` (SSC.D204, SSC.D211) |
+    | the suites' family rows, their known reds among them | the data, the notes naming their rows, and (amended by SSC.D228) node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` (SSC.D204, SSC.D211) |
+    | the parity check | (amended by SSC.D228) node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` |
     | the demo's move | node 4's drawing slice, merged, and (amended by SSC.D211) node 9's `demo/document` parser, merged |
     | the node's completion | node 1's gate |
 

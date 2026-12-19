@@ -46,15 +46,19 @@ export function underObservation(load, run) {
     }
 }
 
-/** Makes `math.min` and `math.max` record which of two operands each call gave back, and answers with the record. */
+/**
+ * Makes `math.min` and `math.max` record which of two operands each call gave back, `tied` where both were the same
+ * value, and answers with the record.
+ */
 function recordingSides(math) {
     const taken = new Map(EXTREMES.map(name => [name, new Set()]));
     for (const name of EXTREMES) {
         math[name] = (...operands) => {
             const result = Math[name](...operands);
             if (operands.length === 2) {
-                if (Object.is(result, operands[0]) && !Object.is(result, operands[1])) taken.get(name).add('first');
-                if (Object.is(result, operands[1]) && !Object.is(result, operands[0])) taken.get(name).add('second');
+                const isFirst = Object.is(result, operands[0]);
+                const isSecond = Object.is(result, operands[1]);
+                taken.get(name).add(isFirst === isSecond ? 'tied' : isFirst ? 'first' : 'second');
             }
             return result;
         };
@@ -62,9 +66,11 @@ function recordingSides(math) {
     return taken;
 }
 
-/** Each side that an extreme which recorded any never gave. */
+const hasTwoOperandCall = given => ['first', 'second', 'tied'].some(kind => given.has(kind));
+
+/** Each side that an extreme called with two operands never gave. */
 const unreachedSides = sides => EXTREMES.flatMap(name => ['first', 'second']
-    .filter(side => !sides.get(name).has(side) && sides.get(name).size > 0)
+    .filter(side => hasTwoOperandCall(sides.get(name)) && !sides.get(name).has(side))
     .map(side => `Math.${name} never gave its ${side} operand`));
 
 /**

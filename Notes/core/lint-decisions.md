@@ -81,8 +81,9 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     The ninth, `solver/src/fusion_probe_definition.h`, holds macros for other files alone, which linted alone is
     `-Wunused-macros` (SSC.D185). All nine are still refused a suppression (decision 52), as an exemption by name holds
     for whatever is later written under it. `solver/` neither names nor needs either tool.
-46. **The formatter reads each file on standard input, given its name, with the root configuration named by path**: an
-    ancestor's `.clang-format-ignore` silently skipped a named file and did not skip standard input.
+46. **The formatter reads each file on standard input under an assumed name that names no file, with the root
+    configuration named by path**: an ancestor's `.clang-format-ignore` silently skipped a named file, and
+    clang-format 22 applies it to standard input too where the assumed name is an existing file.
 47. **The format in §1 is the house layout**: four spaces, 120 columns, braces always present and on their own lines,
     east const, no namespace-end comment, the guard's include first. It holds wherever §1's C++ is laid out otherwise.
 48. **No configuration from outside the repository applies, and none beside the two root files exists**: both tools are
@@ -92,7 +93,8 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
     vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
     header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
-    linting a test file with RTTI off, are *(unmeasured)*.
+    linting a test file with RTTI off, are *(unmeasured)*. Every run passes `--experimental-custom-checks`, as the
+    feature is still experimental in 22 and without the flag 22 ignores custom checks silently (LLVM 22 toolchain 38).
 50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
     target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every
     branch, and a Linux-only branch has no analysis beyond them.
@@ -107,10 +109,10 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     floating-point mode: `float_control`, `fp_contract`, `clang fp`, and `GCC push_options`, `pop_options` and
     `optimize`. A paste through a vendored concatenation macro, such as GoogleTest's in `tests/`, spells no `##` and is
     not seen.
-53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy 19 has no check for: it reads code with
-    comments and literals blanked, unless the rule is about comments or about a name a string can give. Every text rule
-    reads the source as translation phases 2 and 3 leave it (decisions 80 and 81). 20, 50, 52 and 54 to 56 declare them
-    all. A rule that proves noisy is retired by a decision, never waived repeatedly (SSC.D67).
+53. **A `skeleton-` rule is lint's own text rule**, for what clang-tidy had no check for when the rule was written: it
+    reads code with comments and literals blanked, unless the rule is about comments or about a name a string can give.
+    Every text rule reads the source as translation phases 2 and 3 leave it (decisions 80 and 81). 20, 50, 52 and 54 to
+    56 declare them all. A rule that proves noisy is retired by a decision, never waived repeatedly (SSC.D67).
 54. **A machine owns these rules whole, and no reviewer looks for them**:
     - clang-format: layout, CPS.R42 east const, and CPS.R24 braces with `readability-braces-around-statements`;
     - CPS.R3 `readability-identifier-naming`; R4 `modernize-use-using`; R13 `modernize-use-nullptr`;

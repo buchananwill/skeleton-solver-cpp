@@ -27,9 +27,9 @@
             "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe"}
         },
         {
-            "name": "vs_clang",
+            "name": "windows_llvm",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{VCINSTALLDIR}Tools/Llvm/x64/bin/clang++.exe"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{SKELETON_SOLVER_LLVM}/bin/clang++.exe"}
         },
         {
             "name": "gcc",
@@ -37,9 +37,9 @@
             "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/g++"}
         },
         {
-            "name": "clang",
+            "name": "linux_llvm",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/clang++"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{SKELETON_SOLVER_LLVM}/bin/clang++"}
         },
         {
             "name": "arm64",
@@ -70,9 +70,9 @@
             }
         },
         {"name": "windows_msvc", "inherits": ["windows_host", "msvc"]},
-        {"name": "windows_clang", "inherits": ["windows_host", "vs_clang"]},
+        {"name": "windows_clang", "inherits": ["windows_host", "windows_llvm"]},
         {"name": "linux_gcc", "inherits": ["linux_host", "gcc"]},
-        {"name": "linux_clang", "inherits": ["linux_host", "clang"]},
+        {"name": "linux_clang", "inherits": ["linux_host", "linux_llvm"]},
         {
             "name": "windows_msvc_fma",
             "inherits": ["windows_host", "msvc"],
@@ -80,11 +80,11 @@
         },
         {
             "name": "windows_clang_fma",
-            "inherits": ["windows_host", "vs_clang", "x86_64_v3"]
+            "inherits": ["windows_host", "windows_llvm", "x86_64_v3"]
         },
         {
             "name": "windows_clang_sanitised",
-            "inherits": ["sanitised", "windows_host", "vs_clang"],
+            "inherits": ["sanitised", "windows_host", "windows_llvm"],
             "cacheVariables": {
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g",
                 "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded"
@@ -96,9 +96,9 @@
         },
         {
             "name": "linux_clang_fma",
-            "inherits": ["linux_host", "clang", "x86_64_v3"]
+            "inherits": ["linux_host", "linux_llvm", "x86_64_v3"]
         },
-        {"name": "linux_clang_sanitised", "inherits": ["sanitised", "linux_host", "clang"]},
+        {"name": "linux_clang_sanitised", "inherits": ["sanitised", "linux_host", "linux_llvm"]},
         {
             "name": "linux_arm64_gcc",
             "inherits": ["linux_host", "arm64"],
@@ -106,7 +106,7 @@
         },
         {
             "name": "linux_arm64_clang",
-            "inherits": ["linux_host", "clang", "arm64"],
+            "inherits": ["linux_host", "linux_llvm", "arm64"],
             "cacheVariables": {"CMAKE_CXX_COMPILER_TARGET": "aarch64-linux-gnu"}
         },
         {

@@ -2,7 +2,7 @@
 title: "LLVM 22 Toolchain: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-18
 part_of: [foundation-decisions.md, lint-decisions.md]
 ---
@@ -51,17 +51,26 @@ def require_toolset_headers(reported: Sequence[str], environment: Mapping[str, s
 **`Scripts/cmake_cache.py`**
 
 ```python
+CXX_COMPILER = "CMAKE_CXX_COMPILER"                             # the cache entry that holds the compiler
 COMPILER_RECORD = "CMakeCXXCompiler.cmake"                      # under CMakeFiles/<version>/
 
-def recorded_compilers(directory: Path) -> list[str]: ...       # each record's CMAKE_CXX_COMPILER
+def recorded_compilers(directory: Path) -> list[str]: ...       # each record's CMAKE_CXX_COMPILER, "" where it sets none
 ```
 
-**`Scripts/builds.py`**
+**`Scripts/sessions.py`** and **`Scripts/pin_checks.py`** (amended by SSC.D225 and SSC.D233: these were declared in
+`builds.py`, which keeps the operations; `Session` and the programs that run for it, on Windows or in WSL, moved
+beneath the checks into `sessions.py`, and the checks hold what only they call)
 
 ```python
+# sessions.py
 def is_clang(session: Session) -> bool: ...
+def pinned_llvm_root(session: Session) -> str: ...               # the one dispatch on the host; CMake's variable and the compiler derive from it
+def run_in_wsl(command: Sequence[str | Path]) -> Done: ...      # a `toolchains.Run` for WSL
+
+# pin_checks.py
 def expected_compiler(session: Session) -> str | None: ...     # None where the preset is not clang
-def needs_fresh_configure(session: Session, cache: Path) -> bool: ...
+def held_tools(session: Session, cache: Path) -> list[HeldTool]: ...   # refuses a tool outside the roots
+def needs_fresh_configure(session: Session, cache: Path, held: Sequence[HeldTool]) -> bool: ...
 def require_linux_clang(session: Session) -> None: ...
 ```
 
@@ -100,7 +109,9 @@ these presets stands, and `windows_clang_exceptions_rtti` follows `windows_clang
 **`CMakeLists.txt`**, at the root
 
 ```cmake
-# For Windows clang with the address sanitizer in CMAKE_CXX_FLAGS: that compiler's ASan DLL, copied at configure.
+# cmake/sanitizer_runtime.cmake, included by the root (amended by SSC.D225 and SSC.D233); the DLL's place is found once.
+function(skeleton_solver_find_sanitizer_runtime resource_directory)
+# Two targets of one directory share a copy, as file(COPY) leaves a file there with the same timestamp.
 function(skeleton_solver_deploy_sanitizer_runtime target)
 ```
 
@@ -201,6 +212,8 @@ CustomChecks:
     - its cached paths first pass the allowed roots, and an old cache is not refused for naming another LLVM inside
       them;
     - a cache that fails the roots, as one with a bare `clang++` does, stays refused and is deleted by hand;
+    - a record with no compiler line, or an empty one, is a missing recorded compiler (amended by SSC.D233), and so is
+      configured with `--fresh`;
     - changing the compiler of an existing cache instead loses cache variables and could drop the sanitizer flags
       *(unmeasured)*.
 23. **The tooling tests prove each new refusal as text alone**: another version on each host, each other LLVM, a
@@ -213,12 +226,18 @@ CustomChecks:
     SDK 10.0.26100, and the Windows presets prove the builds *(unmeasured)*.
 25. **`windows_clang_sanitised` keeps ASan with UBSan and the static C runtime, `MultiThreaded`**: the Windows x64
     release carries both sanitizers' runtimes and the thunk for that C runtime.
-26. **A sanitised Windows clang build copies `clang_rt.asan_dynamic-x86_64.dll` at configure, once for each output
-    directory of an executable**, as clang 22 links ASan as that DLL whatever the C runtime:
+26. **A sanitised Windows clang build copies `clang_rt.asan_dynamic-x86_64.dll` at configure, ~~once for each output
+    directory of an executable~~ one copy for each output directory** (amended by SSC.D225), as clang 22 links ASan as
+    that DLL whatever the C runtime:
     - `tests/CMakeLists.txt` calls `skeleton_solver_deploy_sanitizer_runtime` for its two executables, and the list of
-      every other executable target, present or later, calls it for its own;
-    - whether the build has the sanitizer is read from `CMAKE_CXX_FLAGS`;
-    - the DLL comes from the resource directory of the compiler in use, and configure fails if it is absent;
+      every other executable target, present or later, calls it for its own; the functions are in
+      `cmake/sanitizer_runtime.cmake`, and `file(COPY)` itself leaves a file already in the directory with the same
+      timestamp (amended by SSC.D233: no global property keeps a list), so two executables of one directory make two
+      calls and one copy; `SanitizerRuntimeTest` polices the calls, and proves that over a scratch project, as it
+      proves that configure fails where the DLL is absent;
+    - whether the build has the sanitizer is read from `CMAKE_CXX_FLAGS`, once at the root;
+    - the DLL comes from the resource directory of the compiler in use, found once at the root, and configure fails if
+      it is absent;
     - it is never a step after each link, where two parallel links would write one DLL.
 27. **Nothing is added to the `PATH` of a built program**, so foundation 43's run-time rule holds: the copied DLL's
     imports are in System32 on this machine, `VCRUNTIME140.dll` through the Visual C++ redistributable and not Windows.
@@ -305,6 +324,7 @@ CustomChecks:
 
     | Text | Edit |
     |---|---|
+    | Foundation §1, the `Scripts/` module list | gains `sessions.py` and `pin_checks.py` (amended by SSC.D225 and SSC.D233) |
     | Foundation §1, presets | "VS clang" and `clang++` become "the pinned clang" in the table, the sentence that defines VS clang becomes the text below, and `.clang-tidy` takes §1's key |
     | Foundation 28, 31 | "another Windows clang" becomes "another clang on either host"; "VS clang" becomes "the pinned clang" |
     | Foundation 35 | the cell beside "toolchain leak; pin; format, tidy, text rules" becomes the text below |

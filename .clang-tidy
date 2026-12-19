@@ -80,7 +80,8 @@ Checks: >-
   readability-use-anyofallof
 WarningsAsErrors: '*'
 HeaderFilterRegex: '^$' # each header is linted as a file of its own
-CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correctness.AnalyzeReferences: 'true',
+CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correctness.AnalyzePointers: 'false',
+  misc-const-correctness.AnalyzeReferences: 'true',
   misc-include-cleaner.IgnoreHeaders: 'gtest/.*', modernize-use-auto.MinTypeNameLength: '0',
   modernize-use-default-member-init.IgnoreMacros: 'false', modernize-use-override.IgnoreDestructors: 'false',
   modernize-use-using.IgnoreExternC: 'false', performance-for-range-copy.WarnOnAllAutoCopies: 'true',
