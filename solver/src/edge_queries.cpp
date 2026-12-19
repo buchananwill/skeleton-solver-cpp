@@ -24,6 +24,11 @@ exterior_id to_exterior_id(edge_id id)
     return exterior_id{id.value};
 }
 
+node_id to_node_id(exterior_id wall)
+{
+    return node_id{wall.value};
+}
+
 std::size_t to_slot(edge_id id)
 {
     return static_cast<std::size_t>(id.value);
@@ -50,6 +55,11 @@ node& get_node(graph& solved, node_id id)
 }
 
 interior_edge const& get_interior_edge(graph const& solved, edge_id id)
+{
+    return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
+}
+
+interior_edge& get_interior_edge(graph& solved, edge_id id)
 {
     return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
 }

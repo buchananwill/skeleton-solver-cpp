@@ -267,8 +267,8 @@ void check_merged_birth_rank()
 {
     solver_state state = make_square_state_with_bisectors(1);
     std::array<edge_id, 1> const ids{edge_id{4}};
-    node_id const merged =
-        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2.0 + 1e-9, 2.0)));
+    node_id const merged = expect_value(
+        skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2.0 + 1e-9, 2.0)), node_id{-1});
     EXPECT_EQ(merged.value, 2);
     EXPECT_EQ(state.graph.nodes.size(), 4U);
     edge_id const born = add_hand_bisector(state, hand_bisector{.source = merged,

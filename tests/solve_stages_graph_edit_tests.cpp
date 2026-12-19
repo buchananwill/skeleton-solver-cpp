@@ -91,7 +91,7 @@ void check_lowest_id_in_box()
     node_id const on_point = add_hand_node(state.graph, point(wanted_x, 1));
     std::array<edge_id, 2> const ids{edge_id{4}, edge_id{5}};
     node_id const found =
-        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(wanted_x, 1)));
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(wanted_x, 1)), node_id{-1});
     EXPECT_EQ(lower.value, 4);
     EXPECT_EQ(on_point.value, 5);
     EXPECT_EQ(found.value, 4);
@@ -107,7 +107,7 @@ void check_exterior_node_found()
     solver_state state = make_square_state_with_bisectors(2);
     std::array<edge_id, 2> const ids{edge_id{4}, edge_id{5}};
     node_id const found =
-        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2e-9, -3e-9)));
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2e-9, -3e-9)), node_id{-1});
     EXPECT_EQ(found.value, 0);
     EXPECT_EQ(state.graph.nodes.size(), 4U);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 4, 5}));
@@ -118,7 +118,8 @@ void check_node_added_at_exact_position()
     solver_state state = make_square_state_with_bisectors(1);
     std::array<edge_id, 1> const ids{edge_id{4}};
     vector2 const position = point(1.3, 0.7);
-    node_id const added = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, position));
+    node_id const added =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, ids, position), node_id{-1});
     EXPECT_EQ(added.value, 4);
     ASSERT_EQ(state.graph.nodes.size(), 5U);
     expect_same_vector(state.graph.nodes[4].position, position, "the added node");
@@ -145,10 +146,12 @@ void check_in_edges_resort_keeps_duplicates()
     solver_state state = make_square_state_with_bisectors(5);
     vector2 const position = point(1, 1);
     std::array<edge_id, 2> const first_ids{edge_id{7}, edge_id{5}};
-    node_id const placed = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position));
+    node_id const placed =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position), node_id{-1});
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{5, 7}));
     std::array<edge_id, 2> const second_ids{edge_id{6}, edge_id{5}};
-    node_id const again = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, second_ids, position));
+    node_id const again =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, second_ids, position), node_id{-1});
     EXPECT_EQ(placed.value, again.value);
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{5, 5, 6, 7}));
 }
@@ -159,9 +162,11 @@ void check_terminate_over_own_in_edges()
     solver_state state = make_square_state_with_bisectors(2);
     vector2 const position = point(1, 1);
     std::array<edge_id, 2> const first_ids{edge_id{5}, edge_id{4}};
-    node_id const placed = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position));
+    node_id const placed =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position), node_id{-1});
     std::vector<edge_id> const& own = state.graph.nodes[4].in_edges.value;
-    node_id const again = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, own, position));
+    node_id const again =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, own, position), node_id{-1});
     EXPECT_EQ(placed.value, again.value);
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{4, 4, 5, 5}));
     EXPECT_EQ(target_of(state.graph, 4), 4);

@@ -28,9 +28,12 @@ namespace skeleton_solver::detail
 // ensureBisectionIsInterior
 [[nodiscard]] vector2 orient_by_parents(clockwise_basis clockwise, widdershins_basis widdershins,
                                         bisector_basis bisected, sine_bar resolution);
-[[nodiscard]] std::vector<offset_time> find_bounding_times(solver_state const& state, edge_id bisector);
-[[nodiscard]] std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bisector, edge_id wall);
+void bound_by_walls(solver_state& state, edge_id bisector);
+[[nodiscard]] std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bisector, exterior_id wall);
 [[nodiscard]] bool is_ahead_on_both(ray_intersection hit);
+// solver-context.ts updateMaxOffset: a time below zero is ignored, and otherwise the minimum is kept, so zero and NaN
+// can be stored.
+void update_max_offset(interior_edge& bisector, offset_time time);
 
 void initialise_wavefront(solver_state& state)
 {
@@ -45,7 +48,7 @@ void initialise_wavefront(solver_state& state)
             bisector_at_node.push_back(create_bisector(
                 state, bisection{.clockwise_parent = clockwise_parent_id{to_edge_id(clockwise_wall)},
                                  .widdershins_parent = widdershins_parent_id{to_edge_id(widdershins_wall)},
-                                 .source = node_id{clockwise_wall.value}}));
+                                 .source = to_node_id(clockwise_wall)}));
         }
     }
     link_initial_rings(state, bisector_at_node);
@@ -56,13 +59,7 @@ edge_id create_bisector(solver_state& state, bisection born)
     edge_id const id = add_bisector_edge(state, born);
     state.accepted.resize(state.graph.edges.size(), false);
     state.wavefront.resize(state.graph.edges.size());
-    std::vector<offset_time> const times = find_bounding_times(state, id);
-    // The bisector just born is the last interior edge.
-    interior_edge& added = state.graph.interior_edges.back();
-    for (offset_time const time : times)
-    {
-        update_max_offset(added, time);
-    }
+    bound_by_walls(state, id);
     return id;
 }
 
@@ -75,16 +72,6 @@ step_result<edge_id> bear_bisector(solver_state& state, bisection born)
         return step_failure_kind::accepted_parent;
     }
     return create_bisector(state, born);
-}
-
-void update_max_offset(interior_edge& bisector, offset_time time)
-{
-    if (time.value < 0)
-    {
-        return;
-    }
-    double const held = bisector.max_offset.value_or(time).value;
-    bisector.max_offset = offset_time{minimum(held, time.value)};
 }
 
 edge_id add_bisector_edge(solver_state& state, bisection born)
@@ -106,18 +93,18 @@ edge_id add_bisector_edge(solver_state& state, bisection born)
 vector2 make_bisector_basis(solver_state const& state, bisection born)
 {
     graph const& solved = state.graph;
-    vector2 const clockwise = get_edge(solved, born.clockwise_parent.value).basis;
-    vector2 const widdershins = get_edge(solved, born.widdershins_parent.value).basis;
+    clockwise_basis const clockwise{get_edge(solved, born.clockwise_parent.value).basis};
+    widdershins_basis const widdershins{get_edge(solved, born.widdershins_parent.value).basis};
+    widdershins_basis const negated_widdershins{negate(widdershins.value)};
     vector2 const bisected = make_weighted_bisected_basis(
-        clockwise_basis{clockwise}, widdershins_basis{negate(widdershins)},
+        clockwise, negated_widdershins,
         clockwise_weight{get_weight(solved, to_exterior_id(born.clockwise_parent.value))},
         widdershins_weight{get_weight(solved, to_exterior_id(born.widdershins_parent.value))});
-    double const rate = cross(bisected, clockwise);
-    bool const is_rate_zero = is_sine_below(bisected, clockwise, zero_rate_sine_bar);
+    double const rate = cross(bisected, clockwise.value);
+    bool const is_rate_zero = is_sine_below(bisected, clockwise.value, zero_rate_sine_bar);
     if (is_rate_zero)
     {
-        return orient_by_parents(clockwise_basis{clockwise}, widdershins_basis{widdershins}, bisector_basis{bisected},
-                                 state.tolerances.resolution);
+        return orient_by_parents(clockwise, widdershins, bisector_basis{bisected}, state.tolerances.resolution);
     }
     return rate < 0 ? negate(bisected) : bisected;
 }
@@ -130,38 +117,37 @@ vector2 orient_by_parents(clockwise_basis clockwise, widdershins_basis widdershi
     return turn < 0 && !is_straight ? negate(bisected.value) : bisected.value;
 }
 
-std::vector<offset_time> find_bounding_times(solver_state const& state, edge_id bisector)
+void bound_by_walls(solver_state& state, edge_id bisector)
 {
-    std::vector<offset_time> times;
-    graph const& solved = state.graph;
-    int const clockwise_wall = get_clockwise_parent(solved, bisector).value;
-    int const widdershins_wall = get_widdershins_parent(solved, bisector).value;
-    for (int wall = 0; wall < solved.num_exterior_nodes; ++wall)
+    exterior_id const clockwise_parent = get_clockwise_parent(state.graph, bisector);
+    exterior_id const widdershins_parent = get_widdershins_parent(state.graph, bisector);
+    for (int index = 0; index < state.graph.num_exterior_nodes; ++index)
     {
-        bool const is_parent = wall == clockwise_wall || wall == widdershins_wall;
-        std::optional<offset_time> const bound =
-            is_parent ? std::nullopt : find_wall_bound(state, bisector, edge_id{wall});
+        exterior_id const wall{index};
+        bool const is_parent = wall == clockwise_parent || wall == widdershins_parent;
+        std::optional<offset_time> const bound = is_parent ? std::nullopt : find_wall_bound(state, bisector, wall);
         if (bound.has_value())
         {
-            times.push_back(*bound);
+            update_max_offset(get_interior_edge(state.graph, bisector), *bound);
         }
     }
-    return times;
 }
 
-std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bisector, edge_id wall)
+std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bisector, exterior_id wall)
 {
     graph const& solved = state.graph;
+    edge_id const wall_edge = to_edge_id(wall);
     ray const bisector_ray = make_edge_ray(solved, bisector);
-    ray_intersection const from_source =
-        intersect_rays(bisector_ray, make_edge_ray(solved, wall), state.tolerances.lane, state.tolerances.resolution);
-    std::optional<node_id> const target = get_edge(solved, wall).target;
+    ray_intersection const from_source = intersect_rays(bisector_ray, make_edge_ray(solved, wall_edge),
+                                                        state.tolerances.lane, state.tolerances.resolution);
+    // The walls of a solver-built graph all have a target (SSC.D262), so the guard is unreachable; upstream asserts it.
+    std::optional<node_id> const target = get_edge(solved, wall_edge).target;
     if (!is_ahead_on_both(from_source) || !target.has_value())
     {
         return std::nullopt;
     }
     ray const from_target{.source = ray_source{get_node(solved, *target).position},
-                          .basis = ray_basis{negate(get_edge(solved, wall).basis)}};
+                          .basis = ray_basis{negate(get_edge(solved, wall_edge).basis)}};
     ray_intersection const from_end =
         intersect_rays(bisector_ray, from_target, state.tolerances.lane, state.tolerances.resolution);
     if (!is_ahead_on_both(from_end))
@@ -174,6 +160,16 @@ std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bi
 bool is_ahead_on_both(ray_intersection hit)
 {
     return hit.first.value > 0 && hit.second.value > 0;
+}
+
+void update_max_offset(interior_edge& bisector, offset_time time)
+{
+    if (time.value < 0)
+    {
+        return;
+    }
+    double const held = bisector.max_offset.value_or(time).value;
+    bisector.max_offset = offset_time{minimum(held, time.value)};
 }
 }
 

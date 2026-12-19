@@ -83,7 +83,9 @@ add_executable(skeleton_solver_tests
     solve_stages_denormalisation_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
-    solve_stages_bisectors_tests.cpp
+    solve_stages_bisector_scenes.cpp
+    solve_stages_bisector_birth_tests.cpp
+    solve_stages_bisector_bound_tests.cpp
     solve_stages_bisectors_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

@@ -14,6 +14,7 @@ void add_solve_stages_tests()
     detail::add_link_query_rows();
     detail::add_arrival_comparison_rows();
     detail::add_arrival_construction_rows();
-    detail::add_bisectors_rows();
+    detail::add_bisector_birth_rows();
+    detail::add_bisector_bound_rows();
 }
 }

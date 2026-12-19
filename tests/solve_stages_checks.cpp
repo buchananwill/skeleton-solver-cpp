@@ -20,15 +20,11 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::detail::prepared_boundary;
-
-[[nodiscard]] prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
-                                              std::vector<skeleton_solver::loop> loops);
 
 prepared_boundary make_square_boundary()
 {
@@ -116,19 +112,15 @@ skeleton_solver::vector2 point(double x, double y)
     return skeleton_solver::vector2{.x = x, .y = y};
 }
 
-skeleton_solver::node_id expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result)
+void fail_wrong_alternative(std::string_view what)
 {
-    bool const is_node = std::holds_alternative<skeleton_solver::node_id>(result);
-    EXPECT_TRUE(is_node) << "a failure where a node was expected";
-    return is_node ? std::get<skeleton_solver::node_id>(result) : skeleton_solver::node_id{-1};
+    ADD_FAILURE() << what;
 }
 
-void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result,
-                    skeleton_solver::detail::step_failure_kind expected)
+void expect_failure_kind(skeleton_solver::detail::step_failure_kind actual,
+                         skeleton_solver::detail::step_failure_kind expected)
 {
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::detail::step_failure_kind>(result))
-        << "a node where a failure was expected";
-    EXPECT_EQ(std::get<skeleton_solver::detail::step_failure_kind>(result), expected);
+    EXPECT_EQ(actual, expected);
 }
 
 std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids)
