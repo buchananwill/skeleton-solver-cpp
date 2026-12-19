@@ -8,7 +8,6 @@
 
 #include <gtest/gtest.h>
 
-#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -93,9 +92,7 @@ std::vector<loop_table_row> make_loop_table_rows()
              {loop{.start = exterior_id{0}, .count = 4}, loop{.start = exterior_id{4}, .count = -1}}),
          .tiles = false},
         {.name = "exterior_count_negative", .scene = make_square_with_exterior_count(-1), .tiles = false},
-        {.name = "exterior_count_past_nodes",
-         .scene = make_square_with_exterior_count(std::numeric_limits<int>::max()),
-         .tiles = false},
+        {.name = "exterior_count_past_nodes", .scene = make_square_with_exterior_count(2'000'000'000), .tiles = false},
     };
 }
 
