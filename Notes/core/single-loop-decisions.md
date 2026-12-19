@@ -345,8 +345,11 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     present `max_offset` by `denormalise_length`. Bases, weights and lengths are not denormalised, and each snapshot is
     carried back on its own. After that, and after the causality check has read the result's graph, every `-0`
     among the public doubles of the result and of every snapshot is set to +0: positions, lengths, bases, offsets and
-    the causality magnitudes, as 37's is `-0` when the dot is +0 (DIFF-70, scope 21). This is the result's last change
-    to a double, and no value inside the solve changes (amended by SSC.D258, SSC.D263).
+    the causality magnitudes, as 37's is `-0` when the dot is +0. In that same step every `max_offset` of +infinity, on
+    a bisector whose life no wall bounds, is set absent in the result and in every snapshot (DIFF-70, scope 21). This
+    is the result's last change to a double, and no value inside the solve changes: there a +infinity `max_offset`
+    stays upstream's, as an event's clamp by `min(time, bound)` reads it (events 14) (amended by SSC.D258, SSC.D263,
+    SSC.D300).
 41. **Diagnostics have upstream's order** (DIFF-44): the boundary's, every step failure in order, the solve's own
     reports in order, the causality violations, then one `unresolved_edges` if any interior edge has no target. So
     `single_offset_cross_junction` reads `step_failure`, `coaxial_completion`, `unresolved_edges` *(measured)*.

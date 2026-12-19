@@ -271,8 +271,10 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     tile the exterior ids exactly once (amended by SSC.D281). `check_graph_shape` also refuses, as `malformed_result`,
     a graph holding a non-finite position, basis component, exterior weight or present `max_offset`, since a
     hand-built result is an input (SSC.D254) and node 7's results are finite by scope 47; a NaN `max_offset` that node 7
-    keeps from upstream as a known defect ([events](./single-loop-events-decisions.md) 14) is refused with the rest
-    (amended by SSC.D290).
+    keeps from upstream as a known defect ([events](./single-loop-events-decisions.md) 14) is refused with the rest.
+    The layer reads no edge `max_offset` for any result, its largest offset being the largest node time (19), and node
+    7 returns an unbounded `max_offset` absent (DIFF-70), so node 7's results never carry an infinite one and pass,
+    while a present non-finite one in a hand-built graph is still refused (amended by SSC.D290, SSC.D300).
 15. **Absences upstream tolerates stay tolerated**: an interior edge without a target is skipped by the projection and
     by the faces, a node without a dating wall has no time, and a face point without a time reads +0, as `?? 0` does.
 16. **`untraceable_face` is the geometric fallback walk's failure** (DIFF-58): a node with no neighbour, an arrival its
@@ -402,9 +404,12 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
 
 47. **The layer is a function of `graph` and `complete` alone**, as upstream's reads nothing else of the result, so
     on one graph its results equal upstream's bit for bit, and its tests read the oracle's recorded results and need no
-    solve. It reads bases (22, 23), so over node 7's graphs, which equal upstream's bit for bit (node 7 40, node 7 proof
-    22) but for DIFF-70's `-0` set to +0, upstream's only `-0` being a basis component (SSC.F108), parity holds modulo
-    that normalisation; whether it moves a value of this layer is *(unmeasured)* (amended by SSC.D290).
+    solve. Those tests read node 7's recorded results through node 7's own reading of a recorded `max_offset` of `inf`
+    as absent (DIFF-70, node 7 proof 12), so the shape check (14) refuses none of them. It reads bases (22, 23), so over
+    node 7's graphs, which equal upstream's bit for bit (node 7 40, node 7 proof 22) but for DIFF-70's `-0` set to +0,
+    upstream's only `-0` being a basis component (SSC.F108), and its infinite `max_offset` set absent, which this layer
+    never reads (19), parity holds modulo that normalisation; whether the `-0` moves a value of this layer is
+    *(unmeasured)* (amended by SSC.D290, SSC.D300).
 48. **Node 7's four helpers are written once, as node 7 §1 declares them**: whichever node builds first adds
     `wall_time` and `exterior_graph` with node 7's stage rows for them, and the other uses them; decision 14's check
     runs before any of them reads a caller's graph.
