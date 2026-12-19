@@ -10,7 +10,7 @@ enum class geometry_error_kind {
     invalid_min_edge_length,
     invalid_mitre_tolerance,
     untraceable_face,
-    malformed_result,
+    malformed_result, // not upstream's, nor is the one below
     unsupported_floating_point_environment,
 };
 
