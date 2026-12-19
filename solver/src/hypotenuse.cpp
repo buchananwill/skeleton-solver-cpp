@@ -2,9 +2,9 @@
 
 #include "hypotenuse.h"
 
+#include "bit_classification.h"
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
-#include "number_semantics.h"
 #include "tolerance_constants.h"
 
 #include <cmath>
@@ -14,7 +14,7 @@ namespace skeleton_solver::detail
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(hypotenuse_avoids_fusion)
 
 // V8's approach for two operands; see THIRD_PARTY_NOTICES.md.
-double compute_hypotenuse(double first, double second)
+double compute_hypotenuse_slow(double first, double second)
 {
     double const first_size = std::fabs(first);
     double const second_size = std::fabs(second);
@@ -23,7 +23,7 @@ double compute_hypotenuse(double first, double second)
     {
         return positive_infinity;
     }
-    bool const either_is_nan = is_nan(first_size) || is_nan(second_size);
+    bool const either_is_nan = has_nan_bits(first_size) || has_nan_bits(second_size);
     if (either_is_nan)
     {
         return quiet_nan;

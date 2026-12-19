@@ -25,6 +25,7 @@ and *(unmeasured)* was not tried.
 
 ```text
 solver/src/                      number_semantics.{h,cpp}, hypotenuse.{h,cpp}, binary_exponent.{h,cpp}, stable_sort.h,
+                                 bit_classification.h (amended by SSC.D297),
                                  geometry_roles.h, segment.h, ray.h, tolerance_constants.h, tolerances.{h,cpp},
                                  vector_math.{h,cpp}, ray_intersection.{h,cpp}, planar_geometry.{h,cpp},
                                  loop_crossing.{h,cpp}
@@ -49,7 +50,7 @@ All of `solver/`'s C++ is in `skeleton_solver::detail`, laid out compactly here.
 [[nodiscard]] double minimum_of(std::span<double const> values); // Math.min(...values)
 [[nodiscard]] double maximum_of(std::span<double const> values); // Math.max(...values)
 // hypotenuse.h, binary_exponent.h: the owned maths
-[[nodiscard]] double compute_hypotenuse(double first, double second); // Math.hypot(a, b)
+[[nodiscard]] double compute_hypotenuse_slow(double first, double second); // Math.hypot(a, b) (amended by SSC.D297)
 [[nodiscard]] int nearest_exponent(double side);                 // normalisation.ts: Math.round(Math.log2(side))
 [[nodiscard]] double power_of_two(int exponent);                 // normalisation.ts: 2 ** exponent
 // stable_sort.h: Array.prototype.sort and toSorted; precedes(a, b) is upstream's compare(a, b) < 0
@@ -368,6 +369,10 @@ values, in the declaration's order of parameters and fields:
 
 26. **Every definition that computes is in a guarded `.cpp`**: the private headers hold declarations, literal constants
     and the sort's template alone, because tests and hosts compile a header under their own mode (scope 30).
+    *(amended by SSC.D297)* One more inline definition is allowed in a private header: `has_nan_bits` in
+    `bit_classification.h`, a bit classification by `std::bit_cast` with no floating-point arithmetic, which `is_nan`
+    and the slow `hypot` share. It was bit-identical to the out-of-line call on 10,000,000 inputs (SSC.F115)
+    *(measured)*, and `compute_hypotenuse_slow` is 3.1 ns of 9.1 faster without the two calls.
 27. **The primitives call `std::fabs`, `std::sqrt` and `std::bit_cast` and no other standard maths or algorithm over
     doubles.** `hypot` and the exponent are all that this node must own (scope 47): the rest that upstream's Core takes
     from `Math` is exact or correctly rounded, and `atan2`, `log`, `sin` and `cos` were found in nodes 10 and 15 alone.

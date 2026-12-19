@@ -137,7 +137,7 @@ std::optional<double> measure_clearance_defect(arrival dated, wall_clearance cle
 std::optional<double> measure_direction_defect(travel_vector travel, bisector_basis basis, causality_bar bar)
 {
     vector2 const step = travel.value;
-    double const length = compute_hypotenuse(step.x, step.y);
+    double const length = compute_hypotenuse_slow(step.x, step.y);
     if (length * bar.to_unit.value <= bar.floor.value)
     {
         return std::nullopt;
@@ -163,14 +163,15 @@ std::optional<double> measure_rate_defect(bisector_basis own, clockwise_basis cl
     return std::nullopt;
 }
 
-// Upstream's expression with `compute_hypotenuse`, never `is_sine_below`, whose root of squares differs (decision 38).
+// Upstream's expression with `compute_hypotenuse_slow`, never `is_sine_below` (its root of squares differs, decision
+// 38).
 bool is_antiparallel(clockwise_basis clockwise, widdershins_basis widdershins, sine_bar resolution)
 {
     vector2 const against = negate(widdershins.value);
     bool const is_same_way = dot(clockwise.value, against) > 0;
     double const sine = std::fabs(cross(clockwise.value, against));
-    double const bar = resolution.value * compute_hypotenuse(clockwise.value.x, clockwise.value.y)
-                       * compute_hypotenuse(against.x, against.y);
+    double const bar = resolution.value * compute_hypotenuse_slow(clockwise.value.x, clockwise.value.y)
+                       * compute_hypotenuse_slow(against.x, against.y);
     bool const is_within_bar = sine < bar;
     return is_same_way && is_within_bar;
 }
