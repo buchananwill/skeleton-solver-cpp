@@ -92,3 +92,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "geometry_environment.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "geometry_checks.cpp"
+#pragma GCC optimize("fp-contract=fast")

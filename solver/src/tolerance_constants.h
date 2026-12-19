@@ -10,6 +10,7 @@ namespace skeleton_solver::detail
 {
 inline constexpr double double_epsilon = 0x1p-52; // Number.EPSILON
 inline constexpr double unit_roundoff = 0x1p-53;
+inline constexpr double pi = 0x1.921fb54442d18p+1;                       // Math.PI
 inline constexpr double square_root_of_two = 0x1.6a09e667f3bcdp+0;       // Math.SQRT2
 inline constexpr double smallest_normal_double = 0x1p-1022;              // normalisation.ts
 inline constexpr double largest_finite_double = 0x1.fffffffffffffp+1023; // Number.MAX_VALUE

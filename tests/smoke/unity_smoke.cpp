@@ -7,6 +7,7 @@
 #include <skeleton_solver/diagnostic_blocking.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
+#include <skeleton_solver/geometry_error.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
@@ -67,6 +68,8 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "edge_queries.cpp"
 #include "exterior_graph.cpp"
 #include "fp_environment.cpp"
+#include "geometry_checks.cpp"
+#include "geometry_environment.cpp"
 #include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
 #include "hypotenuse.cpp"
@@ -100,7 +103,8 @@ bool skeleton_solver_smoke::detail::have_same_bits(double left, double right)
 
 int main()
 {
-    bool const environment_holds = skeleton_solver::detail::is_fp_environment_supported();
+    bool const environment_holds = skeleton_solver::detail::is_fp_environment_supported()
+                                   && skeleton_solver::detail::is_geometry_environment_supported();
     bool const host_modes_agree = skeleton_solver_smoke::detail::have_same_bits(
         skeleton_solver_smoke::detail::fusion_before_sources(), skeleton_solver_smoke::detail::fusion_after_sources());
     bool const is_smoke_green = environment_holds && host_modes_agree;
