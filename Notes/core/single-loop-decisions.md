@@ -331,7 +331,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     segment times its dating weight, and `faster` the `minimum` of those two weights.
 37. **The direction oracle skips a travel whose `compute_hypotenuse`, in unit space, is at most the floor, and a
     positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is
-    `-dot * length * to_unit`.
+    `-dot * length * to_unit`, NaN for a NaN travel: a known defect against scope 47, kept from upstream to node 12
+    (SSC.D10), with no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
 38. **The rate oracle violates on a rate `cross(basis, clockwise parent's basis)` below zero, unless the parents are
     antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with
     `compute_hypotenuse` and never `is_sine_below`, whose root of squares differs.

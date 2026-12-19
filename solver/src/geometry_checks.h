@@ -16,9 +16,11 @@ namespace detail
 // The environment, then `complete`.
 [[nodiscard]] std::optional<geometry_error> check_projectable(solve_result const& solved);
 [[nodiscard]] std::optional<geometry_error> check_offset(offset_time offset);
+// Refuses as malformed_result an index or count out of range, and a position, weight, basis component or maximum offset
+// that is not finite; it never reads the loop table.
 [[nodiscard]] std::optional<geometry_error> check_graph_shape(graph const& solved);
-// Whether the loops cover each exterior id exactly once.
+// Whether the loops, in any order, cover each exterior id exactly once; a count outside zero to the node count gives
+// false before anything is allocated, so it needs no check_graph_shape first.
 [[nodiscard]] bool do_loops_tile(graph const& solved);
-[[nodiscard]] geometry_error make_geometry_error(geometry_error_kind kind); // its one fixed sentence
 }
 }

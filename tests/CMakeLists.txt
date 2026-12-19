@@ -22,6 +22,7 @@ add_executable(skeleton_solver_tests
     same_bits_tests.cpp
     strong_value_tests.cpp
     fp_environment_tests.cpp
+    probe_after.cpp
     refused_change.cpp
     pun_check_tests.cpp
     oracle_reader_tests.cpp
@@ -61,6 +62,8 @@ add_executable(skeleton_solver_tests
     headless_demo_mapping_tests.cpp
     headless_demo_refusal_tests.cpp
     headless_demo_source_tests.cpp
+    headless_demo_class_tests.cpp
+    headless_demo_look_tests.cpp
     headless_demo_pun_checks.cpp
     solve_stages_checks.cpp
     solve_stages_tests.cpp
@@ -72,14 +75,25 @@ add_executable(skeleton_solver_tests
     solve_stages_causality_scenes.cpp
     solve_stages_causality_tests.cpp
     solve_stages_denormalisation_tests.cpp
+    solve_stages_link_states.cpp
+    solve_stages_link_rings_tests.cpp
+    solve_stages_link_queries_tests.cpp
+    solve_stages_arrival_values.cpp
+    solve_stages_arrival_comparison_tests.cpp
+    solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp
+    solve_stages_links_pun_checks.cpp
+    solve_stages_arrivals_pun_checks.cpp
     geometry_tests.cpp
     geometry_scenes.cpp
     geometry_check_tests.cpp
+    geometry_shape_tests.cpp
+    geometry_loop_tests.cpp
     geometry_environment_tests.cpp
     geometry_direction_angle_tests.cpp
-    geometry_pun_checks.cpp
+    geometry_check_pun_checks.cpp
+    geometry_environment_pun_checks.cpp
     geometry_direction_angle_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
