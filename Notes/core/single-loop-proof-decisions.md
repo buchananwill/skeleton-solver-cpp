@@ -193,6 +193,11 @@ tests/oracle/solve/index.txt
     for it, and its own pun-check file, `tests/<feature>_pun_checks.cpp`; `tests/solve_stages_tests.cpp` holds only the
     suite's entry registration, which adds every feature's rows (amended by SSC.D228, SSC.D231).
 
+    A template or a `std::function` alias whose parameter list cannot be pun-checked as declared, as `find_orbit` and
+    `step_observer`, is checked through a concrete instantiation. Where even that is impossible the unit stops and
+    reports it to the lead, as [node 7](./single-loop-decisions.md) 51 allows no further exemption (amended by
+    SSC.D231).
+
 12. **Every comparison is by bits, with NaN equal by being NaN and no tolerance** (oracle 27): topology, counts, every
     order, flags, loop maps, normalisation, each diagnostic's kind, element and magnitude, and the first failed
     snapshot. The outcome's comparison is the reader library's `skeleton_solver_oracle::find_outcome_differences`, so
@@ -247,7 +252,8 @@ tests/oracle/solve/index.txt
     *(interpretation of SSC.D77, for the lead)*.
 25. **It runs where the picture check does**, after the suites of an unfiltered `test`, in `verify` and in the gate,
     on every preset and under its emulator. It prints `parity <compared> equal <n> excused <n> awaiting <n>` and each
-    differing id, a difference fails the operation, and none of it enters a suite's figure.
+    differing id, a difference fails the operation, and none of it enters a suite's figure. It goes into `test` and
+    `verify` before node 1's gate exists, and into the gate when the gate lands (amended by SSC.D228).
 26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's, and a
     missing case each fail it.
 
@@ -281,7 +287,8 @@ tests/oracle/solve/index.txt
     |---|---|
     | the data | the user's agreement to its size |
     | the solver and its stage tests | node 5's primitives and node 6's boundary stage, each merged and verified |
-    | the step and soundness suites, the known reds | the data, the notes naming their rows, and (amended by SSC.D228) node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` (SSC.D204, SSC.D211) |
+    | the suites' corpus rows, their known reds among them | (amended by SSC.D228) the solver, never the data, as they need only the committed corpus; the notes naming their rows; and node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` (SSC.D204, SSC.D211) |
+    | the suites' family rows, their known reds among them | the data, the notes naming their rows, and (amended by SSC.D228) node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` (SSC.D204, SSC.D211) |
     | the parity check | (amended by SSC.D228) node 9's `demo/document` parser, merged, as its change makes `find_outcome_differences` |
     | the demo's move | node 4's drawing slice, merged, and (amended by SSC.D211) node 9's `demo/document` parser, merged |
     | the node's completion | node 1's gate |
