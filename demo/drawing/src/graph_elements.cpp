@@ -1,6 +1,5 @@
 #include "graph_elements.h"
 
-#include "element_class.h"
 #include "index_lookup.h"
 #include "panel_canvas.h"
 
@@ -22,7 +21,7 @@ void draw_interior_edge(panel_canvas& canvas, skeleton_solver::graph const& grap
                         skeleton_solver::interior_edge interior, previous_edges before);
 void draw_stub(panel_canvas& canvas, element_class drawn_as, std::optional<panel_point> source,
                skeleton_solver::vector2 basis);
-[[nodiscard]] bool is_newly_targeted(previous_edges before, std::size_t at, skeleton_solver::node_id target);
+[[nodiscard]] shown_moment get_shown_moment(panel_size size);
 [[nodiscard]] std::optional<panel_point> map_node(panel_view view, skeleton_solver::graph const& graph,
                                                   skeleton_solver::node_id id);
 [[nodiscard]] std::optional<panel_point>
@@ -62,23 +61,19 @@ void draw_interior_edge(panel_canvas& canvas, skeleton_solver::graph const& grap
         return;
     }
     skeleton_solver::edge const& edge = graph.edges[*at];
-    bool const is_culled_without_target = interior.culled && !edge.target;
-    if (is_culled_without_target)
+    std::optional<element_class> const drawn_as =
+        classify_interior_edge(edge, interior, before, get_shown_moment(canvas.drawing.size));
+    if (!drawn_as)
     {
         return;
     }
     std::optional<panel_point> const source = map_node(canvas.view, graph, edge.source);
     if (!edge.target)
     {
-        element_class const stub =
-            canvas.drawing.size == panel_size::large ? element_class::unresolved : element_class::open;
-        draw_stub(canvas, stub, source, edge.basis);
+        draw_stub(canvas, *drawn_as, source, edge.basis);
         return;
     }
-    element_class const live =
-        is_newly_targeted(before, *at, *edge.target) ? element_class::newly_targeted : element_class::skeleton;
-    draw_line(canvas, interior.culled ? element_class::culled : live,
-              {source, map_node(canvas.view, graph, *edge.target)});
+    draw_line(canvas, *drawn_as, {source, map_node(canvas.view, graph, *edge.target)});
 }
 
 // Each offset is truncated before it is added, so that no platform fuses its product into an addition.
@@ -98,14 +93,9 @@ void draw_stub(panel_canvas& canvas, element_class drawn_as, std::optional<panel
     draw_line(canvas, drawn_as, {source, end});
 }
 
-bool is_newly_targeted(previous_edges before, std::size_t at, skeleton_solver::node_id target)
+shown_moment get_shown_moment(panel_size size)
 {
-    if (!before)
-    {
-        return false;
-    }
-    bool const had_target = at < before->size() && (*before)[at].target == target;
-    return !had_target;
+    return size == panel_size::large ? shown_moment::result : shown_moment::step;
 }
 
 std::optional<panel_point> map_node(panel_view view, skeleton_solver::graph const& graph, skeleton_solver::node_id id)

@@ -1,11 +1,11 @@
 #include "panel_canvas.h"
 
-#include "element_class.h"
 #include "markup.h"
 #include "panel_units.h"
 
 #include <array>
 #include <optional>
+#include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/panel_view.h>
 
 namespace skeleton_solver_demo::detail

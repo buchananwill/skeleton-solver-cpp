@@ -49,8 +49,9 @@ std::string compose_page(std::vector<std::string> const& report, std::span<label
     append_attribute(page, attribute_name{"height"}, size.height.value);
     append_view_box(page, size);
     page += ">\n";
-    page += style_sheet;
-    append_painted_box(page, background_paint, markup_point{.x = 0, .y = 0}, size);
+    page += make_style_sheet();
+    std::string const background_fill = make_background_fill();
+    append_painted_box(page, box_paint{background_fill}, markup_point{.x = 0, .y = 0}, size);
     append_panel(page, panels.front(), markup_point{.x = 0, .y = 0});
     append_report_column(page, report);
     append_key(page, markup_point{.x = report_left, .y = key_top});
