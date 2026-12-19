@@ -2,7 +2,6 @@
 #include "interactive_demo_rows.h"
 #include "planted_text.h"
 #include "solve_input_bits.h"
-#include "source_failure_message.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/winding_policy.h>
@@ -97,7 +96,11 @@ std::vector<accepted_row> make_accepted_rows()
 
 void check_accepted(accepted_row const& row)
 {
-    ASSERT_TRUE(row.text.has_value()) << "the plant found no line to replace";
+    if (!row.text)
+    {
+        ADD_FAILURE() << "the plant found no line to replace";
+        return;
+    }
     std::variant<skeleton_solver_demo::parsed_case, skeleton_solver_demo::source_failure> const parsed =
         skeleton_solver_demo::parse_case(row.text->value);
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::parsed_case>(parsed))

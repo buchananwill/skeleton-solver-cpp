@@ -3,6 +3,7 @@
 #include "record_values.h"
 
 #include <skeleton_solver/diagnostic.h>
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
@@ -37,27 +38,41 @@ void compare_refusals(std::vector<std::string>& differences, skeleton_solver::in
                       skeleton_solver::input_refusal const& expected);
 [[nodiscard]] std::string_view name_outcome(skeleton_solver::stepped_solve_outcome const& outcome);
 
-template <typename... Ids>
-[[nodiscard]] std::string name_alternative(std::optional<std::variant<Ids...>> const& id,
-                                           std::array<std::string_view, sizeof...(Ids)> const& names)
+// The names of the alternatives of an id that is one of several kinds, in the order of the alternatives.
+template <typename Id>
+struct id_alternatives;
+
+template <>
+struct id_alternatives<std::variant<skeleton_solver::edge_id, skeleton_solver::node_id>>
 {
-    return id ? std::string{names[id->index()]} : std::string{"-"};
+    static constexpr std::array<std::string_view, 2> names{"edge", "node"};
+};
+
+template <>
+struct id_alternatives<std::variant<skeleton_solver::input_vertex_index, skeleton_solver::input_edge_index>>
+{
+    static constexpr std::array<std::string_view, 2> names{"vertex", "edge"};
+};
+
+template <typename Id>
+[[nodiscard]] std::string name_alternative(std::optional<Id> const& id)
+{
+    return id ? std::string{id_alternatives<Id>::names[id->index()]} : std::string{"-"};
 }
 
-template <typename... Ids>
-[[nodiscard]] std::optional<int> find_id_value(std::optional<std::variant<Ids...>> const& id)
+template <typename Id>
+[[nodiscard]] std::optional<int> find_id_value(std::optional<Id> const& id)
 {
     return id ? std::optional<int>{get_value(*id)} : std::nullopt;
 }
 
 // An id that is either of several kinds: the kind by the name of its alternative, and then its value.
-template <typename... Ids>
-void compare_id(std::vector<std::string>& differences, std::string const& place,
-                std::array<std::string_view, sizeof...(Ids)> const& names,
-                std::optional<std::variant<Ids...>> const& actual, std::optional<std::variant<Ids...>> const& expected)
+template <typename Id>
+void compare_id(std::vector<std::string>& differences, std::string const& place, std::optional<Id> const& actual,
+                std::optional<Id> const& expected)
 {
-    std::string const actual_kind = name_alternative(actual, names);
-    std::string const expected_kind = name_alternative(expected, names);
+    std::string const actual_kind = name_alternative(actual);
+    std::string const expected_kind = name_alternative(expected);
     if (actual_kind != expected_kind)
     {
         record_difference(differences, name_field(place, "kind"), actual_kind, expected_kind);
@@ -97,11 +112,10 @@ void compare_results(std::vector<std::string>& differences, skeleton_solver::ste
 {
     compare_value(differences, "complete", actual.result.complete, expected.result.complete);
     compare_normalisations(differences, actual.result.normalisation, expected.result.normalisation);
-    compare_each(differences, "", "loop map", actual.result.loop_maps, expected.result.loop_maps, compare_loop_map);
-    compare_each(differences, "", "diagnostic", actual.result.diagnostics, expected.result.diagnostics,
-                 compare_diagnostic);
+    compare_each<compare_loop_map>(differences, "loop map", actual.result.loop_maps, expected.result.loop_maps);
+    compare_each<compare_diagnostic>(differences, "diagnostic", actual.result.diagnostics, expected.result.diagnostics);
     compare_value(differences, "first failed snapshot", actual.first_failed_snapshot, expected.first_failed_snapshot);
-    compare_each(differences, "", "snapshot", actual.snapshots, expected.snapshots, compare_graphs);
+    compare_each<compare_graphs>(differences, "snapshot", actual.snapshots, expected.snapshots);
     compare_graphs(differences, "result graph", actual.result.graph, expected.result.graph);
 }
 
@@ -143,7 +157,7 @@ void compare_causalities(std::vector<std::string>& differences, std::string cons
                          skeleton_solver::causality_detail const& expected)
 {
     compare_value(differences, name_field(place, "oracle"), actual.oracle, expected.oracle);
-    compare_id(differences, name_field(place, "element"), {"edge", "node"}, std::optional{actual.element_id},
+    compare_id(differences, name_field(place, "element"), std::optional{actual.element_id},
                std::optional{expected.element_id});
     compare_value(differences, name_field(place, "magnitude"), actual.magnitude, expected.magnitude);
 }
@@ -153,7 +167,7 @@ void compare_refusals(std::vector<std::string>& differences, skeleton_solver::in
 {
     compare_value(differences, "refusal kind", actual.kind, expected.kind);
     compare_value(differences, "refusal loop", actual.loop, expected.loop);
-    compare_id(differences, "refusal index", {"vertex", "edge"}, actual.index, expected.index);
+    compare_id(differences, "refusal index", actual.index, expected.index);
 }
 
 std::string_view name_outcome(skeleton_solver::stepped_solve_outcome const& outcome)

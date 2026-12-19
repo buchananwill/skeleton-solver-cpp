@@ -19,15 +19,13 @@ inline constexpr std::array<winding_name, 2> winding_names{{
 
 std::string_view spell_winding(skeleton_solver::winding_policy policy)
 {
-    std::array<winding_name, 2>::const_iterator const found =
-        std::ranges::find(winding_names, policy, &winding_name::second);
+    auto const found = std::ranges::find(winding_names, policy, &winding_name::second);
     return found == winding_names.end() ? winding_names.front().first : found->first;
 }
 
 std::optional<skeleton_solver::winding_policy> find_winding(std::string_view word)
 {
-    std::array<winding_name, 2>::const_iterator const found =
-        std::ranges::find(winding_names, word, &winding_name::first);
+    auto const found = std::ranges::find(winding_names, word, &winding_name::first);
     if (found == winding_names.end())
     {
         return std::nullopt;

@@ -26,11 +26,11 @@ void compare_graphs(std::vector<std::string>& differences, std::string const& pl
                   expected.num_exterior_nodes);
     compare_values(differences, name_field(place, "exterior_weights"), actual.exterior_weights,
                    expected.exterior_weights);
-    compare_each(differences, place, "node", actual.nodes, expected.nodes, compare_node);
-    compare_each(differences, place, "edge", actual.edges, expected.edges, compare_edge);
-    compare_each(differences, place, "interior edge", actual.interior_edges, expected.interior_edges,
-                 compare_interior_edge);
-    compare_each(differences, place, "loop", actual.loops, expected.loops, compare_loop);
+    compare_each<compare_node>(differences, name_field(place, "node"), actual.nodes, expected.nodes);
+    compare_each<compare_edge>(differences, name_field(place, "edge"), actual.edges, expected.edges);
+    compare_each<compare_interior_edge>(differences, name_field(place, "interior edge"), actual.interior_edges,
+                                        expected.interior_edges);
+    compare_each<compare_loop>(differences, name_field(place, "loop"), actual.loops, expected.loops);
 }
 
 void compare_node(std::vector<std::string>& differences, std::string const& place, skeleton_solver::node const& actual,

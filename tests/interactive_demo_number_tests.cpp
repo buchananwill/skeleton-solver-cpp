@@ -149,9 +149,9 @@ void check_writers_agree()
         return;
     }
     skeleton_solver_oracle::case_record expected = *read;
-    auto* const solved = std::get_if<skeleton_solver::stepped_solve_result>(&expected.outcome);
-    ASSERT_NE(solved, nullptr);
-    solved->result.normalisation.to_unit_scale = skeleton_solver::to_unit_factor{0.5};
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(expected.outcome));
+    std::get<skeleton_solver::stepped_solve_result>(expected.outcome).result.normalisation.to_unit_scale =
+        skeleton_solver::to_unit_factor{0.5};
     for (double const value : make_round_trip_values())
     {
         skeleton_solver::stepped_solve_outcome actual = expected.outcome;

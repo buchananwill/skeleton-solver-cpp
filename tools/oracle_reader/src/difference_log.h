@@ -107,18 +107,18 @@ void compare_values(std::vector<std::string>& differences, std::string const& pl
     }
 }
 
-// The counts of two sequences of `kind`, and then each pair of elements they share by `compare_element`, which is
-// called with the differences, the element's place and the two elements.
-template <typename Element, typename CompareElement>
-void compare_each(std::vector<std::string>& differences, std::string const& place, std::string_view kind,
-                  std::vector<Element> const& actual, std::vector<Element> const& expected,
-                  CompareElement compare_element)
+// The counts of two sequences, whose elements the places call `kind_place` and then their index, and then each pair of
+// elements they share by `CompareElement`, which is called with the differences, the element's place and the two
+// elements.
+template <auto CompareElement, typename Element>
+void compare_each(std::vector<std::string>& differences, std::string const& kind_place,
+                  std::vector<Element> const& actual, std::vector<Element> const& expected)
 {
-    compare_value(differences, name_field(place, std::string{kind} + " count"), actual.size(), expected.size());
+    compare_value(differences, name_field(kind_place, "count"), actual.size(), expected.size());
     std::size_t const shared = (std::min)(actual.size(), expected.size());
     for (std::size_t at = 0; at < shared; ++at)
     {
-        compare_element(differences, name_element(place, kind, at), actual[at], expected[at]);
+        CompareElement(differences, name_field(kind_place, std::to_string(at)), actual[at], expected[at]);
     }
 }
 }

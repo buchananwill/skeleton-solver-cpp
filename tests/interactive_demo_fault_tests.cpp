@@ -214,7 +214,11 @@ std::string get_reader_message(std::string const& text)
 
 void check_fault(fault_row const& row)
 {
-    ASSERT_TRUE(row.text.has_value()) << "the plant found no line to replace";
+    if (!row.text)
+    {
+        ADD_FAILURE() << "the plant found no line to replace";
+        return;
+    }
     std::variant<skeleton_solver_demo::parsed_case, skeleton_solver_demo::source_failure> const parsed =
         skeleton_solver_demo::parse_case(row.text->value);
     EXPECT_EQ(get_failure_message(parsed), row.message.value);
@@ -223,7 +227,11 @@ void check_fault(fault_row const& row)
 
 void check_outcome_without_end(outcome_without_end_row const& row)
 {
-    ASSERT_TRUE(row.text.has_value()) << "the plant found no line to replace";
+    if (!row.text)
+    {
+        ADD_FAILURE() << "the plant found no line to replace";
+        return;
+    }
     std::variant<skeleton_solver_demo::parsed_case, skeleton_solver_demo::source_failure> const parsed =
         skeleton_solver_demo::parse_case(row.text->value);
     EXPECT_EQ(get_failure_message(parsed), row.demo_message.value);

@@ -7,11 +7,11 @@
 
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <ios>
 #include <iterator>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
-#include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <system_error>
@@ -32,12 +32,12 @@ struct scratch_directory
     ~scratch_directory();
 };
 
-using saving_check = void (*)(std::filesystem::path const& directory);
+using saving_body = std::function<void(std::filesystem::path const& directory)>;
 
 struct saving_row
 {
     std::string name;
-    saving_check check;
+    saving_body body;
 };
 
 [[nodiscard]] std::vector<saving_row> make_saving_rows();
@@ -67,16 +67,16 @@ void add_input_saving_rows()
 std::vector<saving_row> make_saving_rows()
 {
     return {
-        {.name = "creates_a_file", .check = check_created_file},
-        {.name = "writes_every_option_out", .check = check_options_written_out},
-        {.name = "replaces_an_input_file", .check = check_input_file_replaced},
-        {.name = "keeps_an_oracle_record", .check = check_oracle_record_kept},
-        {.name = "keeps_an_unrelated_file", .check = check_unrelated_file_kept},
-        {.name = "keeps_an_empty_file", .check = check_empty_file_kept},
-        {.name = "refuses_a_directory", .check = check_directory_refused},
-        {.name = "reports_a_missing_directory", .check = check_missing_directory_not_written},
-        {.name = "keeps_the_file_where_the_write_fails", .check = check_failed_write_keeps_the_file},
-        {.name = "reads_back_as_saved", .check = check_saved_input_read_back},
+        {.name = "creates_a_file", .body = check_created_file},
+        {.name = "writes_every_option_out", .body = check_options_written_out},
+        {.name = "replaces_an_input_file", .body = check_input_file_replaced},
+        {.name = "keeps_an_oracle_record", .body = check_oracle_record_kept},
+        {.name = "keeps_an_unrelated_file", .body = check_unrelated_file_kept},
+        {.name = "keeps_an_empty_file", .body = check_empty_file_kept},
+        {.name = "refuses_a_directory", .body = check_directory_refused},
+        {.name = "reports_a_missing_directory", .body = check_missing_directory_not_written},
+        {.name = "keeps_the_file_where_the_write_fails", .body = check_failed_write_keeps_the_file},
+        {.name = "reads_back_as_saved", .body = check_saved_input_read_back},
     };
 }
 
@@ -139,7 +139,7 @@ void run_saving_row(saving_row const& row)
 {
     scratch_directory const scratch{row.name};
     ASSERT_FALSE(scratch.path.empty());
-    row.check(scratch.path);
+    row.body(scratch.path);
 }
 
 void check_created_file(std::filesystem::path const& directory)
