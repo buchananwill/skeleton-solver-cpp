@@ -58,9 +58,7 @@ function recordingSides(math) {
             if (operands.length === 2) {
                 const isFirst = Object.is(result, operands[0]);
                 const isSecond = Object.is(result, operands[1]);
-                if (isFirst && !isSecond) taken.get(name).add('first');
-                if (isSecond && !isFirst) taken.get(name).add('second');
-                if (isFirst && isSecond) taken.get(name).add('tied');
+                taken.get(name).add(isFirst === isSecond ? 'tied' : isFirst ? 'first' : 'second');
             }
             return result;
         };
@@ -68,9 +66,11 @@ function recordingSides(math) {
     return taken;
 }
 
-/** Each side that an extreme with a two-operand call, a tie included, never gave. */
+const hasTwoOperandCall = given => ['first', 'second', 'tied'].some(kind => given.has(kind));
+
+/** Each side that an extreme called with two operands never gave. */
 const unreachedSides = sides => EXTREMES.flatMap(name => ['first', 'second']
-    .filter(side => !sides.get(name).has(side) && sides.get(name).size > 0)
+    .filter(side => hasTwoOperandCall(sides.get(name)) && !sides.get(name).has(side))
     .map(side => `Math.${name} never gave its ${side} operand`));
 
 /**

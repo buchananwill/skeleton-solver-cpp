@@ -259,8 +259,7 @@ tests/oracle/solve/index.txt
 
 ### Tiers and waits
 
-32. **Each unit closes on `verify all`**, as each adds a fusion probe to the environment check or computes pinned bits
-    ([verification](./verification-decisions.md) 4), with `test windows_clang_sanitised` as its loop.
+32. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208).
 33. **The node exits on `gate` and `oracle check`** with the reds exactly the named list and parity at no unexcused
     difference, and completes with `verified_by: [skeleton.solve_steps, skeleton.solve_sound, skeleton.solve_stages,
     skeleton.single_loop]`.

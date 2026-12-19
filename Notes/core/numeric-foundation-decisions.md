@@ -420,10 +420,9 @@ values, in the declaration's order of parameters and fields:
     over what `read_numeric_index` returns (CT.R3). A failure names each vector by `<i>` with both values' bits.
 37. **Tests call the private functions through their headers** (foundation 13), with no seam or tolerance, NaN equal by
     being NaN and all else by bits. None is red: no primitive has an issue note, and a differing bit is a porting bug.
-38. **Each unit closes on `verify`'s three presets**, with `test windows_clang_sanitised` as its loop, and the node's
-    `gate` runs everything (amended by SSC.D208; [verification](./verification-decisions.md) 4). ~~Was: each unit closes
-    on `verify all`, as each changes a numeric primitive.~~ The node exits on `gate`, the unity probe and plant in it,
-    and `oracle check`, and completes with `verified_by: [skeleton.numeric]`.
+38. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208). The node
+    exits on `gate`, the unity probe and plant in it, and `oracle check`, and completes with
+    `verified_by: [skeleton.numeric]`.
 
 ### What waits
 
