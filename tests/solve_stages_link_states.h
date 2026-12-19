@@ -10,6 +10,7 @@
 namespace skeleton_solver_tests::detail
 {
 // A link as upstream numbers it: an id, -1 for none, and -2 - n for the n-th pending birth.
+[[nodiscard]] skeleton_solver::detail::wavefront_member make_member(int number); // not -1
 [[nodiscard]] std::optional<skeleton_solver::detail::wavefront_member> make_link(int number);
 [[nodiscard]] int number_link(std::optional<skeleton_solver::detail::wavefront_member> const& link);
 void set_links(skeleton_solver::detail::solver_state& state, int id, int clockwise, int widdershins);

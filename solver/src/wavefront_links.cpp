@@ -12,6 +12,7 @@
 #include "wavefront_link_types.h"
 #include "wavefront_member.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -82,16 +83,12 @@ std::optional<collapse_sides> find_collapse_sides(solver_state const& state, col
 bool is_face_closed(solver_state const& state, exterior_id wall)
 {
     edge_id const wall_edge = to_edge_id(wall);
-    for (interior_edge const& bisector : state.graph.interior_edges)
-    {
+    auto const is_live_tracer = [&state, wall_edge](interior_edge const& bisector) {
         bool const names_wall =
             bisector.clockwise_parent.value == wall_edge || bisector.widdershins_parent.value == wall_edge;
-        if (names_wall && is_live_bisector(state, bisector.edge_id))
-        {
-            return false;
-        }
-    }
-    return true;
+        return names_wall && is_live_bisector(state, bisector.edge_id);
+    };
+    return std::ranges::none_of(state.graph.interior_edges, is_live_tracer);
 }
 
 bool is_refused_by_neighbours(solver_state const& state, instigator_id instigator, wavefront_segment segment)

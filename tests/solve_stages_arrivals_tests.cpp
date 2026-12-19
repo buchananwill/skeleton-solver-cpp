@@ -90,6 +90,8 @@ void check_share_moment(moment_row const& row);
 [[nodiscard]] edge_id add_secondary_bisector(solver_state& state, vector2 position);
 void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_arrival(arrival actual, arrival expected);
+// The arrival a result holds; where it holds none, the row fails and the arrival is NaN.
+[[nodiscard]] arrival unwrap_arrival(std::optional<arrival> const& found);
 
 void add_arrivals_rows()
 {
@@ -266,6 +268,16 @@ void expect_same_arrival(arrival actual, arrival expected)
     expect_bits(actual.weight.value, expected.weight.value, "weight");
 }
 
+arrival unwrap_arrival(std::optional<arrival> const& found)
+{
+    if (!found.has_value())
+    {
+        ADD_FAILURE() << "no arrival where one was expected";
+        return make_test_arrival(not_a_number, not_a_number);
+    }
+    return *found;
+}
+
 void check_compare(compare_row const& row)
 {
     EXPECT_EQ(skeleton_solver::detail::compare_arrivals(row.first, row.second, simultaneity_window_length{row.window}),
@@ -402,14 +414,12 @@ void check_node_birth_arrival()
 {
     solver_state state = make_square_state_with_bisectors(1);
     std::optional<arrival> const exterior = skeleton_solver::detail::find_node_birth_arrival(state.graph, node_id{2});
-    ASSERT_TRUE(exterior.has_value());
-    expect_same_arrival(exterior.value(), make_test_arrival(0.0, 1.0));
+    expect_same_arrival(unwrap_arrival(exterior), make_test_arrival(0.0, 1.0));
     edge_id const secondary = add_secondary_bisector(state, point(3, 4));
     node_id const dated = add_hand_node(state.graph, point(1, 1));
     state.graph.nodes[static_cast<std::size_t>(dated.value)].out_edges.value = {edge_id{1}, secondary, edge_id{4}};
     std::optional<arrival> const born = skeleton_solver::detail::find_node_birth_arrival(state.graph, dated);
-    ASSERT_TRUE(born.has_value());
-    expect_same_arrival(born.value(), make_test_arrival(3, 1));
+    expect_same_arrival(unwrap_arrival(born), make_test_arrival(3, 1));
     state.graph.nodes[static_cast<std::size_t>(dated.value)].out_edges.value = {edge_id{1}};
     EXPECT_FALSE(skeleton_solver::detail::find_node_birth_arrival(state.graph, dated).has_value());
     state.graph.nodes[static_cast<std::size_t>(dated.value)].out_edges.value = {};

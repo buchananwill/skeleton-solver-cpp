@@ -2,6 +2,7 @@
 
 #include "arrivals.h"
 
+#include "arrival.h"
 #include "edge_queries.h"
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"

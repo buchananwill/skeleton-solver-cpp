@@ -7,6 +7,7 @@
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "test_registry.h"
+#include "wavefront_link_types.h"
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
@@ -58,6 +59,9 @@ void check_first_rings_wrap_per_loop();
 void check_rings_of_two();
 void check_retire_empties_both_slots();
 void check_orbit(orbit_row const& row);
+[[nodiscard]] std::optional<wavefront_member> follow_orbit_step(std::vector<orbit_step> const& steps,
+                                                                wavefront_member member);
+[[nodiscard]] std::array<int, 2> list_sides(std::optional<skeleton_solver::detail::collapse_sides> const& sides);
 void check_rings_from_each_id();
 void check_rings_among_leave_members_out();
 void check_token_ends_ring();
@@ -85,12 +89,24 @@ void add_links_rows()
     add_test("skeleton.solve_stages.links.rings_of_two", check_rings_of_two);
     add_test("skeleton.solve_stages.links.retire_empties_both_slots", check_retire_empties_both_slots);
     std::vector<orbit_row> const orbit_rows{
-        {.name = "stops_before_start", .steps = {{1, 2}, {2, 3}, {3, 1}}, .start = 1, .expected = {2, 3}},
-        {.name = "stops_before_a_repeat", .steps = {{1, 2}, {2, 3}, {3, 2}}, .start = 1, .expected = {2, 3}},
-        {.name = "stops_at_absent_link", .steps = {{1, 2}, {2, -1}}, .start = 1, .expected = {2}},
+        {.name = "stops_before_start",
+         .steps = {{.from = 1, .to = 2}, {.from = 2, .to = 3}, {.from = 3, .to = 1}},
+         .start = 1,
+         .expected = {2, 3}},
+        {.name = "stops_before_a_repeat",
+         .steps = {{.from = 1, .to = 2}, {.from = 2, .to = 3}, {.from = 3, .to = 2}},
+         .start = 1,
+         .expected = {2, 3}},
+        {.name = "stops_at_absent_link",
+         .steps = {{.from = 1, .to = 2}, {.from = 2, .to = -1}},
+         .start = 1,
+         .expected = {2}},
         {.name = "empty_at_absent_start", .steps = {}, .start = 1, .expected = {}},
-        {.name = "empty_at_self_link", .steps = {{1, 1}}, .start = 1, .expected = {}},
-        {.name = "token_differs_from_its_id", .steps = {{0, -2}, {-2, 1}, {1, 0}}, .start = 0, .expected = {-2, 1}}};
+        {.name = "empty_at_self_link", .steps = {{.from = 1, .to = 1}}, .start = 1, .expected = {}},
+        {.name = "token_differs_from_its_id",
+         .steps = {{.from = 0, .to = -2}, {.from = -2, .to = 1}, {.from = 1, .to = 0}},
+         .start = 0,
+         .expected = {-2, 1}}};
     for (orbit_row const& row : orbit_rows)
     {
         add_test("skeleton.solve_stages.links.orbit." + row.name, [row] { check_orbit(row); });
@@ -227,22 +243,25 @@ void check_retire_empties_both_slots()
 
 void check_orbit(orbit_row const& row)
 {
-    auto const next = [&row](wavefront_member member) -> std::optional<wavefront_member> {
-        for (orbit_step const& step : row.steps)
-        {
-            if (make_link(step.from) == member)
-            {
-                return make_link(step.to);
-            }
-        }
-        return std::nullopt;
-    };
+    auto const next = [&row](wavefront_member member) { return follow_orbit_step(row.steps, member); };
     std::vector<int> found;
-    for (wavefront_member const& member : skeleton_solver::detail::find_orbit(next, make_link(row.start).value()))
+    for (wavefront_member const& member : skeleton_solver::detail::find_orbit(next, make_member(row.start)))
     {
         found.push_back(number_link(member));
     }
     EXPECT_EQ(found, row.expected);
+}
+
+std::optional<wavefront_member> follow_orbit_step(std::vector<orbit_step> const& steps, wavefront_member member)
+{
+    for (orbit_step const& step : steps)
+    {
+        if (make_link(step.from) == member)
+        {
+            return make_link(step.to);
+        }
+    }
+    return std::nullopt;
 }
 
 void check_rings_from_each_id()
@@ -378,16 +397,23 @@ void check_face_closed_without_bisectors()
 
 void check_collapse_sides()
 {
+    using sides_list = std::array<int, 2>;
     solver_state const state = make_linked_square_state();
-    auto const forward = skeleton_solver::detail::find_collapse_sides(state, make_link_pair(4, 5));
-    ASSERT_TRUE(forward.has_value());
-    EXPECT_EQ(forward.value().widdershins.value.value, 4);
-    EXPECT_EQ(forward.value().clockwise.value.value, 5);
-    auto const backward = skeleton_solver::detail::find_collapse_sides(state, make_link_pair(5, 4));
-    ASSERT_TRUE(backward.has_value());
-    EXPECT_EQ(backward.value().widdershins.value.value, 4);
-    EXPECT_EQ(backward.value().clockwise.value.value, 5);
-    EXPECT_FALSE(skeleton_solver::detail::find_collapse_sides(state, make_link_pair(4, 6)).has_value());
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_link_pair(4, 5))),
+              (sides_list{4, 5}));
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_link_pair(5, 4))),
+              (sides_list{4, 5}));
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_link_pair(4, 6))),
+              (sides_list{-1, -1}));
+}
+
+std::array<int, 2> list_sides(std::optional<skeleton_solver::detail::collapse_sides> const& sides)
+{
+    if (!sides.has_value())
+    {
+        return {-1, -1};
+    }
+    return {sides->widdershins.value.value, sides->clockwise.value.value};
 }
 
 void check_neighbours()

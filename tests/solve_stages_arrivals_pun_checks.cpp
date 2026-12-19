@@ -1,3 +1,4 @@
+#include "arrival.h"
 #include "arrivals.h"
 #include "pun_check.h"
 
@@ -9,6 +10,9 @@ namespace skeleton_solver_tests
 template <>
 inline constexpr bool is_exempt<skeleton_solver::detail::arrival, skeleton_solver::detail::arrival> = true;
 }
+
+// The checked lists take a graph, which arrivals.h only forward-declares, and the check needs it complete.
+static_assert(sizeof(skeleton_solver::graph) > 0);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_time));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_source_offset));

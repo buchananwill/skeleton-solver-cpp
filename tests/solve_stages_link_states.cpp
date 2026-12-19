@@ -21,17 +21,22 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::wavefront_member;
 
+wavefront_member make_member(int number)
+{
+    if (number >= 0)
+    {
+        return wavefront_member{edge_id{number}};
+    }
+    return wavefront_member{birth_token{-2 - number}};
+}
+
 std::optional<wavefront_member> make_link(int number)
 {
     if (number == -1)
     {
         return std::nullopt;
     }
-    if (number >= 0)
-    {
-        return wavefront_member{edge_id{number}};
-    }
-    return wavefront_member{birth_token{-2 - number}};
+    return make_member(number);
 }
 
 int number_link(std::optional<wavefront_member> const& link)

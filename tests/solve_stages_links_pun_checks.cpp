@@ -12,6 +12,11 @@
 using orbit_next =
     std::function<std::optional<skeleton_solver::detail::wavefront_member>(skeleton_solver::detail::wavefront_member)>;
 
+// The checked lists take these types, which wavefront_links.h only forward-declares, and the check needs them complete.
+static_assert(sizeof(skeleton_solver::detail::solver_state) > 0);
+static_assert(sizeof(skeleton_solver::detail::colliding_edges) > 0);
+static_assert(sizeof(skeleton_solver::detail::wavefront_segment) > 0);
+
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_orbit<orbit_next>));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_initial_rings));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::retire_bisectors));

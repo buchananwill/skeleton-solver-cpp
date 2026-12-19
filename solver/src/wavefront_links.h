@@ -2,6 +2,7 @@
 
 #include "skeleton_solver/element_ids.h"
 #include "wavefront_link_types.h"
+#include "wavefront_member.h"
 
 #include <optional>
 #include <span>
