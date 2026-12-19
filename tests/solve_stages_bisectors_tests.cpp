@@ -18,6 +18,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <string>
@@ -57,7 +58,7 @@ struct zero_rate_row
 struct bound_row
 {
     std::string name;
-    void (*edit)(solver_state&);
+    std::function<void(solver_state&)> edit;
     std::optional<double> expected_bound;
 };
 
@@ -82,7 +83,7 @@ struct first_bisector
 struct first_bisector_row
 {
     std::string name;
-    solver_state (*make_state)();
+    std::function<solver_state()> make_state;
     std::vector<first_bisector> expected;
 };
 
@@ -325,8 +326,8 @@ void expect_basis_near(vector2 actual, vector2 expected, std::string_view what)
 
 void expect_optional_near(std::optional<offset_time> const& actual, std::optional<double> expected)
 {
-    ASSERT_EQ(actual.has_value(), expected.has_value());
-    if (!expected.has_value())
+    EXPECT_EQ(actual.has_value(), expected.has_value());
+    if (!actual.has_value() || !expected.has_value())
     {
         return;
     }
@@ -527,7 +528,11 @@ void check_negative_zero_offset_is_stored_signed_zero()
                            .max_offset = std::nullopt,
                            .culled = false};
     skeleton_solver::detail::update_max_offset(bisector, offset_time{-0.0});
-    ASSERT_TRUE(bisector.max_offset.has_value());
+    if (!bisector.max_offset.has_value())
+    {
+        ADD_FAILURE() << "no offset where -0 was stored";
+        return;
+    }
     EXPECT_TRUE(have_same_bits("stored", "-0", bisector.max_offset->value, -0.0));
 }
 

@@ -13,6 +13,7 @@
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
 #include "solver_state.h"
+#include "step_failure.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
 #include "wavefront_links.h"

@@ -1,5 +1,6 @@
 #include "solve_stages_link_states.h"
 
+#include "edge_queries.h"
 #include "solve_stages_checks.h"
 #include "solver_state.h"
 #include "wavefront_link_types.h"
@@ -7,6 +8,8 @@
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <optional>
@@ -39,7 +42,7 @@ std::optional<wavefront_member> make_link(int number)
     return make_member(number);
 }
 
-int number_link(std::optional<wavefront_member> const& link)
+int number_link(std::optional<wavefront_member> link)
 {
     if (!link.has_value())
     {
@@ -52,12 +55,34 @@ int number_link(std::optional<wavefront_member> const& link)
     return -2 - std::get<birth_token>(*link).value;
 }
 
-void set_links(solver_state& state, int id, int clockwise, int widdershins)
+void set_links(solver_state& state, edge_id id, clockwise_number clockwise, widdershins_number widdershins)
 {
-    skeleton_solver::detail::wavefront_links& slot = state.wavefront[static_cast<std::size_t>(id)];
-    slot = skeleton_solver::detail::wavefront_links{
-        .clockwise = skeleton_solver::detail::clockwise_link{make_link(clockwise)},
-        .widdershins = skeleton_solver::detail::widdershins_link{make_link(widdershins)}};
+    state.wavefront[skeleton_solver::detail::to_slot(id)] = skeleton_solver::detail::wavefront_links{
+        .clockwise = skeleton_solver::detail::clockwise_link{make_link(clockwise.value)},
+        .widdershins = skeleton_solver::detail::widdershins_link{make_link(widdershins.value)}};
+}
+
+void expect_links(solver_state const& state, edge_id id, clockwise_number clockwise, widdershins_number widdershins)
+{
+    skeleton_solver::detail::wavefront_links const& slot = state.wavefront[skeleton_solver::detail::to_slot(id)];
+    EXPECT_EQ(number_link(slot.clockwise.value), clockwise.value) << "clockwise link of " << id.value;
+    EXPECT_EQ(number_link(slot.widdershins.value), widdershins.value) << "widdershins link of " << id.value;
+}
+
+void set_clockwise_edge(solver_state& state, edge_id id, edge_id target)
+{
+    state.wavefront[skeleton_solver::detail::to_slot(id)].clockwise =
+        skeleton_solver::detail::clockwise_link{wavefront_member{target}};
+}
+
+void link_ring(solver_state& state, std::vector<int> const& ring)
+{
+    std::size_t const count = ring.size();
+    for (std::size_t index = 0; index < count; ++index)
+    {
+        set_links(state, edge_id{ring[index]}, clockwise_number{ring[(index + 1) % count]},
+                  widdershins_number{ring[(index + count - 1) % count]});
+    }
 }
 
 void add_first_bisectors(solver_state& state, std::vector<int> const& previous_wall)
@@ -73,29 +98,32 @@ void add_first_bisectors(solver_state& state, std::vector<int> const& previous_w
     }
 }
 
+solver_state make_unlinked_square_state()
+{
+    solver_state state = make_square_state_with_bisectors(0);
+    add_first_bisectors(state, {3, 0, 1, 2});
+    return state;
+}
+
 solver_state make_linked_square_state()
 {
-    solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
-    add_first_bisectors(state, {3, 0, 1, 2});
-    set_links(state, 4, 5, 7);
-    set_links(state, 5, 6, 4);
-    set_links(state, 6, 7, 5);
-    set_links(state, 7, 4, 6);
+    solver_state state = make_unlinked_square_state();
+    link_ring(state, {4, 5, 6, 7});
+    return state;
+}
+
+solver_state make_unlinked_holed_state()
+{
+    solver_state state = skeleton_solver::detail::make_solver_state(make_holed_boundary());
+    add_first_bisectors(state, {3, 0, 1, 2, 7, 4, 5, 6});
     return state;
 }
 
 solver_state make_linked_holed_state()
 {
-    solver_state state = skeleton_solver::detail::make_solver_state(make_holed_boundary());
-    add_first_bisectors(state, {3, 0, 1, 2, 7, 4, 5, 6});
-    set_links(state, 8, 9, 11);
-    set_links(state, 9, 10, 8);
-    set_links(state, 10, 11, 9);
-    set_links(state, 11, 8, 10);
-    set_links(state, 12, 13, 15);
-    set_links(state, 13, 14, 12);
-    set_links(state, 14, 15, 13);
-    set_links(state, 15, 12, 14);
+    solver_state state = make_unlinked_holed_state();
+    link_ring(state, {8, 9, 10, 11});
+    link_ring(state, {12, 13, 14, 15});
     return state;
 }
 }

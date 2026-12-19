@@ -15,9 +15,12 @@ struct colliding_edges;
 struct solver_state;
 struct wavefront_segment;
 
-void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node); // linkInitialRings
-void retire_bisectors(solver_state& state, std::span<edge_id const> ids);                // retireBisectors
-[[nodiscard]] bool are_neighbours(solver_state const& state, colliding_edges pair);      // areNeighbours
+// linkInitialRings. It writes the slot of each id, which must exist: `create_bisector` pushes a `wavefront_links{}` and
+// an `accepted` entry per new edge id before anything links it, and this runs after every first bisector exists.
+void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node);
+// retireBisectors. A negative id is skipped as upstream skips it; every other id must have its slot, as above.
+void retire_bisectors(solver_state& state, std::span<edge_id const> ids);
+[[nodiscard]] bool are_neighbours(solver_state const& state, colliding_edges pair); // areNeighbours
 [[nodiscard]] std::optional<collapse_sides> find_collapse_sides(solver_state const& state,
                                                                 colliding_edges pair); // pairCollapseSides
 [[nodiscard]] bool is_face_closed(solver_state const& state, exterior_id wall);        // exteriorFaceIsClosed

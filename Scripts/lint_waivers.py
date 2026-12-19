@@ -12,6 +12,11 @@ class Waiver(NamedTuple):
     reason: str  # why it stands
 
 
+PUN_CHECK_INCLUDE_REASON = (
+    "A pun-check file names a function through decltype, and the check needs each of its parameter types complete, "
+    "which the function's header only forward-declares; this include supplies the type and no name in the file uses it."
+)
+
 WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
            "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
@@ -21,4 +26,12 @@ WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_registry.cpp", "skeleton-raw-pointer",
            "[kept = std::move(body)]() -> testing::Test* { return std::make_unique<registered_test>(kept).release(); });",
            "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it."),
+    Waiver("tests/solve_stages_arrivals_pun_checks.cpp", "misc-include-cleaner", "#include <skeleton_solver/graph.h>",
+           PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_links_pun_checks.cpp", "misc-include-cleaner", '#include "collision_event.h"',
+           PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_links_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_bisectors_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
 )
