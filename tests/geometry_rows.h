@@ -9,6 +9,7 @@ namespace skeleton_solver_tests::detail
 {
 void add_check_rows();
 void add_environment_rows();
+void add_direction_angle_rows();
 
 // Fails the row unless the result is an error of the kind expected, with that kind's sentence, or no error where none
 // is expected.

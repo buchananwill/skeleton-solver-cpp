@@ -1,3 +1,4 @@
+#include "direction_angle.h"
 #include "geometry_roles.h"
 #include "numeric_adapters.h"
 #include "numeric_answers.h"
@@ -20,6 +21,7 @@ namespace skeleton_solver_tests::detail
 [[nodiscard]] evaluation_table make_predicate_evaluations();
 [[nodiscard]] evaluation_table make_ray_evaluations();
 [[nodiscard]] answers evaluate_scale(token_reader& inputs);
+[[nodiscard]] answers evaluate_direction_angle(token_reader& inputs);
 [[nodiscard]] answers evaluate_normalise_vector(token_reader& inputs);
 [[nodiscard]] answers evaluate_make_basis(token_reader& inputs);
 [[nodiscard]] answers evaluate_weighted_bisected_basis(token_reader& inputs);
@@ -52,6 +54,7 @@ evaluation_table make_arithmetic_evaluations()
         {"cross", of_two_points(numeric::cross)},
         {"dot", of_two_points(numeric::dot)},
         {"size_of_vector", of_point(numeric::size_of_vector)},
+        {"direction_angle", evaluate_direction_angle},
     };
 }
 
@@ -90,6 +93,12 @@ answers evaluate_scale(token_reader& inputs)
 {
     skeleton_solver::vector2 const vector = read_point(inputs);
     return answer_result(numeric::scale(vector, numeric::scale_factor{read_number(inputs)}));
+}
+
+answers evaluate_direction_angle(token_reader& inputs)
+{
+    auto const [y, x] = read_fixed<2>(inputs, read_number);
+    return answer_result(numeric::compute_direction_angle(skeleton_solver::vector2{.x = x, .y = y}));
 }
 
 answers evaluate_normalise_vector(token_reader& inputs)
