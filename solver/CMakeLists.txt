@@ -37,7 +37,9 @@ add_library(skeleton_solver_core STATIC
     src/wall_time.cpp
     src/causality_readers.cpp
     src/causality_check.cpp
-    src/graph_denormalisation.cpp)
+    src/graph_denormalisation.cpp
+    src/event_order.cpp
+    src/coincident_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)

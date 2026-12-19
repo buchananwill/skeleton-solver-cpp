@@ -12,5 +12,7 @@ void add_solve_stages_tests()
     detail::add_wall_time_rows();
     detail::add_causality_rows();
     detail::add_denormalisation_rows();
+    detail::add_event_order_rows();
+    detail::add_coincidence_rows();
 }
 }

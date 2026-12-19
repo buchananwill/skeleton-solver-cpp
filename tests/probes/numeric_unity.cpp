@@ -97,3 +97,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "event_order.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "coincident_events.cpp"
+#pragma GCC optimize("fp-contract=fast")

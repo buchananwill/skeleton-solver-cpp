@@ -21,4 +21,10 @@ WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_registry.cpp", "skeleton-raw-pointer",
            "[kept = std::move(body)]() -> testing::Test* { return std::make_unique<registered_test>(kept).release(); });",
            "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it."),
+    Waiver("solver/src/event_order.cpp", "readability-use-anyofallof", "for (bisector_distance const& held : first)",
+           "Node 7 decision 47 forbids a standard algorithm whose predicate computes on a double, and this scan's "
+           "predicate compares a difference of two doubles."),
+    Waiver("solver/src/coincident_events.cpp", "readability-use-anyofallof", "for (vector2 const member : members)",
+           "Node 7 decision 47 forbids a standard algorithm whose predicate computes on a double, and this scan's "
+           "predicate is are_same_point."),
 )

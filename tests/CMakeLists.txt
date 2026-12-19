@@ -79,7 +79,12 @@ add_executable(skeleton_solver_tests
     solve_stages_causality_tests.cpp
     solve_stages_denormalisation_tests.cpp
     solve_stages_causality_pun_checks.cpp
-    solve_stages_denormalisation_pun_checks.cpp)
+    solve_stages_denormalisation_pun_checks.cpp
+    solve_stages_event_states.cpp
+    solve_stages_event_order_tests.cpp
+    solve_stages_coincidence_tests.cpp
+    solve_stages_event_order_pun_checks.cpp
+    solve_stages_coincidence_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

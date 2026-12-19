@@ -10,4 +10,6 @@ void add_arrivals_rows();
 void add_wall_time_rows();
 void add_causality_rows();
 void add_denormalisation_rows();
+void add_event_order_rows();
+void add_coincidence_rows();
 }
