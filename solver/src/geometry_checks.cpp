@@ -77,7 +77,7 @@ bool do_loops_tile(graph const& solved)
             return false;
         }
     }
-    return std::ranges::all_of(covered, [](bool is_covered) { return is_covered; });
+    return std::ranges::count(covered, false) == 0;
 }
 
 geometry_error make_geometry_error(geometry_error_kind kind)
