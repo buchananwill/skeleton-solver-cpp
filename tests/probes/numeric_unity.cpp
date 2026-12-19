@@ -89,3 +89,5 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "arrivals.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "bisection.cpp"
+#pragma GCC optimize("fp-contract=fast")

@@ -58,6 +58,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 
 #include "arrivals.cpp"
 #include "binary_exponent.cpp"
+#include "bisection.cpp"
 #include "boundary.cpp"
 #include "boundary_settings.cpp"
 #include "canonicalisation.cpp"
