@@ -6,7 +6,7 @@
 #include "pun_check.h"
 #include "solver_state.h"
 #include "step_failure.h"
-#include "wavefront_member.h"
+#include "wavefront_link_types.h"
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::solver_tolerances, floor, lane, resolution);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::solver_state, graph, accepted, wavefront, memo, tolerances,
@@ -27,6 +27,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_exterior
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_loop));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_adjacent_exterior_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_edge_id));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_exterior_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_interior_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_clockwise_parent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_widdershins_parent));
@@ -38,6 +39,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_reflex));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_accepted));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_live_bisector));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edges));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::terminate_edges_at_point));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::cross_wire));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::accept_edges));

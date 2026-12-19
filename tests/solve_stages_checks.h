@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-// The hand-written states of the stage rows of skeleton.solve_stages.
+// The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
@@ -21,6 +21,8 @@ namespace skeleton_solver_tests::detail
 make_l_boundary(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
 // An outline (0, 0), (0, 6), (6, 6), (6, 0), then a hole (2, 2), (4, 2), (4, 4), (2, 4): loops 0..3 and 4..7.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_holed_boundary();
+// A convex quadrilateral (0, 0), (0, 2), (4, 2), (4, -3) whose last wall has the weight 0.2 and the others 1.
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_weighted_boundary();
 
 struct hand_bisector
 {

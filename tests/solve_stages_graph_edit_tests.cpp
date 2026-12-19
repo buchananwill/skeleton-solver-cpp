@@ -1,9 +1,9 @@
 #include "collision_event.h"
 #include "edge_queries.h"
 #include "graph_edits.h"
+#include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
-#include "stage_states.h"
 #include "step_failure.h"
 #include "test_registry.h"
 #include "wavefront_member.h"
@@ -44,7 +44,10 @@ void check_cross_wire_swaps_targets();
 void check_cross_wire_shared_source();
 void check_accept_edges();
 void check_live_bisectors();
-[[nodiscard]] skeleton_solver::detail::colliding_edges make_colliding_pair(int instigator, int target);
+void check_terminate_over_own_in_edges();
+[[nodiscard]] skeleton_solver::detail::colliding_edges
+make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
+                    skeleton_solver::detail::collision_target_id target);
 
 void add_graph_edit_rows()
 {
@@ -54,10 +57,10 @@ void add_graph_edit_rows()
              check_node_added_at_exact_position);
     constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
     constexpr double infinity = std::numeric_limits<double>::infinity();
-    std::vector<non_finite_row> const rows{{.name = "nan_x", .position = {.x = not_a_number, .y = 1}},
-                                           {.name = "nan_y", .position = {.x = 1, .y = not_a_number}},
-                                           {.name = "infinite_x", .position = {.x = infinity, .y = 1}},
-                                           {.name = "negative_infinite_y", .position = {.x = 1, .y = -infinity}}};
+    std::vector<non_finite_row> const rows{{.name = "nan_x", .position = point(not_a_number, 1)},
+                                           {.name = "nan_y", .position = point(1, not_a_number)},
+                                           {.name = "infinite_x", .position = point(infinity, 1)},
+                                           {.name = "negative_infinite_y", .position = point(1, -infinity)}};
     for (non_finite_row const& row : rows)
     {
         add_test("skeleton.solve_stages.graph_edits.non_finite_node." + row.name,
@@ -65,6 +68,7 @@ void add_graph_edit_rows()
     }
     add_test("skeleton.solve_stages.graph_edits.terminate_resorts_in_edges_and_keeps_duplicates",
              check_in_edges_resort_keeps_duplicates);
+    add_test("skeleton.solve_stages.graph_edits.terminate_over_own_in_edges", check_terminate_over_own_in_edges);
     add_test("skeleton.solve_stages.graph_edits.add_in_edges_ascending", check_add_in_edges_ascending);
     add_test("skeleton.solve_stages.graph_edits.cross_wire_swaps_targets", check_cross_wire_swaps_targets);
     add_test("skeleton.solve_stages.graph_edits.cross_wire_shared_source", check_cross_wire_shared_source);
@@ -72,11 +76,10 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.is_live_bisector", check_live_bisectors);
 }
 
-skeleton_solver::detail::colliding_edges make_colliding_pair(int instigator, int target)
+skeleton_solver::detail::colliding_edges make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
+                                                             skeleton_solver::detail::collision_target_id target)
 {
-    return skeleton_solver::detail::colliding_edges{
-        .instigator = skeleton_solver::detail::instigator_id{edge_id{instigator}},
-        .target = skeleton_solver::detail::collision_target_id{edge_id{target}}};
+    return skeleton_solver::detail::colliding_edges{.instigator = instigator, .target = target};
 }
 
 // Node 4 is within the box of the point and the later node 5 sits on it, and the lowest id answers.
@@ -84,11 +87,11 @@ void check_lowest_id_in_box()
 {
     solver_state state = make_square_state_with_bisectors(2);
     constexpr double wanted_x = 1.0 + 4e-9;
-    node_id const lower = add_hand_node(state.graph, vector2{.x = 1, .y = 1});
-    node_id const on_point = add_hand_node(state.graph, vector2{.x = wanted_x, .y = 1});
+    node_id const lower = add_hand_node(state.graph, point(1, 1));
+    node_id const on_point = add_hand_node(state.graph, point(wanted_x, 1));
     std::array<edge_id, 2> const ids{edge_id{4}, edge_id{5}};
     node_id const found =
-        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, vector2{.x = wanted_x, .y = 1}));
+        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(wanted_x, 1)));
     EXPECT_EQ(lower.value, 4);
     EXPECT_EQ(on_point.value, 5);
     EXPECT_EQ(found.value, 4);
@@ -104,7 +107,7 @@ void check_exterior_node_found()
     solver_state state = make_square_state_with_bisectors(2);
     std::array<edge_id, 2> const ids{edge_id{4}, edge_id{5}};
     node_id const found =
-        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, vector2{.x = 2e-9, .y = -3e-9}));
+        expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2e-9, -3e-9)));
     EXPECT_EQ(found.value, 0);
     EXPECT_EQ(state.graph.nodes.size(), 4U);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 4, 5}));
@@ -114,7 +117,7 @@ void check_node_added_at_exact_position()
 {
     solver_state state = make_square_state_with_bisectors(1);
     std::array<edge_id, 1> const ids{edge_id{4}};
-    vector2 const position{.x = 1.3, .y = 0.7};
+    vector2 const position = point(1.3, 0.7);
     node_id const added = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, ids, position));
     EXPECT_EQ(added.value, 4);
     ASSERT_EQ(state.graph.nodes.size(), 5U);
@@ -140,7 +143,7 @@ void check_non_finite_changes_nothing(vector2 position)
 void check_in_edges_resort_keeps_duplicates()
 {
     solver_state state = make_square_state_with_bisectors(5);
-    vector2 const position{.x = 1, .y = 1};
+    vector2 const position = point(1, 1);
     std::array<edge_id, 2> const first_ids{edge_id{7}, edge_id{5}};
     node_id const placed = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position));
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{5, 7}));
@@ -150,9 +153,24 @@ void check_in_edges_resort_keeps_duplicates()
     EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{5, 5, 6, 7}));
 }
 
+// The ids span the in-edges of the very node the call adds to, which grows and re-sorts.
+void check_terminate_over_own_in_edges()
+{
+    solver_state state = make_square_state_with_bisectors(2);
+    vector2 const position = point(1, 1);
+    std::array<edge_id, 2> const first_ids{edge_id{5}, edge_id{4}};
+    node_id const placed = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, first_ids, position));
+    std::vector<edge_id> const& own = state.graph.nodes[4].in_edges.value;
+    node_id const again = expect_node(skeleton_solver::detail::terminate_edges_at_point(state, own, position));
+    EXPECT_EQ(placed.value, again.value);
+    EXPECT_EQ(list_ids(state.graph.nodes[4].in_edges.value), (std::vector<int>{4, 4, 5, 5}));
+    EXPECT_EQ(target_of(state.graph, 4), 4);
+    EXPECT_EQ(target_of(state.graph, 5), 4);
+}
+
 void check_add_in_edges_ascending()
 {
-    skeleton_solver::node receiving{.position = vector2{.x = 0, .y = 0},
+    skeleton_solver::node receiving{.position = point(0, 0),
                                     .in_edges = skeleton_solver::incoming_edge_ids{{edge_id{9}, edge_id{3}}},
                                     .out_edges = {}};
     std::array<edge_id, 3> const added{edge_id{5}, edge_id{3}, edge_id{9}};
@@ -165,7 +183,9 @@ void check_cross_wire_swaps_targets()
 {
     solver_state state = make_square_state_with_bisectors(2);
     state.graph.edges[5].source = node_id{1};
-    skeleton_solver::detail::cross_wire(state.graph, make_colliding_pair(4, 5));
+    skeleton_solver::detail::cross_wire(state.graph,
+                                        make_colliding_pair(skeleton_solver::detail::instigator_id{edge_id{4}},
+                                                            skeleton_solver::detail::collision_target_id{edge_id{5}}));
     EXPECT_EQ(target_of(state.graph, 4), 1);
     EXPECT_EQ(target_of(state.graph, 5), 0);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 5}));
@@ -175,7 +195,9 @@ void check_cross_wire_swaps_targets()
 void check_cross_wire_shared_source()
 {
     solver_state state = make_square_state_with_bisectors(2);
-    skeleton_solver::detail::cross_wire(state.graph, make_colliding_pair(5, 4));
+    skeleton_solver::detail::cross_wire(state.graph,
+                                        make_colliding_pair(skeleton_solver::detail::instigator_id{edge_id{5}},
+                                                            skeleton_solver::detail::collision_target_id{edge_id{4}}));
     EXPECT_EQ(target_of(state.graph, 4), 0);
     EXPECT_EQ(target_of(state.graph, 5), 0);
     EXPECT_EQ(list_ids(state.graph.nodes[0].in_edges.value), (std::vector<int>{3, 4, 5}));

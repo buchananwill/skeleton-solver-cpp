@@ -61,11 +61,11 @@ add_executable(skeleton_solver_tests
     headless_demo_refusal_tests.cpp
     headless_demo_source_tests.cpp
     headless_demo_pun_checks.cpp
-    stage_states.cpp
+    solve_stages_checks.cpp
     solve_stages_tests.cpp
-    solve_state_rows.cpp
-    graph_edits_rows.cpp
-    solve_state_pun_checks.cpp)
+    solve_stages_state_tests.cpp
+    solve_stages_graph_edit_tests.cpp
+    solve_stages_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

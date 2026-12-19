@@ -1,10 +1,10 @@
-#include "stage_states.h"
+#include "solve_stages_checks.h"
 
 #include "same_bits.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "tolerance_constants.h"
-#include "wavefront_member.h"
+#include "wavefront_link_types.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
@@ -40,6 +40,14 @@ prepared_boundary make_l_boundary()
                          {{.start = skeleton_solver::exterior_id{0}, .count = 6}});
 }
 
+prepared_boundary make_weighted_boundary()
+{
+    prepared_boundary boundary = make_boundary({point(0, 0), point(0, 2), point(4, 2), point(4, -3)},
+                                               {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
+    boundary.weights = {1, 1, 1, 0.2};
+    return boundary;
+}
+
 prepared_boundary make_holed_boundary()
 {
     return make_boundary(
@@ -70,12 +78,12 @@ skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count
     skeleton_solver::detail::solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     for (int born = 0; born < count; ++born)
     {
-        static_cast<void>(add_hand_bisector(
+        add_hand_bisector(
             state,
             hand_bisector{.source = skeleton_solver::node_id{0},
                           .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
                           .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
-                          .basis = skeleton_solver::vector2{.x = 0.5, .y = 0.5}}));
+                          .basis = point(0.5, 0.5)});
     }
     return state;
 }

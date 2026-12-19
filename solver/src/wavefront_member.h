@@ -23,22 +23,4 @@ using first_departure_id = strong_value<struct first_departure_id_tag, edge_id>;
 using widdershins_collider_id = strong_value<struct widdershins_collider_id_tag, edge_id>;
 using clockwise_collider_id = strong_value<struct clockwise_collider_id_tag, edge_id>;
 using wavefront_ring = strong_value<struct wavefront_ring_tag, std::vector<edge_id>>; // clockwise
-
-struct wavefront_links
-{
-    clockwise_link clockwise;
-    widdershins_link widdershins;
-};
-
-struct linked_segment // a segment before it is known to be sound
-{
-    segment_from_id from;
-    clockwise_link to;
-};
-
-struct collapse_sides
-{
-    widdershins_collider_id widdershins;
-    clockwise_collider_id clockwise;
-};
 }

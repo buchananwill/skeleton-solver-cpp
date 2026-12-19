@@ -4561,6 +4561,7 @@ skeleton.solve_stages.graph_edits.non_finite_node.nan_y
 skeleton.solve_stages.graph_edits.non_finite_node.infinite_x
 skeleton.solve_stages.graph_edits.non_finite_node.negative_infinite_y
 skeleton.solve_stages.graph_edits.terminate_resorts_in_edges_and_keeps_duplicates
+skeleton.solve_stages.graph_edits.terminate_over_own_in_edges
 skeleton.solve_stages.graph_edits.add_in_edges_ascending
 skeleton.solve_stages.graph_edits.cross_wire_swaps_targets
 skeleton.solve_stages.graph_edits.cross_wire_shared_source

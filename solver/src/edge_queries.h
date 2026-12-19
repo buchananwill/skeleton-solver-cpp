@@ -1,13 +1,15 @@
 #pragma once
 
 #include "skeleton_solver/element_ids.h"
-#include "skeleton_solver/vector2.h"
 
 // solver-context.ts, the context's readers.
 namespace skeleton_solver
 {
+struct edge;
 struct graph;
 struct interior_edge;
+struct node;
+struct vector2;
 
 namespace detail
 {
@@ -17,6 +19,11 @@ struct solver_state;
 enum class edge_rank { exterior, primary, secondary };
 
 [[nodiscard]] edge_id to_edge_id(exterior_id wall);
+[[nodiscard]] exterior_id to_exterior_id(edge_id id);
+[[nodiscard]] edge const& get_edge(graph const& solved, edge_id id);
+[[nodiscard]] edge& get_edge(graph& solved, edge_id id);
+[[nodiscard]] node const& get_node(graph const& solved, node_id id);
+[[nodiscard]] node& get_node(graph& solved, node_id id);
 [[nodiscard]] interior_edge const& get_interior_edge(graph const& solved, edge_id id); // getInteriorWithId
 [[nodiscard]] exterior_id get_clockwise_parent(graph const& solved, edge_id bisector);
 [[nodiscard]] exterior_id get_widdershins_parent(graph const& solved, edge_id bisector);
