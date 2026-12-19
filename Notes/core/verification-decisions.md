@@ -43,7 +43,9 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 7. **`verify` is an operation of the one entry point** (foundation 40): it takes no argument or the one target `all`,
    and refuses any other.
 8. **It runs `check`, then builds, tests and smoke-runs each of its presets as an unfiltered `test` does**, judged by
-   the same reports (foundation 29, 30), and goes on past a failed preset so that one run reports every failure.
+   the same reports (foundation 29, 30), and goes on past a failed preset so that one run reports every failure. Its
+   `check` waits for lint's clang stage as any `check` does (lint 86 to 91), and its builds and tests never wait on that
+   lock (amended by SSC.D296).
 9. **It prints one line for each preset and ends with `verify: ` and the verdict of foundation 27**, reporting the
    commit and whether the tree is clean. It runs no plant, and its verdict is never the gate's.
 
