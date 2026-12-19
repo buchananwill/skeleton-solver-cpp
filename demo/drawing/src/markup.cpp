@@ -1,7 +1,6 @@
 #include "markup.h"
 
 #include "number_text.h"
-#include "spellings.h"
 
 #include <array>
 #include <cstdint>

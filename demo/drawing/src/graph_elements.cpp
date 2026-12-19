@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <skeleton_solver_demo/edge_class.h>
+#include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/panel_view.h>
 #include <variant>
 
