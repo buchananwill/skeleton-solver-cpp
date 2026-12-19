@@ -32,12 +32,12 @@ add_library(skeleton_solver_core STATIC
     src/graph_edits.cpp
     src/edge_queries.cpp
     src/solver_state.cpp
-    src/wavefront_links.cpp
-    src/arrivals.cpp
     src/wall_time.cpp
     src/causality_readers.cpp
     src/causality_check.cpp
     src/graph_denormalisation.cpp
+    src/wavefront_links.cpp
+    src/arrivals.cpp
     src/event_order.cpp
     src/coincident_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)

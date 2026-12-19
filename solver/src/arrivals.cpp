@@ -20,7 +20,8 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] double compute_moment_bar(double left, double right); // momentBar
+[[nodiscard]] double compute_moment_bar(double left, double right);              // momentBar
+[[nodiscard]] double cross_multiply(arrival distance_from, arrival weight_from); // upstream's d1 * w2 and d2 * w1
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(arrivals_avoids_fusion)
 
@@ -76,13 +77,13 @@ std::optional<arrival> find_node_birth_arrival(graph const& solved, node_id date
 
 arrival get_later_arrival(arrival first, arrival second)
 {
-    return first.distance.value * second.weight.value >= second.distance.value * first.weight.value ? first : second;
+    return cross_multiply(first, second) >= cross_multiply(second, first) ? first : second;
 }
 
 arrival_order compare_arrivals(arrival first, arrival second, simultaneity_window_length window)
 {
-    double const left = first.distance.value * second.weight.value;
-    double const right = second.distance.value * first.weight.value;
+    double const left = cross_multiply(first, second);
+    double const right = cross_multiply(second, first);
     double const difference = left - right;
     bool const is_one_moment =
         difference == 0 || std::fabs(difference) < window.value * minimum(first.weight.value, second.weight.value);
@@ -95,9 +96,14 @@ arrival_order compare_arrivals(arrival first, arrival second, simultaneity_windo
 
 bool do_arrivals_share_moment(arrival first, arrival second)
 {
-    double const left = first.distance.value * second.weight.value;
-    double const right = second.distance.value * first.weight.value;
+    double const left = cross_multiply(first, second);
+    double const right = cross_multiply(second, first);
     return std::fabs(left - right) <= compute_moment_bar(left, right);
+}
+
+double cross_multiply(arrival distance_from, arrival weight_from)
+{
+    return distance_from.distance.value * weight_from.weight.value;
 }
 
 double compute_moment_bar(double left, double right)

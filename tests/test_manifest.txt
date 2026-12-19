@@ -4603,6 +4603,11 @@ skeleton.solve_stages.links.face_closed
 skeleton.solve_stages.links.face_closed_without_bisectors
 skeleton.solve_stages.links.collapse_sides
 skeleton.solve_stages.links.neighbours
+skeleton.solve_stages.links.retire_skips_a_negative_id
+skeleton.solve_stages.links.negative_link_ends_ring
+skeleton.solve_stages.links.link_past_the_slots_ends_ring
+skeleton.solve_stages.links.rings_among_skip_a_member_past_the_slots
+skeleton.solve_stages.links.unstored_ids_have_no_links
 skeleton.solve_stages.arrivals.compare.worked_earlier
 skeleton.solve_stages.arrivals.compare.unit_weights_inside_window_same
 skeleton.solve_stages.arrivals.compare.unit_weights_at_window_earlier
