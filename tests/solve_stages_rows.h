@@ -8,4 +8,8 @@ void add_graph_edit_rows();
 void add_wall_time_rows();
 void add_causality_rows();
 void add_denormalisation_rows();
+void add_link_ring_rows();
+void add_link_query_rows();
+void add_arrival_comparison_rows();
+void add_arrival_construction_rows();
 }

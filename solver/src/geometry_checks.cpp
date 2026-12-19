@@ -3,31 +3,41 @@
 #include "geometry_checks.h"
 
 #include "geometry_environment.h"
+#include "geometry_error_text.h"
+#include "index_checks.h"
+#include "number_semantics.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/geometry_error.h"
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/solve_result.h"
+#include "skeleton_solver/strong_value.h"
+#include "skeleton_solver/vector2.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <string>
+#include <ranges>
 #include <vector>
 
 namespace skeleton_solver::detail
 {
-bool is_index_in(int index, std::size_t count);
-bool is_count_at_most(int count, std::size_t limit);
-bool are_edge_ids_in(std::vector<edge_id> const& ids, std::size_t edge_count);
-bool has_valid_exterior_count(graph const& solved);
-bool has_valid_nodes(graph const& solved);
-bool is_edge_valid(graph const& solved, std::size_t index);
-bool has_valid_edges(graph const& solved);
-bool is_interior_edge_valid(interior_edge const& candidate, std::size_t exterior_count, std::size_t edge_count);
-bool has_valid_interior_edges(graph const& solved);
-bool is_loop_within(loop entry, std::size_t total);
-bool claim_loop(loop entry, std::vector<bool>& covered);
-std::string describe_geometry_error(geometry_error_kind kind);
+using exterior_id_count = strong_value<struct exterior_id_count_tag, std::size_t>;
+using edge_id_count = strong_value<struct edge_id_count_tag, std::size_t>;
+
+[[nodiscard]] bool is_graph_well_formed(graph const& solved);
+[[nodiscard]] std::optional<exterior_id_count> read_exterior_count(graph const& solved);
+[[nodiscard]] bool is_vector_finite(vector2 position);
+[[nodiscard]] bool has_finite_values(graph const& solved);
+[[nodiscard]] bool are_edge_ids_in(std::vector<edge_id> const& ids, std::size_t edge_count);
+[[nodiscard]] bool has_valid_nodes(graph const& solved);
+[[nodiscard]] bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count);
+[[nodiscard]] bool has_valid_edges(graph const& solved, exterior_id_count exterior_count);
+[[nodiscard]] bool is_interior_edge_valid(interior_edge const& candidate,
+                                          exterior_id_count exterior_count,
+                                          edge_id_count edge_count);
+[[nodiscard]] bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count);
+[[nodiscard]] bool is_loop_within(loop entry, std::size_t total);
+[[nodiscard]] bool claim_loop(loop entry, std::vector<bool>& covered);
 
 std::optional<geometry_error> check_projectable(solve_result const& solved)
 {
@@ -54,9 +64,7 @@ std::optional<geometry_error> check_offset(offset_time offset)
 
 std::optional<geometry_error> check_graph_shape(graph const& solved)
 {
-    bool const is_well_formed = has_valid_exterior_count(solved) && has_valid_nodes(solved) && has_valid_edges(solved)
-                                && has_valid_interior_edges(solved);
-    if (!is_well_formed)
+    if (!is_graph_well_formed(solved))
     {
         return make_geometry_error(geometry_error_kind::malformed_result);
     }
@@ -65,46 +73,59 @@ std::optional<geometry_error> check_graph_shape(graph const& solved)
 
 bool do_loops_tile(graph const& solved)
 {
-    if (solved.num_exterior_nodes < 0)
+    if (!is_count_at_most(solved.num_exterior_nodes, solved.nodes.size()))
     {
         return false;
     }
     std::vector<bool> covered(static_cast<std::size_t>(solved.num_exterior_nodes), false);
-    for (loop const entry : solved.loops)
+    return std::ranges::all_of(solved.loops, [&covered](loop entry) { return claim_loop(entry, covered); })
+           && std::ranges::count(covered, false) == 0;
+}
+
+bool is_graph_well_formed(graph const& solved)
+{
+    auto const exterior_count = read_exterior_count(solved);
+    if (!exterior_count)
     {
-        if (!claim_loop(entry, covered))
-        {
-            return false;
-        }
+        return false;
     }
-    return std::ranges::count(covered, false) == 0;
+    return solved.exterior_weights.size() == exterior_count->value && has_finite_values(solved)
+           && has_valid_nodes(solved) && has_valid_edges(solved, *exterior_count)
+           && has_valid_interior_edges(solved, *exterior_count);
 }
 
-geometry_error make_geometry_error(geometry_error_kind kind)
+std::optional<exterior_id_count> read_exterior_count(graph const& solved)
 {
-    return geometry_error{.kind = kind, .detail = describe_geometry_error(kind)};
+    bool const is_count_in_range = is_count_at_most(solved.num_exterior_nodes, solved.nodes.size())
+                                   && is_count_at_most(solved.num_exterior_nodes, solved.edges.size());
+    if (!is_count_in_range)
+    {
+        return std::nullopt;
+    }
+    return exterior_id_count{static_cast<std::size_t>(solved.num_exterior_nodes)};
 }
 
-bool is_index_in(int index, std::size_t count)
+bool is_vector_finite(vector2 position)
 {
-    return index >= 0 && static_cast<std::size_t>(index) < count;
+    return is_finite(position.x) && is_finite(position.y);
 }
 
-bool is_count_at_most(int count, std::size_t limit)
+bool has_finite_values(graph const& solved)
 {
-    return count >= 0 && static_cast<std::size_t>(count) <= limit;
+    bool const are_positions_finite =
+        std::ranges::all_of(solved.nodes, [](node const& candidate) { return is_vector_finite(candidate.position); });
+    bool const are_bases_finite =
+        std::ranges::all_of(solved.edges, [](edge const& candidate) { return is_vector_finite(candidate.basis); });
+    bool const are_offsets_finite = std::ranges::all_of(solved.interior_edges, [](interior_edge const& candidate) {
+        return !candidate.max_offset || is_finite(candidate.max_offset->value);
+    });
+    return are_positions_finite && are_bases_finite && are_offsets_finite
+           && std::ranges::all_of(solved.exterior_weights, is_finite);
 }
 
 bool are_edge_ids_in(std::vector<edge_id> const& ids, std::size_t edge_count)
 {
     return std::ranges::all_of(ids, [edge_count](edge_id id) { return is_index_in(id.value, edge_count); });
-}
-
-bool has_valid_exterior_count(graph const& solved)
-{
-    bool const is_count_in_range = is_count_at_most(solved.num_exterior_nodes, solved.nodes.size())
-                                   && is_count_at_most(solved.num_exterior_nodes, solved.edges.size());
-    return is_count_in_range && solved.exterior_weights.size() == static_cast<std::size_t>(solved.num_exterior_nodes);
 }
 
 bool has_valid_nodes(graph const& solved)
@@ -116,39 +137,34 @@ bool has_valid_nodes(graph const& solved)
     });
 }
 
-bool is_edge_valid(graph const& solved, std::size_t index)
+bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count)
 {
     edge const& candidate = solved.edges[index];
     std::size_t const node_count = solved.nodes.size();
-    bool const is_exterior = index < static_cast<std::size_t>(solved.num_exterior_nodes);
+    bool const is_exterior = index < exterior_count.value;
     bool const is_target_valid = candidate.target ? is_index_in(candidate.target->value, node_count) : !is_exterior;
     return is_index_in(candidate.source.value, node_count) && is_target_valid;
 }
 
-bool has_valid_edges(graph const& solved)
+bool has_valid_edges(graph const& solved, exterior_id_count exterior_count)
 {
-    for (std::size_t index = 0; index < solved.edges.size(); ++index)
-    {
-        if (!is_edge_valid(solved, index))
-        {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(std::views::iota(std::size_t{0}, solved.edges.size()),
+                               [&solved, exterior_count](std::size_t index) {
+                                   return is_edge_valid(solved, index, exterior_count);
+                               });
 }
 
-bool is_interior_edge_valid(interior_edge const& candidate, std::size_t exterior_count, std::size_t edge_count)
+bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count exterior_count, edge_id_count edge_count)
 {
-    auto const id = static_cast<std::size_t>(candidate.edge_id.value);
-    bool const is_id_interior = candidate.edge_id.value >= 0 && id >= exterior_count && id < edge_count;
-    return is_id_interior && is_index_in(candidate.clockwise_parent.value.value, exterior_count)
-           && is_index_in(candidate.widdershins_parent.value.value, exterior_count);
+    bool const is_id_interior = is_index_in(candidate.edge_id.value, edge_count.value)
+                                && static_cast<std::size_t>(candidate.edge_id.value) >= exterior_count.value;
+    return is_id_interior && is_index_in(candidate.clockwise_parent.value.value, exterior_count.value)
+           && is_index_in(candidate.widdershins_parent.value.value, exterior_count.value);
 }
 
-bool has_valid_interior_edges(graph const& solved)
+bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count)
 {
-    auto const exterior_count = static_cast<std::size_t>(solved.num_exterior_nodes);
-    std::size_t const edge_count = solved.edges.size();
+    edge_id_count const edge_count{solved.edges.size()};
     return std::ranges::all_of(solved.interior_edges, [exterior_count, edge_count](interior_edge const& candidate) {
         return is_interior_edge_valid(candidate, exterior_count, edge_count);
     });
@@ -156,10 +172,8 @@ bool has_valid_interior_edges(graph const& solved)
 
 bool is_loop_within(loop entry, std::size_t total)
 {
-    bool const is_nonnegative = entry.start.value >= 0 && entry.count >= 0;
-    auto const first = static_cast<std::size_t>(entry.start.value);
-    auto const length = static_cast<std::size_t>(entry.count);
-    return is_nonnegative && first <= total && length <= total - first;
+    return is_count_at_most(entry.start.value, total)
+           && is_count_at_most(entry.count, total - static_cast<std::size_t>(entry.start.value));
 }
 
 bool claim_loop(loop entry, std::vector<bool>& covered)
@@ -179,28 +193,6 @@ bool claim_loop(loop entry, std::vector<bool>& covered)
         covered[index] = true;
     }
     return true;
-}
-
-std::string describe_geometry_error(geometry_error_kind kind)
-{
-    switch (kind)
-    {
-    case geometry_error_kind::incomplete_result:
-        return "The result is not complete, so geometry does not read it.";
-    case geometry_error_kind::invalid_offset:
-        return "The offset or depth is not a number of at least zero.";
-    case geometry_error_kind::invalid_min_edge_length:
-        return "The minimum edge length is not a finite number of at least zero.";
-    case geometry_error_kind::invalid_mitre_tolerance:
-        return "The mitre tolerance is not a number from zero to pi.";
-    case geometry_error_kind::untraceable_face:
-        return "A face of the skeleton could not be traced to a closed boundary.";
-    case geometry_error_kind::malformed_result:
-        return "The result holds an index or a count that is out of range for its graph.";
-    case geometry_error_kind::unsupported_floating_point_environment:
-        return "The floating-point environment is not supported.";
-    }
-    return "The geometry failed for a reason that has no name.";
 }
 }
 

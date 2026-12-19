@@ -60,6 +60,7 @@ bool have_same_bits(double left, double right);
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 
+#include "arrivals.cpp"
 #include "binary_exponent.cpp"
 #include "boundary.cpp"
 #include "boundary_settings.cpp"
@@ -73,10 +74,12 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "fp_environment.cpp"
 #include "geometry_checks.cpp"
 #include "geometry_environment.cpp"
+#include "geometry_error_text.cpp"
 #include "geometry_measures.cpp"
 #include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
 #include "hypotenuse.cpp"
+#include "index_checks.cpp"
 #include "input_checks.cpp"
 #include "loop_crossing.cpp"
 #include "loop_maps.cpp"
@@ -96,6 +99,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "tolerances.cpp"
 #include "vector_math.cpp"
 #include "wall_time.cpp"
+#include "wavefront_links.cpp"
 #include "weight_door.cpp"
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_after_sources)
