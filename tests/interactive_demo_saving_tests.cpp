@@ -149,7 +149,8 @@ void check_created_file(std::filesystem::path const& directory)
     EXPECT_EQ(read_back(path),
               "skeleton_case 1\nloops 1\nloop 0 3\nvertex 0 0 0 0\nvertex 0 1 4 0\nvertex 0 2 0 3\nweights 0 -\n"
               "option perceptual_floor -\noption noise_floor -\noption winding normalise\nend\n");
-    EXPECT_FALSE(std::filesystem::exists(path + ".saving")) << "the staged file was left behind";
+    std::error_code error;
+    EXPECT_FALSE(std::filesystem::exists(directory / "new.case.saving", error)) << "the staged file was left behind";
 }
 
 // A floor and a winding are written even where they are the default's, and a number in its shortest form.
