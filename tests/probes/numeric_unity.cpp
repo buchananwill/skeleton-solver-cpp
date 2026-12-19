@@ -17,6 +17,7 @@
 #include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -83,4 +84,8 @@
 #include "edge_queries.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "solver_state.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "wavefront_links.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "arrivals.cpp"
 #pragma GCC optimize("fp-contract=fast")

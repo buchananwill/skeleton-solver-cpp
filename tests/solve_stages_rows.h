@@ -5,4 +5,6 @@ namespace skeleton_solver_tests::detail
 {
 void add_state_rows();
 void add_graph_edit_rows();
+void add_links_rows();
+void add_arrivals_rows();
 }
