@@ -26,7 +26,12 @@ add_library(skeleton_solver_core STATIC
     src/boundary.cpp
     src/canonicalise_for_solve.cpp
     src/diagnostic_blocking.cpp
-    src/skeleton_hole_count.cpp)
+    src/skeleton_hole_count.cpp
+    src/step_failure.cpp
+    src/exterior_graph.cpp
+    src/graph_edits.cpp
+    src/edge_queries.cpp
+    src/solver_state.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)
