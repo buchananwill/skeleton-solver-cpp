@@ -1224,6 +1224,14 @@ skeleton.headless_demo.report.refusal_kinds
 skeleton.headless_demo.report.diagnostic_kinds
 skeleton.headless_demo.report.causality_oracles
 skeleton.headless_demo.report.magnitudes
+skeleton.headless_demo.edge_class.untargeted
+skeleton.headless_demo.edge_class.culled
+skeleton.headless_demo.edge_class.targeted
+skeleton.headless_demo.edge_class.invalid_id
+skeleton.headless_demo.colour.classes
+skeleton.headless_demo.colour.regions
+skeleton.headless_demo.style.sheet
+skeleton.headless_demo.page.background
 skeleton.headless_demo.render.single_triangle
 skeleton.headless_demo.render.single_square
 skeleton.headless_demo.render.single_rectangle

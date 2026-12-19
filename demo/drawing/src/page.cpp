@@ -87,7 +87,8 @@ void append_panel(std::string& page, labelled_panel const& panel, markup_point o
     page += ">\n";
     page += panel.drawing.elements;
     page += "</svg>\n";
-    append_painted_box(page, panel_border_paint, origin, make_square(side));
+    std::string const border_paint = make_panel_border_paint();
+    append_painted_box(page, box_paint{border_paint}, origin, make_square(side));
     std::string const label = make_full_label(panel);
     append_text(page, text_role::label,
                 markup_point{.x = origin.x + label_inset, .y = origin.y + side + get_label_drop(panel.drawing.size)},

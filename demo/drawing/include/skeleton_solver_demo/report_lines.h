@@ -1,10 +1,14 @@
 #pragma once
 
-#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <cstddef>
 #include <string>
+
+namespace skeleton_solver
+{
+struct diagnostic;
+}
 
 namespace skeleton_solver_demo
 {

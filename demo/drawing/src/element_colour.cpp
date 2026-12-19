@@ -1,5 +1,6 @@
 #include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/element_colour.h>
+#include <skeleton_solver_demo/page_colour.h>
 
 namespace skeleton_solver_demo
 {
@@ -8,11 +9,10 @@ element_colour get_colour(element_class drawn_as)
     switch (drawn_as)
     {
     case element_class::outline:
-        return element_colour{0x222222};
+    case element_class::vertex:
+        return ink_colour;
     case element_class::hole:
         return element_colour{0x8b4513};
-    case element_class::vertex:
-        return element_colour{0x222222};
     case element_class::skeleton:
         return element_colour{0x1f6feb};
     case element_class::newly_targeted:

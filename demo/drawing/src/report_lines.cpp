@@ -12,14 +12,14 @@
 #include <string>
 #include <variant>
 
-namespace skeleton_solver_demo::detail
+namespace skeleton_solver_demo
+{
+namespace detail
 {
 [[nodiscard]] std::string make_solved_line(skeleton_solver::stepped_solve_result const& stepped);
 [[nodiscard]] std::string make_refused_line(skeleton_solver::input_refusal const& refusal);
 }
 
-namespace skeleton_solver_demo
-{
 std::string make_outcome_line(skeleton_solver::stepped_solve_outcome const& outcome)
 {
     if (std::holds_alternative<skeleton_solver::input_refusal>(outcome))
@@ -48,9 +48,8 @@ std::string make_diagnostic_line(std::size_t place, skeleton_solver::diagnostic 
     }
     return line;
 }
-}
 
-namespace skeleton_solver_demo::detail
+namespace detail
 {
 std::string make_solved_line(skeleton_solver::stepped_solve_result const& stepped)
 {
@@ -79,5 +78,6 @@ std::string make_refused_line(skeleton_solver::input_refusal const& refusal)
         line += make_integer_text(get_value(*refusal.index));
     }
     return line;
+}
 }
 }

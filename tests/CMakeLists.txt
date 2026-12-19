@@ -60,6 +60,8 @@ add_executable(skeleton_solver_tests
     headless_demo_mapping_tests.cpp
     headless_demo_refusal_tests.cpp
     headless_demo_source_tests.cpp
+    headless_demo_class_tests.cpp
+    headless_demo_look_tests.cpp
     headless_demo_pun_checks.cpp
     solve_stages_checks.cpp
     solve_stages_tests.cpp

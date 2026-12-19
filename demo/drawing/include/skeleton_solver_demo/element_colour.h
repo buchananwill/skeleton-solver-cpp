@@ -3,10 +3,11 @@
 #include <skeleton_solver/strong_value.h>
 
 #include <cstdint>
-#include <skeleton_solver_demo/element_class.h>
 
 namespace skeleton_solver_demo
 {
+enum class element_class;
+
 using element_colour = skeleton_solver::strong_value<struct element_colour_tag, std::uint32_t>; // 0xRRGGBB
 
 enum class region_ground { plain, failed };

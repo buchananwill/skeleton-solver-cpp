@@ -1,11 +1,10 @@
 #pragma once
 
-#include <skeleton_solver/graph.h>
-
 #include <skeleton_solver_demo/edge_class.h>
 
 namespace skeleton_solver
 {
+struct graph;
 struct solve_result;
 }
 

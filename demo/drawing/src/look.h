@@ -10,8 +10,7 @@ namespace skeleton_solver_demo::detail
 // How each class looks: the style sheet, and the key that names them.
 [[nodiscard]] std::string make_style_sheet();
 [[nodiscard]] std::string make_background_fill();
-
-inline constexpr box_paint panel_border_paint{R"(fill="none" stroke="#cccccc")"};
+[[nodiscard]] std::string make_panel_border_paint();
 
 inline constexpr int line_height = 16;
 inline constexpr int key_height = element_class_count * line_height;
