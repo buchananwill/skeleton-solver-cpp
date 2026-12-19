@@ -24,14 +24,19 @@ exterior_id to_exterior_id(edge_id id)
     return exterior_id{id.value};
 }
 
+std::size_t to_slot(edge_id id)
+{
+    return static_cast<std::size_t>(id.value);
+}
+
 edge const& get_edge(graph const& solved, edge_id id)
 {
-    return solved.edges[static_cast<std::size_t>(id.value)];
+    return solved.edges[to_slot(id)];
 }
 
 edge& get_edge(graph& solved, edge_id id)
 {
-    return solved.edges[static_cast<std::size_t>(id.value)];
+    return solved.edges[to_slot(id)];
 }
 
 node const& get_node(graph const& solved, node_id id)
@@ -100,8 +105,8 @@ bool is_reflex(graph const& solved, edge_id bisector)
 // An id that is not born yet is not accepted, so a read past `accepted` is false.
 bool is_accepted(solver_state const& state, edge_id id)
 {
-    auto const index = static_cast<std::size_t>(id.value);
-    return index < state.accepted.size() && state.accepted[index];
+    std::size_t const slot = to_slot(id);
+    return slot < state.accepted.size() && state.accepted[slot];
 }
 
 bool is_live_bisector(solver_state const& state, edge_id id)

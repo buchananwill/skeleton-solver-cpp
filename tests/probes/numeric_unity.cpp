@@ -17,6 +17,7 @@
 #include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -91,6 +92,10 @@
 #include "causality_check.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "wavefront_links.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "arrivals.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")

@@ -2,6 +2,8 @@
 
 #include "skeleton_solver/element_ids.h"
 
+#include <cstddef>
+
 // solver-context.ts, the context's readers.
 namespace skeleton_solver
 {
@@ -20,6 +22,7 @@ enum class edge_rank { exterior, primary, secondary };
 
 [[nodiscard]] edge_id to_edge_id(exterior_id wall);
 [[nodiscard]] exterior_id to_exterior_id(edge_id id);
+[[nodiscard]] std::size_t to_slot(edge_id id); // the index of an id's slot in a vector kept by edge id
 [[nodiscard]] edge const& get_edge(graph const& solved, edge_id id);
 [[nodiscard]] edge& get_edge(graph& solved, edge_id id);
 [[nodiscard]] node const& get_node(graph const& solved, node_id id);
