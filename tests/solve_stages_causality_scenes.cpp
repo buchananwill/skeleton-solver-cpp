@@ -24,7 +24,7 @@ graph make_offset_scene(double target_x)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     node_id const from = add_hand_node(state.graph, point(0.5, 1));
-    node_id const to = add_hand_node(state.graph, point(target_x, 1.5));
+    node_id const to = add_hand_node(state.graph, point(target_x, 1.25));
     edge_id const run = add_hand_bisector(state, hand_bisector{.source = from,
                                                                .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                                                .widdershins_parent = widdershins_parent_id{edge_id{3}},

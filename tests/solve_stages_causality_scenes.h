@@ -14,7 +14,8 @@ namespace skeleton_solver_tests::detail
 {
 using travel_end = skeleton_solver::strong_value<struct travel_end_tag, skeleton_solver::vector2>;
 
-// Node 4 at (0.5, 1) to node 5 at (target_x, 1.5), both dated by wall 0, along (0, 1).
+// Node 4 at (0.5, 1) to node 5 at (target_x, 1.25), both dated by wall 0, along (0, 1); wall 0 stays the nearest wall
+// of node 5 for a target_x up to 0.75, so only the offset oracle can report.
 [[nodiscard]] skeleton_solver::graph make_offset_scene(double target_x);
 // Node 4 at (0.5, 1) dated by wall 0, node 5 at (1.25, 1.5) dated first by wall 2 of weight 2, whose edge 5 enters it
 // before edge 4 does: in distances the target is later, in times it is earlier.
