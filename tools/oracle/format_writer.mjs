@@ -1,5 +1,6 @@
 // Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this
 // but the bits of a double (double_bits.mjs).
+import {caseId} from './corpus.mjs';
 import {doubleBits} from './double_bits.mjs';
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
 import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
@@ -134,11 +135,11 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
     ];
 }
 
-export function formatCase({item, outcome}) {
+export function formatCase({item, outcome}, identify = caseId) {
     return namingCase(item, () => {
         const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
         return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
-    });
+    }, identify);
 }
 
 /** One boundary's delta records: interior ids alone for the offset bounds and the links. */

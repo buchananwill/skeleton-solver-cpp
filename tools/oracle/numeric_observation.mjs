@@ -1,7 +1,7 @@
 // What upstream itself does while a primitive's vectors are evaluated (numeric decisions 30 and 32): which blocks of
 // its functions run, and which operand `Math.min` and `Math.max` give back. Nothing of upstream's conditions is
 // restated; a branch is covered because upstream was seen to take it.
-import {Session} from 'node:inspector';
+import {withPreciseCoverage} from './coverage_session.mjs';
 import {isNumericScript} from './upstream_modules.mjs';
 
 const EXTREMES = ['min', 'max'];
@@ -14,22 +14,7 @@ const EXTREMES = ['min', 'max'];
  * side of `math.min` and `math.max` that no two-operand call gave back. Empty: every branch was taken.
  */
 export function underObservation(load, run) {
-    const session = new Session();
-    session.connect();
-    // A session of this process answers each call before `post` returns.
-    const post = (method, params) => {
-        let answer;
-        session.post(method, params, (error, result) => {
-            if (error) throw error;
-            answer = result;
-        });
-        return answer;
-    };
-    const take = () => post('Profiler.takePreciseCoverage').result
-        .filter(script => isNumericScript(script.url));
-    post('Profiler.enable');
-    post('Profiler.startPreciseCoverage', {callCount: true, detailed: true});
-    try {
+    return withPreciseCoverage(isNumericScript, take => {
         // An object of its own, so that recording its extremes changes nothing that another caller reads.
         const math = Object.create(Math);
         return run(load(math), (evaluate, names) => {
@@ -39,11 +24,7 @@ export function underObservation(load, run) {
             evaluate();
             return [...unreachedBlocks(take(), names), ...unreachedSides(sides)];
         });
-    } finally {
-        post('Profiler.stopPreciseCoverage');
-        post('Profiler.disable');
-        session.disconnect();
-    }
+    });
 }
 
 /** Makes `math.min` and `math.max` record which of two operands each call gave back, and answers with the record. */

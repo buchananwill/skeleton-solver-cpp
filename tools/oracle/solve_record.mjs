@@ -109,20 +109,34 @@ export function answerOrRefusal({core}, item, run) {
     }
 }
 
-/** `solveSkeletonStepped` under upstream's probe: its answer and every boundary, or its refusal. */
+/** `solveSkeletonStepped` under upstream's probe: its answer, every boundary and its rings, or its refusal. */
 function solveStepped(upstream, item) {
     const {core, probe} = upstream;
     const boundaries = [];
+    const ringCounts = [];
     probe.setWavefrontProbe({
-        stepBoundary: (context, inputs) => boundaries.push(captureBoundary(context, inputs)),
+        stepBoundary: (context, inputs) => {
+            boundaries.push(captureBoundary(context, inputs));
+            ringCounts.push(inputs.map(input => upstream.ringsOfWavefront(context, input.interiorEdges).length));
+        },
     });
     try {
         const solved = answerOrRefusal(upstream, item,
             ({vertices, options}) => core.solveSkeletonStepped(vertices, options));
-        return 'refusal' in solved ? solved : {stepped: solved.answer, boundaries};
+        return 'refusal' in solved ? solved : {stepped: solved.answer, boundaries, ringCounts};
     } finally {
         probe.setWavefrontProbe(null);
     }
+}
+
+/**
+ * Fails where an input of a boundary is a step of several rings, by upstream's `ringsOfWavefront` read at that
+ * boundary: a single-loop solve takes only steps of one ring (single-loop proof decision 5).
+ */
+function assertStepsOfOneRing(ringCounts) {
+    ringCounts.forEach((counts, boundary) => counts.forEach((rings, input) => {
+        if (rings > 1) throw new Error(`input ${input} of boundary ${boundary} is a step of ${rings} rings`);
+    }));
 }
 
 function assertPublicResult(upstream, item, {stepped, boundaries}) {
@@ -150,6 +164,7 @@ function solveCase(upstream, item) {
     assertNoEmptyHoles(item.options);
     const outcome = solveStepped(upstream, item);
     if ('stepped' in outcome) assertPublicResult(upstream, item, outcome);
+    if ('stepped' in outcome && item.options.holes === undefined) assertStepsOfOneRing(outcome.ringCounts);
     return outcome;
 }
 
@@ -163,6 +178,6 @@ export function namingCase(item, run, identify = caseId) {
     }
 }
 
-export function recordCase(upstream, item) {
-    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}));
+export function recordCase(upstream, item, identify = caseId) {
+    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}), identify);
 }

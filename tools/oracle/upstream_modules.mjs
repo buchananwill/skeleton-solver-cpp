@@ -18,7 +18,7 @@ export const ENTRIES = {
     fixtures: 'packages/test-fixtures/src/index.ts',
     sweep: 'packages/core/tests/sweep-harness/sweep.ts',
 };
-const straightSkeleton = name => `packages/core/src/straight-skeleton/${name}.ts`;
+export const straightSkeleton = name => `packages/core/src/straight-skeleton/${name}.ts`;
 const LOOPS_MODULE = straightSkeleton('skeleton-loops');
 const CANONICALISATION_MODULE = straightSkeleton('canonicalisation');
 /** The six modules whose exports are the numeric primitives' expectations (numeric decision 30), loaded as one. */
@@ -32,6 +32,8 @@ export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
     straightSkeleton('planar-geometry'), CANONICALISATION_MODULE, straightSkeleton('diagnostic-kinds'),
 ];
+/** What follows a script's path in the name of each instance of the solver that `freshSolver` makes. */
+export const SOLVER_INSTANCE = '?solver=';
 const CLEARED = new Set(['NODE_OPTIONS', 'NODE_COMPILE_CACHE']);
 
 const none = () => {};
@@ -112,6 +114,10 @@ function compilerOptions(ts, sources) {
     return options;
 }
 
+/** The JavaScript that a pinned source compiles to: the text whose offsets V8's block coverage reports. */
+const transpiled = ({ts, options, sources}, path) =>
+    ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path}).outputText;
+
 /** Counts the instances that `freshNumeric` gave, each of which names its scripts apart. */
 let freshInstances = 0;
 
@@ -119,7 +125,8 @@ let freshInstances = 0;
  * A loader of one instance of the modules, which gives them `math` as their `Math`. It names each script by its path
  * and `suffix`: a source that V8 compiles again under a name it has seen gets the code it already holds, with no blocks.
  */
-function loaderOf({ts, options, sources}, suffix, math) {
+function loaderOf(compilation, suffix, math) {
+    const {sources} = compilation;
     const loaded = new Map();
     const requireFrom = (importer, specifier) =>
         SUBSTITUTES.get(specifier) ?? load(pinnedPath(sources, specifier, importer));
@@ -129,8 +136,7 @@ function loaderOf({ts, options, sources}, suffix, math) {
         if (known !== undefined) return known.exports;
         const module = {exports: {}};
         loaded.set(path, module);
-        const {outputText} = ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path});
-        const run = compileFunction(outputText, ['require', 'module', 'exports', 'Math'],
+        const run = compileFunction(transpiled(compilation, path), ['require', 'module', 'exports', 'Math'],
             {filename: `${path}${suffix}`});
         run(specifier => requireFrom(path, specifier), module, module.exports, math);
         return module.exports;
@@ -157,6 +163,14 @@ export function loadUpstream(root, sources) {
         // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
         freshNumeric: math =>
             mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `?instance=${++freshInstances}`, math))),
+        // The solver compiled anew, for block coverage of a solve, under names of its own (see `freshNumeric`).
+        freshSolver: () => {
+            const loadFresh = loaderOf(compilation, `${SOLVER_INSTANCE}${++freshInstances}`, Math);
+            return {core: loadFresh(ENTRIES.core), probe: loadFresh(ENTRIES.probe)};
+        },
+        transpiledSource: path => transpiled(compilation, path),
+        // Read at each boundary of a solve, from the instance that no coverage session watches.
+        ringsOfWavefront: entries.core.ringsOfWavefront,
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),

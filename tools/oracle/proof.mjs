@@ -257,7 +257,7 @@ const withoutFalseCulled = graph => ({
 });
 
 /** A live record in the shape the reader answers with: no `detail` and no `context`. */
-function asParsed({item, outcome}) {
+export function asParsed({item, outcome}) {
     const input = {vertices: item.vertices, options: item.options};
     if ('refusal' in outcome) return {...input, outcome: {refusal: outcome.refusal}};
     const {snapshots, result, firstFailedSnapshot} = outcome.stepped;
