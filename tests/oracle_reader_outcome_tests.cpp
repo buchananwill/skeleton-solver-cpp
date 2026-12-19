@@ -208,7 +208,10 @@ std::vector<changed_row> make_changed_rows()
              }},
         {.name = "interior_edge_length",
          .place = difference_place{"snapshot 0 interior edge 0 length"},
-         .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].length.value += 1; }},
+         .change =
+             [](stepped_solve_result& changed) {
+                 changed.snapshots[0].interior_edges[0].length = skeleton_solver::length{1.0};
+             }},
         {.name = "interior_edge_culled",
          .place = difference_place{"snapshot 0 interior edge 0 culled"},
          .change = [](stepped_solve_result& changed) { changed.snapshots[0].interior_edges[0].culled = true; }},
