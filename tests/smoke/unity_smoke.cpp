@@ -61,10 +61,12 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "boundary_settings.cpp"
 #include "canonicalisation.cpp"
 #include "canonicalise_for_solve.cpp"
+#include "causality_check.cpp"
 #include "diagnostic_blocking.cpp"
 #include "edge_queries.cpp"
 #include "exterior_graph.cpp"
 #include "fp_environment.cpp"
+#include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
 #include "hypotenuse.cpp"
 #include "input_checks.cpp"
@@ -85,6 +87,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "step_failure.cpp"
 #include "tolerances.cpp"
 #include "vector_math.cpp"
+#include "wall_time.cpp"
 #include "weight_door.cpp"
 
 SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_after_sources)
