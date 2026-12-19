@@ -5,31 +5,31 @@
 #include <array>
 #include <cfenv>
 #include <cstdint>
-#include <functional>
+#include <string_view>
 
 namespace skeleton_solver_tests::detail
 {
-[[nodiscard]] std::function<bool()> make_rounding_change(int mode);
-[[nodiscard]] std::function<bool()> make_control_bit_change(std::uint64_t bit);
+[[nodiscard]] refused_change make_rounding_row(std::string_view name, int mode);
+[[nodiscard]] refused_change make_control_bit_row(std::string_view name, std::uint64_t bit);
 
 std::array<refused_change, 5> make_refused_changes()
 {
     return {{
-        {.name = "upward", .apply = make_rounding_change(FE_UPWARD)},
-        {.name = "downward", .apply = make_rounding_change(FE_DOWNWARD)},
-        {.name = "toward_zero", .apply = make_rounding_change(FE_TOWARDZERO)},
-        {.name = "flushed.ftz", .apply = make_control_bit_change(flush_results_bit)},
+        make_rounding_row("upward", FE_UPWARD),
+        make_rounding_row("downward", FE_DOWNWARD),
+        make_rounding_row("toward_zero", FE_TOWARDZERO),
+        make_control_bit_row("flushed.ftz", flush_results_bit),
         {.name = "flushed.daz", .apply = flush_subnormal_inputs},
     }};
 }
 
-std::function<bool()> make_rounding_change(int mode)
+refused_change make_rounding_row(std::string_view name, int mode)
 {
-    return [mode] { return std::fesetround(mode) == 0; };
+    return {.name = name, .apply = [mode] { return std::fesetround(mode) == 0; }};
 }
 
-std::function<bool()> make_control_bit_change(std::uint64_t bit)
+refused_change make_control_bit_row(std::string_view name, std::uint64_t bit)
 {
-    return [bit] { return set_control_bits(bit); };
+    return {.name = name, .apply = [bit] { return set_control_bits(bit); }};
 }
 }

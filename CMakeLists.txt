@@ -59,6 +59,25 @@ function(skeleton_solver_apply_build_mode)
 endfunction()
 skeleton_solver_apply_build_mode()
 
+# For Windows clang with the address sanitizer in CMAKE_CXX_FLAGS: that compiler's ASan DLL, copied at configure.
+function(skeleton_solver_deploy_sanitizer_runtime target)
+    if(NOT WIN32 OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*address")
+        return()
+    endif()
+    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-resource-dir
+        OUTPUT_VARIABLE resource_directory OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    cmake_path(CONVERT "${resource_directory}" TO_CMAKE_PATH_LIST resource_directory NORMALIZE)
+    set(runtime "${resource_directory}/lib/windows/clang_rt.asan_dynamic-x86_64.dll")
+    if(NOT EXISTS "${runtime}")
+        message(FATAL_ERROR "skeleton_solver: the compiler has no ${runtime}, which an address-sanitised build runs on")
+    endif()
+    get_target_property(output_directory ${target} RUNTIME_OUTPUT_DIRECTORY)
+    if(NOT output_directory)
+        set(output_directory "${CMAKE_CURRENT_BINARY_DIR}")
+    endif()
+    file(COPY "${runtime}" DESTINATION "${output_directory}")
+endfunction()
+
 # The framework is added before the warnings, so that it inherits none of them.
 add_subdirectory(tests/third_party)
 

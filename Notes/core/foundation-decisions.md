@@ -174,8 +174,8 @@ python Scripts/dev.py gate                     the merge gate
 # PrivateMember, ProtectedMember, ClassMember, ClassConstant, StaticConstant and GlobalConstant.
 WarningsAsErrors: '*'
 HeaderFilterRegex: '^$' # each header is linted as a file of its own
-CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correctness.AnalyzeReferences: 'true',
-  misc-include-cleaner.IgnoreHeaders: 'gtest/.*', modernize-use-auto.MinTypeNameLength: '0',
+CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correctness.AnalyzePointers: 'false',
+  misc-const-correctness.AnalyzeReferences: 'true', misc-include-cleaner.IgnoreHeaders: 'gtest/.*', modernize-use-auto.MinTypeNameLength: '0',
   modernize-use-default-member-init.IgnoreMacros: 'false', modernize-use-override.IgnoreDestructors: 'false',
   modernize-use-using.IgnoreExternC: 'false', performance-for-range-copy.WarnOnAllAutoCopies: 'true',
   performance-move-const-arg.CheckTriviallyCopyableMove: 'true',
@@ -189,18 +189,20 @@ CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correct
 ```
 
 Presets: schema 3, Ninja, `build/<name>`, host condition. SAN: `-fsanitize=address,undefined -fno-sanitize-recover=all`.
-ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux-gnu`; VS clang is
-`$env{VCINSTALLDIR}Tools/Llvm/x64/bin/clang++.exe`.
+ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux-gnu`; `cl` is
+`$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe`, `g++` is `/usr/bin/g++`, `aarch64-linux-gnu-g++` is
+`/usr/bin/aarch64-linux-gnu-g++`, and the pinned clang is `$env{SKELETON_SOLVER_LLVM}/bin/clang++.exe` on Windows
+and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
 
 | Preset | Compiler | Beyond `Release`; exceptions and RTTI are off except in the last row |
 |---|---|---|
-| `windows_msvc`, `windows_clang`; `linux_gcc`, `linux_clang` | `cl`, VS clang; `g++`, `clang++` | none |
-| `windows_msvc_fma`; `windows_clang_fma` | `cl`; VS clang | `/arch:AVX2 /fp:contract`, as MSVC fuses only when asked; `-march=x86-64-v3` |
-| `windows_clang_sanitised` | VS clang | `Debug`, SAN, debug flags `-O0 -g`, runtime `MultiThreaded` |
-| `linux_gcc_fma`, `linux_clang_fma` | `g++`, `clang++` | `-march=x86-64-v3` |
-| `linux_clang_sanitised` | `clang++` | `Debug`, SAN |
-| `linux_arm64_gcc`, `linux_arm64_clang` | `aarch64-linux-gnu-g++`, `clang++` | ARM; clang targets `aarch64-linux-gnu` |
-| `windows_msvc_exceptions_rtti`, `linux_gcc_exceptions_rtti`, `windows_clang_exceptions_rtti` | `cl`, `g++`, VS clang | `SKELETON_SOLVER_EXCEPTIONS_AND_RTTI=ON`, the clang being Windows' *(interpretation of SSC.D67)* |
+| `windows_msvc`, `windows_clang`; `linux_gcc`, `linux_clang` | `cl`, the pinned clang; `g++`, the pinned clang | none |
+| `windows_msvc_fma`; `windows_clang_fma` | `cl`; the pinned clang | `/arch:AVX2 /fp:contract`, as MSVC fuses only when asked; `-march=x86-64-v3` |
+| `windows_clang_sanitised` | the pinned clang | `Debug`, SAN, debug flags `-O0 -g`, runtime `MultiThreaded` |
+| `linux_gcc_fma`, `linux_clang_fma` | `g++`, the pinned clang | `-march=x86-64-v3` |
+| `linux_clang_sanitised` | the pinned clang | `Debug`, SAN |
+| `linux_arm64_gcc`, `linux_arm64_clang` | `aarch64-linux-gnu-g++`, the pinned clang | ARM; clang targets `aarch64-linux-gnu` |
+| `windows_msvc_exceptions_rtti`, `linux_gcc_exceptions_rtti`, `windows_clang_exceptions_rtti` | `cl`, `g++`, the pinned clang | `SKELETON_SOLVER_EXCEPTIONS_AND_RTTI=ON`, the clang being Windows' *(interpretation of SSC.D67)* |
 
 ## 2. Decisions / Specification
 
@@ -335,7 +337,7 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
     undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused), so that no partial run
     reads as the gate's.
 28. **All fifteen presets are configured, built, tested and smoke-run, and `check` runs on the snapshot**; the gate
-    holds each one's name and mode, so a deleted or switched preset fails, as does another Windows clang (SSC.D18).
+    holds each one's name and mode, so a deleted or switched preset fails, as does another clang on either host (SSC.D18).
 29. **A result is a report, for the test operation and the gate alike** (SSC.D64): both delete all old reports first
     and then run CTest with `--no-tests=error --output-on-failure --test-output-truncation head`. A crash, abort, early
     exit, timeout or sanitizer stop publishes none, so it fails every test of its suite and is never a known red.
@@ -343,8 +345,8 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
     unmarked test completed without failure, and each known red has a failure and an issue note that exists and
     contains its name (scope 35). A missing report or test, a skip, a disabled test and a leaked environment fail,
     marked red or not. It reports the count passed and the red names.
-31. **An otherwise empty directory gets `solver/` and the vendor host** (scope 46), built on MSVC, VS clang and the four
-    Linux compilers through CMake, with no build type and as `Release`, and as plain sources with one include path;
+31. **An otherwise empty directory gets `solver/` and the vendor host** (scope 46), built on MSVC, the pinned clang and
+    the four Linux compilers through CMake, with no build type and as `Release`, and as plain sources with one include path;
     Linux under `unshare -rn`, Windows unisolated. The host prints `supported` or `unsupported`, including the copy's
     private header by relative path until node 6 provides a solve *(interpretation)*.
 32. **The host-flag matrix builds that copy as plain sources at `-O2` or `/O2`, with FMA available**:
@@ -379,7 +381,7 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
     | build mode | on all six toolchains with both off, and in the three presets with both on: each switch set against the mode, the other mode's expectation, a target without the check; a `try` with both off: each refused |
     | pun check; warnings; smoke | on all six toolchains the good probe compiles and the three others give their diagnostic; the [warning spec](./warnings-decisions.md)'s warning and linker plants; an unparenthesised `numeric_limits<double>::min()` |
     | source checks; lone copy; preflight; network isolation | one edit per check; an include from `tests/`; a nonexistent tool and distribution; only `lo` inside, more outside |
-    | toolchain leak; pin; format, tidy, text rules | hostile caller variables change nothing; an Unreal, AutoSDK, `C:/Program Files/LLVM` or `/mnt` path, as text alone, refused in each place searched; another LLVM version refused; each violation in `lint_samples.py` fires by name and each conforming sample is silent, the framework's macros and registration among them; a CRLF file refused |
+    | toolchain leak; pin; format, tidy, text rules | hostile caller variables change nothing; an Unreal, AutoSDK, `C:/Program Files/LLVM`, Visual Studio LLVM, `/usr/lib/llvm-*` or `/mnt` path, as text alone, refused in each place searched; another LLVM version on either host, a configuration file in clang's report, another MSVC toolset and a recorded compiler that is not the pin, each refused; each violation in `lint_samples.py` fires by name and each conforming sample is silent, the framework's macros and registration among them; a CRLF file refused |
     | discovery; branches; waivers | configurations and an ignore file above and inside the copy: without effect or refused; code under `__linux__` reported; a stale and an ambiguous waiver and each suppression refused |
 
 36. **`CLAUDE.md`'s Commands section is the operations of `python Scripts/dev.py` and nothing beneath them**: `check`
@@ -412,21 +414,30 @@ ARM is `Linux`, `aarch64`, emulator `/usr/bin/qemu-aarch64;-L;/usr/aarch64-linux
     roots, temporary directory, processor variables and a `PATH` of System32 enter `vcvars64.bat`, found by `vswhere`
     at its fixed path, and its result is the environment. The caller's `PATH`, `INCLUDE`, `LIB`, compiler, Unreal,
     AutoSDK and LLVM variables never enter. Git is `%ProgramFiles%/Git/cmd/git.exe`.
-43. **The pin is Visual Studio's `VC/Tools/Llvm/x64/bin`, exactly 19.1.5 for clang, clang-format and clang-tidy**
-    (SSC.D60): each runs by absolute path, another version is `INCOMPLETE`, and moving the pin is a decision with the
-    samples re-proved. MSVC and the SDK are reported, not pinned *(interpretation)*. The condition held from such an
-    environment, through format, lint, configure, build and sanitised tests on Windows, and for Linux's compilers:
+43. **The pin is LLVM's own 22.1.8 release, at `C:/Toolchains/llvm-22.1.8` on Windows and
+    `/usr/local/lib/llvm-22.1.8` in WSL, for clang, clang-format, clang-tidy, LLD, LLVM's binary tools and the
+    sanitizer runtimes** (SSC.D60, SSC.D173, SSC.D174): each runs by absolute path, `builds.run_cmake` gives CMake
+    the host's root, another version is `INCOMPLETE`, and moving the pin is a decision with the samples re-proved.
+    MSVC and the SDK are reported, not pinned *(interpretation)*. The condition held from such an environment,
+    through format, lint, configure, build and sanitised tests on Windows, and for Linux's compilers, on 2026-12-17
+    with 19.1.5. The table is what held then, except LLVM's row and the DLL at run time, which are of 2026-12-18
+    with 22.1.8, before any configure or build:
 
     | Part | Resolved |
     |---|---|
-    | MSVC; LLVM, under `<VS>` = `C:/Program Files/Microsoft Visual Studio/2022/Community`, 17.14 | `<VS>/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64`; `<VS>/VC/Tools/Llvm/x64/bin`, resources `../lib/clang/19` |
-    | CMake and CTest 3.31.6, Ninja 1.12.1; headers and libraries; at run time | `<VS>/Common7/IDE/CommonExtensions/Microsoft/CMake`; `<VS>/VC` and Windows Kits 10.0.26100.0; the executable and System32 alone |
-    | Linux compilers, linkers, runtimes | `/usr/bin`, `/usr/lib`, `/usr/aarch64-linux-gnu` |
+    | MSVC, under `<VS>` = `C:/Program Files/Microsoft Visual Studio/2022/Community`, 17.14 | `<VS>/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64` |
+    | LLVM 22.1.8 | `C:/Toolchains/llvm-22.1.8/bin` and, in WSL, `/usr/local/lib/llvm-22.1.8/bin`; resources `../lib/clang/22` |
+    | CMake and CTest 3.31.6, Ninja 1.12.1; headers and libraries | `<VS>/Common7/IDE/CommonExtensions/Microsoft/CMake`; `<VS>/VC` and Windows Kits 10.0.26100.0 |
+    | at run time | the executable, the ASan DLL beside it in a sanitised Windows clang build, and System32 alone |
+    | GCC, GNU linkers, Linux's C and C++ runtimes | `/usr/bin`, `/usr/lib`, `/usr/aarch64-linux-gnu` |
 
 44. **A leak from outside the allowed roots is refused before use**: every built search path, tool, clang's resource,
     include and configuration-file report, and each CMake cache's compiler, linker and tool paths must resolve,
-    junctions followed, inside Visual Studio and its installer, Windows Kits, Microsoft SDKs, Windows, Git for git
-    alone, Node for the oracle alone, or the repository; in WSL inside `/usr` or the snapshot. An offending path is printed and never opened.
+    junctions followed, inside Visual Studio and its installer, Windows Kits, Microsoft SDKs, Windows, the pinned LLVM
+    at `C:/Toolchains/llvm-22.1.8` alone, Git for git alone, Node for the oracle alone, or the repository; in WSL
+    inside `/usr` or the snapshot. An offending path is printed and never opened. A cached tool or a path that clang
+    reports inside another LLVM is refused although those lie inside the roots (LLVM 22 toolchain 18), and so is a
+    configuration file in clang's report (LLVM 22 toolchain 20).
 
 ### Formatting and lint, and when each runs
 

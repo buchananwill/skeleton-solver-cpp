@@ -25,3 +25,4 @@ target_link_libraries(skeleton_solver_demo_source
 
 add_executable(skeleton_svg skeleton_svg/main.cpp)
 target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_source)
+skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)

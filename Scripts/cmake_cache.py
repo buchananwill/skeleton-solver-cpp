@@ -1,5 +1,5 @@
 """Reading a CMake cache: its entries, and the tools among them that must be held to the allowed roots
-(foundation decision 44).
+(foundation decision 44), and the compilers CMake recorded beside it (LLVM 22 toolchain decision 17).
 """
 
 from __future__ import annotations
@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 CACHE_NAME = "CMakeCache.txt"
+COMPILER_RECORD = "CMakeCXXCompiler.cmake"  # under CMakeFiles/<version>/
 CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER)?"
                           r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"
                           r"|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|READELF|ADDR2LINE|DLLTOOL|GCOV|MT"
                           r"|MAKE_PROGRAM|COMMAND|CTEST_COMMAND|CPACK_COMMAND|CROSSCOMPILING_EMULATOR)")
+RECORDED_COMPILER = re.compile(r'^set\(CMAKE_CXX_COMPILER "([^"]*)"\)$', re.MULTILINE)
 CACHE_ENTRY = re.compile(r"(?P<name>[A-Za-z0-9_]+):(?P<kind>[A-Z]+)=(?P<value>.*)")
 NO_TOOL = ":"  # what CMake caches for a tool the platform has no use for, as CMAKE_RANLIB under MSVC
 NOT_FOUND = "NOTFOUND"  # how CMake's value for a tool it looked for and did not find ends
@@ -43,3 +45,10 @@ def names_a_tool(entry: CacheEntry) -> bool:
 def cached_tools(cache: Path) -> list[CacheEntry]:
     """Each tool the cache names, its value cut to the program: a launcher's or an emulator's value is a list."""
     return [entry._replace(value=entry.value.split(";")[0]) for entry in cache_entries(cache) if names_a_tool(entry)]
+
+
+def recorded_compilers(directory: Path) -> list[str]:
+    """Each record's CMAKE_CXX_COMPILER: CMake builds with the recorded compiler, which a reconfigure may not update."""
+    records = sorted((directory / "CMakeFiles").glob(f"*/{COMPILER_RECORD}"))
+    return [found[1] for record in records
+            for found in RECORDED_COMPILER.finditer(record.read_text(encoding="utf-8", errors="replace"))]

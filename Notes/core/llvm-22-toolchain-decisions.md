@@ -2,7 +2,7 @@
 title: "LLVM 22 Toolchain: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-18
 part_of: [foundation-decisions.md, lint-decisions.md]
 ---

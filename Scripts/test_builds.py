@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
+import shutil
 import subprocess
 import unittest
 from collections.abc import Sequence
@@ -13,9 +15,11 @@ from pathlib import Path
 from unittest import mock
 
 import builds
+import cmake_cache
 import judging
 import pictures
 import programs
+import toolchains
 from builds import PresetReport
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
@@ -39,6 +43,19 @@ def reports_of(*suites: tuple[str, str]) -> dict[str, str]:
 GREEN_REPORTS = reports_of(("skeleton.suite", case_xml("one") + case_xml("two") + case_xml("broken", "red")),
                            ("skeleton.other", case_xml("three")))
 REFUSED = "(outside the allowed roots|outside /usr and the snapshot), not opened|relative path in the cache"
+PINNED_REFUSED = "inside another LLVM, not opened|is not the pinned compiler|no CMakeCXXCompiler.cmake"
+LINUX_REPORT = "\n".join([
+    "clang version 22.1.8",
+    "InstalledDir: /usr/local/lib/llvm-22.1.8/bin",
+    '#include "..." search starts here:',
+    "#include <...> search starts here:",
+    " /usr/include/c++/15",
+    " /usr/local/lib/llvm-22.1.8/lib/clang/22/include",
+    " /usr/include",
+    "End of search list.",
+    "",
+])
+RESOURCE_DIRECTORY = f"{toolchains.LINUX_LLVM}/lib/clang/22"
 
 
 def done(code: int = 0, out: str = "", err: str = "") -> subprocess.CompletedProcess[bytes]:
@@ -52,6 +69,10 @@ class FakePrograms:
         self.calls: list[tuple[list[str], dict[str, str]]] = []
         self.directory = repository / "build" / preset
         self.compiler = compiler
+        self.recorded: str | None = None  # where it differs from the cache's, or None where it is the same
+        self.writes_record = True
+        self.clang_report = LINUX_REPORT
+        self.clang_version = "clang version 22.1.8"
         self.build_code = 0
         self.realpath_code = 0
         self.reports = GREEN_REPORTS
@@ -72,6 +93,12 @@ class FakePrograms:
         if "realpath" in words:
             resolved = "".join(f"{self.links.get(path, path)}\n" for path in words[words.index("--") + 1:])
             return done(self.realpath_code, resolved)
+        if "--version" in words:
+            return done(0, self.clang_version + "\n")
+        if "-print-resource-dir" in words:
+            return done(0, RESOURCE_DIRECTORY + "\n")
+        if "-v" in words:
+            return done(0, "", self.clang_report)
         if "--preset" in words:
             if self.writes_cache:
                 self.write_cache()
@@ -92,6 +119,12 @@ class FakePrograms:
         (self.directory / "CMakeCache.txt").write_text(
             f"CMAKE_BUILD_TYPE:STRING={self.build_type}\nCMAKE_CXX_COMPILER:FILEPATH={self.compiler}\n"
             f"CMAKE_LINKER:FILEPATH=CMAKE_LINKER-NOTFOUND\n{self.extra_cache}", encoding="utf-8")
+        if self.writes_record:
+            record = self.directory / "CMakeFiles" / "3.31.6" / cmake_cache.COMPILER_RECORD
+            record.parent.mkdir(parents=True, exist_ok=True)
+            compiler = self.recorded or self.compiler
+            record.write_text(f'set(CMAKE_CXX_COMPILER_ID "Clang")\nset(CMAKE_CXX_COMPILER "{compiler}")\n',
+                              encoding="utf-8")
 
     def ran(self, *needles: str) -> list[list[str]]:
         return [words for words, _ in self.calls if all(needle in words for needle in needles)]
@@ -99,7 +132,6 @@ class FakePrograms:
 
 class BuildsTest(ScratchDirectory):
     preset = LOOP
-    compiler_name = "VC/cl.exe"
 
     def setUp(self):
         super().setUp()
@@ -114,13 +146,22 @@ class BuildsTest(ScratchDirectory):
         self.toolchain = Toolchain(environment={"PATH": "built", "INCLUDE": "built"}, installation=self.visual_studio,
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
                                    msvc_version="1", sdk_version="2")
-        self.fake = FakePrograms(self.repository, self.preset, str(self.visual_studio / self.compiler_name))
         self.drawing = mock.Mock(return_value=[])
+        self.fake = FakePrograms(self.repository, self.preset, self.compiler_of(self.preset))
         for patch in (mock.patch.object(builds, "REPOSITORY", self.repository),
+                      mock.patch.object(toolchains, "WINDOWS_LLVM", self.root / "llvm"),
                       mock.patch.object(builds, "picture_problems", self.drawing),
                       mock.patch.object(programs, "run", self.fake)):
             patch.start()
             self.addCleanup(patch.stop)
+
+    def compiler_of(self, preset: str) -> str:
+        """What CMake writes for the preset when it is configured right."""
+        if "clang" not in preset:
+            return str(self.visual_studio / "VC" / "cl.exe")
+        if preset.startswith("linux_"):
+            return "/usr/local/lib/llvm-22.1.8/bin/clang++"
+        return f"{(self.root / 'llvm').as_posix()}/bin/clang++.exe"
 
     def perform(self, goal: str, filter_: str | None = None, preset: str | None = None) -> PresetReport:
         session = builds.Session(preset or self.preset, self.toolchain, filter_)
@@ -160,6 +201,18 @@ class RosterTest(unittest.TestCase):
     def test_a_windows_path_is_its_mount_in_wsl(self):
         self.assertEqual(builds.wsl_path(Path("D:/Coding/repo")), "/mnt/d/Coding/repo")
 
+    def test_eight_presets_are_clang_and_each_has_its_hosts_pinned_compiler_while_the_others_have_none(self):
+        windows = "C:/Toolchains/llvm-22.1.8/bin/clang++.exe"
+        linux = "/usr/local/lib/llvm-22.1.8/bin/clang++"
+        pinned = {"windows_clang": windows, "windows_clang_fma": windows, "windows_clang_sanitised": windows,
+                  "windows_clang_exceptions_rtti": windows, "linux_clang": linux, "linux_clang_fma": linux,
+                  "linux_clang_sanitised": linux, "linux_arm64_clang": linux}
+        for preset in builds.PRESETS:
+            with self.subTest(preset=preset):
+                session = builds.Session(preset, mock.sentinel.toolchain)
+                self.assertEqual(builds.is_clang(session), preset in pinned)
+                self.assertEqual(builds.expected_compiler(session), pinned.get(preset))
+
 
 class CommandsTest(BuildsTest):
     def test_configure_runs_cmake_by_absolute_path_in_the_built_environment(self):
@@ -167,7 +220,8 @@ class CommandsTest(BuildsTest):
         (words, environment), = self.fake.calls
         self.assertEqual(words, [str(self.visual_studio / builds.CMAKE_DIRECTORY / "CMake" / "bin" / "cmake.exe"),
                                  "--preset", LOOP])
-        self.assertEqual(set(environment), {"PATH", "INCLUDE"})
+        self.assertEqual(set(environment), {"PATH", "INCLUDE", toolchains.LLVM_VARIABLE})
+        self.assertEqual(environment[toolchains.LLVM_VARIABLE], (self.root / "llvm").as_posix())
         self.assertTrue(environment["PATH"].startswith(str(self.visual_studio / builds.CMAKE_DIRECTORY / "CMake")))
         self.assertIn(str(self.visual_studio / builds.CMAKE_DIRECTORY / "Ninja"), environment["PATH"])
         self.assertTrue(environment["PATH"].endswith(";built"))
@@ -201,7 +255,6 @@ class CommandsTest(BuildsTest):
 
 class LinuxCommandsTest(BuildsTest):
     preset = "linux_gcc_fma"
-    compiler_name = ""
 
     def setUp(self):
         super().setUp()
@@ -213,7 +266,8 @@ class LinuxCommandsTest(BuildsTest):
         words, environment = self.fake.calls[0]
         self.assertEqual(words[:9], [str(builds.WSL), "-d", "Ubuntu", "--cd", builds.wsl_path(self.repository), "--exec",
                                      "timeout", str(builds.STAGE_SECONDS), "env"])
-        self.assertEqual(words[9:], ["-i", *builds.LINUX_VARIABLES, "cmake", "--preset", self.preset])
+        root = f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"
+        self.assertEqual(words[9:], ["-i", *builds.LINUX_VARIABLES, root, "cmake", "--preset", self.preset])
         self.assertEqual(environment, programs.bare_environment())
 
     def test_a_cached_path_outside_usr_and_the_snapshot_is_refused(self):
@@ -358,6 +412,160 @@ class CacheTest(BuildsTest):
         report = self.perform("configure")
         self.assertEqual(report.verdict, Verdict.FAIL)
         self.assertTrue(report.notes[0].startswith("configure left no"))
+
+
+class PinnedCompilerTest(BuildsTest):
+    """A clang preset's compiler is the pinned one in the cache and in each record, or the preset is not configured."""
+
+    def other_llvm(self) -> str:
+        return (self.visual_studio / "VC" / "Tools" / "Llvm" / "x64" / "bin" / "clang++.exe").as_posix()
+
+    def stale_cache(self, compiler: str, recorded: str | None = None) -> None:
+        """An earlier configure's cache, over which the next one writes the pinned compiler."""
+        self.fake.compiler, self.fake.recorded = compiler, recorded
+        self.fake.write_cache()
+        self.fake.compiler, self.fake.recorded = self.compiler_of(self.preset), None
+        self.fake.calls.clear()
+
+    def configured_afresh(self) -> bool:
+        (words,) = self.fake.ran("--preset")
+        return "--fresh" in words
+
+    def test_a_cache_of_the_pinned_compiler_is_configured_as_it_stands(self):
+        self.stale_cache(self.compiler_of(self.preset))
+        self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        self.assertFalse(self.configured_afresh())
+
+    def test_a_cache_of_another_llvm_inside_the_roots_is_not_refused_and_is_configured_afresh(self):
+        self.stale_cache(self.other_llvm())
+        self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        self.assertTrue(self.configured_afresh())
+
+    def test_a_cache_whose_record_differs_from_it_is_configured_afresh(self):
+        self.stale_cache(self.compiler_of(self.preset), self.other_llvm())
+        self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        self.assertTrue(self.configured_afresh())
+
+    def test_a_cache_with_no_record_or_no_compiler_is_configured_afresh(self):
+        for name in ("record", "compiler"):
+            with self.subTest(missing=name):
+                shutil.rmtree(self.fake.directory, ignore_errors=True)
+                self.stale_cache(self.compiler_of(self.preset))
+                if name == "record":
+                    shutil.rmtree(self.fake.directory / "CMakeFiles")
+                else:
+                    (self.fake.directory / cmake_cache.CACHE_NAME).write_text("CMAKE_BUILD_TYPE:STRING=Debug\n")
+                self.fake.calls.clear()
+                self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+                self.assertTrue(self.configured_afresh())
+
+    def test_a_cache_that_leaves_the_roots_is_refused_and_not_configured_afresh(self):
+        self.stale_cache("clang++")
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertRegex(report.notes[0], REFUSED)
+        self.assertEqual(self.fake.calls, [])
+
+    def test_a_compiler_that_is_not_the_pinned_one_is_refused_after_configure_in_the_cache_and_in_the_record(self):
+        elsewhere = (self.visual_studio / "elsewhere" / "clang++.exe").as_posix()
+        pinned = self.compiler_of(self.preset)
+        for compiler, recorded, named in ((elsewhere, None, elsewhere), (pinned, elsewhere, elsewhere),
+                                          (self.other_llvm(), None, "inside another LLVM")):
+            with self.subTest(compiler=compiler, recorded=recorded):
+                self.fake.compiler, self.fake.recorded = compiler, recorded
+                report = self.configure_afresh()
+                self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+                self.assertRegex(report.notes[0], PINNED_REFUSED)
+                self.assertIn(named, report.notes[0])
+
+    def test_a_configured_preset_with_no_record_is_refused(self):
+        self.fake.writes_record = False
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertIn(f"no {cmake_cache.COMPILER_RECORD} under", report.notes[0])
+
+    def test_a_cached_tool_inside_visual_studio_s_llvm_is_refused_for_every_preset(self):
+        tool = (self.visual_studio / "VC" / "Tools" / "Llvm" / "x64" / "bin" / "llvm-ar.exe").as_posix()
+        for preset in (LOOP, "windows_msvc"):
+            with self.subTest(preset=preset):
+                self.fake.extra_cache = f"CMAKE_AR:FILEPATH={tool}\n"
+                report = self.configure_afresh(preset)
+                self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+                self.assertIn("inside another LLVM, not opened: ", report.notes[0])
+
+    def test_a_caller_s_llvm_variable_changes_nothing(self):
+        with mock.patch.dict(os.environ, {toolchains.LLVM_VARIABLE: "C:/hostile"}):
+            self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        (_, environment), = self.fake.calls
+        self.assertEqual(environment[toolchains.LLVM_VARIABLE], (self.root / "llvm").as_posix())
+
+
+class LinuxClangTest(BuildsTest):
+    """The pinned install's clang is held in WSL to the checks that Windows clang meets, before CMake configures."""
+
+    preset = "linux_clang"
+
+    def setUp(self):
+        super().setUp()
+        accept_every_tool(self)
+
+    def refused_before_configure(self, pattern: str) -> None:
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertRegex(report.notes[0], pattern)
+        self.assertEqual(self.fake.ran("--preset"), [])
+
+    def test_the_pinned_clang_is_asked_by_absolute_path_and_only_cmake_is_given_the_root(self):
+        self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        clang = f"{toolchains.LINUX_LLVM}/bin/clang++"
+        self.assertEqual(len(self.fake.ran(clang, "--version")), 1)
+        root = f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"
+        (given,) = [words for words, _ in self.fake.calls if root in words]
+        self.assertIn("cmake", given)
+
+    def test_another_version_is_refused_before_configure(self):
+        self.fake.clang_version = "clang version 21.1.8"
+        self.refused_before_configure("and the pin is 22.1.8")
+
+    def test_each_path_that_leaves_usr_or_enters_another_llvm_or_names_a_configuration_file_is_refused(self):
+        cases = ((" /usr/include", " /opt/include", {}, "outside /usr, not opened: /opt/include"),
+                 (" /usr/include", " /usr/lib/llvm-21/lib/clang/21/include", {}, "inside another LLVM"),
+                 (" /usr/include", " /usr/include", {"/usr/include": "/opt/include"}, "outside /usr, not opened"),
+                 (" /usr/include", " /usr/include", {"/usr/include": "/usr/lib/llvm-21/include"},
+                  "inside another LLVM"),
+                 ("InstalledDir:", "Configuration file: /usr/local/lib/llvm-22.1.8/bin/clang.cfg\nInstalledDir:", {},
+                  "configuration file"))
+        for old, new, links, pattern in cases:
+            with self.subTest(new=new, links=links):
+                self.fake.clang_report = LINUX_REPORT.replace(old, new)
+                self.fake.links = links
+                self.refused_before_configure(pattern)
+
+    def configure_over_cache_of(self, compiler: str, links: dict[str, str]) -> list[str]:
+        """The words of the configure that follows an earlier one that cached this compiler."""
+        self.fake.links, self.fake.compiler = links, compiler
+        self.fake.write_cache()
+        self.fake.compiler = self.compiler_of(self.preset)
+        self.fake.calls.clear()
+        self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
+        (words,) = self.fake.ran("--preset")
+        return words
+
+    def test_a_stale_cache_of_another_llvm_is_configured_afresh(self):
+        words = self.configure_over_cache_of("/usr/bin/clang++", {"/usr/bin/clang++": "/usr/lib/llvm-21/bin/clang"})
+        self.assertIn("--fresh", words)
+
+    def test_a_cache_whose_compiler_links_to_the_pin_is_not_configured_afresh(self):
+        words = self.configure_over_cache_of("/usr/local/bin/clang++",
+                                             {"/usr/local/bin/clang++": self.compiler_of(self.preset)})
+        self.assertNotIn("--fresh", words)
+
+    def test_a_compiler_that_resolves_into_another_llvm_after_configure_is_refused(self):
+        self.fake.compiler = "/usr/bin/clang++"
+        self.fake.links = {"/usr/bin/clang++": "/usr/lib/llvm-21/bin/clang"}
+        report = self.perform("configure")
+        self.assertEqual(report.verdict, Verdict.INCOMPLETE)
+        self.assertIn("inside another LLVM, not opened: /usr/lib/llvm-21/bin/clang", report.notes[0])
 
 
 class TestGoalTest(BuildsTest):

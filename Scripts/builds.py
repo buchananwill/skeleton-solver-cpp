@@ -1,5 +1,5 @@
 """The presets' operations: configure, build, test, verify and render (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11; headless demo decisions 16 and 33).
+verification decisions 7 to 11; headless demo decisions 16 and 33; LLVM 22 toolchain decisions 12 to 22).
 
 Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
 one. Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage
@@ -21,6 +21,7 @@ import cmake_cache
 import judging
 import pictures
 import programs
+import toolchains
 from programs import SYSTEM32, WINDOWS, Refusal
 from toolchains import REPOSITORY, Toolchain, Verdict, worst
 
@@ -39,6 +40,7 @@ WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
 LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
 LINUX_ROOT = "/usr"
+LINUX_TARGETS = ("x86_64-linux-gnu", "aarch64-linux-gnu")
 ARM_EMULATOR = ("/usr/bin/qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
 STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
 BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
@@ -148,15 +150,36 @@ def cmake_tool(session: Session, name: str) -> Path:
     return programs.require_tool(path, session.toolchain.roots)
 
 
+def is_clang(session: Session) -> bool:
+    return "clang" in session.preset.split("_")
+
+
+def llvm_root(session: Session) -> str:
+    """The pinned LLVM's root on the preset's host."""
+    return toolchains.LINUX_LLVM if is_linux(session) else toolchains.WINDOWS_LLVM.as_posix()
+
+
+def cmake_variables(session: Session) -> dict[str, str]:
+    """What CMake alone is given beyond its environment: the host's pinned root, whatever the caller's value."""
+    return {toolchains.LLVM_VARIABLE: llvm_root(session)}
+
+
+def expected_compiler(session: Session) -> str | None:
+    """The pinned clang++ of a clang preset, and None where the preset is not clang."""
+    if not is_clang(session):
+        return None
+    return f"{llvm_root(session)}/bin/clang++" + ("" if is_linux(session) else ".exe")
+
+
 def run_cmake(session: Session, *arguments: str) -> Done:
     """CMake in the environment the toolchain built, with CMake's Ninja beside it."""
     if is_linux(session):
-        return run_wsl(["cmake", *arguments], {})
+        return run_wsl(["cmake", *arguments], cmake_variables(session))
     installation = session.toolchain.installation
     path = ";".join([str(installation / CMAKE_BIN), str(installation / NINJA_DIRECTORY),
                      session.toolchain.environment["PATH"]])
-    return run_stage([cmake_tool(session, "cmake"), *arguments], session.toolchain.environment | {"PATH": path},
-                     STAGE_SECONDS)
+    environment = session.toolchain.environment | {"PATH": path} | cmake_variables(session)
+    return run_stage([cmake_tool(session, "cmake"), *arguments], environment, STAGE_SECONDS)
 
 
 def run_ctest(session: Session, arguments: Sequence[str], variables: Mapping[str, str]) -> Done:
@@ -186,10 +209,13 @@ def find_target(session: Session, target: str) -> Path:
 # -- the cache ---------------------------------------------------------------------------------------------------------
 
 
-def is_inside_linux_roots(value: str) -> bool:
+def is_inside_linux(value: str, roots: Sequence[str]) -> bool:
     normal = posixpath.normpath(value)
-    roots = [LINUX_ROOT, wsl_path(REPOSITORY)]
     return posixpath.isabs(value) and any(normal == root or normal.startswith(f"{root}/") for root in roots)
+
+
+def is_inside_linux_roots(value: str) -> bool:
+    return is_inside_linux(value, [LINUX_ROOT, wsl_path(REPOSITORY)])
 
 
 def require_cached_path(session: Session, name: str, value: str) -> None:
@@ -223,28 +249,126 @@ def resolved_in_wsl(values: Sequence[str]) -> list[str]:
     return resolved
 
 
+def named_tools(cache: Path) -> list[cmake_cache.CacheEntry]:
+    """The tools the cache names and the compilers recorded beside it, which CMake builds with."""
+    recorded = [cmake_cache.CacheEntry(cmake_cache.COMPILER_RECORD, "FILEPATH", value)
+                for value in cmake_cache.recorded_compilers(cache.parent)]
+    return [*cmake_cache.cached_tools(cache), *recorded]
+
+
+def resolved_paths(session: Session, values: Sequence[str]) -> list[str]:
+    """The values with their links followed, to be compared: by `realpath` in WSL, and by Windows' own elsewhere."""
+    if not values:
+        return []
+    if is_linux(session):
+        return resolved_in_wsl(values)
+    return [os.path.normcase(os.path.realpath(value)) for value in values]
+
+
 def check_cache(session: Session, cache: Path) -> None:
     """Refuse a compiler, linker or tool that the cache holds outside the allowed roots, links followed (decision 44)."""
-    tools = cmake_cache.cached_tools(cache)
+    tools = named_tools(cache)
     for tool in tools:
         require_cached_path(session, tool.name, tool.value)
-    if is_linux(session) and tools:
-        for tool, resolved in zip(tools, resolved_in_wsl([tool.value for tool in tools])):
+    if is_linux(session):
+        for tool, resolved in zip(tools, resolved_paths(session, [tool.value for tool in tools])):
             require_cached_path(session, tool.name, resolved)
+
+
+def other_llvms(session: Session) -> list[str]:
+    if is_linux(session):
+        return [toolchains.OTHER_LINUX_LLVM]
+    return toolchains.windows_other_llvms(session.toolchain.installation)
+
+
+def check_other_llvm(session: Session, cache: Path) -> None:
+    """No cached tool resolves inside another LLVM: this is checked on what CMake writes, not on an old cache."""
+    tools = named_tools(cache)
+    others = other_llvms(session)
+    for resolved in resolved_paths(session, [tool.value for tool in tools]):
+        toolchains.refuse_other_llvm(resolved, others)
+
+
+def pinned_compiler_problems(session: Session, cache: Path) -> list[str]:
+    """Each way the cached compiler and the recorded ones fall short of the pinned compiler, links followed."""
+    expected = expected_compiler(session)
+    if expected is None:
+        return []
+    cached = {entry.name: entry.value for entry in cmake_cache.cache_entries(cache)}.get("CMAKE_CXX_COMPILER", "")
+    recorded = cmake_cache.recorded_compilers(cache.parent)
+    problems = ["the cache names no compiler"] if cmake_cache.is_placeholder(cached) else []
+    if not recorded:
+        problems.append(f"no {cmake_cache.COMPILER_RECORD} under {cache.parent}")
+    named = [value for value in (cached, *recorded) if not cmake_cache.is_placeholder(value)]
+    pinned, *resolved = resolved_paths(session, [expected, *named])
+    return problems + [f"{value} is not the pinned compiler {expected}" for value, each in zip(named, resolved)
+                       if each != pinned]
+
+
+def needs_fresh_configure(session: Session, cache: Path) -> bool:
+    """A clang preset's cache whose recorded or cached compiler is missing or is not the pinned one is configured
+    afresh: changing the compiler of an existing cache could lose its variables."""
+    return bool(pinned_compiler_problems(session, cache))
+
+
+def require_pinned_compiler(session: Session, cache: Path) -> None:
+    problems = pinned_compiler_problems(session, cache)
+    if problems:
+        raise Refusal(f"{session.preset} is not configured with the pinned compiler: {'; '.join(problems)}")
+
+
+def require_ran(what: str, done: Done) -> None:
+    if done.returncode != 0:
+        raise Refusal(f"{what} failed: {' '.join(tail_of(done))}")
+
+
+def require_linux_clang(session: Session) -> None:
+    """The pinned install's clang passes in WSL the checks that Windows clang passes: its version, and its resource and
+    search paths inside /usr, links followed, none inside another LLVM and no configuration file among them."""
+    clang = f"{llvm_root(session)}/bin/clang++"
+    version = run_wsl([clang, "--version"], {})
+    toolchains.require_pinned_version(clang, version)
+    resource = run_wsl([clang, "-print-resource-dir"], {})
+    require_ran("clang -print-resource-dir", resource)
+    paths = [programs.text_of(resource.stdout).strip()]
+    for target in LINUX_TARGETS:
+        report = run_wsl([clang, f"--target={target}", "-v", "-E", "-x", "c++", "/dev/null"], {})
+        require_ran(f"clang -v for {target}", report)
+        paths += toolchains.reported_paths(programs.text_of(report.stderr))
+    for path in paths:
+        require_inside_usr(path)
+    for resolved in resolved_in_wsl(paths):
+        require_inside_usr(resolved)
+        toolchains.refuse_other_llvm(resolved, [toolchains.OTHER_LINUX_LLVM])
+
+
+def require_inside_usr(path: str) -> None:
+    if not is_inside_linux(path, [LINUX_ROOT]):
+        raise Refusal(f"outside /usr, not opened: {path}")
 
 
 # -- the stages --------------------------------------------------------------------------------------------------------
 
 
+def configure_arguments(session: Session, cache: Path) -> list[str]:
+    """An existing cache is checked before CMake reads it, and a clang preset's stale one is configured afresh."""
+    if not cache.is_file():
+        return ["--preset", session.preset]
+    check_cache(session, cache)
+    return ["--preset", session.preset, *(["--fresh"] if needs_fresh_configure(session, cache) else [])]
+
+
 def configure(session: Session) -> str:
-    """An existing cache is checked before CMake reads it, and the cache CMake writes before anything is built."""
+    """The cache CMake writes is checked before anything is built."""
     cache = build_directory(session) / cmake_cache.CACHE_NAME
-    if cache.is_file():
-        check_cache(session, cache)
-    require_success("configure", run_cmake(session, "--preset", session.preset))
+    if is_linux(session) and is_clang(session):
+        require_linux_clang(session)
+    require_success("configure", run_cmake(session, *configure_arguments(session, cache)))
     if not cache.is_file():
         raise BuildFailure([f"configure left no {cache}"])
     check_cache(session, cache)
+    check_other_llvm(session, cache)
+    require_pinned_compiler(session, cache)
     require_build_type(session, cache)
     return ""
 
