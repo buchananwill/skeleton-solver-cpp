@@ -1,6 +1,8 @@
-// The sorts of the two `sort` witnesses (single-loop proof decision 2, DIFF-67): the 27-gon must make a sort of 64
-// items or more whose order in the pinned runtime differs from a textbook merge sort's, and the 23-gon a sort of that
-// size. Upstream's own sorts are watched while it solves; nothing of its comparators is restated.
+// The sorts of the two `sort` witnesses (single-loop proof decision 2, DIFF-67): the 23-gon must make large sorts, each
+// ordered as a textbook merge sort orders it, and the 27-gon some that the pinned runtime orders otherwise. Upstream's
+// own sorts are watched while it solves; nothing of its comparators is restated.
+import {caseNamed} from './boundary_shapes.mjs';
+import {WITNESS_23_ID, WITNESS_27_ID} from './solve_families.mjs';
 import {solveOnACopy} from './solve_record.mjs';
 
 /** DIFF-67 begins at this many items. */
@@ -17,7 +19,8 @@ function textbookSort(items, compare) {
     const first = textbookSort(items.slice(0, middle), compare);
     const second = textbookSort(items.slice(middle), compare);
     const merged = [];
-    let [taken, held] = [0, 0];
+    let taken = 0;
+    let held = 0;
     while (taken < first.length && held < second.length) {
         if (compare(second[held], first[taken]) < 0) {
             merged.push(second[held++]);
@@ -28,12 +31,13 @@ function textbookSort(items, compare) {
     return [...merged, ...first.slice(taken), ...second.slice(held)];
 }
 
-/** `sort` or `toSorted` that records each sort of 64 items or more under a comparator: its count and `differs`. */
+/** `sort` or `toSorted` that records each large sort under a comparator: its count and `differs`. */
 function watching(original, observed) {
     return function watched(compare) {
         const items = [...this];
         const answer = original.call(this, compare);
-        if (items.length >= LARGE_SORT && typeof compare === 'function') {
+        const isLargeComparatorSort = items.length >= LARGE_SORT && typeof compare === 'function';
+        if (isLargeComparatorSort) {
             const textbook = textbookSort(items, compare);
             observed.push({count: items.length, differs: answer.some((item, i) => item !== textbook[i])});
         }
@@ -41,7 +45,7 @@ function watching(original, observed) {
     };
 }
 
-/** The sorts of 64 items or more that `run` makes, each as `{count, differs}`. */
+/** The large sorts that `run` makes, each as `{count, differs}`. */
 function largeSortsOf(run) {
     const observed = [];
     const originals = WATCHED.map(name => Array.prototype[name]);
@@ -58,12 +62,20 @@ function largeSortsOf(run) {
     return observed;
 }
 
-/** Fails unless the 23-gon sorts 64 items or more, and the 27-gon some so that a textbook sort orders otherwise. */
+/**
+ * Fails unless the 23-gon makes large sorts that a textbook sort orders alike, and the 27-gon some that a textbook sort
+ * orders otherwise.
+ */
 export function assertSortWitnesses(upstream, cases) {
-    const sortsOf = name => largeSortsOf(() => solveOnACopy(
-        cases.find(item => item.family === 'sort' && item.name === name), upstream.core.solveSkeleton));
-    if (sortsOf('regular_23').length === 0) throw new Error('the 23-gon makes no sort of 64 items or more');
-    if (!sortsOf('regular_27').some(({differs}) => differs)) {
-        throw new Error('the 27-gon makes no sort of 64 items or more that a textbook merge sort orders otherwise');
+    const sortsOf = id => largeSortsOf(() => solveOnACopy(caseNamed(cases, id), upstream.core.solveSkeleton));
+    const small = sortsOf(WITNESS_23_ID);
+    if (small.length === 0) throw new Error(`the 23-gon makes no sort of ${LARGE_SORT} items or more`);
+    if (small.some(({differs}) => differs)) {
+        throw new Error(
+            `the 23-gon makes a sort of ${LARGE_SORT} items or more that a textbook merge sort orders otherwise`);
+    }
+    if (!sortsOf(WITNESS_27_ID).some(({differs}) => differs)) {
+        throw new Error(
+            `the 27-gon makes no sort of ${LARGE_SORT} items or more that a textbook merge sort orders otherwise`);
     }
 }

@@ -117,8 +117,8 @@ function solveStepped(upstream, item) {
     probe.setWavefrontProbe({
         stepBoundary: (context, inputs) => {
             boundaries.push(captureBoundary(context, inputs));
-            // From the instance that no coverage session watches, so that this reads no counted block.
-            ringCounts.push(inputs.map(input => upstream.ringsOfWavefront(context, input.interiorEdges).length));
+            ringCounts.push(
+                inputs.map(input => upstream.unwatchedRingsOfWavefront(context, input.interiorEdges).length));
         },
     });
     try {
@@ -164,21 +164,23 @@ function solveCase(upstream, item) {
     assertKnownOptions(item.options);
     assertNoEmptyHoles(item.options);
     const outcome = solveStepped(upstream, item);
-    if ('stepped' in outcome) assertPublicResult(upstream, item, outcome);
-    if ('stepped' in outcome && !hasHoles(item)) assertStepsOfOneRing(outcome.ringCounts);
+    if ('stepped' in outcome) {
+        assertPublicResult(upstream, item, outcome);
+        if (!hasHoles(item)) assertStepsOfOneRing(outcome.ringCounts);
+    }
     return outcome;
 }
 
-/** `run`'s answer, where its failure names the case, by `identify` (decision 19). */
-export function namingCase(item, run, identify) {
+/** `run`'s answer, where its failure names the case as `naming` identifies it (decision 19). */
+export function namingCase(item, run, naming) {
     try {
         return run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`case ${identify(item)}: ${reason}`, {cause: error});
+        throw new Error(`case ${naming.identify(item)}: ${reason}`, {cause: error});
     }
 }
 
-export function recordCase(upstream, item, identify) {
-    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}), identify);
+export function recordCase(upstream, item, naming) {
+    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}), naming);
 }

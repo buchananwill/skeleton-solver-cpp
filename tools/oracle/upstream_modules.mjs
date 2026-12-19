@@ -29,11 +29,12 @@ export const NUMERIC_MODULES = [
 const INSTANCE_MARK = '?';
 const NUMERIC_KIND = 'numeric';
 const SOLVER_KIND = 'solver';
-const instanceName = (kind, count) => `${INSTANCE_MARK}${kind}=${count}`;
+const kindPrefix = kind => `${INSTANCE_MARK}${kind}=`;
+const instanceName = (kind, count) => `${kindPrefix(kind)}${count}`;
 /** The path of the module that a script was compiled from, in whichever instance it was named. */
 export const pathOfScript = url => url.split(INSTANCE_MARK)[0];
 export const isNumericScript = url => NUMERIC_MODULES.includes(pathOfScript(url));
-export const isSolverInstance = url => url.includes(instanceName(SOLVER_KIND, ''));
+export const isSolverInstance = url => url.includes(kindPrefix(SOLVER_KIND));
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
@@ -123,29 +124,6 @@ function compilerOptions(ts, sources) {
 const transpiled = ({ts, options, sources}, path) =>
     ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path}).outputText;
 
-/** The initialiser that a declaration names its function by, as V8 names `const f = () => {}` `f`. */
-const isFunctionValue = (ts, node) => node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
-
-/**
- * The names of the functions that a pinned source's JavaScript declares, one per declaration, V8's way: a function, a
- * method, and a variable or property that holds a function. Anonymous functions are not among them.
- */
-function declaredFunctionNames({ts, options, sources}, path) {
-    const file = ts.createSourceFile(path, transpiled({ts, options, sources}, path), ts.ScriptTarget.ESNext, true);
-    const names = [];
-    const visit = node => {
-        const holdsFunction = (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node))
-            && isFunctionValue(ts, node.initializer);
-        const isDeclaration = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
-        if ((holdsFunction || isDeclaration) && node.name !== undefined && ts.isIdentifier(node.name)) {
-            names.push(node.name.text);
-        }
-        ts.forEachChild(node, visit);
-    };
-    visit(file);
-    return names;
-}
-
 /** Counts the instances that `freshNumeric` and `freshSolver` gave, each of which names its scripts apart. */
 let freshInstances = 0;
 
@@ -197,10 +175,9 @@ export function loadUpstream(root, sources) {
             const loadFresh = loaderOf(compilation, instanceName(SOLVER_KIND, ++freshInstances), Math);
             return {core: loadFresh(ENTRIES.core), probe: loadFresh(ENTRIES.probe)};
         },
+        typescript: ts,
         transpiledSource: path => transpiled(compilation, path),
-        declaredFunctions: path => declaredFunctionNames(compilation, path),
-        // Read at each boundary of a solve, from the instance that no coverage session watches.
-        ringsOfWavefront: entries.core.ringsOfWavefront,
+        unwatchedRingsOfWavefront: entries.core.ringsOfWavefront,
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),

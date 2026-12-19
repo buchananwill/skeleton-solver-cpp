@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {caseId, casePath, gatherCases} from './corpus.mjs';
+import {CASE_NAMING, caseId, casePath, gatherCases} from './corpus.mjs';
 import {DATA_DIRECTORIES, NUMERIC_DIRECTORY, dataPrefix} from './data_sets.mjs';
 import {doubleFromBits, sameDouble} from './double_bits.mjs';
 import {parseCase, parseIndex, parseNumbers, parseNumber, parseTrace} from './format_reader.mjs';
@@ -258,9 +258,10 @@ const withoutFalseCulled = graph => ({
 });
 
 /** A live record in the shape the reader answers with: no `detail` and no `context`. */
-export function asParsed({item, outcome}) {
+export function asParsed(record) {
+    const {item, outcome} = record;
     const input = {vertices: item.vertices, options: item.options};
-    if ('refusal' in outcome) return {...input, outcome: {refusal: outcome.refusal}};
+    if (isRefused(record)) return {...input, outcome: {refusal: outcome.refusal}};
     const {snapshots, result, firstFailedSnapshot} = outcome.stepped;
     const {complete, normalisation, weights, loopMaps} = result;
     const diagnostics = result.diagnostics.map(({detail: _detail, ...kept}) => kept);
@@ -285,18 +286,19 @@ function difference(directory, path, parse, expected) {
 }
 
 /**
- * A record's case file and, unless upstream refused it, its trace file, each as the `path` that `pathOf` gives, the
- * `parse` that reads it and what it must read back as.
+ * A record's case file and, unless upstream refused it, its trace file, each as the `path` that `naming` files it at,
+ * the `parse` that reads it and what it must read back as.
  */
-export function recordedFiles(record, pathOf) {
-    const caseFile = {path: pathOf(record.item, 'case'), parse: parseCase, expected: asParsed(record)};
+export function expectedFiles(record, naming) {
+    const {item} = record;
+    const caseFile = {path: naming.pathOf(item, 'case'), parse: parseCase, expected: asParsed(record)};
     if (isRefused(record)) return [caseFile];
-    return [caseFile, {path: pathOf(record.item, 'trace'), parse: parseTrace, expected: record.outcome.boundaries}];
+    return [caseFile, {path: naming.pathOf(item, 'trace'), parse: parseTrace, expected: record.outcome.boundaries}];
 }
 
 /** One indexed case against a fresh solve of it: the files it names, and what differs. */
 function proveCase(upstream, item, row, directory) {
-    const files = recordedFiles(recordCase(upstream, item, caseId), casePath);
+    const files = expectedFiles(recordCase(upstream, item, CASE_NAMING), CASE_NAMING);
     const failures = row.title === item.title && row.roster === item.roster
         ? []
         : [`index.txt: the line of ${caseId(item)} is not upstream's`];

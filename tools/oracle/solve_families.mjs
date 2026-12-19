@@ -2,7 +2,7 @@
 // case is a boundary case; one that carries a `deviation` is marked by that register row.
 import {gatherCases} from './corpus.mjs';
 import {reversedLoop} from './boundary_corpus.mjs';
-import {caseOf, reversedRing, ring} from './boundary_shapes.mjs';
+import {boundaryId, caseOf, reversedRing, ring} from './boundary_shapes.mjs';
 import {EXHIBITS} from './solve_exhibits.mjs';
 
 /** The roster's single and weighted cases that are reversed, and the clean single fixtures that are weighted. */
@@ -30,8 +30,7 @@ function rosterReversed(upstream) {
     const make = caseOf('roster_reversed');
     return roster.map(({suite, name, vertices, options}) => {
         const outline = reversedLoop({vertices, weights: options.weights});
-        const reversedOptions = outline.weights === undefined ? {} : {weights: outline.weights};
-        return make(`${suite}_${name}`, outline.vertices, reversedOptions);
+        return make(`${suite}_${name}`, outline.vertices, {weights: outline.weights});
     });
 }
 
@@ -63,14 +62,13 @@ const WEIGHTS_23 = [3, 1, 3, 1, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 3, 1, 
 const WEIGHTS_27 = [1, 1, 1, 1, 3, 1, 3, 1, 3, 3, 3, 1, 1, 3, 3, 3, 1, 1, 1, 3, 3, 1, 3, 1, 1, 1, 1];
 
 /** Node 5 section 5's two weighted witnesses of DIFF-67: the 23-gon must equal upstream, the 27-gon not. */
-function sortWitnesses() {
-    const make = caseOf('sort');
-    return [
-        make('regular_23', regularPolygon(23), {weights: WEIGHTS_23}),
-        {...make('regular_27', regularPolygon(27), {weights: WEIGHTS_27}), deviation: SORT_DEVIATION},
-    ];
-}
+const witnessOf = caseOf('sort');
+const WITNESS_23 = witnessOf('regular_23', regularPolygon(23), {weights: WEIGHTS_23});
+const WITNESS_27 = {...witnessOf('regular_27', regularPolygon(27), {weights: WEIGHTS_27}), deviation: SORT_DEVIATION};
+export const WITNESS_23_ID = boundaryId(WITNESS_23);
+export const WITNESS_27_ID = boundaryId(WITNESS_27);
 
 export const gatherNamedFamilies = upstream => [
-    ...exhibits(), ...rosterReversed(upstream), ...weightedRosters(upstream), ...unwound(upstream), ...sortWitnesses(),
+    ...exhibits(), ...rosterReversed(upstream), ...weightedRosters(upstream), ...unwound(upstream), WITNESS_23,
+    WITNESS_27,
 ];

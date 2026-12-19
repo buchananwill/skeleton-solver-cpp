@@ -2,15 +2,12 @@
 // oracle 1's grammar unchanged, and `skeleton_solve_index 1` under a first line of its own. The index's parser shares
 // no code with its writer: it reads through the case reader's records.
 import {recordsOf, readProvenance} from './format_reader.mjs';
-import {boundaryId} from './boundary_shapes.mjs';
-import {recordFiles, fileText, provenanceLines} from './format_writer.mjs';
+import {BOUNDARY_NAMING} from './boundary_shapes.mjs';
+import {fileText, provenanceLines, writtenFiles} from './format_writer.mjs';
 import {writeDataSet} from './data_sets.mjs';
 
 /** `diff_` and two digits: the register row that marks a case, as the index spells it. */
 const DEVIATION = /^diff_[0-9]{2}$/;
-
-/** Where a case's file lies under the solve directory, by `extension`: `case` or `trace`. */
-export const solvePath = (item, extension) => `${boundaryId(item)}.${extension}`;
 
 export function formatSolveIndex(index) {
     return fileText([
@@ -42,6 +39,6 @@ export function parseSolveIndex(text) {
 
 /** Writes every record's files and the index under `directory`. */
 export function writeSolve({records, index}, directory) {
-    const files = records.flatMap(record => recordFiles(record, solvePath, boundaryId));
+    const files = records.flatMap(record => writtenFiles(record, BOUNDARY_NAMING));
     writeDataSet({files, index: formatSolveIndex(index)}, directory);
 }

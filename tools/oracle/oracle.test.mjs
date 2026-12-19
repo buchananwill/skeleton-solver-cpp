@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import './oracle_boundary.test.mjs';
 import './oracle_numeric.test.mjs';
 import './oracle_solve.test.mjs';
-import {caseId, casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {CASE_NAMING, casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {doubleFromBits} from './double_bits.mjs';
 import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
@@ -275,7 +275,7 @@ describe('the format', () => {
             item: {suite: 'single', name: 'planted', vertices: [], options: {}},
             outcome: {stepped: {result, snapshots: [], firstFailedSnapshot: null}},
         };
-        assert.throws(() => formatCase(record, caseId), /case single_planted: no causality oracle 'area'/);
+        assert.throws(() => formatCase(record, CASE_NAMING), /case single_planted: no causality oracle 'area'/);
     });
 });
 
@@ -372,7 +372,7 @@ describe('the record and the proofs of an export', () => {
 
     const solveOf = (vertices, options) =>
         () => recordCase(upstream, {suite: 'single', name: 'planted', title: 'planted', roster: '-', vertices, options},
-            caseId);
+            CASE_NAMING);
     const BOW_TIE = [{x: 0, y: 0}, {x: 10, y: 10}, {x: 10, y: 0}, {x: 0, y: 10}];
 
     it('fails by name on what the format cannot say', () => {
@@ -464,7 +464,7 @@ describe('the record and the proofs of an export', () => {
     for (const [what, [plant, failure]] of Object.entries(ASSERTIONS)) {
         it(`fails a record on ${what}`, () => {
             const square = gatherCases(upstream).find(item => item.suite === 'single' && item.name === 'square');
-            assert.throws(() => recordCase(plant(), square, caseId), failure);
+            assert.throws(() => recordCase(plant(), square, CASE_NAMING), failure);
         });
     }
 

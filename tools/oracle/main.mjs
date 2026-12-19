@@ -12,9 +12,9 @@ import {fileURLToPath} from 'node:url';
 import {writeBoundary} from './boundary_format.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary} from './boundary_record.mjs';
-import {caseId, casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {CASE_NAMING, gatherCases, writeUnder} from './corpus.mjs';
 import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY, SOLVE_DIRECTORY} from './data_sets.mjs';
-import {formatIndex, formatNumbers, recordFiles} from './format_writer.mjs';
+import {formatIndex, formatNumbers, writtenFiles} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
@@ -75,10 +75,10 @@ const DATA_SETS = {
     solve: {directory: SOLVE_DIRECTORY, write: (upstream, to) => writeSolve(gatherSolve(upstream), to)},
 };
 
-/** The mode that writes `set` alone, which a child under another mode of Node runs. */
-const emitSet = set => (root, directory) => {
+/** The mode that writes the data set `name` alone, which a child under another mode of Node runs. */
+const emitSet = name => (root, directory) => {
     const {upstream} = openUpstream(root);
-    DATA_SETS[set].write(upstream, join(directory, DATA_SETS[set].directory));
+    DATA_SETS[name].write(upstream, join(directory, DATA_SETS[name].directory));
 };
 
 /**
@@ -90,14 +90,16 @@ function emit(root, directory, order) {
     const {upstream} = openUpstream(root);
     const cases = gatherCases(upstream);
     for (const item of ORDERS[order](cases)) {
-        for (const {path, text} of recordFiles(recordCase(upstream, item, caseId), casePath, caseId)) {
+        for (const {path, text} of writtenFiles(recordCase(upstream, item, CASE_NAMING), CASE_NAMING)) {
             writeUnder(directory, path, text);
         }
     }
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
-    for (const {directory: set, write} of Object.values(DATA_SETS)) write(upstream, join(directory, set));
+    for (const {directory: dataDirectory, write} of Object.values(DATA_SETS)) {
+        write(upstream, join(directory, dataDirectory));
+    }
 }
 
 function prove(root, directory) {
@@ -122,10 +124,10 @@ function proveFreshExport(root, scratch) {
     // 33); they hold no golden.
     const jitlessNumeric = join(scratch, 'jitless-numeric');
     runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
-    const jitlessSets = Object.entries(DATA_SETS).flatMap(([mode, {directory: set}]) => {
+    const jitlessSets = Object.entries(DATA_SETS).flatMap(([mode, {directory: dataDirectory}]) => {
         const jitless = join(scratch, `jitless-${mode}`);
         runNode(['--jitless', SCRIPT, mode, root, jitless]);
-        return compareTrees(join(first, set), join(jitless, set), NO_GOLDENS).failures;
+        return compareTrees(join(first, dataDirectory), join(jitless, dataDirectory), NO_GOLDENS).failures;
     });
     assertNoFailures('determinism under --jitless', [
         ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
@@ -173,14 +175,17 @@ function operation(name, precondition, conclude) {
     };
 }
 
+/** The mode of each data set, which writes it alone. */
+const SET_MODES = Object.fromEntries(
+    Object.keys(DATA_SETS).map(name => [name, {fewest: 2, most: 2, run: emitSet(name)}]));
+
 /** Every mode, with the fewest and the most arguments it takes. */
 const MODES = {
     export: {fewest: 0, most: 1, run: operation('export', () => assertNoGoldens(CORPUS), replaceCorpus)},
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
-    boundary: {fewest: 2, most: 2, run: emitSet('boundary')},
-    solve: {fewest: 2, most: 2, run: emitSet('solve')},
+    ...SET_MODES,
     prove: {fewest: 2, most: 2, run: prove},
 };
 

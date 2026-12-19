@@ -1,16 +1,16 @@
 // The block coverage of the solves (single-loop proof decision 5): every block of the functions that node 7 ports must
 // be seen reached by upstream running the single-loop cases, or stand on the reviewed list of `solve_unreached.mjs`.
 // Nothing of upstream's conditions is restated; a block is reached because upstream was seen to run it. V8 reports only
-// the functions it compiled, so a function that no case called is a block of its own, `(never called)`.
-import {boundaryId} from './boundary_shapes.mjs';
+// the functions it compiled, so a function that no case called is a block of its own, `(never called)`. Upstream's
+// `checkWavefront` is read at every boundary of the session's solves, which may not breach where a solve completes.
 import {withPreciseCoverage} from './coverage_session.mjs';
-import {NEVER_CALLED, SOLVER_FILES, UNREACHED_BLOCKS} from './solve_unreached.mjs';
-import {recordCase} from './solve_record.mjs';
+import {BOUNDARY_NAMING} from './boundary_shapes.mjs';
+import {ANONYMOUS, NEVER_CALLED, SOLVER_FILES, UNREACHED_BLOCKS} from './solve_unreached.mjs';
+import {namingCase, recordCase} from './solve_record.mjs';
 import {isSolverInstance, pathOfScript, straightSkeleton} from './upstream_modules.mjs';
 
 /** How many characters of a block's own text name it on the reviewed list. */
 const BLOCK_NAME_LENGTH = 40;
-const ANONYMOUS = '(anonymous)';
 
 /** A block's identity: its file, the function it lies in and its name there. */
 export const blockKey = ({file, fn, block}) => `${file}|${fn}|${block}`;
@@ -33,6 +33,28 @@ const textOf = (text, {startOffset, endOffset}) =>
     text.slice(startOffset, endOffset).replace(/\s+/g, ' ').trim().slice(0, BLOCK_NAME_LENGTH);
 
 const countsOf = names => names.reduce((counts, name) => counts.set(name, (counts.get(name) ?? 0) + 1), new Map());
+
+/** The initialiser that a declaration names its function by, as V8 names `const f = () => {}` `f`. */
+const isFunctionValue = (ts, node) => node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
+
+/**
+ * The names of the functions that a JavaScript `source` declares, one per declaration, V8's way: a function, a method,
+ * and a variable or property that holds a function. Anonymous functions are not among them.
+ */
+function declaredFunctionNames(ts, path, source) {
+    const file = ts.createSourceFile(path, source, ts.ScriptTarget.ESNext, true);
+    const names = [];
+    const visit = node => {
+        const holdsFunction = (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node))
+            && isFunctionValue(ts, node.initializer);
+        const isDeclaration = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
+        const isNamed = node.name !== undefined && ts.isIdentifier(node.name);
+        if ((holdsFunction || isDeclaration) && isNamed) names.push(node.name.text);
+        ts.forEachChild(node, visit);
+    };
+    visit(file);
+    return names;
+}
 
 /** A block for each declaration of a function that V8 reported no function of the name for. */
 function neverCalledBlocks(file, functions, declared) {
@@ -63,16 +85,42 @@ function zeroBlocks(scripts, upstream) {
         const source = upstream.transpiledSource(path);
         const ran = outermost(zeroRangesOf(functions)).toSorted((a, b) => a.startOffset - b.startOffset)
             .map(range => ({file, fn: range.fn, block: textOf(source, range)}));
-        return [...ran, ...neverCalledBlocks(file, functions, upstream.declaredFunctions(path))];
+        const declared = declaredFunctionNames(upstream.typescript, path, source);
+        return [...ran, ...neverCalledBlocks(file, functions, declared)];
     }));
+}
+
+/**
+ * `view` with upstream's `checkWavefront` read at every boundary that its probe observes, and what it finds of the solve
+ * under way in `found`.
+ */
+function withWavefrontChecked(view) {
+    const found = [];
+    const {probe} = view;
+    const setWavefrontProbe = installed => probe.setWavefrontProbe(installed && {
+        stepBoundary: (context, inputs) => {
+            installed.stepBoundary(context, inputs);
+            found.push(...probe.checkWavefront(context, inputs));
+        },
+    });
+    return {found, checked: {...view, probe: {...probe, setWavefrontProbe}}};
+}
+
+/** Fails where a solve that completed breaches the wavefront at a boundary; one that did not may. */
+function assertNoBreachInACompleteSolve({outcome}, breaches) {
+    const isComplete = 'stepped' in outcome && outcome.stepped.result.complete;
+    if (isComplete && breaches.length > 0) throw new Error(`a complete solve breaches the wavefront: ${breaches[0]}`);
 }
 
 /** The blocks of the ported functions that `items` leave unreached, solved in one instance of the solver. */
 export function unreachedBlocksOf(upstream, items) {
     return withPreciseCoverage(isSolverScript, take => {
-        const view = {...upstream, ...upstream.freshSolver()};
+        const {found, checked} = withWavefrontChecked({...upstream, ...upstream.freshSolver()});
         take();
-        for (const item of items) recordCase(view, item, boundaryId);
+        for (const item of items) {
+            const record = recordCase(checked, item, BOUNDARY_NAMING);
+            namingCase(item, () => assertNoBreachInACompleteSolve(record, found.splice(0)), BOUNDARY_NAMING);
+        }
         return zeroBlocks(take(), upstream);
     });
 }

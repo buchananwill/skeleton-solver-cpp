@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import {readFileSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {before, describe, it} from 'node:test';
-import {boundaryCase, boundaryId, ring} from './boundary_shapes.mjs';
-import {assertNamedCases, writeUnder} from './corpus.mjs';
+import {
+    BOUNDARY_NAMING, assertNamedCases, boundaryCase, boundaryFile, boundaryId, caseNamed, ring,
+} from './boundary_shapes.mjs';
+import {writeUnder} from './corpus.mjs';
 import {SOLVE_DIRECTORY} from './data_sets.mjs';
 import {
     ENVELOPE_CUTS, ROOT, dropFirst, emptyDirectory, plantedCopy, refusesEachCut, rewrite,
@@ -13,31 +15,29 @@ import {
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {blockKey, findGaps, unreachedBlocksOf} from './solve_coverage.mjs';
 import {assertNoOutlinePredicate, gatherSolve, gatherSolveCases} from './solve_corpus.mjs';
-import {formatSolveIndex, parseSolveIndex, solvePath, writeSolve} from './solve_format.mjs';
+import {formatSolveIndex, parseSolveIndex, writeSolve} from './solve_format.mjs';
 import {proveSolveData, proveSolveFiles} from './solve_proof.mjs';
+import {WITNESS_23_ID, WITNESS_27_ID} from './solve_families.mjs';
 import {recordCase} from './solve_record.mjs';
 import {assertSortWitnesses} from './solve_sorts.mjs';
-import {NEVER_CALLED, NOT_PORTED, SOLVER_FILES, STAGE_TEST, UNREACHED_BLOCKS} from './solve_unreached.mjs';
+import {
+    NEVER_CALLED, NOT_PORTED, SOLVER_FILES, STAGE_FEATURES, STAGE_TEST, UNREACHED_BLOCKS,
+} from './solve_unreached.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
 import {loadUpstream} from './upstream_modules.mjs';
-
-/** The features of the unit split, under which a stage row lies (`skeleton.solve_stages.<feature>.<row>`). */
-const FEATURES = [
-    'state', 'graph_edits', 'causality', 'denormalisation', 'links', 'arrivals', 'bisectors', 'splits', 'pricing',
-    'memo', 'event_order', 'coincidence', 'ladder', 'pair', 'triangle', 'layer_links', 'merges', 'layer_events',
-    'births', 'layer', 'driver', 'pipeline',
-];
 
 describe('the solve data', () => {
     const SQUARE = 'roster_reversed/single_square';
     const REFUSED = 'weighted_rosters/invisible_vertex_rectangle';
     let upstream;
     let gathered;
+    let cases;
     let written;
 
     before(() => {
         upstream = loadUpstream(ROOT, readPinnedSources(ROOT, UPSTREAM_COMMIT));
         gathered = gatherSolve(upstream);
+        cases = gathered.records.map(({item}) => item);
         written = emptyDirectory('solve');
         writeSolve(gathered, join(written, SOLVE_DIRECTORY));
     });
@@ -62,7 +62,7 @@ describe('the solve data', () => {
     });
 
     it('marks the 27-gon with DIFF-67 and nothing else', () => {
-        const marked = gathered.cases.filter(({deviation}) => deviation !== null)
+        const marked = cases.filter(({deviation}) => deviation !== null)
             .map(item => [boundaryId(item), item.deviation]);
         assert.deepEqual(marked, [['sort/regular_27', 'diff_67']]);
     });
@@ -85,17 +85,17 @@ describe('the solve data', () => {
     it('records a refusal without a trace, and a solve with one', () => {
         assert.ok('refusal' in recordNamed(REFUSED).outcome);
         const refusedFiles = failuresOf(planted(directory =>
-            writeUnder(directory, `${SOLVE_DIRECTORY}/${solvePath(recordNamed(REFUSED).item, 'trace')}`, 'planted\n')));
+            writeUnder(directory, `${SOLVE_DIRECTORY}/${boundaryFile(recordNamed(REFUSED).item, 'trace')}`, 'planted\n')));
         assert.ok(refusedFiles.some(failure => failure.startsWith('surplus: ')));
-        assert.ok(readFileSync(join(written, SOLVE_DIRECTORY, solvePath(recordNamed(SQUARE).item, 'trace')), 'utf8')
+        assert.ok(readFileSync(join(written, SOLVE_DIRECTORY, boundaryFile(recordNamed(SQUARE).item, 'trace')), 'utf8')
             .startsWith('skeleton_trace 1'));
     });
 
     it('fails on a changed result, a missing file, a surplus file and a changed index', () => {
-        const file = solvePath(recordNamed(SQUARE).item, 'case');
+        const file = boundaryFile(recordNamed(SQUARE).item, 'case');
         const changed = plantedFile(file, text => text.replace(/^complete 1$/m, 'complete 0'));
         assert.ok(changed.includes(`${SOLVE_DIRECTORY}/${file}: differs from the live gather`));
-        const trace = solvePath(recordNamed(SQUARE).item, 'trace');
+        const trace = boundaryFile(recordNamed(SQUARE).item, 'trace');
         const missing = failuresOf(planted(directory => rmSync(join(directory, SOLVE_DIRECTORY, trace))));
         assert.ok(missing.includes(`missing: ${SOLVE_DIRECTORY}/${trace}`));
         const surplus = failuresOf(planted(directory =>
@@ -121,7 +121,7 @@ describe('the solve data', () => {
     });
 
     it('fails where two cases have one id', () => {
-        const [first] = gathered.cases;
+        const [first] = cases;
         assert.throws(() => assertNamedCases([first, first]), /two cases are named exhibits\/seed_795/);
         assert.throws(() => assertNamedCases([boundaryCase('exhibits', 'Bad Name', [])]),
             /exhibits\/Bad Name is no family and name/);
@@ -134,12 +134,12 @@ describe('the solve data', () => {
     });
 
     it('fails where a single-loop step is of several rings, and not a holed one', () => {
-        const severalRings = {...upstream, ringsOfWavefront: () => [[0, 1, 2], [3, 4, 5]]};
+        const severalRings = {...upstream, unwatchedRingsOfWavefront: () => [[0, 1, 2], [3, 4, 5]]};
         const {item} = recordNamed(SQUARE);
-        assert.throws(() => recordCase(severalRings, item, boundaryId),
+        assert.throws(() => recordCase(severalRings, item, BOUNDARY_NAMING),
             /input 0 of boundary 0 is a step of 2 rings/);
         const holed = {...item, options: {holes: [{vertices: ring([[2, 2], [4, 2], [4, 4], [2, 4]])}]}};
-        assert.doesNotThrow(() => recordCase(severalRings, holed, boundaryId));
+        assert.doesNotThrow(() => recordCase(severalRings, holed, BOUNDARY_NAMING));
     });
 
     describe('the index', () => {
@@ -164,23 +164,32 @@ describe('the solve data', () => {
     });
 
     describe('the sorts of the witnesses', () => {
-        const sortCase = name => gathered.cases.find(item => item.family === 'sort' && item.name === name);
-        const squareAs = name => ({...recordNamed(SQUARE).item, family: 'sort', name});
+        const witness = id => caseNamed(cases, id);
+        const asWitness = (item, id) => {
+            const [family, name] = id.split('/');
+            return {...item, family, name};
+        };
+        const squareAs = id => asWitness(recordNamed(SQUARE).item, id);
 
         it('holds for the 23-gon and the 27-gon', () => {
-            assert.doesNotThrow(() => assertSortWitnesses(upstream, gathered.cases));
+            assert.doesNotThrow(() => assertSortWitnesses(upstream, cases));
         });
 
         it('fails where the 23-gon makes no sort of 64 items, and where the 27-gon makes none that differs', () => {
-            assert.throws(() => assertSortWitnesses(upstream, [squareAs('regular_23'), squareAs('regular_27')]),
+            assert.throws(() => assertSortWitnesses(upstream, [squareAs(WITNESS_23_ID), squareAs(WITNESS_27_ID)]),
                 /the 23-gon makes no sort of 64 items or more/);
-            assert.throws(() => assertSortWitnesses(upstream, [sortCase('regular_23'), squareAs('regular_27')]),
+            assert.throws(() => assertSortWitnesses(upstream, [witness(WITNESS_23_ID), squareAs(WITNESS_27_ID)]),
                 /the 27-gon makes no sort of 64 items or more that a textbook merge sort orders otherwise/);
+        });
+
+        it('fails where the 23-gon makes a sort of 64 items that a textbook sort orders otherwise', () => {
+            const largeAs23 = asWitness(witness(WITNESS_27_ID), WITNESS_23_ID);
+            assert.throws(() => assertSortWitnesses(upstream, [largeAs23, witness(WITNESS_27_ID)]),
+                /the 23-gon makes a sort of 64 items or more that a textbook merge sort orders otherwise/);
         });
     });
 
     describe('the block coverage', () => {
-        const caseNamed = name => gathered.cases.find(item => item.name === name);
         const square = () => recordNamed(SQUARE).item;
         const CROSS_RING_RUNS = {file: 'vertex-event', fn: 'crossRingRuns', block: NEVER_CALLED};
 
@@ -190,7 +199,7 @@ describe('the solve data', () => {
             };
             const reachedBy = item =>
                 !unreachedBlocksOf(upstream, [item]).some(block => blockKey(block) === blockKey(byPlace));
-            assert.equal(reachedBy(caseNamed('event_order_tie_first')), true);
+            assert.equal(reachedBy(caseNamed(cases, 'branches/event_order_tie_first')), true);
             assert.equal(reachedBy(square()), false);
         });
 
@@ -218,17 +227,31 @@ describe('the solve data', () => {
         it('fails the proof where a case that reaches a block is dropped', () => {
             const kept = ({family}) => family !== 'branches';
             const dropped = {
-                cases: gathered.cases.filter(kept),
                 index: gathered.index.filter(kept),
                 records: gathered.records.filter(({item}) => kept(item)),
             };
             assert.ok(proveSolveData(upstream, dropped, written).some(failure => failure.includes('no case reaches')));
         });
 
+        it('reads a complete solve\'s breach of the wavefront at a boundary, and lets an incomplete one breach', () => {
+            const breaching = {
+                ...upstream,
+                freshSolver: () => {
+                    const fresh = upstream.freshSolver();
+                    return {...fresh, probe: {...fresh.probe, checkWavefront: () => ['W1: planted']}};
+                },
+            };
+            assert.throws(() => unreachedBlocksOf(breaching, [square()]),
+                /case roster_reversed\/single_square: a complete solve breaches the wavefront: W1: planted/);
+            assert.doesNotThrow(() => unreachedBlocksOf(breaching, [caseNamed(cases, 'unwound/square')]));
+        });
+
         it('keeps each reviewed entry to one verdict, one block, a ported file and a named stage row', () => {
             const keys = UNREACHED_BLOCKS.map(blockKey);
             assert.equal(new Set(keys).size, keys.length);
-            const rowOfFeature = new RegExp(`^skeleton\\.solve_stages\\.(${FEATURES.join('|')})\\.[a-z0-9_]+$`);
+            const groups = UNREACHED_BLOCKS.map(({by}) => by).filter((by, i, all) => by !== all[i - 1]);
+            assert.equal(new Set(groups).size, groups.length, 'a by that names two groups');
+            const rowOfFeature = new RegExp(`^skeleton\\.solve_stages\\.(${STAGE_FEATURES.join('|')})\\.[a-z0-9_]+$`);
             for (const {file, verdict, by} of UNREACHED_BLOCKS) {
                 assert.ok(SOLVER_FILES.includes(file));
                 assert.ok([NOT_PORTED, STAGE_TEST].includes(verdict));

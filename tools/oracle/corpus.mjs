@@ -2,7 +2,6 @@
 // 33 to 37).
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
-import {boundaryId} from './boundary_shapes.mjs';
 
 /** Upstream's name mechanically lowered (decision 33). */
 function lowered(title) {
@@ -27,6 +26,9 @@ export function casePath({suite, name}, extension) {
     return `cases/${suite}/${name}.${extension}`;
 }
 
+/** How the corpus's cases are named in a failure and filed: one concept, held once. */
+export const CASE_NAMING = {identify: caseId, pathOf: casePath};
+
 /** Writes the file at `path` under `directory`, making the directories it needs. */
 export function writeUnder(directory, path, text) {
     const target = join(directory, path);
@@ -42,18 +44,6 @@ export function assertUniqueIds(items, identify) {
         if (ids.has(id)) throw new Error(`two cases are named ${id}`);
         ids.add(id);
     }
-}
-
-const NAME = /^[a-z0-9_]+$/;
-
-/** Fails where a case has a family or a name that is no lower-case words, or two cases have one id. */
-export function assertNamedCases(cases) {
-    for (const item of cases) {
-        if (!NAME.test(item.family) || !NAME.test(item.name)) {
-            throw new Error(`${boundaryId(item)} is no family and name`);
-        }
-    }
-    assertUniqueIds(cases, boundaryId);
 }
 
 export function gatherCases(upstream) {

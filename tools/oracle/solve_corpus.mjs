@@ -2,9 +2,9 @@
 // `branches`. A case's files lie at `<family>/<name>.case` and `.trace` under the solve directory. The gather records
 // every case, with the checks that a record makes of itself and the sorts that the two witnesses must show; upstream
 // computes every expectation, and the index names a deviation and judges nothing else.
-import {assertNamedCases, gatherCases} from './corpus.mjs';
+import {gatherCases} from './corpus.mjs';
 import {outlineOf, prepareRaw} from './boundary_probe.mjs';
-import {boundaryCase, boundaryId, hasHoles} from './boundary_shapes.mjs';
+import {BOUNDARY_NAMING, assertNamedCases, boundaryCase, boundaryId, hasHoles} from './boundary_shapes.mjs';
 import {gatherNamedFamilies} from './solve_families.mjs';
 import {branchCases} from './solve_branches.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -34,8 +34,9 @@ export function gatherSolveCases(upstream) {
 /** The index's cases, as `{family, name, deviation}`. */
 const indexOf = cases => cases.map(({family, name, deviation}) => ({family, name, deviation}));
 
+/** The records of every case, whose items are the cases, and the index. */
 export function gatherSolve(upstream) {
     const cases = gatherSolveCases(upstream);
     assertSortWitnesses(upstream, cases);
-    return {cases, index: indexOf(cases), records: cases.map(item => recordCase(upstream, item, boundaryId))};
+    return {records: cases.map(item => recordCase(upstream, item, BOUNDARY_NAMING)), index: indexOf(cases)};
 }

@@ -134,11 +134,12 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
     ];
 }
 
-export function formatCase({item, outcome}, identify) {
+export function formatCase(record, naming) {
+    const {item, outcome} = record;
     return namingCase(item, () => {
-        const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
+        const solve = isRefused(record) ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
         return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
-    }, identify);
+    }, naming);
 }
 
 /** One boundary's delta records: interior ids alone for the offset bounds and the links. */
@@ -176,12 +177,12 @@ export function formatTrace(record) {
     ]);
 }
 
-/** A record's case file and, unless it was refused, its trace file, each as `{path, text}` at `pathOf(item, kind)`. */
-export function recordFiles(record, pathOf, identify) {
-    const trace = formatTrace(record);
+/** A record's case file and, unless it was refused, its trace file, each as `{path, text}` as `naming` files it. */
+export function writtenFiles(record, naming) {
+    const {item} = record;
     return [
-        {path: pathOf(record.item, 'case'), text: formatCase(record, identify)},
-        ...trace === null ? [] : [{path: pathOf(record.item, 'trace'), text: trace}],
+        {path: naming.pathOf(item, 'case'), text: formatCase(record, naming)},
+        ...isRefused(record) ? [] : [{path: naming.pathOf(item, 'trace'), text: formatTrace(record)}],
     ];
 }
 
