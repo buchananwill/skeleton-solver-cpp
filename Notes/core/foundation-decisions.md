@@ -45,8 +45,9 @@ tests/                              CMakeLists.txt, run_suite.cmake, test_manife
 Scripts/dev.py                      the one command; cmake/development_flags.json is the one home of its flags
 Scripts/  (modules, no command line) toolchains.py (pins, developer environment, search paths), programs.py (Refusal,
                                     bare_environment, reach), windows_api.py (8.3 names, job objects),
-                                    builds.py, stages.py (where a stage runs), pin_checks.py (the cache and pin
-                                    checks), cmake_cache.py (reads a CMake cache), judging.py (the manifest,
+                                    builds.py, sessions.py (the session, and where a stage runs), pin_checks.py (the
+                                    cache and pin checks) (both amended by SSC.D225 and SSC.D233),
+                                    cmake_cache.py (reads a CMake cache), judging.py (the manifest,
                                     list and reports, judged: shared by test and gate), lint.py,
                                     lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
                                     lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,

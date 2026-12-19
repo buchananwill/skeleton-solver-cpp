@@ -2,8 +2,7 @@
 verification decisions 7 to 11; headless demo decisions 16 and 33; LLVM 22 toolchain decisions 12 to 22).
 
 Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
-one. Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage
-adds. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
+one. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
 in WSL by a name its own `PATH` resolves under `/usr`.
 """
 
@@ -21,9 +20,9 @@ import pin_checks
 import programs
 import toolchains
 from programs import Refusal
-from stages import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, run_stage, run_wsl, tail_of,
-                    wsl_path)
-from toolchains import REPOSITORY, Toolchain, Verdict, worst
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root, run_stage,
+                      run_wsl, tail_of, wsl_path)
+from toolchains import Toolchain, Verdict, worst
 
 PRESETS = (
     "windows_msvc", "windows_clang", "linux_gcc", "linux_clang", "windows_msvc_fma", "windows_clang_fma",
@@ -62,7 +61,7 @@ def require_preset(preset: str) -> None:
 
 
 def build_directory(session: Session) -> Path:
-    return REPOSITORY / "build" / session.preset
+    return toolchains.REPOSITORY / "build" / session.preset
 
 
 def require_success(what: str, done: Done) -> None:
@@ -78,8 +77,7 @@ def cmake_tool(session: Session, name: str) -> Path:
 
 def cmake_variables(session: Session) -> dict[str, str]:
     """What CMake alone is given beyond its environment: the host's pinned root, whatever the caller's value."""
-    root = toolchains.LINUX_LLVM if is_linux(session) else toolchains.WINDOWS_LLVM.as_posix()
-    return {toolchains.LLVM_VARIABLE: root}
+    return {toolchains.LLVM_VARIABLE: pinned_llvm_root(session)}
 
 
 def run_cmake(session: Session, *arguments: str) -> Done:
@@ -133,10 +131,12 @@ def require_build_type(session: Session, cache: Path) -> None:
 
 
 def configure_arguments(session: Session, cache: Path) -> list[str]:
-    """An existing cache is checked before CMake reads it, and a clang preset's stale one is configured afresh."""
+    """An existing cache is refused unless its tools are inside the roots, and then asked whether it is stale."""
     if not cache.is_file():
         return ["--preset", session.preset]
-    return ["--preset", session.preset, *(["--fresh"] if pin_checks.needs_fresh_configure(session, cache) else [])]
+    held = pin_checks.held_tools(session, cache)
+    fresh = ["--fresh"] if pin_checks.needs_fresh_configure(session, cache, held) else []
+    return ["--preset", session.preset, *fresh]
 
 
 def configure(session: Session) -> str:
@@ -187,10 +187,10 @@ def svg_tool(session: Session) -> pictures.Run:
 
 
 def picture_problems(session: Session) -> list[str]:
-    cases = pictures.read_cases(REPOSITORY)
+    cases = pictures.read_cases(toolchains.REPOSITORY)
     run = svg_tool(session)
-    pictures.empty_directory(REPOSITORY / picture_directory(session.preset))
-    return pictures.check_problems(run, REPOSITORY, picture_directory(session.preset), cases)
+    pictures.empty_directory(toolchains.REPOSITORY / picture_directory(session.preset))
+    return pictures.check_problems(run, toolchains.REPOSITORY, picture_directory(session.preset), cases)
 
 
 def unfiltered_problems(session: Session) -> list[str]:
@@ -207,16 +207,16 @@ def test(session: Session) -> str:
     reports = judging.report_directory(build_directory(session))
     judging.clear_reports(reports)
     # Gone until the picture check draws, so that a run that stops before it leaves nothing to compare.
-    pictures.remove_directory(REPOSITORY / picture_directory(session.preset))
+    pictures.remove_directory(toolchains.REPOSITORY / picture_directory(session.preset))
     build(session)
-    manifest = judging.read_manifest(REPOSITORY)
+    manifest = judging.read_manifest(toolchains.REPOSITORY)
     selected = judging.select(filter_, manifest)
     if not selected:
         raise BuildFailure([f"the filter selects no test of the manifest: {filter_}"])
     ran = run_suites(session, sorted({judging.suite_of(name) for name in selected}))
     listed = judging.select(filter_, list_tests(session))
     reported, unread = judging.read_reports(reports)
-    judgement = judging.judge(REPOSITORY, manifest, selected, listed, reported)
+    judgement = judging.judge(toolchains.REPOSITORY, manifest, selected, listed, reported)
     beyond = unfiltered_problems(session) if filter_ is None else []
     problems = [*unread, *judgement.problems, *beyond]
     if problems:
@@ -229,9 +229,9 @@ def render_of(cases: Sequence[pictures.Case]) -> Goal:
 
     def render(session: Session) -> str:
         build(session)
-        directory = REPOSITORY / RENDER_DIRECTORY
+        directory = toolchains.REPOSITORY / RENDER_DIRECTORY
         pictures.empty_directory(directory)
-        problems = pictures.draw_cases(svg_tool(session), REPOSITORY, RENDER_DIRECTORY, cases)
+        problems = pictures.draw_cases(svg_tool(session), toolchains.REPOSITORY, RENDER_DIRECTORY, cases)
         (directory / pictures.PAGE).write_text(pictures.index_page(cases), encoding="utf-8", newline="\n")
         if problems:
             raise BuildFailure(problems)
@@ -276,9 +276,9 @@ def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filt
 def compare_pictures(presets: Sequence[str]) -> Verdict:
     """Every preset's pictures byte for byte the reference preset's. A preset that did not reach its picture check has
     no directory and is passed over, as it has already said why."""
-    cases = pictures.roster_cases(pictures.read_cases(REPOSITORY))
-    reference = REPOSITORY / picture_directory(REFERENCE_PRESET)
-    drawn = [REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
+    cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
+    reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
+    drawn = [toolchains.REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
     problems = [problem for directory in drawn if reference.is_dir() and directory.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
     for problem in problems:

@@ -27,10 +27,11 @@ ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every wa
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
+CHECK_NAME = r"[\w.+=-]+"
 # It names no file, so no diagnostic holds it, and the check list that brackets it may name it anywhere.
-CONFIGURATION_ERROR_LINE = re.compile(rf"\[(?:[\w.+=-]+,)*{CONFIGURATION_ERROR}(?:,[\w.+=-]+)*\]")
-DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
-                        r"\[(?P<checks>[\w.,+=-]+)\]$", re.MULTILINE)
+CONFIGURATION_ERROR_LINE = re.compile(rf"\[(?:{CHECK_NAME},)*{CONFIGURATION_ERROR}(?:,{CHECK_NAME})*\]")
+DIAGNOSTIC = re.compile(rf"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
+                        rf"\[(?P<checks>{CHECK_NAME}(?:,{CHECK_NAME})*)\]$", re.MULTILINE)
 
 
 def flag_list(value: object) -> list[str]:

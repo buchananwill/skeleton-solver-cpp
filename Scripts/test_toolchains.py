@@ -14,7 +14,7 @@ from unittest import mock
 import lint_proof
 import programs
 import toolchains
-from test_support import resolved_toolchain
+from test_support import junction, resolved_toolchain
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 from toolchains import Verdict
 
@@ -195,16 +195,10 @@ class RootsTest(unittest.TestCase):
             toolset = Path(folder) / "VC" / "Tools" / "MSVC"
             (toolset / "14.43.34808" / "include").mkdir(parents=True)
             (toolset / "14.44.35207").mkdir()
-            link = Path(folder) / "headers"
-            made = programs.run([SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link,
-                                 toolset / "14.43.34808" / "include"], programs.bare_environment())
-            self.assertEqual(made.returncode, 0, made.stderr)
-            try:
-                environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
-                with self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir"):
-                    toolchains.require_toolset_headers([str(link)], environment)
-            finally:
-                os.rmdir(link)
+            environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
+            with (junction(Path(folder) / "headers", toolset / "14.43.34808" / "include") as link,
+                  self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir")):
+                toolchains.require_toolset_headers([str(link)], environment)
 
     def test_visual_studio_s_llvm_is_dropped_from_each_search_path_and_nothing_else_is_touched(self):
         llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
@@ -228,7 +222,8 @@ class RootsTest(unittest.TestCase):
 
 
 class ClangRunTest(unittest.TestCase):
-    """A clang that does not answer is refused, at each of the three questions that `check_clang_reports` asks."""
+    """A clang that does not answer is refused, at each question that `check_clang_reports` asks and at the version
+    that `require_version` asks."""
 
     GOOD = subprocess.CompletedProcess([], 0, b"C:\\vs\\lib\\clang\\22\n", b"")
     BAD = subprocess.CompletedProcess([], 1, b"", b"it broke")

@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 CACHE_NAME = "CMakeCache.txt"
-COMPILER_RECORD = "CMakeCXXCompiler.cmake"  # under CMakeFiles/<version>/
+CXX_COMPILER = "CMAKE_CXX_COMPILER"  # the cache entry that holds the compiler
+COMPILER_RECORD = "CMakeCXXCompiler.cmake"  # under CMakeFiles/<version>/; the compiler CMake builds with
 CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER)?"
                           r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"
                           r"|LINKER|AR|RANLIB|NM|OBJCOPY|OBJDUMP|STRIP|READELF|ADDR2LINE|DLLTOOL|GCOV|MT"

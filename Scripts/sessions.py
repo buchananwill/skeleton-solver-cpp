@@ -1,13 +1,11 @@
-"""Where a preset's stage runs: the session that names it, and the programs that run for it on Windows or in WSL
-(foundation decisions 28 to 30, 40 to 44; verification decisions 7 to 11).
+"""The session of a preset, and where its stages run: on Windows, or in WSL (foundation decisions 28 to 30, 40 to 44;
+verification decisions 7 to 11).
 
 Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage adds.
 """
 
 from __future__ import annotations
 
-import os
-import posixpath
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -16,12 +14,11 @@ from typing import NamedTuple
 import programs
 import toolchains
 from programs import SYSTEM32, WINDOWS, Refusal
-from toolchains import REPOSITORY, Toolchain
+from toolchains import Toolchain
 
 WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
 LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
-LINUX_ROOT = "/usr"
 STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
 BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
 TIMEOUT_EXIT = 124  # `timeout` stopped what it ran
@@ -55,6 +52,16 @@ def is_clang(session: Session) -> bool:
     return "clang" in session.preset.split("_")
 
 
+def pinned_llvm_root(session: Session) -> str:
+    """The pinned LLVM of the session's host, as CMake and clang spell a path."""
+    return toolchains.LINUX_LLVM if is_linux(session) else toolchains.WINDOWS_LLVM.as_posix()
+
+
+def pinned_llvm_tool(session: Session, name: str) -> str:
+    suffix = "" if is_linux(session) else ".exe"
+    return f"{pinned_llvm_root(session)}/bin/{name}{suffix}"
+
+
 def wsl_path(path: Path) -> str:
     return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
 
@@ -67,7 +74,7 @@ def tail_of(done: Done) -> list[str]:
 def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], seconds: float) -> Done:
     """A timeout fails the stage as verification decision 11 says."""
     try:
-        return programs.run(command, environment, cwd=REPOSITORY, seconds=seconds)
+        return programs.run(command, environment, cwd=toolchains.REPOSITORY, seconds=seconds)
     except programs.Timeout as timeout:
         raise BuildFailure([str(timeout)]) from timeout
 
@@ -75,10 +82,16 @@ def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], sec
 def run_wsl(words: Sequence[str], variables: Mapping[str, str]) -> Done:
     programs.require_tool(WSL, [WINDOWS])
     inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
-    command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(REPOSITORY), "--exec", "timeout", str(STAGE_SECONDS), *inside]
+    command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(toolchains.REPOSITORY), "--exec", "timeout",
+               str(STAGE_SECONDS), *inside]
     done = run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
     require_ran_in_wsl(" ".join(words), done)
     return done
+
+
+def run_in_wsl(command: Sequence[str | Path]) -> Done:
+    """A program in WSL, in an environment of the three variables alone: a `toolchains.Run` for the Linux host."""
+    return run_wsl([str(word) for word in command], {})
 
 
 def wsl_message(done: Done) -> str:
@@ -92,33 +105,3 @@ def require_ran_in_wsl(what: str, done: Done) -> None:
         raise BuildFailure([programs.stopped_line(STAGE_SECONDS, what), *tail_of(done)])
     if done.returncode in UNRUN_EXITS or done.returncode > LAST_LINUX_EXIT:
         raise Refusal(f"WSL could not run {what}, exit code {done.returncode}: {wsl_message(done)}")
-
-
-def is_inside_linux(value: str, roots: Sequence[str]) -> bool:
-    normal = posixpath.normpath(value)
-    return posixpath.isabs(value) and any(normal == root or normal.startswith(f"{root}/") for root in roots)
-
-
-def require_inside_linux(shown: str, value: str, roots: Sequence[str]) -> None:
-    """The WSL twin of `programs.require_inside`, on the text alone; `shown` is what the refusal names."""
-    if not is_inside_linux(value, roots):
-        raise Refusal(f"outside the allowed roots, not opened: {shown}")
-
-
-def resolved_in_wsl(values: Sequence[str]) -> list[str]:
-    """The values with their links followed, by `realpath` (which opens nothing); run on values already inside."""
-    done = run_wsl(["realpath", "-m", "--", *values], {})
-    resolved = programs.text_of(done.stdout).splitlines()
-    if done.returncode != 0 or len(resolved) != len(values):
-        raise Refusal("WSL could not resolve the cached tool paths")
-    return resolved
-
-
-def resolved_paths(session: Session, values: Sequence[str]) -> list[str]:
-    """The values with their links followed, to be compared: by `realpath` in WSL, and in Windows by its own, in the
-    one spelling that paths are compared in as text."""
-    if not values:
-        return []
-    if is_linux(session):
-        return resolved_in_wsl(values)
-    return [toolchains.spelling(os.path.realpath(value)) for value in values]

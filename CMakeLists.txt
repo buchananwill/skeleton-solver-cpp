@@ -60,33 +60,13 @@ endfunction()
 skeleton_solver_apply_build_mode()
 
 set(skeleton_solver_asan_runtime "")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sanitizer_runtime.cmake")
 if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*address")
     execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-resource-dir
         OUTPUT_VARIABLE resource_directory OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     cmake_path(CONVERT "${resource_directory}" TO_CMAKE_PATH_LIST resource_directory NORMALIZE)
-    set(skeleton_solver_asan_runtime "${resource_directory}/lib/windows/clang_rt.asan_dynamic-x86_64.dll")
-    if(NOT EXISTS "${skeleton_solver_asan_runtime}")
-        message(FATAL_ERROR "skeleton_solver: the compiler has no ${skeleton_solver_asan_runtime}, "
-            "which an address-sanitised build runs on")
-    endif()
+    skeleton_solver_find_sanitizer_runtime("${resource_directory}")
 endif()
-
-# Clang 22 links the address sanitizer on Windows as a DLL whatever the C runtime, and a program finds it beside itself.
-function(skeleton_solver_deploy_sanitizer_runtime target)
-    if(NOT skeleton_solver_asan_runtime)
-        return()
-    endif()
-    get_target_property(output_directory ${target} RUNTIME_OUTPUT_DIRECTORY)
-    if(NOT output_directory)
-        set(output_directory "${CMAKE_CURRENT_BINARY_DIR}")
-    endif()
-    get_property(deployed GLOBAL PROPERTY skeleton_solver_deployed_directories)
-    if(output_directory IN_LIST deployed)
-        return()
-    endif()
-    set_property(GLOBAL APPEND PROPERTY skeleton_solver_deployed_directories "${output_directory}")
-    file(COPY "${skeleton_solver_asan_runtime}" DESTINATION "${output_directory}")
-endfunction()
 
 # The framework is added before the warnings, so that it inherits none of them.
 add_subdirectory(tests/third_party)
