@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 5 Journal
 
-**This is the head of the thread**, continuing [session 4](standalone-solver-journal-04.md). Decisions continue at 209
-and findings at F102, cited project-wide as SSC.D209 and SSC.F102.
+**Superseded as head by [session 6](standalone-solver-journal-06.md),** closed at Codex arc lead bootstrap after the
+session 5 handover on 2026-12-20 with decision 305 and finding F116. Continues [session
+4](standalone-solver-journal-04.md). Decisions continue at 209 and findings at F102, cited project-wide as SSC.D209 and
+SSC.F102.
 
 ## Reading order for a fresh context
 
@@ -1409,6 +1411,8 @@ For the lead:
   - **Sequence:** the lint-limit spec returns; an implementer builds it (a small tooling unit, reviewed, then one
     `tooling` run); the held jobs (the post-review revisions of units 6, 8 with 9, 10, G2, G3, the unit 5 revision, node
     9's units 1 and 2 on the document branch) are dispatched as the load falls; the user is told when the pause ends.
+  - **AMENDED by decision SSC.D310:** The pause ends on integration of the verified mutex and revised lint cadence.
+    Update existing worktrees before scheduling overlapping checks.
 - **302. The lint-limit spec (3b53e00: lint decisions 86 to 94 and §5, verification 8 amended) is in as proposed, and
   the lead dispatches its implementation on a branch under provisional answers while the user ratifies §5.**
   - **The spec:** one lint run at a time may run its clang stage across every worktree and clone (86); the lock is an

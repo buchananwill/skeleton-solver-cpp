@@ -108,8 +108,8 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
 
 4. **`check` formats and runs the text rules on the window's two directories and leaves their clang-tidy to
    `viewer check`** (SSC.D204, question 9, amending lint's "everything"), as their headers exist only after a fetch and
-   `check` is offline. `check` prints how many files that leaves, and a change to either directory goes to review with
-   both operations passed.
+   `check` is offline. `check` prints how many files that leaves. After review, a change to either directory requires
+   a passing `check` before the viewer build and a passing `viewer check` to close (SSC.D307).
 5. **`viewer check` builds the preset, tidies those files against the fetched headers as system headers and runs the
    frame check**, ending `viewer: PASS`, `FAIL`, or `INCOMPLETE` where an archive is neither held nor downloadable.
 6. **The frame check is a program under `tests/` that drives the production host, so the viewer has no test mode**

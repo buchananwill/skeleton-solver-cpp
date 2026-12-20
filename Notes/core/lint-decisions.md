@@ -193,9 +193,10 @@ def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run 
     installed `core.autocrlf=true` on checkout, lint refuses a CRLF file, and `format` writes LF.
 60. **A hook formats as agents write**: after a `Write` or `Edit` of a C++ file it runs `dev.py format` on that file
     alone and hands a refusal back to the agent; what a shell command wrote is caught by `check`.
-61. **`check` passes before review** (SSC.D59, SSC.D60): it builds nothing and reports the commit and whether the tree
-    is clean. An implementer returns a draft or revision only with its `PASS` on a clean commit, and the lead
-    dispatches no reviewer without it.
+61. **The lead schedules lint at least once per build** (SSC.D307, amending SSC.D59 and SSC.D60). Drafts and
+    revisions reach review as clean commits. The lead may request earlier lint when useful. Before each standalone
+    build or rebuild the verifier requires a full `check` to pass on the clean commit being built. A single
+    verification sweep checks once before building its presets (verification 8). The edit hook remains format-only.
 
 ### The helper sweep (SSC.D124, SSC.D125)
 
@@ -352,13 +353,12 @@ def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run 
     "foundation 52" becomes "lint n". "foundation 19" and every citation of decisions 40 to 44 stay. §4 lists the
     places.
 
-### One clang stage at a time on the machine (SSC.D296)
+### One clang stage at a time per Windows account (SSC.D296, SSC.D308, SSC.D310)
 
-86. **One lint run at a time runs its clang stage on this machine, whatever its worktree or clone**: a run's pool
-    already starts one process per logical CPU (decision 90), so two runs' pools only share the same processors, finish
-    no sooner and multiply memory. It is one lock keyed by nothing, as the contended resource is the machine, and a
-    key by the repository's top-level path would part the worktrees, each of which has its own. Its count is §5's
-    question 1.
+86. **One lint run per Windows account on this machine runs its clang stage at a time across all worktrees and
+    clones** (SSC.D308). A run's pool already starts one process per logical CPU (decision 90), so two pools finish
+    no sooner and multiply memory. Each account uses one lock in its local folder (decision 87). A key based on
+    the repository path would give each worktree its own lock.
 87. **The lock is an exclusive lock that the operating system holds for the process**, on `lint.lock` in
     `LOCK_FOLDER`, under the user's local `Temp`, which `windows_api.local_application_data` finds through the shell's
     known folder and never through `TEMP` or `TMP`: foundation 42 takes the temporary directory from the caller, and a
@@ -372,16 +372,15 @@ def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run 
     the lock, and empties it the same way before it lets go, so that every write is made under the lock and only a
     killed holder leaves a record. A waiter names a holder only when the record's id is running with its creation time
     (`windows_api.creation_time`); an empty record, or one whose process has ended or whose id is reused, names none.
-89. **The lock covers lint's clang stage alone, which is `lint_tidy`'s two passes**, clang's preprocessor for decision
+89. **The lock covers lint's clang stage and the tooling sample proof.** The two `lint_tidy` passes use clang's preprocessor for decision
     50 and clang-tidy for decision 49, as `lint_paths` runs them for `lint`, for `check` and for `verify`'s `check`. It
     runs every file's other passes, formatting and the text rules, first and unheld, then holds the lock across one
     `parallel_map` of the clang passes and lets go before it reports; a run with no file for them takes no lock.
-    `format`, the source checks and every other operation are not held, and `verify`'s and `test`'s builds and tests
-    never wait on it: they have their own rules (verification 10 and 11, SSC.D196). Whether `tooling`'s sample proof
-    is held is §5's question 3.
+    The entire `lint_proof.prove` sample proof takes the same lock because it also starts a pool of clang processes.
+    Formatting, source checks, builds and test execution stay outside the lock (verification 10 and 11, SSC.D196).
 90. **The per-run pool stays bounded as it is**: both maps of a run are `programs.parallel_map`, at most
-    `os.cpu_count()` at once, so at most one such pool of lint's clang processes runs on the machine. Outside that count
-    are the sample proof and a killed run's orphans, as closing a job object stops nothing; each orphan ends within
+    `os.cpu_count()` at once, so at most one such pool of lint's clang processes runs per account. Outside that count
+    are a killed run's orphans, as closing a job object stops nothing. Each orphan ends within
     `programs.run`'s 600 s.
 91. **A waiter retries the lock once a second, says why it waits, and refuses after `WAIT_SECONDS`, never hanging**:
     when it first finds the lock held, and again when the holder changes, it prints and flushes
@@ -390,15 +389,15 @@ def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run 
     prints `refused: waited <s> s for clang, held by` and the holder as its last waiting line named it, prints no
     finding, and ends `INCOMPLETE` with exit status 2 (foundation 27); in `verify` that ends the `verify` there, as any
     refusal of its `check` does. The order in which waiters are admitted is unspecified, and the wait bounds any.
-    Its length is §5's question 2.
+    The limit is 3,600 seconds (SSC.D310).
 92. **The lock changes nothing that a run reports**: a run that finds it free prints byte for byte what it printed
     before decision 86, and one that waited prints the same after its waiting lines. Each file's report is its unheld
     passes' and then its clang passes', in `file_findings`'s order, so no finding, refusal, waiver line, verdict or exit
     status moves. `file_findings` keeps all its passes, through `run_passes`, for the sample proof. No operation,
     option or flag names the lock, its count or its wait (foundation 40): each is a constant in `lint_lock.py`.
-93. **`tooling` proves the lock with `LOCK_FOLDER` and `WAIT_SECONDS` patched in process, never with the real folder**,
-    so that a tooling run neither waits on nor blocks a real one; a tooling test that runs a real `lint` or `check`
-    takes the real lock as any run does, and reads its lines past any waiting line:
+93. **Contention tests patch `LOCK_FOLDER` and `WAIT_SECONDS` in process** so simulated holders never block a
+    real run. The sample proof and tests that invoke real `lint` or `check` take the real lock. Tests read past any
+    waiting line:
     - held by a stub: a stub process takes the lock and records itself, and a clang stage waits, prints the waiting line
       naming the stub's id and root, and once the stub lets go returns the report and prints the lines an unheld run
       gives;
@@ -433,10 +432,10 @@ def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run 
   and `Scripts/value_parameters.py` (55); `Scripts/lint_waivers.py` (51); and decision 1 of
   [verification tiers](./verification-decisions.md), "(foundation 61)".
 
-## 5. Questions for the user
+## 5. User rulings (SSC.D307, SSC.D310)
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | How many runs does decision 86's lock admit at once? | **One.** A run's pool is one process per logical CPU, so the machine sustains one run; admitting n needs each pool cut to its share, which leaves the total work's time unchanged and makes every run finish later. A computed count, such as logical CPUs or memory over one run's need, is a counting semaphore of n lock files and an unmeasured divisor. |
-| 2 | How long does a waiter wait before its refusal (decision 91)? | **60 minutes**, a constant beside the lock: ten delegates' checks queued behind one another at a few minutes each for a lone clang stage *(unmeasured)* fit with room, and a longer wait only delays the refusal of a run that is stuck. It is revised once a lone clang stage is measured. |
-| 3 | Is `tooling`'s sample proof (`lint_proof.prove`), whose pool also starts clang-tidy on every logical CPU, held by the same lock? | **Yes, in the same unit**: one more call of `lint_lock.held`, around the whole proof, whose other passes are small beside its clang work. It contends for the same processors, and decision 90 leaves it outside the count until then. |
+| Setting | Approved value |
+|---|---|
+| Concurrent clang stages | One per Windows account across all worktrees and clones |
+| Maximum wait | 60 minutes, then `INCOMPLETE` |
+| Tooling sample proof | Hold the same lock for the entire proof |

@@ -184,9 +184,12 @@ For the lead:
     It covers Linux x64, both ARM64 toolchains, a build without exceptions and the FP-environment tests under
     GoogleTest.
   - The spec writer has no WSL permission: SSC.D57 covers the framework probe alone.
+  - **AMENDED by decision SSC.D307:** Keep formatting before review. Schedule full lint for builds and earlier at lead
+    discretion.
 - **60. The user, 2026-12-17: Formatting and lint before review is agreed, and the pin to Visual Studio's LLVM 19.1.5 is
   accepted on condition that the whole toolchain works outside the UBT environment.**
   - It confirms SSC.D59's ordering. The pin does not stand until that condition is shown by measurement.
+  - **AMENDED by decision SSC.D307:** Lint frequency now follows the build cadence. Formatting remains in place.
 - **61. The user, 2026-12-17: The repository has a standing, one-shot script that shrinks every operation to a single
   command, with any arguments packed into that script.**
   - The lead's reading, not the user's words: one entry script under Scripts/ covers format, lint, the pre-review check,

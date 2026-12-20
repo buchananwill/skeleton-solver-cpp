@@ -84,8 +84,9 @@ Before returning a draft:
 - Re-read every touched file against the loaded rules that `python Scripts/dev.py check` does not own.
 - Check that production code carries no test seam (`CT.R13 no-test-seam`). If a test cannot reach a behaviour through
   the production surface, redesign the test.
-- Run `python Scripts/dev.py format`, commit with a message that says the work is unbuilt, then run
-  `python Scripts/dev.py check`. Return a draft or a revision only with `check: PASS` on a clean commit.
+- Format touched C++ files with `python Scripts/dev.py format <path ...>`. Commit the unbuilt work and confirm
+  `git status --short` is empty. Return the clean commit for review. Run extra lint only when the lead requests it
+  (SSC.D307). The verifier owns the full check before each build.
 - Open the declaration of every project symbol you call, and check that every new include resolves.
 
 ## 3. Return the draft unbuilt
@@ -131,7 +132,7 @@ record says the environment cannot build, mark the work **unverified**, prominen
 - Verdict: "unbuilt", or the last record's verdict and the commit it covers
 - Failures answered: <each failure and what you changed, if any>
 - Record: <path, or "none">
-- Checks you ran: <the last line of `python Scripts/dev.py check`, and the commit it covers>
+- Checks you ran: <clean commit, operations run and their last lines, or lint deferred to the verifier>
 
 ## Finding Answers
 <one line per finding, grouped by report path; omit when there were none>
