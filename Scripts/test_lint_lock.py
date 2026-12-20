@@ -1,4 +1,4 @@
-"""Tests for the machine-wide lock on lint's clang stage (lint decisions 86 to 93). `python Scripts/dev.py tooling`
+"""Tests for the per-user lock on lint's clang stage (lint decisions 86 to 93). `python Scripts/dev.py tooling`
 runs them.
 
 Each patches the lock's folder and its wait in process, so that none uses the real folder and none waits on a real run.
@@ -104,6 +104,8 @@ class LockTest(ScratchDirectory):
             with contextlib.suppress(OSError):
                 self.releasing.stdin.write("\n")
                 self.releasing.stdin.flush()
+            self.assertEqual(self.releasing.wait(timeout=WAIT_SECONDS), 0)
+            self.releasing = None
         return holder
 
     def stub(self, code: str) -> subprocess.Popen[str]:
@@ -119,9 +121,10 @@ class LockTest(ScratchDirectory):
         process.kill()
         process.wait()
         for stream in (process.stdin, process.stdout):
-            if stream is not None:
-                with contextlib.suppress(OSError):
-                    stream.close()
+            if stream is None:
+                continue
+            with contextlib.suppress(OSError):
+                stream.close()
 
     def is_free(self) -> bool:
         with (self.folder / lint_lock.LOCK_FILE).open("a+b") as handle:
@@ -163,6 +166,49 @@ class HeldTest(LockTest):
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
+    def test_known_folder_lookup_failure_refuses_acquisition(self):
+        with (mock.patch.object(lint_lock, "LOCK_FOLDER", Path("Temp")),
+              mock.patch.object(windows_api, "local_application_data", side_effect=OSError("lookup failed")),
+              self.assertRaisesRegex(Refusal, "lookup failed"), lint_lock.held(self.root)):
+            self.fail("the block ran")
+
+    def test_unexpected_lock_error_refuses_without_waiting(self):
+        with (mock.patch.object(msvcrt, "locking", side_effect=OSError("unexpected")),
+              self.assertRaisesRegex(Refusal, "unexpected"), lint_lock.held(self.root)):
+            self.fail("the block ran")
+        self.assertTrue(self.is_free())
+
+    def test_blocked_record_write_refuses_and_releases(self):
+        self.folder.mkdir()
+        (self.folder / "holder.txt.new").mkdir()
+        with self.assertRaisesRegex(Refusal, "cannot write"), lint_lock.held(self.root):
+            self.fail("the block ran")
+        self.assertTrue(self.is_free())
+
+    def test_record_rename_succeeds_on_last_attempt(self):
+        replace = os.replace
+        attempts = []
+
+        def delayed(source, destination):
+            attempts.append(destination)
+            if len(attempts) < 3:
+                raise PermissionError
+            replace(source, destination)
+
+        with mock.patch.object(lint_lock, "RECORD_ATTEMPTS", 3), mock.patch.object(os, "replace", delayed):
+            with lint_lock.held(self.root):
+                self.assertEqual(len(attempts), 3)
+                self.assertNotEqual(self.record(), b"")
+        self.assertEqual(self.record(), b"")
+
+    def test_exhausted_record_rename_refuses_and_releases(self):
+        with (mock.patch.object(lint_lock, "RECORD_ATTEMPTS", 2),
+              mock.patch.object(os, "replace", side_effect=PermissionError) as rename,
+              self.assertRaisesRegex(Refusal, "cannot write"), lint_lock.held(self.root)):
+            self.fail("the block ran")
+        self.assertEqual(rename.call_count, 2)
+        self.assertTrue(self.is_free())
+
     def test_a_folder_that_cannot_be_made_is_a_refusal_and_no_run_goes_on_unlocked(self):
         blocker = self.write("plain", "not a folder")
         with mock.patch.object(lint_lock, "LOCK_FOLDER", blocker / "inner"):
@@ -177,6 +223,34 @@ class HeldTest(LockTest):
 
 
 class WaitTest(LockTest):
+    def test_inaccessible_record_refuses(self):
+        self.stub(BARE_STUB)
+        (self.folder / lint_lock.RECORD_FILE).mkdir()
+        with self.assertRaisesRegex(Refusal, "cannot read"), lint_lock.held(self.root):
+            self.fail("the block ran")
+
+    def test_delayed_wake_refuses_even_when_the_lock_has_become_free(self):
+        self.releasing = self.stub(BARE_STUB)
+        with mock.patch.object(lint_lock, "time") as clock, self.assertRaisesRegex(Refusal, NO_RECORD):
+            clock.monotonic.side_effect = [0, 0, WAIT_SECONDS + 1]
+            self.hold_and_release()
+        self.assertTrue(self.is_free())
+
+    def test_changes_are_printed_once_and_timeout_names_the_last_holder(self):
+        first = lint_lock.Holder(1, 11, "first", "then")
+        last = lint_lock.Holder(2, 22, "last", "now")
+        output = io.StringIO()
+        with (mock.patch.object(lint_lock, "time") as clock,
+              mock.patch.object(lint_lock, "try_lock", return_value=False),
+              mock.patch.object(lint_lock, "read_holder", side_effect=[first, first, last]),
+              contextlib.redirect_stdout(output),
+              self.assertRaisesRegex(Refusal, "held by process 2 linting last since now$")):
+            clock.monotonic.side_effect = [0, 0, 1, 1, 2, 2, WAIT_SECONDS]
+            with lint_lock.held(self.root):
+                self.fail("the block ran")
+        self.assertEqual(output.getvalue().splitlines(), [HELD_LINE + "process 1 linting first since then",
+                                                         HELD_LINE + "process 2 linting last since now"])
+
     def test_a_waiter_names_the_holder_and_goes_on_when_it_lets_go(self):
         stub = self.stub(RECORDING_STUB)
         self.releasing = stub
@@ -197,13 +271,19 @@ class WaitTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_a_record_that_names_no_running_holder_gives_the_line_that_names_none(self):
-        ended = subprocess.Popen([sys.executable, "-I", "-c", "input()"], stdin=subprocess.PIPE)
+        ended = subprocess.Popen([sys.executable, "-I", "-c", "input(); raise SystemExit(259)"], stdin=subprocess.PIPE)
         self.addCleanup(self.end, ended)
         created = windows_api.creation_time(ended.pid)
         self.assertIsNotNone(created)
         ended.communicate(b"\n")
+        self.assertEqual(ended.returncode, 259)
         running = windows_api.creation_time(os.getpid())
         records = {"empty": "",
+                   "null id": lint_lock.Holder(None, 1, "gone", "then"),
+                   "null time": lint_lock.Holder(ended.pid, None, "gone", "then"),
+                   "wrapped id": lint_lock.Holder(os.getpid() + 2**32, running, "gone", "then"),
+                   "bad root": lint_lock.Holder(os.getpid(), running, None, "then"),
+                   "bad timestamp": lint_lock.Holder(os.getpid(), running, "gone", "bad\nline"),
                    "an ended process": lint_lock.Holder(ended.pid, created, "gone", "then"),
                    "a reused id": lint_lock.Holder(os.getpid(), running + 1, "gone", "then")}
         for name, record in records.items():

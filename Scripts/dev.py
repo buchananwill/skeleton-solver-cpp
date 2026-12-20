@@ -123,7 +123,7 @@ class Operation(NamedTuple):
 OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
-    "check": Operation(check_operation, "", "before review: lint everything, then the source checks"),
+    "check": Operation(check_operation, "", "lint everything and run source checks before each build"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
