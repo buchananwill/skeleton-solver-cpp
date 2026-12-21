@@ -14,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -34,6 +35,7 @@ struct shape_check_row
 };
 
 [[nodiscard]] graph make_bisected_square_graph();
+[[nodiscard]] graph make_twice_bisected_square_graph();
 [[nodiscard]] std::vector<shape_check_row> make_accepted_shape_rows();
 [[nodiscard]] std::vector<shape_check_row> make_exterior_shape_rows();
 [[nodiscard]] std::vector<shape_check_row> make_interior_shape_rows();
@@ -64,6 +66,11 @@ graph make_bisected_square_graph()
     return make_square_state_with_bisectors(1).graph;
 }
 
+graph make_twice_bisected_square_graph()
+{
+    return make_square_state_with_bisectors(2).graph;
+}
+
 void leave_unchanged(graph& /*scene*/) {}
 
 void claim_fifth_exterior_node(graph& scene)
@@ -92,6 +99,9 @@ std::vector<shape_check_row> make_accepted_shape_rows()
         {.name = "empty_accepted", .scene = graph{}, .corrupt = leave_unchanged},
         {.name = "interior_edge_without_target_accepted",
          .scene = make_bisected_square_graph(),
+         .corrupt = leave_unchanged},
+        {.name = "two_interior_edges_accepted",
+         .scene = make_twice_bisected_square_graph(),
          .corrupt = leave_unchanged},
         {.name = "max_offset_present_finite_accepted",
          .scene = make_bisected_square_graph(),
@@ -153,6 +163,16 @@ std::vector<shape_check_row> make_interior_shape_rows()
         {.name = "interior_edge_id_negative",
          .scene = make_bisected_square_graph(),
          .corrupt = [](graph& scene) { scene.interior_edges[0].edge_id = edge_id{-1}; }},
+        {.name = "interior_record_missing",
+         .scene = make_bisected_square_graph(),
+         .corrupt = [](graph& scene) { scene.interior_edges.pop_back(); }},
+        {.name = "edge_without_interior_record",
+         .scene = make_exterior_square_graph(),
+         .corrupt =
+             [](graph& scene) { scene.edges.push_back({.source = node_id{0}, .target = std::nullopt, .basis = {}}); }},
+        {.name = "interior_edge_ids_swapped",
+         .scene = make_twice_bisected_square_graph(),
+         .corrupt = [](graph& scene) { std::swap(scene.interior_edges[0].edge_id, scene.interior_edges[1].edge_id); }},
         {.name = "clockwise_parent_among_interior",
          .scene = make_bisected_square_graph(),
          .corrupt = [](graph& scene) { scene.interior_edges[0].clockwise_parent = clockwise_parent_id{edge_id{4}}; }},

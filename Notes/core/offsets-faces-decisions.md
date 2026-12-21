@@ -278,7 +278,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     `num_exterior_nodes` negative or above the node or edge count, `exterior_weights` not that long, an in- or
     out-edge id outside the edges, an edge's source or present target outside the nodes, an exterior edge without a
     target, an interior edge's id outside `num_exterior_nodes` to the edge count, or a parent outside the exterior ids
-    (§5 question 3), and, for `compute_strips` alone and after its empty-graph return (9), a loop table that does not
+    (§5 question 3), an edge count other than `num_exterior_nodes` plus the interior records, an interior record `k`
+    whose id is not `num_exterior_nodes + k` *(amended by SSC.D372)*, and, for `compute_strips` alone and after its empty-graph return (9), a loop table that does not
     tile the exterior ids exactly once (amended by SSC.D281). `check_graph_shape` also refuses, as `malformed_result`,
     a graph holding a non-finite position, basis component, exterior weight or present `max_offset`, since a
     hand-built result is an input (SSC.D254) and node 7's results are finite by scope 47; a NaN `max_offset` that node 7
