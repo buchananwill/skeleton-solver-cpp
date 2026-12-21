@@ -307,8 +307,9 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 13. **A birth scans every wall but its two parents, in id order, to bound its life**: a wall counts where both
     distances are positive against its ray from its source node and again against its ray from its target node with
     the basis negated, so a NaN skips it (DIFF-27). The time kept is of the first intersection's travel.
-14. **`max_offset` ignores a time below zero and otherwise keeps the `minimum`**, so either zero and NaN can be stored.
-    A bound is applied only where it is truthy, so none of those three clamps an event (DIFF-28).
+14. **`max_offset` ignores a time below zero, else keeps the `minimum`**, so either zero and NaN can be stored, and none
+    of the three, being falsy, clamps an event (DIFF-28). A NaN is a known defect against scope 47, kept from upstream
+    to node 12 (SSC.D10): no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
 15. **The first bisectors are born in exterior id order**, each with its own node's edge as clockwise parent and the
     loop's previous edge as widdershins parent.
 

@@ -331,7 +331,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     segment times its dating weight, and `faster` the `minimum` of those two weights.
 37. **The direction oracle skips a travel whose `compute_hypotenuse`, in unit space, is at most the floor, and a
     positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is
-    `-dot * length * to_unit`.
+    `-dot * length * to_unit`, NaN for a NaN travel: a known defect against scope 47, kept from upstream to node 12
+    (SSC.D10), with no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
 38. **The rate oracle violates on a rate `cross(basis, clockwise parent's basis)` below zero, unless the parents are
     antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with
     `compute_hypotenuse` and never `is_sine_below`, whose root of squares differs.
@@ -344,8 +345,13 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     present `max_offset` by `denormalise_length`. Bases, weights and lengths are not denormalised, and each snapshot is
     carried back on its own. After that, and after the causality check has read the result's graph, every `-0`
     among the public doubles of the result and of every snapshot is set to +0: positions, lengths, bases, offsets and
-    the causality magnitudes, as 37's is `-0` when the dot is +0 (DIFF-70, scope 21). This is the result's last change
-    to a double, and no value inside the solve changes (amended by SSC.D258, SSC.D263).
+    the causality magnitudes, as 37's is `-0` when the dot is +0. This last pass over the public doubles also sets
+    every `max_offset` of +infinity absent in the result and in every snapshot (DIFF-70, scope 21).
+    The birth scan rejects crossings at wall endpoints. In `pentagon_house`, rays 7 and 8 exit through vertices
+    4 and 1 respectively, so only a parallel non-parent wall contributes to each minimum, giving +infinity
+    (events 13, 14, SSC.F119). The solve keeps upstream's +infinity. An absent bound skips the event comparison.
+    A bound of +infinity leaves finite arrivals unchanged but can mark a non-finite arrival `out_of_bounds`
+    without changing its time (events 28) (amended by SSC.D258, SSC.D263, SSC.D300).
 41. **Diagnostics have upstream's order** (DIFF-44): the boundary's, every step failure in order, the solve's own
     reports in order, the causality violations, then one `unresolved_edges` if any interior edge has no target. So
     `single_offset_cross_junction` reads `step_failure`, `coaxial_completion`, `unresolved_edges` *(measured)*.

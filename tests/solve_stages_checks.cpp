@@ -13,7 +13,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -139,11 +141,25 @@ std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids)
     return listed;
 }
 
+std::vector<skeleton_solver::edge_id> make_edge_ids(std::vector<int> const& numbers)
+{
+    std::vector<skeleton_solver::edge_id> ids;
+    ids.reserve(numbers.size());
+    std::ranges::transform(numbers, std::back_inserter(ids),
+                           [](int number) { return skeleton_solver::edge_id{number}; });
+    return ids;
+}
+
+void expect_bits(double actual, double expected, std::string_view what)
+{
+    EXPECT_TRUE(have_same_bits(what, "expected", actual, expected));
+}
+
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what)
 {
     std::string const name{what};
-    EXPECT_TRUE(have_same_bits(name + ".x", "expected", actual.x, expected.x));
-    EXPECT_TRUE(have_same_bits(name + ".y", "expected", actual.y, expected.y));
+    expect_bits(actual.x, expected.x, name + ".x");
+    expect_bits(actual.y, expected.y, name + ".y");
 }
 
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)

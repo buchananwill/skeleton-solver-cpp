@@ -74,8 +74,16 @@ add_executable(skeleton_solver_tests
     solve_stages_causality_tests.cpp
     solve_stages_rate_rows.cpp
     solve_stages_denormalisation_tests.cpp
+    solve_stages_link_states.cpp
+    solve_stages_link_rings_tests.cpp
+    solve_stages_link_queries_tests.cpp
+    solve_stages_arrival_values.cpp
+    solve_stages_arrival_comparison_tests.cpp
+    solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
-    solve_stages_denormalisation_pun_checks.cpp)
+    solve_stages_denormalisation_pun_checks.cpp
+    solve_stages_links_pun_checks.cpp
+    solve_stages_arrivals_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
