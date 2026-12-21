@@ -74,6 +74,8 @@ date: 2026-12-17
   an edge do the same.
 - [Far translation causality](./ISSUE-far-translation-causality.md): issue: near-regular shapes far from the origin
   complete with causality violations.
+- [Jittered ring clearance](./ISSUE-jittered-ring-clearance.md): issue: a jittered 32-gon completes with a node past
+  its clearance.
 - [Consumer bars in caller units](./ISSUE-consumer-bars-in-caller-units.md): issue: at small scale offset rings vanish
   and strips are not clipped.
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
