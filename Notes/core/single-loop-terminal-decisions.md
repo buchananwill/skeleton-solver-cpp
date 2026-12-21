@@ -31,6 +31,16 @@ std::optional<step_failure_kind> handle_pair(solver_state& state, std::array<edg
 std::optional<step_failure_kind> handle_triangle(solver_state& state, std::array<edge_id, 3> triangle);
 ```
 
+`solver/src/parallel_closure.h`, `solver/src/diagnostic_construction.h`, each from its comment (amended by
+SSC.D340)
+
+```cpp
+// parallel_closure.h: solveParallelClosure, with antiParallelArmAdmits
+std::optional<closure_position> find_parallel_closure(solver_state const& state, std::span<edge_id const> ids);
+// diagnostic_construction.h: a diagnostic that names no causality violation
+diagnostic make_diagnostic(diagnostic_kind kind, std::string_view sentence);
+```
+
 ## 2. Decisions / Specification
 
 ### The pair and the triangle

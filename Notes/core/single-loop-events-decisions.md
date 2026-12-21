@@ -27,7 +27,8 @@ vertex is 3, at (2, 2), with clockwise parent 3 and widdershins parent 2.
 solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals, collision_event.h, collision,
               split_events, split_offset, split_validation, wall_queries, bisection, event_order, coincident_events, layer_links,
               vertex_event, whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder,
-              terminal_cases, layer_events, layer_births, layer_children, layer, collision_handling: each {h,cpp}
+              terminal_cases, layer_events, layer_births, layer_children, layer, collision_handling,
+              parallel_closure, diagnostic_construction, event_precedence (amended by SSC.D340): each {h,cpp}
               unless a header alone is named
 ```
 
@@ -170,6 +171,16 @@ std::vector<collision_event> find_earliest_moment(std::span<collision_event cons
 std::vector<collision_event> order_pairwise_events(solver_state const& state, std::span<collision_event const> events);
 ```
 
+`solver/src/event_precedence.h`
+
+```cpp
+struct bisector_distance { edge_id bisector; double distance; };
+std::vector<std::vector<bisector_distance>> read_distance_table(solver_state const& state,
+    std::span<collision_event const> events);           // nearerAlongSharedBisector's readings, one list per event
+std::vector<std::size_t> order_by_precedence_in_group(std::span<std::size_t const> group, // inPrecedenceOrder
+    std::span<std::vector<bisector_distance> const> distances, perceptual_floor_length floor);
+```
+
 `solver/src/coincident_events.h`
 
 ```cpp
@@ -247,8 +258,8 @@ step_result<std::vector<birth_token>> handle_collision_event(solver_state& state
                                                              collision_event event); // collision_handling.h
 ```
 
-The declarations of `solver/src/terminal_ladder.h` and `solver/src/terminal_cases.h` are in the
-[terminal cases spec](./single-loop-terminal-decisions.md) §1.
+The declarations of `solver/src/terminal_ladder.h`, `terminal_cases.h`, `parallel_closure.h` and
+`diagnostic_construction.h` are in the [terminal cases spec](./single-loop-terminal-decisions.md) §1.
 
 `solver/src/layer_events.h`, `solver/src/layer_births.h`, `solver/src/layer_children.h`, `solver/src/layer.h` (amended
 by SSC.D275)
