@@ -133,6 +133,8 @@ coverage, not as passes.
     solve_stages_splits_pun_checks.cpp, and the unconfirmed lane case non_finite.unmet_forward_ray_is_refused.
 13. **solver-u6 is at a4bb605, unbuilt, queued for the verifier behind the audit repair.** The events spec is 513 lines
     there and needs splitting at integration.
+14. **HIGH PRIORITY, before the freeze lifts: close node 1's unit 2** with verify all on the arc head, after node 7's
+    stack merges.
 
 ## 5. Open items
 
@@ -277,6 +279,10 @@ For the lead:
   - Safety F2 is upheld: the asserted bounds are not proven for the events 50 and 52 operands, so under SSC.D293 those
     sites use compute_hypotenuse_slow unless the bounds are proven, and the header's claim about unit-space differences
     is corrected.
+- **335. The user, 2026-12-21: Closing node 1's unit 2 is high priority, and is done before the new-code freeze lifts.**
+  It is `verify all` on all fifteen presets (SSC.D86), run on the arc head once node 7's stack is merged. It also
+  settles the fifteen-preset run that SSC.D208 calls for after the splits unit added to the environment check, which was
+  closed on three. Nine presets have never been built, so failures are likely.
 
 ## Findings
 
