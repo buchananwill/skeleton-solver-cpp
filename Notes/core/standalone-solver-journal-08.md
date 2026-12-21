@@ -131,6 +131,8 @@ coverage, not as passes.
 12. **solver-u6 is revised at 5619175, unbuilt, in cycle 2 review.** Verifier watch points: a possible
     modernize-use-auto at find_struck_segment, possibly stale include-cleaner waivers for
     solve_stages_splits_pun_checks.cpp, and the unconfirmed lane case non_finite.unmet_forward_ray_is_refused.
+13. **solver-u6 is at a4bb605, unbuilt, queued for the verifier behind the audit repair.** The events spec is 513 lines
+    there and needs splitting at integration.
 
 ## 5. Open items
 
@@ -191,6 +193,23 @@ For the lead:
 - **319. make_vertex_zero_bisector stays in solve_stages_checks.h.** 302e1ee hoisted it where the cycle 2 style finding
   F6 of the audit repair put it, beside hand_bisector and add_hand_bisector. A header and source pair for one helper
   would add more than CPS.R10 saves in a test header.
+- **320. The events spec declares split_offset.h's interface, not only its name.** This upholds finding F29 of the unit
+  6 cycle 2 style review. A roster that names a header fixes its declarations. This completes SSC.D317.
+- **321. wall_queries.{h,cpp} is accepted and stays in the events spec's file list.** a4bb605 adds it in answer to the
+  unit 6 cycle 2 style review: it holds the wall basis that had three copies, and it does no arithmetic of its own, so
+  single-loop decision 49 gives it no fusion probe. All 32 cycle 2 findings are answered as fixed, so unit 6 waits only
+  for the verifier.
+- **322. The Opus audit of 8b24811..d5d81f9 is accepted: 45 findings, the two unconfirmed ones upheld.** F44: unlock
+  explicitly before closing. F45: cross_multiply breaks single-loop decision 51.
+  - Lint lock (F4 to F8, F19 to F22, F35, F41 to F44) is fixed now on its own branch. For F4 the job kills its processes
+    when closed. For F5 the lock folder must not depend on the environment.
+  - The C++ findings (F10 to F18, F27 to F34, F45) are fixed once the audit 3 repair is on the arc, since both touch the
+    same tests.
+  - The agent-check and validate-changes findings (F9, F23 to F26, F36 to F40) wait on the user's ruling on keeping
+    those operations.
+  - F1 to F3 wait on the user's ruling on the upstream defect.
+  - A check that waited for the lock does not prove the commit it printed until F6 is fixed. No tree under verification
+    is written into.
 
 ## Findings
 
@@ -199,3 +218,9 @@ For the lead:
   removed headless_demo_class_tests.cpp and headless_demo_look_tests.cpp from the test target, and eight headless_demo
   rows from the manifest, while test_main.cpp still calls their registrars. The target could not link. Before
   integrating any topic, compare the merged tree with the arc head for removed registrations and manifest rows.
+- **F124. Upstream's 64-hop cut walk is reached by a valid single loop, and upstream then solves it incomplete.** (the
+  Opus audit of 8b24811..d5d81f9, 2026-12-21) A 202-vertex comb (66 equal notches under a flat wall) gives
+  multi_ring_step_refused and 4 unresolved edges on upstream 206b78d, and solves completely with only that bound raised.
+  The same input takes a step of two rings, so single-loop decision 6 is false as written. The reproducing input is
+  finding F1 of Saved/Reviews/feature-standalone-solver/audit-opus-8b24811-d5d81f9.md. layer_links, which ports the
+  walk, is not yet written.
