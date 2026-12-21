@@ -7,6 +7,7 @@
 #include <skeleton_solver/diagnostic_blocking.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
+#include <skeleton_solver/geometry_error.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
@@ -73,9 +74,13 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "event_precedence.cpp"
 #include "exterior_graph.cpp"
 #include "fp_environment.cpp"
+#include "geometry_checks.cpp"
+#include "geometry_environment.cpp"
+#include "geometry_error_text.cpp"
 #include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
 #include "hypotenuse.cpp"
+#include "index_checks.cpp"
 #include "input_checks.cpp"
 #include "loop_crossing.cpp"
 #include "loop_maps.cpp"
@@ -98,6 +103,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "step_failure.cpp"
 #include "terminal_ladder.cpp"
 #include "tolerances.cpp"
+#include "vector_finiteness.cpp"
 #include "vector_math.cpp"
 #include "wall_queries.cpp"
 #include "wall_time.cpp"
@@ -113,7 +119,7 @@ bool skeleton_solver_smoke::detail::have_same_bits(double left, double right)
 
 int main()
 {
-    bool const environment_holds = skeleton_solver::detail::is_fp_environment_supported();
+    bool const environment_holds = skeleton_solver::detail::is_geometry_environment_supported();
     bool const host_modes_agree = skeleton_solver_smoke::detail::have_same_bits(
         skeleton_solver_smoke::detail::fusion_before_sources(), skeleton_solver_smoke::detail::fusion_after_sources());
     bool const is_smoke_green = environment_holds && host_modes_agree;

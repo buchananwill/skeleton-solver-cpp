@@ -33,7 +33,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 | DIFF-03 | An outline that touches itself or has no visible area | With no holes, solves it, sometimes as complete | Refuses as `outline_touches_itself` or `outline_without_area`; an input upstream already refuses keeps upstream's refusal | deviation | scope 21, SSC.D44 | none set |
 | DIFF-04 | Invalid options | An infinite floor gives a complete wrong answer, NaN fails a step, and 0 and −1 are refused as `weight-ratio` | Refuses them as invalid options | deviation | scope 21 | none set |
 | DIFF-05 | Input too large to index | No check in the entry or boundary stage | Refuses | deviation | scope 21 | none set |
-| DIFF-06 | An unsupported floating-point environment | No check; the language fixes the arithmetic | Refuses the solve | deviation | scope 21, 29 | none set |
+| DIFF-06 | An unsupported floating-point environment | No check; the language fixes the arithmetic | Refuses the solve, and refuses every entry of the geometry layer, whose own sources' fusion probes join the check (amended by SSC.D281) | deviation | scope 21, 29, geometry 3, 10 | none set |
 | DIFF-07 | The step loop's bound | `driveSteps` has none | Bounded, reporting `step_failure` on exhaustion; the bound cuts no solve of the oracle's that terminates | deviation | scope 21 | none set |
 | DIFF-08 | Parcel area far from the origin | An absolute shoelace: relative error 1.6 at 1e9 and 1 at 1e11 on a rectangle | Computed relative to the parcel | deviation | scope 21 | none set |
 | DIFF-09 | The arrival error model and per-pair window | Computes budgets that no solve decision reads; the comparison is marked not for porting | Not ported | deviation | scope 10 | none set |

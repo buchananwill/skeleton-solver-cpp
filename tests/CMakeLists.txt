@@ -4,6 +4,7 @@ get_target_property(core_include_directories skeleton_solver_core INTERFACE_INCL
 get_target_property(core_compile_features skeleton_solver_core INTERFACE_COMPILE_FEATURES)
 get_target_property(core_extensions skeleton_solver_core CXX_EXTENSIONS)
 get_target_property(core_sources skeleton_solver_core SOURCES)
+get_target_property(geometry_sources skeleton_solver_geometry SOURCES)
 get_target_property(core_source_directory skeleton_solver_core SOURCE_DIR)
 string(REPLACE "cxx_std_" "" core_standard "${core_compile_features}")
 set(core_private_directory "${core_source_directory}/src")
@@ -21,6 +22,7 @@ add_executable(skeleton_solver_tests
     same_bits_tests.cpp
     strong_value_tests.cpp
     fp_environment_tests.cpp
+    probe_after.cpp
     refused_change.cpp
     pun_check_tests.cpp
     oracle_reader_tests.cpp
@@ -107,12 +109,20 @@ add_executable(skeleton_solver_tests
     solve_stages_event_order_tests.cpp
     solve_stages_coincidence_tests.cpp
     solve_stages_event_order_pun_checks.cpp
-    solve_stages_coincidence_pun_checks.cpp)
+    solve_stages_coincidence_pun_checks.cpp
+    geometry_tests.cpp
+    geometry_scenes.cpp
+    geometry_check_tests.cpp
+    geometry_shape_tests.cpp
+    geometry_loop_tests.cpp
+    geometry_environment_tests.cpp
+    geometry_check_pun_checks.cpp
+    geometry_environment_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
-    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_source
+    PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_source
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
@@ -126,8 +136,8 @@ target_include_directories(skeleton_solver_smoke PRIVATE
     "${core_private_directory}")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_smoke)
 
-# The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing; the
-# unity probe, which nothing here compiles, is held to the library sources too.
+# The smoke lists its includes by hand, so configuring fails when a public header or a library source is missing, core's
+# or geometry's; the unity probe, which nothing here compiles, is held to the library sources too.
 set(smoke_source "${CMAKE_CURRENT_SOURCE_DIR}/smoke/unity_smoke.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${smoke_source}")
 file(READ "${smoke_source}" smoke_text)
@@ -145,7 +155,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${unity_probe}")
 foreach(unit IN ITEMS "${smoke_source}" "${unity_probe}")
     file(READ "${unit}" unit_text)
     cmake_path(GET unit FILENAME unit_name)
-    foreach(source IN LISTS core_sources)
+    foreach(source IN LISTS core_sources geometry_sources)
         cmake_path(GET source FILENAME source_name)
         string(FIND "${unit_text}" "#include \"${source_name}\"" position)
         if(position EQUAL -1)

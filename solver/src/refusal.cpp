@@ -3,6 +3,7 @@
 #include "refusal.h"
 
 #include "skeleton_solver/input_refusal.h"
+#include "unsupported_environment_sentence.h"
 
 #include <string>
 #include <string_view>
@@ -48,7 +49,7 @@ std::string_view describe_refusal(refusal_kind kind)
     case refusal_kind::input_too_large:
         return "The input has too many loops or vertices.";
     case refusal_kind::unsupported_floating_point_environment:
-        return "The floating-point environment is not supported.";
+        return unsupported_environment_sentence;
     case refusal_kind::extent_out_of_range:
         return "The extent of the loops cannot be scaled into the unit square.";
     }

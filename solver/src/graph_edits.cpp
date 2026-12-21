@@ -4,7 +4,6 @@
 
 #include "collision_event.h"
 #include "edge_queries.h"
-#include "number_semantics.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
@@ -12,6 +11,7 @@
 #include "stable_sort.h"
 #include "step_failure.h"
 #include "tolerance_constants.h"
+#include "vector_finiteness.h"
 #include "vector_math.h"
 
 #include <array>
@@ -93,8 +93,7 @@ std::optional<node_id> find_node_at_point(graph const& solved, vector2 position)
 
 step_result<node_id> find_or_add_node(graph& solved, vector2 position)
 {
-    bool const is_placeable = is_finite(position.x) && is_finite(position.y);
-    if (!is_placeable)
+    if (!is_vector_finite(position))
     {
         return step_failure_kind::non_finite_node;
     }

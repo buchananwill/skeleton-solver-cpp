@@ -42,6 +42,9 @@ This directory is vendored by copying it alone, and this file says what each ver
   `skeleton_solver/`, which declare `canonicalise_for_solve`, the six conversions across a normalisation
   (`normalise_position`, `denormalise_position`, `normalise_length`, `denormalise_length`, `normalise_area` and
   `denormalise_area`), `is_blocking` and `count_skeleton_holes`, with their types.
+- Added the public header `geometry_error.h` under `skeleton_solver/`, which declares `geometry_error` and
+  `geometry_error_kind`, and the static target `skeleton_solver::geometry`, which links `skeleton_solver::core` and
+  holds the geometry layer.
 
 ### Output changes
 
