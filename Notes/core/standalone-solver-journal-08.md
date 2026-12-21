@@ -325,6 +325,12 @@ For the lead:
   - The user's reason: many small rings are likelier here than one huge one, and the cost of handling a refusal
     outweighs the marginal consistency.
   - Node 10's integrator amends DIFF-06 and the header.
+- **346. Node 10's data revision 25cc3bd is accepted, and node 10 is stacked on feature/node10-integration, on top of
+  node 7's stack.**
+  - Proof decision 4 gains the wording for safety F5: a strips digest takes no street_calls or corner line, and an empty
+    projection has no line, so its digest is that of no bytes.
+  - The --jitless subset stays (style rebuttal F1 upheld), and geometry proof decision 1 names it.
+  - The rebuttals of style F3, F6, F15 and F24 are upheld: the first three name code that arrives with node 7's data.
 
 ## Findings
 
