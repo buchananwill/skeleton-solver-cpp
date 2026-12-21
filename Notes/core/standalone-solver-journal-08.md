@@ -89,63 +89,28 @@ coverage, not as passes.
 
 ## 4. Next work
 
-1. **Start here.** Use the manual, the vision and the standing team. The arc is feature/standalone-solver. Lint
-   scheduling and the lock landed at 25772b3. The dispatch pause is over (SSC.D285, SSC.D307, SSC.D310). Bring at least
-   25772b3 into each worktree before lint. Dispatch one verifier at a time (SSC.D196). Recheck the worktree, review
-   dispositions and verifier record before relying on any revision below.
-2. **Integration map at 25772b3.** Of 49 worktrees including the root, 15 held outstanding topics. All are under
-   Saved/worktrees/ except the root. Pairwise Git merge previews against that commit conflicted only in node9-doc
-   (tests/CMakeLists.txt) and demo-viewer-build (Scripts/lint.py). Preview success does not establish compatibility
-   between topics. The unmerged viewer-spike is evidence only. Preserve audit-1, msvc-probe and ignored Saved/ records
-   even on merged topics.
-3. **Audit repair and node 7.** Track fix-audit3 from 61b4cd9 (SSC.D311) and solver-u6 from 8655727 through revision and
-   renewed independent reviews. For the former retain skeleton.solve_stages.state.is_reflex.weighted_defect as the named
-   red. The figure in SSC.D299 predates units 3 and 4. Recompute the baseline on integration.
-4. **Node 7 continuation.** solver-u5 c02ad14 is a revision, confirm dispositions and coverage gaps. Revise solver-u10
-   079dce2 under SSC.D312. Review solver-u89 71932f8 and solver-hypot 865f055 separately, preserving scaled arithmetic
-   until SSC.D314 is met. See the unit split for the newly available pricing, triangle and link work. Node 7 data
-   eee858b in node7-data is through cycle two (SSC.D278). Obtain an independent oracle check on the updated tree. The
-   author's check is not a verifier record. Keep the jittered-ring-clearance issue due with its invariant row.
-5. **Node 9.** node9-doc 4bc9334 includes a merge and a saving test change since a69bba2. Resolve the test list and
-   cover the resulting changes in review and verification. Revise demo-viewer-build 8f0d78a under SSC.D313, preserving
-   the lint lock. Revisit units 1 and 2, page colour, viewer command guidance, the source for the bundled Khronos
-   licence text and viewer questions 4 and 9 to 11.
-6. **Node 10.** geometry-g1 9011c34 is revised, check dispositions including the probe header roster. Both geometry-g2
-   dc5744f and geometry-g3 156a37a contain it. Review their own deltas. node10-data 7a746ab needs review and
-   reconciliation with node7-data in the shared exporter before combined proof.
-7. **Design.** node8-spec 630c40c and benchmark-spec fe043f1 are proposals. Resolve the node 8 questions including S9
-   and S21 and the six benchmark questions before implementation. Public max_offset follows SSC.D300 as corrected by
-   SSC.F119.
-8. **Gate.** The last recorded Opus audit covered c650acc through 8b24811 (SSC.D290). The follow-up and a head-covering
-   Opus audit remain due. Codex role equivalents do not count for that model gate. Keep the outstanding foundation gate
-   work, planted fusion builds, compiler reach checks, ThreadSanitizer, tooling and verify all on the integrated tree.
-   No push, publication or merge to main without agreement.
-9. **Item 3 has advanced.** The revision of 61b4cd9 is committed at 92aa699. Do the SSC.D315 integration first, then
-   both reviews.
-10. **solver-u6 is now e6ec487.** It is the unfinished revision named in the state section. Finish it (manifest rows,
-    line lengths, events spec file list) before its renewed reviews.
-11. **fix/audit-3 is integrated at 03cf80b, unbuilt.** The named red is now
-    skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, not the name items above give.
-    solve_stages_arrival_construction_tests.cpp still spells a quiet NaN twice against SSC.D315: fix in the next
-    revision. single-loop-events-decisions.md is 501 lines after the merge, over its budget.
-12. **solver-u6 is revised at 5619175, unbuilt, in cycle 2 review.** Verifier watch points: a possible
-    modernize-use-auto at find_struck_segment, possibly stale include-cleaner waivers for
-    solve_stages_splits_pun_checks.cpp, and the unconfirmed lane case non_finite.unmet_forward_ray_is_refused.
-13. **solver-u6 is at a4bb605, unbuilt, queued for the verifier behind the audit repair.** The events spec is 513 lines
-    there and needs splitting at integration.
-14. **HIGH PRIORITY, before the freeze lifts: close node 1's unit 2** with verify all on the arc head, after node 7's
-    stack merges.
-15. **Owed once node 7's stack is on the arc:** the C++ audit fixes of SSC.D322 (F10 to F18, F27 to F34, F45) with the
-    SSC.D323 table, and the step_failure.h amendment to single-loop-decisions.md §1. Then the agent-check and
-    validate-changes fixes (SSC.D331).
-16. **First after the freeze lifts: finish nodes 7 and 9.** Before that, render the demo pictures for the user once no
-    verifier is running.
-17. **Order to lift the freeze:** merge nodes 9 and 10 and the C++ audit fixes; fix agent-check and validate-changes;
-    close node 1's unit 2 with verify all (SSC.D335); last, the Opus audit from d5d81f9.
-18. **Early after the freeze: cheaper lint** (cached per file, ARM64 only where it can differ, a full uncached
-    two-target run at the gate before main).
-19. **FIRST after the freeze: run the ARM64 lint pass only on files that branch on the architecture.** Then the lint
-    cache, then node 7 and the window.
+1. **Start here.** feature/standalone-solver holds all the drafted code: 6,351 passed with one named red on the three
+   closing presets (SSC.D361). The freeze (SSC.D318) still holds. Use the standing team, one verifier at a time
+   (SSC.D196). Do not read items of earlier journals' next work: this list replaces them.
+2. **Gate 1, the reflex fix (SSC.D354).** Upstream first, on fix/weighted-reflex-test in procedural-geometry-ideas. Read
+   its commit and report, check the edits to existing tests, and review it. Then port to C++, re-pin and re-export the
+   oracle, amend events decision 12, and close ISSUE-weighted-reflex-misclassified. The known red then passes. The
+   checkout must be clean and at the pin for any oracle run.
+3. **Gate 2, agent-check and validate-changes (SSC.D331):** audit findings F9, F23 to F26, F36 to F40 of the audit of
+   8b24811..d5d81f9, F36 and F37 by naming both in CLAUDE.md and the foundation spec. Add the lint spec's missing clause
+   that viewer check takes the lock.
+4. **Gate 3, close node 1's unit 2 (SSC.D335):** verify all on the arc head. Some presets have never been built, so
+   expect repairs. It also covers node 10's and the splits unit's changes to the environment check.
+5. **Gate 4, last: the Opus audit from d5d81f9 (SSC.D353).** The freeze lifts after it and its fixes.
+6. **FIRST after the freeze (SSC.D360):** run the ARM64 lint pass only on files that branch on the architecture, today
+   tests/fp_control_register.h and .cpp. Then the per-file lint cache, and a full uncached two-target run as the gate
+   before main (SSC.D359).
+7. **Headline (SSC.D358):** node 7 to a first C++ solve as the main line, with node 9's window beside it. Units 7, 11
+   and 12, then 13 to 18, then 19 and 20 (the first solve), then proof 21 to 23. Unit 7 and units 13 and 14 can be
+   written side by side. layer_links bounds its cut walk by the cuts (SSC.D330). Settle SSC.F126 when unit 7's callers
+   are written.
+8. **The Bevy spike (SSC.D350)** launches when the freeze lifts: the web build first. It is in the roadmap's Spikes
+   section.
 
 ## 5. Open items
 
@@ -186,6 +151,20 @@ For the lead:
 16. **Stale module list** (SSC.D234): foundation-decisions.md's list of Scripts modules omits pictures.py,
     lint_raw_pointers.py, lint_scopes.py, lint_statics.py and review.py, and names a gate.py that does not exist;
     correct it when the gate unit lands.
+17. **Merges drop registrations silently** (SSC.F123), twice this session. Compare source lists, registrations and
+    manifest rows with both parents after every integration.
+18. **First builds of unbuilt work fail.** Every stack but node 10's second run needed a repair round, mostly on
+    includes, incomplete types, MSVC's C4365 and waivers in tooling's scratch copies. Implementers that lint all changed
+    files before the verifier saved rounds.
+19. **The session scratchpad is shared by delegates, which overwrote each other's scripts and logs.** Give each a
+    subfolder of its own.
+20. **A verifier killed a healthy run as hung:** dev.py's redirected output is buffered for many minutes. Say so in
+    verifier briefs.
+21. **Waiting on the user:** the benchmark spec's six questions (docs/benchmark-spec, unmerged); node 9's frame-check
+    line at node 8's implementing change (seam S21).
+22. **Parked:** the fast hypotenuse switch waits for SSC.D314's differential; standalone-solver-scope-decisions.md is
+    over its 500-line budget; the rebutted switch-to-table candidates of SSC.D352; node 7's data search scripts are
+    untracked in Saved/retired-node7-search-scripts and are wanted from unit 7 on (SSC.D357).
 
 ## Decisions
 
