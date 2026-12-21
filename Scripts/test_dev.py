@@ -43,7 +43,7 @@ class VerdictTest(unittest.TestCase):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
         self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "render", "oracle",
-                                  "agent-check", "validate-changes", "tooling"])
+                                  "viewer", "agent-check", "validate-changes", "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
@@ -115,6 +115,19 @@ class PresetOperationsTest(unittest.TestCase):
                 mock.patch.object(builds, "compare_pictures", return_value=Verdict.FAIL), \
                 mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
             self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
+
+    def test_viewer_check_is_the_viewer_checks_verdict(self):
+        for verdict in (Verdict.PASS, Verdict.FAIL, Verdict.INCOMPLETE):
+            with self.subTest(verdict=verdict), mock.patch.object(builds, "check_viewer", return_value=verdict) as check:
+                self.assertEqual(self.dispatch("viewer", ["check"]), verdict)
+                check.assert_called_once()
+
+    def test_viewer_takes_check_alone_and_never_a_preset_operation_s_arguments(self):
+        for targets in ([], ["run"], ["check", "windows_viewer"], ["windows_viewer"]):
+            with self.subTest(targets=targets), mock.patch.object(builds, "check_viewer") as check, \
+                    self.assertRaises(Refusal):
+                self.dispatch("viewer", targets)
+            check.assert_not_called()
 
     def test_render_draws_on_the_reference_preset_and_refuses_an_unknown_case(self):
         with mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
@@ -230,6 +243,7 @@ class CheckOperationTest(test_support.ScratchDirectory):
                 code, lines = self.check()
                 self.assertEqual((code, lines[-1]), expected)
                 self.assertIn("tree: clean", lines)
+                self.assertIn("clang-tidy left to viewer check: 0 files", lines)
 
     def test_check_fails_on_a_source_finding_that_lint_does_not_see(self):
         self.elsewhere.write_bytes(b"int f();\n")
@@ -238,6 +252,15 @@ class CheckOperationTest(test_support.ScratchDirectory):
         self.assertEqual((code, lines[-2:]), (1, ["findings: 1", "check: FAIL"]))
         self.assertTrue([line for line in lines
                          if line.startswith("solver/THIRD_PARTY_NOTICES.md:") and "source-forbidden-name" in line])
+
+    def test_check_leaves_the_window_s_clang_tidy_to_viewer_check_and_prints_how_many_files_that_is(self):
+        window = self.root / "demo" / "viewer" / "a.cpp"
+        window.parent.mkdir()
+        window.write_bytes(b"long f();\n")  # clang-tidy's google-runtime-int, which `check` fails anywhere else
+        self.elsewhere.write_bytes(b"int g();\n")
+        code, lines = self.check()
+        self.assertEqual((code, lines[-1]), (0, "check: PASS"))
+        self.assertIn("clang-tidy left to viewer check: 1 files", lines)
 
     def test_check_says_that_the_tree_is_not_clean(self):
         self.elsewhere.write_bytes(b"int f();\n")

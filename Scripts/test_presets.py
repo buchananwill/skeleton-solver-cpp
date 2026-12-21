@@ -15,6 +15,7 @@ import builds
 import cmake_cache
 import gate_checks
 import lint_files
+import lint_tidy
 import pin_checks
 import programs
 import sessions
@@ -31,11 +32,14 @@ time.sleep(60)
 """
 
 
+def declared_presets() -> dict[str, dict]:
+    document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
+    return {preset["name"]: preset for preset in document["configurePresets"]}
+
+
 class ArmPresetTest(unittest.TestCase):
     def test_the_arm64_preset_names_the_emulator_that_runs_what_it_builds(self):
-        presets = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
-        (arm64,) = [preset for preset in presets if preset["name"] == "arm64"]
-        emulator = arm64["cacheVariables"]["CMAKE_CROSSCOMPILING_EMULATOR"]
+        emulator = declared_presets()["arm64"]["cacheVariables"]["CMAKE_CROSSCOMPILING_EMULATOR"]
         self.assertEqual(emulator.split(";"), list(builds.ARM_EMULATOR))
 
 
@@ -54,10 +58,9 @@ def cache_variables(presets: dict[str, dict], name: str) -> dict[str, str]:
 class ReconfigureTest(ScratchDirectory):
     def test_what_a_reconfigure_writes_over_the_cache_passes_the_reach_check(self):
         """CMake writes each of a preset's cache variables into an existing cache as it is written, as `-D` does."""
-        document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
-        presets = {preset["name"]: preset for preset in document["configurePresets"]}
+        presets = declared_presets()
         toolchain = resolved_toolchain()
-        for name in builds.PRESETS:
+        for name in (*builds.PRESETS, builds.VIEWER_PRESET):
             with self.subTest(preset=name):
                 session = sessions.Session(name, toolchain)
                 given = toolchain.environment | builds.cmake_variables(session)
@@ -77,8 +80,7 @@ class ReconfigureTest(ScratchDirectory):
 
 class ClangPresetTest(unittest.TestCase):
     def test_the_eight_clang_presets_take_the_hosts_pinned_root_and_no_other_llvm_is_named(self):
-        document = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))
-        presets = {preset["name"]: preset for preset in document["configurePresets"]}
+        presets = declared_presets()
         variable = f"$env{{{toolchains.LLVM_VARIABLE}}}"
         self.assertLessEqual({"windows_llvm", "linux_llvm"}, set(presets))
         self.assertFalse({"vs_clang", "clang"} & set(presets))
@@ -88,6 +90,95 @@ class ClangPresetTest(unittest.TestCase):
                 self.assertNotRegex(compiler, r"Tools/Llvm|/usr/bin/clang|Program Files/LLVM")
                 if sessions.is_clang(sessions.Session(name, None)):
                     self.assertTrue(compiler.startswith(variable), compiler)
+
+
+class ViewerPresetTest(unittest.TestCase):
+    THIRD_PARTY = "demo/third_party/CMakeLists.txt"
+    OPTION = "SKELETON_SOLVER_VIEWER"
+
+    def commands(self, relative: str) -> list[gate_checks.Command]:
+        return gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
+
+    def test_the_viewer_preset_adds_the_option_and_a_c_compiler_to_the_msvc_preset_and_nothing_else(self):
+        presets = declared_presets()
+        self.assertEqual(presets[builds.VIEWER_PRESET]["inherits"], "windows_msvc")
+        added = {variable: value for variable, value in cache_variables(presets, builds.VIEWER_PRESET).items()
+                 if cache_variables(presets, "windows_msvc").get(variable) != value}
+        self.assertEqual(added, {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe",
+                                 self.OPTION: "ON"})
+
+    def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_the_viewer_is_the_sixteenth(self):
+        presets = declared_presets()
+        visible = sorted(name for name, preset in presets.items() if not preset.get("hidden"))
+        self.assertEqual(visible, sorted([*builds.PRESETS, builds.VIEWER_PRESET]))
+        for name in builds.PRESETS:
+            with self.subTest(preset=name):
+                self.assertTrue({self.OPTION, "CMAKE_C_COMPILER"}.isdisjoint(cache_variables(presets, name)))
+
+    def test_the_root_adds_the_third_party_directory_inside_the_option_before_the_mode_and_the_warnings(self):
+        """Options of a directory reach the targets made after them, so what the root does first decides."""
+        commands = self.commands("CMakeLists.txt")
+        names = [each.name for each in commands]
+        option = next(each for each in commands if each.name == "option" and each.arguments[0].text == self.OPTION)
+        self.assertEqual(option.arguments[-1].text, "OFF")
+        opened = next(index for index, each in enumerate(commands)
+                      if each.name == "if" and each.arguments and each.arguments[0].text == self.OPTION)
+        added = opened + 1
+        self.assertEqual((names[added], names[added + 1]), ("add_subdirectory", "endif"))
+        self.assertEqual(commands[added].arguments[0].text, "demo/third_party")
+        self.assertEqual([each.arguments[0].text for each in commands if each.name == "add_subdirectory"
+                          and each.arguments[0].text.startswith("demo/third")], ["demo/third_party"])
+        applied = [index for index, name in enumerate(names) if name == "skeleton_solver_apply_build_mode"]
+        self.assertGreater(applied[-1], added)
+        options = ("add_compile_options", "add_link_options")
+        last_function_end = len(names) - 1 - names[::-1].index("endfunction")
+        outside_functions = [index for index, name in enumerate(names)
+                             if name in options and index > last_function_end]
+        self.assertTrue(outside_functions)
+        self.assertLess(added, min(outside_functions))
+        self.assertTrue(set(options).isdisjoint(each.name for each in self.commands(self.THIRD_PARTY)))
+
+    def test_each_pin_is_the_specs_url_and_hash_held_in_the_downloads_directory(self):
+        declared = {each.arguments[0].text: [argument.text for argument in each.arguments[1:]]
+                    for each in self.commands(self.THIRD_PARTY) if each.name == "fetchcontent_declare"}
+        self.assertEqual(declared, {
+            "sdl3": ["URL", "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+                     "URL_HASH", "SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+                     "DOWNLOAD_DIR", "${downloads}"],
+            "imgui": ["URL", "https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1.tar.gz",
+                      "URL_HASH", "SHA256=ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af",
+                      "DOWNLOAD_NAME", "imgui-1.93.1.tar.gz", "DOWNLOAD_DIR", "${downloads}"],
+        })
+        sets = [[argument.text for argument in each.arguments] for each in self.commands(self.THIRD_PARTY)
+                if each.name == "set"]
+        self.assertIn(["downloads", "${CMAKE_SOURCE_DIR}/build/downloads"], sets)
+
+    def test_sdls_include_directories_are_marked_system_on_the_target_that_carries_them(self):
+        commands = self.commands(self.THIRD_PARTY)
+        words = [(each.name, [argument.text for argument in each.arguments]) for each in commands]
+        self.assertIn(("get_target_property", ["sdl_include_directories", "SDL3_Headers",
+                                               "INTERFACE_INCLUDE_DIRECTORIES"]), words)
+        self.assertIn(("set_property", ["TARGET", "SDL3_Headers", "APPEND", "PROPERTY",
+                                        "INTERFACE_SYSTEM_INCLUDE_DIRECTORIES", "${sdl_include_directories}"]), words)
+
+    def test_only_the_two_pins_are_fetched_and_no_system_copy_or_vendored_tree_is_used(self):
+        names = [each.name for each in self.commands(self.THIRD_PARTY)]
+        self.assertEqual(names.count("fetchcontent_declare"), 2)
+        self.assertEqual(names.count("fetchcontent_makeavailable"), 1)
+        self.assertTrue({"find_package", "fetchcontent_populate", "add_subdirectory", "install"}.isdisjoint(names))
+
+    def test_sdl_is_static_and_trimmed_and_imgui_has_its_two_definitions(self):
+        commands = self.commands(self.THIRD_PARTY)
+        trimmed = [argument.text for each in commands if each.name == "foreach" for argument in each.arguments]
+        options_at = trimmed.index("ITEMS") + 1  # past the loop's variable and `IN ITEMS`
+        self.assertEqual(trimmed[options_at:], [
+            "SDL_SHARED", "SDL_TEST_LIBRARY", "SDL_TESTS", "SDL_EXAMPLES", "SDL_INSTALL", "SDL_AUDIO", "SDL_CAMERA",
+            "SDL_GPU", "SDL_HAPTIC", "SDL_HIDAPI", "SDL_JOYSTICK", "SDL_POWER", "SDL_SENSOR"])
+        sets = [[argument.text for argument in each.arguments] for each in commands if each.name == "set"]
+        self.assertIn(["SDL_STATIC", "ON"], sets)
+        definitions = [[argument.text for argument in each.arguments] for each in commands
+                       if each.name == "target_compile_definitions" and each.arguments[1].text == "PUBLIC"]
+        self.assertEqual(definitions, [["skeleton_solver_imgui", "PUBLIC", *lint_tidy.WINDOW_DEFINITIONS]])
 
 
 class SanitizerRuntimeTest(ScratchDirectory):

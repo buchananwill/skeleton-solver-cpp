@@ -140,6 +140,8 @@ coverage, not as passes.
     validate-changes fixes (SSC.D331).
 16. **First after the freeze lifts: finish nodes 7 and 9.** Before that, render the demo pictures for the user once no
     verifier is running.
+17. **Order to lift the freeze:** merge nodes 9 and 10 and the C++ audit fixes; fix agent-check and validate-changes;
+    close node 1's unit 2 with verify all (SSC.D335); last, the Opus audit from d5d81f9.
 
 ## 5. Open items
 
@@ -350,6 +352,22 @@ For the lead:
   5, 8, 9 and 10 and the oracle data join units 1 to 4 and 6. verify and tooling passed at fd04251. Unit 7 and units 11
   onward are unwritten. Now due: node 1's unit 2 close (SSC.D335), the C++ audit fixes (SSC.D322, SSC.D323), and node
   10's verify.
+- **352. Audit fixes be0e50b: the rebuttal of style F7 is upheld.** The switches in causality_check.cpp and refusal.cpp
+  are not converted to tables in an audit fix. They are candidates for later, under the user's preference behind
+  SSC.D323.
+- **353. The user, 2026-12-21: An Opus audit runs once nodes 9 and 10 are merged, and is the last item before the
+  new-code freeze lifts.** Its range starts at d5d81f9, where the last audit ended.
+- **354. The user, 2026-12-21: The reflex defect is fixed in the TypeScript and in C++.** The user authorises a delegate
+  to change the upstream repository for this fix alone.
+  - The rule: where the two parent weights differ and the parent walls' cross product is outside the angular resolution,
+    reflexness is the cross product's sign; otherwise upstream's dot test stands. Equal-weight results are unchanged by
+    construction.
+  - Upstream first, on its own branch, unpushed. C++ then follows that commit with a re-pinned oracle, once nodes 9 and
+    10 are merged. The known red then passes.
+  - Measured effect: SSC.F127.
+- **355. Node 9's drafted work is merged into the arc, and the arc's figure is 6,178 passed with one named red.** verify
+  and tooling passed at 31a87fc, and viewer check built SDL and Dear ImGui and ended INCOMPLETE for want of a frame
+  check. The window, its frame check, the interaction and the worker are unwritten.
 
 ## Findings
 
@@ -369,3 +387,14 @@ For the lead:
   audit repair, draws C4365 (int to uint32_t in a std::pair) under /WX. On the two presets that built,
   windows_clang_sanitised and linux_gcc_fma, 4,717 passed with the one named red. tooling passed with 484 tests. check
   had two include findings in the repair's new reflex rows file.
+- **F126. Upstream's arrivalsShareMoment says an infinite arrival shares a moment with a finite one, and the port does
+  the same.** (the C++ audit fix implementer, 2026-12-21, reading upstream 206b78d) The comparison comes to Infinity <=
+  Infinity. No test pins it. Whether a solve can reach it is unchecked and is to be settled when its callers, unit 7
+  onward, are written; until then it is a suspected oracle defect under CT.R12, not a known one.
+- **F127. Judging reflexness by the cross product when parent weights differ changes no final graph in the 1,071-case
+  corpus and one in the 136-case solve set.** (a measurement delegate, 2026-12-21, on an instrumented scratch copy of
+  upstream 206b78d) The changed case is weighted_rosters broken_polygon: its topology changes, it stays complete and its
+  four causality-violation diagnostics go. Whether the new graph is correct is unchecked. The candidate keeps upstream's
+  dot test when the two parent weights are equal. Along the unpatched run the two tests disagree on 2 edges of 1 corpus
+  case and 196 edges of 28 solve-set cases, in both directions, all at unequal weights. Unequal weights are thinly
+  covered: 80 corpus cases have them. Scripts and tables were in the session scratchpad.

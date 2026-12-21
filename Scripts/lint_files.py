@@ -29,6 +29,8 @@ NOT_LINTED = frozenset({
     "tests/probes/planted_results_main.cpp",
     "tests/probes/planted_faults_main.cpp",
 })
+VIEWER_PRESET = "windows_viewer"  # in neither `builds.PRESETS` nor its closing presets
+WINDOW_DIRECTORIES = ("demo/viewer/", "tests/viewer_check/")  # clang-tidy is `viewer check`'s
 GUARD = "solver/src/fp_guard.h"
 GUARD_END = "solver/src/fp_guard_end.h"
 GUARDS = (GUARD, GUARD_END)
@@ -59,6 +61,10 @@ def in_solver(path: str) -> bool:
 
 def in_tests(path: str) -> bool:
     return path.startswith("tests/")
+
+
+def in_window(path: str) -> bool:
+    return path.startswith(WINDOW_DIRECTORIES)
 
 
 def is_header(path: str) -> bool:

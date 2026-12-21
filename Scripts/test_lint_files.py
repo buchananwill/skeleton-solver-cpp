@@ -40,6 +40,15 @@ class CoveredFilesTest(ScratchRepository):
             with self.subTest(missing=missing), self.assertRaisesRegex(Refusal, "no covered C"):
                 lint_files.select(self.root, covered, [str(self.root / missing)])
 
+    def test_the_window_is_the_two_directories_and_nothing_beside_them(self):
+        for name in ("demo/viewer/main.cpp", "demo/viewer/panels/a.h", "tests/viewer_check/main.cpp"):
+            with self.subTest(name=name):
+                self.assertTrue(lint_files.in_window(name))
+        for name in ("demo/viewer_state/a.cpp", "demo/drawing/src/a.cpp", "tests/viewer_check_extra/a.cpp",
+                     "solver/src/viewer/a.cpp", "demo/viewer"):
+            with self.subTest(name=name):
+                self.assertFalse(lint_files.in_window(name))
+
     def test_another_configuration_or_extension_fails_the_tree(self):
         refused = ["solver/src/a.inl", "solver/src/b.H", "solver/src/c.inc", "solver/src/d.tcc", "solver/src/e.ccm",
                    "solver/src/f.cxxm"]
