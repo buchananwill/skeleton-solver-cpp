@@ -353,6 +353,24 @@ For the lead:
   - The spec lines that disagree with the rulings (worker §1, demo 52, the inspection and pointer rosters, viewer 18, 22
     and 37, demo §4, and the moved header) are fixed in one documentation commit by the revision's implementer, except
     demo 52, which is unit 6's.
+- **381. Rulings on the invariants draft (17cf516, node 7 unit 21), cycle 1: both reports are accepted and go to one
+  fresh implementer, with these decisions.**
+  - **The dormant wavefront pair leaves the branch.** Lint scans every .cpp under tests/ and the pair includes the
+    absent step_driver.h, so `check` would fail on the branch; and its `add_wavefront_invariants_tests` declaration in
+    suites.h (32 includers) is defined by nothing until unit 19 (style F25). It is kept on a separate unmerged branch
+    feature/n7-unit-21-wavefront-dormant cut from 17cf516, and removed from feature/n7-unit-21-invariants together with
+    its suites.h line. Unit 19's implementer takes the branch's files and the enabling edits (SSC.D379).
+  - Safety F1: the test's causality copy is protected against contraction the way the other test code that does float
+    arithmetic is (the implementer finds how, as for node 9's F11), or it uses the library's helpers. Safety F2: the
+    implementer reads node 7 decision 17 and follows it literally; if duplicates are allowed the non-decreasing check
+    stands and the rebuttal cites the decision. Safety F3 to F7: fixed (start from the wall edge's own source; the
+    cycle-rank row renamed and given a plant above the hole count; rows for the N-connected-graphs finding, an allowed
+    diagnostic with no finding, and the missing range and parent branches).
+  - Style F1 to F23 and F26: accepted (the shared `changed_row<Outcome>` shape, one `join` and one prefix loop, get_edge
+    and get_node, one floor constant, distinct overload names, one precondition comment, `spell` for diagnostic kinds).
+    Style F24 is declined: the copy's own helper names are part of keeping it independent of causality_readers.h, which
+    the proof spec wants.
+  - The roadmap row's stale jittered-ring-clearance sentence is corrected at integration.
 
 ## Findings
 
