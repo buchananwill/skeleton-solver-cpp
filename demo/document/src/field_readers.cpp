@@ -15,22 +15,12 @@ namespace skeleton_solver_demo::detail
 {
 int read_count(record_cursor& cursor)
 {
-    std::optional<int> const parsed = parse_count(cursor.read_word());
-    if (!parsed)
-    {
-        cursor.fail(input_fault::invalid_value);
-    }
-    return parsed.value_or(0);
+    return require_parsed(cursor, parse_count(cursor.read_word()));
 }
 
 double read_number(record_cursor& cursor)
 {
-    std::optional<double> const parsed = parse_number(cursor.read_word());
-    if (!parsed)
-    {
-        cursor.fail(input_fault::invalid_value);
-    }
-    return parsed.value_or(0.0);
+    return require_parsed(cursor, parse_number(cursor.read_word()));
 }
 
 skeleton_solver::vector2 read_point(record_cursor& cursor)

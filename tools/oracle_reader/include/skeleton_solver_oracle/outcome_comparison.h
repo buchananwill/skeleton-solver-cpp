@@ -9,8 +9,8 @@ namespace skeleton_solver_oracle
 {
 struct case_record;
 
-// Every difference of the outcome from the record's, by bits and with a NaN equal to any NaN, and nothing where there
-// is none. Each line names one place and the two values; a `detail` is no contract and is never compared.
+// One line, naming a place and its two values, for each difference of the outcome from the record's by bits, with a NaN
+// equal to any NaN and never of a `detail`, which is no contract.
 [[nodiscard]] std::vector<std::string> find_outcome_differences(skeleton_solver::stepped_solve_outcome const& actual,
                                                                 case_record const& expected);
 }

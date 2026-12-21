@@ -1,6 +1,9 @@
 #pragma once
 
 #include "input_failure.h"
+#include "input_line.h"
+
+#include <skeleton_solver/strong_value.h>
 
 #include <cstddef>
 #include <optional>
@@ -9,15 +12,11 @@
 
 namespace skeleton_solver_demo::detail
 {
-struct input_line
-{
-    int number{};          // from 1
-    std::string_view text; // borrows the text it was read from
-};
+using record_index = skeleton_solver::strong_value<struct record_index_tag, std::size_t>;
+using token_index = skeleton_solver::strong_value<struct token_index_tag, std::size_t>;
 
-// A copy of the oracle reader's record_reader for the input records, as this library links core alone.
-// Walks the input records in order. After the first fault every read gives an empty value and no record is next, so
-// that a reader's loops end without testing each read; that agreement of the fault with the position is its invariant.
+// A copy of the oracle reader's record_reader for the input records, as this library links core alone, whose invariant
+// is that after the first fault every read gives an empty value and no record is next, so that a reader's loops end.
 class record_cursor
 {
 public:
@@ -37,8 +36,8 @@ private:
 
     std::vector<input_line> records_;
     std::vector<std::string_view> tokens_; // of the record last taken
-    std::size_t next_record_{};
-    std::size_t next_token_{};
+    record_index next_record_{};
+    token_index next_token_{};
     std::optional<input_failure> failure_;
 };
 }

@@ -2,7 +2,10 @@
 
 #include <gtest/gtest.h>
 
-#include <skeleton_solver_demo/solve_input.h>
+namespace skeleton_solver_demo
+{
+struct solve_input;
+}
 
 namespace skeleton_solver_tests
 {

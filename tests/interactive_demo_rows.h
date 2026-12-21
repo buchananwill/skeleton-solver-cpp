@@ -6,6 +6,7 @@ namespace skeleton_solver_tests::detail
 void add_input_file_rows();
 void add_input_fault_rows();
 void add_input_accepted_rows();
+void add_starting_input_rows();
 void add_case_file_rows();
 void add_input_saving_rows();
 void add_number_field_rows();

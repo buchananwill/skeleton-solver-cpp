@@ -1,7 +1,6 @@
 #pragma once
 
 #include <skeleton_solver_demo/scene.h>
-#include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
@@ -11,6 +10,8 @@
 
 namespace skeleton_solver_demo
 {
+struct solve_input;
+
 // A failure's message is `<path>:<line>: <fault>`, line 0 being the file as a whole.
 [[nodiscard]] std::variant<scene, source_failure> read_replay_scene(std::string const& path);
 [[nodiscard]] std::variant<skeleton_solver_oracle::case_record, source_failure>

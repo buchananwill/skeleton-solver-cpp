@@ -1,8 +1,12 @@
 #pragma once
 
-#include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <string_view>
+
+namespace skeleton_solver_demo
+{
+struct source_failure;
+}
 
 namespace skeleton_solver_demo::detail
 {

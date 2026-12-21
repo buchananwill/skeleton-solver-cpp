@@ -22,7 +22,7 @@ struct parsed_case
 [[nodiscard]] std::string format_solve_input(solve_input const& input);
 // A failure's message is `<path>:<line>: <fault>`.
 [[nodiscard]] std::variant<parsed_case, source_failure> read_case_file(std::string const& path);
-// Replaces only a file that itself parses as `input_only`, and creates a file that does not exist. The text goes to
-// `<path>.saving` first and is renamed over the path, so a write that fails leaves the path as it was.
+// Replaces only a file that parses as `input_only`, or creates one, staging the text in a directory it makes at
+// `<path>.saving`, so that a failed save leaves the path and anything already there as they were.
 [[nodiscard]] std::optional<source_failure> write_solve_input(std::string const& path, solve_input const& input);
 }

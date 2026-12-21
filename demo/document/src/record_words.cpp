@@ -6,30 +6,33 @@
 #include <array>
 #include <optional>
 #include <string_view>
-#include <utility>
 
 namespace skeleton_solver_demo::detail
 {
-using winding_name = std::pair<std::string_view, skeleton_solver::winding_policy>;
+inline constexpr std::array<skeleton_solver::winding_policy, 2> winding_policies{
+    skeleton_solver::winding_policy::normalise, skeleton_solver::winding_policy::as_given};
 
-inline constexpr std::array<winding_name, 2> winding_names{{
-    {"normalise", skeleton_solver::winding_policy::normalise},
-    {"as_given", skeleton_solver::winding_policy::as_given},
-}};
-
+// The words of winding_names in the oracle reader's case_input_records.cpp, as this library links core alone.
 std::string_view spell_winding(skeleton_solver::winding_policy policy)
 {
-    auto const found = std::ranges::find(winding_names, policy, &winding_name::second);
-    return found == winding_names.end() ? winding_names.front().first : found->first;
+    switch (policy)
+    {
+    case skeleton_solver::winding_policy::normalise:
+        return "normalise";
+    case skeleton_solver::winding_policy::as_given:
+        return "as_given";
+    }
+    return "unknown";
 }
 
 std::optional<skeleton_solver::winding_policy> find_winding(std::string_view word)
 {
-    auto const found = std::ranges::find(winding_names, word, &winding_name::first);
-    if (found == winding_names.end())
+    std::array<skeleton_solver::winding_policy, 2>::const_iterator const found =
+        std::ranges::find(winding_policies, word, spell_winding);
+    if (found == winding_policies.end())
     {
         return std::nullopt;
     }
-    return found->second;
+    return *found;
 }
 }

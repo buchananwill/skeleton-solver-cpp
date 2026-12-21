@@ -1,4 +1,4 @@
-#include "difference_log.h"
+#include "value_comparison.h"
 
 #include "result_names.h"
 
@@ -19,14 +19,9 @@ namespace skeleton_solver_oracle::detail
 {
 inline constexpr std::size_t longest_number_text = 32;
 
-std::string name_field(std::string const& place, std::string_view name)
+difference_place name_field(difference_place const& place, std::string_view name)
 {
-    return place.empty() ? std::string{name} : place + ' ' + std::string{name};
-}
-
-std::string name_element(std::string const& place, std::string_view kind, std::size_t at)
-{
-    return name_field(name_field(place, kind), std::to_string(at));
+    return difference_place{place.value.empty() ? std::string{name} : place.value + ' ' + std::string{name}};
 }
 
 // The same shortest-text writer as format_number in the demo's number_field.cpp, which a test holds equal.
@@ -61,14 +56,14 @@ std::string describe(skeleton_solver::causality_oracle oracle)
     return std::string{spell_named(oracle_names, oracle)};
 }
 
-void record_difference(std::vector<std::string>& differences, std::string const& place, std::string const& actual,
+void record_difference(std::vector<std::string>& differences, difference_place const& place, std::string const& actual,
                        std::string const& expected)
 {
-    differences.push_back(place + ": actual " + actual + ", expected " + expected);
+    differences.push_back(place.value + ": actual " + actual + ", expected " + expected);
 }
 
-void compare_points(std::vector<std::string>& differences, std::string const& place, skeleton_solver::vector2 actual,
-                    skeleton_solver::vector2 expected)
+void compare_points(std::vector<std::string>& differences, difference_place const& place,
+                    skeleton_solver::vector2 actual, skeleton_solver::vector2 expected)
 {
     compare_value(differences, name_field(place, "x"), actual.x, expected.x);
     compare_value(differences, name_field(place, "y"), actual.y, expected.y);

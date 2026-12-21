@@ -10,7 +10,6 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/case_paths.cpp
     src/case_record.cpp
     src/diagnostic_names.cpp
-    src/difference_log.cpp
     src/first_word.cpp
     src/graph_comparison.cpp
     src/index_entry.cpp
@@ -29,7 +28,8 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/result_records.cpp
     src/snapshot_records.cpp
     src/text_record.cpp
-    src/trace.cpp)
+    src/trace.cpp
+    src/value_comparison.cpp)
 
 target_include_directories(skeleton_solver_oracle_reader PUBLIC include)
 target_link_libraries(skeleton_solver_oracle_reader PUBLIC skeleton_solver::core)

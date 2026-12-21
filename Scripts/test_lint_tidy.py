@@ -12,7 +12,6 @@ from unittest import mock
 
 import lint
 import lint_files
-import lint_proof
 import lint_tidy
 import programs
 from lint_waivers import Waiver
@@ -76,9 +75,9 @@ class CompileFlagsTest(ScratchRepository):
         self.assertIn("-isystem", self.flags("tests/a.cpp"))
 
     def test_a_file_outside_solver_sees_what_the_demo_and_the_tools_publish(self):
-        lint_proof.write(self.root, "demo/CMakeLists.txt", "target_include_directories(first PUBLIC one/include)\n"
-                         "target_include_directories(second PRIVATE no)\n")
-        lint_proof.write(self.root, "tools/reader/CMakeLists.txt", "target_include_directories(third PUBLIC include)\n")
+        self.write("demo/CMakeLists.txt", "target_include_directories(first PUBLIC one/include)\n"
+                   "target_include_directories(second PRIVATE no)\n")
+        self.write("tools/reader/CMakeLists.txt", "target_include_directories(third PUBLIC include)\n")
         flags = self.flags("tests/a.cpp")
         self.assertIn(str(self.root / "demo" / "one" / "include"), flags)
         self.assertIn(str(self.root / "tools" / "reader" / "include"), flags)

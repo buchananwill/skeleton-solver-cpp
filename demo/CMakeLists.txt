@@ -31,11 +31,14 @@ add_library(skeleton_solver_demo_document STATIC
     document/src/input_records.cpp
     document/src/located_failure.cpp
     document/src/number_field.cpp
+    document/src/number_grammar.cpp
     document/src/parse_case.cpp
+    document/src/parse_case_text.cpp
     document/src/record_cursor.cpp
     document/src/record_text.cpp
     document/src/record_words.cpp
-    document/src/solve_input.cpp)
+    document/src/solve_input.cpp
+    document/src/text_file.cpp)
 target_include_directories(skeleton_solver_demo_document PUBLIC document/include)
 target_link_libraries(skeleton_solver_demo_document PUBLIC skeleton_solver::core)
 

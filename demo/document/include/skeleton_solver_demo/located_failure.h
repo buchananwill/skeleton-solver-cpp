@@ -1,11 +1,12 @@
 #pragma once
 
-#include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <string_view>
 
 namespace skeleton_solver_demo
 {
+struct source_failure;
+
 struct failure_position
 {
     std::string path;

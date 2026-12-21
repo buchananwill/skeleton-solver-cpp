@@ -11,6 +11,7 @@
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
+#include <skeleton_solver_demo/text_file.h>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -23,11 +24,11 @@ namespace detail
 {
 [[nodiscard]] std::optional<std::string> read_file_text(std::string const& path);
 [[nodiscard]] std::optional<source_failure> find_unreplaceable(std::string const& path);
-[[nodiscard]] bool did_write_text(std::string const& path, std::string const& text);
-[[nodiscard]] bool did_replace_file(std::string const& path, std::string const& text);
-[[nodiscard]] source_failure make_path_failure(std::string const& path, std::string const& reason);
+[[nodiscard]] std::optional<source_failure> replace_file(file_path const& path, std::string_view text);
+[[nodiscard]] source_failure make_path_failure(file_path const& path, std::string_view reason);
 
-inline constexpr std::string_view staged_suffix = ".saving";
+inline constexpr std::string_view staging_suffix = ".saving";
+inline constexpr std::string_view staged_name = "input";
 }
 
 std::variant<parsed_case, source_failure> read_case_file(std::string const& path)
@@ -52,15 +53,12 @@ std::optional<source_failure> write_solve_input(std::string const& path, solve_i
     {
         return refusal;
     }
-    if (!detail::did_replace_file(path, format_solve_input(input)))
-    {
-        return detail::make_path_failure(path, "not written");
-    }
-    return std::nullopt;
+    return detail::replace_file(file_path{path}, format_solve_input(input));
 }
 
 namespace detail
 {
+// A copy of the oracle reader's read_text in read_text.cpp, as this library links core alone.
 std::optional<std::string> read_file_text(std::string const& path)
 {
     // Reading a directory as a stream can throw, so only a regular file is opened.
@@ -101,48 +99,54 @@ std::optional<source_failure> find_unreplaceable(std::string const& path)
     std::optional<std::string> const text = read_file_text(path);
     if (!text)
     {
-        return make_path_failure(path, "not replaced, it is no file that can be read");
+        return make_path_failure(file_path{path}, "not replaced, it is no file that can be read");
     }
     std::variant<parsed_case, input_failure> const parsed = parse_case_text(*text);
     if (std::holds_alternative<input_failure>(parsed))
     {
-        return make_path_failure(path, "not replaced, it is no input file");
+        return make_path_failure(file_path{path}, "not replaced, it is no input file");
     }
     if (std::get<parsed_case>(parsed).ending != case_ending::input_only)
     {
-        return make_path_failure(path, "not replaced, it holds an outcome");
+        return make_path_failure(file_path{path}, "not replaced, it holds an outcome");
     }
     return std::nullopt;
 }
 
-bool did_write_text(std::string const& path, std::string const& text)
+// The staging directory is one this call makes and alone removes, so that nothing already there is written over.
+std::optional<source_failure> replace_file(file_path const& path, std::string_view text)
 {
-    std::ofstream file{path, std::ios::binary};
-    file << text;
-    file.close();
-    return !file.fail();
-}
-
-// The text goes to a file beside the path first, so that a write that fails leaves the path as it was.
-bool did_replace_file(std::string const& path, std::string const& text)
-{
-    std::string const staged = path + std::string{staged_suffix};
+    std::string const staging = path.value + std::string{staging_suffix};
     std::error_code error;
-    if (did_write_text(staged, text))
+    if (!std::filesystem::create_directory(staging, error))
     {
-        std::filesystem::rename(staged, path, error);
-        if (!error)
+        return make_path_failure(path, "not written, " + staging + " cannot be made");
+    }
+    std::filesystem::path const staged = std::filesystem::path{staging} / staged_name;
+    std::optional<source_failure> failure;
+    if (!did_write_text(file_path{staged.string()}, text))
+    {
+        failure = make_path_failure(path, "not written, the text cannot be staged");
+    }
+    else
+    {
+        std::filesystem::rename(staged, path.value, error);
+        if (error)
         {
-            return true;
+            failure = make_path_failure(path, "not written, it cannot be replaced");
         }
     }
     static_cast<void>(std::filesystem::remove(staged, error));
-    return false;
+    static_cast<void>(std::filesystem::remove(staging, error));
+    return failure;
 }
 
-source_failure make_path_failure(std::string const& path, std::string const& reason)
+source_failure make_path_failure(file_path const& path, std::string_view reason)
 {
-    return source_failure{.message = path + ": " + reason};
+    std::string message = path.value + ": ";
+    message += reason;
+    return source_failure{.message = message};
+}
 }
 }
 }

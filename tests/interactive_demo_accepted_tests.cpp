@@ -2,6 +2,7 @@
 #include "interactive_demo_rows.h"
 #include "planted_text.h"
 #include "solve_input_bits.h"
+#include "source_failure_message.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/winding_policy.h>
@@ -12,14 +13,12 @@
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/solve_input.h>
-#include <skeleton_solver_demo/source_failure.h>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
-struct accepted_row
+struct accepted_input_row
 {
     std::string name;
     std::optional<case_text> text; // nothing where the plant found no line to replace
@@ -27,10 +26,9 @@ struct accepted_row
     skeleton_solver_demo::solve_input input;
 };
 
-[[nodiscard]] std::vector<accepted_row> make_accepted_rows();
+[[nodiscard]] std::vector<accepted_input_row> make_accepted_rows();
 [[nodiscard]] skeleton_solver_demo::solve_input make_special_input();
-void check_accepted(accepted_row const& row);
-void check_starting_input();
+void check_accepted(accepted_input_row const& row);
 
 void add_input_accepted_rows()
 {
@@ -38,7 +36,6 @@ void add_input_accepted_rows()
     {
         add_test("skeleton.interactive_demo.input_accepted." + row.name, [row] { check_accepted(row); });
     }
-    add_test("skeleton.interactive_demo.starting_input.the_l", check_starting_input);
 }
 
 skeleton_solver_demo::solve_input make_special_input()
@@ -53,7 +50,7 @@ skeleton_solver_demo::solve_input make_special_input()
             .winding = skeleton_solver::winding_policy::normalise};
 }
 
-std::vector<accepted_row> make_accepted_rows()
+std::vector<accepted_input_row> make_accepted_rows()
 {
     case_text const plain = join_lines(make_base_lines());
     return {
@@ -94,35 +91,13 @@ std::vector<accepted_row> make_accepted_rows()
     };
 }
 
-void check_accepted(accepted_row const& row)
+void check_accepted(accepted_input_row const& row)
 {
-    if (!row.text)
-    {
-        ADD_FAILURE() << "the plant found no line to replace";
-        return;
-    }
-    std::variant<skeleton_solver_demo::parsed_case, skeleton_solver_demo::source_failure> const parsed =
-        skeleton_solver_demo::parse_case(row.text->value);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::parsed_case>(parsed))
-        << std::get<skeleton_solver_demo::source_failure>(parsed).message;
-    auto const& read = std::get<skeleton_solver_demo::parsed_case>(parsed);
-    EXPECT_EQ(read.ending, row.ending);
-    EXPECT_TRUE(have_same_input(read.input, row.input));
-}
-
-// SSC.D201's L, in screen-pixel units, clockwise with y up.
-void check_starting_input()
-{
-    skeleton_solver_demo::solve_input const expected{.loops = {{.vertices = {{.x = 0, .y = 0},
-                                                                             {.x = 0, .y = 800},
-                                                                             {.x = 400, .y = 800},
-                                                                             {.x = 400, .y = 400},
-                                                                             {.x = 800, .y = 400},
-                                                                             {.x = 800, .y = 0}},
-                                                                .weights = {}}},
-                                                     .perceptual_floor = std::nullopt,
-                                                     .noise_floor = std::nullopt,
-                                                     .winding = skeleton_solver::winding_policy::normalise};
-    EXPECT_TRUE(have_same_input(skeleton_solver_demo::make_starting_input(), expected));
+    ASSERT_TRUE(is_planted(row.text));
+    std::optional<skeleton_solver_demo::parsed_case> const read =
+        expect_read(skeleton_solver_demo::parse_case(row.text->value));
+    ASSERT_TRUE(read.has_value());
+    EXPECT_EQ(read->ending, row.ending);
+    EXPECT_TRUE(have_same_input(read->input, row.input));
 }
 }

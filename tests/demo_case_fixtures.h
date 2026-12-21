@@ -4,10 +4,16 @@
 
 #include <skeleton_solver/strong_value.h>
 
+#include <gtest/gtest.h>
+
 #include <optional>
-#include <skeleton_solver_demo/solve_input.h>
 #include <string>
 #include <vector>
+
+namespace skeleton_solver_demo
+{
+struct solve_input;
+}
 
 namespace skeleton_solver_tests::detail
 {
@@ -22,6 +28,7 @@ enum class line_ending { line_feed, carriage_return_line_feed };
 [[nodiscard]] case_text join_lines(text_lines const& lines, line_ending ending = line_ending::line_feed);
 // The base text with the one run of whole lines that reads `from` replaced; nothing where `from` is not there once.
 [[nodiscard]] std::optional<case_text> plant_in_base(replaced_lines from, replacing_text to);
+[[nodiscard]] testing::AssertionResult is_planted(std::optional<case_text> const& text);
 [[nodiscard]] skeleton_solver_demo::solve_input make_base_input();
 // The base input with its weights, both floors and its winding given.
 [[nodiscard]] skeleton_solver_demo::solve_input make_given_input();

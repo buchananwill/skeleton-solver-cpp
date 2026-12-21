@@ -4,6 +4,7 @@
 #include "solve_input_bits.h"
 #include "source_failure_message.h"
 #include "test_registry.h"
+#include "unread_case_checks.h"
 
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/input_refusal.h>
@@ -16,7 +17,6 @@
 #include <optional>
 #include <skeleton_solver_demo/scene.h>
 #include <skeleton_solver_demo/solve_input.h>
-#include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <string>
@@ -50,13 +50,12 @@ void add_replay_rows()
 
 void check_committed_list()
 {
-    std::variant<std::vector<skeleton_solver_oracle::index_entry>, skeleton_solver_demo::source_failure> const read =
-        skeleton_solver_demo::read_replay_list(make_oracle_directory());
-    ASSERT_TRUE(std::holds_alternative<std::vector<skeleton_solver_oracle::index_entry>>(read));
-    auto const& entries = std::get<std::vector<skeleton_solver_oracle::index_entry>>(read);
-    ASSERT_EQ(entries.size(), 1071U);
-    EXPECT_EQ(entries.front().suite.value, "single");
-    EXPECT_EQ(entries.front().name.value, "triangle");
+    std::optional<std::vector<skeleton_solver_oracle::index_entry>> const entries =
+        expect_read(skeleton_solver_demo::read_replay_list(make_oracle_directory()));
+    ASSERT_TRUE(entries.has_value());
+    ASSERT_EQ(entries->size(), 1071U);
+    EXPECT_EQ(entries->front().suite.value, "single");
+    EXPECT_EQ(entries->front().name.value, "triangle");
 }
 
 void check_missing_list()
@@ -69,7 +68,7 @@ void check_missing_list()
 // The boundary data's index is a file of another format.
 void check_malformed_list()
 {
-    std::string const directory = make_oracle_directory() + "/boundary";
+    std::string const directory = make_corpus_path("boundary");
     std::variant<std::vector<skeleton_solver_oracle::index_entry>, skeleton_solver_demo::source_failure> const read =
         skeleton_solver_demo::read_replay_list(directory);
     EXPECT_EQ(get_failure_message(read), directory + "/index.txt:1: wrong_format");
@@ -77,57 +76,48 @@ void check_malformed_list()
 
 void check_solved_record()
 {
-    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const read =
-        skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case"));
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read));
-    auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
-    ASSERT_EQ(record.input.loops.size(), 1U);
-    EXPECT_EQ(record.input.loops[0].vertices.size(), 3U);
-    EXPECT_FALSE(record.input.loops[0].weights.has_value());
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(record.outcome));
-    auto const& solved = std::get<skeleton_solver::stepped_solve_result>(record.outcome);
+    std::optional<skeleton_solver_oracle::case_record> const record =
+        expect_read(skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case")));
+    ASSERT_TRUE(record.has_value());
+    ASSERT_EQ(record->input.loops.size(), 1U);
+    EXPECT_EQ(record->input.loops[0].vertices.size(), 3U);
+    EXPECT_FALSE(record->input.loops[0].weights.has_value());
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(record->outcome));
+    auto const& solved = std::get<skeleton_solver::stepped_solve_result>(record->outcome);
     EXPECT_EQ(solved.snapshots.size(), 2U);
     EXPECT_TRUE(solved.result.complete);
 }
 
 void check_refused_record()
 {
-    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const read =
-        skeleton_solver_demo::read_replay_case(
-            make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case"));
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read));
-    auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
-    EXPECT_EQ(record.input.loops[0].weights.value_or(std::vector<double>{}).size(), 8U);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(record.outcome));
-    EXPECT_EQ(std::get<skeleton_solver::input_refusal>(record.outcome).kind,
+    std::optional<skeleton_solver_oracle::case_record> const record =
+        expect_read(skeleton_solver_demo::read_replay_case(
+            make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case")));
+    ASSERT_TRUE(record.has_value());
+    EXPECT_EQ(record->input.loops[0].weights.value_or(std::vector<double>{}).size(), 8U);
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(record->outcome));
+    EXPECT_EQ(std::get<skeleton_solver::input_refusal>(record->outcome).kind,
               skeleton_solver::refusal_kind::weight_change_without_corner);
 }
 
 void check_unread_record()
 {
-    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const unreadable =
-        skeleton_solver_demo::read_replay_case("no_such_case.case");
-    EXPECT_EQ(get_failure_message(unreadable), "no_such_case.case:0: unreadable_file");
-    std::string const path = make_corpus_path("index.txt");
-    std::variant<skeleton_solver_oracle::case_record, skeleton_solver_demo::source_failure> const malformed =
-        skeleton_solver_demo::read_replay_case(path);
-    EXPECT_EQ(get_failure_message(malformed), path + ":1: wrong_format");
+    check_unread_path(skeleton_solver_demo::read_replay_case);
+    check_other_format(skeleton_solver_demo::read_replay_case);
 }
 
 // The scene's loops are the record's, hole included, and its outcome is the record's.
 void check_holed_scene()
 {
-    std::variant<skeleton_solver_demo::scene, skeleton_solver_demo::source_failure> const read =
-        skeleton_solver_demo::read_replay_scene(
-            make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case"));
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver_demo::scene>(read));
-    auto const& drawn = std::get<skeleton_solver_demo::scene>(read);
-    ASSERT_EQ(drawn.loops.size(), 2U);
-    EXPECT_EQ(drawn.loops[0].size(), 5U);
-    EXPECT_EQ(drawn.loops[1].size(), 4U);
-    EXPECT_EQ(drawn.loops[1][2].x, 6.0);
-    EXPECT_EQ(drawn.loops[1][2].y, 6.0);
-    EXPECT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(drawn.outcome));
+    std::optional<skeleton_solver_demo::scene> const drawn = expect_read(skeleton_solver_demo::read_replay_scene(
+        make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case")));
+    ASSERT_TRUE(drawn.has_value());
+    ASSERT_EQ(drawn->loops.size(), 2U);
+    EXPECT_EQ(drawn->loops[0].size(), 5U);
+    EXPECT_EQ(drawn->loops[1].size(), 4U);
+    EXPECT_EQ(drawn->loops[1][2].x, 6.0);
+    EXPECT_EQ(drawn->loops[1][2].y, 6.0);
+    EXPECT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(drawn->outcome));
 }
 
 void check_made_solve_input()

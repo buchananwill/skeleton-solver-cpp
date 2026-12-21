@@ -79,6 +79,8 @@ add_executable(skeleton_solver_tests
     demo_case_fixtures.cpp
     number_rows.cpp
     interactive_demo_tests.cpp
+    interactive_demo_input_file_tests.cpp
+    interactive_demo_starting_input_tests.cpp
     interactive_demo_fault_tests.cpp
     interactive_demo_accepted_tests.cpp
     interactive_demo_file_tests.cpp
@@ -86,6 +88,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp
     interactive_demo_pun_checks.cpp
+    oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

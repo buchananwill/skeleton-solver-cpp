@@ -1,7 +1,7 @@
 #include "case_body.h"
 
 #include "input_failure.h"
-#include "record_cursor.h"
+#include "input_line.h"
 #include "record_text.h"
 #include "record_words.h"
 

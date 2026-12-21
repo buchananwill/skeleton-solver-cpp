@@ -1,5 +1,7 @@
 #include "record_words.h"
 
+#include <skeleton_solver/strong_value.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -15,12 +17,14 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
+using option_name = skeleton_solver::strong_value<struct option_name_tag, std::string_view>;
+
 void append_record(std::string& text, std::vector<std::string_view> const& fields);
 void append_loop(std::string& text, std::size_t place, input_loop const& loop);
 void append_weights(std::string& text, std::size_t place, std::vector<double> const& weights);
 void append_options(std::string& text, solve_input const& input);
 template <typename Floor>
-void append_floor(std::string& text, std::string_view name, std::optional<Floor> floor);
+void append_floor(std::string& text, option_name name, std::optional<Floor> floor);
 }
 
 std::string format_solve_input(solve_input const& input)
@@ -39,7 +43,6 @@ std::string format_solve_input(solve_input const& input)
 
 namespace detail
 {
-// The fields joined by single spaces, and a line feed.
 void append_record(std::string& text, std::vector<std::string_view> const& fields)
 {
     std::string_view separator;
@@ -83,16 +86,16 @@ void append_weights(std::string& text, std::size_t place, std::vector<double> co
 
 void append_options(std::string& text, solve_input const& input)
 {
-    append_floor(text, perceptual_floor_word, input.perceptual_floor);
-    append_floor(text, noise_floor_word, input.noise_floor);
+    append_floor(text, option_name{perceptual_floor_word}, input.perceptual_floor);
+    append_floor(text, option_name{noise_floor_word}, input.noise_floor);
     append_record(text, {option_word, winding_word, spell_winding(input.winding)});
 }
 
 template <typename Floor>
-void append_floor(std::string& text, std::string_view name, std::optional<Floor> floor)
+void append_floor(std::string& text, option_name name, std::optional<Floor> floor)
 {
     std::string const spelled = floor ? format_number(floor->value) : std::string{absent_word};
-    append_record(text, {option_word, name, spelled});
+    append_record(text, {option_word, name.value, spelled});
 }
 }
 }

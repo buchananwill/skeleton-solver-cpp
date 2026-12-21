@@ -110,11 +110,6 @@ skeleton_solver::winding_policy read_winding(record_cursor& cursor)
 
 skeleton_solver::winding_policy read_winding_name(record_cursor& cursor)
 {
-    std::optional<skeleton_solver::winding_policy> const found = find_winding(cursor.read_word());
-    if (!found)
-    {
-        cursor.fail(input_fault::invalid_value);
-    }
-    return found.value_or(skeleton_solver::winding_policy::normalise);
+    return require_parsed(cursor, find_winding(cursor.read_word()));
 }
 }

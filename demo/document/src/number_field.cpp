@@ -15,14 +15,13 @@ namespace skeleton_solver_demo
 namespace detail
 {
 [[nodiscard]] bool did_consume(std::string_view& text, char wanted);
-[[nodiscard]] std::size_t consume_digits(std::string_view& text);
 [[nodiscard]] bool did_consume_exponent(std::string_view& text);
 [[nodiscard]] bool is_decimal(std::string_view text);
 
 inline constexpr std::size_t longest_number_text = 32;
 }
 
-// The same shortest-text writer as describe in the oracle reader's difference_log.cpp, which a test holds equal.
+// The same shortest-text writer as describe in the oracle reader's value_comparison.cpp, which a test holds equal.
 std::string format_number(double value)
 {
     // The standard library's spellings of a value that is not finite differ between platforms.
@@ -72,29 +71,14 @@ bool did_consume(std::string_view& text, char wanted)
     return true;
 }
 
-std::size_t consume_digits(std::string_view& text)
-{
-    std::size_t const end = text.find_first_not_of("0123456789");
-    std::size_t const count = end == std::string_view::npos ? text.size() : end;
-    text.remove_prefix(count);
-    return count;
-}
-
-bool did_consume_whole_without_leading_zero(std::string_view& text)
-{
-    bool const has_leading_zero = text.starts_with('0');
-    std::size_t const digits = consume_digits(text);
-    return digits == 1 || (digits > 1 && !has_leading_zero);
-}
-
 bool did_consume_exponent(std::string_view& text)
 {
     bool const has_sign = did_consume(text, '+') || did_consume(text, '-');
     return has_sign && consume_digits(text) > 0;
 }
 
-// A copy of the oracle reader's number grammar in parse_token.cpp, as this library links core alone.
-// The finite spellings of ECMAScript's Number::toString and `-0`, where std::from_chars accepts more.
+// The finite spellings of ECMAScript's Number::toString and `-0`, where std::from_chars accepts more, as is_decimal and
+// its helpers in the oracle reader's parse_token.cpp take them.
 bool is_decimal(std::string_view text)
 {
     static_cast<void>(did_consume(text, '-'));

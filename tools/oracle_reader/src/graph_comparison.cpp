@@ -1,6 +1,6 @@
 #include "graph_comparison.h"
 
-#include "difference_log.h"
+#include "value_comparison.h"
 
 #include <skeleton_solver/graph.h>
 
@@ -9,17 +9,16 @@
 
 namespace skeleton_solver_oracle::detail
 {
-void compare_node(std::vector<std::string>& differences, std::string const& place, skeleton_solver::node const& actual,
-                  skeleton_solver::node const& expected);
-void compare_edge(std::vector<std::string>& differences, std::string const& place, skeleton_solver::edge const& actual,
-                  skeleton_solver::edge const& expected);
-void compare_interior_edge(std::vector<std::string>& differences, std::string const& place,
-                           skeleton_solver::interior_edge const& actual,
-                           skeleton_solver::interior_edge const& expected);
-void compare_loop(std::vector<std::string>& differences, std::string const& place, skeleton_solver::loop const& actual,
-                  skeleton_solver::loop const& expected);
+void compare_node(std::vector<std::string>& differences, difference_place const& place,
+                  skeleton_solver::node const& actual, skeleton_solver::node const& expected);
+void compare_edge(std::vector<std::string>& differences, difference_place const& place, skeleton_solver::edge actual,
+                  skeleton_solver::edge expected);
+void compare_interior_edge(std::vector<std::string>& differences, difference_place const& place,
+                           skeleton_solver::interior_edge actual, skeleton_solver::interior_edge expected);
+void compare_loop(std::vector<std::string>& differences, difference_place const& place, skeleton_solver::loop actual,
+                  skeleton_solver::loop expected);
 
-void compare_graphs(std::vector<std::string>& differences, std::string const& place,
+void compare_graphs(std::vector<std::string>& differences, difference_place const& place,
                     skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
 {
     compare_value(differences, name_field(place, "num_exterior_nodes"), actual.num_exterior_nodes,
@@ -33,24 +32,24 @@ void compare_graphs(std::vector<std::string>& differences, std::string const& pl
     compare_each<compare_loop>(differences, name_field(place, "loop"), actual.loops, expected.loops);
 }
 
-void compare_node(std::vector<std::string>& differences, std::string const& place, skeleton_solver::node const& actual,
-                  skeleton_solver::node const& expected)
+void compare_node(std::vector<std::string>& differences, difference_place const& place,
+                  skeleton_solver::node const& actual, skeleton_solver::node const& expected)
 {
     compare_points(differences, name_field(place, "position"), actual.position, expected.position);
     compare_values(differences, name_field(place, "in_edges"), actual.in_edges.value, expected.in_edges.value);
     compare_values(differences, name_field(place, "out_edges"), actual.out_edges.value, expected.out_edges.value);
 }
 
-void compare_edge(std::vector<std::string>& differences, std::string const& place, skeleton_solver::edge const& actual,
-                  skeleton_solver::edge const& expected)
+void compare_edge(std::vector<std::string>& differences, difference_place const& place, skeleton_solver::edge actual,
+                  skeleton_solver::edge expected)
 {
     compare_value(differences, name_field(place, "source"), actual.source, expected.source);
     compare_value(differences, name_field(place, "target"), actual.target, expected.target);
     compare_points(differences, name_field(place, "basis"), actual.basis, expected.basis);
 }
 
-void compare_interior_edge(std::vector<std::string>& differences, std::string const& place,
-                           skeleton_solver::interior_edge const& actual, skeleton_solver::interior_edge const& expected)
+void compare_interior_edge(std::vector<std::string>& differences, difference_place const& place,
+                           skeleton_solver::interior_edge actual, skeleton_solver::interior_edge expected)
 {
     compare_value(differences, name_field(place, "edge_id"), actual.edge_id, expected.edge_id);
     compare_value(differences, name_field(place, "clockwise_parent"), actual.clockwise_parent,
@@ -62,8 +61,8 @@ void compare_interior_edge(std::vector<std::string>& differences, std::string co
     compare_value(differences, name_field(place, "culled"), actual.culled, expected.culled);
 }
 
-void compare_loop(std::vector<std::string>& differences, std::string const& place, skeleton_solver::loop const& actual,
-                  skeleton_solver::loop const& expected)
+void compare_loop(std::vector<std::string>& differences, difference_place const& place, skeleton_solver::loop actual,
+                  skeleton_solver::loop expected)
 {
     compare_value(differences, name_field(place, "start"), actual.start, expected.start);
     compare_value(differences, name_field(place, "count"), actual.count, expected.count);

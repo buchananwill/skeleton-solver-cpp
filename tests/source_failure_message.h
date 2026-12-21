@@ -2,9 +2,26 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
+#include <utility>
 #include <variant>
+
+namespace skeleton_solver_tests
+{
+// The value read, or nothing and a test failure that gives the failure's message.
+template <typename Value>
+[[nodiscard]] std::optional<Value> expect_read(std::variant<Value, skeleton_solver_demo::source_failure> result)
+{
+    if (std::holds_alternative<skeleton_solver_demo::source_failure>(result))
+    {
+        ADD_FAILURE() << std::get<skeleton_solver_demo::source_failure>(result).message;
+        return std::nullopt;
+    }
+    return std::get<Value>(std::move(result));
+}
+}
 
 namespace skeleton_solver_tests::detail
 {
