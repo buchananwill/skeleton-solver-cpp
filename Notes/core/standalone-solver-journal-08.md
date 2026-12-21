@@ -271,6 +271,12 @@ For the lead:
 - **333. Node 7 unit 6, splits, is merged into the arc, and the arc's figure is 4,769 passed with one named red.**
   verify passed at e586e31 on the three closing presets; the red is unchanged from SSC.D324. The amendments SSC.D330
   held back for this merge are now due.
+- **334. Fast hypotenuse review, cycle 1: two rulings.**
+  - Style F4 is declined: compute_hypotenuse keeps the plain root SSC.D293 gives, rather than calling size_of_vector,
+    whose cost there is unmeasured.
+  - Safety F2 is upheld: the asserted bounds are not proven for the events 50 and 52 operands, so under SSC.D293 those
+    sites use compute_hypotenuse_slow unless the bounds are proven, and the header's claim about unit-space differences
+    is corrected.
 
 ## Findings
 
