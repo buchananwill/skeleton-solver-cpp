@@ -42,11 +42,16 @@ evaluation_table make_scalar_evaluations()
 evaluation_table make_semantics_evaluations()
 {
     return evaluation_table{
-        {"is_nan", of_number(numeric::is_nan)},          {"is_finite", of_number(numeric::is_finite)},
-        {"is_truthy", of_number(numeric::is_truthy)},    {"minimum", of_two_numbers(numeric::minimum)},
-        {"maximum", of_two_numbers(numeric::maximum)},   {"minimum_of", of_list(numeric::minimum_of)},
-        {"maximum_of", of_list(numeric::maximum_of)},    {"hypotenuse", of_two_numbers(numeric::compute_hypotenuse)},
-        {"nearest_exponent", evaluate_nearest_exponent}, {"power_of_two", evaluate_power_of_two},
+        {"is_nan", of_number(numeric::is_nan)},
+        {"is_finite", of_number(numeric::is_finite)},
+        {"is_truthy", of_number(numeric::is_truthy)},
+        {"minimum", of_two_numbers(numeric::minimum)},
+        {"maximum", of_two_numbers(numeric::maximum)},
+        {"minimum_of", of_list(numeric::minimum_of)},
+        {"maximum_of", of_list(numeric::maximum_of)},
+        {"hypotenuse", of_two_numbers(numeric::compute_hypotenuse_slow)},
+        {"nearest_exponent", evaluate_nearest_exponent},
+        {"power_of_two", evaluate_power_of_two},
     };
 }
 

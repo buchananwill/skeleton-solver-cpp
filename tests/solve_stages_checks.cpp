@@ -85,10 +85,17 @@ skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state
 
 skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count)
 {
+    return make_square_state_with_bisectors(
+        std::vector<skeleton_solver::vector2>(static_cast<std::size_t>(count), point(0.5, 0.5)));
+}
+
+skeleton_solver::detail::solver_state
+make_square_state_with_bisectors(std::vector<skeleton_solver::vector2> const& bases)
+{
     skeleton_solver::detail::solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
-    for (int born = 0; born < count; ++born)
+    for (skeleton_solver::vector2 const basis : bases)
     {
-        add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
+        add_hand_bisector(state, make_vertex_zero_bisector(basis));
     }
     return state;
 }

@@ -113,3 +113,9 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "parallel_closure.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "event_order.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "event_precedence.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "coincident_events.cpp"
+#pragma GCC optimize("fp-contract=fast")

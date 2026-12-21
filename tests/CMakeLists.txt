@@ -102,7 +102,12 @@ add_executable(skeleton_solver_tests
     solve_stages_ladder_states.cpp
     solve_stages_ladder_tests.cpp
     solve_stages_ladder_apply_tests.cpp
-    solve_stages_ladder_pun_checks.cpp)
+    solve_stages_ladder_pun_checks.cpp
+    solve_stages_hand_events.cpp
+    solve_stages_event_order_tests.cpp
+    solve_stages_coincidence_tests.cpp
+    solve_stages_event_order_pun_checks.cpp
+    solve_stages_coincidence_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

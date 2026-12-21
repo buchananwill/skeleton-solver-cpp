@@ -4,8 +4,8 @@
 
 #include <skeleton_solver/graph.h>
 
-// Decision 51 exempts three lists of this file, compare_arrivals, get_later_arrival and do_arrivals_share_moment, each
-// of two arrivals of one operation, which share a type.
+// Decision 51 exempts four lists of this file, compare_arrivals, compare_by_arrival, get_later_arrival and
+// do_arrivals_share_moment, each of two arrivals of one operation, which share a type.
 namespace skeleton_solver_tests
 {
 template <>
@@ -20,3 +20,4 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_node_bir
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_later_arrival));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::compare_arrivals));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::do_arrivals_share_moment));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::compare_by_arrival));

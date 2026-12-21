@@ -29,8 +29,8 @@ std::optional<segment_intersection> intersect_segments(segment first, segment se
     double const sine_product = cross(first_step, second_step);
 
     double const parallel_bound = cross_product_rounding_units * unit_roundoff
-                                  * compute_hypotenuse(first_step.x, first_step.y)
-                                  * compute_hypotenuse(second_step.x, second_step.y);
+                                  * compute_hypotenuse_slow(first_step.x, first_step.y)
+                                  * compute_hypotenuse_slow(second_step.x, second_step.y);
     bool const is_parallel = std::fabs(sine_product) <= parallel_bound;
     if (is_parallel)
     {
@@ -114,7 +114,7 @@ double compute_distance_to_supporting_line(vector2 point, segment line)
 {
     vector2 const start = line.start.value;
     vector2 const step = subtract(line.end.value, start);
-    double const length = compute_hypotenuse(step.x, step.y);
+    double const length = compute_hypotenuse_slow(step.x, step.y);
     if (length == 0)
     {
         return compute_distance(start, point);
@@ -137,7 +137,7 @@ double compute_distance_to_segment(vector2 point, segment target)
 
 double compute_distance(vector2 from, vector2 to)
 {
-    return compute_hypotenuse(to.x - from.x, to.y - from.y);
+    return compute_hypotenuse_slow(to.x - from.x, to.y - from.y);
 }
 }
 

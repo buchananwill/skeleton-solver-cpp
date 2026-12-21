@@ -20,4 +20,6 @@ void add_bisector_bound_rows();
 void add_bisector_first_rows();
 void add_ladder_rows();
 void add_ladder_apply_rows();
+void add_event_order_rows();
+void add_coincidence_rows();
 }

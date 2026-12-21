@@ -45,7 +45,10 @@ add_library(skeleton_solver_core STATIC
     src/bisection.cpp
     src/diagnostic_construction.cpp
     src/terminal_ladder.cpp
-    src/parallel_closure.cpp)
+    src/parallel_closure.cpp
+    src/event_order.cpp
+    src/event_precedence.cpp
+    src/coincident_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)
