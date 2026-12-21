@@ -304,6 +304,9 @@ For the lead:
   overload, to_interior_slot and one not_a_number.
 - **341. The user, 2026-12-21: The Apache-2.0 text in the viewer's notices stands, with Git for Windows' local openssl
   LICENSE as its source.** This answers the item SSC.D303 left open and SSC.D336 put to the user.
+- **342. Node 7 is stacked on feature/node7-integration:** the arc head, then bisectors b4ffbe5, terminal ladder
+  ead99e7, event order 5cda71f and the oracle data eee858b. The fast hypotenuse stays off (SSC.D314). Event order's
+  rebuttal of style F5 is upheld: the shared not_a_number arrives with integration (SSC.D315).
 
 ## Findings
 
