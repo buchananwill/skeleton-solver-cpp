@@ -144,6 +144,8 @@ coverage, not as passes.
     close node 1's unit 2 with verify all (SSC.D335); last, the Opus audit from d5d81f9.
 18. **Early after the freeze: cheaper lint** (cached per file, ARM64 only where it can differ, a full uncached
     two-target run at the gate before main).
+19. **FIRST after the freeze: run the ARM64 lint pass only on files that branch on the architecture.** Then the lint
+    cache, then node 7 and the window.
 
 ## 5. Open items
 
@@ -395,6 +397,9 @@ For the lead:
   - **AMENDED by the user, 2026-12-21:** Standard CI is cached and runs ARM64 only for files whose directives branch on
     the architecture, today tests/fp_control_register.h and .cpp, 2 of 472 rather than the 6 that hold any conditional.
     A merge to main lints every file on both targets with no cache.
+- **360. The user, 2026-12-21: The first work after the freeze lifts is restricting the ARM64 lint pass to files that
+  branch on the architecture.** It is small and removes duplicated work of no value. The per-file cache of SSC.D359
+  follows it early. The headline of SSC.D358 is unchanged.
 
 ## Findings
 
