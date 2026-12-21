@@ -313,6 +313,18 @@ For the lead:
   - Saving stages in a `<path>.saving` directory to close safety F1, which differs from SSC.D237's wording: the
     integrator amends the specs that state it. A directory a crash leaves behind blocks saving that path until it is
     removed, and the staged-write refusal has no row (CT.R15), so both go in an issue note.
+- **344. The lint lock audit fixes are merged into the arc.** verify passed at 2b3ecdf with 4,769 passed and one named
+  red on the three closing presets, and tooling passed 500 tests. The restriction of SSC.D322 on trusting a check that
+  waited for the lock is lifted for trees holding this merge.
+- **345. The user, 2026-12-21: The three geometry measures are exempt from the environment refusal.**
+  compute_strip_area, compute_ring_area and compute_boundary_scale check nothing, and DIFF-06 and their header say their
+  bits are guaranteed only in a supported floating-point environment. This answers safety F5 of the node 10 geometry
+  review.
+  - The geometry layer calls them only after its entry point has checked, so no solver or geometry output loses the
+    guarantee.
+  - The user's reason: many small rings are likelier here than one huge one, and the cost of handling a refusal
+    outweighs the marginal consistency.
+  - Node 10's integrator amends DIFF-06 and the header.
 
 ## Findings
 
