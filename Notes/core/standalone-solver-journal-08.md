@@ -142,6 +142,8 @@ coverage, not as passes.
     verifier is running.
 17. **Order to lift the freeze:** merge nodes 9 and 10 and the C++ audit fixes; fix agent-check and validate-changes;
     close node 1's unit 2 with verify all (SSC.D335); last, the Opus audit from d5d81f9.
+18. **Early after the freeze: cheaper lint** (cached per file, ARM64 only where it can differ, a full uncached
+    two-target run at the gate before main).
 
 ## 5. Open items
 
@@ -383,6 +385,13 @@ For the lead:
   handling (13 to 18), the driver and public solve (19, 20), then proof (21 to 23); unit 7 and units 13 and 14 can be
   written side by side. The window replays recorded solves until unit 20 lands. The Bevy spike runs alongside
   (SSC.D350).
+- **359. The user, 2026-12-21: Lint is made cheaper after the freeze lifts, and runs in full at a gate.**
+  - The ARM64 pass runs only where it can differ from x86-64: 6 of 472 files hold a preprocessor conditional today.
+  - Each file's result is cached, keyed on its contents, everything it includes, the settings and the tool version.
+  - A full run, uncached and with both targets on every file, is required at an appropriate gate such as before a merge
+    to main. The lead reads the user's "full uncached run" as including both targets.
+  - It goes early among the post-freeze work, since it speeds everything after it. Which checks dominate is unmeasured
+    and is measured first.
 
 ## Findings
 
