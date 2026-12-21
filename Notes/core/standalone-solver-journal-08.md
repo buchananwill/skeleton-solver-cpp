@@ -368,6 +368,10 @@ For the lead:
 - **355. Node 9's drafted work is merged into the arc, and the arc's figure is 6,178 passed with one named red.** verify
   and tooling passed at 31a87fc, and viewer check built SDL and Dear ImGui and ended INCOMPLETE for want of a frame
   check. The window, its frame check, the interaction and the worker are unwritten.
+- **356. Node 10's drafted work and the Opus audit's C++ fixes are merged into the arc, and the arc's figure is 6,348
+  passed with one named red.** verify and tooling passed at 28fee53; oracle check passed on the stack before the fixes
+  were added, which changed no oracle file. Of the drafted code, only the hypotenuse branch is unmerged. Node 10 changed
+  the environment check, so its closing on all fifteen presets falls to the unit 2 close (SSC.D335).
 
 ## Findings
 
