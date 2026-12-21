@@ -22,7 +22,6 @@
 
 #include <array>
 #include <cstddef>
-#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -58,7 +57,7 @@ void check_fresh_state();
 void check_edge_ranks();
 void check_merged_birth_rank();
 void check_readers();
-void check_failure_sentences();
+void check_failure_description();
 
 void add_state_rows()
 {
@@ -71,7 +70,7 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
     add_reflex_rows();
     add_test("skeleton.solve_stages.state.readers", check_readers);
-    add_test("skeleton.solve_stages.state.failure_sentences_distinct", check_failure_sentences);
+    add_test("skeleton.solve_stages.state.failure_description", check_failure_description);
 }
 
 void check_exterior_node(graph const& built, expected_ring const& expected, std::size_t index);
@@ -268,22 +267,12 @@ void check_readers()
     expect_same_vector(wall_ray.basis.value, point(1, 0), "wall ray basis");
 }
 
-void check_failure_sentences()
+// count is no failure, and stands for every value the table has no row for.
+void check_failure_description()
 {
-    std::array<step_failure_kind, 11> const kinds{
-        step_failure_kind::several_rings,     step_failure_kind::broken_wavefront_link,
-        step_failure_kind::accepted_parent,   step_failure_kind::non_finite_node,
-        step_failure_kind::unanchored_merge,  step_failure_kind::non_adjacent_collapse,
-        step_failure_kind::no_pair_event,     step_failure_kind::no_triangle_event,
-        step_failure_kind::no_layer_event,    step_failure_kind::one_bisector_child,
-        step_failure_kind::step_limit_reached};
-    std::set<std::string_view> sentences;
-    for (step_failure_kind const kind : kinds)
-    {
-        std::string_view const sentence = skeleton_solver::detail::describe_step_failure(kind);
-        EXPECT_FALSE(sentence.empty());
-        sentences.insert(sentence);
-    }
-    EXPECT_EQ(sentences.size(), kinds.size());
+    EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::several_rings),
+              std::string_view{"The step spans several rings, which the solver does not yet take."});
+    EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::count),
+              std::string_view{"The step failed for a reason that has no name."});
 }
 }

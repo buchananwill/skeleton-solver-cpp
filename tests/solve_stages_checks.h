@@ -23,6 +23,7 @@ struct bisection;
 namespace skeleton_solver_tests::detail
 {
 inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+inline constexpr double positive_infinity = std::numeric_limits<double>::infinity();
 // The component of a unit vector along a diagonal, as the unit-length bases of a right-angled corner have it.
 inline constexpr double diagonal_unit = 0.7071067811865476;
 
@@ -108,5 +109,7 @@ void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
 // Every edge's source, target and basis.
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
+// Every field of every interior edge but the max offset, which denormalisation moves.
+void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 }

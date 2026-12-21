@@ -12,7 +12,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <utility>
 
 namespace skeleton_solver_tests::detail
@@ -106,17 +105,7 @@ void check_denormalisation_moves_nothing_else()
     EXPECT_EQ(after.exterior_weights, before.exterior_weights);
     EXPECT_EQ(after.num_exterior_nodes, before.num_exterior_nodes);
     expect_same_edges(after, before);
-    ASSERT_EQ(after.interior_edges.size(), before.interior_edges.size());
-    for (std::size_t index = 0; index < before.interior_edges.size(); ++index)
-    {
-        skeleton_solver::interior_edge const& kept = after.interior_edges[index];
-        skeleton_solver::interior_edge const& original = before.interior_edges[index];
-        EXPECT_TRUE(have_same_bits("length", "expected", kept.length.value, original.length.value));
-        EXPECT_EQ(kept.clockwise_parent.value.value, original.clockwise_parent.value.value);
-        EXPECT_EQ(kept.widdershins_parent.value.value, original.widdershins_parent.value.value);
-        EXPECT_EQ(kept.edge_id.value, original.edge_id.value);
-        EXPECT_EQ(kept.culled, original.culled);
-    }
+    expect_same_interior_edges(after, before);
 }
 
 void check_denormalisation_by_identity_changes_nothing()

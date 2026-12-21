@@ -8,7 +8,6 @@
 #include "solve_stages_secondary_bisector.h"
 #include "solver_state.h"
 #include "test_registry.h"
-#include "vector_math.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -18,6 +17,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -25,7 +25,6 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::clockwise_parent_id;
 using skeleton_solver::edge_id;
 using skeleton_solver::node_id;
-using skeleton_solver::vector2;
 using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::arrival;
 using skeleton_solver::detail::ray_distance;
@@ -45,11 +44,13 @@ void check_worked_cross();
 void check_travel(travel_row const& row);
 void check_zero_source_plus_negative_zero_travel_signed_zero();
 void check_secondary_source_offset_and_travel();
+void check_secondary_source_offset_from_parent_source();
 void check_weight_is_clockwise_parents();
 void check_birth_arrivals();
 void check_node_birth_arrival();
 
 [[nodiscard]] edge_id add_slow_wall_bisector(solver_state& state);
+[[nodiscard]] edge_id add_secondary_at_position(solver_state& state, skeleton_solver::vector2 position);
 // The arrival a result holds; where it holds none, the row fails and the arrival is NaN.
 [[nodiscard]] arrival unwrap_arrival(std::optional<arrival> found);
 
@@ -62,7 +63,19 @@ void add_arrival_construction_rows()
         {.name = "rate_above_bar_travels", .basis_x = 0x1p-49, .along = 0x1p50, .expected_distance = 2},
         {.name = "exact_zero_rate_is_zero", .basis_x = 0, .along = 7, .expected_distance = 0},
         {.name = "positive_rate", .basis_x = 0.5, .along = 4, .expected_distance = 2},
-        {.name = "negative_rate", .basis_x = -0.5, .along = 4, .expected_distance = -2}};
+        {.name = "negative_rate", .basis_x = -0.5, .along = 4, .expected_distance = -2},
+        {.name = "infinite_along_travels_infinitely",
+         .basis_x = 0.5,
+         .along = positive_infinity,
+         .expected_distance = positive_infinity},
+        {.name = "infinite_along_at_negative_rate_is_negative",
+         .basis_x = -0.5,
+         .along = positive_infinity,
+         .expected_distance = -positive_infinity},
+        {.name = "infinite_along_at_zero_rate_is_zero",
+         .basis_x = 0,
+         .along = positive_infinity,
+         .expected_distance = 0}};
     for (travel_row const& row : travel_rows)
     {
         add_test("skeleton.solve_stages.arrivals.travel." + row.name, [row] { check_travel(row); });
@@ -71,6 +84,8 @@ void add_arrival_construction_rows()
              check_zero_source_plus_negative_zero_travel_signed_zero);
     add_test("skeleton.solve_stages.arrivals.secondary_source_offset_and_travel",
              check_secondary_source_offset_and_travel);
+    add_test("skeleton.solve_stages.arrivals.secondary_source_offset_from_parent_source",
+             check_secondary_source_offset_from_parent_source);
     add_test("skeleton.solve_stages.arrivals.weight_is_clockwise_parents", check_weight_is_clockwise_parents);
     add_test("skeleton.solve_stages.arrivals.birth_arrivals", check_birth_arrivals);
     add_test("skeleton.solve_stages.arrivals.node_birth_arrival", check_node_birth_arrival);
@@ -83,6 +98,12 @@ edge_id add_slow_wall_bisector(solver_state& state)
                                                   .clockwise_parent = clockwise_parent_id{edge_id{3}},
                                                   .widdershins_parent = widdershins_parent_id{edge_id{2}},
                                                   .basis = point(0.5, 0.5)});
+}
+
+edge_id add_secondary_at_position(solver_state& state, skeleton_solver::vector2 position)
+{
+    return add_secondary_bisector(state, skeleton_solver::detail::ray_source{position},
+                                  skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
 }
 
 arrival unwrap_arrival(std::optional<arrival> found)
@@ -101,27 +122,25 @@ void check_source_offsets()
 {
     solver_state state = make_square_state_with_bisectors(1);
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, edge_id{4}), 0.0, "primary");
-    edge_id const ahead = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
-                                                 skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
-    edge_id const behind = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(-3, -4)},
-                                                  skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
+    edge_id const ahead = add_secondary_at_position(state, point(3, 4));
+    edge_id const behind = add_secondary_at_position(state, point(-3, -4));
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, ahead), 3.0, "secondary ahead");
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, behind), -3.0, "secondary behind");
 }
 
-// Events 83: the separation's basis first, the wall's second.
+// Events 83 through the source offset: the separation's basis goes first and the wall's second.
 void check_worked_cross()
 {
-    vector2 const bisector = point(diagonal_unit, diagonal_unit);
-    vector2 const wall = point(0, 1);
-    expect_bits(skeleton_solver::detail::project_to_perpendicular(skeleton_solver::detail::separation_basis{bisector},
-                                                                  skeleton_solver::detail::wall_basis{wall},
-                                                                  skeleton_solver::detail::vector_length{1.0}),
-                diagonal_unit, "bisector against wall");
-    expect_bits(skeleton_solver::detail::project_to_perpendicular(skeleton_solver::detail::separation_basis{wall},
-                                                                  skeleton_solver::detail::wall_basis{bisector},
-                                                                  skeleton_solver::detail::vector_length{1.0}),
-                -diagonal_unit, "wall against bisector");
+    solver_state upright_wall = make_square_state_with_bisectors(0);
+    edge_id const diagonal = add_secondary_at_position(upright_wall, point(diagonal_unit, diagonal_unit));
+    expect_bits(skeleton_solver::detail::get_source_offset(upright_wall.graph, diagonal), diagonal_unit,
+                "bisector against wall");
+    solver_state diagonal_wall = make_square_state_with_bisectors(0);
+    diagonal_wall.graph = make_scene_with_wall_basis(std::move(diagonal_wall.graph), skeleton_solver::exterior_id{0},
+                                                     point(diagonal_unit, diagonal_unit));
+    edge_id const upright = add_secondary_at_position(diagonal_wall, point(0, 1));
+    expect_bits(skeleton_solver::detail::get_source_offset(diagonal_wall.graph, upright), -diagonal_unit,
+                "wall against bisector");
 }
 
 void check_travel(travel_row const& row)
@@ -143,10 +162,22 @@ void check_zero_source_plus_negative_zero_travel_signed_zero()
 void check_secondary_source_offset_and_travel()
 {
     solver_state state = make_square_state_with_bisectors(0);
-    edge_id const bisector = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
-                                                    skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
+    edge_id const bisector = add_secondary_at_position(state, point(3, 4));
     arrival const made = skeleton_solver::detail::make_arrival(state.graph, bisector, ray_distance{4.0});
     expect_bits(made.distance.value, 5.0, "distance");
+}
+
+// The cross is taken on the unit separation (2, 5) from wall 2 and then scaled, which is one ulp off the raw cross -2.
+void check_secondary_source_offset_from_parent_source()
+{
+    solver_state state = make_square_state_with_bisectors(0);
+    node_id const source = add_hand_node(state.graph, point(4, 7));
+    edge_id const bisector =
+        add_hand_bisector(state, hand_bisector{.source = source,
+                                               .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                                               .widdershins_parent = widdershins_parent_id{edge_id{1}},
+                                               .basis = point(0.5, 0.5)});
+    expect_bits(skeleton_solver::detail::get_source_offset(state.graph, bisector), -1.9999999999999998, "offset");
 }
 
 // Wall 3 of the weighted quadrilateral has the weight 0.2, and the others 1.
@@ -156,33 +187,33 @@ void check_weight_is_clockwise_parents()
     edge_id const bisector = add_slow_wall_bisector(state);
     arrival const made = skeleton_solver::detail::make_arrival(state.graph, bisector, ray_distance{4.0});
     expect_bits(made.weight.value, 0.2, "weight");
-    // The wall's basis is a computed unit vector, so the distance is 2.8 only to rounding; a wrong parent's rate
-    // would move it by far more than 1e-12.
-    EXPECT_NEAR(made.distance.value, 2.8, 1e-12);
+    expect_bits(made.distance.value, 2.8, "distance");
 }
 
 void check_birth_arrivals()
 {
     solver_state state = make_square_state_with_bisectors(1);
     expect_same_arrival(skeleton_solver::detail::make_birth_arrival(state.graph, edge_id{4}), make_arrival(0.0, 1));
-    edge_id const secondary = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
-                                                     skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
+    edge_id const secondary = add_secondary_at_position(state, point(3, 4));
     expect_same_arrival(skeleton_solver::detail::make_birth_arrival(state.graph, secondary), make_arrival(3, 1));
     solver_state weighted = skeleton_solver::detail::make_solver_state(make_weighted_boundary());
     edge_id const slow = add_slow_wall_bisector(weighted);
     expect_same_arrival(skeleton_solver::detail::make_birth_arrival(weighted.graph, slow), make_arrival(0.0, 0.2));
 }
 
-// An exterior node is at distance 0 and weight 1; an interior node takes its first outgoing interior edge, after the
-// exterior ones; one with none has no birth arrival.
+// An exterior node is at distance 0 and weight 1, whatever its wall's weight; an interior node takes its first outgoing
+// interior edge, after the exterior ones; one with none has no birth arrival.
 void check_node_birth_arrival()
 {
     solver_state state = make_square_state_with_bisectors(1);
     std::optional<arrival> const exterior = skeleton_solver::detail::find_node_birth_arrival(state.graph, node_id{2});
     expect_same_arrival(unwrap_arrival(exterior), make_arrival(0.0, 1.0));
-    edge_id const secondary = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
-                                                     skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
-    node_id const dated = add_hand_node(state.graph, point(1, 1));
+    solver_state const weighted = skeleton_solver::detail::make_solver_state(make_weighted_boundary());
+    std::optional<arrival> const exterior_beside_slow_wall =
+        skeleton_solver::detail::find_node_birth_arrival(weighted.graph, node_id{3});
+    expect_same_arrival(unwrap_arrival(exterior_beside_slow_wall), make_arrival(0.0, 1.0));
+    node_id const dated = add_hand_node(state.graph, point(1, 1)); // the first id past the exterior nodes
+    edge_id const secondary = add_secondary_at_position(state, point(3, 4));
     std::vector<edge_id>& out_edges = skeleton_solver::detail::get_node(state.graph, dated).out_edges.value;
     out_edges = {edge_id{1}, secondary, edge_id{4}};
     std::optional<arrival> const born = skeleton_solver::detail::find_node_birth_arrival(state.graph, dated);
