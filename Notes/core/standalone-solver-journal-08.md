@@ -369,3 +369,7 @@ For the lead:
   audit repair, draws C4365 (int to uint32_t in a std::pair) under /WX. On the two presets that built,
   windows_clang_sanitised and linux_gcc_fma, 4,717 passed with the one named red. tooling passed with 484 tests. check
   had two include findings in the repair's new reflex rows file.
+- **F126. Upstream's arrivalsShareMoment says an infinite arrival shares a moment with a finite one, and the port does
+  the same.** (the C++ audit fix implementer, 2026-12-21, reading upstream 206b78d) The comparison comes to Infinity <=
+  Infinity. No test pins it. Whether a solve can reach it is unchecked and is to be settled when its callers, unit 7
+  onward, are written; until then it is a suspected oracle defect under CT.R12, not a known one.
