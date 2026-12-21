@@ -46,14 +46,14 @@ skeleton_solver_demo::solve_input make_loops_input(std::vector<skeleton_solver_d
             .winding = skeleton_solver::winding_policy::normalise};
 }
 
-skeleton_solver_demo::input_loop make_weighted_square_loop(std::vector<double> weights)
+skeleton_solver_demo::input_loop make_square_loop(std::vector<double> weights)
 {
     return {.vertices = {corner_a, corner_b, corner_c, corner_d}, .weights = std::move(weights)};
 }
 
 skeleton_solver_demo::solve_input make_square_input(std::vector<double> weights)
 {
-    return make_loops_input({make_weighted_square_loop(std::move(weights))});
+    return make_loops_input({make_square_loop(std::move(weights))});
 }
 
 skeleton_solver_demo::solve_input
@@ -61,10 +61,7 @@ make_square_with_options(std::optional<skeleton_solver::perceptual_floor_length>
                          std::optional<skeleton_solver::noise_floor_length> noise,
                          skeleton_solver::winding_policy winding)
 {
-    return {.loops = {make_weighted_square_loop({})},
-            .perceptual_floor = perceptual,
-            .noise_floor = noise,
-            .winding = winding};
+    return {.loops = {make_square_loop({})}, .perceptual_floor = perceptual, .noise_floor = noise, .winding = winding};
 }
 
 void check_edit(edit_row const& row)

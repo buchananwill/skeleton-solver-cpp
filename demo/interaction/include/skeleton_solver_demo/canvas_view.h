@@ -42,13 +42,16 @@ struct canvas_view
     skeleton_solver_demo::camera camera;
 };
 
-[[nodiscard]] camera make_opening_camera(solve_input const& input, canvas_size size, opening_kind opened);
+// No camera has a scale that is 0, negative or not finite, or a centre that is not finite. Where none results, the
+// function gives nothing: a canvas not positive and finite, a shape no scale fits, or a view that is already unusable.
+[[nodiscard]] std::optional<camera> make_opening_camera(solve_input const& input, canvas_size size,
+                                                        opening_kind opened);
 [[nodiscard]] camera make_unit_camera(solve_input const& input);
-[[nodiscard]] camera fit_camera(solve_input const& input, canvas_size size);
-[[nodiscard]] camera pan_camera(canvas_view view, canvas_offset moved);
-[[nodiscard]] camera zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor);
-[[nodiscard]] camera zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed,
-                                   wheel_notches turned);
+[[nodiscard]] std::optional<camera> fit_camera(solve_input const& input, canvas_size size);
+[[nodiscard]] std::optional<camera> pan_camera(canvas_view view, canvas_offset moved);
+[[nodiscard]] std::optional<camera> zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor);
+[[nodiscard]] std::optional<camera> zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed,
+                                                  wheel_notches turned);
 [[nodiscard]] std::optional<canvas_point> map_to_canvas(canvas_view view, skeleton_solver::vector2 point);
 [[nodiscard]] std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_point point);
 }

@@ -57,6 +57,9 @@ std::vector<edit_row> make_move_rows()
 std::vector<edit_row> make_insert_rows()
 {
     vector2 const inserted{.x = 1, .y = 5};
+    input_loop const single{.vertices = {corner_a}, .weights = {}};
+    input_loop const weighted_single{.vertices = {corner_a}, .weights = {7}};
+    input_loop const empty{.vertices = {}, .weights = {}};
     return {
         {.name = "insert_after_the_first_vertex_of_the_edge",
          .start = make_square_input({}),
@@ -85,6 +88,18 @@ std::vector<edit_row> make_insert_rows()
         {.name = "insert_in_a_loop_that_is_not_held",
          .start = make_square_input({}),
          .change = insert_vertex{.edge = {.loop = loop_index{2}, .edge = input_edge_index{0}}, .position = inserted},
+         .expected = std::nullopt},
+        {.name = "insert_on_a_loop_of_one_vertex_takes_its_one_edge",
+         .start = make_loops_input({single}),
+         .change = insert_vertex{.edge = {.loop = loop_index{0}, .edge = input_edge_index{0}}, .position = inserted},
+         .expected = make_loops_input({{.vertices = {corner_a, inserted}, .weights = {}}})},
+        {.name = "insert_on_a_weighted_loop_of_one_vertex_gives_both_halves_the_weight",
+         .start = make_loops_input({weighted_single}),
+         .change = insert_vertex{.edge = {.loop = loop_index{0}, .edge = input_edge_index{0}}, .position = inserted},
+         .expected = make_loops_input({{.vertices = {corner_a, inserted}, .weights = {7, 7}}})},
+        {.name = "insert_on_a_loop_of_no_vertices_names_no_edge",
+         .start = make_loops_input({empty}),
+         .change = insert_vertex{.edge = {.loop = loop_index{0}, .edge = input_edge_index{0}}, .position = inserted},
          .expected = std::nullopt},
     };
 }

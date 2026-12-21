@@ -13,10 +13,16 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::input_edge_index;
 using skeleton_solver::loop_index;
+using skeleton_solver::noise_floor_length;
+using skeleton_solver::perceptual_floor_length;
+using skeleton_solver::winding_policy;
 using skeleton_solver_demo::clear_weights;
 using skeleton_solver_demo::edge_weight;
 using skeleton_solver_demo::input_loop;
+using skeleton_solver_demo::set_noise_floor;
+using skeleton_solver_demo::set_perceptual_floor;
 using skeleton_solver_demo::set_weight;
+using skeleton_solver_demo::set_winding;
 
 std::vector<edit_row> make_weight_rows()
 {
@@ -31,10 +37,9 @@ std::vector<edit_row> make_weight_rows()
          .change = set_weight{.edge = {.loop = loop_index{0}, .edge = input_edge_index{2}}, .weight = edge_weight{7}},
          .expected = make_square_input({1, 1, 7, 1})},
         {.name = "set_a_weight_in_a_hole_only_writes_that_hole",
-         .start = make_loops_input({make_weighted_square_loop({}), hole}),
+         .start = make_loops_input({make_square_loop({}), hole}),
          .change = set_weight{.edge = {.loop = loop_index{1}, .edge = input_edge_index{0}}, .weight = edge_weight{5}},
-         .expected =
-             make_loops_input({make_weighted_square_loop({}), {.vertices = hole.vertices, .weights = {5, 1, 1}}})},
+         .expected = make_loops_input({make_square_loop({}), {.vertices = hole.vertices, .weights = {5, 1, 1}}})},
         {.name = "set_a_weight_on_an_array_of_the_wrong_length",
          .start = make_square_input({1, 2}),
          .change = set_weight{.edge = {.loop = loop_index{0}, .edge = input_edge_index{0}}, .weight = edge_weight{9}},
@@ -72,31 +77,28 @@ std::vector<edit_row> make_weight_rows()
 
 std::vector<edit_row> make_option_rows()
 {
-    using skeleton_solver::noise_floor_length;
-    using skeleton_solver::perceptual_floor_length;
-    using skeleton_solver::winding_policy;
     return {
         {.name = "set_the_perceptual_floor",
          .start = make_square_input({}),
-         .change = skeleton_solver_demo::set_perceptual_floor{.value = perceptual_floor_length{0.5}},
+         .change = set_perceptual_floor{.value = perceptual_floor_length{0.5}},
          .expected = make_square_with_options(perceptual_floor_length{0.5}, std::nullopt, winding_policy::normalise)},
         {.name = "clear_the_perceptual_floor",
          .start =
              make_square_with_options(perceptual_floor_length{0.5}, noise_floor_length{0.25}, winding_policy::as_given),
-         .change = skeleton_solver_demo::set_perceptual_floor{.value = std::nullopt},
+         .change = set_perceptual_floor{.value = std::nullopt},
          .expected = make_square_with_options(std::nullopt, noise_floor_length{0.25}, winding_policy::as_given)},
         {.name = "set_the_noise_floor",
          .start = make_square_input({}),
-         .change = skeleton_solver_demo::set_noise_floor{.value = noise_floor_length{0.25}},
+         .change = set_noise_floor{.value = noise_floor_length{0.25}},
          .expected = make_square_with_options(std::nullopt, noise_floor_length{0.25}, winding_policy::normalise)},
         {.name = "clear_the_noise_floor",
          .start =
              make_square_with_options(perceptual_floor_length{0.5}, noise_floor_length{0.25}, winding_policy::as_given),
-         .change = skeleton_solver_demo::set_noise_floor{.value = std::nullopt},
+         .change = set_noise_floor{.value = std::nullopt},
          .expected = make_square_with_options(perceptual_floor_length{0.5}, std::nullopt, winding_policy::as_given)},
         {.name = "set_the_winding",
          .start = make_square_input({}),
-         .change = skeleton_solver_demo::set_winding{.value = winding_policy::as_given},
+         .change = set_winding{.value = winding_policy::as_given},
          .expected = make_square_with_options(std::nullopt, std::nullopt, winding_policy::as_given)},
     };
 }

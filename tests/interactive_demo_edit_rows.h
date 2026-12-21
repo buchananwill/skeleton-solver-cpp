@@ -28,8 +28,8 @@ struct edit_row
 
 // An input of these loops at default options.
 [[nodiscard]] skeleton_solver_demo::solve_input make_loops_input(std::vector<skeleton_solver_demo::input_loop> loops);
-// The square a, b, c, d, with these weights.
-[[nodiscard]] skeleton_solver_demo::input_loop make_weighted_square_loop(std::vector<double> weights);
+// The square a, b, c, d, weighted by these, or unweighted where there are none.
+[[nodiscard]] skeleton_solver_demo::input_loop make_square_loop(std::vector<double> weights);
 // The square as an outline alone.
 [[nodiscard]] skeleton_solver_demo::solve_input make_square_input(std::vector<double> weights);
 // The square as an outline alone, with these options.

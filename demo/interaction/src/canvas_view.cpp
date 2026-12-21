@@ -1,23 +1,24 @@
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
+#include <algorithm>
 #include <cmath>
-#include <limits>
 #include <optional>
-#include <ranges>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/solve_input.h>
+#include <skeleton_solver_demo/vertex_box.h>
+#include <vector>
 
 namespace skeleton_solver_demo
 {
 namespace detail
 {
-using box_size = skeleton_solver::strong_value<struct box_size_tag, skeleton_solver::vector2>;
+using box_extent = skeleton_solver::strong_value<struct box_extent_tag, skeleton_solver::vector2>;
 
 struct finite_box
 {
     skeleton_solver::vector2 centre;
-    box_size size;
+    box_extent extent;
 };
 
 inline constexpr double fit_fraction = 0.8;
@@ -32,19 +33,27 @@ template <typename Point>
     return std::isfinite(point.x) && std::isfinite(point.y);
 }
 
-// As the standard's lesser and greater of two, which give the first where neither is less.
-[[nodiscard]] double pick_lesser(double first, double second);
-[[nodiscard]] double pick_greater(double first, double second);
+[[nodiscard]] bool is_positive_finite(double value);
+[[nodiscard]] bool is_usable_view(canvas_view view);
+[[nodiscard]] canvas_point get_middle(canvas_size size);
 [[nodiscard]] std::optional<finite_box> find_finite_box(solve_input const& input);
-[[nodiscard]] double get_fit_scale(box_size extent, canvas_size size);
+[[nodiscard]] double get_fit_scale(box_extent extent, canvas_size size);
 [[nodiscard]] bool is_clear_at_unit_size(solve_input const& input, canvas_size size);
-[[nodiscard]] camera rescale_camera(canvas_view view, canvas_point fixed, points_per_length scale);
+[[nodiscard]] std::optional<camera> make_checked_camera(points_per_length scale, skeleton_solver::vector2 centre);
+[[nodiscard]] std::optional<camera> rescale_camera(canvas_view view, canvas_point fixed, points_per_length scale);
+// A scale already beyond a limit is never moved backwards.
+[[nodiscard]] double get_zoomed_in(double scale, double step, double highest);
+[[nodiscard]] double get_zoomed_out(double scale, double step, double lowest);
 }
 
-camera make_opening_camera(solve_input const& input, canvas_size size, opening_kind opened)
+std::optional<camera> make_opening_camera(solve_input const& input, canvas_size size, opening_kind opened)
 {
     bool const is_unit_size = opened == opening_kind::starting_input && detail::is_clear_at_unit_size(input, size);
-    return is_unit_size ? make_unit_camera(input) : fit_camera(input, size);
+    if (is_unit_size)
+    {
+        return make_unit_camera(input);
+    }
+    return fit_camera(input, size);
 }
 
 camera make_unit_camera(solve_input const& input)
@@ -53,39 +62,54 @@ camera make_unit_camera(solve_input const& input)
     return camera{.scale = points_per_length{1}, .centre = box ? box->centre : skeleton_solver::vector2{}};
 }
 
-camera fit_camera(solve_input const& input, canvas_size size)
+std::optional<camera> fit_camera(solve_input const& input, canvas_size size)
 {
+    bool const is_drawable =
+        detail::is_positive_finite(size.width.value) && detail::is_positive_finite(size.height.value);
+    if (!is_drawable)
+    {
+        return std::nullopt;
+    }
     std::optional<detail::finite_box> const box = detail::find_finite_box(input);
     if (!box)
     {
         return make_unit_camera(input);
     }
-    return camera{.scale = points_per_length{detail::get_fit_scale(box->size, size)}, .centre = box->centre};
+    return detail::make_checked_camera(points_per_length{detail::get_fit_scale(box->extent, size)}, box->centre);
 }
 
-camera pan_camera(canvas_view view, canvas_offset moved)
+std::optional<camera> pan_camera(canvas_view view, canvas_offset moved)
 {
+    if (!detail::is_usable_view(view))
+    {
+        return std::nullopt;
+    }
     double const scale = view.camera.scale.value;
-    return camera{.scale = view.camera.scale,
-                  .centre = {.x = view.camera.centre.x - moved.value.x / scale,
-                             .y = view.camera.centre.y + moved.value.y / scale}};
+    return detail::make_checked_camera(view.camera.scale, {.x = view.camera.centre.x - moved.value.x / scale,
+                                                           .y = view.camera.centre.y + moved.value.y / scale});
 }
 
-camera zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor)
+std::optional<camera> zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor)
 {
     return detail::rescale_camera(view, fixed, points_per_length{view.camera.scale.value * factor.value});
 }
 
-camera zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed, wheel_notches turned)
+std::optional<camera> zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed,
+                                    wheel_notches turned)
 {
+    if (!detail::is_usable_view(view))
+    {
+        return std::nullopt;
+    }
     double const scale = view.camera.scale.value;
-    double const fit_scale = fit_camera(input, view.size).scale.value;
-    double const step = 1 + detail::wheel_step_per_notch * std::abs(turned.value);
-    double const lowest = detail::wheel_low_fraction * detail::pick_lesser(1.0, fit_scale);
-    double const highest = detail::wheel_high_multiple * detail::pick_greater(1.0, fit_scale);
+    std::optional<camera> const fit = fit_camera(input, view.size);
+    double const fit_scale = fit ? fit->scale.value : 1.0;
+    double const step = std::fma(detail::wheel_step_per_notch, std::abs(turned.value), 1.0);
+    double const lowest = detail::wheel_low_fraction * (std::min)(1.0, fit_scale);
+    double const highest = detail::wheel_high_multiple * (std::max)(1.0, fit_scale);
     bool const is_zooming_in = turned.value > 0;
-    double const zoomed = is_zooming_in ? detail::pick_greater(scale, detail::pick_lesser(scale * step, highest))
-                                        : detail::pick_lesser(scale, detail::pick_greater(scale / step, lowest));
+    double const zoomed =
+        is_zooming_in ? detail::get_zoomed_in(scale, step, highest) : detail::get_zoomed_out(scale, step, lowest);
     if (zoomed == scale)
     {
         return view.camera;
@@ -93,11 +117,17 @@ camera zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fi
     return detail::rescale_camera(view, fixed, points_per_length{zoomed});
 }
 
+// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
 std::optional<canvas_point> map_to_canvas(canvas_view view, skeleton_solver::vector2 point)
 {
     double const scale = view.camera.scale.value;
-    canvas_point const mapped{.x = view.size.width.value / 2 + (point.x - view.camera.centre.x) * scale,
-                              .y = view.size.height.value / 2 - (point.y - view.camera.centre.y) * scale};
+    if (!detail::is_positive_finite(scale))
+    {
+        return std::nullopt;
+    }
+    canvas_point const middle = detail::get_middle(view.size);
+    canvas_point const mapped{.x = std::fma(point.x - view.camera.centre.x, scale, middle.x),
+                              .y = std::fma(view.camera.centre.y - point.y, scale, middle.y)};
     if (!detail::is_finite_point(mapped))
     {
         return std::nullopt;
@@ -108,8 +138,13 @@ std::optional<canvas_point> map_to_canvas(canvas_view view, skeleton_solver::vec
 std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_point point)
 {
     double const scale = view.camera.scale.value;
-    skeleton_solver::vector2 const mapped{.x = view.camera.centre.x + (point.x - view.size.width.value / 2) / scale,
-                                          .y = view.camera.centre.y - (point.y - view.size.height.value / 2) / scale};
+    if (!detail::is_positive_finite(scale))
+    {
+        return std::nullopt;
+    }
+    canvas_point const middle = detail::get_middle(view.size);
+    skeleton_solver::vector2 const mapped{.x = view.camera.centre.x + (point.x - middle.x) / scale,
+                                          .y = view.camera.centre.y - (point.y - middle.y) / scale};
     if (!detail::is_finite_point(mapped))
     {
         return std::nullopt;
@@ -119,43 +154,40 @@ std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_p
 
 namespace detail
 {
-double pick_lesser(double first, double second)
+bool is_positive_finite(double value)
 {
-    return second < first ? second : first;
+    return value > 0 && std::isfinite(value);
 }
 
-double pick_greater(double first, double second)
+bool is_usable_view(canvas_view view)
 {
-    return first < second ? second : first;
+    return is_positive_finite(view.camera.scale.value) && is_finite_point(view.camera.centre);
+}
+
+canvas_point get_middle(canvas_size size)
+{
+    return {.x = size.width.value / 2, .y = size.height.value / 2};
 }
 
 std::optional<finite_box> find_finite_box(solve_input const& input)
 {
-    constexpr double infinity = std::numeric_limits<double>::infinity();
-    double low_x = infinity;
-    double high_x = -infinity;
-    double low_y = infinity;
-    double high_y = -infinity;
-    for (auto const& vertex : input.loops | std::views::transform(&input_loop::vertices) | std::views::join)
+    std::vector<skeleton_solver::vector2> finite;
+    for (input_loop const& loop : input.loops)
     {
-        if (is_finite_point(vertex))
-        {
-            low_x = pick_lesser(low_x, vertex.x);
-            high_x = pick_greater(high_x, vertex.x);
-            low_y = pick_lesser(low_y, vertex.y);
-            high_y = pick_greater(high_y, vertex.y);
-        }
+        append_finite_vertices(loop.vertices, finite);
     }
-    bool const has_finite_vertex = low_x <= high_x;
-    if (!has_finite_vertex)
+    std::optional<vertex_box> const box = find_vertex_box(finite);
+    if (!box)
     {
         return std::nullopt;
     }
-    return finite_box{.centre = {.x = (low_x + high_x) / 2, .y = (low_y + high_y) / 2},
-                      .size = box_size{skeleton_solver::vector2{.x = high_x - low_x, .y = high_y - low_y}}};
+    return finite_box{
+        .centre = {.x = box->least.x / 2 + box->greatest.x / 2, .y = box->least.y / 2 + box->greatest.y / 2},
+        .extent = box_extent{
+            skeleton_solver::vector2{.x = box->greatest.x - box->least.x, .y = box->greatest.y - box->least.y}}};
 }
 
-double get_fit_scale(box_size extent, canvas_size size)
+double get_fit_scale(box_extent extent, canvas_size size)
 {
     double const reach_x = fit_fraction * size.width.value;
     double const reach_y = fit_fraction * size.height.value;
@@ -163,7 +195,7 @@ double get_fit_scale(box_size extent, canvas_size size)
     bool const has_height = extent.value.y != 0;
     if (has_width && has_height)
     {
-        return pick_lesser(reach_x / extent.value.x, reach_y / extent.value.y);
+        return (std::min)(reach_x / extent.value.x, reach_y / extent.value.y);
     }
     if (has_width)
     {
@@ -183,19 +215,41 @@ bool is_clear_at_unit_size(solve_input const& input, canvas_size size)
     {
         return true;
     }
-    bool const is_clear_across = box->size.value.x + 2 * unit_size_clearance <= size.width.value;
-    bool const is_clear_down = box->size.value.y + 2 * unit_size_clearance <= size.height.value;
+    bool const is_clear_across = box->extent.value.x + 2 * unit_size_clearance <= size.width.value;
+    bool const is_clear_down = box->extent.value.y + 2 * unit_size_clearance <= size.height.value;
     return is_clear_across && is_clear_down;
 }
 
-camera rescale_camera(canvas_view view, canvas_point fixed, points_per_length scale)
+std::optional<camera> make_checked_camera(points_per_length scale, skeleton_solver::vector2 centre)
 {
-    double const across = fixed.x - view.size.width.value / 2;
-    double const down = fixed.y - view.size.height.value / 2;
-    double const was = view.camera.scale.value;
-    skeleton_solver::vector2 const under{.x = view.camera.centre.x + across / was,
-                                         .y = view.camera.centre.y - down / was};
-    return camera{.scale = scale, .centre = {.x = under.x - across / scale.value, .y = under.y + down / scale.value}};
+    if (!is_positive_finite(scale.value) || !is_finite_point(centre))
+    {
+        return std::nullopt;
+    }
+    return camera{.scale = scale, .centre = centre};
+}
+
+std::optional<camera> rescale_camera(canvas_view view, canvas_point fixed, points_per_length scale)
+{
+    std::optional<skeleton_solver::vector2> const under = map_to_caller(view, fixed);
+    if (!under)
+    {
+        return std::nullopt;
+    }
+    canvas_point const middle = get_middle(view.size);
+    double const across = fixed.x - middle.x;
+    double const down = fixed.y - middle.y;
+    return make_checked_camera(scale, {.x = under->x - across / scale.value, .y = under->y + down / scale.value});
+}
+
+double get_zoomed_in(double scale, double step, double highest)
+{
+    return (std::max)(scale, (std::min)(scale * step, highest));
+}
+
+double get_zoomed_out(double scale, double step, double lowest)
+{
+    return (std::min)(scale, (std::max)(scale / step, lowest));
 }
 }
 }

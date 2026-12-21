@@ -17,7 +17,8 @@ add_library(skeleton_solver_demo_drawing STATIC
     drawing/src/report.cpp
     drawing/src/report_lines.cpp
     drawing/src/spellings.cpp
-    drawing/src/svg.cpp)
+    drawing/src/svg.cpp
+    drawing/src/vertex_box.cpp)
 target_include_directories(skeleton_solver_demo_drawing PUBLIC drawing/include)
 target_link_libraries(skeleton_solver_demo_drawing PUBLIC skeleton_solver::core)
 

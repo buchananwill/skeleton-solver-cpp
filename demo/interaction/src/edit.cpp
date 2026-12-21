@@ -1,3 +1,5 @@
+#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>
@@ -14,6 +16,15 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
+using loop_slot = skeleton_solver::strong_value<struct loop_slot_tag, std::size_t>;
+using element_slot = skeleton_solver::strong_value<struct element_slot_tag, std::size_t>;
+
+struct loop_site
+{
+    loop_slot loop;
+    element_slot element;
+};
+
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, move_vertex change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, insert_vertex change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, delete_vertex change);
@@ -26,8 +37,25 @@ namespace detail
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, set_noise_floor change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, set_winding change);
 
+// A loop has as many edges as vertices, so one count ranges the id of either.
+[[nodiscard]] std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop,
+                                                 int element);
 // Whether the loop gives each of its edges a weight; an unweighted loop and one of the wrong length do not.
 [[nodiscard]] bool is_weighted(input_loop const& loop);
+// Reversing the vertices moves each edge to a new place, so each weight follows its edge.
+void reorder_weights_for_reversed_vertices(std::vector<double>& weights);
+
+template <typename Element>
+void insert_at(std::vector<Element>& elements, std::size_t at, Element element)
+{
+    elements.insert(std::next(elements.begin(), static_cast<std::ptrdiff_t>(at)), element);
+}
+
+template <typename Element>
+void erase_at(std::vector<Element>& elements, std::size_t at)
+{
+    elements.erase(std::next(elements.begin(), static_cast<std::ptrdiff_t>(at)));
+}
 }
 
 std::optional<solve_input> apply_edit(solve_input const& input, edit change)
@@ -37,76 +65,76 @@ std::optional<solve_input> apply_edit(solve_input const& input, edit change)
 
 namespace detail
 {
+std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop, int element)
+{
+    std::optional<std::size_t> const loop_at = find_index(loop.value, input.loops.size());
+    if (!loop_at)
+    {
+        return std::nullopt;
+    }
+    std::optional<std::size_t> const element_at = find_index(element, input.loops[*loop_at].vertices.size());
+    if (!element_at)
+    {
+        return std::nullopt;
+    }
+    return loop_site{.loop = loop_slot{*loop_at}, .element = element_slot{*element_at}};
+}
+
 bool is_weighted(input_loop const& loop)
 {
     return !loop.weights.empty() && loop.weights.size() == loop.vertices.size();
 }
 
+void reorder_weights_for_reversed_vertices(std::vector<double>& weights)
+{
+    std::ranges::reverse(weights);
+    std::ranges::rotate(weights, std::next(weights.begin()));
+}
+
 std::optional<solve_input> apply_change(solve_input const& input, move_vertex change)
 {
-    std::optional<std::size_t> const loop_at = find_index(change.vertex.loop.value, input.loops.size());
-    if (!loop_at)
-    {
-        return std::nullopt;
-    }
-    std::optional<std::size_t> const vertex_at =
-        find_index(change.vertex.vertex.value, input.loops[*loop_at].vertices.size());
-    if (!vertex_at)
+    std::optional<loop_site> const site = find_site(input, change.vertex.loop, change.vertex.vertex.value);
+    if (!site)
     {
         return std::nullopt;
     }
     solve_input changed = input;
-    changed.loops[*loop_at].vertices[*vertex_at] = change.position;
+    changed.loops[site->loop.value].vertices[site->element.value] = change.position;
     return changed;
 }
 
 std::optional<solve_input> apply_change(solve_input const& input, insert_vertex change)
 {
-    std::optional<std::size_t> const loop_at = find_index(change.edge.loop.value, input.loops.size());
-    if (!loop_at)
-    {
-        return std::nullopt;
-    }
-    std::optional<std::size_t> const edge_at =
-        find_index(change.edge.edge.value, input.loops[*loop_at].vertices.size());
-    if (!edge_at)
+    std::optional<loop_site> const site = find_site(input, change.edge.loop, change.edge.edge.value);
+    if (!site)
     {
         return std::nullopt;
     }
     solve_input changed = input;
-    input_loop& loop = changed.loops[*loop_at];
-    auto const after = static_cast<std::ptrdiff_t>(*edge_at + 1);
+    input_loop& loop = changed.loops[site->loop.value];
     if (is_weighted(loop))
     {
-        double const kept = loop.weights[*edge_at];
-        loop.weights.insert(std::next(loop.weights.begin(), after), kept);
+        insert_at(loop.weights, site->element.value + 1, loop.weights[site->element.value]);
     }
-    loop.vertices.insert(std::next(loop.vertices.begin(), after), change.position);
+    insert_at(loop.vertices, site->element.value + 1, change.position);
     return changed;
 }
 
 std::optional<solve_input> apply_change(solve_input const& input, delete_vertex change)
 {
-    std::optional<std::size_t> const loop_at = find_index(change.vertex.loop.value, input.loops.size());
-    if (!loop_at)
-    {
-        return std::nullopt;
-    }
-    std::optional<std::size_t> const vertex_at =
-        find_index(change.vertex.vertex.value, input.loops[*loop_at].vertices.size());
-    bool const is_last_vertex = input.loops[*loop_at].vertices.size() == 1;
-    if (!vertex_at || is_last_vertex)
+    std::optional<loop_site> const site = find_site(input, change.vertex.loop, change.vertex.vertex.value);
+    bool const is_last_vertex = site && input.loops[site->loop.value].vertices.size() == 1;
+    if (!site || is_last_vertex)
     {
         return std::nullopt;
     }
     solve_input changed = input;
-    input_loop& loop = changed.loops[*loop_at];
-    auto const at = static_cast<std::ptrdiff_t>(*vertex_at);
+    input_loop& loop = changed.loops[site->loop.value];
     if (is_weighted(loop))
     {
-        loop.weights.erase(std::next(loop.weights.begin(), at));
+        erase_at(loop.weights, site->element.value);
     }
-    loop.vertices.erase(std::next(loop.vertices.begin(), at));
+    erase_at(loop.vertices, site->element.value);
     return changed;
 }
 
@@ -132,7 +160,7 @@ std::optional<solve_input> apply_change(solve_input const& input, delete_hole ch
         return std::nullopt;
     }
     solve_input changed = input;
-    changed.loops.erase(std::next(changed.loops.begin(), static_cast<std::ptrdiff_t>(*loop_at)));
+    erase_at(changed.loops, *loop_at);
     return changed;
 }
 
@@ -149,33 +177,31 @@ std::optional<solve_input> apply_change(solve_input const& input, reverse_loop c
     std::ranges::reverse(loop.vertices);
     if (had_weights)
     {
-        std::ranges::reverse(loop.weights);
-        std::ranges::rotate(loop.weights, std::next(loop.weights.begin()));
+        reorder_weights_for_reversed_vertices(loop.weights);
     }
     return changed;
 }
 
 std::optional<solve_input> apply_change(solve_input const& input, set_weight change)
 {
-    std::optional<std::size_t> const loop_at = find_index(change.edge.loop.value, input.loops.size());
-    if (!loop_at)
+    std::optional<loop_site> const site = find_site(input, change.edge.loop, change.edge.edge.value);
+    if (!site)
     {
         return std::nullopt;
     }
-    input_loop const& held = input.loops[*loop_at];
-    std::optional<std::size_t> const edge_at = find_index(change.edge.edge.value, held.vertices.size());
+    input_loop const& held = input.loops[site->loop.value];
     bool const can_take = held.weights.empty() || is_weighted(held);
-    if (!edge_at || !can_take)
+    if (!can_take)
     {
         return std::nullopt;
     }
     solve_input changed = input;
-    input_loop& loop = changed.loops[*loop_at];
+    input_loop& loop = changed.loops[site->loop.value];
     if (loop.weights.empty())
     {
         loop.weights.assign(loop.vertices.size(), 1.0);
     }
-    loop.weights[*edge_at] = change.weight.value;
+    loop.weights[site->element.value] = change.weight.value;
     return changed;
 }
 
