@@ -31,16 +31,16 @@ void check_page_background();
 [[nodiscard]] std::string draw_square_picture();
 
 inline constexpr std::array<std::pair<element_class, std::uint32_t>, 10> class_colours{{
-    {element_class::outline, 0x222222},
-    {element_class::hole, 0x8b4513},
-    {element_class::vertex, 0x222222},
-    {element_class::skeleton, 0x1f6feb},
-    {element_class::newly_targeted, 0xd100b1},
-    {element_class::culled, 0x999999},
-    {element_class::open, 0xe69500},
-    {element_class::unresolved, 0xd11515},
-    {element_class::mark, 0xd11515},
-    {element_class::failed, 0xffdddd},
+    {element_class::outline, 0x222222U},
+    {element_class::hole, 0x8b4513U},
+    {element_class::vertex, 0x222222U},
+    {element_class::skeleton, 0x1f6febU},
+    {element_class::newly_targeted, 0xd100b1U},
+    {element_class::culled, 0x999999U},
+    {element_class::open, 0xe69500U},
+    {element_class::unresolved, 0xd11515U},
+    {element_class::mark, 0xd11515U},
+    {element_class::failed, 0xffddddU},
 }};
 
 inline constexpr std::string_view expected_style_sheet = R"(<style>

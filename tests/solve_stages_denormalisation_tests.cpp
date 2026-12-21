@@ -51,10 +51,7 @@ graph make_denormalisation_scene()
     skeleton_solver::detail::solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     state.graph.exterior_weights = {1, 2, 3, 4};
     node_id const inside = add_hand_node(state.graph, point(0.5, 0.25));
-    add_hand_bisector(state, hand_bisector{.source = node_id{0},
-                                           .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                           .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                           .basis = point(0.6, 0.8)});
+    add_hand_bisector(state, make_vertex_zero_bisector(point(0.6, 0.8)));
     add_hand_bisector(state, hand_bisector{.source = inside,
                                            .clockwise_parent = clockwise_parent_id{edge_id{1}},
                                            .widdershins_parent = widdershins_parent_id{edge_id{2}},

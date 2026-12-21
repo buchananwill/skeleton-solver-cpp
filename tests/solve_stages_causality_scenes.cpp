@@ -66,15 +66,12 @@ graph make_exterior_target_scene()
     return std::move(state.graph);
 }
 
-graph make_clearance_scene(double x, std::vector<double> weights)
+graph make_corner_run_scene(double x, std::vector<double> weights)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     state.graph.exterior_weights = std::move(weights);
     node_id const to = add_hand_node(state.graph, point(x, 1));
-    edge_id const run = add_hand_bisector(state, hand_bisector{.source = node_id{0},
-                                                               .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                                               .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                                               .basis = point(1, 0)});
+    edge_id const run = add_hand_bisector(state, make_vertex_zero_bisector(point(1, 0)));
     connect_hand_edge(state.graph, run, to);
     return std::move(state.graph);
 }
@@ -83,10 +80,7 @@ graph make_holed_clearance_scene()
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_holed_boundary());
     node_id const to = add_hand_node(state.graph, point(3, 3.5));
-    edge_id const run = add_hand_bisector(state, hand_bisector{.source = node_id{0},
-                                                               .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                                               .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                                               .basis = point(1, 0)});
+    edge_id const run = add_hand_bisector(state, make_vertex_zero_bisector(point(1, 0)));
     connect_hand_edge(state.graph, run, to);
     return std::move(state.graph);
 }
@@ -104,10 +98,13 @@ graph make_direction_scene(travel_end end, skeleton_solver::vector2 basis)
     return std::move(state.graph);
 }
 
-graph make_rate_scene(hand_bisector rate_edge)
+graph make_rate_scene(clockwise_parent_id clockwise, widdershins_parent_id widdershins, skeleton_solver::vector2 basis)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
-    add_hand_bisector(state, rate_edge);
+    add_hand_bisector(state, hand_bisector{.source = node_id{0},
+                                           .clockwise_parent = clockwise,
+                                           .widdershins_parent = widdershins,
+                                           .basis = basis});
     return std::move(state.graph);
 }
 
@@ -133,11 +130,7 @@ graph make_all_oracles_scene()
                                                .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                                .widdershins_parent = widdershins_parent_id{edge_id{3}},
                                                .basis = point(0, 1)});
-    edge_id const clearance_edge =
-        add_hand_bisector(state, hand_bisector{.source = node_id{0},
-                                               .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                               .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                               .basis = point(1, 0)});
+    edge_id const clearance_edge = add_hand_bisector(state, make_vertex_zero_bisector(point(1, 0)));
     add_hand_bisector(state, hand_bisector{.source = node_id{0},
                                            .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                            .widdershins_parent = widdershins_parent_id{edge_id{1}},
