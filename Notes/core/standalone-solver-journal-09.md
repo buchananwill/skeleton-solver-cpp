@@ -371,6 +371,10 @@ For the lead:
     Style F24 is declined: the copy's own helper names are part of keeping it independent of causality_readers.h, which
     the proof spec wants.
   - The roadmap row's stale jittered-ring-clearance sentence is corrected at integration.
+  - **AMENDED:** The style report's numbering differs from this ruling's: the finding about the causality copy's helper
+    names (declined) is F25 and the suites.h declaration is F26; F24 is the pass-through wrapper
+    add_membership_breaches, which the implementer inlined. The content of the ruling stands and the implementer
+    followed it (revision 1942b3a).
 - **382. Rulings on the ARM64 lint scope (127bdba, SSC.D360), cycle 1: both reports are accepted and go to one fresh
   implementer on the same branch and worktree.**
   - Safety F1: verify, verify all and validate-changes keep the narrowed `check`, as SSC.D359's amendment sets (standard
@@ -427,6 +431,35 @@ For the lead:
     solve_stages_tests.cpp, both CMakeLists, numeric_unity.cpp, the manifest and lint_waivers.py: keeping both sides
     resolves each conflict, and after the merge both rows-function lists, both manifest sets (54 and 50, plus any
     revision's change) and both source lists are checked (SSC.F123).
+- **385. Rebuttal upheld: node 7 unit 7's style F4 (reuse expected_split and expect_split for the pricing rows) is
+  declined.** The split pair fixes the event type to `interior_against_exterior` and requires a struck segment, so it
+  cannot express a pricing row's converging or phantom event, which has none; reuse would need a wider split_checks.h (6
+  includers) for no gain. This departs from SSC.D383's "all accepted"; the other 30 style findings and safety F1 to F6
+  are fixed (revision f84efa7, unbuilt).
+  - The issue note ISSUE-failure-not-memoised-untestable.md is filed and cited from the memo row. The NaN and infinite
+    best-sort rows and the refused-strike memo row are hand-derived; a red there is more likely an arithmetic slip than
+    a defect.
+  - Integration risk, to check at the merge with units 13 and 14: the new names `wall_weights`, `set_wall_weights`,
+    `make_crossing_state` and `make_diverging_state` in `skeleton_solver_tests::detail`, the `_index-core.md` line and
+    the manifest tail.
+- **386. The user, 2026-12-21: The Bevy spike writes adoptable code, not throwaway code.** The user, 2026-12-21: it
+  explores in a way whose results can be adopted (a real crate, build.rs, interface slice and repeatable comparisons,
+  built to the standard they would keep), assuming the concept holds; it stops only if a discovery rules the wrapper out
+  entirely, such as a full Rust port being the only viable path.
+  - This refines SSC.D350's spike. Its findings say which code is adoptable as it stands and what it needs first.
+    Nothing ships before the vision and CLAUDE.md allow a second engine package, and nothing in solver/ moves.
+  - Sent to the running spike delegate (feature/bevy-spike) on 2026-12-21.
+- **387. Rebuttal upheld: units 13 and 14's style F25 (use copy_if in find_holding_piece) is declined.** The predicate
+  computes `dot(...) < 0` on a double, which node 7 decision 47 and foundation 9 forbid inside a standard algorithm: it
+  is the same class as the Opus audit's F2 (SSC.F130). Revision 80d70df is otherwise complete (safety F1 to F9 and style
+  F1 to F24 and F26 to F39 fixed, F10 declined by SSC.D384), unbuilt.
+  - Out of the mandate and unchanged: `count_exterior_steps` and `get_adjacent_exterior_edge` index `loops` one past its
+    end when a wall id is past every loop, in both the old and the new code. It is a candidate issue note, to be settled
+    when their callers are written (units 15 to 18).
+  - Wave 1 integration: the six revised branches merge into integration/wave-1, cut from the arc head, in the order
+    solve_index, invariants, node 9, ARM64 scope, unit 7, units 13 and 14. Unit 7 and units 13 and 14 will conflict
+    textually where both append, and keeping both sides resolves it. The register lists, manifest sets and source lists
+    are compared with every parent after each merge (SSC.F123).
 
 ## Findings
 
