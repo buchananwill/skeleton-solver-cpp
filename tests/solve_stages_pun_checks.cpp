@@ -4,6 +4,7 @@
 #include "exterior_graph.h"
 #include "graph_edits.h"
 #include "pun_check.h"
+#include "skeleton_solver/element_ids.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "wavefront_link_types.h"
@@ -28,8 +29,10 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_loop));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_adjacent_exterior_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_exterior_id));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_node_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_slot));
-SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_interior_edge));
+SKELETON_SOLVER_CHECK_PARAMETERS(skeleton_solver::interior_edge const&(skeleton_solver::graph const&,
+                                                                       skeleton_solver::edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_clockwise_parent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_widdershins_parent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_weight));

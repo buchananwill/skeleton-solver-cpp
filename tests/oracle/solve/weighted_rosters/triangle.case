@@ -1,0 +1,61 @@
+skeleton_case 1
+loops 1
+loop 0 3
+vertex 0 0 0 0
+vertex 0 1 2 4
+vertex 0 2 4 0
+weights 0 3 1 1.5 2
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome solved
+complete 1
+normalisation 2 2 0.25 4 0
+vertex_to_node 0 3 0 1 2
+edge_to_edge 0 3 0 1 2
+reversed 0 0
+diagnostics 0
+exterior_nodes 3
+exterior_weights 3 1 1.5 2
+loop_table 1
+loop_span 0 0 3
+snapshots 2 -
+snapshot 0 3 6
+node 0 0 0
+node 1 2 4
+node 2 4 0
+in 0 1 2
+in 1 1 0
+in 2 1 1
+out 0 2 0 3
+out 1 2 1 4
+out 2 2 2 5
+edge 0 0 0.4472135954999579 0.8944271909999159
+edge 1 1 0.4472135954999579 -0.8944271909999159
+edge 2 2 -1 0
+edge 3 0 0.7270757700126065 0.6865572260639131
+edge 4 1 -0.09950371902099893 -0.9950371902099892
+edge 5 2 -0.8011173255381127 0.5985073355629501
+target 0 1
+target 1 2
+target 2 0
+target 3 -
+target 4 -
+target 5 -
+interior 3 0 2 1.7976931348623157e+308
+interior 4 1 0 1.7976931348623157e+308
+interior 5 2 1 1.7976931348623157e+308
+max_offset 3 1.2828596527274252
+max_offset 4 1.4310835055998652
+max_offset 5 1.0878282673689523
+culled 3 0
+culled 4 0
+culled 5 0
+snapshot 1 4 6
+node 3 1.766837502295027 1.668375022950268
+in 3 3 3 4 5
+out 3 0
+target 3 3
+target 4 3
+target 5 3
+end

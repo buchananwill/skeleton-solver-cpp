@@ -23,6 +23,7 @@ enum class arrival_order { earlier, same, later }; // compareArrivals' -1, 0, 1
 [[nodiscard]] std::optional<arrival> find_node_birth_arrival(graph const& solved, node_id dated); // nodeBirthArrival
 [[nodiscard]] arrival get_later_arrival(arrival first, arrival second);                           // laterArrival
 [[nodiscard]] arrival_order compare_arrivals(arrival first, arrival second, simultaneity_window_length window);
-[[nodiscard]] bool do_arrivals_share_moment(arrival first, arrival second); // arrivalsShareMoment
+[[nodiscard]] bool do_arrivals_share_moment(arrival first, arrival second);    // arrivalsShareMoment
+[[nodiscard]] arrival_order compare_by_arrival(arrival first, arrival second); // byArrival
 }
 }

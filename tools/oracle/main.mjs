@@ -3,6 +3,7 @@
 //   main.mjs emit <upstream-root> <directory> forward|reverse
 //   main.mjs numeric <upstream-root> <directory> <window>
 //   main.mjs boundary <upstream-root> <directory>
+//   main.mjs solve <upstream-root> <directory>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
@@ -11,14 +12,17 @@ import {fileURLToPath} from 'node:url';
 import {writeBoundary} from './boundary_format.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary} from './boundary_record.mjs';
-import {casePath, gatherCases, writeUnder} from './corpus.mjs';
-import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY} from './data_sets.mjs';
-import {formatCase, formatIndex, formatNumbers, formatTrace} from './format_writer.mjs';
+import {CASE_NAMING, gatherCases, writeUnder} from './corpus.mjs';
+import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY, SOLVE_DIRECTORY} from './data_sets.mjs';
+import {formatIndex, formatNumbers, writtenFiles} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
+import {gatherSolve} from './solve_corpus.mjs';
+import {writeSolve} from './solve_format.mjs';
+import {proveSolveData} from './solve_proof.mjs';
 import {recordCase} from './solve_record.mjs';
 import {
     DEFAULT_UPSTREAM, REPOSITORY, assertCheckoutUnchanged, checkoutRefusal, readCheckoutState, readPinnedSources,
@@ -62,27 +66,40 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
-/** The boundary data alone, which fails unless it proves its coverage (boundary decision 56). */
-function emitBoundary(root, directory) {
-    const {upstream} = openUpstream(root);
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
-}
+/**
+ * The data sets besides the case corpus, each the mode that writes it alone and the directory it lies in: the boundary
+ * data, which fails unless it proves its coverage (boundary decision 56), and the solve data.
+ */
+const DATA_SETS = {
+    boundary: {directory: BOUNDARY_DIRECTORY, write: (upstream, to) => writeBoundary(gatherBoundary(upstream), to)},
+    solve: {directory: SOLVE_DIRECTORY, write: (upstream, to) => writeSolve(gatherSolve(upstream), to)},
+};
 
-/** Solves every case and writes the export, in list order or its reverse, the numeric vectors and the boundary data. */
+/** The mode that writes the data set `name` alone, which a child under another mode of Node runs. */
+const emitSet = name => (root, directory) => {
+    const {upstream} = openUpstream(root);
+    DATA_SETS[name].write(upstream, join(directory, DATA_SETS[name].directory));
+};
+
+/**
+ * Solves every case and writes the export, in list order or its reverse, the numeric vectors, the boundary data and the
+ * solve data.
+ */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
     const cases = gatherCases(upstream);
     for (const item of ORDERS[order](cases)) {
-        const record = recordCase(upstream, item);
-        writeUnder(directory, casePath(item, 'case'), formatCase(record));
-        const trace = formatTrace(record);
-        if (trace !== null) writeUnder(directory, casePath(item, 'trace'), trace);
+        for (const {path, text} of writtenFiles(recordCase(upstream, item, CASE_NAMING), CASE_NAMING)) {
+            writeUnder(directory, path, text);
+        }
     }
     writeUnder(directory, 'index.txt', formatIndex(cases));
     writeUnder(directory, 'numbers.txt', formatNumbers());
     writeNumeric(gatherNumericGroups(upstream, THRESHOLD_WINDOW), join(directory, NUMERIC_DIRECTORY));
-    writeBoundary(gatherBoundary(upstream), join(directory, BOUNDARY_DIRECTORY));
+    for (const {directory: dataDirectory, write} of Object.values(DATA_SETS)) {
+        write(upstream, join(directory, dataDirectory));
+    }
 }
 
 function prove(root, directory) {
@@ -91,6 +108,7 @@ function prove(root, directory) {
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
         ...proveBoundary(upstream, directory),
+        ...proveSolveData(upstream, gatherSolve(upstream), directory),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -102,16 +120,18 @@ function proveFreshExport(root, scratch) {
     runNode([SCRIPT, 'emit', root, first, 'forward']);
     runNode([SCRIPT, 'emit', root, second, 'reverse']);
     assertNoFailures('determinism', compareTrees(first, second).failures);
-    // The numeric vectors and the boundary data are the same bytes under `--jitless` (numeric decision 33); they hold
-    // no golden.
+    // The numeric vectors, the boundary data and the solve data are the same bytes under `--jitless` (numeric decision
+    // 33); they hold no golden.
     const jitlessNumeric = join(scratch, 'jitless-numeric');
     runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
-    const jitlessBoundary = join(scratch, 'jitless-boundary');
-    runNode(['--jitless', SCRIPT, 'boundary', root, jitlessBoundary]);
+    const jitlessSets = Object.entries(DATA_SETS).flatMap(([mode, {directory: dataDirectory}]) => {
+        const jitless = join(scratch, `jitless-${mode}`);
+        runNode(['--jitless', SCRIPT, mode, root, jitless]);
+        return compareTrees(join(first, dataDirectory), join(jitless, dataDirectory), NO_GOLDENS).failures;
+    });
     assertNoFailures('determinism under --jitless', [
         ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
-        ...compareTrees(join(first, BOUNDARY_DIRECTORY), join(jitlessBoundary, BOUNDARY_DIRECTORY), NO_GOLDENS)
-            .failures,
+        ...jitlessSets,
     ]);
     runNode([SCRIPT, 'prove', root, first]);
     // Each detector fires on a plant before any success is reported (decision 42).
@@ -155,13 +175,17 @@ function operation(name, precondition, conclude) {
     };
 }
 
+/** The mode of each data set, which writes it alone. */
+const SET_MODES = Object.fromEntries(
+    Object.keys(DATA_SETS).map(name => [name, {fewest: 2, most: 2, run: emitSet(name)}]));
+
 /** Every mode, with the fewest and the most arguments it takes. */
 const MODES = {
     export: {fewest: 0, most: 1, run: operation('export', () => assertNoGoldens(CORPUS), replaceCorpus)},
     check: {fewest: 0, most: 1, run: operation('check', () => {}, checkCorpus)},
     emit: {fewest: 3, most: 3, run: emit},
     numeric: {fewest: 3, most: 3, run: emitNumeric},
-    boundary: {fewest: 2, most: 2, run: emitBoundary},
+    ...SET_MODES,
     prove: {fewest: 2, most: 2, run: prove},
 };
 

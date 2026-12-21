@@ -64,8 +64,8 @@ exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ri
 void add_exterior_edge(graph& built, exterior_id source)
 {
     exterior_id const target = get_adjacent_exterior_edge(built, source, ring_direction::clockwise);
-    node_id const source_node{source.value};
-    node_id const target_node{target.value};
+    node_id const source_node = to_node_id(source);
+    node_id const target_node = to_node_id(target);
     vector2 const basis = make_basis(segment{.start = segment_start{get_node(built, source_node).position},
                                              .end = segment_end{get_node(built, target_node).position}});
     built.edges.push_back(edge{.source = source_node, .target = target_node, .basis = basis});

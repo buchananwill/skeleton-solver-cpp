@@ -1,0 +1,25 @@
+skeleton_case 1
+loops 1
+loop 0 16
+vertex 0 0 -76 -199
+vertex 0 1 -78 -99
+vertex 0 2 -80 101
+vertex 0 3 -76 201
+vertex 0 4 -26 205
+vertex 0 5 24 203
+vertex 0 6 74 201
+vertex 0 7 78 101
+vertex 0 8 80 1
+vertex 0 9 78 -99
+vertex 0 10 74 -199
+vertex 0 11 49 -202
+vertex 0 12 24 -204
+vertex 0 13 -1 -205
+vertex 0 14 -26 -204
+vertex 0 15 -51 -202
+weights 0 16 1 1.5 2 1.25 1 1.5 2 1.25 1 1.5 2 1.25 1 1.5 2 1.25
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome refused weight_change_without_corner 0 vertex 5
+end

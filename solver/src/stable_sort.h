@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <numeric>
 #include <span>
 #include <vector>
 
@@ -105,5 +106,22 @@ void sort_stably(std::span<Element> items, Precedes const& precedes)
     {
         sort_by_merging(items, precedes);
     }
+}
+
+// 0 to `count` - 1.
+[[nodiscard]] inline std::vector<std::size_t> list_indices(std::size_t count)
+{
+    std::vector<std::size_t> indices(count);
+    std::iota(indices.begin(), indices.end(), std::size_t{0});
+    return indices;
+}
+
+// The indices below `count`, sorted stably: how elements told apart by identity are sorted.
+template <typename Precedes>
+[[nodiscard]] std::vector<std::size_t> sort_indices_stably(std::size_t count, Precedes const& precedes)
+{
+    std::vector<std::size_t> indices = list_indices(count);
+    sort_stably(std::span<std::size_t>{indices}, precedes);
+    return indices;
 }
 }

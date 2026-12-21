@@ -1,4 +1,5 @@
 // The rings the boundary families are made of, and how a case is named and filed (boundary decisions 54 and 55).
+import {assertUniqueIds} from './corpus.mjs';
 import {around, aroundTwoBelow} from './double_bits.mjs';
 
 /**
@@ -43,14 +44,38 @@ export const withMidpoints = vertices => vertices.flatMap((vertex, i) => {
 
 export const boundaryCase = (family, name, vertices, options = {}) => ({family, name, vertices, options});
 
+/** Whether a case's options give it a hole. */
+export const hasHoles = ({options}) => (options.holes ?? []).length > 0;
+
 /** A family's constructor of cases, which binds the family once. */
 export const caseOf = family => (name, vertices, options) => boundaryCase(family, name, vertices, options);
 
 /** A case's id. */
 export const boundaryId = ({family, name}) => `${family}/${name}`;
 
+/** Where a case's file of one `extension` lies under a data directory. */
+export const boundaryFile = (item, extension) => `${boundaryId(item)}.${extension}`;
+
 /** Where a case's file lies under the boundary directory. */
-export const boundaryPath = item => `${boundaryId(item)}.boundary`;
+export const boundaryPath = item => boundaryFile(item, 'boundary');
+
+/** How the boundary data's cases are named in a failure and filed: one concept, held once. */
+export const BOUNDARY_NAMING = {identify: boundaryId, pathOf: boundaryFile};
+
+/** The case of `cases` that has the id `id`. */
+export const caseNamed = (cases, id) => cases.find(item => boundaryId(item) === id);
+
+const NAME = /^[a-z0-9_]+$/;
+
+/** Fails where a case has a family or a name that is no lower-case words, or two cases have one id. */
+export function assertNamedCases(cases) {
+    for (const item of cases) {
+        if (!NAME.test(item.family) || !NAME.test(item.name)) {
+            throw new Error(`${boundaryId(item)} is no family and name`);
+        }
+    }
+    assertUniqueIds(cases, boundaryId);
+}
 
 /** A double and its neighbours, each beside the word that names its place in a case's name. */
 export const aroundNamed = value => {

@@ -15,4 +15,11 @@ void add_arrival_construction_rows();
 void add_split_validation_rows();
 void add_split_event_rows();
 void add_split_offset_rows();
+void add_bisector_birth_rows();
+void add_bisector_bound_rows();
+void add_bisector_first_rows();
+void add_ladder_rows();
+void add_ladder_apply_rows();
+void add_event_order_rows();
+void add_coincidence_rows();
 }

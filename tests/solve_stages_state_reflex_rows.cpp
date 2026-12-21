@@ -35,18 +35,17 @@ void check_is_reflex(reflex_row const& row);
 
 void add_reflex_rows()
 {
-    constexpr double inward = 0.7071067811865476;
     std::vector<reflex_row> const reflex_rows{
         {.name = "l_vertex_3",
          .boundary = make_l_boundary(),
          .bisector = hand_bisector{.source = node_id{3},
                                    .clockwise_parent = clockwise_parent_id{edge_id{3}},
                                    .widdershins_parent = widdershins_parent_id{edge_id{2}},
-                                   .basis = point(-inward, -inward)},
+                                   .basis = point(-diagonal_unit, -diagonal_unit)},
          .is_expected_reflex = true},
         {.name = "square_vertex_0",
          .boundary = make_square_boundary(),
-         .bisector = make_vertex_zero_bisector(point(inward, inward)),
+         .bisector = make_vertex_zero_bisector(point(diagonal_unit, diagonal_unit)),
          .is_expected_reflex = false},
         // The oracle records no is_reflex value (ISSUE-weighted-reflex-misclassified.md).
         {.name = "weighted_convex_vertex_0",

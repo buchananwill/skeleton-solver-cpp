@@ -11,12 +11,20 @@
 #include <cstddef>
 #include <limits>
 #include <string_view>
+#include <variant>
 #include <vector>
+
+namespace skeleton_solver::detail
+{
+struct bisection;
+}
 
 // The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
 inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+// The component of a unit vector along a diagonal, as the unit-length bases of a right-angled corner have it.
+inline constexpr double diagonal_unit = 0.7071067811865476;
 
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
@@ -26,6 +34,19 @@ make_l_boundary(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_holed_boundary();
 // A convex quadrilateral (0, 0), (0, 2), (4, 2), (4, -3) whose last wall has the weight 0.2 and the others 1.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_weighted_boundary();
+
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
+                                                                       std::vector<skeleton_solver::loop> loops);
+// Eight vertices: an outline of four, loops 0..3, then a hole of four, loops 4..7.
+[[nodiscard]] skeleton_solver::detail::prepared_boundary
+make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices);
+
+[[nodiscard]] skeleton_solver::graph make_scene_with_wall_basis(skeleton_solver::graph scene,
+                                                                skeleton_solver::exterior_id wall,
+                                                                skeleton_solver::vector2 basis);
+
+// A bisector born at the square's node 0 between walls 0 and 3.
+[[nodiscard]] skeleton_solver::detail::bisection make_corner_bisection();
 
 struct hand_bisector
 {
@@ -41,17 +62,42 @@ skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state
 [[nodiscard]] hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis);
 // The square's state with `count` bisectors of ids 4 on, each from node 0 between walls 0 and 3.
 [[nodiscard]] skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count);
+// The same, with one bisector for each basis.
+[[nodiscard]] skeleton_solver::detail::solver_state
+make_square_state_with_bisectors(std::vector<skeleton_solver::vector2> const& bases);
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
 
 // Gives an added edge its target, and so the target's in-edges and the source's out-edges.
 void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
 
-// The node a step result holds; where it holds a failure, the row fails and the node is -1.
-[[nodiscard]] skeleton_solver::node_id
-expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result);
-void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result,
-                    skeleton_solver::detail::step_failure_kind expected);
+void fail_wrong_alternative(std::string_view what);
+void expect_failure_kind(skeleton_solver::detail::step_failure_kind actual,
+                         skeleton_solver::detail::step_failure_kind expected);
+
+// The value a step result holds; where it holds a failure, the row fails and the value is -1.
+template <typename Value>
+[[nodiscard]] Value expect_value(skeleton_solver::detail::step_result<Value> const& result)
+{
+    if (!std::holds_alternative<Value>(result))
+    {
+        fail_wrong_alternative("a failure where a value was expected");
+        return Value{-1};
+    }
+    return std::get<Value>(result);
+}
+
+template <typename Value>
+void expect_failure(skeleton_solver::detail::step_result<Value> const& result,
+                    skeleton_solver::detail::step_failure_kind expected)
+{
+    if (!std::holds_alternative<skeleton_solver::detail::step_failure_kind>(result))
+    {
+        fail_wrong_alternative("a value where a failure was expected");
+        return;
+    }
+    expect_failure_kind(std::get<skeleton_solver::detail::step_failure_kind>(result), expected);
+}
 
 // The node an edge runs to, or -1 where it has none yet.
 [[nodiscard]] int target_of(skeleton_solver::graph const& solved, std::size_t index);
