@@ -137,20 +137,17 @@ def added_path_entries(bare: Mapping[str, str], built: Mapping[str, str]) -> Ite
             yield from ((name, part) for part in value.split(";") if part and (searched or os.path.isabs(part)))
 
 
-def without_other_llvm(environment: Mapping[str, str], installation: Path, roots: Sequence[Path]) -> dict[str, str]:
-    """The environment without any search-path entry inside Visual Studio's LLVM, which vcvars puts first on PATH.
-
-    Only an entry whose text is under a root is resolved; one outside is kept as spelt and never opened.
-    """
+def without_other_llvm(bare: Mapping[str, str], built: Mapping[str, str], installation: Path,
+                       roots: Sequence[Path]) -> dict[str, str]:
+    """Check vcvars' additions before resolving any entry to drop Visual Studio's LLVM from the search paths."""
+    check_search_paths(bare, built, roots)
     others = windows_other_llvms(installation)
 
-    def is_dropped(part: str) -> bool:
-        return bool(part) and programs.is_inside(part, roots) and is_other_llvm(os.path.realpath(part), others)
-
     def kept(value: str) -> str:
-        return ";".join(part for part in value.split(";") if not is_dropped(part))
+        return ";".join(part for part in value.split(";")
+                        if not part or not is_other_llvm(os.path.realpath(part), others))
 
-    return {name: kept(value) if name.upper() in SEARCH_PATHS else value for name, value in environment.items()}
+    return {name: kept(value) if name.upper() in SEARCH_PATHS else value for name, value in built.items()}
 
 
 def check_search_paths(bare: Mapping[str, str], built: Mapping[str, str], roots: Sequence[Path]) -> None:
@@ -239,8 +236,7 @@ def resolve() -> Toolchain:
     installation = find_visual_studio(bare)
     roots = allowed_roots(installation)
     built = developer_environment(installation, bare)
-    check_search_paths(bare, built, roots)
-    environment = without_other_llvm(built, installation, roots)
+    environment = without_other_llvm(bare, built, installation, roots)
     names = ("clang++", "clang-format", "clang-tidy")
     tools = [programs.require_tool(windows_llvm_tool(name), roots) for name in names]
     for tool in tools:

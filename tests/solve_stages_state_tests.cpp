@@ -21,7 +21,6 @@
 
 #include <array>
 #include <cstddef>
-#include <limits>
 #include <set>
 #include <string>
 #include <string_view>
@@ -65,6 +64,7 @@ void check_tolerances();
 void check_fresh_state();
 void check_edge_ranks();
 void check_merged_birth_rank();
+[[nodiscard]] hand_bisector make_vertex_zero_bisector(vector2 basis);
 void check_is_reflex(reflex_row const& row);
 void check_readers();
 void check_failure_sentences();
@@ -89,38 +89,24 @@ void add_state_rows()
          .is_expected_reflex = true},
         {.name = "square_vertex_0",
          .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(inward, inward)},
+         .bisector = make_vertex_zero_bisector(point(inward, inward)),
          .is_expected_reflex = false},
-        {.name = "weighted_defect",
+        // ISSUE-weighted-reflex-misclassified.md records why the oracle cannot isolate this hand state.
+        {.name = "weighted_convex_vertex_0",
          .boundary = make_weighted_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(1, -0.5)},
+         .bisector = make_vertex_zero_bisector(point(0.894427190999916, -0.4472135954999579)),
          .is_expected_reflex = false},
         {.name = "zero_dot",
          .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(1, 0)},
+         .bisector = make_vertex_zero_bisector(point(1, 0)),
          .is_expected_reflex = false},
-        {.name = "nan_dot_is_not_reflex_nan",
+        {.name = "not_a_number_dot_is_not_reflex_nan",
          .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(std::numeric_limits<double>::quiet_NaN(), 1)},
+         .bisector = make_vertex_zero_bisector(point(not_a_number, 1)),
          .is_expected_reflex = false},
         {.name = "negative_zero_dot_is_not_reflex_signed_zero",
          .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(-1, -0.0)},
+         .bisector = make_vertex_zero_bisector(point(-1, -0.0)),
          .is_expected_reflex = false}};
     for (reflex_row const& row : reflex_rows)
     {
@@ -289,6 +275,14 @@ void check_merged_birth_rank()
                                                                 .widdershins_parent = widdershins_parent_id{edge_id{1}},
                                                                 .basis = point(0.5, -0.5)});
     EXPECT_EQ(skeleton_solver::detail::get_edge_rank(state.graph, born), edge_rank::primary);
+}
+
+hand_bisector make_vertex_zero_bisector(vector2 basis)
+{
+    return hand_bisector{.source = node_id{0},
+                         .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                         .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                         .basis = basis};
 }
 
 void check_is_reflex(reflex_row const& row)

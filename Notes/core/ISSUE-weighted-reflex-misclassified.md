@@ -3,32 +3,42 @@ title: "Reflexness read from the weighted direction misclassifies a convex corne
 type: issue
 area: core
 status: open
-date: 2026-12-19
+date: 2026-12-21
 ---
 
 # Reflexness read from the weighted direction misclassifies a convex corner
 
-`is_reflex` decides a bisector's reflexness from the dot of its clockwise parent's basis and its own basis, which at
-non-unit weights is the weighted velocity and no longer points along the corner's geometric bisector. At a convex
-corner whose walls differ enough in weight, that dot is negative and the corner is classed as reflex. Upstream has the
-same defect and node 7 reproduced it under [events decision 12](./single-loop-events-decisions.md); it is one of the two
-mechanisms [weighted splits missed](./ISSUE-weighted-split-missed.md) names. **Node 7 ports it.**
+The weighted bisector follows the direction of the moving vertex. Different wall speeds can tilt it past the
+perpendicular to its clockwise parent even at a convex corner. The dot test then calls that corner reflex.
+[Events decision 12](./single-loop-events-decisions.md) keeps the upstream predicate until parity.
 
 ## Exhibit
 
-The weighted test boundary of the C++ tests: a square whose walls at node 0 have weights 1 and 0.2. The bisector born at
-node 0, clockwise parent wall 0 and widdershins parent wall 3, has the weighted basis (1, -0.5). Wall 0's basis is
-(0, 1), so the dot is -0.5.
+Use the clockwise quadrilateral (0, 0), (0, 2), (4, 2), (4, -3) with wall weights (1, 1, 1, 0.2). At vertex 0 the
+clockwise parent is wall 0 with basis (0, 1) and the widdershins parent is wall 3 with basis (-0.8, 0.6).
+The incoming and outgoing wall steps (-4, 3) and (0, 2) have cross product -8, a convex turn in this winding.
 
 ## What the pin returns
 
-`is_reflex` is true for that bisector. The corner of a square is convex.
+Source trace on 2026-12-21 at upstream `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under
+`packages/core/src/straight-skeleton/`.
+
+1. `algorithm-helpers.ts` passes the clockwise basis and negated widdershins basis to
+   `core-functions.ts`'s `makeWeightedBisectedBasis`. The sum is `0.2 * (0, 1) + 1 * (0.8, -0.6)`. Normalising
+   it gives (0.894427190999916, -0.4472135954999579). The rate against wall 0 is positive, so the sign stays.
+2. `solver-context.ts`'s `isReflexEdge` takes the dot with (0, 1). The result is -0.4472135954999579, so it
+   returns true.
 
 ## Correct result
 
-`is_reflex` is false at a convex corner whatever the weights, and true at a reflex corner whatever the weights.
+`is_reflex` must return false at this convex vertex. The known red
+`skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0` supplies the traced basis by hand to isolate
+the predicate. The oracle records whole solves and has no observation of this predicate on the hand state.
+Parity of the isolated value remains unproved (SSC.D311, CT.R15).
 
-## Test
+## Upstream's note and tests
 
-`skeleton.solve_stages.state.is_reflex.weighted_defect` asserts the correct result and is red. That upstream's value is
-reproduced is proved by the recorded oracle vectors, not by a green row.
+- `docs/notes/ISSUE-skeleton-weighted-edge-runs-backwards-in-time.md` describes the same dot test under mechanism B.
+  Its examples 1 and 2b show the opposite misclassification, a reflex corner called convex.
+- `packages/core/tests/straight-skeleton/weighted-time-order.test.ts` checks whole solves for completion and
+  backwards travel. [Weighted splits missed](./ISSUE-weighted-split-missed.md) records those measurements.

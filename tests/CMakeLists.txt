@@ -72,6 +72,7 @@ add_executable(skeleton_solver_tests
     solve_stages_causality_checks.cpp
     solve_stages_causality_scenes.cpp
     solve_stages_causality_tests.cpp
+    solve_stages_rate_rows.cpp
     solve_stages_denormalisation_tests.cpp
     solve_stages_causality_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp)

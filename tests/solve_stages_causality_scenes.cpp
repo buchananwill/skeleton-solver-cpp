@@ -104,10 +104,13 @@ graph make_direction_scene(travel_end end, skeleton_solver::vector2 basis)
     return std::move(state.graph);
 }
 
-graph make_rate_scene(hand_bisector rate_edge)
+graph make_rate_scene(clockwise_parent_id clockwise, widdershins_parent_id widdershins, skeleton_solver::vector2 basis)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
-    add_hand_bisector(state, rate_edge);
+    add_hand_bisector(state, hand_bisector{.source = node_id{0},
+                                           .clockwise_parent = clockwise,
+                                           .widdershins_parent = widdershins,
+                                           .basis = basis});
     return std::move(state.graph);
 }
 
