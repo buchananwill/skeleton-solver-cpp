@@ -307,6 +307,22 @@ For the lead:
   - **Gaps found by the table:** the demo's move to a solved source is in no numbered node 7 unit, called unit 24
     (demo/source/solve_source.cpp, a skeleton_svg switch, skeleton.single_loop.demo rows) and depends on unit 20; node
     9's open questions Q4, Q9, Q10 and Q11 stay open from SSC.D289, and S21 stays the user's, due with node 8.
+- **378. Rulings on the solve_index draft (a5d69d6, node 7 unit 21), cycle 1: both reports are accepted and go to one
+  fresh implementer on the same branch.**
+  - Safety F1: the committed-data row expects a .trace only where the .case's outcome is not refused, since 132 traces
+    exist for 136 cases and the four refused cases have none. F2: it asserts the one deviation is
+    `sort regular_27 diff_67`. F3, F4: rows are added for three digits, leading zeros, an extra column and a bad name
+    column.
+  - Safety F5: the reader stays generic over families, and the committed-data check asserts the six roster families and
+    their counts (4, 72, 53, 3, 2, 2). Safety F6: the reader accepts `diff_` and exactly two digits, as the spec writes;
+    a wider register is a spec amendment when it is needed.
+  - Style F1 and F2: a `planted_file::solve_index` value joins the shared planted-fault rows, and the sample moves into
+    a samples header like its siblings'. F3 to F5, F7, F9, F10 and F11 are fixed (expect_read, one row per entry, the
+    unreadable-file message, consume_digits reused). F6: the helper joins `make_oracle_path`'s job rather than carrying
+    a `solve_` copy.
+  - Style F8 (a second strong type for the family name) is declined: proof §1 fixes the split and moving `family_name`
+    would touch 27 includers for nothing this unit needs. The missing pun-check rows for the new public types are added
+    to public_types_pun_checks.cpp (foundation 23), append-only.
 
 ## Findings
 
