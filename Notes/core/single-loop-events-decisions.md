@@ -295,7 +295,8 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
    so breaks a segment, equals no id, and to a later layer means that layer's birth of the same index, as each layer
    numbers from zero.
 5. **An orbit ends before an id it has given, the start included, or at an absent link**. Every walk of links is an
-   orbit except the walk of cuts in a struck segment, whose bound is upstream's 64 hops and no function of the input.
+   orbit except the walk of cuts in a struck segment, which takes at most as many hops as the layer records cuts, where
+   upstream's bound is 64 (DIFF-71, SSC.D330).
 6. **Rings are found from each given id in order, a ring stopping at a member already placed**. The rings among a set
    are those rings with every other member left out.
 7. **A segment of a wall is each live bisector whose clockwise parent is the wall, in ascending id, with its clockwise
