@@ -434,7 +434,8 @@ class LintTest(LockTest, ScratchRepository):
             _, lines = captured(lambda: dev.check_operation(TOOLCHAIN, []))
         self.assertEqual(seen, [("tree", True, True), ("source checks", True, False)])
         self.assertEqual([line.split(" linting ")[0].split(" process ")[0] for line in lines],
-                         [HELD_LINE.rstrip(), "waivers: none", "findings: 0"])
+                         [HELD_LINE.rstrip(), "clang-tidy left to viewer check: 0 files", "waivers: none",
+                          "findings: 0"])
 
     def test_a_path_that_selects_nothing_is_refused_after_the_run_opens(self):
         opened: list[bool] = []
@@ -497,6 +498,42 @@ class LintTest(LockTest, ScratchRepository):
         with mock.patch.object(lint_lock, "WAIT_SECONDS", 0.2):
             report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
         self.assertEqual((report, lines), (lint.Report([], []), []))
+
+    def test_the_window_report_holds_the_lock_for_its_clang_passes(self):
+        self.write("demo/viewer/a.cpp", "int f();\n")
+        held: list[bool] = []
+        for passes in (lint_tidy.unreached_findings, lint_tidy.tidy_findings):
+            passes.side_effect = lambda *_: held.append(not self.is_free()) or []
+        self.assertEqual(captured(lambda: lint.window_report(TOOLCHAIN, self.root, [])), (lint.Report([], []), []))
+        self.assertEqual(held, [True, True])
+        self.assertTrue(self.is_free())
+
+    def test_lint_of_window_files_alone_and_a_window_report_with_none_take_no_lock(self):
+        self.stub(RECORDING_STUB)
+        with mock.patch.object(lint_lock, "WAIT_SECONDS", 0.2):
+            self.assertEqual(captured(lambda: lint.window_report(TOOLCHAIN, self.root, [])),
+                             (lint.Report([], []), []))
+            self.write("demo/viewer/a.cpp", "int f();\n")
+            window = [str(self.root / "demo" / "viewer")]
+            report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, window, []))
+        self.assertEqual((report, lines), (lint.Report([], []), []))
+
+    def test_a_head_that_moves_during_a_window_report_s_wait_is_refused_before_clang_runs(self):
+        self.write("demo/viewer/a.cpp", "int f();\n")
+        commit_all(self.root)
+        self.releasing = self.stub(RECORDING_STUB)
+        look = lint_lock.read_holder
+
+        def commit_then_release(folder):
+            self.write("demo/viewer/a.cpp", "int g();\n")
+            commit_all(self.root)
+            return look(folder)
+
+        with (mock.patch.object(lint_lock, "read_holder", commit_then_release),
+              self.assertRaisesRegex(Refusal, "^HEAD moved while the run waited for clang")):
+            captured(lambda: lint.window_report(TOOLCHAIN, self.root, []))
+        lint_tidy.tidy_findings.assert_not_called()
+        self.assertTrue(self.is_free())
 
     def test_the_wait_past_its_limit_ends_the_operation_incomplete_with_no_finding(self):
         self.stub(RECORDING_STUB)

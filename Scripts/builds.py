@@ -15,10 +15,13 @@ from typing import NamedTuple
 
 import cmake_cache
 import judging
+import lint
 import pictures
 import pin_checks
 import programs
 import toolchains
+from lint_files import VIEWER_PRESET
+from lint_waivers import WAIVERS
 from programs import Refusal
 from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root, run_stage,
                       run_wsl, tail_of, wsl_path)
@@ -43,6 +46,7 @@ SVG_TARGET = "skeleton_svg"
 REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
+DOWNLOAD_FAILURE = "error: downloading '"  # CMake's, for a transfer that failed; a wrong hash prints no such line
 
 
 class PresetReport(NamedTuple):
@@ -130,6 +134,13 @@ def require_build_type(session: Session, cache: Path) -> None:
 # -- the stages --------------------------------------------------------------------------------------------------------
 
 
+def require_fetched(done: Done) -> None:
+    """An archive neither held nor downloadable leaves a preset incomplete, not failed."""
+    output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
+    if done.returncode != 0 and DOWNLOAD_FAILURE in output:
+        raise Refusal("an archive is neither held in build/downloads nor downloadable")
+
+
 def configure_arguments(session: Session, cache: Path) -> list[str]:
     """An existing cache is refused unless its tools are inside the roots, and then asked whether it is stale."""
     if not cache.is_file():
@@ -144,7 +155,9 @@ def configure(session: Session) -> str:
     cache = build_directory(session) / cmake_cache.CACHE_NAME
     if is_linux(session) and is_clang(session):
         pin_checks.require_linux_clang(session)
-    require_success("configure", run_cmake(session, *configure_arguments(session, cache)))
+    done = run_cmake(session, *configure_arguments(session, cache))
+    require_fetched(done)
+    require_success("configure", done)
     if not cache.is_file():
         raise BuildFailure([f"configure left no {cache}"])
     pin_checks.check_configured(session, cache)
@@ -258,6 +271,13 @@ def perform(goal: Goal, session: Session) -> PresetReport:
     return PresetReport(preset=session.preset, verdict=Verdict.INCOMPLETE, figure="", notes=notes)
 
 
+def print_report(report: PresetReport) -> Verdict:
+    for note in report.notes:
+        print(f"  {note}")
+    print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
+    return report.verdict
+
+
 def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filter: str | None = None) -> Verdict:
     """The goal on each preset in turn, each printed as it ends, and the worst of their verdicts: a concurrency bound
     waits for a measurement (verification decision 11)."""
@@ -265,12 +285,36 @@ def run_goal(goal: Goal, presets: Sequence[str], toolchain: Toolchain, test_filt
         require_preset(preset)
     verdicts: list[Verdict] = []
     for preset in presets:
-        report = perform(goal, Session(preset, toolchain, test_filter))
-        for note in report.notes:
-            print(f"  {note}")
-        print(f"{report.preset}: {report.verdict.name} {report.figure}".rstrip())
-        verdicts.append(report.verdict)
+        verdicts.append(print_report(perform(goal, Session(preset, toolchain, test_filter))))
     return worst(verdicts)
+
+
+# -- the window --------------------------------------------------------------------------------------------------------
+
+
+def tidy_window(session: Session) -> None:
+    """The compiled analysis of the window's sources, against the headers the build fetched."""
+    report = lint.window_report(session.toolchain, toolchains.REPOSITORY, WAIVERS)
+    if report.findings:
+        raise BuildFailure(lint.report_lines(report))
+    if report.refusals:
+        raise Refusal("; ".join(report.refusals))
+
+
+def check_frames(session: Session) -> str:
+    """No frame check exists to run, so a preset that has built and tidied cannot pass."""
+    raise Refusal(f"no frame check exists for {session.preset}")
+
+
+def prove_window(session: Session) -> str:
+    build(session)
+    tidy_window(session)
+    return check_frames(session)
+
+
+def check_viewer(toolchain: Toolchain) -> Verdict:
+    """`viewer check`: the viewer preset built, the window's sources tidied, and then the frame check."""
+    return print_report(perform(prove_window, Session(VIEWER_PRESET, toolchain)))
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:

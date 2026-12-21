@@ -94,6 +94,21 @@ add_executable(skeleton_solver_tests
     solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
+    solve_input_bits.cpp
+    demo_case_fixtures.cpp
+    number_rows.cpp
+    interactive_demo_tests.cpp
+    interactive_demo_input_file_tests.cpp
+    interactive_demo_starting_input_tests.cpp
+    interactive_demo_fault_tests.cpp
+    interactive_demo_accepted_tests.cpp
+    interactive_demo_file_tests.cpp
+    interactive_demo_saving_tests.cpp
+    interactive_demo_number_tests.cpp
+    interactive_demo_replay_tests.cpp
+    interactive_demo_pun_checks.cpp
+    oracle_reader_outcome_rows.cpp
+    oracle_reader_outcome_tests.cpp
     solve_stages_bisector_scenes.cpp
     solve_stages_bisector_birth_tests.cpp
     solve_stages_bisector_bound_tests.cpp
@@ -112,7 +127,8 @@ target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
-    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_source
+    PRIVATE skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
+        skeleton_solver_demo_document
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")

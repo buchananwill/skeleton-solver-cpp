@@ -59,7 +59,10 @@ NAMED_THING = re.compile(r"gtest|gmock|google[\s_-]*(?:test|mock)|clang[\s_-]*(?
 # The layers built on solver/ (headless demo decision 4): their directories, targets and namespaces.
 LATER_LAYER = re.compile(r"(?<![a-z])demo(?![a-z])|oracle[\s_-]*reader|skeleton_solver_oracle|skeleton_svg",
                          re.IGNORECASE)
-FORBIDDEN_NAMES = ((NAMED_THING, "the framework or a tool"), (LATER_LAYER, "the demo or the reader"))
+# The window over the demo (viewer decision 9 and exit 8): SDL, Dear ImGui and the viewer's own names.
+VIEWER_LAYER = re.compile(r"(?<![a-z])sdl(?![a-z])|imgui|(?<![a-z])viewer(?![a-z])", re.IGNORECASE)
+FORBIDDEN_NAMES = ((NAMED_THING, "the framework or a tool"), (LATER_LAYER, "the demo or the reader"),
+                   (VIEWER_LAYER, "SDL, Dear ImGui or the viewer"))
 VERSION_NUMBER = re.compile(r"\bversion_(major|minor|patch)\s*=\s*(\d+)")
 VERSION_STRING = re.compile(r'\bversion_string\s*=\s*"([^"]*)"')
 HEADING = re.compile(r"(#{2,3}) (.+)")

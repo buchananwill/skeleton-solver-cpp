@@ -70,26 +70,28 @@ class SolverTextTest(unittest.TestCase):
     def test_a_suppression_is_lints_to_report_and_not_this_check(self):
         self.assertEqual(solver_findings(GUARDED + "// NOLINT\n"), [])
 
-    def test_the_framework_and_the_tools_are_named_in_any_spelling_and_line(self):
-        names = ("gtest", "GTEST", "gmock", "GoogleTest", "google test", "Google  Test", "Google\nTest", "google_mock",
-                 "clang-tidy", "clang tidy", "ClangFormat")
-        for name in names:
-            with self.subTest(name=name):
-                found = solver_findings(f"// a\n// {name}\n", "solver/notes.md")
-                self.assertEqual([(each.check, each.line) for each in found],
-                                 [(gate_checks.FORBIDDEN_NAME_CHECK, 2)])
-
-    def test_the_demo_and_the_reader_and_their_targets_are_named_in_any_spelling(self):
-        names = ("demo", "Demo/source", "skeleton_solver_demo_source", "oracle_reader", "Oracle Reader",
-                 "skeleton_solver_oracle_reader", "skeleton_solver_oracle::read_case", "skeleton_svg")
-        for name in names:
-            with self.subTest(name=name):
-                found = solver_findings(f"// a\n// {name}\n", "solver/notes.md")
-                self.assertEqual({(each.check, each.line) for each in found},
-                                 {(gate_checks.FORBIDDEN_NAME_CHECK, 2)})
+    def test_each_forbidden_name_is_found_in_any_spelling_and_line(self):
+        names = {
+            "the framework or a tool": ("gtest", "GTEST", "gmock", "GoogleTest", "google test", "Google  Test",
+                                        "Google\nTest", "google_mock", "clang-tidy", "clang tidy", "ClangFormat"),
+            "the demo or the reader": ("demo", "Demo/source", "skeleton_solver_demo_source", "oracle_reader",
+                                       "Oracle Reader", "skeleton_solver_oracle_reader",
+                                       "skeleton_solver_oracle::read_case", "skeleton_svg"),
+            "SDL, Dear ImGui or the viewer": ("SDL", "sdl3-static", "SDL_Init", "imgui", "Dear ImGui",
+                                              "ImGui_ImplSDL3", "viewer", "Viewer", "skeleton_viewer",
+                                              "skeleton_solver_demo_viewer", "SKELETON_SOLVER_VIEWER"),
+        }
+        for layer, spellings in names.items():
+            for name in spellings:
+                with self.subTest(layer=layer, name=name):
+                    found = solver_findings(f"// a\n// {name}\n", "solver/notes.md")
+                    self.assertEqual({(each.check, each.line) for each in found},
+                                     {(gate_checks.FORBIDDEN_NAME_CHECK, 2)})
 
     def test_text_that_only_resembles_a_name_is_silent(self):
-        self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\ndemonstrate\nmodemo\ncausality_oracle\n", "solver/notes.md"), [])
+        self.assertEqual(solver_findings("goo gle test\nclangs\nformats\nbest\ndemonstrate\nmodemo\ncausality_oracle\n"
+                                         "sdls\nmsdl\nviewers\nreviewer\npreviewer\nsd l\nim gui\n",
+                                         "solver/notes.md"), [])
 
 
 class SmokeTest(unittest.TestCase):

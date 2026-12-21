@@ -21,12 +21,32 @@ add_library(skeleton_solver_demo_drawing STATIC
 target_include_directories(skeleton_solver_demo_drawing PUBLIC drawing/include)
 target_link_libraries(skeleton_solver_demo_drawing PUBLIC skeleton_solver::core)
 
-add_library(skeleton_solver_demo_source STATIC source/oracle_source.cpp)
-target_include_directories(skeleton_solver_demo_source PUBLIC source)
-target_link_libraries(skeleton_solver_demo_source
-    PUBLIC skeleton_solver_demo_drawing
-    PRIVATE skeleton_solver_oracle_reader)
+add_library(skeleton_solver_demo_document STATIC
+    document/src/case_body.cpp
+    document/src/case_file.cpp
+    document/src/count_field.cpp
+    document/src/field_readers.cpp
+    document/src/format_input.cpp
+    document/src/input_failure.cpp
+    document/src/input_records.cpp
+    document/src/located_failure.cpp
+    document/src/number_field.cpp
+    document/src/number_grammar.cpp
+    document/src/parse_case.cpp
+    document/src/parse_case_text.cpp
+    document/src/record_cursor.cpp
+    document/src/record_text.cpp
+    document/src/record_words.cpp
+    document/src/solve_input.cpp
+    document/src/text_file.cpp)
+target_include_directories(skeleton_solver_demo_document PUBLIC document/include)
+target_link_libraries(skeleton_solver_demo_document PUBLIC skeleton_solver::core)
+
+add_library(skeleton_solver_demo_replay STATIC replay/replay_source.cpp)
+target_include_directories(skeleton_solver_demo_replay PUBLIC replay)
+target_link_libraries(skeleton_solver_demo_replay
+    PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_oracle_reader)
 
 add_executable(skeleton_svg skeleton_svg/main.cpp)
-target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_source)
+target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_replay)
 skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)

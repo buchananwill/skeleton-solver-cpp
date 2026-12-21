@@ -10,19 +10,21 @@ import os
 import shutil
 import subprocess
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from unittest import mock
 
 import builds
 import cmake_cache
 import judging
+import lint
 import pictures
 import pin_checks
 import programs
 import sessions
 import toolchains
 from builds import PresetReport
+from lint_files import Finding
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
 from test_support import ScratchDirectory, accept_every_tool, report_xml
@@ -64,6 +66,14 @@ def done(code: int = 0, out: str = "", err: str = "") -> subprocess.CompletedPro
     return subprocess.CompletedProcess([], code, out.encode(), err.encode())
 
 
+def captured(operation: Callable[[], Verdict]) -> tuple[Verdict, list[str]]:
+    """The operation's verdict and the lines it printed."""
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        verdict = operation()
+    return verdict, output.getvalue().splitlines()
+
+
 class FakePrograms:
     """Stands for `programs.run`: answers each command by what it is and writes what the real program would."""
 
@@ -80,6 +90,8 @@ class FakePrograms:
         self.resource_code = 0
         self.report_code = 0
         self.build_code = 0
+        self.configure_code = 0
+        self.configure_error = ""
         self.realpath_code = 0
         self.reports = GREEN_REPORTS
         self.listing = LISTING
@@ -108,7 +120,7 @@ class FakePrograms:
         if "--preset" in words:
             if self.writes_cache:
                 self.write_cache()
-            return done()
+            return done(self.configure_code, "", self.configure_error)
         if "--build" in words:
             return done(self.build_code, "compiling\n", "error: broken\n" if self.build_code else "")
         if words[0].endswith("ctest.exe") or "ctest" in words:
@@ -218,6 +230,13 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(len(set(builds.PRESETS)), 15)
         self.assertEqual(builds.CLOSING_PRESETS, ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"))
         self.assertLessEqual(set(builds.CLOSING_PRESETS), set(builds.PRESETS))
+
+    def test_the_viewer_preset_is_none_of_the_fifteen_so_no_other_operation_takes_it(self):
+        self.assertEqual(builds.VIEWER_PRESET, "windows_viewer")
+        self.assertNotIn(builds.VIEWER_PRESET, builds.PRESETS)
+        self.assertNotIn(builds.VIEWER_PRESET, builds.CLOSING_PRESETS)
+        with self.assertRaisesRegex(Refusal, "no preset named windows_viewer"):
+            builds.require_preset(builds.VIEWER_PRESET)
 
     def test_an_unknown_preset_is_refused_with_the_roster(self):
         with self.assertRaisesRegex(Refusal, "no preset named windows_gcc; the presets are windows_msvc "):
@@ -768,12 +787,74 @@ class PictureOperationsTest(ScratchDirectory):
         self.assertTrue((directory / pictures.PAGE).is_file())
 
 
+class ViewerCheckTest(BuildsTest):
+    preset = builds.VIEWER_PRESET
+
+    def check(self, report: lint.Report) -> tuple[Verdict, list[str], mock.Mock]:
+        with mock.patch.object(lint, "window_report", return_value=report) as window:
+            verdict, lines = captured(lambda: builds.check_viewer(self.toolchain))
+        return verdict, lines, window
+
+    def test_it_builds_the_viewer_preset_and_then_tidies_the_window_against_what_the_build_fetched(self):
+        _, _, window = self.check(lint.Report([], []))
+        self.assertEqual(len(self.fake.ran("--preset", builds.VIEWER_PRESET)), 1)
+        self.assertEqual(len(self.fake.ran("--build", f"build/{builds.VIEWER_PRESET}")), 1)
+        window.assert_called_once()
+        self.assertEqual(window.call_args.args[:2], (self.toolchain, self.repository))
+
+    def test_with_no_frame_check_a_clean_build_and_tidy_is_incomplete_and_says_so(self):
+        verdict, lines, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.INCOMPLETE)
+        self.assertEqual(len(lines), 2)
+        self.assertRegex(lines[0], "no frame check exists for windows_viewer")
+        self.assertEqual(lines[1], "windows_viewer: INCOMPLETE")
+
+    def test_a_tidy_finding_fails_the_preset_and_is_named_by_its_line(self):
+        found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "no header providing vector")
+        verdict, lines, _ = self.check(lint.Report([found], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines, ["  demo/viewer/a.cpp:3: misc-include-cleaner: no header providing vector",
+                                 "windows_viewer: FAIL"])
+
+    def test_a_finding_outranks_a_tidy_that_could_not_run_on_another_file_and_both_are_named(self):
+        found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "unused")
+        verdict, lines, _ = self.check(lint.Report([found], ["clang-tidy failed on b.cpp"]))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines, ["  demo/viewer/a.cpp:3: misc-include-cleaner: unused",
+                                 "  refused: clang-tidy failed on b.cpp", "windows_viewer: FAIL"])
+
+    def test_only_a_download_that_failed_leaves_a_failed_configure_incomplete(self):
+        """A wrong hash is retried and given up without a transfer error, and it fails (viewer 8)."""
+        transfer = ("  Each download failed!\n\n    error: downloading 'https://github.com/a.tar.gz' failed\n"
+                    "        status_code: 6\n")
+        for error, expected in ((transfer, Verdict.INCOMPLETE), ("  Each download failed!\n", Verdict.FAIL)):
+            with self.subTest(expected=expected):
+                self.fake.configure_code, self.fake.configure_error = 1, error
+                (self.repository / "build" / builds.VIEWER_PRESET / "CMakeCache.txt").unlink(missing_ok=True)
+                self.fake.calls.clear()
+                verdict, lines, window = self.check(lint.Report([], []))
+                self.assertEqual((verdict, lines[-1]), (expected, f"windows_viewer: {expected.name}"))
+                self.assertEqual(self.fake.ran("--build"), [])
+                window.assert_not_called()
+                named = any("neither held in build/downloads nor downloadable" in line for line in lines)
+                self.assertEqual(named, expected == Verdict.INCOMPLETE)
+
+    def test_a_tidy_that_could_not_run_leaves_the_preset_incomplete_with_its_reason(self):
+        verdict, lines, _ = self.check(lint.Report([], ["clang-tidy failed on b.cpp"]))
+        self.assertEqual(verdict, Verdict.INCOMPLETE)
+        self.assertIn("  refused: clang-tidy failed on b.cpp", lines)
+
+    def test_a_failed_build_fails_before_anything_is_tidied(self):
+        self.fake.build_code = 1
+        verdict, lines, window = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines[-1], "windows_viewer: FAIL")
+        window.assert_not_called()
+
+
 class OperationTest(unittest.TestCase):
     def captured_run(self, goal: builds.Goal, presets: Sequence[str]) -> tuple[Verdict, list[str]]:
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            verdict = builds.run_goal(goal, presets, mock.sentinel.toolchain)
-        return verdict, output.getvalue().splitlines()
+        return captured(lambda: builds.run_goal(goal, presets, mock.sentinel.toolchain))
 
     def test_each_preset_runs_and_prints_in_turn_in_the_declared_order_and_the_worst_verdict_is_returned(self):
         reports = {"windows_msvc": PresetReport("windows_msvc", Verdict.PASS, "4 passed, red: none", ()),

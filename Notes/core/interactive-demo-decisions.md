@@ -319,7 +319,9 @@ void select_refusal(session& changed);
 29. **Saving writes those input records and `end`**, ASCII with LF, each number shortest round trip, each option spelled
     out, so node 7's `skeleton_svg` draws a saved input and a person can reproduce what was seen (SSC.D204, question 5).
 30. **Saving replaces only a file that itself parses as `input_only`**, so it can overwrite neither an oracle record
-    nor an unrelated file.
+    nor an unrelated file. **It stages the text in a directory it makes at `<path>.saving` and renames the file in it
+    over the path** (SSC.D343, amending SSC.D237), so that a failed save leaves the path as it was; anything already at
+    `<path>.saving` refuses the save ([issue](./ISSUE-leftover-saving-directory.md)).
 31. **Opening follows the file's ending**: `recorded_outcome` opens as a replay through the reader, with its fault shown
     if that fails, and `input_only` opens as an input.
 

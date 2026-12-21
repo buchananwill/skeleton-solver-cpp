@@ -1,0 +1,91 @@
+#include "number_grammar.h"
+
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <optional>
+#include <skeleton_solver_demo/number_field.h>
+#include <string>
+#include <string_view>
+
+namespace skeleton_solver_demo
+{
+namespace detail
+{
+[[nodiscard]] bool did_consume(std::string_view& text, char wanted);
+[[nodiscard]] bool did_consume_exponent(std::string_view& text);
+[[nodiscard]] bool is_decimal(std::string_view text);
+
+inline constexpr std::size_t longest_number_text = 32;
+}
+
+// The same shortest-text writer as describe in the oracle reader's value_comparison.cpp, which a test holds equal.
+std::string format_number(double value)
+{
+    // The standard library's spellings of a value that is not finite differ between platforms.
+    if (std::isnan(value))
+    {
+        return "nan";
+    }
+    if (std::isinf(value))
+    {
+        return value < 0.0 ? "-inf" : "inf";
+    }
+    std::array<char, detail::longest_number_text> digits{};
+    std::to_chars_result const written = std::to_chars(digits.data(), digits.data() + digits.size(), value);
+    return std::string{digits.data(), written.ptr};
+}
+
+std::optional<double> parse_number(std::string_view text)
+{
+    if (text == "nan")
+    {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (text == "inf")
+    {
+        return std::numeric_limits<double>::infinity();
+    }
+    if (text == "-inf")
+    {
+        return -std::numeric_limits<double>::infinity();
+    }
+    if (!detail::is_decimal(text))
+    {
+        return std::nullopt;
+    }
+    return detail::convert_text<double>(text);
+}
+
+namespace detail
+{
+bool did_consume(std::string_view& text, char wanted)
+{
+    if (!text.starts_with(wanted))
+    {
+        return false;
+    }
+    text.remove_prefix(1);
+    return true;
+}
+
+bool did_consume_exponent(std::string_view& text)
+{
+    bool const has_sign = did_consume(text, '+') || did_consume(text, '-');
+    return has_sign && consume_digits(text) > 0;
+}
+
+// The finite spellings of ECMAScript's Number::toString and `-0`, where std::from_chars accepts more, as is_decimal and
+// its helpers in the oracle reader's parse_token.cpp take them.
+bool is_decimal(std::string_view text)
+{
+    static_cast<void>(did_consume(text, '-'));
+    bool const is_whole_sound = did_consume_whole_without_leading_zero(text);
+    bool const is_fraction_sound = !did_consume(text, '.') || consume_digits(text) > 0;
+    bool const is_exponent_sound = !did_consume(text, 'e') || did_consume_exponent(text);
+    return is_whole_sound && is_fraction_sound && is_exponent_sound && text.empty();
+}
+}
+}

@@ -7,6 +7,7 @@
 #include "record_reader.h"
 #include "record_runs.h"
 #include "record_values.h"
+#include "result_names.h"
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
@@ -17,7 +18,6 @@
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -47,31 +47,6 @@ using skeleton_solver::refusal_kind;
 void check_mapped_vertices(record_reader& reader,
                            located<std::vector<std::optional<skeleton_solver::node_id>>> const& nodes,
                            id_range exterior);
-
-inline constexpr std::array<std::pair<std::string_view, refusal_kind>, 15> refusal_names{{
-    {"too_few_vertices", refusal_kind::too_few_vertices},
-    {"non_finite_vertex", refusal_kind::non_finite_vertex},
-    {"weight_count", refusal_kind::weight_count},
-    {"weight_not_finite_positive", refusal_kind::weight_not_finite_positive},
-    {"weight_ratio", refusal_kind::weight_ratio},
-    {"weight_change_without_corner", refusal_kind::weight_change_without_corner},
-    {"mis_wound_loop", refusal_kind::mis_wound_loop},
-    {"loop_conflict", refusal_kind::loop_conflict},
-    {"self_intersecting", refusal_kind::self_intersecting},
-    {"outline_touches_itself", refusal_kind::outline_touches_itself},
-    {"outline_without_area", refusal_kind::outline_without_area},
-    {"invalid_option", refusal_kind::invalid_option},
-    {"input_too_large", refusal_kind::input_too_large},
-    {"unsupported_floating_point_environment", refusal_kind::unsupported_floating_point_environment},
-    {"extent_out_of_range", refusal_kind::extent_out_of_range},
-}};
-
-inline constexpr std::array<std::pair<std::string_view, skeleton_solver::causality_oracle>, 4> oracle_names{{
-    {"offset", skeleton_solver::causality_oracle::offset},
-    {"clearance", skeleton_solver::causality_oracle::clearance},
-    {"direction", skeleton_solver::causality_oracle::direction},
-    {"rate", skeleton_solver::causality_oracle::rate},
-}};
 
 skeleton_solver::input_refusal read_refusal(record_reader& reader, case_input const& input)
 {
