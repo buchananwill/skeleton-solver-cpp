@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 7 Journal
 
-**This is the head of the thread**, continuing [session 6](standalone-solver-journal-06.md). Decisions continue at 311
-and findings at F119, cited project-wide as SSC.D311 and SSC.F119.
+**Superseded as head by [session 8](standalone-solver-journal-08.md),** closed at a change of harness from Codex back to
+Claude Code on 2026-12-21 with decision 315 and finding F122. Continues [session 6](standalone-solver-journal-06.md).
+Decisions continue at 311 and findings at F119, cited project-wide as SSC.D311 and SSC.F119.
 
 ## Reading order for a fresh context
 
