@@ -3,6 +3,7 @@
 #include "oracle_reader_boundary_samples.h"
 #include "oracle_reader_numeric_samples.h"
 #include "oracle_reader_samples.h"
+#include "oracle_reader_solve_index_samples.h"
 #include "planted_text.h"
 #include "test_registry.h"
 
@@ -17,6 +18,7 @@
 #include <skeleton_solver_oracle/numeric_group.h>
 #include <skeleton_solver_oracle/numeric_index_entry.h>
 #include <skeleton_solver_oracle/read_result.h>
+#include <skeleton_solver_oracle/solve_index.h>
 #include <skeleton_solver_oracle/trace.h>
 #include <span>
 #include <string>
@@ -61,6 +63,8 @@ std::string_view select_sample(planted_file file)
         return sample_numeric_index;
     case planted_file::numeric_group:
         return sample_numeric_group;
+    case planted_file::solve_index:
+        return sample_solve_index;
     }
     return {};
 }
@@ -86,6 +90,8 @@ std::optional<skeleton_solver_oracle::read_failure> find_failure(planted_file fi
         return get_failure(skeleton_solver_oracle::read_numeric_index(text));
     case planted_file::numeric_group:
         return get_failure(skeleton_solver_oracle::read_numeric_group(text));
+    case planted_file::solve_index:
+        return get_failure(skeleton_solver_oracle::read_solve_index(text));
     }
     return std::nullopt;
 }

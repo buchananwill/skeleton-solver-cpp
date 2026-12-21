@@ -1,3 +1,5 @@
+#include "consume_digits.h"
+
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +14,6 @@ namespace skeleton_solver_oracle
 namespace detail
 {
 [[nodiscard]] bool did_consume(std::string_view& text, char wanted);
-[[nodiscard]] std::size_t consume_digits(std::string_view& text);
 [[nodiscard]] bool did_consume_whole_without_leading_zero(std::string_view& text);
 [[nodiscard]] bool did_consume_exponent(std::string_view& text);
 [[nodiscard]] bool is_decimal(std::string_view token);
