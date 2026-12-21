@@ -229,7 +229,9 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 5. **A holed input is otherwise an ordinary input of the solve**: node 6's refusals and diagnostics, one first ring per
    loop, and a snapshot 0 equal to upstream's bit for bit.
 6. **A single-loop solve takes every step as a step of one ring** *(inferred from upstream's comments and its child
-   rule; unmeasured over the traces)*, and the export proves it for every case it writes.
+   rule; unmeasured over the traces)*, and the export proves it for every case it writes. Upstream breaks it on the
+   202-vertex comb of DIFF-71, taking a step of two rings (SSC.F124). Whether this library still does, under DIFF-71's
+   bound, is unchecked: the check on that input settles this decision (SSC.D330).
 
 ### The public solves
 

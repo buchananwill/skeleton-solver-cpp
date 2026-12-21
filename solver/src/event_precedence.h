@@ -17,7 +17,7 @@ struct solver_state;
 struct bisector_distance
 {
     edge_id bisector;
-    double distance;
+    double distance{};
 };
 
 // nearerAlongSharedBisector's readings, one list for each event

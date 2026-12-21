@@ -7,7 +7,6 @@
 #include "event_precedence.h"
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
-#include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"

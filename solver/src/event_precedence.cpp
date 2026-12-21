@@ -8,6 +8,8 @@
 #include "fusion_probe_definition.h"
 #include "hypotenuse.h"
 #include "ray.h"
+#include "skeleton_solver/element_ids.h"
+#include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
 #include "solver_state.h"

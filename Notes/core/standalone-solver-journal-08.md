@@ -135,6 +135,11 @@ coverage, not as passes.
     there and needs splitting at integration.
 14. **HIGH PRIORITY, before the freeze lifts: close node 1's unit 2** with verify all on the arc head, after node 7's
     stack merges.
+15. **Owed once node 7's stack is on the arc:** the C++ audit fixes of SSC.D322 (F10 to F18, F27 to F34, F45) with the
+    SSC.D323 table, and the step_failure.h amendment to single-loop-decisions.md §1. Then the agent-check and
+    validate-changes fixes (SSC.D331).
+16. **First after the freeze lifts: finish nodes 7 and 9.** Before that, render the demo pictures for the user once no
+    verifier is running.
 
 ## 5. Open items
 
@@ -331,6 +336,20 @@ For the lead:
     projection has no line, so its digest is that of no bytes.
   - The --jitless subset stays (style rebuttal F1 upheld), and geometry proof decision 1 names it.
   - The rebuttals of style F3, F6, F15 and F24 are upheld: the first three name code that arrives with node 7's data.
+- **347. The user, 2026-12-21: When the freeze lifts, finishing nodes 7 and 9 is the priority.** Node 7 gives a C++
+  solve that runs end to end, and node 9 a window, which can show recorded solves before node 7 is done.
+- **348. Node 10's stack 1b5cc4b is built, and data style findings F6 and F15 are now owed.** Their rebuttals held only
+  until node 7's data was beside node 10's: one core loader, and one shared case-file half of writtenFiles and
+  expectedFiles. They go with node 10's first repair round. compareTrees keeps 25cc3bd's (full, jitless) order, which
+  the integrator's brief had from the older commit.
+- **349. The user, 2026-12-21: The roadmap gains a spike: a Bevy wrapper.** It asks whether Bevy can use the library
+  through a wrapper or needs a Rust port. It is not a node, nothing waits on it, and it is not scheduled.
+- **350. The user, 2026-12-21: The Bevy spike launches when the freeze lifts, beside the close of nodes 7 and 9.** A
+  failed web build would not by itself rule out a wrapper: the TypeScript solver already serves browsers with three.js.
+- **351. Node 7's drafted work is merged into the arc, and the arc's figure is 4,907 passed with one named red.** Units
+  5, 8, 9 and 10 and the oracle data join units 1 to 4 and 6. verify and tooling passed at fd04251. Unit 7 and units 11
+  onward are unwritten. Now due: node 1's unit 2 close (SSC.D335), the C++ audit fixes (SSC.D322, SSC.D323), and node
+  10's verify.
 
 ## Findings
 

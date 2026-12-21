@@ -105,6 +105,22 @@ It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontie
     *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release
     and report its version, and the library covers every capability listed in node 2.
 
+## Spikes
+
+A spike answers a question and ships nothing. It is not a node: no node waits on it, and it is scheduled by the user.
+
+- **Bevy wrapper** (launches when the freeze lifts, beside the close of nodes 7 and 9, which it does not depend on). Can [Bevy](https://bevyengine.org), a Rust game engine, use this library through a
+  wrapper over `solver/`, or would it need a Rust port? The starting view is a wrapper, built from `solver/`'s sources by
+  a crate's `build.rs` through `cxx` or a C interface, with Crubit judged too heavy for so small a surface. To settle:
+  - whether a native build gives the goldens' bits under flags `build.rs` chooses;
+  - whether the sources build for `wasm32-unknown-unknown`, Bevy's usual web target, which has no C++ standard library of
+    its own. A failure there counts towards a port and does not decide it: browser games have other routes, such as the
+    TypeScript solver with three.js;
+  - which of `cxx` and a hand-written C interface carries the public types with less to keep in step;
+  - what a port would cost to write and to hold bit for bit with the C++.
+  The build and web questions need no finished solver. The golden comparison needs node 7. A real Bevy package would be a
+  second engine package, which the vision and `CLAUDE.md` would have to allow first.
+
 ## State of the nodes
 
 As of 2026-12-21, at the arc's journal 8. The arc branch has 4,769 passed and one named red on the three closing
@@ -126,7 +142,7 @@ this table, they win.
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) (implementing) | All three units are merged: 4,541 passed, none red, on five presets (SSC.F101). | The other presets, and node 1's gate, before the node completes. |
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [events](./single-loop-events-decisions.md) and [proof](./single-loop-proof-decisions.md) | Units 1 to 4 and 6 are merged. Units 5, 8, 9 and 10 and the new test data are stacked on `feature/node7-integration`, unbuilt and waiting for a verifier (SSC.D342). Unit 7 and units 11 onward are not written, so no solve runs end to end. The fast hypotenuse is held off the stack (SSC.D314). Still to do: the `jittered-ring-clearance` issue note. | The remaining units wait on the freeze. |
 | 8 | Holed solver | None | A spec is proposed on `docs/holed-solver-spec`, its questions approved (SSC.D328), with amendments due at integration. No code. | Node 7, and the freeze. |
-| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | The drawing's move is merged. `demo/document`, `demo/replay` and the viewer build are stacked on `feature/node9-integration` and in verification (SSC.D343). The window has no frame check, and the interaction and worker are not written. | The worker and live solve wait on node 7. The gate takes the sixteenth preset and a ThreadSanitizer row. |
+| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | The drawing's move is merged. `demo/document`, `demo/replay` and the viewer build are stacked on `feature/node9-integration` and in verification (SSC.D343). There is no window yet: the viewer build holds the libraries, the preset and `viewer check`, which ends INCOMPLETE until a frame check exists. The window, the interaction and the worker are not written. | The worker and live solve wait on node 7. The gate takes the sixteenth preset and a ThreadSanitizer row. |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port and its strip types are on three branches, reviewed and revised, unbuilt. The test data's revision is in progress. Nothing is merged. | Node 7's test data merging first, since both change the exporter. |
 | 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
