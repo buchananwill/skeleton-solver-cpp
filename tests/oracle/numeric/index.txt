@@ -2,7 +2,7 @@ skeleton_numeric_index 1
 upstream 206b78d9c5604c3f42eea67ad9ea30da7d26be00
 runtime node 24.6.0 v8 13.6.233.10-node.24 win32 x64
 compiler typescript 5.9.3 3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675
-files 199
+files 203
 file is_nan hostile 39
 file is_nan boundary 64
 file is_nan random 256
@@ -28,6 +28,10 @@ file hypotenuse hostile 1521
 file hypotenuse boundary 64
 file hypotenuse fusion 64
 file hypotenuse random 256
+file direction_angle hostile 1521
+file direction_angle boundary 64
+file direction_angle random 256
+file direction_angle sites 9860
 file nearest_exponent hostile 14
 file nearest_exponent boundary 64
 file nearest_exponent random 256

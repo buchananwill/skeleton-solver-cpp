@@ -1,6 +1,6 @@
 // Records to text (oracle spec, "The format", and decisions 23, 24, 28 to 30). format_reader.mjs shares none of this
 // but the bits of a double (double_bits.mjs).
-import {doubleBits} from './double_bits.mjs';
+import {doubleHex} from './double_bits.mjs';
 import {COMPILER, RUNTIME, UPSTREAM_COMMIT} from './pins.mjs';
 import {REFUSAL_INDEX_WORDS, namingCase} from './solve_record.mjs';
 
@@ -22,7 +22,8 @@ const optional = (value, format) => value === undefined || value === null ? '-' 
 export const idOrAbsent = id => id < 0 ? '-' : String(id);
 export const list = (values, format) => [values.length, ...values.map(format)].join(' ');
 export const flag = value => value ? '1' : '0';
-export const point = ({x, y}) => `${formatNumber(x)} ${formatNumber(y)}`;
+/** A point's two words, each number spelled by `spell`. */
+export const point = ({x, y}, spell = formatNumber) => `${spell(x)} ${spell(y)}`;
 export const fileText = lines => `${lines.join('\n')}\n`;
 
 /** The lines that say what an index was exported from, under its first line (oracle decision 6). */
@@ -177,11 +178,15 @@ export function formatTrace(record) {
     ]);
 }
 
+/** A record's case file as `{path, text}`, as `naming` files it. */
+export const writtenCaseFile = (record, naming) =>
+    ({path: naming.pathOf(record.item, 'case'), text: formatCase(record, naming)});
+
 /** A record's case file and, unless it was refused, its trace file, each as `{path, text}` as `naming` files it. */
 export function writtenFiles(record, naming) {
     const {item} = record;
     return [
-        {path: naming.pathOf(item, 'case'), text: formatCase(record, naming)},
+        writtenCaseFile(record, naming),
         ...isRefused(record) ? [] : [{path: naming.pathOf(item, 'trace'), text: formatTrace(record)}],
     ];
 }
@@ -207,13 +212,12 @@ export const POSITIVE_NUMBERS = [
 
 /** `numbers.txt`: NaN, then decision 26's 19 values positive, then the same 19 negated. */
 export function formatNumbers() {
-    const bits = value => doubleBits(value).toString(16).padStart(16, '0');
     return fileText([
         'skeleton_numbers 1',
         // A NaN's payload is no contract, so its line states the canonical one.
-        'number nan 7ff8000000000000',
+        `number nan ${doubleHex(NaN)}`,
         ...[...POSITIVE_NUMBERS, ...POSITIVE_NUMBERS.map(value => -value)]
-            .map(value => `number ${formatNumber(value)} ${bits(value)}`),
+            .map(value => `number ${formatNumber(value)} ${doubleHex(value)}`),
         'end',
     ]);
 }

@@ -15,7 +15,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <limits>
 #include <string>
 #include <vector>
 
@@ -52,11 +51,10 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.terminate_finds_exterior_node", check_exterior_node_found);
     add_test("skeleton.solve_stages.graph_edits.terminate_adds_node_at_exact_position",
              check_node_added_at_exact_position);
-    constexpr double infinity = std::numeric_limits<double>::infinity();
     std::vector<non_finite_row> const rows{{.name = "nan_x", .position = point(not_a_number, 1)},
                                            {.name = "nan_y", .position = point(1, not_a_number)},
-                                           {.name = "infinite_x", .position = point(infinity, 1)},
-                                           {.name = "negative_infinite_y", .position = point(1, -infinity)}};
+                                           {.name = "infinite_x", .position = point(positive_infinity, 1)},
+                                           {.name = "negative_infinite_y", .position = point(1, -positive_infinity)}};
     for (non_finite_row const& row : rows)
     {
         add_test("skeleton.solve_stages.graph_edits.non_finite_node." + row.name,

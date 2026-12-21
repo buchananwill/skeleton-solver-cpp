@@ -5,6 +5,8 @@
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/diagnostic_blocking.h>
 #include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/geometry_error.h>
+#include <skeleton_solver/geometry_measures.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
@@ -15,8 +17,11 @@
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/strip.h>
+#include <skeleton_solver/strip_options.h>
 #include <skeleton_solver/vector2.h>
 
+#include <functional>
 #include <optional>
 #include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/boundary_record.h>
@@ -26,6 +31,8 @@
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <skeleton_solver_oracle/trace.h>
+#include <tuple>
+#include <type_traits>
 
 namespace skeleton_solver_tests
 {
@@ -41,6 +48,12 @@ inline constexpr bool is_exempt<double, skeleton_solver::normalisation> = true;
 }
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::vector2, x, y);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::geometry_error, kind, detail);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip, supporting_walls, supporting_weights, boundary, holes, frontage);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::corner_side, walls, frontage, wall, strip);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::corner_context, vertex, previous, next, interior_angle, depth);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip_options, depth, min_edge_length, mitre_tolerance,
+                             same_logical_street, classify_corner);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::node, position, in_edges, out_edges);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::edge, source, target, basis);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::interior_edge, edge_id, clockwise_parent, widdershins_parent, length,
@@ -61,7 +74,25 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::solve_options, weights, holes, per
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::canonical_polygon, vertices, removed, max_deviation, index_remap, pinned,
                              pinned_under_floor);
 
+template <typename Function>
+struct signature_of;
+
+template <typename Signature>
+struct signature_of<std::function<Signature>>
+{
+    using type = Signature;
+};
+
+SKELETON_SOLVER_CHECK_PARAMETERS(signature_of<skeleton_solver::corner_classifier>::type);
+// The one exempt parameter list (geometry 7): the two ids of same_street_predicate are the operands of one relation.
+static_assert(
+    std::is_same_v<skeleton_solver_tests::parameters_of<signature_of<skeleton_solver::same_street_predicate>::type>,
+                   std::tuple<skeleton_solver::exterior_id, skeleton_solver::exterior_id>>);
+
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::is_blocking));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_strip_area));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_ring_area));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_boundary_scale));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::canonicalise_for_solve));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::normalise_position));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::denormalise_position));

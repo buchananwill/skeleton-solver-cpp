@@ -161,10 +161,12 @@ std::optional<wavefront_member> read_stored_clockwise(solver_state const& state,
     return is_stored ? get_links(state, id).clockwise.value : std::nullopt;
 }
 
+// Upstream's absent link is the number -1, so it equals an id of -1.
 bool is_link_to(std::optional<wavefront_member> link, edge_id id)
 {
+    wavefront_member const absent{edge_id{-1}};
     wavefront_member const expected{id};
-    return link == expected;
+    return link.value_or(absent) == expected;
 }
 
 // A ring is the orbit of the stored clockwise links alone: a token, which only a layer can read, ends it as an absent

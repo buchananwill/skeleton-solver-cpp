@@ -1,8 +1,9 @@
 # Third-party notices
 
-Each routine below is taken from another work and stays under that work's own licence. **Both licences oblige whoever
-distributes a binary that contains the routine** to reproduce the copyright notice in the documentation or other materials
-provided with the distribution, and V8's asks the same of its conditions and disclaimer.
+Each routine below is taken from another work and stays under that work's own licence. V8's licence and PNPOLY's oblige
+whoever distributes a binary that contains the routine to reproduce the copyright notice in the documentation or other
+materials provided with the distribution, and V8's asks the same of its conditions and disclaimer. Sun Microsystems'
+notice asks that it is preserved.
 
 ## `Math.hypot`: the V8 approach
 
@@ -36,6 +37,31 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## `Math.atan2`: fdlibm as V8 adapts it
+
+`src/direction_angle.cpp` is a port of `v8::base::ieee754::atan2` and `v8::base::ieee754::atan` in `src/base/ieee754.cc`
+of V8 13.6.233.10. V8 adapted that code from Sun Microsystems' fdlibm (<https://www.netlib.org/fdlibm>), and its file
+opens with this notice, which is preserved here.
+
+```text
+The following is adapted from fdlibm (http://www.netlib.org/fdlibm).
+
+====================================================
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+====================================================
+
+The original source code covered by the above license above has been
+modified significantly by Google Inc.
+Copyright 2016 the V8 project authors. All rights reserved.
+```
+
+V8's own licence, reproduced above under `Math.hypot`, covers Google's modifications.
 
 ## Point in polygon: PNPOLY
 

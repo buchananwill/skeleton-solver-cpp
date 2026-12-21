@@ -18,6 +18,7 @@ enum class step_failure_kind {
     no_layer_event,
     one_bisector_child,
     step_limit_reached,
+    count, // the number of kinds, no failure
 };
 
 template <typename Value>

@@ -55,6 +55,13 @@ function fieldsOf(tokens, line) {
         fail,
         caseWord: () => matching(CASE_WORD, 'a suite or name'),
         bits: () => BigInt(`0x${matching(BITS, 'a bit pattern')}`),
+        /** The 16 hexadecimal digits of a bit pattern or a digest, as their text. */
+        hex: what => matching(BITS, what),
+        /** A word of `allowed`, or a failure that says what it is not. */
+        oneOf(allowed, what) {
+            const token = word();
+            return allowed.includes(token) ? token : fail(`no ${what} '${token}'`);
+        },
         idOrAbsent: () => optional(whole) ?? ABSENT_ID,
         flag() {
             const token = word();
@@ -117,6 +124,24 @@ export function takeWhile(records, kind, read) {
     const taken = [];
     while (records.nextIs(kind)) taken.push(records.take(kind, [], read));
     return taken;
+}
+
+/**
+ * The records of one kind that follow, for as long as the next is one, each naming its place after `lead`. `then` makes
+ * each item of what `read` gave, and may read the records that belong under it.
+ */
+export function takeEachWhile(records, kind, lead, read, then = value => value) {
+    const taken = [];
+    while (records.nextIs(kind)) {
+        taken.push(then(records.take(kind, [...lead, taken.length], read), taken.length));
+    }
+    return taken;
+}
+
+/** The `cases` record's count, then as many `case` records, each read by `read`. */
+export function readCases(records, read) {
+    const count = records.take('cases', [], fields => fields.whole());
+    return Array.from({length: count}, () => records.take('case', [], read));
 }
 
 const defined = object => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
@@ -398,14 +423,13 @@ export function parseIndex(text) {
     const records = recordsOf(text);
     records.take('skeleton_index', [1], () => {});
     readProvenance(records);
-    const count = records.take('cases', [], fields => fields.whole());
-    const cases = Array.from({length: count}, () => records.take('case', [], fields => ({
+    const cases = readCases(records, fields => ({
         suite: fields.caseWord(),
         name: fields.caseWord(),
         authority: fields.word(),
         roster: fields.word(),
         title: fields.rest(),
-    })));
+    }));
     records.finish();
     return cases;
 }

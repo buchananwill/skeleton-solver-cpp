@@ -105,6 +105,13 @@ void add_earliest_rows()
                    {.distance{2}, .position = point(0, 0), .instigator{3}, .target{9}},
                    {.distance{2}, .position = point(0, 0), .instigator{4}, .target{9}}},
          .expected = {{5, 9}, {3, 9}, {4, 9}}},
+        // Times 1, 2, 1 and 1: the three at time 1 tie exactly under differing weights.
+        {.name = "weighted_exact_ties_keep_given_order",
+         .given = {{.distance{3}, .position = point(0, 0), .instigator{0}, .target{9}, .weight{3}},
+                   {.distance{2}, .position = point(0, 0), .instigator{1}, .target{9}},
+                   {.distance{2}, .position = point(0, 0), .instigator{2}, .target{9}, .weight{2}},
+                   {.distance{1}, .position = point(0, 0), .instigator{3}, .target{9}}},
+         .expected = {{0, 9}, {2, 9}, {3, 9}}},
         {.name = "single_linkage_chain",
          .given = {{.distance{1 + bar * 2}, .position = point(0, 0), .instigator{0}, .target{9}},
                    {.distance{1 + bar * 4}, .position = point(0, 0), .instigator{1}, .target{9}},

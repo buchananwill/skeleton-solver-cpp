@@ -1,6 +1,7 @@
 #include "solve_stages_checks.h"
 
 #include "bisection.h"
+#include "boundary_checks.h"
 #include "same_bits.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -26,6 +27,8 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::detail::prepared_boundary;
+
+void expect_same_max_offsets(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 
 prepared_boundary make_square_boundary()
 {
@@ -196,11 +199,43 @@ void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::gr
     }
 }
 
+void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
+{
+    ASSERT_EQ(actual.interior_edges.size(), expected.interior_edges.size());
+    for (std::size_t index = 0; index < expected.interior_edges.size(); ++index)
+    {
+        skeleton_solver::interior_edge const& held = actual.interior_edges[index];
+        skeleton_solver::interior_edge const& given = expected.interior_edges[index];
+        EXPECT_EQ(held.edge_id.value, given.edge_id.value) << "interior edge " << index;
+        EXPECT_EQ(held.clockwise_parent.value.value, given.clockwise_parent.value.value) << "interior edge " << index;
+        EXPECT_EQ(held.widdershins_parent.value.value, given.widdershins_parent.value.value)
+            << "interior edge " << index;
+        expect_bits(held.length.value, given.length.value, "length of interior edge " + std::to_string(index));
+        EXPECT_EQ(held.culled, given.culled) << "interior edge " << index;
+    }
+}
+
+void expect_same_max_offsets(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
+{
+    ASSERT_EQ(actual.interior_edges.size(), expected.interior_edges.size());
+    for (std::size_t index = 0; index < expected.interior_edges.size(); ++index)
+    {
+        auto const& held = actual.interior_edges[index].max_offset;
+        auto const& given = expected.interior_edges[index].max_offset;
+        EXPECT_EQ(held.has_value(), given.has_value()) << "interior edge " << index;
+        if (held.has_value() && given.has_value())
+        {
+            expect_bits(held->value, given->value, "max offset of interior edge " + std::to_string(index));
+        }
+    }
+}
+
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
 {
     ASSERT_EQ(actual.nodes.size(), expected.nodes.size());
-    EXPECT_EQ(actual.interior_edges.size(), expected.interior_edges.size());
     EXPECT_EQ(actual.num_exterior_nodes, expected.num_exterior_nodes);
+    EXPECT_EQ(actual.exterior_weights, expected.exterior_weights);
+    expect_same_table(actual.loops, expected.loops);
     for (std::size_t index = 0; index < actual.nodes.size(); ++index)
     {
         expect_same_vector(actual.nodes[index].position, expected.nodes[index].position,
@@ -211,6 +246,8 @@ void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::gr
             << "out-edges of node " << index;
     }
     expect_same_edges(actual, expected);
+    expect_same_interior_edges(actual, expected);
+    expect_same_max_offsets(actual, expected);
 }
 
 prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,

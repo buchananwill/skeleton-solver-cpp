@@ -45,6 +45,7 @@ struct orbit_row
 
 void check_first_rings_square();
 void check_first_rings_wrap_per_loop();
+void check_first_rings_follow_bisector_at_node();
 void check_rings_of_two();
 void check_retire_empties_both_slots();
 void check_retire_skips_a_negative_id();
@@ -60,11 +61,14 @@ void check_rings_among_skip_a_member_past_the_slots();
 
 [[nodiscard]] rings_list list_rings(std::vector<wavefront_ring> const& rings);
 void expect_only_wavefront_changed(solver_state const& before, solver_state const& after);
+void expect_parents_meet_along_links(solver_state const& state);
 
 void add_link_ring_rows()
 {
     add_test("skeleton.solve_stages.links.first_rings_square", check_first_rings_square);
     add_test("skeleton.solve_stages.links.first_rings_wrap_per_loop", check_first_rings_wrap_per_loop);
+    add_test("skeleton.solve_stages.links.first_rings_follow_bisector_at_node",
+             check_first_rings_follow_bisector_at_node);
     add_test("skeleton.solve_stages.links.rings_of_two", check_rings_of_two);
     add_test("skeleton.solve_stages.links.retire_empties_both_slots", check_retire_empties_both_slots);
     add_test("skeleton.solve_stages.links.retire_skips_a_negative_id", check_retire_skips_a_negative_id);
@@ -111,26 +115,39 @@ rings_list list_rings(std::vector<wavefront_ring> const& rings)
 void expect_only_wavefront_changed(solver_state const& before, solver_state const& after)
 {
     expect_same_graph(after.graph, before.graph);
+    expect_bits(after.tolerances.floor.value, before.tolerances.floor.value, "floor");
+    expect_bits(after.tolerances.lane.value, before.tolerances.lane.value, "lane");
+    expect_bits(after.tolerances.resolution.value, before.tolerances.resolution.value, "resolution");
     EXPECT_EQ(after.accepted, before.accepted);
     EXPECT_TRUE(after.memo.events.empty());
     EXPECT_TRUE(after.step_members.empty());
     EXPECT_TRUE(after.diagnostics.empty());
 }
 
-// Events 2's square: 4's parents are walls 0 and 3, its neighbours 5 and 7, and 5's widdershins parent is wall 0.
+void expect_parents_meet_along_links(solver_state const& state)
+{
+    for (int id = 4; id < 8; ++id)
+    {
+        int const next = number_link(state.wavefront[skeleton_solver::detail::to_slot(edge_id{id})].clockwise.value);
+        ASSERT_GE(next, 4) << "clockwise link of " << id;
+        EXPECT_EQ(skeleton_solver::detail::get_clockwise_parent(state.graph, edge_id{id}).value,
+                  skeleton_solver::detail::get_widdershins_parent(state.graph, edge_id{next}).value)
+            << "bisector " << id;
+    }
+}
+
+// Events 2's square: each bisector's clockwise parent is its clockwise neighbour's widdershins parent.
 void check_first_rings_square()
 {
     solver_state state = make_unlinked_square_state();
     solver_state const before = state;
     skeleton_solver::detail::link_initial_rings(state, make_edge_ids({4, 5, 6, 7}));
-    EXPECT_EQ(skeleton_solver::detail::get_clockwise_parent(state.graph, edge_id{4}).value, 0);
-    EXPECT_EQ(skeleton_solver::detail::get_widdershins_parent(state.graph, edge_id{4}).value, 3);
-    EXPECT_EQ(skeleton_solver::detail::get_widdershins_parent(state.graph, edge_id{5}).value, 0);
     expect_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{7});
     expect_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{4});
     expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{5});
     expect_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{6});
     expect_links(state, edge_id{0}, clockwise_number{-1}, widdershins_number{-1});
+    expect_parents_meet_along_links(state);
     expect_only_wavefront_changed(before, state);
 }
 
@@ -145,6 +162,17 @@ void check_first_rings_wrap_per_loop()
     expect_links(state, edge_id{15}, clockwise_number{12}, widdershins_number{14});
     expect_links(state, edge_id{13}, clockwise_number{14}, widdershins_number{12});
     expect_only_wavefront_changed(before, state);
+}
+
+// Node n's bisector is the n-th id given, whatever its number.
+void check_first_rings_follow_bisector_at_node()
+{
+    solver_state state = make_unlinked_square_state();
+    skeleton_solver::detail::link_initial_rings(state, make_edge_ids({6, 4, 7, 5}));
+    expect_links(state, edge_id{6}, clockwise_number{4}, widdershins_number{5});
+    expect_links(state, edge_id{4}, clockwise_number{7}, widdershins_number{6});
+    expect_links(state, edge_id{7}, clockwise_number{5}, widdershins_number{4});
+    expect_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{7});
 }
 
 // Two loops of two walls each: every bisector's two neighbours are the other one of its loop.
@@ -264,6 +292,9 @@ void check_link_past_the_slots_ends_ring()
     set_clockwise_edge(state, edge_id{4}, edge_id{99});
     EXPECT_EQ(list_rings(skeleton_solver::detail::find_rings(state, make_edge_ids({4, 5, 6, 7}))),
               (rings_list{{4, 99}, {5, 6, 7}}));
+    set_clockwise_edge(state, edge_id{4}, edge_id{8}); // the first id past the 8 slots
+    EXPECT_EQ(list_rings(skeleton_solver::detail::find_rings(state, make_edge_ids({4, 5, 6, 7}))),
+              (rings_list{{4, 8}, {5, 6, 7}}));
 }
 
 void check_rings_among_skip_a_member_past_the_slots()

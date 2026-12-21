@@ -3,6 +3,7 @@
 // spelled by `formatVectors`.
 import {flag, token} from './format_writer.mjs';
 import {around, nextDown, nextUp} from './double_bits.mjs';
+import {directionSites} from './geometry_sites.mjs';
 import {genericArgumentGroups, range} from './numeric_inputs.mjs';
 import {siteBuilders, underflowingPairs} from './numeric_sites.mjs';
 import {thresholdGroups} from './numeric_thresholds.mjs';
@@ -74,6 +75,15 @@ const segmentOperands = () => [
     [...S(0, 0, 1, 0), ...S(0, 1, 1, 1)], [...S(0, 0, 1, 0), ...S(2, 0, 3, 0)], [...S(0, 0, 0, 0), ...S(0, 0, 1, 1)],
 ];
 
+const DIRECTION_MAGNITUDES = [1, 0.1, Number.MAX_VALUE, Infinity];
+/** The directions whose angle is a boundary of `atan2`: the axes, both zeros, the infinities and equal magnitudes. */
+const directionBoundary = () => [
+    V(1, 0), V(0, 1), V(-1, 0), V(0, -1), V(0, 0), V(-0, 0), V(0, -0), V(-0, -0),
+    V(Infinity, 0), V(-Infinity, 0), V(0, Infinity), V(0, -Infinity),
+    ...DIRECTION_MAGNITUDES.flatMap(magnitude => [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+        .map(([sx, sy]) => V(sx * magnitude, sy * magnitude))),
+].map(direction => [direction]);
+
 const SQUARE = [V(0, 0), V(2, 0), V(2, 2), V(0, 2)];
 const BOW_TIE = [V(0, 0), V(10, 10), V(10, 0), V(0, 10)];
 /** An edge that ends in the middle of another, and an edge that meets another at its end. */
@@ -89,6 +99,11 @@ function assertNormalisedBy(up, side, exponent) {
     if (fromUnitScale !== 2 ** exponent) {
         throw new Error(`the normalisation of ${side} does not scale by 2^${exponent}`);
     }
+}
+
+/** The angle of a direction, as the pinned runtime's `Math.atan2` gives it. */
+function directionAngleOf({x, y}) {
+    return Math.atan2(y, x);
 }
 
 export function numericPrimitives(upstream, window) {
@@ -115,6 +130,13 @@ export function numericPrimitives(upstream, window) {
         ...EXTREMES.map(([, name, pick]) =>
             primitive(name, [LIST], values => pick(...values), SCALAR, {boundary: SPANS})),
         primitive('hypotenuse', [NUMBER, NUMBER], Math.hypot, SCALAR, {fusion: sites.hypotenuse}),
+        primitive('direction_angle', [VECTOR], directionAngleOf, SCALAR, {
+            boundary: directionBoundary,
+            groups: held => [
+                ...genericArgumentGroups(held),
+                ['sites', directionSites(upstream).map(direction => [direction])],
+            ],
+        }),
         primitive('nearest_exponent', [NUMBER], side => Math.round(Math.log2(side)), INTEGER, {
             inDomain: side => Number.isFinite(side) && side >= up.SMALLEST_NORMAL_DOUBLE,
             check: ([side], exponent) => assertNormalisedBy(up, side, exponent),

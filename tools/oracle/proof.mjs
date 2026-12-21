@@ -100,12 +100,14 @@ function expectedBytes(directory, path, goldens) {
 }
 
 /**
- * Compares `otherDirectory` with a fresh export, byte for byte and file for file. A golden's differing case file is
- * reported and fails nothing (decision 47); a fresh export holds no golden.
+ * Compares `otherDirectory` with a fresh export, byte for byte and file for file, over the files that `isCompared`
+ * takes of either. A golden's differing case file is reported and fails nothing (decision 47); a fresh export holds no
+ * golden.
  */
-export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory)) {
-    const fresh = new Set(filesUnder(freshDirectory));
-    const other = new Set(filesUnder(otherDirectory));
+export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory),
+    isCompared = () => true) {
+    const fresh = new Set(filesUnder(freshDirectory).filter(isCompared));
+    const other = new Set(filesUnder(otherDirectory).filter(isCompared));
     const differing = [...fresh].filter(path => other.has(path)
         && !expectedBytes(freshDirectory, path, goldens).equals(readFileSync(join(otherDirectory, path))));
     const differs = path => `differs: ${path}`;
@@ -285,13 +287,17 @@ function difference(directory, path, parse, expected) {
         isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : [`${path}: differs from the live solve`]);
 }
 
+/** A record's case file, as the `path` that `naming` files it at, its `parse` and what it must read back as. */
+export const expectedCaseFile = (record, naming) =>
+    ({path: naming.pathOf(record.item, 'case'), parse: parseCase, expected: asParsed(record)});
+
 /**
  * A record's case file and, unless upstream refused it, its trace file, each as the `path` that `naming` files it at,
  * the `parse` that reads it and what it must read back as.
  */
 export function expectedFiles(record, naming) {
     const {item} = record;
-    const caseFile = {path: naming.pathOf(item, 'case'), parse: parseCase, expected: asParsed(record)};
+    const caseFile = expectedCaseFile(record, naming);
     if (isRefused(record)) return [caseFile];
     return [caseFile, {path: naming.pathOf(item, 'trace'), parse: parseTrace, expected: record.outcome.boundaries}];
 }
@@ -334,7 +340,10 @@ export function proveExport(upstream, sources, directory) {
 export const matchesLive = (parse, expected) => text =>
     isDeepStrictEqual(canonical(parse(text)), canonical(expected)) ? [] : ['differs from the live gather'];
 
-/** An index's text against the live gather: as `format` writes it, and read back by `parse` as it was. */
+/** A data set's file as `proveDataSet` takes it, from its `parse` and what it must read back as. */
+export const liveCheck = ({path, parse, expected}) => ({path, check: matchesLive(parse, expected)});
+
+/** An index's text against the live gather:as `format` writes it, and read back by `parse` as it was. */
 export const indexFailures = (format, parse, expected) => text => [
     ...text === format(expected) ? [] : ['differs from the live gather'],
     ...isDeepStrictEqual(parse(text), expected) ? [] : ['reads back as another index'],

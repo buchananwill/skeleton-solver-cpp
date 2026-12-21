@@ -17,6 +17,19 @@ export function doubleFromBits(bits) {
     return view.getFloat64(0);
 }
 
+const HEX_VIEW = new DataView(new ArrayBuffer(8));
+const NAN_BITS = '7ff8000000000000';
+
+/** A 32-bit half as its 8 lower-case hexadecimal digits. */
+export const hex32 = half => half.toString(16).padStart(8, '0');
+
+/** A double's 16 lower-case hexadecimal bits, any NaN as the canonical one (geometry proof decision 4). */
+export function doubleHex(value) {
+    if (Number.isNaN(value)) return NAN_BITS;
+    HEX_VIEW.setFloat64(0, value);
+    return [0, 4].map(at => hex32(HEX_VIEW.getUint32(at))).join('');
+}
+
 /** The next double above a positive finite one, and the next below. */
 export const nextUp = value => doubleFromBits(doubleBits(value) + 1n);
 export const nextDown = value => doubleFromBits(doubleBits(value) - 1n);

@@ -1,0 +1,150 @@
+skeleton_geometry 1
+node_offsets 21 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0.5 0.5 1.5 1 1 1.9999999999999993 1.9999999999999993 1.9999999999999993
+max_offset 1.9999999999999993
+projection 0.999
+ring 0 4
+ring_vertex 0 0 4.999 6.999 12 0
+ring_vertex 0 1 4.999 8.001 27 8
+ring_vertex 0 2 6.001 8.001 26 6
+ring_vertex 0 3 6.001 6.999 19 7
+ring 1 8
+ring_vertex 1 0 4.001 8.999 28 1
+ring_vertex 1 1 1.999 8.999 14 2
+ring_vertex 1 2 1.999 13.001 15 3
+ring_vertex 1 3 5.001 13.001 16 4
+ring_vertex 1 4 5.001 11.001 17 5
+ring_vertex 1 5 6.001 11.001 18 6
+ring_vertex 1 6 6.001 10.999 29 10
+ring_vertex 1 7 4.001 10.999 23 11
+projection 0.9999999999999997
+chain 0 no_successor 2 0 8 3 12 27 26 5 7 6 8
+chain 1 rejoined_mid_chain 7 1 2 3 4 5 6 7 8 28 14 15 16 17 18 19 12 4 9 5 7
+chain 2 rejoined_mid_chain 2 10 11 3 29 23 28 6 11 4 9
+projection 1
+ring 0 4
+ring_vertex 0 0 5 7 12 0
+ring_vertex 0 1 5 8 27 8
+ring_vertex 0 2 6 8 26 6
+ring_vertex 0 3 6 7 19 7
+ring 1 6
+ring_vertex 1 0 4 9 28 1
+ring_vertex 1 1 2 9 14 2
+ring_vertex 1 2 2 13 15 3
+ring_vertex 1 3 5 13 16 4
+ring_vertex 1 4 5 11 31 10
+ring_vertex 1 5 4 11 23 11
+strips 0.999 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 4 6 4 8 4.5 8.5 4.999 8.001 4.9990000000000006 6.9990000000000006
+strip_boundary 1 5 4 8 1 8 1.999 8.999 4.0009999999999994 8.999 4.5 8.5
+strip_boundary 2 4 1 8 1 14 1.9990000000000003 13.001 1.999 8.999
+strip_boundary 3 4 1 14 6 14 5.0009999999999994 13.001 1.9990000000000003 13.001
+strip_boundary 4 4 6 14 6 12 5.001 11.001 5.0009999999999994 13.001
+strip_boundary 5 4 6 12 7 12 6.001 11.001 5.001 11.001
+strip_boundary 6 8 7 12 7 6 6.0009999999999994 6.9990000000000006 6.001 8.001 6.5 8.5 6.5 10.5 6.001 10.999 6.001 11.001
+strip_boundary 7 4 7 6 4 6 4.9990000000000006 6.9990000000000006 6.0009999999999994 6.9990000000000006
+strip_boundary 8 6 5 9 6 9 6.5 8.5 6.001 8.001 4.999 8.001 4.5 8.5
+strip_boundary 9 4 6 9 6 10 6.5 10.5 6.5 8.5
+strip_boundary 10 5 6 10 5 10 4.0009999999999994 10.999 6.001 10.999 6.5 10.5
+strip_boundary 11 5 5 10 5 9 4.5 8.5 4.0009999999999994 8.999 4.0009999999999994 10.999
+strip_frontage 0 2 4 6 4 8
+strip_frontage 1 2 4 8 1 8
+strip_frontage 2 2 1 8 1 14
+strip_frontage 3 2 1 14 6 14
+strip_frontage 4 2 6 14 6 12
+strip_frontage 5 2 6 12 7 12
+strip_frontage 6 2 7 12 7 6
+strip_frontage 7 2 7 6 4 6
+strip_frontage 8 2 5 9 6 9
+strip_frontage 9 2 6 9 6 10
+strip_frontage 10 2 6 10 5 10
+strip_frontage 11 2 5 10 5 9
+strips 0.9999999999999997 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 4 6 4 8 4.5 8.5 5 8 5 7
+strip_boundary 1 5 4 8 1 8 1.9999999999999998 9 4 9 4.5 8.5
+strip_boundary 2 4 1 8 1 14 2 13 1.9999999999999998 9
+strip_boundary 3 4 1 14 6 14 5 13 2 13
+strip_boundary 4 4 6 14 6 12 5 11 5 13
+strip_boundary 5 4 6 12 7 12 6 11 5 11
+strip_boundary 6 7 7 12 7 6 6 7 6 8 6.5 8.5 6.5 10.5 6 11
+strip_boundary 7 4 7 6 4 6 5 7 6 7
+strip_boundary 8 6 5 9 6 9 6.5 8.5 6 8 5 8 4.5 8.5
+strip_boundary 9 4 6 9 6 10 6.5 10.5 6.5 8.5
+strip_boundary 10 6 6 10 5 10 4 11 5 11 6 11 6.5 10.5
+strip_boundary 11 5 5 10 5 9 4.5 8.5 4 9 4 11
+strip_frontage 0 2 4 6 4 8
+strip_frontage 1 2 4 8 1 8
+strip_frontage 2 2 1 8 1 14
+strip_frontage 3 2 1 14 6 14
+strip_frontage 4 2 6 14 6 12
+strip_frontage 5 2 6 12 7 12
+strip_frontage 6 2 7 12 7 6
+strip_frontage 7 2 7 6 4 6
+strip_frontage 8 2 5 9 6 9
+strip_frontage 9 2 6 9 6 10
+strip_frontage 10 2 6 10 5 10
+strip_frontage 11 2 5 10 5 9
+strips 1 plain
+street_calls 0
+strip 0 1 0 1 1
+strip 1 1 1 1 1
+strip 2 1 2 1 1
+strip 3 1 3 1 1
+strip 4 1 4 1 1
+strip 5 1 5 1 1
+strip 6 1 6 1 1
+strip 7 1 7 1 1
+strip 8 1 8 1 1
+strip 9 1 9 1 1
+strip 10 1 10 1 1
+strip 11 1 11 1 1
+strip_boundary 0 5 4 6 4 8 4.5 8.5 5 8 5 7
+strip_boundary 1 5 4 8 1 8 2 9 3.9999999999999996 9 4.5 8.5
+strip_boundary 2 4 1 8 1 14 2.0000000000000004 13 2 9
+strip_boundary 3 4 1 14 6 14 5 13 2.0000000000000004 13
+strip_boundary 4 4 6 14 6 12 5 11 5 13
+strip_boundary 5 4 6 12 7 12 6 11 5 11
+strip_boundary 6 7 7 12 7 6 6 7 6 8 6.5 8.5 6.5 10.5 6 11
+strip_boundary 7 4 7 6 4 6 5 7 6 7
+strip_boundary 8 6 5 9 6 9 6.5 8.5 6 8 5 8 4.5 8.5
+strip_boundary 9 4 6 9 6 10 6.5 10.5 6.5 8.5
+strip_boundary 10 6 6 10 5 10 3.9999999999999996 11 5 11 6 11 6.5 10.5
+strip_boundary 11 5 5 10 5 9 4.5 8.5 3.9999999999999996 9 3.9999999999999996 11
+strip_frontage 0 2 4 6 4 8
+strip_frontage 1 2 4 8 1 8
+strip_frontage 2 2 1 8 1 14
+strip_frontage 3 2 1 14 6 14
+strip_frontage 4 2 6 14 6 12
+strip_frontage 5 2 6 12 7 12
+strip_frontage 6 2 7 12 7 6
+strip_frontage 7 2 7 6 4 6
+strip_frontage 8 2 5 9 6 9
+strip_frontage 9 2 6 9 6 10
+strip_frontage 10 2 6 10 5 10
+strip_frontage 11 2 5 10 5 9
+end
