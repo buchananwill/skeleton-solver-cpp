@@ -306,13 +306,18 @@ nodes' specs.
 25. **An upstream defect is reproduced until parity and may be cured here afterwards**: it stands as a known red, which
     holds up no node or release, unless the TypeScript cures it first and the pin moves, and it is never repaired
     silently.
-26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it decides
-    by computed identically on every platform, because recursion feeds its output back into the solver and spreads a
-    one-bit difference through the tree.
+26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it
+    decides by computed identically on every platform, because recursion feeds its output back into the solver and
+    spreads a one-bit difference through the tree. *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is
+    outside this rule until a site calls it, and a site may call it only where its operand bounds are proven and the bit
+    parity is shown *(amended by SSC.D314)*.
 
 ### Determinism
 
 27. **The library owns its `hypot`**, because the platform's differed from upstream's on 38% of measured inputs.
+    *(amended by SSC.D297)* It owns two forms: `compute_hypotenuse_slow`, V8's, for every other site, and
+    `compute_hypotenuse`, a plain root with an `assert` of its unit-space contract (SSC.D293), which no site calls until
+    its operand bounds are proven and its bit parity is shown (scope 26, SSC.D292, SSC.D314).
 28. **Every library source guards its own floating point**, setting precise semantics and contraction off ahead of any
     other code, so a host needs no compiler flag; it refuses to compile only where the guard is known to fail and the
     compiler makes that detectable, as GCC and clang do for fast and finite-only maths.

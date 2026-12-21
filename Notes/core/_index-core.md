@@ -85,6 +85,8 @@ date: 2026-12-17
   can fail on.
 - [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
   `minimum` keeps -0 over a held +0.
+- [Fast hypotenuse contract untested](./ISSUE-fast-hypotenuse-contract-untested.md): issue: no test violates the
+  `assert` of `compute_hypotenuse`.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.

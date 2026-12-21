@@ -410,14 +410,14 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     `collision_type`'s declaration order.
 47. **Within a moment an event nearer along a shared bisector goes first where the difference is strictly over the
     floor**, the first unblocked of the given order being placed, and the first unplaced on a cycle (DIFF-54).
-48. **The distance along a ray is the dot with the basis over its `compute_hypotenuse`.**
+48. **The distance along a ray is the dot with the basis over its `compute_hypotenuse_slow`.** *(amended by SSC.D314)*
 49. **A place is a column by linkage on x and a cell within it by linkage on y**, each sorted by `key(a) - key(b) < 0`
     and linked on `!(next - previous > floor)`, ordered left, then low.
 
 ### Coincidence
 
 50. **Merges cluster interior events alone, visited by exact arrival, edge ids, then position**, each joining the
-    nearest anchor strictly within the floor by `compute_hypotenuse`, the earlier anchor on a tie, or founding one.
+    nearest anchor strictly within the floor by `compute_hypotenuse_slow`, the earlier anchor on a tie, or founding one.
 51. **A cluster's position is the member nearest the centroid by squares, a tie going to the lesser x, then y**, and
     its edges ascend. Merges are ordered by their least edge.
 52. **A merge outside the floor of its anchor, or two anchors within it, is `unanchored_merge`**, which a NaN position
