@@ -218,6 +218,15 @@ For the lead:
   - describe_step_failure is a bounds-checked index. check_failure_sentences and its hand-copied list go.
   - Node 8's diagnostic mapping becomes a column of the same table, and its spec is amended to match.
   - It is made with the C++ audit fixes, after the audit 3 repair is on the arc.
+- **324. The audit 3 repair is merged into the arc, and the arc's figure is 4,717 passed with one named red.** The red
+  is skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, on the three closing presets at 7bdaa3f, and the
+  merged tree differs from it under Notes alone. tooling passed 484 tests at 302e1ee. Later topics are measured against
+  this.
+- **325. Two rulings on the lint lock fix c3b1987.**
+  - Kill-on-close applies to lint's clang jobs alone. F4 is about lint's orphans, and killing what a build leaves
+    running could take down a compiler helper another build shares.
+  - A run whose HEAD moves while it waits for the lock ends INCOMPLETE, closing the rest of F6: its Python rules and
+    waivers were loaded before the wait.
 
 ## Findings
 
