@@ -224,6 +224,13 @@ For the lead:
   - This amends SSC.D353's "last item" ordering, not its range or its place before the freeze lifts.
   - The reflex port merged into feature/standalone-solver at the merge commit after 897d007, with no second review after
     its one revision (5c0fb0c).
+- **371. Gate 3's repair is one fix to tests/interactive_demo_saving_tests.cpp, then one verifier on `check` and
+  `test linux_arm64_gcc` alone, because SSC.F131 shows the other fourteen presets green.** The repair goes to a
+  cpp-implementer unreviewed, the repair protocol's route for a build blip: fix, rebuild, move on.
+  - A full `verify all` runs again on the final head after the audit fixes (SSC.D370), before any merge to main, so the
+    per-preset picture byte-identity of linux_arm64_gcc is proved there, not by this narrow run.
+  - Gate 3 is closed when this repair verifies. The follow-up audit over its repair commit, then the revision of
+    SSC.F130's F1 to F4, follow.
 
 ## Findings
 
@@ -252,3 +259,30 @@ For the lead:
     count was not measured.
   - Rates over 800 seeded inputs, old rule then fix: single loops complete with an edge backwards 46 then 18; holes
     incomplete 152 then 110. The generator is a reconstruction, which the issue note states.
+- **F130. The Opus audit of d5d81f9..2715295 found four faults, three blocking and one a spec claim; none is revised
+  until gate 3 closes (SSC.D370).** (the Opus audit of d5d81f9..2715295 (report
+  Saved/Reviews/standalone-solver-s9/opus-audit-d5d81f9-safety.md), 2026-12-21) Ports of the reflex rule, splits,
+  bisector births, terminal ladder, event order, coincident events and atan2 match the TypeScript at 6ae0121;
+  registrations, lifetimes and the fusion probes are clean.
+  - F1 (blocking, CSAFE.R22): check_graph_shape never checks that edges.size() equals the exterior nodes plus the
+    interior records, nor that interior_edges[k].edge_id is num_exterior_nodes + k, so get_interior_edge can read past
+    interior_edges. Geometry decision 14 omits the count and needs amending.
+  - F2 (blocking, CSAFE.R15): split_validation.cpp:79-81 hands std::ranges::copy_if a predicate doing double arithmetic,
+    which node 7 decision 47 and foundation 9 forbid; sibling sources use loops with waivers.
+  - F3 (blocking, CSAFE.R15): direction_angle.cpp uses std::signbit eight times, the library's first, with no
+    measurement recorded as foundation 9 requires; split_double already gives the sign bit.
+  - F4 (spec claim, not blocking): hypotenuse.h:10-12 reads as bit-identity of the fast and slow forms within the fast
+    form's bounds. Measured by the auditor on Python doubles, they differ by an ulp on about 38% of random pairs there;
+    the agrees_with_slow_form row uses only power-of-two maxima, so it cannot show it. No site uses the fast form yet.
+- **F131. Gate 3's first `verify all` on 2715295 ended `verify: FAIL` on one preset of fifteen; the other fourteen built
+  and passed 6,373 each with no red tests, and the pictures stage passed.** (the gate 3 verifier on 2715295 (record
+  Saved/Reviews/standalone-solver-s9/gate3-record.txt), 2026-12-21) The 6,373 is the earlier 6,352 (passed plus the one
+  red) plus 24 corner rows minus 3 removed. `tooling` passed.
+  - The failure: linux_arm64_gcc does not compile tests/interactive_demo_saving_tests.cpp:137 (inlined into read_back)
+    under the aarch64 GCC 15 cross compiler with -Werror:
+    `streambuf:334:30: potential null pointer dereference [-Werror=null-dereference]`. Nothing ran on that preset. The
+    file is a test, not solver code.
+  - The tooling log's "Ran 554 tests in 533567s" is implausible as seconds; the figure to trust is OK with no failures.
+    The verify log was silent for about 38 minutes, as @F-note 20 said it would be.
+  - The picture check prints one `pictures: PASS` for the whole sweep; the verifier did not inspect byte-identity per
+    preset itself.
