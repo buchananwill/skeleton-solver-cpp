@@ -153,7 +153,7 @@ function heldRecord(form, {nodeOffsets, maxOffset, projections, strips}) {
 /**
  * A case's record: `{item, kind, form, nodeOffsets, maxOffset, projections, strips, branches}`. Each query holds its
  * answer as the file does, and `branches` is what the answers in full reached. Fails, naming the case, where an answer
- * is not what upstream's own functions and decisions 11 to 13 say, or where a query changed the result.
+ * is not what upstream's own functions and geometry 11 to 13 say, or where a query changed the result.
  */
 export function recordGeometryCase(core, geometryCase) {
     const {item, kind, result} = geometryCase;
