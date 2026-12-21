@@ -97,34 +97,45 @@ void compare_value(std::vector<std::string>& differences, difference_place const
 void compare_points(std::vector<std::string>& differences, difference_place const& place,
                     skeleton_solver::vector2 actual, skeleton_solver::vector2 expected);
 
-// The counts are compared under `counted`, and then each pair the two sequences share.
-template <typename Element, typename Compare>
-void compare_pairs(std::vector<std::string>& differences, difference_place const& counted,
-                   element_prefix const& elements, std::vector<Element> const& actual,
-                   std::vector<Element> const& expected, Compare compare)
+struct sequence_places
 {
-    compare_value(differences, name_field(counted, "count"), actual.size(), expected.size());
+    difference_place counted; // where the counts are compared
+    element_prefix elements;
+};
+
+// The counts are compared, and then each pair the two sequences share.
+template <auto CompareElement, typename Element>
+void compare_pairs(std::vector<std::string>& differences, sequence_places const& places,
+                   std::vector<Element> const& actual, std::vector<Element> const& expected)
+{
+    compare_value(differences, name_field(places.counted, "count"), actual.size(), expected.size());
     std::size_t const shared = (std::min)(actual.size(), expected.size());
     for (std::size_t at = 0; at < shared; ++at)
     {
-        compare(differences, name_field(difference_place{elements.value}, std::to_string(at)), actual[at],
-                expected[at]);
+        CompareElement(differences, name_field(difference_place{places.elements.value}, std::to_string(at)), actual[at],
+                       expected[at]);
     }
+}
+
+template <typename Value>
+void compare_element(std::vector<std::string>& differences, difference_place const& place, Value actual, Value expected)
+{
+    compare_value(differences, place, actual, expected);
 }
 
 template <typename Value>
 void compare_values(std::vector<std::string>& differences, difference_place const& place,
                     std::vector<Value> const& actual, std::vector<Value> const& expected)
 {
-    compare_pairs(differences, place, element_prefix{name_field(place, "item").value}, actual, expected,
-                  [](std::vector<std::string>& lines, difference_place const& at, Value actual_value,
-                     Value expected_value) { compare_value(lines, at, actual_value, expected_value); });
+    compare_pairs<compare_element<Value>>(
+        differences, {.counted = place, .elements = element_prefix{name_field(place, "item").value}}, actual, expected);
 }
 
 template <auto CompareElement, typename Element>
 void compare_each(std::vector<std::string>& differences, difference_place const& kind_place,
                   std::vector<Element> const& actual, std::vector<Element> const& expected)
 {
-    compare_pairs(differences, kind_place, element_prefix{kind_place.value}, actual, expected, CompareElement);
+    compare_pairs<CompareElement>(differences, {.counted = kind_place, .elements = element_prefix{kind_place.value}},
+                                  actual, expected);
 }
 }

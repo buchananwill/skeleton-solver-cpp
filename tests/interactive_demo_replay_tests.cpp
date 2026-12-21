@@ -52,7 +52,10 @@ void check_committed_list()
 {
     std::optional<std::vector<skeleton_solver_oracle::index_entry>> const entries =
         expect_read(skeleton_solver_demo::read_replay_list(make_oracle_directory()));
-    ASSERT_TRUE(entries.has_value());
+    if (!entries)
+    {
+        return;
+    }
     ASSERT_EQ(entries->size(), 1071U);
     EXPECT_EQ(entries->front().suite.value, "single");
     EXPECT_EQ(entries->front().name.value, "triangle");
@@ -78,7 +81,10 @@ void check_solved_record()
 {
     std::optional<skeleton_solver_oracle::case_record> const record =
         expect_read(skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case")));
-    ASSERT_TRUE(record.has_value());
+    if (!record)
+    {
+        return;
+    }
     ASSERT_EQ(record->input.loops.size(), 1U);
     EXPECT_EQ(record->input.loops[0].vertices.size(), 3U);
     EXPECT_FALSE(record->input.loops[0].weights.has_value());
@@ -93,7 +99,10 @@ void check_refused_record()
     std::optional<skeleton_solver_oracle::case_record> const record =
         expect_read(skeleton_solver_demo::read_replay_case(
             make_corpus_path("cases/weighted/weighted_dormer_square_collinear_weight_changes.case")));
-    ASSERT_TRUE(record.has_value());
+    if (!record)
+    {
+        return;
+    }
     EXPECT_EQ(record->input.loops[0].weights.value_or(std::vector<double>{}).size(), 8U);
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::input_refusal>(record->outcome));
     EXPECT_EQ(std::get<skeleton_solver::input_refusal>(record->outcome).kind,
@@ -111,7 +120,10 @@ void check_holed_scene()
 {
     std::optional<skeleton_solver_demo::scene> const drawn = expect_read(skeleton_solver_demo::read_replay_scene(
         make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case")));
-    ASSERT_TRUE(drawn.has_value());
+    if (!drawn)
+    {
+        return;
+    }
     ASSERT_EQ(drawn->loops.size(), 2U);
     EXPECT_EQ(drawn->loops[0].size(), 5U);
     EXPECT_EQ(drawn->loops[1].size(), 4U);

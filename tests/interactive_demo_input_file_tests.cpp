@@ -38,16 +38,18 @@ void check_input_file(skeleton_solver_oracle::index_entry const& entry)
     std::optional<skeleton_solver_oracle::case_record> const record =
         expect_read(skeleton_solver_oracle::read_case(*text));
     std::optional<skeleton_solver_demo::parsed_case> const read = expect_read(skeleton_solver_demo::parse_case(*text));
-    if (!record)
+    if (!record || !read)
     {
         return;
     }
-    ASSERT_TRUE(read.has_value());
     EXPECT_EQ(read->ending, skeleton_solver_demo::case_ending::recorded_outcome);
     EXPECT_TRUE(have_same_input(read->input, skeleton_solver_demo::make_solve_input(record->input)));
     std::optional<skeleton_solver_demo::parsed_case> const again =
         expect_read(skeleton_solver_demo::parse_case(skeleton_solver_demo::format_solve_input(read->input)));
-    ASSERT_TRUE(again.has_value());
+    if (!again)
+    {
+        return;
+    }
     EXPECT_EQ(again->ending, skeleton_solver_demo::case_ending::input_only);
     EXPECT_TRUE(have_same_input(again->input, read->input));
 }

@@ -250,6 +250,10 @@ void check_fault(fault_row const& row)
 {
     std::optional<case_text> const text = plant_in_base(row.from, replacing_text{row.to.value});
     ASSERT_TRUE(is_planted(text));
+    if (!text)
+    {
+        return;
+    }
     EXPECT_EQ(get_failure_message(skeleton_solver_demo::parse_case(text->value)), row.message.value);
     std::string const expected_of_the_reader = row.oracle_message ? row.oracle_message->value : row.message.value;
     EXPECT_EQ(get_reader_message(text->value), expected_of_the_reader)

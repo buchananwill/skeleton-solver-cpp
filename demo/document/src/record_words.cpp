@@ -27,8 +27,7 @@ std::string_view spell_winding(skeleton_solver::winding_policy policy)
 
 std::optional<skeleton_solver::winding_policy> find_winding(std::string_view word)
 {
-    std::array<skeleton_solver::winding_policy, 2>::const_iterator const found =
-        std::ranges::find(winding_policies, word, spell_winding);
+    auto const found = std::ranges::find(winding_policies, word, spell_winding);
     if (found == winding_policies.end())
     {
         return std::nullopt;

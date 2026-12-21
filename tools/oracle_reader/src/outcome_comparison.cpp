@@ -67,7 +67,8 @@ std::vector<std::string> find_outcome_differences(skeleton_solver::stepped_solve
     }
     else
     {
-        detail::record_difference(differences, difference_place{"outcome"}, std::string{detail::name_outcome(actual)},
+        detail::record_difference(differences, detail::difference_place{"outcome"},
+                                  std::string{detail::name_outcome(actual)},
                                   std::string{detail::name_outcome(expected.outcome)});
     }
     return differences;

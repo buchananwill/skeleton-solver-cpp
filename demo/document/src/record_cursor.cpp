@@ -1,6 +1,7 @@
 #include "record_cursor.h"
 
 #include "input_failure.h"
+#include "input_line.h"
 #include "record_text.h"
 
 #include <optional>
