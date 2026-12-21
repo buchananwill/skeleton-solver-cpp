@@ -14,7 +14,7 @@ import lint_tidy
 import programs
 from lint_files import Finding
 from lint_waivers import Waiver
-from test_support import ScratchRepository, resolved_toolchain
+from test_support import resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
 from toolchains import Verdict
 
@@ -119,19 +119,19 @@ class WaiverTest(ScratchRepository):
 
 class WholeTreeTest(ScratchRepository):
     def test_lint_passes_a_tree_with_no_cpp(self):
-        self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], []), lint.Report([], []))
+        self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets()), lint.Report([], []))
 
     def test_the_violating_files_are_formatted_but_not_linted(self):
         for name in lint_files.NOT_LINTED:
             self.write(name, "int*  counter = 0;\n")
-        report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         self.assertEqual({(finding.path, finding.check) for finding in report.findings},
                          {(name, "format") for name in lint_files.NOT_LINTED})
 
     def test_a_file_that_is_not_linted_still_holds_no_suppression(self):
         for name in lint_files.NOT_LINTED:
             self.write(name, "int counter = 0; // NOLINT\n")
-        report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         self.assertEqual({(finding.path, finding.check) for finding in report.findings},
                          {(name, "skeleton-suppression") for name in lint_files.NOT_LINTED})
 
@@ -141,7 +141,7 @@ class WholeTreeTest(ScratchRepository):
         waivers = [Waiver("solver/src/a.cpp", "google-runtime-int", "long f();", "the host's type")]
         for paths in ([], [str(self.root / "solver/src/b.cpp")]):
             with self.subTest(paths=paths):
-                report = lint.lint_paths(TOOLCHAIN, self.root, paths, waivers)
+                report = lint.lint_paths(TOOLCHAIN, self.root, paths, waivers, targets=standard_targets())
                 self.assertEqual([finding.check for finding in report.findings if finding.check in
                                   ("waiver", "google-runtime-int")], [])
 
@@ -149,7 +149,7 @@ class WholeTreeTest(ScratchRepository):
         self.write("demo/viewer/a.cpp", "enum  a {};\n")
         with mock.patch.object(lint_tidy, "tidy_findings") as tidy, \
                 mock.patch.object(lint_tidy, "unreached_findings") as unreached:
-            report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+            report = lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         tidy.assert_not_called()
         unreached.assert_not_called()
         self.assertEqual({(finding.path, finding.check) for finding in report.findings},
@@ -159,7 +159,8 @@ class WholeTreeTest(ScratchRepository):
         self.write("demo/viewer/a.cpp", "int f();\n")
         waivers = [Waiver("demo/viewer/a.cpp", "misc-include-cleaner", "#include <vector>", "the host's header"),
                    Waiver("demo/viewer/a.cpp", lint_tidy.UNREACHED_BRANCH_CHECK, "#if A", "a branch")]
-        self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], waivers), lint.Report([], []))
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers, targets=standard_targets())
+        self.assertEqual(report, lint.Report([], []))
 
     def test_only_a_waiver_of_a_window_files_compiled_analysis_is_viewer_checks(self):
         rows = (("demo/viewer/a.cpp", "misc-include-cleaner", True),
@@ -186,9 +187,9 @@ class WholeTreeTest(ScratchRepository):
         kept = Finding("demo/viewer/b.cpp", 1, "misc-include-cleaner", "unused")
         analysed: list[str] = []
 
-        def tidy(_toolchain, _root, relative):
-            analysed.append(relative)
-            return [waived] if relative.endswith("a.cpp") else [kept]
+        def tidy(job):
+            analysed.append(job.relative)
+            return [waived] if job.relative.endswith("a.cpp") else [kept]
 
         waiver = Waiver("demo/viewer/a.cpp", "misc-include-cleaner", "#include <vector>", "the host's header")
         with mock.patch.object(lint_tidy, "tidy_findings", tidy), \
@@ -209,13 +210,14 @@ class WholeTreeTest(ScratchRepository):
         self.write("solver/src/a.cpp", "long f();\n")
         waivers = [Waiver("solver/src/a.cpp", "google-runtime-int", "long f();", "the host's type")]
         with mock.patch.object(lint_tidy, "tidy_findings", side_effect=Refusal("clang-tidy failed on a.cpp")):
-            report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers)
+            report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers, targets=standard_targets())
         self.assertEqual(report, lint.Report([], ["clang-tidy failed on a.cpp"]))
 
     def test_a_byte_order_mark_hides_nothing_on_the_first_line(self):
         self.write("solver/src/a.cpp", "\ufeff#include <chrono>\n")
         self.write("solver/src/b.h", "\ufeff#pragma once\n")
-        checks = {(finding.path, finding.check) for finding in lint.lint_paths(TOOLCHAIN, self.root, [], []).findings}
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
+        checks = {(finding.path, finding.check) for finding in report.findings}
         self.assertIn(("solver/src/a.cpp", "skeleton-ambient-header"), checks)
         self.assertNotIn(("solver/src/b.h", "skeleton-pragma-once"), checks)
 
@@ -223,13 +225,13 @@ class WholeTreeTest(ScratchRepository):
         self.write("solver/src/a.cpp", "float  a;\n")
         self.write("solver/src/b.cpp", "float b;\n")
 
-        def refuse_a(_toolchain, _root, relative):
-            if relative.endswith("a.cpp"):
+        def refuse_a(job):
+            if job.relative.endswith("a.cpp"):
                 raise Refusal("clang-tidy failed on a.cpp")
             return []
 
         with mock.patch.object(lint_tidy, "tidy_findings", refuse_a):
-            report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+            report = lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         self.assertEqual(report.refusals, ["clang-tidy failed on a.cpp"])
         self.assertEqual([(finding.path, finding.check) for finding in report.findings],
                          [("solver/src/a.cpp", "format"), ("solver/src/a.cpp", "skeleton-float-type"),

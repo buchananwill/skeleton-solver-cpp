@@ -17,9 +17,10 @@ foundation's §1, which keeps the two tool configurations and the `Waiver` recor
 [scope spec](./standalone-solver-scope-decisions.md), and a bare number is a decision of either spec, as the two share
 one numbering. Decisions 63 on amend them for unit 2's job (a), the lint sweep (SSC.D143); where one names a moved
 decision's words, it governs in their place. Decisions 86 to 94, proposed under SSC.D296 and ruled in §5, limit
-lint's clang stage to one run at a time per Windows account. The spec fixes declarations (§1) and behaviour (§2), without function
-bodies. Nothing new here was probed: each new rule is proved by its samples, and a claim about a tool's behaviour that
-no sample yet shows is marked *(unmeasured)*.
+lint's clang stage to one run at a time per Windows account. Decisions 98 to 100 limit the ARM64 pass to the files
+that branch on the architecture and name the full run (SSC.D359, SSC.D360). The spec fixes declarations (§1) and
+behaviour (§2), without function bodies. Nothing new here was probed: each new rule is proved by its samples, and a
+claim about a tool's behaviour that no sample yet shows is marked *(unmeasured)*.
 
 ## 1. Type Roster
 
@@ -112,14 +113,15 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     given theirs by path, clang gets `--no-default-config`, and any other configuration or ignore file in the tree
     fails. Left to discovery, both tools were disabled by a file one directory above.
 49. **clang-tidy needs no build or compile database**: each `.cpp`, and each header as a file of its own, is analysed
-    with fixed flags for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`: C++20, the repository's includes,
-    vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s clang set, `-x c++-header` for a
-    header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after `fp_guard.h`, as it pops its push. That, and
-    linting a test file with RTTI off, are *(unmeasured)*. Every run passes `--experimental-custom-checks`, as the
-    feature is still experimental in 22 and without the flag 22 ignores custom checks silently (LLVM 22 toolchain 38).
-50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that neither
-    target compiles is `skeleton-unreached-branch` and stands only by a waiver. Formatting and text rules read every
-    branch, and a Linux-only branch has no analysis beyond them.
+    with fixed flags for `x86_64-pc-windows-msvc`, and for `aarch64-pc-windows-msvc` on the files decision 98 gives it:
+    C++20, the repository's includes, vendored headers as system ones, the [warning spec](./warnings-decisions.md)'s
+    clang set, `-x c++-header` for a header, and exceptions and RTTI off. `fp_guard_end.h` is analysed after
+    `fp_guard.h`, as it pops its push. That, and linting a test file with RTTI off, are *(unmeasured)*. Every run passes
+    `--experimental-custom-checks`, as the feature is still experimental in 22 and without the flag 22 ignores custom
+    checks silently (LLVM 22 toolchain 38).
+50. **Platform-conditional code cannot silently escape clang-tidy**: a preprocessor branch holding code that no target
+    reading the file compiles (decision 98) is `skeleton-unreached-branch` and stands only by a waiver. Formatting and
+    text rules read every branch, and a Linux-only branch has no analysis beyond them.
 51. **A deviation is one entry in `Scripts/lint_waivers.py`**, outside the source so that `solver/` names no tool: one
     file, one check, one line and a reason. An entry that matches no line, or two, fails, and every run prints the
     entries. Compiler errors, formatting, suppressions and lint's reports of the waivers themselves cannot be waived.
@@ -426,6 +428,40 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     window's clang-tidy under `lint_lock.held`, as decisions 86 to 93 give it, and takes none when the window has no
     file. It records `HEAD` before the wait and refuses past it (decision 91), reads the window's files only once it
     holds the lock (decision 89), and changes nothing that its report says (decision 92).
+
+### The ARM64 target reads only what branches on the architecture (SSC.D359, SSC.D360)
+
+98. **`lint` and `check` run clang-tidy and the unreached-branch preprocessing for `x86_64-pc-windows-msvc` on every
+    file, and for `aarch64-pc-windows-msvc` only on a file that branches on the architecture** (SSC.D360, amending
+    decisions 49 and 50). Formatting and the text rules are unchanged. A file that does not branch has the same findings
+    as before only where its ARM64 run found nothing the x86-64 run did not; that is shown on the real tree by
+    `check-full` ending `PASS` with the same waivers as `check` (decision 100), and no file is named in the tooling for
+    the ARM64 target. Each `lint` and `check` run prints `ARM64 target: read N of M files`, so that a file joining or
+    leaving the set shows in its output.
+99. **A file branches on the architecture by a rule `Scripts/lint_targets.py` computes from the files and the compiler,
+    never from a list.** An architecture macro is a name that `clang -dM` shows defined for one target and not the
+    other (`_M_X64`, `__x86_64__`, `_M_ARM64` and `__aarch64__` are among them). A macro both targets define is not
+    one, whatever its value: the toolset's version, `_MSC_VER`, differs because the machine's toolset detection does.
+    A file branches when one of its preprocessor directives, read with comments and literals blanked and line
+    continuations joined, names an architecture macro or an operator that the compiler answers per target, any
+    `__has_` or `__is_target_`. A file that adds such a directive joins the set with no other change.
+    - The rule reads the file's own directives alone. A file that only includes an architecture-branching header is read
+      on x86-64 alone: clang-tidy reports nothing in a header against its includer (`HeaderFilterRegex`), and each header
+      is linted as a file of its own, on both targets.
+    - The rule does not see three more things, and only `check-full` covers them: a directive that tests a macro an
+      included header defines from the architecture, a directive that tests the value of a macro both targets define,
+      and a use of an architecture macro in code outside every directive, which is no branch of the preprocessor. Tests
+      pin each. *(unmeasured: whether a file does any of them)*
+    - `clang -dM` is a clang run: it runs inside the lock of decisions 86 to 93 with `kill_on_close`, at the first file
+      that asks. One that cannot run is a refusal of the run, as every clang failure is, and each file is then read on
+      both targets.
+100. **`python Scripts/dev.py check-full` is the full run, the gate before a merge to `main` (SSC.D359 as amended).**
+    It is `check` whole, with the ARM64 target reading every file as well. It takes no argument or flag, keeps `check`'s
+    report, source checks and verdict line, and reads no cache: SSC.D359's per-file cache is a later unit, and
+    `check-full` will stay outside it. `check`, `test` and `verify` keep their meaning, and `verify`, `verify all` and
+    `validate-changes` run the narrow `check`: the standard run is narrow and the merge to `main` is full. Until node
+    1's gate unit wires `check-full` into the gate, it is run by hand and nothing enforces it. `file_findings`, which
+    the sample proof runs, and `viewer check`'s window files keep both targets on every file.
 
 ## 3. Deferred (explicitly out of scope)
 

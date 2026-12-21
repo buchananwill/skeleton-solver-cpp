@@ -17,6 +17,7 @@ import gate_checks
 import lint_proof
 import programs
 import toolchains
+from lint_targets import Scope, Targets
 from lint_waivers import WAIVERS
 from programs import SYSTEM32
 from toolchains import REPOSITORY
@@ -27,6 +28,11 @@ MOST_SLOWER = GROWTH ** 1.5
 TIMING_FLOOR = 0.05  # seconds, below which a time is too small to take a ratio of
 PROBE_SECONDS = 20.0  # and no larger probe takes longer than this
 resolved_toolchain = functools.cache(toolchains.resolve)
+
+
+def standard_targets() -> Targets:
+    """What `lint` and `check` choose with: a fresh one, as each counts the files it chose for."""
+    return Targets(resolved_toolchain(), Scope.ARCHITECTURE_BRANCHES)
 
 
 def seconds_to_scan(scan: Callable[[str], object], probe: str) -> float:

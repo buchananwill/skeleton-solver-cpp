@@ -17,6 +17,8 @@ DIRECTIVE = r"^[ \t]*#"  # where a preprocessor directive starts, in a text whos
 DIGRAPH_DIRECTIVE = re.compile(rf"^([ \t]*){DIGRAPH}(?!{DIGRAPH})", re.MULTILINE)
 INCLUDE_PREFIX = re.compile(rf"^[ \t]*(?:#|{DIGRAPH})[^\S\n]*include[^\S\n]*", re.MULTILINE)
 CONTINUED_LINE = r"(?:\\\n|[^\n])*"  # the rest of a line, and of each line that a backslash joins to it
+# A directive, with the lines that its continuations join to it, in a `Source.code` text.
+DIRECTIVE_WITH_CONTINUATIONS = re.compile(rf"{DIRECTIVE}{CONTINUED_LINE}", re.MULTILINE)
 # A comment or a raw literal that is never closed runs to the end of the text, so that each is scanned once.
 TOKEN = re.compile(
     rf"""(?P<comment>//{CONTINUED_LINE}|/\*.*?(?:\*/|\Z))"""
