@@ -151,8 +151,8 @@ python Scripts/dev.py configure <preset>
 python Scripts/dev.py build <preset>           configures first
 python Scripts/dev.py test <preset> [filter]   builds first; a filter is the leading components of a test's name
 python Scripts/dev.py tooling                  the Python tooling tests
-python Scripts/dev.py agent-check              the agent guidance: links, headers, hooks and denials (decision 40)
-python Scripts/dev.py validate-changes         the checks that staged, unstaged and untracked changes select (decision 40)
+python Scripts/dev.py agent-check              the agent guidance: links, headers, hooks and denials
+python Scripts/dev.py validate-changes         the checks that the changes select
 python Scripts/dev.py gate                     the merge gate
 ```
 
@@ -390,8 +390,9 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
 
 36. **`CLAUDE.md`'s Commands section is the operations of `python Scripts/dev.py` and nothing beneath them**: `check`
     before each build (SSC.D307), `test <preset> [filter]` for a verifier, `gate` with `PASS` on a clean tree for a merge,
-    and the two read-only operations of decision 40, `agent-check` and `validate-changes` (SSC.D331). It names
-    both tools, the vendored framework and the manifest with its known reds, and says no agent types a tool's flags.
+    and the two read-only operations of decisions 96 and 97, `agent-check` and `validate-changes` (SSC.D331). It names
+    clang-format and clang-tidy, the vendored framework and the manifest with its known reds, and says no agent types a
+    tool's flags.
 
 ### Suite integrity
 
@@ -413,15 +414,8 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     PowerShell or Git Bash with no developer prompt, takes no flag, and is told at most what to act on. The gate's
     modules have no command line. [Verification tiers](./verification-decisions.md) adds `verify`. The journal, notes
     and review scripts keep their own commands *(interpretation: SSC.D61 covers work on the code and the tooling tests)*.
-    Two read-only operations are kept (SSC.D331), neither part of `check`, `test` or `verify`: `agent-check` ends `FAIL`
-    for a missing or unlinked skill or role, an invalid header, a missing hook registration under a matcher that selects
-    `Write` and `Edit`, a missing denial of the four in `.claude/settings.json`, or a link out of the root or into
-    `ue-src`, however spelt, and `INCOMPLETE` when the guidance cannot be read. `validate-changes` selects by the
-    changes: it refuses, `INCOMPLETE`, a file whose staged and working-tree content differ, so that what it checks is
-    what a commit takes; lints the changed C++ files that exist, by absolute path so that no working directory matters;
-    runs the source checks for any changed or deleted C++ file; runs `check` whole for a change to a lint input
-    (`.clang-format`, `.clang-tidy`, `cmake/development_flags.json`); validates the notes for a change under `Notes/`;
-    and runs the tooling tests for a change to a Python file under `Scripts/`.
+    Two read-only operations are kept, neither part of `check`, `test` or `verify`: `agent-check` (decision 96) and
+    `validate-changes` (decision 97), both SSC.D331.
 41. **A filtered test judges exactly the manifest names it selects**: it builds, runs the selected suites narrowed to
     the filter, judges those names as the gate would, prints the red names, and fails when nothing is selected.
 42. **Every operation builds its environment from scratch** (SSC.D60): only the Windows directories, program-file
@@ -452,6 +446,22 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     inside `/usr` or the snapshot. An offending path is printed and never opened. A cached tool or a path that clang
     reports inside another LLVM is refused although those lie inside the roots (LLVM 22 toolchain 18), and so is a
     configuration file in clang's report (LLVM 22 toolchain 20).
+96. **`agent-check` reads the guidance and changes nothing** (SSC.D331): it ends `FAIL` for a missing or unlinked
+    skill or role, a header without its `name` or without a `description` that has text, inline or in its own block, a missing
+    hook registration, a missing denial of the four in `.claude/settings.json`, or a link out of the root or into
+    `ue-src`, however spelt. A hook is registered by a `PostToolUse` group whose matcher selects `Write` and `Edit`: an
+    empty, absent or `*` matcher selects every tool. It ends `INCOMPLETE` when the guidance cannot be read, a matcher
+    that is not a pattern among the causes, and it reports where each user skill is.
+97. **`validate-changes` reads the staged, unstaged and untracked changes and changes nothing** (SSC.D331); this is its
+    one description, which `CLAUDE.md` and `AGENTS.md` point to. It always runs `agent-check`, and then:
+    - refuses, `INCOMPLETE`, a file whose staged and working-tree content differ, so that what it checks is what a
+      commit takes;
+    - runs `check` whole for a change to a lint input (`.clang-format`, `.clang-tidy`, `cmake/development_flags.json`);
+    - otherwise, for a changed or deleted C++ file or a change to anything the source checks read, lints the changed C++
+      files that exist, by absolute path so that no working directory matters, and runs the source checks, whose
+      findings no waiver reaches;
+    - validates the notes for a change under `Notes/`, and runs the tooling tests for a change to a Python file under
+      `Scripts/`.
 
 ### Formatting and lint, and when each runs
 

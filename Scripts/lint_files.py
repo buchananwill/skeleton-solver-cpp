@@ -71,11 +71,16 @@ def is_header(path: str) -> bool:
     return path.endswith(".h")
 
 
+def listed_names(root: Path, *arguments: str) -> set[str]:
+    """The names a git listing gives; the closed tree is left out even if an ignore rule were lost."""
+    listed = programs.git(root, *arguments, "-z", "--", ".", f":(exclude,top){programs.CLOSED_TREE}")
+    return {name for name in listed.split("\0") if name}
+
+
 def listed_files(root: Path) -> list[str]:
-    """Every tracked or unignored file that exists; `ue-src/` is closed even if an ignore rule were lost."""
-    listed = programs.git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".",
-                            ":(exclude,top)ue-src")
-    return sorted({name for name in listed.split("\0") if name and (root / name).is_file()})
+    """Every tracked or unignored file that exists."""
+    listed = listed_names(root, "ls-files", "--cached", "--others", "--exclude-standard")
+    return sorted(name for name in listed if (root / name).is_file())
 
 
 def is_cpp(path: str) -> bool:

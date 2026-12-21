@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
 import unittest
+from pathlib import Path
 
 import lint_files
 import programs
 from test_support import ScratchRepository
 from programs import Refusal
+from toolchains import REPOSITORY
 
 
 class CoveredFilesTest(ScratchRepository):
@@ -59,6 +62,16 @@ class CoveredFilesTest(ScratchRepository):
                                  ("tests/.clang-format-ignore", "refused-configuration"),
                                  ("_clang-format", "refused-configuration"),
                                  *((name, "refused-extension") for name in refused)})
+
+
+class SelectionFromSubdirectoryTest(unittest.TestCase):
+    def test_an_absolute_path_selects_the_same_file_from_any_working_directory(self):
+        source = "solver/src/arrival.h"
+        covered = lint_files.cpp_files(lint_files.listed_files(REPOSITORY))
+        self.assertIn(source, covered)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(REPOSITORY / "solver")
+        self.assertEqual(lint_files.select(REPOSITORY, covered, [str(REPOSITORY / source)]), [source])
 
 
 class ReadingTest(ScratchRepository):

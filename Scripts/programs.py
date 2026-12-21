@@ -28,6 +28,7 @@ GIT = GIT_ROOT / "cmd" / "git.exe"
 NODE_ROOT = PROGRAM_FILES / "nodejs"
 NODE = NODE_ROOT / "node.exe"
 STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
+CLOSED_TREE = "ue-src"  # retired and closed to every agent (SSC.D51, SSC.D98)
 Item = TypeVar("Item")
 Result = TypeVar("Result")
 

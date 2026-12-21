@@ -96,5 +96,5 @@ Follow the [command and verification rules](./CLAUDE.md#commands) for the work p
 their outcomes and any checks still outstanding.
 
 Use `python Scripts/dev.py validate-changes` for a read-only selection of checks on staged, unstaged and untracked
-work before committing. It checks agent guidance, lints changed C++, validates changed notes and runs tooling tests
-for Python changes under Scripts. The full review and verification requirements in CLAUDE.md still apply.
+work before committing; foundation decision 97 says which checks a change selects. It refuses a file staged and changed
+again, so stage a change only once it is final. The full review and verification requirements in CLAUDE.md still apply.

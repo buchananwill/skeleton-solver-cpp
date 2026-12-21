@@ -85,8 +85,8 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
-| `python Scripts/dev.py agent-check` | checks the agent guidance (links, role and skill headers, hooks, denials) and locates the user skills; read-only, part of no gate |
-| `python Scripts/dev.py validate-changes` | selects checks for staged, unstaged and untracked changes: guidance, changed C++, the source checks, notes and tooling tests; refuses a file staged and changed again; read-only, part of no gate |
+| `python Scripts/dev.py agent-check` | checks the agent guidance and locates the user skills; read-only, part of no gate (foundation decision 96) |
+| `python Scripts/dev.py validate-changes` | selects the checks that staged, unstaged and untracked changes call for; read-only, part of no gate (foundation decision 97) |
 
 - Each takes no flag, and its last line is `<operation>: PASS`, `FAIL` or `INCOMPLETE`.
 - **Lint at least once per build** (SSC.D307). Review clean, committed drafts and revisions before building.
