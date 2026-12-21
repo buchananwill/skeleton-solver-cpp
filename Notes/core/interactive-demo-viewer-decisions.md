@@ -230,7 +230,8 @@ void draw_inspection_panel(viewer_state& state);
 ### The window
 
 18. **The window is a shell over the interaction and decides nothing it could decide**: panels hand it edits,
-    selections and positions, and paint what `compose_canvas`, `compose_inspection` and the report's lines return.
+    selections and positions, and paint what `compose_canvas`, `compose_inspection` and `compose_report` return; a hole's
+    half side and placement are `make_hole_edit`'s (SSC.D380).
 19. **It starts on the case file it is given, else on the starting input**, and a bad argument opens no window.
 20. **The layout is fixed, in three columns without docking, and the side columns yield to the canvas** (decision 34):
     cases, files, input with its edit buttons, and options on the left; canvas with the step bar and view buttons in
@@ -245,7 +246,7 @@ void draw_inspection_panel(viewer_state& state);
     | double click within 15 points of an input edge | inserts a vertex on that edge, at its closest point |
     | Delete | deletes the selected vertex |
     | Shift+Delete | deletes the hole that holds the selection |
-    | H over the canvas | adds a hole at the pointer, its half side a twentieth of the visible smaller extent, where it lands inside the shape (decision 37) |
+    | H over the canvas | adds the hole that `make_hole_edit` gives at the pointer: a half side of a twentieth of the visible smaller extent, where it lands inside the shape (decision 37) |
     | Escape | cancels a drag or an armed placement, else clears the selection |
     | middle or right drag; wheel | pans; zooms at the pointer |
     | `show unit size` button | one unit to one screen point, centred on the shape |
@@ -301,9 +302,10 @@ void draw_inspection_panel(viewer_state& state);
     disabled at snapshot 0, forward and last at the result, and all of it without a snapshot. Worked: of fifteen
     snapshots the slider has sixteen positions, and back from `result` shows `step 14 / 14`.
 36. **Add hole, delete vertex, undo and redo are buttons too, each disabled where it would change nothing**; add hole
-    arms a placement, and the next primary click on the canvas places the hole there with H's half side (SSC.D206).
+    arms a placement, and the next primary click on the canvas places the hole there, as H does (SSC.D206).
 37. **A hole is added only where all of it lands inside the shape**: its square lies inside the outline and clear of
-    every other hole, touching no edge. Elsewhere H and a placing click add nothing, and an armed placement stays armed
+    every other hole, touching no edge, and `make_hole_edit` decides it. Elsewhere H and a placing click add nothing, and
+    an armed placement stays armed
     for the next click until Escape or the button disarms it (SSC.D206). Worked: on the starting L at unit size, half
     side 44, a click at (200, 200) adds a hole and one at the reflex corner (400, 400) adds none.
 
