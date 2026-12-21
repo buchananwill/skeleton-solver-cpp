@@ -65,4 +65,6 @@ WAIVERS: tuple[Waiver, ...] = (
            "for (bisector_distance const& held : first)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/coincident_events.cpp", "readability-use-anyofallof", "for (vector2 const member : members)",
            PREDICATE_ON_DOUBLE_REASON),
+    Waiver("tests/solve_stages_layer_links_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
 )

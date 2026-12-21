@@ -51,14 +51,29 @@ loop_index find_loop(graph const& solved, exterior_id wall)
     return loop_index{static_cast<int>(std::distance(solved.loops.begin(), found))};
 }
 
+loop const& find_wall_loop(graph const& solved, exterior_id wall)
+{
+    return solved.loops[static_cast<std::size_t>(find_loop(solved, wall).value)];
+}
+
 exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ring_direction direction)
 {
-    loop const& around = solved.loops[static_cast<std::size_t>(find_loop(solved, wall).value)];
+    loop const& around = find_wall_loop(solved, wall);
     ring_size const count{static_cast<std::size_t>(around.count)};
     auto const offset = static_cast<std::size_t>(wall.value - around.start.value);
     std::size_t const stepped =
         direction == ring_direction::clockwise ? get_next_index(offset, count) : get_previous_index(offset, count);
     return exterior_id{around.start.value + static_cast<int>(stepped)};
+}
+
+int count_exterior_steps(graph const& solved, from_wall_id from, to_wall_id to)
+{
+    if (find_loop(solved, from.value) != find_loop(solved, to.value))
+    {
+        return 1;
+    }
+    int const count = find_wall_loop(solved, from.value).count;
+    return (to.value.value - from.value.value + count) % count;
 }
 
 void add_exterior_edge(graph& built, exterior_id source)

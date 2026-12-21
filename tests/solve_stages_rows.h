@@ -28,4 +28,8 @@ void add_pricing_event_rows();
 void add_pricing_bound_rows();
 void add_memo_rows();
 void add_best_event_rows();
+void add_layer_link_birth_rows();
+void add_layer_link_split_rows();
+void add_layer_link_strike_rows();
+void add_layer_link_partition_rows();
 }
