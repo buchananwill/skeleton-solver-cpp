@@ -302,6 +302,8 @@ For the lead:
   replace would need all_of, which node 7 decision 47 bars. parallel_closure.{h,cpp} and diagnostic_construction.{h,cpp}
   are accepted, and node 7's integrator adds them to the events spec's file list, keeping one get_interior_edge
   overload, to_interior_slot and one not_a_number.
+- **341. The user, 2026-12-21: The Apache-2.0 text in the viewer's notices stands, with Git for Windows' local openssl
+  LICENSE as its source.** This answers the item SSC.D303 left open and SSC.D336 put to the user.
 
 ## Findings
 
