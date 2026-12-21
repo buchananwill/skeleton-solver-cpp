@@ -165,6 +165,9 @@ For the lead:
 22. **Parked:** the fast hypotenuse switch waits for SSC.D314's differential; standalone-solver-scope-decisions.md is
     over its 500-line budget; the rebutted switch-to-table candidates of SSC.D352; node 7's data search scripts are
     untracked in Saved/retired-node7-search-scripts and are wanted from unit 7 on (SSC.D357).
+23. **The upstream reflex fix cures fuzz 199** (uncommitted when the session closed, on fix/weighted-reflex-test). Node
+    8's proof spec and SSC.D328 keep fuzz 199 red, and holed-guard's specimen changes: amend them when the fix is
+    ported. ISSUE reproducers 2a, 2b, 3a and 3b stay open upstream.
 
 ## Decisions
 
