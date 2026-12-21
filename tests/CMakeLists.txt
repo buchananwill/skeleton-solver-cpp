@@ -119,6 +119,7 @@ add_executable(skeleton_solver_tests
     solve_invariants.cpp
     solve_invariants_rows.cpp
     solve_invariants_tests.cpp
+    solve_wall_count.cpp
     solve_stages_bisector_scenes.cpp
     solve_stages_bisector_birth_tests.cpp
     solve_stages_bisector_bound_tests.cpp

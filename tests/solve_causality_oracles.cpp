@@ -1,3 +1,5 @@
+#include "fp_guard.h"
+
 #include "solve_causality_oracles.h"
 
 #include "arrival.h"
@@ -6,6 +8,7 @@
 #include "number_semantics.h"
 #include "planar_geometry.h"
 #include "segment.h"
+#include "solve_wall_count.h"
 #include "tolerances.h"
 #include "vector_math.h"
 #include "wall_time.h"
@@ -107,7 +110,7 @@ dates derive_dates(graph const& solved)
     dates dated(solved.nodes.size());
     for (std::size_t at = 0; at < solved.nodes.size(); ++at)
     {
-        if (at < static_cast<std::size_t>(solved.num_exterior_nodes))
+        if (at < count_walls(solved))
         {
             dated[at] = arrival{.distance = arrival_distance{0}, .weight = edge_weight{read_weight(solved, at)}};
             continue;
@@ -134,7 +137,8 @@ void add_offset_breaches(graph const& solved, dates const& dated, unit_bar bar, 
         }
         std::optional<arrival> const& from = dated[static_cast<std::size_t>(travelled.source.value)];
         std::optional<arrival> const& to = dated[static_cast<std::size_t>(travelled.target->value)];
-        if (!from || !to)
+        bool const is_undated = !from || !to;
+        if (is_undated)
         {
             continue;
         }
@@ -153,7 +157,7 @@ void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar ba
 {
     std::vector<segment> const walls = list_wall_segments(solved);
     double const slowest = read_slowest_weight(solved);
-    for (auto at = static_cast<std::size_t>(solved.num_exterior_nodes); at < solved.nodes.size(); ++at)
+    for (std::size_t at = count_walls(solved); at < solved.nodes.size(); ++at)
     {
         std::optional<arrival> const& own = dated[at];
         if (!own)
@@ -176,13 +180,13 @@ void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar ba
 std::vector<segment> list_wall_segments(graph const& solved)
 {
     std::vector<segment> walls;
-    for (std::size_t wall = 0; wall < static_cast<std::size_t>(solved.num_exterior_nodes); ++wall)
+    for (std::size_t wall = 0; wall < count_walls(solved); ++wall)
     {
         edge const& wall_edge = solved.edges[wall];
         if (wall_edge.target) // a wall without a target is the face rule's finding
         {
             walls.push_back(
-                segment{.start = segment_start{solved.nodes[wall].position},
+                segment{.start = segment_start{solved.nodes[static_cast<std::size_t>(wall_edge.source.value)].position},
                         .end = segment_end{solved.nodes[static_cast<std::size_t>(wall_edge.target->value)].position}});
         }
     }
@@ -192,7 +196,7 @@ std::vector<segment> list_wall_segments(graph const& solved)
 double read_slowest_weight(graph const& solved)
 {
     std::vector<double> weights;
-    for (std::size_t wall = 0; wall < static_cast<std::size_t>(solved.num_exterior_nodes); ++wall)
+    for (std::size_t wall = 0; wall < count_walls(solved); ++wall)
     {
         weights.push_back(read_weight(solved, wall));
     }
@@ -264,3 +268,5 @@ bool is_antiparallel(clockwise_basis clockwise, widdershins_basis widdershins, s
     return is_same_way && sine < bar;
 }
 }
+
+#include "fp_guard_end.h"

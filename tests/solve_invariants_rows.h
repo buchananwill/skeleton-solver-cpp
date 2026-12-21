@@ -1,7 +1,7 @@
 #pragma once
 
-#include <functional>
-#include <string>
+#include "oracle_reader_outcome_rows.h"
+
 #include <vector>
 
 namespace skeleton_solver
@@ -9,19 +9,12 @@ namespace skeleton_solver
 struct solve_result;
 }
 
-// The plants of skeleton.solve_invariants: each breaks one rule of a sound solved result and names the findings that
-// the break must produce.
+// The rows of skeleton.solve_invariants: each changes the sound pentagon_house result and lists the start of each
+// finding that the change must cause, in any order and among others; a row with no line changes it into another sound
+// result.
 namespace skeleton_solver_tests::detail
 {
-// Changes the result and returns the start of each finding that the change must cause; none where the plant found
-// nothing to change.
-using plant = std::function<std::vector<std::string>(skeleton_solver::solve_result&)>;
+using changed_solve_row = changed_row<skeleton_solver::solve_result>;
 
-struct unsound_row
-{
-    std::string name;
-    plant make_unsound;
-};
-
-[[nodiscard]] std::vector<unsound_row> make_unsound_rows();
+[[nodiscard]] std::vector<changed_solve_row> make_changed_solve_rows();
 }

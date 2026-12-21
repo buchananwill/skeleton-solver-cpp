@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <iterator>
+#include <skeleton_solver_oracle/diagnostic_names.h>
 #include <string>
 #include <vector>
 
@@ -57,7 +58,8 @@ std::vector<std::string> find_status_breaches(skeleton_solver::solve_result cons
                                 || kind == skeleton_solver::diagnostic_kind::vertices_canonicalised;
         if (!is_allowed)
         {
-            found.push_back("diagnostic " + std::to_string(at) + " of kind " + std::to_string(static_cast<int>(kind))
+            found.push_back("diagnostic " + std::to_string(at) + " of kind "
+                            + std::string{skeleton_solver_oracle::spell(kind)}
                             + " is neither winding_normalised nor vertices_canonicalised");
         }
     }

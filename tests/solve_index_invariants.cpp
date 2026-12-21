@@ -1,6 +1,8 @@
 #include "solve_index_invariants.h"
 
+#include "edge_queries.h"
 #include "index_checks.h"
+#include "solve_wall_count.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -19,19 +21,20 @@ using skeleton_solver::graph;
 using skeleton_solver::interior_edge;
 using skeleton_solver::node;
 using skeleton_solver::node_id;
+using skeleton_solver::detail::get_edge;
+using skeleton_solver::detail::get_node;
 using skeleton_solver::detail::is_count_at_most;
 using skeleton_solver::detail::is_index_in;
 
-void add_membership_breaches(graph const& solved, std::vector<std::string>& found);
 void add_ascent_breaches(graph const& solved, std::vector<std::string>& found);
 void add_out_edge_breaches(graph const& solved, std::vector<std::string>& found);
 void add_in_edge_breaches(graph const& solved, std::vector<std::string>& found);
-[[nodiscard]] bool is_in_edge_of(graph const& solved, node_id target, edge_id id);
+[[nodiscard]] bool has_edge(std::vector<edge_id> const& ids, edge_id id);
 void add_count_breaches(graph const& solved, std::vector<std::string>& found);
 void add_edge_range_breaches(graph const& solved, std::vector<std::string>& found);
 void add_node_range_breaches(graph const& solved, std::vector<std::string>& found);
 void add_parent_range_breaches(graph const& solved, std::vector<std::string>& found);
-[[nodiscard]] bool is_edge_ending_at_source(edge const& found);
+[[nodiscard]] bool is_edge_ending_at_source(edge const& travelled);
 
 std::vector<std::string> find_range_breaches(graph const& solved)
 {
@@ -46,7 +49,8 @@ std::vector<std::string> find_range_breaches(graph const& solved)
 std::vector<std::string> find_adjacency_breaches(graph const& solved)
 {
     std::vector<std::string> found;
-    add_membership_breaches(solved, found);
+    add_out_edge_breaches(solved, found);
+    add_in_edge_breaches(solved, found);
     add_ascent_breaches(solved, found);
     return found;
 }
@@ -54,11 +58,11 @@ std::vector<std::string> find_adjacency_breaches(graph const& solved)
 std::vector<std::string> find_culling_breaches(graph const& solved)
 {
     std::vector<std::string> found;
+    std::size_t const walls = count_walls(solved);
     for (std::size_t at = 0; at < solved.edges.size(); ++at)
     {
-        bool const is_interior = at >= static_cast<std::size_t>(solved.num_exterior_nodes);
-        bool const is_culled =
-            is_interior && solved.interior_edges[at - static_cast<std::size_t>(solved.num_exterior_nodes)].culled;
+        bool const is_interior = at >= walls;
+        bool const is_culled = is_interior && solved.interior_edges[at - walls].culled;
         bool const is_ending_at_source = is_edge_ending_at_source(solved.edges[at]);
         if (is_culled && !is_ending_at_source)
         {
@@ -82,8 +86,7 @@ void add_count_breaches(graph const& solved, std::vector<std::string>& found)
                         + " exceeds the nodes or the edges");
         return;
     }
-    auto const exterior = static_cast<std::size_t>(solved.num_exterior_nodes);
-    if (solved.edges.size() != exterior + solved.interior_edges.size())
+    if (solved.edges.size() != count_walls(solved) + solved.interior_edges.size())
     {
         found.push_back("the edges are not the exterior edges and then the interior edges");
     }
@@ -100,12 +103,14 @@ void add_edge_range_breaches(graph const& solved, std::vector<std::string>& foun
 {
     for (std::size_t at = 0; at < solved.edges.size(); ++at)
     {
-        edge const& found_edge = solved.edges[at];
-        if (!is_index_in(found_edge.source.value, solved.nodes.size()))
+        edge const& checked_edge = solved.edges[at];
+        bool const is_target_outside =
+            checked_edge.target && !is_index_in(checked_edge.target->value, solved.nodes.size());
+        if (!is_index_in(checked_edge.source.value, solved.nodes.size()))
         {
             found.push_back("edge " + std::to_string(at) + " has a source outside the nodes");
         }
-        if (found_edge.target && !is_index_in(found_edge.target->value, solved.nodes.size()))
+        if (is_target_outside)
         {
             found.push_back("edge " + std::to_string(at) + " has a target outside the nodes");
         }
@@ -114,15 +119,15 @@ void add_edge_range_breaches(graph const& solved, std::vector<std::string>& foun
 
 void add_node_range_breaches(graph const& solved, std::vector<std::string>& found)
 {
+    auto const is_outside = [&solved](edge_id id) { return !is_index_in(id.value, solved.edges.size()); };
     for (std::size_t at = 0; at < solved.nodes.size(); ++at)
     {
-        auto const is_outside = [&solved](edge_id id) { return !is_index_in(id.value, solved.edges.size()); };
-        node const& found_node = solved.nodes[at];
-        if (std::ranges::any_of(found_node.in_edges.value, is_outside))
+        node const& checked_node = solved.nodes[at];
+        if (std::ranges::any_of(checked_node.in_edges.value, is_outside))
         {
             found.push_back("node " + std::to_string(at) + " has an in_edge outside the edges");
         }
-        if (std::ranges::any_of(found_node.out_edges.value, is_outside))
+        if (std::ranges::any_of(checked_node.out_edges.value, is_outside))
         {
             found.push_back("node " + std::to_string(at) + " has an out_edge outside the edges");
         }
@@ -131,9 +136,9 @@ void add_node_range_breaches(graph const& solved, std::vector<std::string>& foun
 
 void add_parent_range_breaches(graph const& solved, std::vector<std::string>& found)
 {
+    std::size_t const walls = count_walls(solved);
     for (interior_edge const& interior : solved.interior_edges)
     {
-        auto const walls = static_cast<std::size_t>(solved.num_exterior_nodes);
         bool const is_clockwise_inside = is_index_in(interior.clockwise_parent.value.value, walls);
         bool const is_widdershins_inside = is_index_in(interior.widdershins_parent.value.value, walls);
         if (!is_clockwise_inside || !is_widdershins_inside)
@@ -144,21 +149,16 @@ void add_parent_range_breaches(graph const& solved, std::vector<std::string>& fo
     }
 }
 
-void add_membership_breaches(graph const& solved, std::vector<std::string>& found)
-{
-    add_out_edge_breaches(solved, found);
-    add_in_edge_breaches(solved, found);
-}
-
 void add_out_edge_breaches(graph const& solved, std::vector<std::string>& found)
 {
     for (std::size_t at = 0; at < solved.edges.size(); ++at)
     {
-        node const& source = solved.nodes[static_cast<std::size_t>(solved.edges[at].source.value)];
-        if (std::ranges::find(source.out_edges.value, edge_id{static_cast<int>(at)}) == source.out_edges.value.end())
+        edge_id const id{static_cast<int>(at)};
+        node_id const source = get_edge(solved, id).source;
+        if (!has_edge(get_node(solved, source).out_edges.value, id))
         {
             found.push_back("edge " + std::to_string(at) + " is not in the out_edges of its source node "
-                            + std::to_string(solved.edges[at].source.value));
+                            + std::to_string(source.value));
         }
     }
 }
@@ -167,8 +167,10 @@ void add_in_edge_breaches(graph const& solved, std::vector<std::string>& found)
 {
     for (std::size_t at = 0; at < solved.edges.size(); ++at)
     {
-        std::optional<node_id> const target = solved.edges[at].target;
-        if (target && !is_in_edge_of(solved, target.value(), edge_id{static_cast<int>(at)}))
+        edge_id const id{static_cast<int>(at)};
+        std::optional<node_id> const target = get_edge(solved, id).target;
+        bool const is_missing = target && !has_edge(get_node(solved, *target).in_edges.value, id);
+        if (is_missing)
         {
             found.push_back("edge " + std::to_string(at) + " is not in the in_edges of its target node "
                             + std::to_string(target->value));
@@ -176,10 +178,9 @@ void add_in_edge_breaches(graph const& solved, std::vector<std::string>& found)
     }
 }
 
-bool is_in_edge_of(graph const& solved, node_id target, edge_id id)
+bool has_edge(std::vector<edge_id> const& ids, edge_id id)
 {
-    std::vector<edge_id> const& in_edges = solved.nodes[static_cast<std::size_t>(target.value)].in_edges.value;
-    return std::ranges::find(in_edges, id) != in_edges.end();
+    return std::ranges::find(ids, id) != ids.end();
 }
 
 void add_ascent_breaches(graph const& solved, std::vector<std::string>& found)
@@ -194,8 +195,8 @@ void add_ascent_breaches(graph const& solved, std::vector<std::string>& found)
     }
 }
 
-bool is_edge_ending_at_source(edge const& found)
+bool is_edge_ending_at_source(edge const& travelled)
 {
-    return found.target && found.target->value == found.source.value;
+    return travelled.target && travelled.target->value == travelled.source.value;
 }
 }

@@ -17,7 +17,7 @@ struct graph;
 namespace skeleton_solver_tests::detail
 {
 // One finding per violation, ordered by oracle and then by id. The floor is in unit space, and `to_unit` carries the
-// graph's lengths there; the graph's ids are range-checked first.
+// graph's lengths there.
 [[nodiscard]] std::vector<std::string> find_causality_breaches(skeleton_solver::graph const& solved,
                                                                skeleton_solver::perceptual_floor_length floor,
                                                                skeleton_solver::to_unit_factor to_unit);
