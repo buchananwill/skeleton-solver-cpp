@@ -10,7 +10,6 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <limits>
 #include <span>
 #include <string>
 #include <vector>
@@ -20,8 +19,6 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::detail::arrival;
 using skeleton_solver::detail::arrival_order;
 using skeleton_solver::detail::simultaneity_window_length;
-
-constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
 
 struct compare_row
 {

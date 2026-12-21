@@ -210,6 +210,44 @@ For the lead:
   - F1 to F3 wait on the user's ruling on the upstream defect.
   - A check that waited for the lock does not prove the commit it printed until F6 is fixed. No tree under verification
     is written into.
+- **323. The user, 2026-12-21: A step failure's description comes from a table checked at compile time, not from a
+  switch.**
+  - step_failure_kind gains a last member, `count`, which is no failure.
+  - A constexpr array of {kind, description} rows, and a static_assert that its size is count, that row i holds kind i
+    and that no description is empty.
+  - describe_step_failure is a bounds-checked index. check_failure_sentences and its hand-copied list go.
+  - Node 8's diagnostic mapping becomes a column of the same table, and its spec is amended to match.
+  - It is made with the C++ audit fixes, after the audit 3 repair is on the arc.
+- **324. The audit 3 repair is merged into the arc, and the arc's figure is 4,717 passed with one named red.** The red
+  is skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, on the three closing presets at 7bdaa3f, and the
+  merged tree differs from it under Notes alone. tooling passed 484 tests at 302e1ee. Later topics are measured against
+  this.
+- **325. Two rulings on the lint lock fix c3b1987.**
+  - Kill-on-close applies to lint's clang jobs alone. F4 is about lint's orphans, and killing what a build leaves
+    running could take down a compiler helper another build shares.
+  - A run whose HEAD moves while it waits for the lock ends INCOMPLETE, closing the rest of F6: its Python rules and
+    waivers were loaded before the wait.
+- **326. single-loop-terminal-decisions.md keeps the approved status its text had in the events spec.** 54e79ce moves
+  decisions 72 to 82 and the terminal declarations there unchanged, to bring the events spec under its line budget.
+- **327. The user, 2026-12-21: flat_stretch's from and to share plan_node under CPS.R70's directed-edge exception, and
+  are written with designated initialisers.**
+  - CPS.R70's exception reads "which are both node ids or node indices".
+  - The node 8 spec keeps from and to adjacent and requires designated initialisers for flat_stretch.
+  - ridges gets a type distinct from stretches: the two vectors mean different things and no exception covers them.
+  - Both spec changes are made with the node 8 amendment of the step failure table.
+- **328. The user, 2026-12-21: Every question in §5 of both node 8 specs is approved as recommended.**
+  - Decisions spec: 21 appended failure kinds, the flat ring's 12 clauses kept as 12 (Q1); the driver pushes a refusal's
+    diagnostic from find_refusal_diagnostic, seam S9 (Q2); several_rings keeps its name (Q3); Q4 is SSC.D327.
+  - Proof spec: two new issue notes for the 42 cells (Q1); K2, its sibling and fuzz 199 are red (Q2); the exporter may
+    compute the six moved specimens (Q3).
+  - Seam S21, node 9's frame-check line, is in neither table: proof decision 25 puts it to the user with node 8's
+    implementing change.
+  - The spec amendments (SSC.D323, SSC.D327 and these answers) are made to docs/holed-solver-spec when it is integrated.
+- **329. Lint lock review, cycle 1: two rulings.**
+  - F4 is declined. SSC.D325's refusal of a moved HEAD covers lint and check, which report a commit. The tooling sample
+    proof reports none.
+  - F5 is upheld as wording only: lint decision 90 states that a holder killed between starting a clang process and
+    assigning it to the job leaves a suspended process that never runs.
 
 ## Findings
 
@@ -224,3 +262,8 @@ For the lead:
   The same input takes a step of two rings, so single-loop decision 6 is false as written. The reproducing input is
   finding F1 of Saved/Reviews/feature-standalone-solver/audit-opus-8b24811-d5d81f9.md. layer_links, which ports the
   walk, is not yet written.
+- **F125. The arc head does not build on MSVC.** (the audit 3 repair's verifier run at 302e1ee, 2026-12-21)
+  tests/headless_demo_look_tests.cpp line 34, from the unbuilt demo drawing commits and already on the arc before the
+  audit repair, draws C4365 (int to uint32_t in a std::pair) under /WX. On the two presets that built,
+  windows_clang_sanitised and linux_gcc_fma, 4,717 passed with the one named red. tooling passed with 484 tests. check
+  had two include findings in the repair's new reflex rows file.

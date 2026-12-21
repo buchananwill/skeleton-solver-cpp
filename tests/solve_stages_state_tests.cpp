@@ -6,6 +6,7 @@
 #include "same_bits.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_state_reflex_rows.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "test_registry.h"
@@ -47,14 +48,6 @@ struct expected_ring
     std::vector<int> targets;   // of edge i
 };
 
-struct reflex_row
-{
-    std::string name;
-    prepared_boundary boundary;
-    hand_bisector bisector;
-    bool is_expected_reflex;
-};
-
 void check_exterior_graph(graph const& built, expected_ring const& expected);
 void check_copied_tables(graph const& built, prepared_boundary const& boundary);
 void check_square_graph();
@@ -64,7 +57,6 @@ void check_tolerances();
 void check_fresh_state();
 void check_edge_ranks();
 void check_merged_birth_rank();
-void check_is_reflex(reflex_row const& row);
 void check_readers();
 void check_failure_sentences();
 
@@ -77,42 +69,7 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.fresh_state", check_fresh_state);
     add_test("skeleton.solve_stages.state.edge_ranks", check_edge_ranks);
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
-    constexpr double inward = 0.7071067811865476;
-    // weighted_defect: at the convex corner of node 0, walls of weight 1 and 0.2 give the velocity (1, -0.5), whose dot
-    // with the clockwise parent's basis (0, 1) is negative, which upstream reads as reflex.
-    std::vector<reflex_row> const reflex_rows{
-        {.name = "l_vertex_3",
-         .boundary = make_l_boundary(),
-         .bisector = hand_bisector{.source = node_id{3},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{3}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{2}},
-                                   .basis = point(-inward, -inward)},
-         .is_expected_reflex = true},
-        {.name = "square_vertex_0",
-         .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(inward, inward)},
-         .is_expected_reflex = false},
-        {.name = "weighted_defect",
-         .boundary = make_weighted_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(1, -0.5)},
-         .is_expected_reflex = true},
-        {.name = "zero_dot",
-         .boundary = make_square_boundary(),
-         .bisector = hand_bisector{.source = node_id{0},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(1, 0)},
-         .is_expected_reflex = false}};
-    for (reflex_row const& row : reflex_rows)
-    {
-        add_test("skeleton.solve_stages.state.is_reflex." + row.name, [row] { check_is_reflex(row); });
-    }
+    add_reflex_rows();
     add_test("skeleton.solve_stages.state.readers", check_readers);
     add_test("skeleton.solve_stages.state.failure_sentences_distinct", check_failure_sentences);
 }
@@ -276,13 +233,6 @@ void check_merged_birth_rank()
                                                                 .widdershins_parent = widdershins_parent_id{edge_id{1}},
                                                                 .basis = point(0.5, -0.5)});
     EXPECT_EQ(skeleton_solver::detail::get_edge_rank(state.graph, born), edge_rank::primary);
-}
-
-void check_is_reflex(reflex_row const& row)
-{
-    solver_state state = skeleton_solver::detail::make_solver_state(row.boundary);
-    edge_id const born = add_hand_bisector(state, row.bisector);
-    EXPECT_EQ(skeleton_solver::detail::is_reflex(state.graph, born), row.is_expected_reflex);
 }
 
 void check_readers()

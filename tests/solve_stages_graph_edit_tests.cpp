@@ -55,7 +55,6 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.terminate_finds_exterior_node", check_exterior_node_found);
     add_test("skeleton.solve_stages.graph_edits.terminate_adds_node_at_exact_position",
              check_node_added_at_exact_position);
-    constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
     constexpr double infinity = std::numeric_limits<double>::infinity();
     std::vector<non_finite_row> const rows{{.name = "nan_x", .position = point(not_a_number, 1)},
                                            {.name = "nan_y", .position = point(1, not_a_number)},

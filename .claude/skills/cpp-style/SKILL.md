@@ -56,7 +56,7 @@ Layout and what [`Scripts/lint_samples.py`](../../../Scripts/lint_samples.py) li
   - A field that can name two kinds of element is a `std::variant` of their ids, never a bare integer read by another
     field's value.
   - Exception: a point's `(x, y)`.
-  - Exception: a directed edge's `(source, target)`, which are both node ids.
+  - Exception: a directed edge's `(source, target)`, which are both node ids or node indices.
   - Exception: `vector2` and `double` against `normalisation`, placed beside the public types' checks alone
     (SSC.D178).
 - **[CPS.R71 strong-value-only]** Write a strong type only as an alias of `strong_value<Tag, Value>`, an open struct
