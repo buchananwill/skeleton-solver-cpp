@@ -342,6 +342,8 @@ For the lead:
   until node 7's data was beside node 10's: one core loader, and one shared case-file half of writtenFiles and
   expectedFiles. They go with node 10's first repair round. compareTrees keeps 25cc3bd's (full, jitless) order, which
   the integrator's brief had from the older commit.
+- **349. The user, 2026-12-21: The roadmap gains a spike: a Bevy wrapper.** It asks whether Bevy can use the library
+  through a wrapper or needs a Rust port. It is not a node, nothing waits on it, and it is not scheduled.
 
 ## Findings
 
