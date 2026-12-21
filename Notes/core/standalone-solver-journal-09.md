@@ -26,8 +26,18 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Not yet measured.** Session 8's §2 is the last measured state; re-measure, then replace this with
-`journal.py set state`.
+Measured on 2026-12-21 in Claude Code. feature/standalone-solver is based on d736cb1 on main and holds all the drafted
+code plus the session 9 merges: gate 2's tooling fixes, the C++ reflex port with the oracle re-pinned to 6ae0121, gate
+3's arm64 repair and the Opus audit's fixes.
+- **`verify all` on 66fc7ad passed: 6,377 on each of the fifteen presets, no named reds, pictures byte-identical on all
+  fifteen** (SSC.F133). `tooling` last passed on 2715295 (554 tests); no Scripts file has changed since.
+- **Pushes are the user's.** origin/feature/standalone-solver already held session 9's gate 2 merge during the session;
+  earlier journals' "nothing is pushed" was stale. No merge to main before nodes 1 to 9 are complete (SSC.D375).
+- Upstream (procedural-geometry-ideas) is on fix/weighted-reflex-test at 6ae0121, unpushed, and its untracked Saved/
+  (about 123 MB of earlier review output) was left alone. Switch it to its default branch at 206b78d only for a run that
+  needs the old pin, and re-pin the oracle to 6ae0121 otherwise.
+- The freeze (SSC.D318) awaits the user's word to lift. The follow-up audit over gate 3's repair and the audit's fixes'
+  reviews are recorded in SSC.F130, SSC.F132, SSC.D372 to SSC.D374.
 
 ## 3. Operational manual
 
@@ -268,6 +278,13 @@ For the lead:
     row `edge_without_interior_record` and keep `interior_record_missing`, since SSC.D373 did not say which.
   - Expected figure per preset: 6,377 passed (6,373, plus the hypotenuse row and the shape rows net of the dropped
     duplicate), no named reds. The verifier reports its own count against that.
+- **375. The user, 2026-12-21: No merge to main until nodes 1 to 9 have completed in full.** The user, 2026-12-21: there
+  is still no working MVP of either solving (node 7) or the demo application (node 9), and node 8 must complete as well,
+  so the first merge to main comes after nodes 1 to 9 are finished.
+  - This replaces any earlier plan that treated the audit, the final sweep or the unfreeze as a merge point. The audit's
+    merge gate (arc-lead's third trigger) and SSC.D359's full uncached two-target lint run are still required, but at
+    that later merge and not before.
+  - The arc continues on feature/standalone-solver. Pushes remain the user's.
 
 ## Findings
 
@@ -336,3 +353,13 @@ For the lead:
     same empty string for a file that fails to open as for an empty one and for a read that goes bad, so
     check_empty_file_kept would pass if the save refused but deleted the file (SF.R13). The old iterator form did the
     same.
+- **F133. The final `verify all` on 66fc7ad is green: `check: PASS`, then all fifteen presets built and passed 6,377
+  with no named reds, and `verify: PASS`.** (the final-sweep verifier on 66fc7ad (record
+  Saved/Reviews/standalone-solver-s9/final-sweep-record.txt), 2026-12-21) That is 6,373 plus the four net rows expected
+  in SSC.D374; the sweep log lists no test names, so the four were not reconciled by name.
+  - Pictures: dev.py prints only `pictures: PASS`, so the verifier hashed all 1,395 SVGs and compared each preset with
+    windows_msvc by file name: 93 of 93 identical on every preset, none missing or extra.
+  - No compiler warning is visible, but the compile output was not saved, so that is not proved. The only warning text
+    under build/ is four configure-time `lld-link: ignoring unknown argument` lines on the windows_clang presets.
+  - The log stayed empty for about 30 minutes before output (buffering). The tree was clean at the start; the journal
+    was edited during the run (SSC.D375), which touched no build input.
