@@ -3,8 +3,6 @@
 #include "suites.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/diagnostic.h>
-#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/stepped_solve_result.h>
 

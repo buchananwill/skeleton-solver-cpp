@@ -9,7 +9,6 @@
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/stepped_solve_result.h>
-#include <skeleton_solver/vector2.h>
 #include <skeleton_solver/winding_policy.h>
 
 #include <gtest/gtest.h>
@@ -17,6 +16,7 @@
 #include <optional>
 #include <skeleton_solver_demo/scene.h>
 #include <skeleton_solver_demo/solve_input.h>
+#include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <string>

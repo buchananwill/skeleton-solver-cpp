@@ -12,7 +12,6 @@
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/solve_input.h>
-#include <string>
 
 namespace skeleton_solver_tests::detail
 {

@@ -11,7 +11,6 @@
 
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
-#include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/read_result.h>

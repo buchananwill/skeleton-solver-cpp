@@ -1,7 +1,6 @@
 #include "number_rows.h"
 
 #include <limits>
-#include <string>
 #include <vector>
 
 namespace skeleton_solver_tests::detail

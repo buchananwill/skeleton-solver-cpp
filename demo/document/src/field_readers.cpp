@@ -7,7 +7,6 @@
 
 #include <skeleton_solver/vector2.h>
 
-#include <optional>
 #include <skeleton_solver_demo/number_field.h>
 #include <string_view>
 

@@ -7,7 +7,6 @@
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
-#include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <optional>
