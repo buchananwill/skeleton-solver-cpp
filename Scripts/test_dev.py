@@ -43,7 +43,7 @@ class VerdictTest(unittest.TestCase):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
         self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "render", "oracle",
-                                  "tooling"])
+                                  "agent-check", "validate-changes", "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 

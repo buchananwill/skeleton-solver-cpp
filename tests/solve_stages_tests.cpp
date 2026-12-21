@@ -7,5 +7,15 @@ void add_solve_stages_tests()
 {
     detail::add_state_rows();
     detail::add_graph_edit_rows();
+    detail::add_wall_time_rows();
+    detail::add_causality_rows();
+    detail::add_denormalisation_rows();
+    detail::add_link_ring_rows();
+    detail::add_link_query_rows();
+    detail::add_arrival_comparison_rows();
+    detail::add_arrival_construction_rows();
+    detail::add_split_validation_rows();
+    detail::add_split_event_rows();
+    detail::add_split_offset_rows();
 }
 }

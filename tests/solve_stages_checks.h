@@ -9,12 +9,15 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cstddef>
+#include <limits>
 #include <string_view>
 #include <vector>
 
 // The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
+inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] skeleton_solver::detail::prepared_boundary
@@ -34,10 +37,15 @@ struct hand_bisector
 
 // Appends one interior edge, its slots and its acceptance by hand, and gives its id.
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born);
+// A bisector from node 0 between walls 0 and 3.
+[[nodiscard]] hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis);
 // The square's state with `count` bisectors of ids 4 on, each from node 0 between walls 0 and 3.
 [[nodiscard]] skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count);
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
+
+// Gives an added edge its target, and so the target's in-edges and the source's out-edges.
+void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
 
 // The node a step result holds; where it holds a failure, the row fails and the node is -1.
 [[nodiscard]] skeleton_solver::node_id
@@ -49,6 +57,10 @@ void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_i
 [[nodiscard]] int target_of(skeleton_solver::graph const& solved, std::size_t index);
 [[nodiscard]] skeleton_solver::vector2 point(double x, double y);
 [[nodiscard]] std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids);
+[[nodiscard]] std::vector<skeleton_solver::edge_id> make_edge_ids(std::vector<int> const& numbers);
+void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
+// Every edge's source, target and basis.
+void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 }

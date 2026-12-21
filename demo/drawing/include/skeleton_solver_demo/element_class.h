@@ -1,6 +1,8 @@
 #pragma once
 
-namespace skeleton_solver_demo::detail
+#include <string_view>
+
+namespace skeleton_solver_demo
 {
 enum class element_class {
     outline,
@@ -17,4 +19,6 @@ enum class element_class {
 
 // The key names every class in the order above, so `failed` stays last.
 inline constexpr int element_class_count = static_cast<int>(element_class::failed) + 1;
+
+[[nodiscard]] std::string_view spell(element_class drawn_as);
 }

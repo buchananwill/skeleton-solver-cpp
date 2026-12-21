@@ -97,10 +97,15 @@ class SanitizerRuntimeTest(ScratchDirectory):
 project(scratch LANGUAGES NONE)
 include("{module}")
 {find}
-add_custom_target(first)
-add_custom_target(second)
-skeleton_solver_deploy_sanitizer_runtime(first)
-skeleton_solver_deploy_sanitizer_runtime(second)
+{targets}
+"""
+    TARGET = "add_custom_target({name})\n" + DEPLOY + "({name})\n"
+    CONTENT = "the runtime"
+    MARK_COPY = """import os, pathlib, sys
+copy = pathlib.Path(sys.argv[1])
+stamp = copy.stat()
+copy.write_bytes(copy.read_bytes().upper())
+os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
 """
 
     def test_every_executable_target_deploys_the_sanitizer_runtime_for_itself(self):
@@ -113,34 +118,45 @@ skeleton_solver_deploy_sanitizer_runtime(second)
             with self.subTest(relative=relative):
                 self.assertEqual(deployed, executables)
 
-    def configure_scratch(self, resource_directory: Path | None) -> sessions.Done:
-        """A project of two targets in one directory that deploy the runtime found under the resource directory, or
-        find none where it is None, configured by CMake alone."""
+    def configure_scratch(self, resource_directory: str | None, between_targets: str = "") -> sessions.Done:
+        """A project whose targets, in one directory, deploy the runtime found under the scratch directory of that
+        name, or find none where it is None, configured by CMake alone."""
         find = "" if resource_directory is None else (
-            f'skeleton_solver_find_sanitizer_runtime("{resource_directory.as_posix()}")')
+            f'skeleton_solver_find_sanitizer_runtime("{(self.root / resource_directory).as_posix()}")')
         module = (REPOSITORY / "cmake" / "sanitizer_runtime.cmake").as_posix()
-        self.write("project/CMakeLists.txt", self.PROJECT.format(module=module, find=find))
+        declared = self.TARGET.format(name="first") + between_targets + self.TARGET.format(name="second")
+        self.write("project/CMakeLists.txt", self.PROJECT.format(module=module, find=find, targets=declared))
         installation = resolved_toolchain().installation
         ninja = installation / builds.NINJA_DIRECTORY / "ninja.exe"
         command = [installation / builds.CMAKE_BIN / "cmake.exe", "-S", self.root / "project", "-B",
                    self.root / "build", "-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}"]
         return programs.run(command, programs.bare_environment(), seconds=120)
 
-    def test_two_targets_of_one_directory_leave_one_correct_copy(self):
-        runtime = self.root / "compiler" / self.RUNTIME
-        self.write(f"compiler/{self.RUNTIME.as_posix()}", "the runtime")
-        done = self.configure_scratch(self.root / "compiler")
+    def configured(self, resource_directory: str | None, between_targets: str = "") -> list[Path]:
+        if resource_directory is not None:
+            self.write(f"{resource_directory}/{self.RUNTIME.as_posix()}", self.CONTENT)
+        done = self.configure_scratch(resource_directory, between_targets)
         self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
-        (copy,) = (self.root / "build").glob("*.dll")
-        self.assertEqual((copy.name, copy.read_bytes()), (runtime.name, runtime.read_bytes()))
+        return list((self.root / "build").glob("*.dll"))
+
+    def test_two_targets_of_one_directory_leave_one_correct_copy(self):
+        (copy,) = self.configured("compiler")
+        self.assertEqual((copy.name, copy.read_bytes()), (self.RUNTIME.name, self.CONTENT.encode()))
+
+    def test_a_second_target_of_one_directory_does_not_copy_again(self):
+        # Keep the first copy's size and timestamp so a rewrite alone would erase the marker.
+        marker = self.write("mark.py", self.MARK_COPY)
+        destination = self.root / "build" / self.RUNTIME.name
+        between = (f'execute_process(COMMAND "{Path(sys.executable).as_posix()}" "{marker.as_posix()}" '
+                   f'"{destination.as_posix()}" COMMAND_ERROR_IS_FATAL ANY)\n')
+        (copy,) = self.configured("compiler", between)
+        self.assertEqual(copy.read_bytes(), self.CONTENT.encode().upper())
 
     def test_a_build_that_found_no_runtime_deploys_none(self):
-        done = self.configure_scratch(None)
-        self.assertEqual(done.returncode, 0, programs.text_of(done.stderr))
-        self.assertEqual(list((self.root / "build").glob("*.dll")), [])
+        self.assertEqual(self.configured(None), [])
 
     def test_configure_fails_where_the_compiler_has_no_runtime(self):
-        done = self.configure_scratch(self.root / "compiler")
+        done = self.configure_scratch("compiler")
         self.assertNotEqual(done.returncode, 0)
         missing = (self.root / "compiler" / self.RUNTIME).as_posix()
         self.assertIn(f"the compiler has no {missing}", " ".join(programs.text_of(done.stderr).split()))

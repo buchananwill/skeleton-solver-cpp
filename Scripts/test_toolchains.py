@@ -96,11 +96,23 @@ class ResolveRefusalTest(unittest.TestCase):
             toolchains.resolve()
         return str(refusal.exception)
 
-    def test_a_foreign_path_that_vcvars_adds(self):
-        built = TOOLCHAIN.environment | {"INCLUDE": FOREIGN}
+    def assert_refused_include(self, path: str):
+        built = TOOLCHAIN.environment | {"INCLUDE": path}
         # clang would report the same path, so its check is taken away for this one to fail alone.
         with mock.patch.object(toolchains, "check_clang_reports"):
-            self.assertIn(FOREIGN, self.refused("developer_environment", mock.Mock(return_value=built)))
+            self.assertIn(path, self.refused("developer_environment", mock.Mock(return_value=built)))
+
+    def test_a_foreign_path_that_vcvars_adds(self):
+        self.assert_refused_include(FOREIGN)
+
+    def test_an_outside_entry_that_leads_into_visual_studio_s_llvm_is_refused_and_not_dropped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            llvm = Path(folder) / "llvm"
+            llvm.mkdir()
+            others = mock.Mock(return_value=[os.path.realpath(llvm)])
+            with (junction(Path(folder) / "link", llvm) as link,
+                  mock.patch.object(toolchains, "windows_other_llvms", others)):
+                self.assert_refused_include(str(link))
 
     def test_another_llvm_version(self):
         self.assertIn("and the pin is 0.0.0", self.refused("LLVM_VERSION", "0.0.0"))
@@ -209,8 +221,15 @@ class RootsTest(unittest.TestCase):
         llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
         built = {"Path": f"{llvm / 'bin'};{SYSTEM32};", "INCLUDE": f"{llvm / 'include'};{SYSTEM32}",
                  "VCINSTALLDIR": str(llvm), "LIB": str(llvm / "lib")}
-        self.assertEqual(toolchains.without_other_llvm(built, TOOLCHAIN.installation),
+        self.assertEqual(toolchains.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots),
                          {"Path": f"{SYSTEM32};", "INCLUDE": str(SYSTEM32), "VCINSTALLDIR": str(llvm), "LIB": ""})
+
+    def test_an_entry_outside_the_roots_is_refused_before_llvm_filtering_can_resolve_it(self):
+        built = {"INCLUDE": f"{SYSTEM32};{FOREIGN}"}
+        with mock.patch.object(os.path, "realpath", side_effect=str) as resolve, self.assertRaises(Refusal) as refused:
+            toolchains.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots)
+        self.assertIn(FOREIGN, str(refused.exception))
+        self.assertNotIn(mock.call(FOREIGN), resolve.call_args_list)
 
     def test_each_foreign_path_is_refused_in_each_search_path(self):
         foreign = (r"C:\Program Files\Epic Games\UE_5.6\Engine", r"C:\AutoSDK\Win64",

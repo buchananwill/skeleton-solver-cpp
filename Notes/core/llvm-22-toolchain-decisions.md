@@ -43,7 +43,8 @@ VISUAL_STUDIO_LLVM = Path("VC") / "Tools" / "Llvm"            # under the instal
 OTHER_LINUX_LLVM = "/usr/lib/llvm-"                           # how the path of a distribution's LLVM starts
 
 def allowed_roots(installation: Path) -> tuple[Path, ...]: ...  # gains WINDOWS_LLVM
-def without_other_llvm(environment: Mapping[str, str], installation: Path) -> dict[str, str]: ...
+def checked_without_other_llvm(bare: Mapping[str, str], built: Mapping[str, str], installation: Path,
+                               roots: Sequence[Path]) -> dict[str, str]: ...  # refuses a path off the roots
 def refuse_other_llvm(path: str, others: Sequence[str]) -> None: ...
 def require_toolset_headers(reported: Sequence[str], environment: Mapping[str, str]) -> None: ...
 ```

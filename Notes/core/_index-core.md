@@ -47,7 +47,9 @@ date: 2026-12-17
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
-  and their order, the layer, the pair and the triangle.
+  and their order and the layer.
+- [Single-loop terminal cases](./single-loop-terminal-decisions.md): node 7's component spec, split from events: the
+  pair, the triangle and their ladder.
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
   reds, the parity check and the demo's move to the C++ solver.
 - [Offsets and faces](./offsets-faces-decisions.md): node 10's spec, approved: node times, the offset wavefront, strips
@@ -60,6 +62,8 @@ date: 2026-12-17
   tests, the known reds, parity over the holed cases and the exit.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
+- [Weighted reflex misclassified](./ISSUE-weighted-reflex-misclassified.md): issue: a convex corner between walls of
+  unequal weight is read as reflex.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
   unculled, a ring that cannot close or a misplaced node.
 - [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is
@@ -77,5 +81,13 @@ date: 2026-12-17
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
   event time closes no ring.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
+- [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
+  can fail on.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
-- [Session 2 journal](./standalone-solver-journal-02.md): the head of the `SSC` arc.
+- [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
+- [Session 3 journal](./standalone-solver-journal-03.md) records the third session.
+- [Session 4 journal](./standalone-solver-journal-04.md) records the fourth session.
+- [Session 5 journal](./standalone-solver-journal-05.md) includes the handover for nodes 7 to 10.
+- [Session 6 journal](./standalone-solver-journal-06.md) records lint scheduling and the lint lock.
+- [Session 7 journal](./standalone-solver-journal-07.md) records the audit repair and node 7 revisions run from Codex.
+- [Session 8 journal](./standalone-solver-journal-08.md) is the current head of the `SSC` arc.

@@ -53,12 +53,13 @@ struct solve_case_entry { solve_family_name family; case_name name; std::optiona
 }
 ```
 
-`tools/oracle_reader/include/skeleton_solver_oracle/outcome_comparison.h` (amended by SSC.D204, SSC.D263)
+`tools/oracle_reader/include/skeleton_solver_oracle/outcome_comparison.h` (amended by SSC.D204, SSC.D263, SSC.D300)
 
 ```cpp
 namespace skeleton_solver_oracle
 {
-// Strict on every bit but one: a recorded -0 component reads as +0 (DIFF-70).
+// Strict on every bit but two: a recorded -0 component reads as +0, and a recorded max_offset of inf as absent
+// (DIFF-70).
 [[nodiscard]] std::vector<std::string> find_outcome_differences( // was: tests/solve_comparison.h's
     skeleton_solver::stepped_solve_outcome const& actual, case_record const& expected);
 }
@@ -167,7 +168,8 @@ tests/oracle/solve/index.txt
    - ids in range, ids as indices, each edge in its source's `out_edges` and, with a target, in that node's `in_edges`,
      which ascend;
    - every culled edge ends at its source and no other edge does;
-   - the arcs, one per node pair, culled edges left out, form one tree that reaches every exterior node;
+   - the arcs, one per node pair, culled edges left out, form one connected graph that reaches every exterior node and
+     whose cycle rank equals the hole count, which on one loop is one tree (amended by SSC.D275);
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
    - the test's own copy of the four causality oracles finds nothing at the solve's floor.
 10. **A case that fails soundness with no issue note naming it stops the work and goes to the lead** (CT.R12): it is
@@ -185,9 +187,9 @@ tests/oracle/solve/index.txt
     | `skeleton.solve_sound.corpus.<id>`, `.family.<id>` | every solved single-loop case but `unwound` | soundness, and an exhibit's note's own correct result |
     | `skeleton.single_loop.unwound.<name>` | 3 | `complete` false, a blocking diagnostic and, with a failed step, its snapshot named |
     | `skeleton.single_loop.several_rings.<id>` | the 21 holed roster cases | snapshot 0 and trace boundary 0 bit for bit, then the named refusal, `step_failure`, `unresolved_edges` and incomplete |
-    | `skeleton.single_loop.invariants.<id>` | every case of the corpus and the families, `unwound` included | no double of the whole `stepped_solve_outcome`, the result and every snapshot, is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D263) |
+    | `skeleton.single_loop.invariants.<id>` | every case of the corpus and the families, `unwound` included | no double of the whole `stepped_solve_outcome`, the result and every snapshot, is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D263); an unbounded `max_offset` is returned absent, so no case of the corpus fails for an infinite one (amended by SSC.D300) |
     | `skeleton.single_loop.diff_67.regular_27` | 1 | complete, sound and identical twice; no upstream bits |
-    | `skeleton.single_loop.diff_70` | 1 | a case whose upstream basis holds `-0` solves to +0 there, and nothing inside the solve moves (retirement 9; amended by SSC.D263) |
+    | `skeleton.single_loop.diff_70` | 1 | a case whose upstream basis holds `-0` solves to +0 there, a solved `pentagon_house` returns the `max_offset` of its bisectors 7 and 8, +infinity upstream, absent, and nothing inside either solve moves (retirement 9; amended by SSC.D263, SSC.D300) |
     | `skeleton.single_loop.diff_07.<row>` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
     | `skeleton.single_loop.demo.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
     | `skeleton.solve_stages.<feature>.<row>` | hand-written | below |
@@ -209,8 +211,9 @@ tests/oracle/solve/index.txt
     order, flags, loop maps, normalisation, each diagnostic's kind, element and magnitude, and the first failed
     snapshot. The outcome's comparison is the reader library's `skeleton_solver_oracle::find_outcome_differences`, so
     the tests, the parity check and node 9's viewer share one comparison (amended by SSC.D204). It reads a recorded
-    `-0` component as +0 (DIFF-70) and is strict on every other bit, so no case is marked in the index for it and the
-    viewer shows no spurious difference (amended by SSC.D263).
+    `-0` component as +0 and a recorded `max_offset` of `inf` as absent (DIFF-70), and is strict on every other bit,
+    so no case is marked in the index for it and the viewer shows no spurious difference (amended by SSC.D263,
+    SSC.D300).
 13. **The trace is read through the production pipeline's observer** (CT.R2, CT.R13): the test passes `solve_observed`
     a reader of its own and reimplements neither the loop nor what precedes it. A token standing in a slot at a boundary
     is a difference, as the trace cannot say one.

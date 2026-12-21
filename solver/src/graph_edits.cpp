@@ -24,7 +24,6 @@
 namespace skeleton_solver::detail
 {
 [[nodiscard]] std::optional<node_id> find_node_at_point(graph const& solved, vector2 position);
-[[nodiscard]] step_result<node_id> find_or_add_node(graph& solved, vector2 position);
 
 void add_in_edges(node& receiving, std::span<edge_id const> ids)
 {

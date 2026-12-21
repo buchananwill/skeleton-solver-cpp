@@ -1,7 +1,7 @@
-#include "collision_event.h"
 #include "edge_queries.h"
 #include "graph_edits.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_colliding_pair.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -45,9 +45,6 @@ void check_cross_wire_shared_source();
 void check_accept_edges();
 void check_live_bisectors();
 void check_terminate_over_own_in_edges();
-[[nodiscard]] skeleton_solver::detail::colliding_edges
-make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
-                    skeleton_solver::detail::collision_target_id target);
 
 void add_graph_edit_rows()
 {
@@ -55,7 +52,6 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.terminate_finds_exterior_node", check_exterior_node_found);
     add_test("skeleton.solve_stages.graph_edits.terminate_adds_node_at_exact_position",
              check_node_added_at_exact_position);
-    constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
     constexpr double infinity = std::numeric_limits<double>::infinity();
     std::vector<non_finite_row> const rows{{.name = "nan_x", .position = point(not_a_number, 1)},
                                            {.name = "nan_y", .position = point(1, not_a_number)},
@@ -74,12 +70,6 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.cross_wire_shared_source", check_cross_wire_shared_source);
     add_test("skeleton.solve_stages.graph_edits.accept_edges", check_accept_edges);
     add_test("skeleton.solve_stages.graph_edits.is_live_bisector", check_live_bisectors);
-}
-
-skeleton_solver::detail::colliding_edges make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
-                                                             skeleton_solver::detail::collision_target_id target)
-{
-    return skeleton_solver::detail::colliding_edges{.instigator = instigator, .target = target};
 }
 
 // Node 4 is within the box of the point and the later node 5 sits on it, and the lowest id answers.

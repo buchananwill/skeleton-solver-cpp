@@ -133,10 +133,12 @@ bool is_accepted(solver_state const& state, edge_id id);
 bool is_live_bisector(solver_state const& state, edge_id id);
 ```
 
-`solver/src/graph_edits.h`
+`solver/src/graph_edits.h`; `find_or_add_node` is shared with node 8, which closes a flat ring with it (amended by
+SSC.D275)
 
 ```cpp
 void add_in_edges(node& receiving, std::span<edge_id const> ids);
+step_result<node_id> find_or_add_node(graph& solved, vector2 position);            // findOrAddNode, decision 16
 step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids, vector2 position);
 void cross_wire(graph& solved, colliding_edges pair);
 void accept_edges(solver_state& state, std::span<edge_id const> ids);
@@ -221,8 +223,9 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 4. **Until node 8 lands, a step of several rings is refused as `multi_ring_step_refused`** *(the user's ruling,
    SSC.D186)*: the kind is pushed, the step fails as `several_rings` before it changes anything, and the result is
    incomplete with `step_failure` and `unresolved_edges`, so no unfinished holed answer reads as solved and no temporary
-   kind enters the public enum. It differs from upstream only until node 8 replaces that one refusal, and is no register
-   row, as it is an unfinished part of the port and no release comes before node 8.
+   kind enters the public enum. It differs from upstream only until node 8 narrows that refusal to a step holding a
+   ring of fewer than three bisectors, which upstream keeps, and is no register row, as it is an unfinished part of the
+   port and no release comes before node 8 (amended by SSC.D275).
 5. **A holed input is otherwise an ordinary input of the solve**: node 6's refusals and diagnostics, one first ring per
    loop, and a snapshot 0 equal to upstream's bit for bit.
 6. **A single-loop solve takes every step as a step of one ring** *(inferred from upstream's comments and its child
@@ -232,7 +235,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 
 7. **Both solves are one pipeline**: the prepared boundary, the solve in unit space, the one crossing back to caller
    space, the causality check and the summary. The stepped solve only adds an observer, so its `result` is
-   `solve_skeleton`'s bit for bit.
+   `solve_skeleton`'s bit for bit. Node 8's holed guard will sit on the unit-space graph after the last step and
+   before the crossing back, and its findings will be pushed after `unresolved_edges` (41) (amended by SSC.D275).
 8. **A refusal is node 6's, returned unchanged by both solves and with no snapshot** (DIFF-01). The floating-point
    environment check is thereby the first act of every solve (scope 29).
 9. **No outline that crosses itself reaches the solver** (DIFF-02), so upstream's merged path, its `self-intersecting`
@@ -327,7 +331,8 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     segment times its dating weight, and `faster` the `minimum` of those two weights.
 37. **The direction oracle skips a travel whose `compute_hypotenuse`, in unit space, is at most the floor, and a
     positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is
-    `-dot * length * to_unit`.
+    `-dot * length * to_unit`, NaN for a NaN travel: a known defect against scope 47, kept from upstream to node 12
+    (SSC.D10), with no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
 38. **The rate oracle violates on a rate `cross(basis, clockwise parent's basis)` below zero, unless the parents are
     antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with
     `compute_hypotenuse` and never `is_sine_below`, whose root of squares differs.
@@ -340,8 +345,13 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     present `max_offset` by `denormalise_length`. Bases, weights and lengths are not denormalised, and each snapshot is
     carried back on its own. After that, and after the causality check has read the result's graph, every `-0`
     among the public doubles of the result and of every snapshot is set to +0: positions, lengths, bases, offsets and
-    the causality magnitudes, as 37's is `-0` when the dot is +0 (DIFF-70, scope 21). This is the result's last change
-    to a double, and no value inside the solve changes (amended by SSC.D258, SSC.D263).
+    the causality magnitudes, as 37's is `-0` when the dot is +0. This last pass over the public doubles also sets
+    every `max_offset` of +infinity absent in the result and in every snapshot (DIFF-70, scope 21).
+    The birth scan rejects crossings at wall endpoints. In `pentagon_house`, rays 7 and 8 exit through vertices
+    4 and 1 respectively, so only a parallel non-parent wall contributes to each minimum, giving +infinity
+    (events 13, 14, SSC.F119). The solve keeps upstream's +infinity. An absent bound skips the event comparison.
+    A bound of +infinity leaves finite arrivals unchanged but can mark a non-finite arrival `out_of_bounds`
+    without changing its time (events 28) (amended by SSC.D258, SSC.D263, SSC.D300).
 41. **Diagnostics have upstream's order** (DIFF-44): the boundary's, every step failure in order, the solve's own
     reports in order, the causality violations, then one `unresolved_edges` if any interior edge has no target. So
     `single_offset_cross_junction` reads `step_failure`, `coaxial_completion`, `unresolved_edges` *(measured)*.
@@ -409,4 +419,5 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 
 ## 4. Retirement
 
-- `several_rings` and its one refusal, by node 8.
+- `several_rings`'s refusal of every step of several rings, narrowed by node 8 to a step holding a ring of fewer than
+  three bisectors, as upstream keeps it; whether the kind keeps its name is the user's question (amended by SSC.D275).

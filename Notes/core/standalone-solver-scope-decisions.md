@@ -289,13 +289,13 @@ nodes' specs.
     - refusals are returned and not thrown;
     - self-intersection is refused;
     - an outline that touches itself within the perceptual floor, or has no visible area, is refused as
-      `outline_touches_itself` or `outline_without_area` after canonicalisation, the rule upstream already holds holes
-      to;
+      `outline_touches_itself` or `outline_without_area` after canonicalisation, the rule upstream holds holes to;
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
       and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
-    - every public `-0` is returned as +0, and no value inside a solve changes (DIFF-70; amended by SSC.D258, SSC.D263);
+    - every public `-0` is returned as +0 and an unbounded `max_offset` as absent, and no value inside a solve changes
+      (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin.
@@ -367,10 +367,10 @@ nodes' specs.
 
 ### Determinism and the frontier
 
-47. **Determinism is permanent**: one version of the library, given the same input and options, returns the same bits on
-    every supported platform, compiler and build configuration, in Core, Geometry and Parcels alike, with every maths
-    function that can reach output owned by the library or exact under IEEE 754. No public output double is NaN or
-    infinite, and every `-0` becomes +0 (DIFF-70), so the promise has no NaN exception (amended by SSC.D258, SSC.D263).
+47. **Determinism is permanent**: the same version, input and options give the same bits on every supported platform,
+    compiler and build configuration, in Core, Geometry and Parcels alike, with every maths function that can reach
+    output owned by the library or exact under IEEE 754. No public output double is NaN or infinite, without exception:
+    every `-0` becomes +0 and an unbounded `max_offset` is absent (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300).
 48. **The parity milestone is the user's ruling on evidence**: Core, Geometry and recursion match the pinned upstream
     commit outside the registered deviations, and that commit of this repository is tagged.
 49. **From parity this repository is the frontier**: it may cure, improve or re-architect without waiting on the

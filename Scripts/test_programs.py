@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import contextlib
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest import mock
 
@@ -32,6 +33,16 @@ def run_and_stream(command: list[str], **keywords: float) -> Iterator[tuple[str,
     """Each way of running a program, by name, as a call to make."""
     yield "run", lambda: programs.run(command, os.environ, **keywords)
     yield "stream", lambda: programs.stream(command, os.environ, REPOSITORY, **keywords)
+
+
+def became(condition: Callable[[], bool]) -> bool:
+    """Whether the condition comes to hold, looked at until the look limit."""
+    deadline = time.monotonic() + LOOK_SECONDS
+    while not condition():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 @contextlib.contextmanager
@@ -89,6 +100,44 @@ class RunningTest(unittest.TestCase):
             self.assertTrue(begun.exists())
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
+
+    def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            told = Path(folder) / "pid"
+            program = (f"import os, pathlib, time; pathlib.Path({str(told)!r}).write_text(str(os.getpid())); "
+                       "time.sleep(60)")
+            caller = ("import os, sys; sys.path.insert(0, sys.argv[1]); import programs; "
+                      "programs.run([sys.executable, '-c', sys.argv[2]], os.environ, kill_on_close=True)")
+            command = [sys.executable, "-B", "-c", caller, str(REPOSITORY / "Scripts"), program]
+            running = subprocess.Popen(command)
+            try:
+                self.assertTrue(became(lambda: told.is_file() and told.read_text() != ""))
+                process = int(told.read_text())
+                self.assertIsNotNone(windows_api.creation_time(process))
+            finally:
+                running.kill()
+                running.wait()
+            self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
+
+    def test_a_job_that_cannot_be_given_its_limit_is_refused_before_its_program_starts(self):
+        with mock.patch.object(windows_api.KERNEL32, "SetInformationJobObject", return_value=0), \
+                recorded_programs() as started, self.assertRaisesRegex(Refusal, "could not run"):
+            programs.run(sleeper(0), os.environ, kill_on_close=True)
+        self.assertEqual(started, [])
+
+    def test_a_run_that_ends_leaves_running_what_its_program_left_behind(self):
+        helper = "import time; time.sleep(60)"
+        program = (f"import subprocess, sys; null = subprocess.DEVNULL; "
+                   f"print(subprocess.Popen([sys.executable, '-c', {helper!r}], stdin=null, stdout=null, "
+                   "stderr=null).pid)")
+        done = programs.run([sys.executable, "-B", "-c", program], os.environ)
+        left = int(done.stdout)
+        try:
+            time.sleep(1)  # a job that stops what it holds does so as it closes, not at once
+            self.assertIsNotNone(windows_api.creation_time(left))
+        finally:
+            with contextlib.suppress(OSError):
+                os.kill(left, signal.SIGTERM)
 
     def test_the_wait_after_the_stop_is_bounded(self):
         for name, call in run_and_stream(sleeper(12), seconds=1):

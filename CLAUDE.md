@@ -87,7 +87,14 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | `python Scripts/dev.py tooling` | the Python tooling tests |
 
 - Each takes no flag, and its last line is `<operation>: PASS`, `FAIL` or `INCOMPLETE`.
-- **`check` passes before review**: a draft or revision is returned only with `check: PASS` on a clean commit.
+- **Lint at least once per build** (SSC.D307). Review clean, committed drafts and revisions before building.
+  The arc lead schedules extra lint when useful. Before each standalone build or rebuild, the verifier runs
+  `python Scripts/dev.py check` on the exact clean commit and requires `check: PASS`. This includes builds through
+  `test` and `render`. A single `verify` or `verify all` checks once for the whole preset sweep. A failed check
+  prevents a passing sweep even when it continues to collect results (SSC.D309).
+- Across worktrees and clones under one Windows account, `lint` and `check` take turns running their clang stage.
+  The sample proof in `tooling` takes the same lock. A waiter reports the holder when known and ends
+  `INCOMPLETE` after 60 minutes (SSC.D310). Formatting stays outside the lock.
 - What lint owns is listed in [lint_samples.py](./Scripts/lint_samples.py). A deliberate deviation is an entry in
   [lint_waivers.py](./Scripts/lint_waivers.py), never a suppression in source.
 - A test's result is its report: a missing report or test, a skip, a disabled test or a leaked floating-point environment

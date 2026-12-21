@@ -17,6 +17,7 @@
 #include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -83,4 +84,24 @@
 #include "edge_queries.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "solver_state.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "wall_time.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "causality_readers.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "causality_check.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "graph_denormalisation.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "wavefront_links.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "arrivals.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "wall_queries.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "split_validation.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "split_offset.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "split_events.cpp"
 #pragma GCC optimize("fp-contract=fast")

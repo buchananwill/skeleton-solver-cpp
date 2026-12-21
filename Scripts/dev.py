@@ -11,10 +11,12 @@ from __future__ import annotations
 import sys
 import traceback
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import NamedTuple
 
 try:
     import builds
+    import lint_files
     import gate_checks
     import lint
     import pictures
@@ -42,10 +44,17 @@ def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
     return Verdict.PASS
 
 
-def lint_and_report(toolchain: Toolchain, paths: Sequence[str], unwaivable: Sequence[Finding] = ()) -> Verdict:
-    lint.report_waivers(WAIVERS)
-    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS)
-    return lint.report_findings(lint.joined_with(linted, unwaivable))
+def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callable[[], None] = lambda: None,
+                    unwaivable: Callable[[], Sequence[Finding]] = tuple) -> Verdict:
+    """Lint and report. `opening` runs once the run has its turn at clang, and `unwaivable` after lint, so that neither
+    reads the tree as it stood before a wait."""
+
+    def opened() -> None:
+        opening()
+        lint.report_waivers(WAIVERS)
+
+    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened)
+    return lint.report_findings(lint.joined_with(linted, unwaivable()))
 
 
 def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -53,8 +62,8 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
-    programs.report_tree(REPOSITORY)
-    return lint_and_report(toolchain, [], gate_checks.source_findings(REPOSITORY))
+    return lint_and_report(toolchain, [], partial(programs.report_tree, REPOSITORY),
+                           partial(gate_checks.source_findings, REPOSITORY))
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
@@ -62,6 +71,31 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     # The journal's tests run git by name.
     failed = programs.stream(command, programs.with_git(toolchain.environment), REPOSITORY)
     return verdict_of(failed)
+
+
+def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
+    import agent_context
+    from pathlib import Path
+
+    return verdict_of(agent_context.check(REPOSITORY, Path.home()))
+
+
+def validate_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
+    scope = ("--", ".", ":(exclude,top)ue-src")
+    changes = [programs.git(REPOSITORY, "diff", *options, "--no-renames", "--name-only", "-z", *scope)
+               for options in ((), ("--cached",))]
+    changes.append(programs.git(REPOSITORY, "ls-files", "--others", "--exclude-standard", "-z", *scope))
+    names = sorted({name for listing in changes for name in listing.split("\0") if name})
+    results = [agent_operation(toolchain, paths)]
+    cpp = [name for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
+    if cpp:
+        results.append(lint_operation(toolchain, cpp))
+    if any(name.startswith("Notes/") for name in names):
+        command = [sys.executable, "-B", "Scripts/notes_schema.py", "check"]
+        results.append(verdict_of(programs.stream(command, toolchain.environment, REPOSITORY)))
+    if any(name.startswith("Scripts/") and name.endswith(".py") for name in names):
+        results.append(tooling_operation(toolchain, paths))
+    return worst(results)
 
 
 def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Verdict]:
@@ -123,7 +157,7 @@ class Operation(NamedTuple):
 OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
-    "check": Operation(check_operation, "", "before review: lint everything, then the source checks"),
+    "check": Operation(check_operation, "", "lint everything and run source checks before each build"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
@@ -134,6 +168,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
+    "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills"),
+    "validate-changes": Operation(validate_operation, "", "select checks for local changes"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 

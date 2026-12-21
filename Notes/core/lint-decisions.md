@@ -3,7 +3,7 @@ title: "Lint: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: implementing
-date: 2026-12-18
+date: 2026-12-19
 part_of: [standalone-solver-roadmap.md]
 depends_on: [foundation-decisions.md]
 ---
@@ -16,7 +16,8 @@ Decisions 45 to 61 are foundation's, moved with every number and word kept, and 
 foundation's §1, which keeps the two tool configurations and the `Waiver` record, "scope n" is the
 [scope spec](./standalone-solver-scope-decisions.md), and a bare number is a decision of either spec, as the two share
 one numbering. Decisions 63 on amend them for unit 2's job (a), the lint sweep (SSC.D143); where one names a moved
-decision's words, it governs in their place. The spec fixes declarations (§1) and behaviour (§2), without function
+decision's words, it governs in their place. Decisions 86 to 94, proposed under SSC.D296 and ruled in §5, limit
+lint's clang stage to one run at a time per Windows account. The spec fixes declarations (§1) and behaviour (§2), without function
 bodies. Nothing new here was probed: each new rule is proved by its samples, and a claim about a tool's behaviour that
 no sample yet shows is marked *(unmeasured)*.
 
@@ -69,6 +70,27 @@ RAW_POINTER_SOURCE: str  # conforming: multiplication, dereference, operator*, C
 # Scripts/lint_proof.py
 class Planting(NamedTuple):            # its fields stand, and it gains, last:
     waivers: tuple[Waiver, ...] = ()
+
+# Scripts/lint_lock.py: the per-account lock on lint's clang stage (decisions 86 to 93)
+LOCK_FOLDER: Path     # AppData/Local/Temp/skeleton-solver-lint under the profile, holding lint.lock and holder.txt
+WAIT_SECONDS: float   # how long a waiter waits before its refusal (§5)
+def lock_folder() -> Path: ...  # LOCK_FOLDER under the account's profile directory
+class Holder(NamedTuple):   # holder.txt
+    process: int; created: int  # the process id and its creation time, in the system's 100 ns ticks
+    root: str; since: str       # the root the run lints, and when it took the lock, UTC
+@contextlib.contextmanager
+def held(root: Path) -> Iterator[None]: ...  # waits for the lock, printing why, and holds it for the block
+
+# Scripts/windows_api.py
+def profile_directory() -> Path: ...                # the account's, read for the process's token
+def creation_time(process: int) -> int | None: ...  # None when that process id is not running
+
+# Scripts/lint.py
+Pass = Callable[[], list[Finding]]
+def file_passes(toolchain: Toolchain, root: Path, relative: str) -> tuple[list[Pass], list[Pass]]: ...  # unheld, clang
+def run_passes(passes: Sequence[Pass]) -> Report: ...  # a pass that cannot run leaves the others standing
+def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver],
+               opening: Callable[[], None] = lambda: None) -> Report: ...  # opening runs once the run has its turn
 ```
 
 ## 2. Decisions / Specification
@@ -174,9 +196,10 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     installed `core.autocrlf=true` on checkout, lint refuses a CRLF file, and `format` writes LF.
 60. **A hook formats as agents write**: after a `Write` or `Edit` of a C++ file it runs `dev.py format` on that file
     alone and hands a refusal back to the agent; what a shell command wrote is caught by `check`.
-61. **`check` passes before review** (SSC.D59, SSC.D60): it builds nothing and reports the commit and whether the tree
-    is clean. An implementer returns a draft or revision only with its `PASS` on a clean commit, and the lead
-    dispatches no reviewer without it.
+61. **The lead schedules lint at least once per build** (SSC.D307, amending SSC.D59 and SSC.D60). Drafts and
+    revisions reach review as clean commits. The lead may request earlier lint when useful. Before each standalone
+    build or rebuild the verifier requires a full `check` to pass on the clean commit being built. A single
+    verification sweep checks once before building its presets (verification 8). The edit hook remains format-only.
 
 ### The helper sweep (SSC.D124, SSC.D125)
 
@@ -333,6 +356,73 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
     "foundation 52" becomes "lint n". "foundation 19" and every citation of decisions 40 to 44 stay. §4 lists the
     places.
 
+### One clang stage at a time per Windows account (SSC.D296, SSC.D308, SSC.D310)
+
+86. **One lint run per Windows account on this machine runs its clang stage at a time across all worktrees and
+    clones** (SSC.D308). A run's pool already starts one process per logical CPU (decision 90), so two pools finish
+    no sooner and multiply memory. Each account uses one lock in its local folder (decision 87). A key based on
+    the repository path would give each worktree its own lock.
+87. **The lock is an exclusive lock that the operating system holds for the process**, on `lint.lock` in
+    `LOCK_FOLDER`, under `AppData/Local/Temp` of the account's profile directory, which
+    `windows_api.profile_directory` reads for the process's token. No environment variable moves it: `TEMP` and `TMP`
+    are the caller's (foundation 42), a sandbox or agent harness may give each session its own, and the shell's known
+    folders expand the caller's `USERPROFILE`. It is taken without blocking by `msvcrt.locking`, standard library
+    alone, and every lint run is a Windows process. A folder or file that cannot be opened is a refusal, and no run
+    goes on unlocked.
+88. **No lock outlives its process, so a stale lock needs no recovery and nothing ever breaks one**: the holder
+    unlocks it before it closes the file, the operating system frees it when its process ends, killed or not
+    *(unmeasured: how soon after a kill)*, and no timeout or deletion frees a lock another process holds. Once it has
+    the lock, the holder replaces `holder.txt` whole, written beside it and renamed over it, with its process id, that
+    process's creation time, the root it lints and when it took the lock, and empties it the same way before it lets
+    go, so that every write is made under the lock. A record stays only when its holder was killed or could not empty
+    it, and a failed emptying changes nothing that the run reports. A waiter names a holder only when the record's id
+    is running with its creation time (`windows_api.creation_time`); an empty record, one that cannot be read after
+    the writer's number of attempts, or one whose process has ended or whose id is reused, names none, and no fault of
+    the record refuses.
+89. **The lock covers lint's clang stage and the tooling sample proof.** The two `lint_tidy` passes use clang's
+    preprocessor for decision 50 and clang-tidy for decision 49, as `lint_paths` runs them for `lint`, for `check` and
+    for `verify`'s `check`. A run takes the lock before it reads anything it reports, so that a wait leaves nothing
+    stale: holding it, it prints `check`'s commit and tree lines, lists and reads the files and makes one
+    `parallel_map` of the clang passes. It then lets go, runs every file's other passes, formatting and the text rules,
+    unheld, and then `check`'s source checks. A run with no file for the clang passes takes no lock. The entire
+    `lint_proof.prove` sample proof takes the same lock because it also starts a pool of clang processes. Formatting,
+    source checks, builds and test execution stay outside the lock (verification 10 and 11, SSC.D196).
+90. **The per-run pool stays bounded as it is**: both maps of a run are `programs.parallel_map`, at most
+    `os.cpu_count()` at once, so at most one such pool of lint's clang processes runs per account. A killed run adds no
+    pool of its own: the job object of each of lint's clang jobs, the preprocessor's and clang-tidy's, kills what it
+    holds when its last handle closes (SSC.D322), which the system does as the holder ends. No other program call does
+    so (SSC.D325), so a build's helpers are not killed. A program starts suspended and is then assigned to its job, so
+    a holder killed between starting a clang process and assigning it leaves a suspended process that never runs.
+91. **A waiter retries the lock once a second, says why it waits, and refuses after `WAIT_SECONDS`, never hanging**:
+    when it first finds the lock held, and again when the holder changes, it prints and flushes
+    `waiting for clang: held by process <id> linting <root> since <UTC time>`, or, when the record names none (decision
+    88), `waiting for clang: held by a run with no current record`. Past the wait it raises a refusal, so the operation
+    prints `refused: waited <s> s for clang, held by` and the holder as its last waiting line named it, prints no
+    finding, and ends `INCOMPLETE` with exit status 2 (foundation 27); in `verify` that ends the `verify` there, as any
+    refusal of its `check` does. The order in which waiters are admitted is unspecified, and the wait bounds any.
+    The limit is 3,600 seconds (SSC.D310). A run whose `HEAD` moves while it waits for the lock is refused too, once it
+    has the lock and before it reads or prints anything, and so ends `INCOMPLETE` (SSC.D325): the Python rules and
+    waivers it loaded before the wait may not be the new commit's.
+92. **The lock changes nothing that a run reports**: a run that finds it free prints byte for byte what it printed
+    before decision 86, and one that waited prints the same after its waiting lines. Each file's report is its unheld
+    passes' and then its clang passes', in `file_findings`'s order, so no finding, refusal, waiver line, verdict or exit
+    status moves. `file_findings` keeps all its passes, through `run_passes`, for the sample proof. No operation,
+    option or flag names the lock, its count or its wait (foundation 40): each is a constant in `lint_lock.py`.
+93. **Contention tests patch `LOCK_FOLDER` and `WAIT_SECONDS` in process** so simulated holders never block a
+    real run. The sample proof and tests that invoke real `lint` or `check` take the real lock. Tests read past any
+    waiting line:
+    - held by a stub: a stub process takes the lock and records itself, and a clang stage waits, prints the waiting line
+      naming the stub's id and root, and once the stub lets go returns the report and prints the lines an unheld run
+      gives;
+    - stale: the lock of a stub killed while holding it is taken by the next clang stage with no waiting line; under a
+      lock held by a stub that records nothing, an empty record, one naming an ended process and one naming a running
+      id with another creation time each give the waiting line that names no holder;
+    - timing out: with the wait patched to one second, a held lock gives the refusal naming the stub, no finding and
+      the verdict `INCOMPLETE`, and leaves the stub's lock held and its record unchanged;
+    - letting go: after a clang stage, the record is empty and the lock is free, whether the stage ended or raised.
+94. **The implementing change adds to `CLAUDE.md`'s Commands** that `lint` and `check` wait their turn for clang across
+    the worktrees and clones of one Windows account, printing who holds it, and end `INCOMPLETE` past the wait.
+
 ## 3. Deferred (explicitly out of scope)
 
 - A pre-pass over the tree, so that an alias declared in one file reaches the by-value and raw-pointer rules in
@@ -341,6 +431,7 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
 - File-local types: CPS.R72 speaks of helpers, and a class that two sources define differently in their `detail`, with
   members defined inline, is an ODR violation that no build outside unity reports. Whether such a type takes CPS.R72's
   form is the user's question; decision 65's sample structs follow the form until it is answered.
+- Admitting waiters in their order of arrival: no waiter has been seen starved, and decision 91's wait bounds any.
 
 ## 4. Retirement
 
@@ -353,3 +444,11 @@ class Planting(NamedTuple):            # its fields stand, and it gains, last:
   `Scripts/lint_text_rules.py` (52 to 56); `Scripts/lint_tidy.py` (49 and 50); `Scripts/lint_value_parameters.py`
   and `Scripts/value_parameters.py` (55); `Scripts/lint_waivers.py` (51); and decision 1 of
   [verification tiers](./verification-decisions.md), "(foundation 61)".
+
+## 5. User rulings (SSC.D307, SSC.D310)
+
+| Setting | Approved value |
+|---|---|
+| Concurrent clang stages | One per Windows account across all worktrees and clones |
+| Maximum wait | 60 minutes, then `INCOMPLETE` |
+| Tooling sample proof | Hold the same lock for the entire proof |
