@@ -24,7 +24,6 @@
 #include "wavefront_member.h"
 
 #include <algorithm>
-#include <iterator>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -76,9 +75,13 @@ find_validating_segments(solver_state const& state, instigator_id instigator, ex
         segments.push_back(wavefront_segment{.wall = wall, .from = link.from, .to = segment_to_id{*end}});
     }
     std::vector<wavefront_segment> validating;
-    std::ranges::copy_if(segments, std::back_inserter(validating), [&state, terms](wavefront_segment segment) {
-        return is_in_step(state, segment.from) && does_segment_validate(state, terms, segment);
-    });
+    for (wavefront_segment const& segment : segments)
+    {
+        if (is_in_step(state, segment.from) && does_segment_validate(state, terms, segment))
+        {
+            validating.push_back(segment);
+        }
+    }
     return validating;
 }
 
