@@ -40,7 +40,7 @@ skeleton_solver::solve_result make_result(graph solved, completeness state)
                                          .complete = state == completeness::complete};
 }
 
-std::string_view expected_sentence(geometry_error_kind kind)
+std::string_view get_expected_sentence(geometry_error_kind kind)
 {
     switch (kind)
     {
@@ -75,6 +75,6 @@ void expect_geometry_outcome(std::optional<geometry_error> const& actual, std::o
         return;
     }
     EXPECT_EQ(static_cast<int>(actual->kind), static_cast<int>(*expected));
-    EXPECT_EQ(actual->detail, std::string{expected_sentence(*expected)});
+    EXPECT_EQ(actual->detail, std::string{get_expected_sentence(*expected)});
 }
 }

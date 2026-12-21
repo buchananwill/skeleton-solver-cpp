@@ -32,9 +32,11 @@ run, and *(unmeasured)* what was not tried. Nothing was run. §5 holds the quest
 solver/include/skeleton_solver/   geometry_error.h, offset_projection.h, strip.h, strip_options.h: types alone;
                                   node_offsets.h, offset_wavefront.h, strip_decomposition.h, geometry_measures.h:
                                   the functions, each with its own .cpp
-solver/src/                       direction_angle, geometry_environment, geometry_checks, node_times, skeleton_faces,
-                                  face_clipping, tile_union, street_runs, corner_transfer: each {h,cpp};
-                                  geometry_fusion_probe.h; tolerance_constants.h gains pi
+solver/src/                       direction_angle, geometry_environment, geometry_checks, geometry_error_text,
+                                  node_times, skeleton_faces, face_clipping, tile_union, street_runs,
+                                  corner_transfer: each {h,cpp}; index_checks, vector_finiteness: each {h,cpp}, in core;
+                                  geometry_fusion_probe.h; unsupported_environment_sentence.h, shared with core;
+                                  tolerance_constants.h gains pi
 solver/CMakeLists.txt             a second static target, skeleton_solver_geometry, alias skeleton_solver::geometry
 solver/CHANGELOG.md               one line under `### API changes` naming the eight headers
 ```
@@ -181,7 +183,13 @@ using direction_angle = strong_value<struct direction_angle_tag, double>; // rad
 [[nodiscard]] std::optional<geometry_error> check_offset(offset_time offset);
 [[nodiscard]] std::optional<geometry_error> check_graph_shape(graph const& solved);
 [[nodiscard]] bool do_loops_tile(graph const& solved);
+// geometry_error_text.h
 [[nodiscard]] geometry_error make_geometry_error(geometry_error_kind kind); // its one fixed sentence
+// index_checks.h, core's
+[[nodiscard]] bool is_index_in(int index, std::size_t count);
+[[nodiscard]] bool is_count_at_most(int count, std::size_t limit);
+// vector_finiteness.h, core's
+[[nodiscard]] bool is_vector_finite(vector2 vector);
 // node_times.h: computeNodeOffsets past its check, and largestOffset over every present time
 [[nodiscard]] node_offsets find_node_offsets(graph const& solved);
 [[nodiscard]] offset_time find_largest_offset(node_offsets const& offsets);
@@ -211,6 +219,9 @@ void apply_corner_correction(graph const& solved, std::vector<strip>& strips, st
 
 Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop` and `get_adjacent_exterior_edge`
 (`exterior_graph.h`) are used as node 7 §1 declares them.
+
+The roster's source files and their declarations are amended to unit G1's file split after its cycle 2 style review, as
+SSC.D320 holds a roster that names a header to fix its declarations.
 
 ## 2. Decisions / Specification
 

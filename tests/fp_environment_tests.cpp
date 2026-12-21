@@ -1,5 +1,6 @@
 #include "fp_environment.h"
 #include "probe_after.h"
+#include "probe_result.h"
 #include "refused_change.h"
 #include "suites.h"
 #include "test_registry.h"
@@ -33,7 +34,7 @@ namespace detail
 void add_refused_test(refused_change const& row)
 {
     add_test("skeleton.fp_environment." + std::string{row.name}, [apply = row.apply] {
-        auto const result = probe_after(apply);
+        auto const result = probe_after(apply, probed_layer::core);
         EXPECT_TRUE(result.changed.value);
         EXPECT_FALSE(result.supported.value);
     });

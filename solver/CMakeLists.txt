@@ -4,6 +4,8 @@ project(skeleton_solver LANGUAGES CXX)
 add_library(skeleton_solver_core STATIC
     src/fp_environment.cpp
     src/number_semantics.cpp
+    src/index_checks.cpp
+    src/vector_finiteness.cpp
     src/hypotenuse.cpp
     src/binary_exponent.cpp
     src/tolerances.cpp
@@ -48,7 +50,6 @@ add_library(skeleton_solver_geometry STATIC
     src/direction_angle.cpp
     src/geometry_environment.cpp
     src/geometry_error_text.cpp
-    src/index_checks.cpp
     src/geometry_checks.cpp)
 add_library(skeleton_solver::geometry ALIAS skeleton_solver_geometry)
 
