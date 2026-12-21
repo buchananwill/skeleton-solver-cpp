@@ -210,6 +210,14 @@ For the lead:
   - F1 to F3 wait on the user's ruling on the upstream defect.
   - A check that waited for the lock does not prove the commit it printed until F6 is fixed. No tree under verification
     is written into.
+- **323. The user, 2026-12-21: A step failure's description comes from a table checked at compile time, not from a
+  switch.**
+  - step_failure_kind gains a last member, `count`, which is no failure.
+  - A constexpr array of {kind, description} rows, and a static_assert that its size is count, that row i holds kind i
+    and that no description is empty.
+  - describe_step_failure is a bounds-checked index. check_failure_sentences and its hand-copied list go.
+  - Node 8's diagnostic mapping becomes a column of the same table, and its spec is amended to match.
+  - It is made with the C++ audit fixes, after the audit 3 repair is on the arc.
 
 ## Findings
 
@@ -224,3 +232,8 @@ For the lead:
   The same input takes a step of two rings, so single-loop decision 6 is false as written. The reproducing input is
   finding F1 of Saved/Reviews/feature-standalone-solver/audit-opus-8b24811-d5d81f9.md. layer_links, which ports the
   walk, is not yet written.
+- **F125. The arc head does not build on MSVC.** (the audit 3 repair's verifier run at 302e1ee, 2026-12-21)
+  tests/headless_demo_look_tests.cpp line 34, from the unbuilt demo drawing commits and already on the arc before the
+  audit repair, draws C4365 (int to uint32_t in a std::pair) under /WX. On the two presets that built,
+  windows_clang_sanitised and linux_gcc_fma, 4,717 passed with the one named red. tooling passed with 484 tests. check
+  had two include findings in the repair's new reflex rows file.
