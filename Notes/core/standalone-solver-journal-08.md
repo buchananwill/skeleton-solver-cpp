@@ -338,6 +338,10 @@ For the lead:
   - The rebuttals of style F3, F6, F15 and F24 are upheld: the first three name code that arrives with node 7's data.
 - **347. The user, 2026-12-21: When the freeze lifts, finishing nodes 7 and 9 is the priority.** Node 7 gives a C++
   solve that runs end to end, and node 9 a window, which can show recorded solves before node 7 is done.
+- **348. Node 10's stack 1b5cc4b is built, and data style findings F6 and F15 are now owed.** Their rebuttals held only
+  until node 7's data was beside node 10's: one core loader, and one shared case-file half of writtenFiles and
+  expectedFiles. They go with node 10's first repair round. compareTrees keeps 25cc3bd's (full, jitless) order, which
+  the integrator's brief had from the older commit.
 
 ## Findings
 
