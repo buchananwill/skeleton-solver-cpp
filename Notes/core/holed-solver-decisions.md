@@ -31,7 +31,7 @@ here. §1 is stage two, **to confirm against node 7 units 15 to 18**: those unit
 plan in `Saved/Reviews/feature-standalone-solver/node7-solver-units.md`, so each declaration that touches their code
 says what it assumes of it. Where node 7's specs or that plan would have to change for node 8 to add paths and rewrite
 none (node 7 2), the lead's seam report, `Saved/Reviews/feature-standalone-solver/node8-seam-report.md`, asks the
-question; §5 repeats the ones the user must rule.
+question; §5 records the ones the user has ruled.
 
 ## 1. Type Roster (stage two: to confirm against node 7 units 15 to 18)
 
@@ -47,7 +47,7 @@ solver/CHANGELOG.md   one line under `### Output changes`
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here. Types
 not declared here are node 5's, node 6's or node 7's §1.
 
-`solver/src/step_failure.h` (unit 1's, merged; enumerators appended)
+`solver/src/step_failure.h` (unit 1's, merged; enumerators appended, and the table of SSC.D323 gains a column)
 
 ```cpp
 enum class step_failure_kind
@@ -61,8 +61,12 @@ enum class step_failure_kind
     flat_stretch_under_bar, flat_level_not_newborn, flat_level_off_stretch, flat_level_doubled,
     // node 8; refused as simultaneous_across_rings
     third_front_refused, merge_across_rings_unpaired, merges_share_across_rings, split_meets_third_front,
+    count, // SSC.D323's last member, which is no failure; every kind stands before it
 };
-// Assumes unit 19 pushes a refusal's diagnostic from this mapping (seam S9); several_rings maps to
+// SSC.D323's constexpr array of {kind, description} rows gains a third column, each row's refusal diagnostic, a
+// std::optional<diagnostic_kind>. A static_assert holds that the array's size is count, that row i holds kind i and
+// that no description is empty. describe_step_failure and find_refusal_diagnostic are bounds-checked indexes into it.
+// Assumes unit 19 pushes a refusal's diagnostic from find_refusal_diagnostic (seam S9); several_rings' row holds
 // multi_ring_step_refused in node 7 already.
 std::optional<diagnostic_kind> find_refusal_diagnostic(step_failure_kind kind);
 ```
@@ -172,7 +176,7 @@ step_result<std::vector<ring_component>> find_ring_components(solver_state const
 
 ```cpp
 using plan_node = strong_value<struct plan_node_tag, int>; // an index into a plan's nodes
-struct flat_stretch                                         // FlatStretch
+struct flat_stretch // FlatStretch; written with designated initialisers (SSC.D327)
 {
     plan_node from;
     plan_node to;
@@ -180,14 +184,15 @@ struct flat_stretch                                         // FlatStretch
     widdershins_parent_id widdershins_wall; // the front running back
 };
 struct level_end { edge_id member; plan_node end; };
-struct flat_ring_plan                                       // FlatRingPlan
+using ridge_stretches = strong_value<struct ridge_stretches_tag, std::vector<flat_stretch>>; // not stretches' type
+struct flat_ring_plan // FlatRingPlan
 {
     wavefront_ring ring;
     std::vector<vector2> nodes;           // each node's seed
     std::vector<plan_node> node_of;       // by ring index
     std::vector<flat_stretch> stretches;
     std::vector<level_end> level_ends;    // levelEnd, in insertion order
-    std::vector<flat_stretch> ridges;     // the stretches no level member runs along
+    ridge_stretches ridges;               // the stretches no level member runs along
 };
 step_result<flat_ring_plan> find_flat_ring_plan(solver_state const& state, wavefront_ring const& ring,
                                                 layer_reading const& at, std::span<vector2 const> polygon);
@@ -253,10 +258,12 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 
 ### Refusals
 
-6. **A refusal is a failure kind whose diagnostic is pushed first**, with `find_refusal_diagnostic` naming
-   `multi_ring_step_refused` for `several_rings` and the seventeen kinds after it in §1, and `simultaneous_across_rings`
-   for the last four. Upstream pushes then throws, and no code runs between the throw and the catch, so the diagnostic
-   pushed wherever node 7 pushes its one refusal's lands at the same place in the result *(interpretation)*.
+6. **A refusal is a failure kind whose diagnostic is pushed first**, with the diagnostic column of the step failure
+   table (SSC.D323), read by `find_refusal_diagnostic`, naming `multi_ring_step_refused` for `several_rings` and the
+   seventeen node 8 kinds from `no_event_across_rings` to `flat_level_doubled`, and `simultaneous_across_rings` for the
+   four from `third_front_refused` to `split_meets_third_front`. Upstream pushes then throws, and no code runs between
+   the throw and the catch, so the diagnostic pushed wherever node 7 pushes its one refusal's lands at the same place in
+   the result *(interpretation)*.
 7. **Each refusal kind is raised at upstream's point, with nothing changed after it, and leaves what came before**
    (node 7 20, 21):
 
@@ -269,8 +276,8 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
    | `closeFlatRings` | the twelve `flat_` kinds, by the clause the first failing candidate fails | the layer resolved, its births borne and settled; no ring closed |
    | `componentsOfRings` | `ring_crosses_itself`, `ring_without_area`, `witness_beside_outer_ring`, `witness_in_no_outer_ring` | that, and every flat ring closed |
 
-8. **A refusal's detail is one fixed sentence per kind** (node 7 24, DIFF-12), so the flat-ring clause is named by its
-   kind's sentence and no number is formatted.
+8. **A refusal's detail is one fixed sentence per kind** (node 7 24, DIFF-12), the description in its row of the step
+   failure table (SSC.D323), so the flat-ring clause is named by its kind's sentence and no number is formatted.
 9. **Node 7's other kinds are raised on node 8's paths exactly where upstream throws**: `accepted_parent` from a flat
    ridge's birth, `non_finite_node` from a flat ring's node, and `unanchored_merge` from the pairwise refusal's
    clustering.
@@ -396,7 +403,9 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 42. **Node 7 44 to 51 bind every node 8 source**: upstream's operations and order, `sort_stably` with `compare(a, b)
     < 0`, insertion order for every keyed collection (stretch pairs, arcs, level ends), no predicate computing on a
     double in a standard algorithm, a fusion probe in each source that computes, at most four parameters, and the pun
-    check over every struct and parameter list of §1.
+    check over every struct and parameter list of §1. `flat_stretch`'s `from` and `to` stay adjacent under CPS.R70's
+    directed-edge exception, and every `flat_stretch` is written with designated initialisers; no exception covers
+    `stretches` and `ridges`, so their types differ (SSC.D327).
 43. **`are_walls_antiparallel` is `are_directions_same` of one basis and the other negated at the angular resolution,
     and is never merged with causality's antiparallel test**, whose root-of-squares form differs (node 7 38).
 44. **No public double of a holed result or snapshot is NaN, infinite or `-0`** (SSC.D258, SSC.D263): DIFF-70's last
@@ -426,7 +435,10 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 
 - Node 7's refusal of every step of several rings, narrowed to node 7 4's ring under three.
 
-## 5. Open questions
+## 5. Settled questions
+
+None is open. The user approved all four as recommended (SSC.D328). Question 4 is ruled in full by SSC.D327: `from` and
+`to` are written with designated initialisers, and `ridges` has a type distinct from `stretches`.
 
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|

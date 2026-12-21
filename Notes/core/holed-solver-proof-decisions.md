@@ -192,7 +192,9 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
 - Node 7 proof 11's 21 rows of `skeleton.single_loop.several_rings`.
 - The parity check's `awaiting` count.
 
-## 5. Open questions
+## 5. Settled questions
+
+None is open. The user approved all three as recommended (SSC.D328).
 
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|
