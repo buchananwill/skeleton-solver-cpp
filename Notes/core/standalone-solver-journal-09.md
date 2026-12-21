@@ -371,6 +371,22 @@ For the lead:
     Style F24 is declined: the copy's own helper names are part of keeping it independent of causality_readers.h, which
     the proof spec wants.
   - The roadmap row's stale jittered-ring-clearance sentence is corrected at integration.
+- **382. Rulings on the ARM64 lint scope (127bdba, SSC.D360), cycle 1: both reports are accepted and go to one fresh
+  implementer on the same branch and worktree.**
+  - Safety F1: verify, verify all and validate-changes keep the narrowed `check`, as SSC.D359's amendment sets (standard
+    CI narrow, the merge to main full). Decision 99 says plainly that `check-full` is the merge gate, run by hand until
+    node 1's gate unit wires it. Safety F5: the equivalence on the real tree is shown by the verifier, which runs
+    `check` and `check-full` on the clean commit; both ending PASS with the same waivers is the proof, not a scratch
+    script on the samples.
+  - Safety F2: the `clang -dM` run sets `kill_on_close` like every other clang run under the lock, and the lock test
+    covers it. Safety F3: `__is_target_arch`, `__is_target_os` and `__is_target_vendor` join the rule. Safety F4: a
+    standard `check` reports how many files the ARM64 target read. Safety F6 to F9 are fixed: decisions 49 and 50
+    amended and the 2-of-472 wording reconciled with the 476 and 474 counts; the `-dM` failure goes into the report and
+    a test drives it; the x86-64 slice is named and pinned; the rule tests cover the documented limits.
+  - Style: all 22 findings are accepted: one representation of the target choice instead of three, "every file" spelt
+    once, the shared DIRECTIVE and CONTINUED_LINE reused, the unreached-branch message true when only x86-64 ran, the
+    lazy read's reason stated at the place it matters, dated counts removed from contract text, lines wrapped at 120 and
+    lint-decisions.md kept under its 500-line budget (488 now).
 
 ## Findings
 
