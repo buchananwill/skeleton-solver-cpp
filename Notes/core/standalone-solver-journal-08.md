@@ -135,6 +135,9 @@ coverage, not as passes.
     there and needs splitting at integration.
 14. **HIGH PRIORITY, before the freeze lifts: close node 1's unit 2** with verify all on the arc head, after node 7's
     stack merges.
+15. **Owed once node 7's stack is on the arc:** the C++ audit fixes of SSC.D322 (F10 to F18, F27 to F34, F45) with the
+    SSC.D323 table, and the step_failure.h amendment to single-loop-decisions.md §1. Then the agent-check and
+    validate-changes fixes (SSC.D331).
 
 ## 5. Open items
 
