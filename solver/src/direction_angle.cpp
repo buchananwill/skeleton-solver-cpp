@@ -4,6 +4,7 @@
 
 #include "fusion_probe_definition.h"
 #include "geometry_fusion_probe.h"
+#include "number_semantics.h"
 #include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 
@@ -17,11 +18,14 @@
 // THIRD_PARTY_NOTICES.md.
 namespace skeleton_solver::detail
 {
+inline constexpr int atan2_high_word_shift = 32;
+inline constexpr int atan2_high_exponent_shift = 20;
+inline constexpr std::int32_t atan2_magnitude_mask = 0x7fffffff;
 inline constexpr std::int32_t atan2_infinity_word = 0x7ff00000;
 inline constexpr std::int32_t atan2_one_word = 0x3ff00000;
 inline constexpr std::int32_t atan2_quotient_exponent_limit = 60;
+// `atan2_tiny` and `atan_huge` change no bit of any result, and stay so that each expression reads as fdlibm's does.
 inline constexpr double atan2_tiny = 1.0e-300;
-inline constexpr double atan2_zero = 0.0;
 inline constexpr double atan2_pi_o_4 = 7.8539816339744827900E-01;
 inline constexpr double atan2_pi_o_2 = 1.5707963267948965580E+00;
 inline constexpr double atan2_pi_lo = 1.2246467991473531772E-16;
@@ -54,9 +58,13 @@ inline constexpr std::array<double, 11> atan_coefficients{
 struct double_words
 {
     std::int32_t high;
-    std::int32_t magnitude;
     std::uint32_t low;
 };
+
+// The signs of a direction's x and y, named for y pointing up.
+enum class direction_quadrant { upper_right, lower_right, upper_left, lower_left };
+
+using exponent_gap = strong_value<struct exponent_gap_tag, std::int32_t>;
 
 struct atan_reduction
 {
@@ -67,77 +75,76 @@ struct atan_reduction
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(direction_angle_avoids_fusion)
 
 [[nodiscard]] double_words split_double(double value);
-[[nodiscard]] bool is_not_a_number(double_words words);
+[[nodiscard]] std::int32_t get_high_magnitude(double_words words);
 [[nodiscard]] bool is_zero_magnitude(double_words words);
 [[nodiscard]] double compute_fdlibm_atan(double x);
-[[nodiscard]] double compute_atan_beyond_range(double x, double_words words);
+[[nodiscard]] double compute_atan_beyond_range(double x);
 [[nodiscard]] atan_reduction reduce_atan_argument(double size, std::int32_t magnitude);
 [[nodiscard]] double evaluate_atan_series(double x);
-[[nodiscard]] double compute_fdlibm_atan2(double y, double x);
-[[nodiscard]] double compute_atan2_of_zero_y(int quadrant, double y);
+[[nodiscard]] double compute_fdlibm_atan2(vector2 direction);
+[[nodiscard]] direction_quadrant find_quadrant(vector2 direction);
+[[nodiscard]] double compute_atan2_along_x_axis(direction_quadrant placed);
 [[nodiscard]] double compute_atan2_on_axis(double y);
-[[nodiscard]] double compute_atan2_of_infinities(int quadrant);
-[[nodiscard]] double compute_atan2_to_infinite_x(int quadrant);
-[[nodiscard]] double compute_atan2_by_quotient(int quadrant, std::int32_t exponent_gap, double y, double x);
-[[nodiscard]] double place_in_quadrant(int quadrant, double angle);
+[[nodiscard]] double compute_atan2_of_infinities(direction_quadrant placed);
+[[nodiscard]] double compute_atan2_by_quotient(direction_quadrant placed, exponent_gap gap, vector2 direction);
+[[nodiscard]] double place_in_quadrant(direction_quadrant placed, double angle);
 
 direction_angle compute_direction_angle(vector2 direction)
 {
-    return direction_angle{compute_fdlibm_atan2(direction.y, direction.x)};
+    return direction_angle{compute_fdlibm_atan2(direction)};
 }
 
 double_words split_double(double value)
 {
     auto const bits = std::bit_cast<std::uint64_t>(value);
-    auto const high = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bits >> 32));
-    return {.high = high, .magnitude = high & 0x7fffffff, .low = static_cast<std::uint32_t>(bits & 0xffffffffU)};
+    auto const high = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bits >> atan2_high_word_shift));
+    return {.high = high, .low = static_cast<std::uint32_t>(bits)};
 }
 
-bool is_not_a_number(double_words words)
+std::int32_t get_high_magnitude(double_words words)
 {
-    std::uint32_t const low_is_set = (words.low | (0U - words.low)) >> 31;
-    return (static_cast<std::uint32_t>(words.magnitude) | low_is_set) > static_cast<std::uint32_t>(atan2_infinity_word);
+    return words.high & atan2_magnitude_mask;
 }
 
 bool is_zero_magnitude(double_words words)
 {
-    return (static_cast<std::uint32_t>(words.magnitude) | words.low) == 0;
+    return (static_cast<std::uint32_t>(get_high_magnitude(words)) | words.low) == 0;
 }
 
 double compute_fdlibm_atan(double x)
 {
-    double_words const words = split_double(x);
-    if (words.magnitude >= atan_two_pow_66_word)
+    std::int32_t const magnitude = get_high_magnitude(split_double(x));
+    if (magnitude >= atan_two_pow_66_word)
     {
-        return compute_atan_beyond_range(x, words);
+        return compute_atan_beyond_range(x);
     }
-    if (words.magnitude < atan_seven_sixteenths_word)
+    if (magnitude < atan_seven_sixteenths_word)
     {
-        bool const is_negligible = words.magnitude < atan_two_pow_minus_27_word && atan_huge + x > 1.0;
+        bool const is_negligible = magnitude < atan_two_pow_minus_27_word && atan_huge + x > 1.0;
         if (is_negligible)
         {
             return x;
         }
         return x - x * evaluate_atan_series(x);
     }
-    atan_reduction const reduced = reduce_atan_argument(std::fabs(x), words.magnitude);
+    atan_reduction const reduced = reduce_atan_argument(std::fabs(x), magnitude);
     double const series = evaluate_atan_series(reduced.argument);
     double const angle =
         atan_high[reduced.piece] - ((reduced.argument * series - atan_low[reduced.piece]) - reduced.argument);
-    return words.high < 0 ? -angle : angle;
+    return std::signbit(x) ? -angle : angle;
 }
 
-double compute_atan_beyond_range(double x, double_words words)
+double compute_atan_beyond_range(double x)
 {
-    if (is_not_a_number(words))
+    if (is_nan(x))
     {
         return x + x;
     }
-    if (words.high > 0)
+    if (std::signbit(x))
     {
-        return atan_high.back() + atan_low.back();
+        return -atan_high.back() - atan_low.back();
     }
-    return -atan_high.back() - atan_low.back();
+    return atan_high.back() + atan_low.back();
 }
 
 atan_reduction reduce_atan_argument(double size, std::int32_t magnitude)
@@ -159,7 +166,7 @@ atan_reduction reduce_atan_argument(double size, std::int32_t magnitude)
 
 double evaluate_atan_series(double x)
 {
-    auto const& a = atan_coefficients;
+    std::array<double, 11> const& a = atan_coefficients;
     double const square = x * x;
     double const fourth = square * square;
     double const odd =
@@ -168,52 +175,67 @@ double evaluate_atan_series(double x)
     return odd + even;
 }
 
-double compute_fdlibm_atan2(double y, double x)
+double compute_fdlibm_atan2(vector2 direction)
 {
-    double_words const x_words = split_double(x);
-    double_words const y_words = split_double(y);
-    if (is_not_a_number(x_words) || is_not_a_number(y_words))
+    bool const either_is_nan = is_nan(direction.x) || is_nan(direction.y);
+    if (either_is_nan)
     {
-        return x + y;
+        return direction.x + direction.y;
     }
-    if (x_words.high == atan2_one_word && x_words.low == 0)
+    double_words const x_words = split_double(direction.x);
+    double_words const y_words = split_double(direction.y);
+    bool const is_x_one = x_words.high == atan2_one_word && x_words.low == 0;
+    if (is_x_one)
     {
-        return compute_fdlibm_atan(y);
+        return compute_fdlibm_atan(direction.y);
     }
-    int const quadrant = ((y_words.high >> 31) & 1) | ((x_words.high >> 30) & 2);
+    direction_quadrant const placed = find_quadrant(direction);
     if (is_zero_magnitude(y_words))
     {
-        return compute_atan2_of_zero_y(quadrant, y);
+        return compute_atan2_along_x_axis(placed);
     }
     if (is_zero_magnitude(x_words))
     {
-        return compute_atan2_on_axis(y);
+        return compute_atan2_on_axis(direction.y);
     }
-    if (x_words.magnitude == atan2_infinity_word)
+    std::int32_t const x_magnitude = get_high_magnitude(x_words);
+    std::int32_t const y_magnitude = get_high_magnitude(y_words);
+    if (x_magnitude == atan2_infinity_word)
     {
-        bool const is_y_infinite = y_words.magnitude == atan2_infinity_word;
-        return is_y_infinite ? compute_atan2_of_infinities(quadrant) : compute_atan2_to_infinite_x(quadrant);
+        bool const is_y_infinite = y_magnitude == atan2_infinity_word;
+        return is_y_infinite ? compute_atan2_of_infinities(placed) : compute_atan2_along_x_axis(placed);
     }
-    if (y_words.magnitude == atan2_infinity_word)
+    if (y_magnitude == atan2_infinity_word)
     {
-        return compute_atan2_on_axis(y);
+        return compute_atan2_on_axis(direction.y);
     }
-    std::int32_t const exponent_gap = (y_words.magnitude - x_words.magnitude) >> 20;
-    return compute_atan2_by_quotient(quadrant, exponent_gap, y, x);
+    exponent_gap const gap{(y_magnitude - x_magnitude) >> atan2_high_exponent_shift};
+    return compute_atan2_by_quotient(placed, gap, direction);
 }
 
-double compute_atan2_of_zero_y(int quadrant, double y)
+direction_quadrant find_quadrant(vector2 direction)
 {
-    switch (quadrant)
+    if (std::signbit(direction.x))
     {
-    case 0:
-    case 1:
-        return y;
-    case 2:
+        return std::signbit(direction.y) ? direction_quadrant::lower_left : direction_quadrant::upper_left;
+    }
+    return std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+}
+
+double compute_atan2_along_x_axis(direction_quadrant placed)
+{
+    switch (placed)
+    {
+    case direction_quadrant::upper_right:
+        return 0.0;
+    case direction_quadrant::lower_right:
+        return -0.0;
+    case direction_quadrant::upper_left:
         return pi + atan2_tiny;
-    default:
+    case direction_quadrant::lower_left:
         return -pi - atan2_tiny;
     }
+    return 0.0;
 }
 
 double compute_atan2_on_axis(double y)
@@ -221,62 +243,53 @@ double compute_atan2_on_axis(double y)
     return std::signbit(y) ? -atan2_pi_o_2 - atan2_tiny : atan2_pi_o_2 + atan2_tiny;
 }
 
-double compute_atan2_of_infinities(int quadrant)
+double compute_atan2_of_infinities(direction_quadrant placed)
 {
-    switch (quadrant)
+    switch (placed)
     {
-    case 0:
+    case direction_quadrant::upper_right:
         return atan2_pi_o_4 + atan2_tiny;
-    case 1:
+    case direction_quadrant::lower_right:
         return -atan2_pi_o_4 - atan2_tiny;
-    case 2:
+    case direction_quadrant::upper_left:
         return 3.0 * atan2_pi_o_4 + atan2_tiny;
-    default:
+    case direction_quadrant::lower_left:
         return -3.0 * atan2_pi_o_4 - atan2_tiny;
     }
+    return 0.0;
 }
 
-double compute_atan2_to_infinite_x(int quadrant)
+double compute_atan2_by_quotient(direction_quadrant placed, exponent_gap gap, vector2 direction)
 {
-    switch (quadrant)
+    if (gap.value > atan2_quotient_exponent_limit)
     {
-    case 0:
-        return atan2_zero;
-    case 1:
-        return -atan2_zero;
-    case 2:
-        return pi + atan2_tiny;
-    default:
-        return -pi - atan2_tiny;
+        // The angle rounds to pi / 2 on either side of the y axis, so x's sign is dropped, as `m &= 1` does (SSC.F110).
+        direction_quadrant const by_y_alone =
+            std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+        return place_in_quadrant(by_y_alone, atan2_pi_o_2 + 0.5 * atan2_pi_lo);
     }
+    bool const is_far_left = std::signbit(direction.x) && gap.value < -atan2_quotient_exponent_limit;
+    if (is_far_left)
+    {
+        return place_in_quadrant(placed, 0.0);
+    }
+    return place_in_quadrant(placed, compute_fdlibm_atan(std::fabs(direction.y / direction.x)));
 }
 
-double compute_atan2_by_quotient(int quadrant, std::int32_t exponent_gap, double y, double x)
+double place_in_quadrant(direction_quadrant placed, double angle)
 {
-    if (exponent_gap > atan2_quotient_exponent_limit)
+    switch (placed)
     {
-        return place_in_quadrant(quadrant & 1, atan2_pi_o_2 + 0.5 * atan2_pi_lo);
-    }
-    if (std::signbit(x) && exponent_gap < -atan2_quotient_exponent_limit)
-    {
-        return place_in_quadrant(quadrant, 0.0);
-    }
-    return place_in_quadrant(quadrant, compute_fdlibm_atan(std::fabs(y / x)));
-}
-
-double place_in_quadrant(int quadrant, double angle)
-{
-    switch (quadrant)
-    {
-    case 0:
+    case direction_quadrant::upper_right:
         return angle;
-    case 1:
+    case direction_quadrant::lower_right:
         return -angle;
-    case 2:
+    case direction_quadrant::upper_left:
         return pi - (angle - atan2_pi_lo);
-    default:
+    case direction_quadrant::lower_left:
         return (angle - atan2_pi_lo) - pi;
     }
+    return angle;
 }
 }
 
