@@ -190,6 +190,30 @@ For the lead:
   - The port is delivered by one cpp-implementer on fix/weighted-reflex-port, cut from feature/standalone-solver: the
     cross-product rule in C++, node 8's known reds and fuzz 199's specimen, events decision 12, the oracle pin, and the
     issue's closure. It returns unbuilt. A C++ review follows, then one verifier.
+- **367. Reflex port cycle 1 rulings.** Both reports are accepted whole and the port goes to one fresh implementer for
+  revision.
+  - Signature: **`is_reflex(solver_state const&, edge_id)` stays.** The style reviewer showed it adds no include
+    fan-out, while `(graph, sine_bar)` would add geometry_roles.h to a header 30 files include, and the header's role as
+    the context's readers matches upstream. Events decision 12 fixes it. Single-loop-decisions.md:135 is corrected to
+    match (style F7).
+  - Safety F1 (hand-written cross and dot in the test can fail under the FMA presets, CSAFE.R15): fixed by reading
+    detail::cross and detail::dot from vector_math.h, which the fp guard covers.
+  - Style F1: `get_wall_basis` moves down into edge_queries so `is_reflex` and the test stop recomputing a wall's basis.
+    Compile cost is no reason to decline (the team skill's rule).
+  - Style F2 to F6, F8 and the smaller findings are fixed, including the shared outlines in solve_stages_checks. Style
+    F18 (corner rows overlapping `l_vertex_3`, `square_vertex_0` and `weighted_convex_vertex_0`) is settled by keeping
+    one row per case and removing the duplicate; no row may be lost from the coverage upstream's tests establish.
+  - The port's holed-guard and scan 2072 questions are still open and go to the user and node 8, not to this revision.
+- **368. The user, 2026-12-21: Scan 2072 is red as a sound row.** The user, 2026-12-21, agreeing with the lead: the
+  correct answer is a complete solve, which the guard blocks and the solver does not produce, so it takes a failing test
+  of the correct result like K2 and its sibling (SSC.D10, SSC.D328's Q2).
+  - This settles the red-or-green question the port's implementer left open in node 8's proof spec (decision 17 and the
+    Q2 row). Putting scan 2072 into the spec as a red row is made when node 8 is implemented, or when the port's
+    amendments are next touched.
+  - Still open: whether the one extra specimen (16 to 17, 26 to 27 cases) is approved, since SSC.D328 did not cover it.
+- **369. The user, 2026-12-21: The extra specimen, scan 2072, is approved.** The user, 2026-12-21: node 8's holed
+  specimens go from 16 to 17 and its size estimate from 26 to 27 cases. This extends SSC.D328's approval, which did not
+  cover it, and goes with SSC.D368's ruling that it is red.
 
 ## Findings
 
