@@ -4,6 +4,7 @@
 
 #include "boundary_settings.h"
 #include "canonicalisation.h"
+#include "diagnostic_construction.h"
 #include "loop_maps.h"
 #include "loop_relations.h"
 #include "planar_geometry.h"
@@ -21,8 +22,6 @@
 #include <cstddef>
 #include <optional>
 #include <span>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -46,7 +45,6 @@ void reverse_winding(winding_loop& current);
                                                      loop_set set);
 [[nodiscard]] input_refusal make_winding_refusal(std::span<vector2 const> ring, loop_index loop,
                                                  perceptual_floor_length floor);
-[[nodiscard]] diagnostic make_diagnostic(diagnostic_kind kind, std::string_view sentence);
 
 loop_set find_loop_set(std::size_t loop_count)
 {
@@ -157,11 +155,6 @@ input_refusal make_winding_refusal(std::span<vector2 const> ring, loop_index loo
     bool const is_degenerate_hole = loop.value > 0 && is_degenerate_ring(ring, floor);
     refusal_kind const kind = is_degenerate_hole ? refusal_kind::loop_conflict : refusal_kind::mis_wound_loop;
     return make_refusal(kind, {.loop = loop, .index = std::nullopt});
-}
-
-diagnostic make_diagnostic(diagnostic_kind kind, std::string_view sentence)
-{
-    return diagnostic{.kind = kind, .detail = std::string{sentence}, .causality = std::nullopt};
 }
 }
 

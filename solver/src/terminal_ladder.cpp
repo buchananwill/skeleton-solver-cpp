@@ -5,9 +5,11 @@
 #include "arrival.h"
 #include "arrivals.h"
 #include "collision_event.h"
+#include "diagnostic_construction.h"
 #include "edge_queries.h"
 #include "geometry_roles.h"
 #include "graph_edits.h"
+#include "parallel_closure.h"
 #include "ray.h"
 #include "ray_intersection.h"
 #include "skeleton_solver/diagnostic.h"
@@ -25,7 +27,6 @@
 #include <cstddef>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -51,23 +52,11 @@ struct coaxial_completion
                                                                           std::span<edge_id const> ids, edge_id anchor);
 [[nodiscard]] bool are_arrivals_simultaneous(std::span<arrival const> arrivals);
 [[nodiscard]] std::optional<closure_position> find_closure(solver_state const& state, std::span<edge_id const> ids);
-[[nodiscard]] std::optional<closure_position>
-find_parallel_closure(solver_state const& state,
-                      std::span<edge_id const> ids); // solveParallelClosure
-[[nodiscard]] std::vector<vector2> read_bases(graph const& solved, std::span<edge_id const> ids);
-[[nodiscard]] std::vector<vector2> read_parent_bases(graph const& solved, std::span<edge_id const> ids);
-[[nodiscard]] bool are_all_parallel(std::span<vector2 const> bases, sine_bar resolution);
-[[nodiscard]] bool is_parallel_to_later(std::span<vector2 const> bases, std::size_t index, sine_bar resolution);
-[[nodiscard]] bool does_anti_parallel_arm_admit(solver_state const& state, std::span<edge_id const> ids,
-                                                std::span<vector2 const> bases); // antiParallelArmAdmits
-[[nodiscard]] bool is_head_on_with_later(solver_state const& state, std::span<edge_id const> ids,
-                                         std::span<vector2 const> bases, std::size_t index);
-[[nodiscard]] std::optional<edge_id> find_leading_anchor(solver_state const& state, std::span<edge_id const> ids,
-                                                         std::span<vector2 const> bases);
-[[nodiscard]] bool does_anchor_lead(graph const& solved, std::span<edge_id const> ids, std::span<vector2 const> bases,
-                                    std::size_t anchor_index);
 [[nodiscard]] std::optional<coaxial_completion> find_coaxial_completion(solver_state const& state,
                                                                         std::span<edge_id const> ids);
+[[nodiscard]] std::optional<coaxial_completion> prefer_later_pairs(solver_state const& state,
+                                                                   std::span<edge_id const> ids, std::size_t index,
+                                                                   std::optional<coaxial_completion> best);
 [[nodiscard]] std::optional<coaxial_completion> price_coaxial_pair(solver_state const& state, edge_id first,
                                                                    edge_id second);
 [[nodiscard]] std::optional<coaxial_completion> prefer_least_offset(std::optional<coaxial_completion> best,
@@ -110,9 +99,7 @@ std::optional<terminal_rung> climb_terminal_ladder(solver_state& state, std::spa
     std::optional<coaxial_completion> const completion = find_coaxial_completion(state, ids);
     if (completion.has_value())
     {
-        state.diagnostics.push_back(diagnostic{.kind = diagnostic_kind::coaxial_completion,
-                                               .detail = std::string{coaxial_completion_sentence},
-                                               .causality = std::nullopt});
+        state.diagnostics.push_back(make_diagnostic(diagnostic_kind::coaxial_completion, coaxial_completion_sentence));
         return terminal_rung{completion->edges};
     }
     return std::nullopt;
@@ -156,8 +143,8 @@ std::optional<arrival> find_arrival_at_anchor(solver_state const& state, edge_id
     arrival const birth = make_birth_arrival(state.graph, bisector);
     vector2 const separation = subtract(get_source_position(state.graph, anchor), bisector_ray.source.value);
     double const distance = size_of_vector(separation);
-    // EXACT: every ray source is a stored node position, so an edge sourced at the anchor has a separation of 0.
-    bool const is_at_anchor = bisector.value == anchor.value || distance == 0;
+    // Every ray source is a stored node position, so an edge sourced at the anchor has a separation of exactly 0.
+    bool const is_at_anchor = bisector == anchor || distance == 0;
     if (is_at_anchor)
     {
         return birth;
@@ -216,149 +203,22 @@ std::optional<closure_position> find_closure(solver_state const& state, std::spa
     return find_parallel_closure(state, ids);
 }
 
-std::optional<closure_position> find_parallel_closure(solver_state const& state, std::span<edge_id const> ids)
-{
-    std::vector<vector2> const parent_bases = read_parent_bases(state.graph, ids);
-    if (!are_all_parallel(parent_bases, state.tolerances.resolution))
-    {
-        return std::nullopt;
-    }
-    std::vector<vector2> const bases = read_bases(state.graph, ids);
-    if (!are_all_parallel(bases, state.tolerances.resolution))
-    {
-        return std::nullopt;
-    }
-    if (!does_anti_parallel_arm_admit(state, ids, bases))
-    {
-        return std::nullopt;
-    }
-    std::optional<edge_id> const leading = find_leading_anchor(state, ids, bases);
-    if (!leading.has_value())
-    {
-        return std::nullopt;
-    }
-    return closure_position{get_source_position(state.graph, *leading)};
-}
-
-std::vector<vector2> read_bases(graph const& solved, std::span<edge_id const> ids)
-{
-    std::vector<vector2> bases;
-    for (edge_id const id : ids)
-    {
-        bases.push_back(get_edge(solved, id).basis);
-    }
-    return bases;
-}
-
-std::vector<vector2> read_parent_bases(graph const& solved, std::span<edge_id const> ids)
-{
-    std::vector<vector2> bases;
-    for (exterior_id const parent : find_distinct_parents(solved, ids))
-    {
-        bases.push_back(get_edge(solved, to_edge_id(parent)).basis);
-    }
-    return bases;
-}
-
-bool are_all_parallel(std::span<vector2 const> bases, sine_bar resolution)
-{
-    for (std::size_t index = 0; index < bases.size(); ++index)
-    {
-        if (!is_parallel_to_later(bases, index, resolution))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool is_parallel_to_later(std::span<vector2 const> bases, std::size_t index, sine_bar resolution)
-{
-    for (std::size_t later = index + 1; later < bases.size(); ++later)
-    {
-        if (!is_sine_below(bases[index], bases[later], resolution))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool does_anti_parallel_arm_admit(solver_state const& state, std::span<edge_id const> ids,
-                                  std::span<vector2 const> bases)
-{
-    for (std::size_t index = 0; index < ids.size(); ++index)
-    {
-        if (is_head_on_with_later(state, ids, bases, index))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool is_head_on_with_later(solver_state const& state, std::span<edge_id const> ids, std::span<vector2 const> bases,
-                           std::size_t index)
-{
-    for (std::size_t later = index + 1; later < ids.size(); ++later)
-    {
-        if (dot(bases[index], bases[later]) > 0)
-        {
-            continue;
-        }
-        ray_intersection const priced =
-            intersect_rays(make_edge_ray(state.graph, ids[index]), make_edge_ray(state.graph, ids[later]),
-                           state.tolerances.lane, state.tolerances.resolution);
-        if (priced.kind == intersection_kind::head_on)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Of the sources every other live edge reaches forward, the lowest id, as the partition's order is not the edges'.
-std::optional<edge_id> find_leading_anchor(solver_state const& state, std::span<edge_id const> ids,
-                                           std::span<vector2 const> bases)
-{
-    std::optional<edge_id> leading;
-    for (std::size_t index = 0; index < ids.size(); ++index)
-    {
-        bool const is_lower = !leading.has_value() || ids[index].value < leading->value;
-        if (does_anchor_lead(state.graph, ids, bases, index) && is_lower)
-        {
-            leading = ids[index];
-        }
-    }
-    return leading;
-}
-
-bool does_anchor_lead(graph const& solved, std::span<edge_id const> ids, std::span<vector2 const> bases,
-                      std::size_t anchor_index)
-{
-    vector2 const anchor_position = get_source_position(solved, ids[anchor_index]);
-    for (std::size_t index = 0; index < ids.size(); ++index)
-    {
-        bool const is_reached_forward =
-            ids[index].value == ids[anchor_index].value
-            || dot(subtract(anchor_position, get_source_position(solved, ids[index])), bases[index]) > 0;
-        if (!is_reached_forward)
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
 std::optional<coaxial_completion> find_coaxial_completion(solver_state const& state, std::span<edge_id const> ids)
 {
     std::optional<coaxial_completion> best;
     for (std::size_t index = 0; index < ids.size(); ++index)
     {
-        for (std::size_t later = index + 1; later < ids.size(); ++later)
-        {
-            best = prefer_least_offset(best, price_coaxial_pair(state, ids[index], ids[later]));
-        }
+        best = prefer_later_pairs(state, ids, index, best);
+    }
+    return best;
+}
+
+std::optional<coaxial_completion> prefer_later_pairs(solver_state const& state, std::span<edge_id const> ids,
+                                                     std::size_t index, std::optional<coaxial_completion> best)
+{
+    for (std::size_t later = index + 1; later < ids.size(); ++later)
+    {
+        best = prefer_least_offset(best, price_coaxial_pair(state, ids[index], ids[later]));
     }
     return best;
 }
@@ -420,7 +280,7 @@ void cull_self_loops(graph& solved, std::span<edge_id const> ids)
         edge const& closing = get_edge(solved, id);
         if (closing.target == closing.source)
         {
-            get_editable_interior_edge(solved, id).culled = true;
+            get_interior_edge(solved, id).culled = true;
         }
     }
 }

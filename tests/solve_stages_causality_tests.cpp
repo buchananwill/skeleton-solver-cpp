@@ -16,7 +16,6 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <limits>
 #include <set>
 #include <string>
 #include <vector>
@@ -37,7 +36,6 @@ inline constexpr skeleton_solver::perceptual_floor_length default_floor{1e-6};
 inline constexpr skeleton_solver::perceptual_floor_length coarse_floor{0.125};
 inline constexpr to_unit_factor caller_units{1};
 inline constexpr to_unit_factor halved{0.5};
-inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
 
 struct causality_row
 {

@@ -12,24 +12,29 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::clockwise_parent_id;
 using skeleton_solver::edge_id;
 using skeleton_solver::node_id;
+using skeleton_solver::vector2;
 using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::solver_state;
 
 solver_state make_ladder_state(ladder_setup const& setup)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
-    for (skeleton_solver::vector2 const& position : setup.hand_nodes)
+    for (vector2 const& position : setup.hand_nodes)
     {
         add_hand_node(state.graph, position);
     }
-    for (ladder_bisector const& born : setup.bisectors)
+    for (hand_bisector const& born : setup.bisectors)
     {
-        add_hand_bisector(state,
-                          hand_bisector{.source = node_id{born.source_node},
-                                        .clockwise_parent = clockwise_parent_id{edge_id{born.clockwise_wall}},
-                                        .widdershins_parent = widdershins_parent_id{edge_id{born.widdershins_wall}},
-                                        .basis = born.basis});
+        add_hand_bisector(state, born);
     }
     return state;
+}
+
+hand_bisector make_parallel_parented(node_id source, vector2 basis)
+{
+    return hand_bisector{.source = source,
+                         .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                         .widdershins_parent = widdershins_parent_id{edge_id{2}},
+                         .basis = basis};
 }
 }

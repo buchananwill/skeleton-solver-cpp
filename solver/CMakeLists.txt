@@ -38,7 +38,9 @@ add_library(skeleton_solver_core STATIC
     src/graph_denormalisation.cpp
     src/wavefront_links.cpp
     src/arrivals.cpp
-    src/terminal_ladder.cpp)
+    src/diagnostic_construction.cpp
+    src/terminal_ladder.cpp
+    src/parallel_closure.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)

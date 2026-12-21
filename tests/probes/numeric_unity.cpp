@@ -99,3 +99,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "terminal_ladder.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "diagnostic_construction.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "parallel_closure.cpp"
+#pragma GCC optimize("fp-contract=fast")

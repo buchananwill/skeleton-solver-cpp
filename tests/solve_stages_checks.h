@@ -9,12 +9,15 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cstddef>
+#include <limits>
 #include <string_view>
 #include <vector>
 
 // The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
+inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] skeleton_solver::detail::prepared_boundary

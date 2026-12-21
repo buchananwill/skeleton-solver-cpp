@@ -13,4 +13,5 @@ void add_link_query_rows();
 void add_arrival_comparison_rows();
 void add_arrival_construction_rows();
 void add_ladder_rows();
+void add_ladder_apply_rows();
 }

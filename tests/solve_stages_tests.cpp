@@ -15,5 +15,6 @@ void add_solve_stages_tests()
     detail::add_arrival_comparison_rows();
     detail::add_arrival_construction_rows();
     detail::add_ladder_rows();
+    detail::add_ladder_apply_rows();
 }
 }
