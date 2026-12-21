@@ -1,5 +1,6 @@
 #include "arrival.h"
 #include "collision_event.h"
+#include "edge_queries.h"
 #include "pun_check.h"
 #include "solver_state.h"
 #include "split_events.h"

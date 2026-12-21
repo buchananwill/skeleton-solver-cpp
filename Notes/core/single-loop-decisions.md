@@ -129,10 +129,11 @@ interior_edge const& get_interior_edge(graph const& solved, edge_id id);
 exterior_id get_clockwise_parent(graph const& solved, edge_id bisector);
 exterior_id get_widdershins_parent(graph const& solved, edge_id bisector);
 double get_weight(graph const& solved, exterior_id wall);          // weightOf
+wall_basis get_wall_basis(graph const& solved, exterior_id wall);
 vector2 get_source_position(graph const& solved, edge_id id);
 ray make_edge_ray(graph const& solved, edge_id id);                // projectRay, projectRayInterior
 edge_rank get_edge_rank(graph const& solved, edge_id id);
-bool is_reflex(graph const& solved, edge_id bisector);             // isReflexEdge
+bool is_reflex(solver_state const& state, edge_id bisector);       // isReflexEdge
 bool is_accepted(solver_state const& state, edge_id id);
 bool is_live_bisector(solver_state const& state, edge_id id);
 ```

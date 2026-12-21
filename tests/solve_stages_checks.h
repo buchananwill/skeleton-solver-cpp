@@ -27,17 +27,24 @@ inline constexpr double positive_infinity = std::numeric_limits<double>::infinit
 // The component of a unit vector along a diagonal, as the unit-length bases of a right-angled corner have it.
 inline constexpr double diagonal_unit = 0.7071067811865476;
 
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_square_outline(); // (0, 0), (0, 2), (2, 2), (2, 0)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_l_outline(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_quadrilateral_outline(); // (0, 0), (0, 2), (4, 2), (4, -3)
+
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
-[[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
-[[nodiscard]] skeleton_solver::detail::prepared_boundary
-make_l_boundary(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary();
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_l_boundary();
 // An outline (0, 0), (0, 6), (6, 6), (6, 0), then a hole (2, 2), (4, 2), (4, 4), (2, 4): loops 0..3 and 4..7.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_holed_boundary();
-// A convex quadrilateral (0, 0), (0, 2), (4, 2), (4, -3) whose last wall has the weight 0.2 and the others 1.
+// The convex quadrilateral, whose last wall has the weight 0.2 and the others 1.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_weighted_boundary();
 
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
                                                                        std::vector<skeleton_solver::loop> loops);
+// The same with a weight for each wall, in place of 1 for them all.
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
+                                                                       std::vector<skeleton_solver::loop> loops,
+                                                                       std::vector<double> weights);
 // Eight vertices: an outline of four, loops 0..3, then a hole of four, loops 4..7.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary
 make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices);

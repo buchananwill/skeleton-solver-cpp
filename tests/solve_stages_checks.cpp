@@ -30,24 +30,35 @@ using skeleton_solver::detail::prepared_boundary;
 
 void expect_same_max_offsets(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 
+std::vector<skeleton_solver::vector2> make_square_outline()
+{
+    return {point(0, 0), point(0, 2), point(2, 2), point(2, 0)};
+}
+
+std::vector<skeleton_solver::vector2> make_l_outline()
+{
+    return {point(0, 0), point(0, 4), point(2, 4), point(2, 2), point(4, 2), point(4, 0)};
+}
+
+std::vector<skeleton_solver::vector2> make_quadrilateral_outline()
+{
+    return {point(0, 0), point(0, 2), point(4, 2), point(4, -3)};
+}
+
 prepared_boundary make_square_boundary()
 {
-    return make_boundary({point(0, 0), point(0, 2), point(2, 2), point(2, 0)},
-                         {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
+    return make_boundary(make_square_outline(), {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
 }
 
 prepared_boundary make_l_boundary()
 {
-    return make_boundary({point(0, 0), point(0, 4), point(2, 4), point(2, 2), point(4, 2), point(4, 0)},
-                         {{.start = skeleton_solver::exterior_id{0}, .count = 6}});
+    return make_boundary(make_l_outline(), {{.start = skeleton_solver::exterior_id{0}, .count = 6}});
 }
 
 prepared_boundary make_weighted_boundary()
 {
-    prepared_boundary boundary = make_boundary({point(0, 0), point(0, 2), point(4, 2), point(4, -3)},
-                                               {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
-    boundary.weights = {1, 1, 1, 0.2};
-    return boundary;
+    return make_boundary(make_quadrilateral_outline(), {{.start = skeleton_solver::exterior_id{0}, .count = 4}},
+                         {1, 1, 1, 0.2});
 }
 
 prepared_boundary make_holed_boundary()
@@ -253,12 +264,18 @@ void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::gr
 prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
                                 std::vector<skeleton_solver::loop> loops)
 {
-    std::vector<double> const weights(vertices.size(), 1.0);
+    std::vector<double> weights(vertices.size(), 1.0);
+    return make_boundary(std::move(vertices), std::move(loops), std::move(weights));
+}
+
+prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
+                                std::vector<skeleton_solver::loop> loops, std::vector<double> weights)
+{
     return prepared_boundary{.normalisation = {},
                              .loops = std::move(loops),
                              .loop_maps = {},
                              .vertices = std::move(vertices),
-                             .weights = weights,
+                             .weights = std::move(weights),
                              .diagnostics = {},
                              .perceptual_floor = skeleton_solver::perceptual_floor_length{1e-6}};
 }

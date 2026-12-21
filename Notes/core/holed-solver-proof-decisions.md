@@ -70,7 +70,7 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
    | Family | Cases | Contents |
    |---|--:|---|
    | `holed_exhibits` | 10 | the holed exhibits of three notes, as their literal numbers: `seed_10`, `three_holes_in_a_row`, `grid_129`, `k2` and `k2_rotated` of `straight-bisector-collinear-walls`; `fuzz_199`, `fuzz_800` and `fuzz_139` of `weighted-split-missed`; `grid_523` and `grid_1977` of `three-run-vertex-event-refused` |
-   | `holed_specimens` | 16 | upstream's specimens in `holed-flat-and-third-front.test.ts` and `holed-simultaneous-rings.test.ts`: E′, E′ translated by (1/3, 1/7), E′ turned by √2 rad and moved, E′w, the facing-band specimen and its asymmetric variant, 2h-int-1 and 2h-int-1w each still, translated and turned, 2h-int-86, 2h-int-144, 2h-int-371 and 2h-int-113 |
+   | `holed_specimens` | 17 | upstream's specimens in `holed-flat-and-third-front.test.ts` and `holed-simultaneous-rings.test.ts`, and the weighted holed specimen of `holed-guard.test.ts` at `6ae0121`, scan 2072 (SSC.D354): E′, E′ translated by (1/3, 1/7), E′ turned by √2 rad and moved, E′w, the facing-band specimen and its asymmetric variant, 2h-int-1 and 2h-int-1w each still, translated and turned, 2h-int-86, 2h-int-144, 2h-int-371 and 2h-int-113 |
    | `holed_branches` | as found | the fewest further inputs, from integers and upstream's own constants, that reach what the coverage proof finds unreached |
 
 3. **The specimens exist because no roster case reaches the flat-ring or third-front rule**: upstream's own test finds
@@ -83,7 +83,7 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
    adds `flat-rings`, `ring-components` and `holed-guard` to its files and runs over the corpus's holed cases with the
    families; every node 7 entry of the reviewed list whose reason is node 8 becomes reached or a `stage_test` entry
    naming its row; and no case meets an outline predicate.
-6. **About 0.3 MB is committed on the user's agreement** *(unmeasured: 26 cases at the holed suites' mean of 9 KB,
+6. **About 0.3 MB is committed on the user's agreement** *(unmeasured: 27 cases at the holed suites' mean of 9 KB,
    from 188,383 bytes over 21 and 3,246,215 over 336 (measured), and `holed_branches`)*, and an export over 3 MB
    returns to the user, as under SSC.D113.
 7. **The probe's firing counts are not asked** (oracle §3): the bits, the coverage proof and the stage rows show each
@@ -130,7 +130,9 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
       run, and a merge on one ring or on none;
     - the facing gap's one facing, none, two, a grazing gap and unequal weights between same-facing parallel walls;
     - the on-wall cut's link order on rings of two and four, and its piece chosen by the union of two rings;
-    - each holed-guard finding, equal time and time order among them, which no corpus case reports *(measured)*.
+    - each holed-guard finding, equal time and time order among them, which no corpus case reports *(measured)*; the
+      time-order finding also on scan 2072's literal numbers, a weighted holed solve with edges 27 and 29 backwards in
+      time and nothing else blocking, so that the guard alone makes the result incomplete (SSC.D354).
 15. **Node 7 proof 11's `skeleton.single_loop.several_rings.<id>` rows are retired in the change that lands node 8's
     driver branch**, as they assert node 7's refusal of those 21 cases, whose bits become step rows.
 
@@ -142,12 +144,14 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
     | Note, after `ISSUE-` | Rows after `skeleton.solve_sound.family.` |
     |---|---|
     | `straight-bisector-collinear-walls` | `holed_exhibits_seed_10`, `holed_exhibits_three_holes_in_a_row`, `holed_exhibits_grid_129`, `holed_exhibits_k2`, `holed_exhibits_k2_rotated` |
-    | `weighted-split-missed` | `holed_exhibits_fuzz_199`, `holed_exhibits_fuzz_800`, `holed_exhibits_fuzz_139` |
+    | `weighted-split-missed` | `holed_exhibits_fuzz_800`, `holed_exhibits_fuzz_139` |
     | as decision 11 names | the 42 corpus cells of decision 11, under `skeleton.solve_sound.corpus.` |
 
-17. **K2, its rotated sibling and fuzz 199 are red although the guard signals them**: a blocking finding of the guard
-    reports a wrong answer and refuses no input, so CT.R11's green-on-refusal does not apply, and the bits are the
-    parity check's. Fuzz 139 stays red as SSC.D97 rules.
+17. **K2 and its rotated sibling are red although the guard signals them**: a blocking finding of the guard reports a
+    wrong answer and refuses no input, so CT.R11's green-on-refusal does not apply, and the bits are the parity
+    check's. Fuzz 139 stays red as SSC.D97 rules. **Fuzz 199 is not red**: reflexness read from the walls' turn
+    (SSC.D354) solves it soundly, so its sound row is green, and it is no longer the guard's weighted time-order
+    specimen, which is scan 2072 (decision 14).
 18. **`grid_523` and `grid_1977` are green on their refusal, `simultaneous_across_rings`, and their note stays open**
     (retirement 18), its row names added to it.
 19. **An exhibit's sound row also asserts its note's correct result**: complete and sound for the straight-bisector
@@ -199,5 +203,5 @@ None is open. The user approved all three as recommended (SSC.D328).
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|
 | 1 | Which notes name decision 11's 42 cells? | Two new notes: `holed-far-translation-causality` for the 29 translated cells, and `holed-jitter-unsound` for the 13 jittered ones (7 guarded, 5 self-loops, A′ s0), each split later where measurement shows two causes. | Extend `far-translation-causality` and `straight-bisector-collinear-walls`, whose exhibits are single-loop or unjittered. |
-| 2 | Are K2, its sibling and fuzz 199 red though upstream's guard catches them (journal SSC.D97 left it to this spec)? | Red (decision 17): the guard's finding is no refusal of the input. | Green on the guard's finding, which pins a defect's signature against CT.R11. |
+| 2 | Are K2, its sibling and fuzz 199 red though upstream's guard catches them (journal SSC.D97 left it to this spec)? | Red (decision 17): the guard's finding is no refusal of the input. SSC.D354 amends it: fuzz 199 is cured, so only K2 and its sibling are red. | Green on the guard's finding, which pins a defect's signature against CT.R11. |
 | 3 | May the exporter compute the six moved specimens by upstream's test expressions (`+ 1/3`, `+ 1/7`, `cos` and `sin` of √2) under the pinned runtime, recording their bits? | Yes: C++ reads the recorded bits and never regenerates them (oracle 12), and the runtime is pinned. | Leave the six out, losing the motions that move a flat ring's area off zero. |

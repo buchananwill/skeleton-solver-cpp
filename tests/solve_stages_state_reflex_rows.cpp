@@ -7,7 +7,6 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/element_ids.h>
-#include <skeleton_solver/graph.h>
 
 #include <gtest/gtest.h>
 
@@ -16,10 +15,7 @@
 
 namespace skeleton_solver_tests::detail
 {
-using skeleton_solver::clockwise_parent_id;
 using skeleton_solver::edge_id;
-using skeleton_solver::node_id;
-using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 
@@ -36,22 +32,6 @@ void check_is_reflex(reflex_row const& row);
 void add_reflex_rows()
 {
     std::vector<reflex_row> const reflex_rows{
-        {.name = "l_vertex_3",
-         .boundary = make_l_boundary(),
-         .bisector = hand_bisector{.source = node_id{3},
-                                   .clockwise_parent = clockwise_parent_id{edge_id{3}},
-                                   .widdershins_parent = widdershins_parent_id{edge_id{2}},
-                                   .basis = point(-diagonal_unit, -diagonal_unit)},
-         .is_expected_reflex = true},
-        {.name = "square_vertex_0",
-         .boundary = make_square_boundary(),
-         .bisector = make_vertex_zero_bisector(point(diagonal_unit, diagonal_unit)),
-         .is_expected_reflex = false},
-        // The oracle records no is_reflex value (ISSUE-weighted-reflex-misclassified.md).
-        {.name = "weighted_convex_vertex_0",
-         .boundary = make_weighted_boundary(),
-         .bisector = make_vertex_zero_bisector(point(0.894427190999916, -0.4472135954999579)),
-         .is_expected_reflex = false},
         {.name = "zero_dot",
          .boundary = make_square_boundary(),
          .bisector = make_vertex_zero_bisector(point(1, 0)),
@@ -75,6 +55,6 @@ void check_is_reflex(reflex_row const& row)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(row.boundary);
     edge_id const born = add_hand_bisector(state, row.bisector);
-    EXPECT_EQ(skeleton_solver::detail::is_reflex(state.graph, born), row.is_expected_reflex);
+    EXPECT_EQ(skeleton_solver::detail::is_reflex(state, born), row.is_expected_reflex);
 }
 }

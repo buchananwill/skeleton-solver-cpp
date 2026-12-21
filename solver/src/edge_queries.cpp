@@ -81,6 +81,11 @@ double get_weight(graph const& solved, exterior_id wall)
     return solved.exterior_weights[static_cast<std::size_t>(wall.value)];
 }
 
+wall_basis get_wall_basis(graph const& solved, exterior_id wall)
+{
+    return wall_basis{get_edge(solved, to_edge_id(wall)).basis};
+}
+
 vector2 get_source_position(graph const& solved, edge_id id)
 {
     return get_node(solved, get_edge(solved, id).source).position;
@@ -107,10 +112,19 @@ edge_rank get_edge_rank(graph const& solved, edge_id id)
     return source.value < solved.num_exterior_nodes ? edge_rank::primary : edge_rank::secondary;
 }
 
-bool is_reflex(graph const& solved, edge_id bisector)
+bool is_reflex(solver_state const& state, edge_id bisector)
 {
-    edge_id const parent = to_edge_id(get_clockwise_parent(solved, bisector));
-    return dot(get_edge(solved, parent).basis, get_edge(solved, bisector).basis) < 0;
+    graph const& solved = state.graph;
+    exterior_id const clockwise_wall = get_clockwise_parent(solved, bisector);
+    exterior_id const widdershins_wall = get_widdershins_parent(solved, bisector);
+    vector2 const clockwise_direction = get_wall_basis(solved, clockwise_wall).value;
+    vector2 const widdershins_direction = get_wall_basis(solved, widdershins_wall).value;
+    // Between walls of unequal weight the bisector leans with the speeds, so the walls' own turn answers.
+    bool const is_turn_decisive =
+        get_weight(solved, clockwise_wall) != get_weight(solved, widdershins_wall)
+        && !is_sine_below(widdershins_direction, clockwise_direction, state.tolerances.resolution);
+    return is_turn_decisive ? cross(widdershins_direction, clockwise_direction) > 0
+                            : dot(clockwise_direction, get_edge(solved, bisector).basis) < 0;
 }
 
 // An id that is not born yet is not accepted, so a read past `accepted` is false.

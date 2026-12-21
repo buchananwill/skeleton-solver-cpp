@@ -149,8 +149,9 @@ std::optional<split_offset> find_offset_by_direct_strike(solver_state const& sta
 
 `solver/src/wall_queries.h`
 
+`get_wall_basis` lives in `solver/src/edge_queries.h` (SSC.D367), where `is_reflex` reads it too.
+
 ```cpp
-wall_basis get_wall_basis(graph const& solved, exterior_id wall);
 double compute_rate_against_wall(graph const& solved, edge_id bisector, exterior_id wall); // cross(d, e)
 ```
 
@@ -315,10 +316,15 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 11. **A zero rate leaves the sign to the parents' order**: where the basis and the clockwise parent's are within
     `zero_rate_sine_bar`, the basis is negated only if `cross(clockwise, widdershins) < 0` and those raw parents are not
     within the angular resolution.
-12. **A bisector is reflex where the dot of its clockwise parent's basis and its own is below zero**, weights or none,
-    as in upstream's `isReflexEdge`. The [weighted convex corner](./ISSUE-weighted-reflex-misclassified.md) is a
-    known red. The oracle records no `is_reflex` value, so only the source trace gives upstream's value there
-    (SSC.D311). Worked: -0.707 for the L's vertex 3, so reflex, and +0.707 for the square's vertex 0.
+12. **A bisector's reflexness is read from its parent walls' turn where their weights differ, else from the dot of its
+    clockwise parent's basis and its own**, as in upstream's `isReflexEdge` at `6ae0121` (SSC.D354, SSC.D366). Where the
+    two parent weights differ and `is_sine_below(widdershins basis, clockwise basis, resolution)` is false, the bisector
+    is reflex where `cross(widdershins basis, clockwise basis)` is above zero. Otherwise it is reflex where the dot is
+    below zero, which at equal weights is the earlier rule bit for bit. `is_reflex` therefore takes the solver state,
+    for its resolution. The oracle records no `is_reflex` value, so only the source trace and the corner rows of
+    `skeleton.solve_stages.state.reflex_corners` give it (SSC.D311, CT.R15). Worked: -0.707 for the L's vertex 3, so
+    reflex, and +0.707 for the square's vertex 0, both by the dot; and the weighted quadrilateral's vertex 0 (weights
+    1, 1, 1, 0.2), whose walls turn with cross -0.8, so not reflex though the dot is -0.447.
 13. **A birth scans every wall but its two parents, in id order, to bound its life**: a wall counts where both
     distances are positive against its ray from its source node and again against its ray from its target node with
     the basis negated, so a NaN skips it (DIFF-27). The time kept is of the first intersection's travel.

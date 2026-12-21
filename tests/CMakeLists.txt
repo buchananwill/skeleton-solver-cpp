@@ -72,6 +72,7 @@ add_executable(skeleton_solver_tests
     solve_stages_tests.cpp
     solve_stages_state_tests.cpp
     solve_stages_state_reflex_rows.cpp
+    solve_stages_state_reflex_corner_rows.cpp
     solve_stages_graph_edit_tests.cpp
     solve_stages_pun_checks.cpp
     solve_stages_wall_time_tests.cpp
