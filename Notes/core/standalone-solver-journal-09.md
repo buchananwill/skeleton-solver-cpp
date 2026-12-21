@@ -285,6 +285,10 @@ For the lead:
     merge gate (arc-lead's third trigger) and SSC.D359's full uncached two-target lint run are still required, but at
     that later merge and not before.
   - The arc continues on feature/standalone-solver. Pushes remain the user's.
+- **376. The user, 2026-12-21: The new-code freeze is lifted.** The user, 2026-12-21, after the final sweep SSC.F133:
+  the freeze (SSC.D318) ends, and every part of nodes 7 and 9 that can begin in parallel is dispatched at once, each in
+  its own worktree: a wide fan-out again.
+  - The ARM64 lint pass (SSC.D360) is first work and runs beside it. No merge to main (SSC.D375).
 
 ## Findings
 
