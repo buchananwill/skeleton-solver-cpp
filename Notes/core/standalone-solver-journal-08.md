@@ -261,6 +261,13 @@ For the lead:
   Neither is part of check, test or verify, so no gate depends on them. Their audit findings (F9, F23 to F26, F36 to
   F40) are real faults in their own answers, and are fixed as audit fixes, F36 and F37 by naming them in CLAUDE.md's
   command table and in the foundation spec.
+- **332. The user, 2026-12-21: Nodes 7, 9 and 10 are integrated in parallel, with one reconciliation per node, and final
+  merging and verification serial.**
+  - Each branch finishes review and revision in parallel. Then one integrator per node stacks that node's branches and
+    resolves its conflicts once. Stacks merge into the arc and are verified one at a time.
+  - The fast hypotenuse stays off node 7's stack until the SSC.D314 comparison.
+  - Where nodes share code (the oracle exporter for 7 and 10, the lint configuration for 9 and the lint lock), the stack
+    merged later reconciles it.
 
 ## Findings
 
