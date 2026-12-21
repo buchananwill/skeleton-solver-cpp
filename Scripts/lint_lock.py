@@ -12,22 +12,24 @@ import json
 import msvcrt
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
-from typing import BinaryIO, NamedTuple
+from typing import BinaryIO, NamedTuple, TypeVar
 
 import windows_api
 from programs import Refusal
 
-LOCK_FOLDER = Path("Temp") / "skeleton-solver-lint"
+LOCK_FOLDER = Path("AppData") / "Local" / "Temp" / "skeleton-solver-lint"  # under the account's profile
 LOCK_FILE = "lint.lock"
 RECORD_FILE = "holder.txt"
-WAIT_SECONDS = 3600.0  # lint decision 91, §5 question 2
+WAIT_SECONDS = 3600.0  # lint decision 91 (SSC.D310)
 RETRY_SECONDS = 1.0
-RECORD_ATTEMPTS = 50  # a waiter that reads the record holds it open for an instant, and a rename waits for it
+RECORD_ATTEMPTS = 50  # a read and a rename of the record each hold it for an instant, and the other tries again
 RECORD_PAUSE_SECONDS = 0.02
 HELD_ERRORS = (errno.EACCES, errno.EDEADLK)  # what a lock that another handle holds reports
+Result = TypeVar("Result")
 
 
 class Holder(NamedTuple):
@@ -44,13 +46,13 @@ def describe(holder: Holder | None) -> str:
 
 
 def read_holder(folder: Path) -> Holder | None:
-    """The holder the record names, or None where it is missing, malformed or names a process that is not that one."""
+    """The holder the record names, or None where it cannot be read, is malformed or names a process that is not that
+    one. The record only serves the waiting line, so no fault of it refuses."""
     try:
-        holder = Holder(**json.loads((folder / RECORD_FILE).read_text(encoding="utf-8")))
-    except (FileNotFoundError, ValueError, TypeError, RecursionError):
+        text = persisting(partial((folder / RECORD_FILE).read_text, encoding="utf-8"))
+        holder = Holder(**json.loads(text))
+    except (OSError, ValueError, TypeError, RecursionError):
         return None
-    except OSError as error:
-        raise Refusal(f"cannot read the lint holder record in {folder}: {error}") from error
     if type(holder.process) is not int or not 0 < holder.process <= 0xFFFFFFFF:
         return None
     if type(holder.created) is not int or not 0 < holder.created < 1 << 64:
@@ -71,13 +73,17 @@ def write_record(folder: Path, holder: Holder | None) -> None:
 
 def replace_record(beside: Path, record: Path, holder: Holder | None) -> None:
     beside.write_text("" if holder is None else json.dumps(holder._asdict()), encoding="utf-8")
+    persisting(partial(os.replace, beside, record))
+
+
+def persisting(action: Callable[[], Result]) -> Result:
+    """The action's result, tried again while another process has the record open or is replacing it."""
     for _ in range(RECORD_ATTEMPTS - 1):
         try:
-            os.replace(beside, record)
-            return
+            return action()
         except PermissionError:
             time.sleep(RECORD_PAUSE_SECONDS)
-    os.replace(beside, record)
+    return action()
 
 
 def try_lock(handle: BinaryIO) -> bool:
@@ -107,23 +113,40 @@ def wait_for(handle: BinaryIO, folder: Path) -> None:
             raise Refusal(f"waited {WAIT_SECONDS:g} s for clang, held by {description}")
 
 
+def unlock(handle: BinaryIO) -> None:
+    """Free the lock now: after a mere close, Windows does not say when it is free."""
+    with contextlib.suppress(OSError):  # the close that follows frees it
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def lock_folder() -> Path:
+    """Where the account's lock stands, which no environment variable moves."""
+    return windows_api.profile_directory() / LOCK_FOLDER
+
+
 @contextlib.contextmanager
 def held(root: Path) -> Iterator[None]:
     """Hold the lock, waiting for it, for the block; the record names this run only while it does."""
     try:
-        folder = LOCK_FOLDER if LOCK_FOLDER.is_absolute() else windows_api.local_application_data() / LOCK_FOLDER
+        folder = lock_folder()
         folder.mkdir(parents=True, exist_ok=True)
         handle = (folder / LOCK_FILE).open("a+b")
     except OSError as error:
         raise Refusal(f"the lint lock cannot be opened: {error}") from error
-    with handle:  # closing it frees the lock
+    with handle:
         wait_for(handle, folder)
-        created = windows_api.creation_time(os.getpid())
-        if created is None:
-            raise Refusal("this process's creation time cannot be read, so the lint lock cannot name its holder")
-        since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        write_record(folder, Holder(os.getpid(), created, str(root), since))
         try:
-            yield
+            created = windows_api.creation_time(os.getpid())
+            if created is None:
+                raise Refusal("this process's creation time cannot be read, so the lint lock cannot name its holder")
+            since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            write_record(folder, Holder(os.getpid(), created, str(root), since))
+            try:
+                yield
+            finally:
+                # What the block reports or raises stands: a record left behind names no holder once this process ends.
+                with contextlib.suppress(Refusal):
+                    write_record(folder, None)
         finally:
-            write_record(folder, None)
+            unlock(handle)
