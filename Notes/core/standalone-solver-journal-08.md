@@ -128,6 +128,9 @@ coverage, not as passes.
     skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, not the name items above give.
     solve_stages_arrival_construction_tests.cpp still spells a quiet NaN twice against SSC.D315: fix in the next
     revision. single-loop-events-decisions.md is 501 lines after the merge, over its budget.
+12. **solver-u6 is revised at 5619175, unbuilt, in cycle 2 review.** Verifier watch points: a possible
+    modernize-use-auto at find_struck_segment, possibly stale include-cleaner waivers for
+    solve_stages_splits_pun_checks.cpp, and the unconfirmed lane case non_finite.unmet_forward_ray_is_refused.
 
 ## 5. Open items
 
@@ -185,5 +188,14 @@ For the lead:
     builds.
   - Waiting: anything not yet drafted, including the remaining node 7 units, node 8 and the benchmarks.
   - The Opus audit of 8b24811..d5d81f9 runs now, alongside integration, and again before any merge to main.
+- **319. make_vertex_zero_bisector stays in solve_stages_checks.h.** 302e1ee hoisted it where the cycle 2 style finding
+  F6 of the audit repair put it, beside hand_bisector and add_hand_bisector. A header and source pair for one helper
+  would add more than CPS.R10 saves in a test header.
 
 ## Findings
+
+- **F123. A topic branch's earlier merge can silently drop files and manifest rows, and a later clean merge of the arc
+  head keeps the loss.** (the node 7 unit 6 cycle 2 safety review, 2026-12-21) Merge f713b7c on feature/solver-splits
+  removed headless_demo_class_tests.cpp and headless_demo_look_tests.cpp from the test target, and eight headless_demo
+  rows from the manifest, while test_main.cpp still calls their registrars. The target could not link. Before
+  integrating any topic, compare the merged tree with the arc head for removed registrations and manifest rows.
