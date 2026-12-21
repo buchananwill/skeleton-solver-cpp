@@ -293,6 +293,9 @@ For the lead:
   - Safety F1 stands: find_wall_bound drops its missing-target skip, as upstream has no such guard (SSC.D262).
   - The two-zeros row no input can build (cycle 1 safety F5) is filed as an issue note under CT.R15 and its comment
     corrected. No seam is added for it.
+- **338. The event order revision renames its hypotenuse calls to compute_hypotenuse_slow.** coincident_events.cpp:110
+  and :146 and event_order.cpp:280 at 71932f8 would otherwise bind to the fast form on merging b92ca0e, with no textual
+  conflict (SSC.D314). The hypotenuse revision's rebuttal of safety F3 is upheld: SSC.D293 names the two functions.
 
 ## Findings
 
