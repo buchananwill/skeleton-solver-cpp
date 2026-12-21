@@ -289,6 +289,10 @@ For the lead:
     exits require the window tidy pass to move, and importing the preset name from builds would be a cycle.
   - Waiting on the user: the Apache-2.0 text in the notices was copied from Git for Windows' local openssl LICENSE file,
     a source SSC.D303 says the user approves.
+- **337. Bisector review, cycle 2: two rulings.**
+  - Safety F1 stands: find_wall_bound drops its missing-target skip, as upstream has no such guard (SSC.D262).
+  - The two-zeros row no input can build (cycle 1 safety F5) is filed as an issue note under CT.R15 and its comment
+    corrected. No seam is added for it.
 
 ## Findings
 
