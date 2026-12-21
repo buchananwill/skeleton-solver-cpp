@@ -403,6 +403,30 @@ For the lead:
   - SSC.F126 is closed for unit 7: collision.cpp and its tests never call do_arrivals_share_moment, and upstream's
     arrivalsAreEqual is `compareArrivals === 0` at the held window, which the port uses. It stays open for unit 8's
     event order and node 7's other callers.
+- **384. Rulings on node 7 units 13 and 14 (4df0da2), cycle 1: both reports are accepted and go to one fresh implementer
+  on the same branch and worktree.** The safety review found no logic divergence from upstream's layer-links.ts, and
+  accepted all seven interpretations.
+  - **`layer_links.cpp` (694 lines) is split now, mechanically, before node 8 adds link_merge_gap_on_wall.** The
+    writers, births and settling, and the struck-piece walk stay together in layer_links.cpp, since both change when the
+    cut rules change and node 8's addition lands there (SSC.D280, S19). The partition queries and their helpers move to
+    a new source, and the slot reads and writes to an internal pair included by both. **The declarations stay in
+    layer_links.h as events §1's roster has them: a header may be defined across several sources, so there is no roster
+    change.** `count_exterior_steps` moves into exterior_graph (13 includers; compile cost is no reason to decline).
+    Each new source takes its registrations in solver/CMakeLists.txt, unity_smoke.cpp, numeric_unity.cpp with its
+    pragma, and the fp_guard include pair.
+  - Safety F1 to F8 (the settle row that passes under reverse order, the closed-ring row whose ring order equals index
+    order, the untested branches, the weak merge-gap row) and F9 (bounds checks on write_neighbour and link_birth's
+    store_links writes, with rows reaching edge_id -1 and out-of-range ids) are fixed. Safety F10 is declined: the eager
+    ring matches SSC.D275's "the caller gives the ring", and its cost is one orbit per split.
+  - **No solver/CHANGELOG.md line is owed:** layer_links.h and stored_links.h are private headers under solver/src, the
+    changelog covers the public headers and the version covers the public API and the output (single-loop §1; units 1 to
+    6 did the same).
+  - Style F1 to F39 are accepted (the duplicated read_stored_widdershins, the shared self-substitution step, the six
+    variant checks, the near-duplicate and nine-times-repeated test helpers).
+  - At integration, unit 7's branch and this one both append at the same places in solve_stages_rows.h,
+    solve_stages_tests.cpp, both CMakeLists, numeric_unity.cpp, the manifest and lint_waivers.py: keeping both sides
+    resolves each conflict, and after the merge both rows-function lists, both manifest sets (54 and 50, plus any
+    revision's change) and both source lists are checked (SSC.F123).
 
 ## Findings
 
