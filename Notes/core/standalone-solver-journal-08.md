@@ -227,6 +227,8 @@ For the lead:
     running could take down a compiler helper another build shares.
   - A run whose HEAD moves while it waits for the lock ends INCOMPLETE, closing the rest of F6: its Python rules and
     waivers were loaded before the wait.
+- **326. single-loop-terminal-decisions.md keeps the approved status its text had in the events spec.** 54e79ce moves
+  decisions 72 to 82 and the terminal declarations there unchanged, to bring the events spec under its line budget.
 
 ## Findings
 
