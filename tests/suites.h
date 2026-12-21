@@ -31,4 +31,5 @@ void add_headless_demo_class_tests();
 void add_headless_demo_look_tests();
 void add_interactive_demo_tests();
 void add_oracle_reader_outcome_tests();
+void add_oracle_reader_solve_index_tests();
 }
