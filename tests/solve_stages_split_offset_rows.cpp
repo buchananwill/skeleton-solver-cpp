@@ -72,7 +72,11 @@ void check_direct_strike_keeps_the_positive_zero_rate()
     std::optional<skeleton_solver::detail::split_offset> const found =
         skeleton_solver::detail::find_offset_by_direct_strike(state, instigator_id{strike_instigator}, strike_wall,
                                                               forward);
-    ASSERT_TRUE(found.has_value());
+    if (!found.has_value())
+    {
+        ADD_FAILURE() << "no split offset where one was expected";
+        return;
+    }
     expect_bits(found->at.distance.value, 0.0, "distance");
 }
 
