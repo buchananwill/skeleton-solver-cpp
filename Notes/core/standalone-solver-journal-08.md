@@ -168,6 +168,10 @@ For the lead:
 23. **The upstream reflex fix cures fuzz 199** (uncommitted when the session closed, on fix/weighted-reflex-test). Node
     8's proof spec and SSC.D328 keep fuzz 199 red, and holed-guard's specimen changes: amend them when the fix is
     ported. ISSUE reproducers 2a, 2b, 3a and 3b stay open upstream.
+24. **The upstream reflex fix is committed, 531ca56 on fix/weighted-reflex-test**, unreviewed and unpushed; this
+    supersedes the note above that it was uncommitted. The delegate was stopped before it reported. The upstream
+    checkout is left on that branch: switch it to its default branch at 206b78d before any oracle run. An untracked
+    Saved/ there was never accounted for. core's before figure is unchecked.
 
 ## Decisions
 
