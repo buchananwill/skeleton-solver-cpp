@@ -15,8 +15,7 @@ struct colliding_edges;
 struct solver_state;
 struct wavefront_segment;
 
-// linkInitialRings. It writes the slot of each id, which must exist: `create_bisector` pushes a `wavefront_links{}` and
-// an `accepted` entry per new edge id before anything links it, and this runs after every first bisector exists.
+// linkInitialRings; the slot of each id must exist.
 void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_at_node);
 // retireBisectors. A negative id is skipped as upstream skips it; every other id must have its slot, as above.
 void retire_bisectors(solver_state& state, std::span<edge_id const> ids);

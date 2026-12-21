@@ -38,16 +38,14 @@ void link_initial_rings(solver_state& state, std::span<edge_id const> bisector_a
     for (std::size_t node = 0; node < bisector_at_node.size(); ++node)
     {
         exterior_id const wall{static_cast<int>(node)};
-        edge_id const clockwise_wall =
-            to_edge_id(get_adjacent_exterior_edge(state.graph, wall, ring_direction::clockwise));
-        edge_id const widdershins_wall =
-            to_edge_id(get_adjacent_exterior_edge(state.graph, wall, ring_direction::widdershins));
-        // Exterior edge e leaves exterior node e, so a wall's id indexes the bisector born at its node.
-        store_links(
-            state, bisector_at_node[node],
-            wavefront_links{.clockwise = clockwise_link{wavefront_member{bisector_at_node[to_slot(clockwise_wall)]}},
-                            .widdershins =
-                                widdershins_link{wavefront_member{bisector_at_node[to_slot(widdershins_wall)]}}});
+        auto const get_bisector_at = [&bisector_at_node](exterior_id born_at) {
+            return wavefront_member{bisector_at_node[static_cast<std::size_t>(to_node_id(born_at).value)]};
+        };
+        exterior_id const clockwise_wall = get_adjacent_exterior_edge(state.graph, wall, ring_direction::clockwise);
+        exterior_id const widdershins_wall = get_adjacent_exterior_edge(state.graph, wall, ring_direction::widdershins);
+        store_links(state, bisector_at_node[node],
+                    wavefront_links{.clockwise = clockwise_link{get_bisector_at(clockwise_wall)},
+                                    .widdershins = widdershins_link{get_bisector_at(widdershins_wall)}});
     }
 }
 

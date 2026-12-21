@@ -14,7 +14,7 @@ namespace skeleton_solver::detail
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(hypotenuse_avoids_fusion)
 
 // V8's approach for two operands; see THIRD_PARTY_NOTICES.md.
-double compute_hypotenuse(double first, double second)
+double compute_hypotenuse_slow(double first, double second)
 {
     double const first_size = std::fabs(first);
     double const second_size = std::fabs(second);

@@ -112,17 +112,16 @@ void check_source_offsets()
 // Events 83: the separation's basis first, the wall's second.
 void check_worked_cross()
 {
-    constexpr double inward = 0.7071067811865476;
-    vector2 const bisector = point(inward, inward);
+    vector2 const bisector = point(diagonal_unit, diagonal_unit);
     vector2 const wall = point(0, 1);
     expect_bits(skeleton_solver::detail::project_to_perpendicular(skeleton_solver::detail::separation_basis{bisector},
                                                                   skeleton_solver::detail::wall_basis{wall},
                                                                   skeleton_solver::detail::vector_length{1.0}),
-                inward, "bisector against wall");
+                diagonal_unit, "bisector against wall");
     expect_bits(skeleton_solver::detail::project_to_perpendicular(skeleton_solver::detail::separation_basis{wall},
                                                                   skeleton_solver::detail::wall_basis{bisector},
                                                                   skeleton_solver::detail::vector_length{1.0}),
-                -inward, "wall against bisector");
+                -diagonal_unit, "wall against bisector");
 }
 
 void check_travel(travel_row const& row)

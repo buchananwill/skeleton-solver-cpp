@@ -105,6 +105,22 @@ It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontie
     *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release
     and report its version, and the library covers every capability listed in node 2.
 
+## Spikes
+
+A spike answers a question and ships nothing. It is not a node: no node waits on it, and it is scheduled by the user.
+
+- **Bevy wrapper** (launches when the freeze lifts, beside the close of nodes 7 and 9, which it does not depend on). Can [Bevy](https://bevyengine.org), a Rust game engine, use this library through a
+  wrapper over `solver/`, or would it need a Rust port? The starting view is a wrapper, built from `solver/`'s sources by
+  a crate's `build.rs` through `cxx` or a C interface, with Crubit judged too heavy for so small a surface. To settle:
+  - whether a native build gives the goldens' bits under flags `build.rs` chooses;
+  - whether the sources build for `wasm32-unknown-unknown`, Bevy's usual web target, which has no C++ standard library of
+    its own. A failure there counts towards a port and does not decide it: browser games have other routes, such as the
+    TypeScript solver with three.js;
+  - which of `cxx` and a hand-written C interface carries the public types with less to keep in step;
+  - what a port would cost to write and to hold bit for bit with the C++.
+  The build and web questions need no finished solver. The golden comparison needs node 7. A real Bevy package would be a
+  second engine package, which the vision and `CLAUDE.md` would have to allow first.
+
 ## State of the nodes
 
 As of 2026-12-21, at the arc's journal 8. The arc branch has 4,769 passed and one named red on the three closing

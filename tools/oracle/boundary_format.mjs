@@ -11,7 +11,7 @@ import {
     normalisationLine, point, provenanceLines, refusalLine, refusalWords, token,
 } from './format_writer.mjs';
 import {OUTLINE_PREDICATES} from './boundary_probe.mjs';
-import {boundaryId, boundaryPath} from './boundary_shapes.mjs';
+import {BOUNDARY_NAMING, boundaryPath} from './boundary_shapes.mjs';
 import {namingCase} from './solve_record.mjs';
 
 /** Scope §1's thirteen diagnostic kinds, in its order, as upstream spells them: the `blocking` lines of the index. */
@@ -51,7 +51,7 @@ export function formatBoundaryCase({item, outcome, forSolve}) {
     return namingCase(item, () => {
         const result = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : preparedLines(outcome.prepared);
         return fileText(['skeleton_boundary 1', ...inputLines(item), ...result, ...forSolveLines(forSolve), 'end']);
-    }, boundaryId);
+    }, BOUNDARY_NAMING);
 }
 
 export function formatBoundaryIndex({blocking, corpusOutlines, cases}) {

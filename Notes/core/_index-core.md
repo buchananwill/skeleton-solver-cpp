@@ -78,9 +78,13 @@ date: 2026-12-17
   event time closes no ring.
 - [Leftover .saving directory](./ISSUE-leftover-saving-directory.md): issue: a directory a crashed save leaves
   behind blocks saving that path, and the staged-write refusal has no test.
+- [Anchor pair guard unreached](./ISSUE-unreached-anchor-pair-guard.md): issue: no test reaches coincidence's guard
+  against two anchors within the floor.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
   can fail on.
+- [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
+  `minimum` keeps -0 over a held +0.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.

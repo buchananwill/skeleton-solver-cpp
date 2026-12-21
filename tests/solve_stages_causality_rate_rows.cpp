@@ -11,7 +11,6 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cmath>
-#include <cstddef>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -100,8 +99,7 @@ graph make_antiparallel_scene()
 
 graph make_tilted_wall_scene(vector2 basis)
 {
-    graph scene = make_antiparallel_scene();
-    scene.edges[static_cast<std::size_t>(opposite_wall.value.value)].basis = basis;
-    return scene;
+    return make_scene_with_wall_basis(make_antiparallel_scene(),
+                                      skeleton_solver::exterior_id{opposite_wall.value.value}, basis);
 }
 }

@@ -8,12 +8,11 @@ import {assertBoundaryCoverage} from './boundary_coverage.mjs';
 import {gatherBoundaryCases} from './boundary_corpus.mjs';
 import {DIAGNOSTIC_KINDS} from './boundary_format.mjs';
 import {EXTENT_REFUSAL, degenerateExtentOf, outlineOf, prepareRaw} from './boundary_probe.mjs';
-import {boundaryId} from './boundary_shapes.mjs';
+import {BOUNDARY_NAMING, hasHoles} from './boundary_shapes.mjs';
 import {answerOrRefusal, assertSame, namingCase} from './solve_record.mjs';
 
 /** The vertices of each loop of an input: the outline's, then each hole's. */
 export const loopsOf = ({vertices, options}) => [vertices, ...(options.holes ?? []).map(hole => hole.vertices)];
-const hasHoles = ({options}) => (options.holes ?? []).length > 0;
 
 /** Whether every vertex of every loop is one point: the zero side that DIFF-66 keeps (decision 44). */
 function isCoincident(item) {
@@ -79,7 +78,7 @@ export function recordBoundaryCase(upstream, item) {
         const forSolve = hasHoles(item) ? undefined : forSolveOf(upstream, item);
         const outcome = outcomeOf(upstream, raw, refusedForExtent);
         return {item, outcome, forSolve, observed: raw.observed, flagged, coincident};
-    }, boundaryId);
+    }, BOUNDARY_NAMING);
 }
 
 /** The index's data: upstream's classes of the 13 kinds, the corpus outlines that meet a predicate, the cases. */

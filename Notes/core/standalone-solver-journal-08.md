@@ -342,6 +342,14 @@ For the lead:
   until node 7's data was beside node 10's: one core loader, and one shared case-file half of writtenFiles and
   expectedFiles. They go with node 10's first repair round. compareTrees keeps 25cc3bd's (full, jitless) order, which
   the integrator's brief had from the older commit.
+- **349. The user, 2026-12-21: The roadmap gains a spike: a Bevy wrapper.** It asks whether Bevy can use the library
+  through a wrapper or needs a Rust port. It is not a node, nothing waits on it, and it is not scheduled.
+- **350. The user, 2026-12-21: The Bevy spike launches when the freeze lifts, beside the close of nodes 7 and 9.** A
+  failed web build would not by itself rule out a wrapper: the TypeScript solver already serves browsers with three.js.
+- **351. Node 7's drafted work is merged into the arc, and the arc's figure is 4,907 passed with one named red.** Units
+  5, 8, 9 and 10 and the oracle data join units 1 to 4 and 6. verify and tooling passed at fd04251. Unit 7 and units 11
+  onward are unwritten. Now due: node 1's unit 2 close (SSC.D335), the C++ audit fixes (SSC.D322, SSC.D323), and node
+  10's verify.
 
 ## Findings
 

@@ -1,0 +1,136 @@
+skeleton_case 1
+loops 1
+loop 0 6
+vertex 0 0 8 0
+vertex 0 1 8 2
+vertex 0 2 12 2
+vertex 0 3 12 10
+vertex 0 4 0 10
+vertex 0 5 0 0
+weights 0 6 1 1 1 1 1 2
+option perceptual_floor -
+option noise_floor -
+option winding -
+outcome solved
+complete 1
+normalisation 6 5 0.0625 16 0
+vertex_to_node 0 6 5 4 3 2 1 0
+edge_to_edge 0 6 4 3 2 1 0 5
+reversed 0 1
+diagnostics 1
+diagnostic 0 winding_normalised
+exterior_nodes 6
+exterior_weights 6 1 1 1 1 1 2
+loop_table 1
+loop_span 0 0 6
+snapshots 5 -
+snapshot 0 6 12
+node 0 0 0
+node 1 0 10
+node 2 12 10
+node 3 12 2
+node 4 8 2
+node 5 8 0
+in 0 1 5
+in 1 1 0
+in 2 1 1
+in 3 1 2
+in 4 1 3
+in 5 1 4
+out 0 2 0 6
+out 1 2 1 7
+out 2 2 2 8
+out 3 2 3 9
+out 4 2 4 10
+out 5 2 5 11
+edge 0 0 0 1
+edge 1 1 1 0
+edge 2 2 0 -1
+edge 3 3 -1 0
+edge 4 4 0 -1
+edge 5 5 -1 0
+edge 6 0 0.4472135954999579 0.8944271909999159
+edge 7 1 0.7071067811865475 -0.7071067811865475
+edge 8 2 -0.7071067811865475 -0.7071067811865475
+edge 9 3 -0.7071067811865475 0.7071067811865475
+edge 10 4 -0.7071067811865475 0.7071067811865475
+edge 11 5 -0.4472135954999579 0.8944271909999159
+target 0 1
+target 1 2
+target 2 3
+target 3 4
+target 4 5
+target 5 0
+target 6 -
+target 7 -
+target 8 -
+target 9 -
+target 10 -
+target 11 -
+interior 6 0 5 1.7976931348623157e+308
+interior 7 1 0 1.7976931348623157e+308
+interior 8 2 1 1.7976931348623157e+308
+interior 9 3 2 1.7976931348623157e+308
+interior 10 4 3 1.7976931348623157e+308
+interior 11 5 4 1.7976931348623157e+308
+max_offset 6 5
+max_offset 7 -
+max_offset 8 10
+max_offset 9 8
+max_offset 10 -
+max_offset 11 5
+culled 6 0
+culled 7 0
+culled 8 0
+culled 9 0
+culled 10 0
+culled 11 0
+snapshot 1 7 13
+node 6 6 4
+in 6 2 10 11
+out 6 1 12
+edge 12 6 1 0
+target 10 6
+target 11 6
+target 12 -
+interior 12 5 3 1.7976931348623157e+308
+max_offset 12 2
+culled 12 0
+snapshot 2 8 14
+node 7 10 4
+in 7 2 9 12
+out 7 1 13
+edge 13 7 -0.4472135954999579 0.8944271909999159
+target 9 7
+target 12 7
+target 13 -
+interior 13 5 2 1.7976931348623157e+308
+max_offset 13 5
+culled 13 0
+snapshot 3 10 16
+node 8 3.333333333333334 6.666666666666666
+node 9 8.666666666666666 6.666666666666666
+in 8 2 6 7
+in 9 2 8 13
+out 8 1 14
+out 9 1 15
+edge 14 8 1 0
+edge 15 9 -1 0
+target 6 8
+target 7 8
+target 8 9
+target 13 9
+target 14 -
+target 15 -
+interior 14 1 5 1.7976931348623157e+308
+interior 15 5 1 1.7976931348623157e+308
+max_offset 14 3.333333333333334
+max_offset 15 3.333333333333333
+culled 14 0
+culled 15 0
+snapshot 4 10 16
+in 8 3 6 7 15
+in 9 3 8 13 14
+target 14 9
+target 15 8
+end
