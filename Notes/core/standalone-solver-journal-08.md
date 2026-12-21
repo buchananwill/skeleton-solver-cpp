@@ -229,6 +229,12 @@ For the lead:
     waivers were loaded before the wait.
 - **326. single-loop-terminal-decisions.md keeps the approved status its text had in the events spec.** 54e79ce moves
   decisions 72 to 82 and the terminal declarations there unchanged, to bring the events spec under its line budget.
+- **327. The user, 2026-12-21: flat_stretch's from and to share plan_node under CPS.R70's directed-edge exception, and
+  are written with designated initialisers.**
+  - CPS.R70's exception reads "which are both node ids or node indices".
+  - The node 8 spec keeps from and to adjacent and requires designated initialisers for flat_stretch.
+  - ridges gets a type distinct from stretches: the two vectors mean different things and no exception covers them.
+  - Both spec changes are made with the node 8 amendment of the step failure table.
 
 ## Findings
 
