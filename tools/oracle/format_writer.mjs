@@ -178,11 +178,15 @@ export function formatTrace(record) {
     ]);
 }
 
+/** A record's case file as `{path, text}`, as `naming` files it. */
+export const writtenCaseFile = (record, naming) =>
+    ({path: naming.pathOf(record.item, 'case'), text: formatCase(record, naming)});
+
 /** A record's case file and, unless it was refused, its trace file, each as `{path, text}` as `naming` files it. */
 export function writtenFiles(record, naming) {
     const {item} = record;
     return [
-        {path: naming.pathOf(item, 'case'), text: formatCase(record, naming)},
+        writtenCaseFile(record, naming),
         ...isRefused(record) ? [] : [{path: naming.pathOf(item, 'trace'), text: formatTrace(record)}],
     ];
 }

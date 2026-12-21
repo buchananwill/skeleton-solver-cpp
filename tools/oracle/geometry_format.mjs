@@ -9,10 +9,13 @@ import {writeDataSet} from './data_sets.mjs';
 import {doubleHex} from './double_bits.mjs';
 import {digestOfLines} from './geometry_digest.mjs';
 import {STRIP_POLICIES} from './geometry_words.mjs';
-import {fileText, formatCase, formatNumber, list, point, provenanceLines} from './format_writer.mjs';
+import {fileText, formatNumber, list, point, provenanceLines, writtenCaseFile} from './format_writer.mjs';
 
 /** Where a case's geometry file lies under the geometry directory, or with `case` an exhibit's graph beside it. */
 export const geometryFile = ({suite, name}, extension = 'geometry') => `${suite}/${name}.${extension}`;
+
+/** How an exhibit's graph is named and filed: the case corpus's names, beside its geometry file. */
+export const EXHIBIT_NAMING = {identify: CASE_NAMING.identify, pathOf: geometryFile};
 
 const pointList = (points, spell) => list(points, held => point(held, spell));
 
@@ -117,8 +120,7 @@ export function formatGeometryIndex({fractions, cases}) {
 export function writeGeometry({records, exhibitRecords, index}, directory) {
     const files = [
         ...records.map(record => ({path: geometryFile(record.item), text: formatGeometryCase(record)})),
-        ...exhibitRecords.map(record =>
-            ({path: geometryFile(record.item, 'case'), text: formatCase(record, CASE_NAMING)})),
+        ...exhibitRecords.map(record => writtenCaseFile(record, EXHIBIT_NAMING)),
     ];
     writeDataSet({files, index: formatGeometryIndex(index)}, directory);
 }

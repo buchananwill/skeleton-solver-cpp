@@ -336,13 +336,11 @@ describe('the geometry data', () => {
         });
 
         it('fails where a copy of core compiled anew answers otherwise, and the coverage sees no face walked', () => {
-            const forged = {...upstream, freshCore: math => {
-                const fresh = upstream.freshCore(math);
-                return {
-                    ...fresh,
-                    computeStrips: (result, options) => fresh.computeStrips(result, options).map(strip =>
-                        ({...strip, supportingEdgeWeights: strip.supportingEdgeWeights.map(weight => weight + 1)})),
-                };
+            const forged = {...upstream, freshSolver: math => {
+                const fresh = upstream.freshSolver(math);
+                const computeStrips = (result, options) => fresh.core.computeStrips(result, options).map(strip =>
+                    ({...strip, supportingEdgeWeights: strip.supportingEdgeWeights.map(weight => weight + 1)}));
+                return {...fresh, core: {...fresh.core, computeStrips}};
             }};
             assert.throws(() => recordGeometryCases(forged, [hostile]), /compiled anew answered otherwise/);
             assert.throws(() => observeFallbackWalks(upstream, () => 0), /no face walked/);

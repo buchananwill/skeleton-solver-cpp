@@ -3,7 +3,7 @@
 // which holds no state that another run left, and nothing of upstream's conditions is restated.
 import {withPreciseCoverage} from './coverage_session.mjs';
 import {doubleHex} from './double_bits.mjs';
-import {isCoreInstanceOf, straightSkeleton} from './upstream_modules.mjs';
+import {isSolverInstanceOf, straightSkeleton} from './upstream_modules.mjs';
 
 const STRIPS_MODULE = straightSkeleton('strip-decomposition');
 const FACE_WALK = 'traceFace';
@@ -36,10 +36,10 @@ function callsOf(scripts, name) {
  * missed the module would also give.
  */
 export function observeFallbackWalks(upstream, ask) {
-    const isStrips = url => isCoreInstanceOf(url, STRIPS_MODULE);
+    const isStrips = url => isSolverInstanceOf(url, STRIPS_MODULE);
     // Call counts alone: blocks are not asked for.
     return withPreciseCoverage(isStrips, take => {
-        const answer = ask(upstream.freshCore(Math));
+        const answer = ask(upstream.freshSolver().core);
         const scripts = take();
         if (callsOf(scripts, FACE_WALK) === 0) throw new Error('the observation saw no face walked');
         return {answer, fallbackWalks: callsOf(scripts, FALLBACK_WALK)};

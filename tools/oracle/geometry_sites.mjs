@@ -7,7 +7,7 @@ import {askQueries} from './geometry_queries.mjs';
 
 export function directionSites(upstream) {
     const {math, directions} = recordingMath();
-    const core = upstream.freshCore(math);
+    const core = upstream.freshSolver(math).core;
     for (const geometryCase of rosterGeometryCases(upstream)) askQueries(core, geometryCase);
     return directions();
 }

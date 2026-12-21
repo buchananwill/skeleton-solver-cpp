@@ -3,15 +3,14 @@
 // that node 7 ports. Answers with the failures; empty: proved.
 import {SOLVE_DIRECTORY} from './data_sets.mjs';
 import {BOUNDARY_NAMING} from './boundary_shapes.mjs';
-import {expectedFiles, indexFailures, matchesLive, proveDataSet} from './proof.mjs';
+import {expectedFiles, indexFailures, liveCheck, proveDataSet} from './proof.mjs';
 import {findCoverageGaps} from './solve_coverage.mjs';
 import {corpusSingleLoopCases} from './solve_corpus.mjs';
 import {formatSolveIndex, parseSolveIndex} from './solve_format.mjs';
 
 /** The index and every file of `gathered` read back against it. */
 export function proveSolveFiles({index, records}, directory) {
-    const files = records.flatMap(record => expectedFiles(record, BOUNDARY_NAMING)
-        .map(({path, parse, expected}) => ({path, check: matchesLive(parse, expected)})));
+    const files = records.flatMap(record => expectedFiles(record, BOUNDARY_NAMING).map(liveCheck));
     return proveDataSet(directory, SOLVE_DIRECTORY, {
         index: indexFailures(formatSolveIndex, parseSolveIndex, index),
         files,

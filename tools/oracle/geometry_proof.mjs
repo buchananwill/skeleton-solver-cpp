@@ -2,12 +2,11 @@
 // every case file and exhibit graph read back against a fresh gather from upstream, bit for bit; decision 3's counts,
 // held here apart from the case list; and the branches that decision 6 requires. Answers with the failures; empty:
 // proved.
-import {parseCase} from './format_reader.mjs';
 import {GEOMETRY_DIRECTORY} from './data_sets.mjs';
 import {findBranchGaps} from './geometry_branches.mjs';
-import {formatGeometryIndex, geometryFile} from './geometry_format.mjs';
+import {EXHIBIT_NAMING, formatGeometryIndex, geometryFile} from './geometry_format.mjs';
 import {parseGeometryCase, parseGeometryIndex} from './geometry_read.mjs';
-import {asParsed, indexFailures, matchesLive, proveDataSet} from './proof.mjs';
+import {expectedCaseFile, indexFailures, liveCheck, matchesLive, proveDataSet} from './proof.mjs';
 
 /** Decision 3's counts of the completely solved roster cases of each suite, and of the cases of each kind. */
 const ROSTER_SUITE_COUNTS = {single: 59, weighted: 10, holed: 21};
@@ -41,10 +40,7 @@ export function proveGeometryFiles({records, exhibitRecords, index}, directory) 
             path: geometryFile(record.item),
             check: matchesLive(parseGeometryCase, asParsedGeometry(record)),
         })),
-        ...exhibitRecords.map(record => ({
-            path: geometryFile(record.item, 'case'),
-            check: matchesLive(parseCase, asParsed(record)),
-        })),
+        ...exhibitRecords.map(record => liveCheck(expectedCaseFile(record, EXHIBIT_NAMING))),
     ];
     return proveDataSet(directory, GEOMETRY_DIRECTORY, {
         index: indexFailures(formatGeometryIndex, parseGeometryIndex, index),

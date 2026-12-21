@@ -29,15 +29,14 @@ export const NUMERIC_MODULES = [
 const INSTANCE_MARK = '?';
 const NUMERIC_KIND = 'numeric';
 const SOLVER_KIND = 'solver';
-const CORE_KIND = 'core';
 const kindPrefix = kind => `${INSTANCE_MARK}${kind}=`;
 const instanceName = (kind, count) => `${kindPrefix(kind)}${count}`;
 /** The path of the module that a script was compiled from, in whichever instance it was named. */
 export const pathOfScript = url => url.split(INSTANCE_MARK)[0];
 export const isNumericScript = url => NUMERIC_MODULES.includes(pathOfScript(url));
 export const isSolverInstance = url => url.includes(kindPrefix(SOLVER_KIND));
-/** Whether a script's name is that of the module at `path` in an instance that `freshCore` compiled. */
-export const isCoreInstanceOf = (url, path) => url.startsWith(`${path}${kindPrefix(CORE_KIND)}`);
+/** Whether a script's name is that of the module at `path` in an instance that `freshSolver` compiled. */
+export const isSolverInstanceOf = (url, path) => url.startsWith(`${path}${kindPrefix(SOLVER_KIND)}`);
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
@@ -127,7 +126,7 @@ function compilerOptions(ts, sources) {
 const transpiled = ({ts, options, sources}, path) =>
     ts.transpileModule(sources.get(path), {compilerOptions: options, fileName: path}).outputText;
 
-/** Counts the instances that `freshNumeric`, `freshSolver` and `freshCore` gave, which name their scripts apart. */
+/** Counts the instances that `freshNumeric` and `freshSolver` gave, which name their scripts apart. */
 let freshInstances = 0;
 
 /**
@@ -173,16 +172,15 @@ export function loadUpstream(root, sources) {
         freshNumeric: math =>
             mergedExports(NUMERIC_MODULES.map(
                 loaderOf(compilation, instanceName(NUMERIC_KIND, ++freshInstances), math))),
-        // The solver compiled anew, for block coverage of a solve, under names of its own (see `freshNumeric`).
-        freshSolver: () => {
-            const loadFresh = loaderOf(compilation, instanceName(SOLVER_KIND, ++freshInstances), Math);
+        // Core and its probe compiled anew, under names of their own (see `freshNumeric`): for the coverage of a
+        // solve, and to observe upstream's geometry through a `Math` of its own.
+        freshSolver: (math = Math) => {
+            const loadFresh = loaderOf(compilation, instanceName(SOLVER_KIND, ++freshInstances), math);
             return {core: loadFresh(ENTRIES.core), probe: loadFresh(ENTRIES.probe)};
         },
         typescript: ts,
         transpiledSource: path => transpiled(compilation, path),
         unwatchedRingsOfWavefront: entries.core.ringsOfWavefront,
-        // The whole of core compiled anew, to observe upstream's geometry through a `Math` of its own.
-        freshCore: math => loaderOf(compilation, instanceName(CORE_KIND, ++freshInstances), math)(ENTRIES.core),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),
