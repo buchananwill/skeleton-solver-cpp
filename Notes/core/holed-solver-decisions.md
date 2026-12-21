@@ -354,7 +354,7 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 28. **The test's clauses run in §1's order, each over every item before the next clause**, with upstream's written
     comparisons: a front is off by `abs(inward distance - weight * time) > floor`, so NaN passes; a stretch is short on
     `!(length > flat_stretch_bar_floors * floor)`, so NaN is short; lengths are `size_of_vector`, never
-    `compute_hypotenuse`; a piece is cut at a node within the floor of its line and more than the floor from both ends;
+    a hypotenuse; a piece is cut at a node within the floor of its line and more than the floor from both ends;
     and pairs of nodes are kept in first-seen order.
 29. **A level member is one whose parents are antiparallel, and every level member must be newborn**; on a ring of
     more than one node each runs along the first stretch at its node whose walls are its parents, its clockwise parent
@@ -394,7 +394,7 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
     edges (a source with no target still counting, DIFF-32), and reports its largest gap over every ordered pair where
     one exceeds the floor**, the first kept on a tie. Time order reads each node at its least wall, an exterior node or
     one with no wall at `(0, 1)`, and reports an edge whose gap from source to target exceeds the floor.
-41. **Planarity compares every pair of arcs longer than the floor by `compute_hypotenuse`**, each side's signed
+41. **Planarity compares every pair of arcs longer than the floor by `compute_hypotenuse_slow`**, each side's signed
     distance from the other's line being `(p.x - from.x) * uy - (p.y - from.y) * ux`; a pair crosses where each arc's
     two distances both exceed the floor in magnitude and differ in sign.
 

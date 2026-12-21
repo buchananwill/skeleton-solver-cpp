@@ -400,6 +400,10 @@ For the lead:
 - **360. The user, 2026-12-21: The first work after the freeze lifts is restricting the ARM64 lint pass to files that
   branch on the architecture.** It is small and removes duplicated work of no value. The per-file cache of SSC.D359
   follows it early. The headline of SSC.D358 is unchanged.
+- **361. All the drafted code is merged and the spent worktrees are retired.** The last merge is 0a4a7ea, verified at
+  aa495af: 6,351 passed with one named red on the three closing presets, the arc's figure. 50 worktrees are removed;
+  audit-1, msvc-probe, viewer-spike and benchmark-spec remain. Node 8's decisions 28 and 41 now name the hypotenuse they
+  mean, since compute_hypotenuse is the fast form. The user sets a hard stop: the C++ side wraps here.
 
 ## Findings
 
