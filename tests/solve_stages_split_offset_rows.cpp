@@ -1,4 +1,5 @@
 #include "arrival.h"
+#include "exterior_graph.h"
 #include "geometry_roles.h"
 #include "ray_intersection.h"
 #include "solve_stages_arrival_values.h"

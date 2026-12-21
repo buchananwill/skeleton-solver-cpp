@@ -1,4 +1,3 @@
-#include "collision_event.h"
 #include "edge_queries.h"
 #include "graph_edits.h"
 #include "solve_stages_checks.h"

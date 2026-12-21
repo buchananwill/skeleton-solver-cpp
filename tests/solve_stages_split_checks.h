@@ -4,7 +4,6 @@
 #include "collision_event.h"
 #include "ray_intersection.h"
 #include "step_failure.h"
-#include "wavefront_member.h"
 
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
