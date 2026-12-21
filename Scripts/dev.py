@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 try:
     import builds
+    import lint_files
     import gate_checks
     import lint
     import pictures
@@ -62,6 +63,31 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     # The journal's tests run git by name.
     failed = programs.stream(command, programs.with_git(toolchain.environment), REPOSITORY)
     return verdict_of(failed)
+
+
+def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
+    import agent_context
+    from pathlib import Path
+
+    return verdict_of(agent_context.check(REPOSITORY, Path.home()))
+
+
+def validate_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
+    scope = ("--", ".", ":(exclude,top)ue-src")
+    changes = [programs.git(REPOSITORY, "diff", *options, "--no-renames", "--name-only", "-z", *scope)
+               for options in ((), ("--cached",))]
+    changes.append(programs.git(REPOSITORY, "ls-files", "--others", "--exclude-standard", "-z", *scope))
+    names = sorted({name for listing in changes for name in listing.split("\0") if name})
+    results = [agent_operation(toolchain, paths)]
+    cpp = [name for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
+    if cpp:
+        results.append(lint_operation(toolchain, cpp))
+    if any(name.startswith("Notes/") for name in names):
+        command = [sys.executable, "-B", "Scripts/notes_schema.py", "check"]
+        results.append(verdict_of(programs.stream(command, toolchain.environment, REPOSITORY)))
+    if any(name.startswith("Scripts/") and name.endswith(".py") for name in names):
+        results.append(tooling_operation(toolchain, paths))
+    return worst(results)
 
 
 def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Verdict]:
@@ -134,6 +160,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
+    "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills"),
+    "validate-changes": Operation(validate_operation, "", "select checks for local changes"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 
