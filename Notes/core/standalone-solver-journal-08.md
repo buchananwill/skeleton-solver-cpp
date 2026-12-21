@@ -296,6 +296,8 @@ For the lead:
 - **338. The event order revision renames its hypotenuse calls to compute_hypotenuse_slow.** coincident_events.cpp:110
   and :146 and event_order.cpp:280 at 71932f8 would otherwise bind to the fast form on merging b92ca0e, with no textual
   conflict (SSC.D314). The hypotenuse revision's rebuttal of safety F3 is upheld: SSC.D293 names the two functions.
+- **339. Node 10 data review F19 is upheld:** the numeric gather asks for the geometry queries alone rather than running
+  the whole geometry recorder and its checks, so a fault in one data set does not fail the other's export.
 
 ## Findings
 
