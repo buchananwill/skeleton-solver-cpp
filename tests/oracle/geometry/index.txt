@@ -1,5 +1,5 @@
 skeleton_geometry_index 1
-upstream 206b78d9c5604c3f42eea67ad9ea30da7d26be00
+upstream 6ae0121522a3c5b3b97389ca10457d404b31f8b6
 runtime node 24.6.0 v8 13.6.233.10-node.24 win32 x64
 compiler typescript 5.9.3 3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675
 fractions 6 0 0.2 0.25 0.5 0.6 1
