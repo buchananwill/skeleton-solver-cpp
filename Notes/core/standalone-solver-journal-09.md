@@ -387,6 +387,22 @@ For the lead:
     once, the shared DIRECTIVE and CONTINUED_LINE reused, the unreached-branch message true when only x86-64 ran, the
     lazy read's reason stated at the place it matters, dated counts removed from contract text, lines wrapped at 120 and
     lint-decisions.md kept under its 500-line budget (488 now).
+- **383. Rulings on node 7 unit 7 (baf6623), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.** The safety review found no deviation from upstream in collision.cpp, and accepted all
+  seven interpretations except the 1e-12 tolerance.
+  - Safety F1: the zero-distance row asserts exact bits (its stated reason for a tolerance is false: strict IEEE gives L
+    2.8284271247461903, d 0.7071067811865475, units 4.0, position (0, 2)). F2: the failure-not-memoised gap gets its
+    issue note, as the other CT.R15 comments cite one. F3 to F6: rows are added or strengthened (tied events given in a
+    non-ascending id order so a no-op sort fails; NaN and non-finite rows for the phantom path and the best sort; a
+    refused-strike reflex instigator in price_against_wall; weighted cancellation and a combined rate at the `<=`
+    bound).
+  - Style F1 to F31: all accepted: the duplicated acceptance check and adjacency ternary in collision.cpp become one
+    each, the arrival wrappers take the `<role>_arrival` names and are not renamed back, the test helpers that copy
+    existing ones (expected_split, make_strip_state and its siblings, make_colliding_edges) reuse them, and the repeated
+    crossing states and wall-weight shapes become one each.
+  - SSC.F126 is closed for unit 7: collision.cpp and its tests never call do_arrivals_share_moment, and upstream's
+    arrivalsAreEqual is `compareArrivals === 0` at the held window, which the port uses. It stays open for unit 8's
+    event order and node 7's other callers.
 
 ## Findings
 
