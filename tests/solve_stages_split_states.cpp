@@ -29,11 +29,7 @@ void add_downward_ends(solver_state& state, vector2 from_basis);
 
 solver_state make_strike_state(vector2 instigator_basis)
 {
-    return make_ringed_strip(hand_bisector{.source = node_id{0},
-                                           .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                           .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                           .basis = instigator_basis},
-                             point(0, -1));
+    return make_ringed_strip(make_vertex_zero_bisector(instigator_basis), point(0, -1));
 }
 
 solver_state make_two_segment_strike_state()

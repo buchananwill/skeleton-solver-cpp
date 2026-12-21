@@ -124,6 +124,15 @@ coverage, not as passes.
    both reviews.
 10. **solver-u6 is now e6ec487.** It is the unfinished revision named in the state section. Finish it (manifest rows,
     line lengths, events spec file list) before its renewed reviews.
+11. **fix/audit-3 is integrated at 03cf80b, unbuilt.** The named red is now
+    skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, not the name items above give.
+    solve_stages_arrival_construction_tests.cpp still spells a quiet NaN twice against SSC.D315: fix in the next
+    revision. single-loop-events-decisions.md is 501 lines after the merge, over its budget.
+12. **solver-u6 is revised at 5619175, unbuilt, in cycle 2 review.** Verifier watch points: a possible
+    modernize-use-auto at find_struck_segment, possibly stale include-cleaner waivers for
+    solve_stages_splits_pun_checks.cpp, and the unconfirmed lane case non_finite.unmet_forward_ray_is_refused.
+13. **solver-u6 is at a4bb605, unbuilt, queued for the verifier behind the audit repair.** The events spec is 513 lines
+    there and needs splitting at integration.
 
 ## 5. Open items
 
@@ -175,5 +184,65 @@ For the lead:
 - **317. Unit 6's split_offset.{h,cpp} is accepted, and the events spec's file list gains it.** e6ec487 moves offset
   pricing there in answer to the node7-u6 cycle 1 style review, and moves the fusion probe with the arithmetic, as
   single-loop decision 49 requires. The finishing revision amends the file list of single-loop-events-decisions.md.
+- **318. The user, 2026-12-21: New code is frozen until the drafted work is woven back together.** Session 6 was an
+  aggressive fan-out, and this session integrates it. Session 7 explored vendor-neutral agent tooling.
+  - Allowed: revisions reviewers asked for, integration and conflict fixes, fixes for audit findings, and reviews and
+    builds.
+  - Waiting: anything not yet drafted, including the remaining node 7 units, node 8 and the benchmarks.
+  - The Opus audit of 8b24811..d5d81f9 runs now, alongside integration, and again before any merge to main.
+- **319. make_vertex_zero_bisector stays in solve_stages_checks.h.** 302e1ee hoisted it where the cycle 2 style finding
+  F6 of the audit repair put it, beside hand_bisector and add_hand_bisector. A header and source pair for one helper
+  would add more than CPS.R10 saves in a test header.
+- **320. The events spec declares split_offset.h's interface, not only its name.** This upholds finding F29 of the unit
+  6 cycle 2 style review. A roster that names a header fixes its declarations. This completes SSC.D317.
+- **321. wall_queries.{h,cpp} is accepted and stays in the events spec's file list.** a4bb605 adds it in answer to the
+  unit 6 cycle 2 style review: it holds the wall basis that had three copies, and it does no arithmetic of its own, so
+  single-loop decision 49 gives it no fusion probe. All 32 cycle 2 findings are answered as fixed, so unit 6 waits only
+  for the verifier.
+- **322. The Opus audit of 8b24811..d5d81f9 is accepted: 45 findings, the two unconfirmed ones upheld.** F44: unlock
+  explicitly before closing. F45: cross_multiply breaks single-loop decision 51.
+  - Lint lock (F4 to F8, F19 to F22, F35, F41 to F44) is fixed now on its own branch. For F4 the job kills its processes
+    when closed. For F5 the lock folder must not depend on the environment.
+  - The C++ findings (F10 to F18, F27 to F34, F45) are fixed once the audit 3 repair is on the arc, since both touch the
+    same tests.
+  - The agent-check and validate-changes findings (F9, F23 to F26, F36 to F40) wait on the user's ruling on keeping
+    those operations.
+  - F1 to F3 wait on the user's ruling on the upstream defect.
+  - A check that waited for the lock does not prove the commit it printed until F6 is fixed. No tree under verification
+    is written into.
+- **323. The user, 2026-12-21: A step failure's description comes from a table checked at compile time, not from a
+  switch.**
+  - step_failure_kind gains a last member, `count`, which is no failure.
+  - A constexpr array of {kind, description} rows, and a static_assert that its size is count, that row i holds kind i
+    and that no description is empty.
+  - describe_step_failure is a bounds-checked index. check_failure_sentences and its hand-copied list go.
+  - Node 8's diagnostic mapping becomes a column of the same table, and its spec is amended to match.
+  - It is made with the C++ audit fixes, after the audit 3 repair is on the arc.
+- **324. The audit 3 repair is merged into the arc, and the arc's figure is 4,717 passed with one named red.** The red
+  is skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, on the three closing presets at 7bdaa3f, and the
+  merged tree differs from it under Notes alone. tooling passed 484 tests at 302e1ee. Later topics are measured against
+  this.
+- **325. Two rulings on the lint lock fix c3b1987.**
+  - Kill-on-close applies to lint's clang jobs alone. F4 is about lint's orphans, and killing what a build leaves
+    running could take down a compiler helper another build shares.
+  - A run whose HEAD moves while it waits for the lock ends INCOMPLETE, closing the rest of F6: its Python rules and
+    waivers were loaded before the wait.
 
 ## Findings
+
+- **F123. A topic branch's earlier merge can silently drop files and manifest rows, and a later clean merge of the arc
+  head keeps the loss.** (the node 7 unit 6 cycle 2 safety review, 2026-12-21) Merge f713b7c on feature/solver-splits
+  removed headless_demo_class_tests.cpp and headless_demo_look_tests.cpp from the test target, and eight headless_demo
+  rows from the manifest, while test_main.cpp still calls their registrars. The target could not link. Before
+  integrating any topic, compare the merged tree with the arc head for removed registrations and manifest rows.
+- **F124. Upstream's 64-hop cut walk is reached by a valid single loop, and upstream then solves it incomplete.** (the
+  Opus audit of 8b24811..d5d81f9, 2026-12-21) A 202-vertex comb (66 equal notches under a flat wall) gives
+  multi_ring_step_refused and 4 unresolved edges on upstream 206b78d, and solves completely with only that bound raised.
+  The same input takes a step of two rings, so single-loop decision 6 is false as written. The reproducing input is
+  finding F1 of Saved/Reviews/feature-standalone-solver/audit-opus-8b24811-d5d81f9.md. layer_links, which ports the
+  walk, is not yet written.
+- **F125. The arc head does not build on MSVC.** (the audit 3 repair's verifier run at 302e1ee, 2026-12-21)
+  tests/headless_demo_look_tests.cpp line 34, from the unbuilt demo drawing commits and already on the arc before the
+  audit repair, draws C4365 (int to uint32_t in a std::pair) under /WX. On the two presets that built,
+  windows_clang_sanitised and linux_gcc_fma, 4,717 passed with the one named red. tooling passed with 484 tests. check
+  had two include findings in the repair's new reflex rows file.

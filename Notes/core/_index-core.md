@@ -47,7 +47,9 @@ date: 2026-12-17
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
-  and their order, the layer, the pair and the triangle.
+  and their order and the layer.
+- [Single-loop terminal cases](./single-loop-terminal-decisions.md): node 7's component spec, split from events: the
+  pair, the triangle and their ladder.
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
   reds, the parity check and the demo's move to the C++ solver.
 - [Offsets and faces](./offsets-faces-decisions.md): node 10's spec, approved: node times, the offset wavefront, strips
@@ -56,6 +58,8 @@ date: 2026-12-17
   the `atan2` vectors, the tests, the invariants and the known reds.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
+- [Weighted reflex misclassified](./ISSUE-weighted-reflex-misclassified.md): issue: a convex corner between walls of
+  unequal weight is read as reflex.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
   unculled, a ring that cannot close or a misplaced node.
 - [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is

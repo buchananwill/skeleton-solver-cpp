@@ -80,14 +80,17 @@ skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count
     skeleton_solver::detail::solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
     for (int born = 0; born < count; ++born)
     {
-        add_hand_bisector(
-            state,
-            hand_bisector{.source = skeleton_solver::node_id{0},
-                          .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
-                          .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
-                          .basis = point(0.5, 0.5)});
+        add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
     }
     return state;
+}
+
+hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis)
+{
+    return hand_bisector{.source = skeleton_solver::node_id{0},
+                         .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
+                         .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
+                         .basis = basis};
 }
 
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position)

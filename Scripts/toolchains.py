@@ -137,15 +137,17 @@ def added_path_entries(bare: Mapping[str, str], built: Mapping[str, str]) -> Ite
             yield from ((name, part) for part in value.split(";") if part and (searched or os.path.isabs(part)))
 
 
-def without_other_llvm(environment: Mapping[str, str], installation: Path) -> dict[str, str]:
-    """The environment without any search-path entry inside Visual Studio's LLVM, which vcvars puts first on PATH."""
+def checked_without_other_llvm(bare: Mapping[str, str], built: Mapping[str, str], installation: Path,
+                               roots: Sequence[Path]) -> dict[str, str]:
+    """Check vcvars' additions before resolving any entry to drop Visual Studio's LLVM from the search paths."""
+    check_search_paths(bare, built, roots)
     others = windows_other_llvms(installation)
 
     def kept(value: str) -> str:
         return ";".join(part for part in value.split(";")
                         if not part or not is_other_llvm(os.path.realpath(part), others))
 
-    return {name: kept(value) if name.upper() in SEARCH_PATHS else value for name, value in environment.items()}
+    return {name: kept(value) if name.upper() in SEARCH_PATHS else value for name, value in built.items()}
 
 
 def check_search_paths(bare: Mapping[str, str], built: Mapping[str, str], roots: Sequence[Path]) -> None:
@@ -233,8 +235,8 @@ def resolve() -> Toolchain:
     bare = programs.bare_environment()
     installation = find_visual_studio(bare)
     roots = allowed_roots(installation)
-    environment = without_other_llvm(developer_environment(installation, bare), installation)
-    check_search_paths(bare, environment, roots)
+    built = developer_environment(installation, bare)
+    environment = checked_without_other_llvm(bare, built, installation, roots)
     names = ("clang++", "clang-format", "clang-tidy")
     tools = [programs.require_tool(windows_llvm_tool(name), roots) for name in names]
     for tool in tools:

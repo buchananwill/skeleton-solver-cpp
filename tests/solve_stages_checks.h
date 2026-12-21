@@ -9,12 +9,15 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cstddef>
+#include <limits>
 #include <string_view>
 #include <vector>
 
 // The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
+inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] skeleton_solver::detail::prepared_boundary
@@ -34,6 +37,8 @@ struct hand_bisector
 
 // Appends one interior edge, its slots and its acceptance by hand, and gives its id.
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born);
+// A bisector from node 0 between walls 0 and 3.
+[[nodiscard]] hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis);
 // The square's state with `count` bisectors of ids 4 on, each from node 0 between walls 0 and 3.
 [[nodiscard]] skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count);
 // Appends a node at `position` by hand and gives its id.
