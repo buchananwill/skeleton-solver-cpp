@@ -42,7 +42,7 @@ ring_area compute_ring_area(std::span<vector2 const> ring)
 boundary_scale compute_boundary_scale(std::span<vector2 const> boundary)
 {
     vector2 const extent = detail::measure_extent(boundary);
-    double const diagonal = detail::compute_hypotenuse(extent.x, extent.y);
+    double const diagonal = detail::compute_hypotenuse_slow(extent.x, extent.y);
     return boundary_scale{diagonal > 0 ? diagonal : 1};
 }
 

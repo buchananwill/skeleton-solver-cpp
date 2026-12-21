@@ -117,7 +117,9 @@ tests/oracle/geometry/<suite>/<name>.geometry
    first lines of its own (oracle 32) and oracle 23 to 31's text rules, with upstream computing every expectation
    (CT.R4). The export fails unless: two exports are byte-identical; every record read back equals the live value;
    `computeOffsetRings` and `computeOffsetRingsDetailed` equal the projection's parts on every query; every refusal is
-   upstream's throw; and the recording classifier's contexts and the predicate's calls are those upstream made.
+   upstream's throw; and the recording classifier's contexts and the predicate's calls are those upstream made. Under
+   `--jitless` the geometry data is written for the cases of no sweep suite alone, and each of their files must be the
+   same bytes; neither the sweep's files nor the index, which lists them, is compared (amended by SSC.D346).
 2. **The exporter restates only the query arguments**: each depth is a fraction times `computeMaxOffset`, the minimum
    edge length the median of the case's wall lengths, the tolerances 0, `Math.PI / 8` and `Math.PI`, and merge groups
    through upstream's `makeMergeGroupPredicate`. The fractions are upstream's tests': 0.2 and 0.5 of the tiling, 0.25
@@ -134,7 +136,9 @@ tests/oracle/geometry/<suite>/<name>.geometry
    | `exhibits`: the inputs of `ISSUE-offset-rings-lost-beside-event` and of `ISSUE-consumer-bars-in-caller-units` at each of its four scales, solved, as case files | values | each note's offsets and depths |
 
 4. **A digest is FNV-1a of 64 bits over the values form's records with every number written as its 16 lower-case
-   hexadecimal bits**, any NaN as `7ff8000000000000`, so both sides compute it without spelling a number.
+   hexadecimal bits**, any NaN as `7ff8000000000000`, so both sides compute it without spelling a number. A strips
+   digest takes no `street_calls` or `corner` line, and an empty projection has no line, so its digest is that of no bytes
+   (amended by SSC.D346).
 5. **`direction_angle` gets node 5's groups** (node 5 31): `hostile`; `boundary`, the axes, both zeros, both
    infinities and equal magnitudes in each quadrant; `random`, 1,024; and `sites`, every argument upstream's strips
    pass `Math.atan2` over the rosters' queries *(inferred: the loader can observe the call)*.
