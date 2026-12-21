@@ -4,6 +4,7 @@
 #include "exterior_graph.h"
 #include "graph_edits.h"
 #include "pun_check.h"
+#include "skeleton_solver/element_ids.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "wavefront_link_types.h"
