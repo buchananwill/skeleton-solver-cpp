@@ -21,6 +21,7 @@
 #include <skeleton_solver/strip_options.h>
 #include <skeleton_solver/vector2.h>
 
+#include <functional>
 #include <optional>
 #include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/boundary_record.h>
@@ -30,6 +31,8 @@
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <skeleton_solver_oracle/trace.h>
+#include <tuple>
+#include <type_traits>
 
 namespace skeleton_solver_tests
 {
@@ -70,6 +73,21 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::hole, vertices, weights);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::solve_options, weights, holes, perceptual_floor, noise_floor, winding);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::canonical_polygon, vertices, removed, max_deviation, index_remap, pinned,
                              pinned_under_floor);
+
+template <typename Function>
+struct signature_of;
+
+template <typename Signature>
+struct signature_of<std::function<Signature>>
+{
+    using type = Signature;
+};
+
+SKELETON_SOLVER_CHECK_PARAMETERS(signature_of<skeleton_solver::corner_classifier>::type);
+// The one exempt parameter list (geometry 7): the two ids of same_street_predicate are the operands of one relation.
+static_assert(
+    std::is_same_v<skeleton_solver_tests::parameters_of<signature_of<skeleton_solver::same_street_predicate>::type>,
+                   std::tuple<skeleton_solver::exterior_id, skeleton_solver::exterior_id>>);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::is_blocking));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_strip_area));

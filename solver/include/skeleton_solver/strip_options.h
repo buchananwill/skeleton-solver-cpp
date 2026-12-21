@@ -19,10 +19,10 @@ using wall_length = strong_value<struct wall_length_tag, double>;
 
 struct corner_side // one strip's half of a corner_context
 {
-    std::vector<exterior_id> walls; // previous or next walls
-    frontage_length frontage;       // previous or next frontage length
-    wall_length wall;               // previous or next wall length
-    strip_index strip;              // previous or next strip index
+    std::vector<exterior_id> walls;
+    frontage_length frontage;
+    wall_length wall;
+    strip_index strip;
 };
 
 using previous_side = strong_value<struct previous_side_tag, corner_side>;
@@ -39,9 +39,10 @@ struct corner_context
 };
 
 using min_edge_length = strong_value<struct min_edge_length_tag, double>;
-using mitre_tolerance = strong_value<struct mitre_tolerance_tag, double>;          // radians
-using same_street_predicate = std::function<bool(exterior_id, exterior_id)>;       // empty: never merge
-using corner_classifier = std::function<corner_assignment(corner_context const&)>; // empty: no correction by the caller
+using mitre_tolerance = strong_value<struct mitre_tolerance_tag, double>;    // radians
+using same_street_predicate = std::function<bool(exterior_id, exterior_id)>; // empty: never merge
+// empty: the mitre classifier if mitre_tolerance is given, else none
+using corner_classifier = std::function<corner_assignment(corner_context const&)>;
 
 struct strip_options
 {
