@@ -19,5 +19,7 @@ enum class ring_direction { clockwise, widdershins }; // SkeletonDirection
 // loopOfExteriorEdge
 [[nodiscard]] loop_index find_loop(graph const& solved, exterior_id wall);
 [[nodiscard]] exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ring_direction direction);
+// exteriorGap, in clockwise steps round the loop from `from` to `to`; 1 across two loops.
+[[nodiscard]] int count_exterior_steps(graph const& solved, exterior_id from, exterior_id to);
 }
 }

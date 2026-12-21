@@ -123,6 +123,10 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_links.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer_link_slots.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_link_partitions.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"

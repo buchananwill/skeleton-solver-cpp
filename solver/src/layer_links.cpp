@@ -5,12 +5,11 @@
 #include "bisection.h"
 #include "collision_event.h"
 #include "edge_queries.h"
-#include "exterior_graph.h"
 #include "geometry_roles.h"
+#include "layer_link_slots.h"
 #include "orbit.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
-#include "skeleton_solver/input_refusal.h"
 #include "skeleton_solver/vector2.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -20,7 +19,6 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <map>
@@ -32,13 +30,6 @@
 
 namespace skeleton_solver::detail
 {
-// A link to read or write: the `side` link of `holder`, where an absent holder has none to read and takes no write.
-struct neighbour_slot
-{
-    std::optional<wavefront_member> holder;
-    ring_direction side{};
-};
-
 // A gap's two sides: the participants bracketing it, and the neighbours outside them as they were read.
 struct gap_bracket
 {
@@ -71,38 +62,8 @@ struct cut_site
     vector2 position;
 };
 
-// A ring of pending births from its first, closed on itself where `is_whole`.
-struct pending_ring
-{
-    std::vector<birth_token> members;
-    bool is_whole{};
-};
-
-struct parent_walls
-{
-    clockwise_parent_id clockwise;
-    widdershins_parent_id widdershins;
-};
-
-[[nodiscard]] std::size_t to_birth_slot(birth_token token);
-[[nodiscard]] bool is_pending_token(layer_links const& layer, birth_token token);
-[[nodiscard]] std::optional<wavefront_member> pick_link(wavefront_links const& links, ring_direction side);
-[[nodiscard]] wavefront_links replace_link(wavefront_links links, ring_direction side,
-                                           std::optional<wavefront_member> value);
-// LayerLinks.clockwiseOf and widdershinsOf: the stored link of a bisector, the pending link of a pending birth.
-[[nodiscard]] std::optional<wavefront_member> read_neighbour(solver_state const& state, layer_links const& layer,
-                                                             neighbour_slot slot);
-// LayerLinks.setClockwise and setWiddershins.
-void write_neighbour(solver_state& state, layer_links& layer, neighbour_slot slot,
-                     std::optional<wavefront_member> value);
-[[nodiscard]] std::vector<wavefront_member> find_layer_orbit(solver_state const& state, layer_links const& layer,
-                                                             wavefront_member start, ring_direction side);
-[[nodiscard]] std::set<orbit_key> find_ring_through(solver_state const& state, layer_links const& layer,
-                                                    wavefront_member start);
 [[nodiscard]] birth_token link_pending_birth(solver_state& state, layer_links& layer, bisection born,
                                              wavefront_links outer);
-[[nodiscard]] std::optional<parent_walls> find_parent_walls(solver_state const& state, layer_links const& layer,
-                                                            std::optional<wavefront_member> member);
 [[nodiscard]] gap_bracket read_bracket(solver_state const& state, layer_links const& layer, last_arrival_id last,
                                        first_departure_id first);
 [[nodiscard]] birth_token link_gap(solver_state& state, layer_links& layer, gap_bracket bracket, bisection born);
@@ -117,18 +78,6 @@ void write_neighbour(solver_state& state, layer_links& layer, neighbour_slot slo
 find_holding_piece(solver_state const& state, std::span<segment_piece const> candidates, segment_strike strike);
 [[nodiscard]] segment_piece find_struck_piece(solver_state const& state, layer_links const& layer,
                                               segment_strike strike, std::set<orbit_key> const& striker_ring);
-[[nodiscard]] int count_exterior_steps(graph const& solved, exterior_id from, exterior_id to);
-void list_once(std::vector<birth_token>& listed, birth_token token);
-void list_all_once(std::vector<birth_token>& listed, std::span<birth_token const> tokens);
-void mark_placed(std::set<int>& placed, std::span<birth_token const> tokens);
-[[nodiscard]] pending_ring trace_pending_ring(solver_state const& state, layer_links const& layer, birth_token start);
-[[nodiscard]] bool are_born_at_one_node(layer_links const& layer, std::span<birth_token const> members);
-[[nodiscard]] std::vector<birth_token> find_candidate_run(solver_state const& state, layer_links const& layer,
-                                                          birth_token token, std::span<birth_token const> candidates);
-[[nodiscard]] bool may_run_go_unborn(solver_state const& state, layer_links const& layer,
-                                     std::span<birth_token const> run);
-[[nodiscard]] neighbour_slot clockwise_slot_of(std::optional<wavefront_member> holder);
-[[nodiscard]] neighbour_slot widdershins_slot_of(std::optional<wavefront_member> holder);
 
 step_result<birth_token> link_pair_collapse(solver_state& state, layer_links& layer, collapse_sides sides,
                                             bisection born)
@@ -203,81 +152,6 @@ void link_birth(solver_state& state, layer_links& layer, birth_token token, edge
     write_neighbour(state, layer, widdershins_slot_of(clockwise), born_member);
 }
 
-int measure_partition_arc(solver_state const& state, layer_links const& layer, birth_token token)
-{
-    if (!is_pending_token(layer, token))
-    {
-        return 0;
-    }
-    int arc = 0;
-    exterior_id parent = to_exterior_id(layer.births[to_birth_slot(token)].born.clockwise_parent.value);
-    for (wavefront_member const& member :
-         find_layer_orbit(state, layer, wavefront_member{token}, ring_direction::clockwise))
-    {
-        std::optional<parent_walls> const next = find_parent_walls(state, layer, member);
-        if (!next.has_value())
-        {
-            break;
-        }
-        exterior_id const next_clockwise = to_exterior_id(next->clockwise.value);
-        arc += count_exterior_steps(state.graph, parent, next_clockwise);
-        parent = next_clockwise;
-    }
-    return arc;
-}
-
-std::vector<birth_token> find_births_closed_at_one_node(solver_state const& state, layer_links const& layer)
-{
-    std::vector<birth_token> closed;
-    std::set<int> placed;
-    for (std::size_t slot = 0; slot < layer.births.size(); ++slot)
-    {
-        birth_token const token{static_cast<int>(slot)};
-        if (!is_pending_token(layer, token) || placed.contains(token.value))
-        {
-            continue;
-        }
-        pending_ring const ring = trace_pending_ring(state, layer, token);
-        if (!ring.is_whole)
-        {
-            placed.insert(token.value);
-            continue;
-        }
-        mark_placed(placed, ring.members);
-        if (are_born_at_one_node(layer, ring.members))
-        {
-            list_all_once(closed, ring.members);
-        }
-    }
-    return closed;
-}
-
-std::vector<birth_token> find_droppable_births(solver_state const& state, layer_links const& layer,
-                                               std::span<birth_token const> candidates)
-{
-    std::vector<birth_token> droppable;
-    std::vector<birth_token> pending_candidates;
-    for (birth_token const& candidate : candidates)
-    {
-        list_once(is_pending_token(layer, candidate) ? pending_candidates : droppable, candidate);
-    }
-    std::set<int> placed;
-    for (birth_token const& token : pending_candidates)
-    {
-        if (placed.contains(token.value))
-        {
-            continue;
-        }
-        std::vector<birth_token> const run = find_candidate_run(state, layer, token, pending_candidates);
-        mark_placed(placed, run);
-        if (may_run_go_unborn(state, layer, run))
-        {
-            list_all_once(droppable, run);
-        }
-    }
-    return droppable;
-}
-
 void settle_layer(solver_state& state, layer_links& layer)
 {
     for (std::size_t slot = 0; slot < layer.births.size(); ++slot)
@@ -302,109 +176,6 @@ void settle_layer(solver_state& state, layer_links& layer)
     layer.divisions.clear();
 }
 
-neighbour_slot clockwise_slot_of(std::optional<wavefront_member> holder)
-{
-    return neighbour_slot{.holder = holder, .side = ring_direction::clockwise};
-}
-
-neighbour_slot widdershins_slot_of(std::optional<wavefront_member> holder)
-{
-    return neighbour_slot{.holder = holder, .side = ring_direction::widdershins};
-}
-
-std::size_t to_birth_slot(birth_token token)
-{
-    return static_cast<std::size_t>(token.value);
-}
-
-// A token that no birth of this layer holds, or that has left the pending births, reads as no link, as upstream's
-// absent entry does.
-bool is_pending_token(layer_links const& layer, birth_token token)
-{
-    bool const is_born_here = token.value >= 0 && to_birth_slot(token) < layer.births.size();
-    return is_born_here && layer.births[to_birth_slot(token)].is_pending;
-}
-
-std::optional<wavefront_member> pick_link(wavefront_links const& links, ring_direction side)
-{
-    return side == ring_direction::clockwise ? links.clockwise.value : links.widdershins.value;
-}
-
-wavefront_links replace_link(wavefront_links links, ring_direction side, std::optional<wavefront_member> value)
-{
-    if (side == ring_direction::clockwise)
-    {
-        links.clockwise = clockwise_link{value};
-    }
-    else
-    {
-        links.widdershins = widdershins_link{value};
-    }
-    return links;
-}
-
-std::optional<wavefront_member> read_neighbour(solver_state const& state, layer_links const& layer, neighbour_slot slot)
-{
-    if (!slot.holder.has_value())
-    {
-        return std::nullopt;
-    }
-    if (std::holds_alternative<birth_token>(*slot.holder))
-    {
-        birth_token const token = std::get<birth_token>(*slot.holder);
-        return is_pending_token(layer, token) ? pick_link(layer.births[to_birth_slot(token)].links, slot.side)
-                                              : std::nullopt;
-    }
-    edge_id const id = std::get<edge_id>(*slot.holder);
-    return slot.side == ring_direction::clockwise ? read_stored_clockwise(state, id)
-                                                  : read_stored_widdershins(state, id);
-}
-
-// A negative id is skipped as upstream skips it; every other id must have its slot, as retire_bisectors needs.
-void write_neighbour(solver_state& state, layer_links& layer, neighbour_slot slot,
-                     std::optional<wavefront_member> value)
-{
-    if (!slot.holder.has_value())
-    {
-        return;
-    }
-    if (std::holds_alternative<birth_token>(*slot.holder))
-    {
-        birth_token const token = std::get<birth_token>(*slot.holder);
-        if (is_pending_token(layer, token))
-        {
-            pending_birth& birth = layer.births[to_birth_slot(token)];
-            birth.links = replace_link(birth.links, slot.side, value);
-        }
-        return;
-    }
-    edge_id const id = std::get<edge_id>(*slot.holder);
-    if (id.value >= 0)
-    {
-        store_links(state, id, replace_link(get_links(state, id), slot.side, value));
-    }
-}
-
-std::vector<wavefront_member> find_layer_orbit(solver_state const& state, layer_links const& layer,
-                                               wavefront_member start, ring_direction side)
-{
-    auto const next = [&state, &layer, side](wavefront_member member) {
-        return read_neighbour(state, layer, neighbour_slot{.holder = member, .side = side});
-    };
-    return find_orbit(next, start);
-}
-
-// ringThrough: the orbit that breaks is returned as far as it went.
-std::set<orbit_key> find_ring_through(solver_state const& state, layer_links const& layer, wavefront_member start)
-{
-    std::set<orbit_key> ring{make_orbit_key(start)};
-    for (wavefront_member const& member : find_layer_orbit(state, layer, start, ring_direction::clockwise))
-    {
-        ring.insert(make_orbit_key(member));
-    }
-    return ring;
-}
-
 birth_token link_pending_birth(solver_state& state, layer_links& layer, bisection born, wavefront_links outer)
 {
     birth_token const token{static_cast<int>(layer.births.size())};
@@ -413,33 +184,6 @@ birth_token link_pending_birth(solver_state& state, layer_links& layer, bisectio
     write_neighbour(state, layer, clockwise_slot_of(outer.widdershins.value), self);
     write_neighbour(state, layer, widdershins_slot_of(outer.clockwise.value), self);
     return token;
-}
-
-// parentsOf: nothing for a member that is neither a pending birth nor a live bisector.
-std::optional<parent_walls> find_parent_walls(solver_state const& state, layer_links const& layer,
-                                              std::optional<wavefront_member> member)
-{
-    if (!member.has_value())
-    {
-        return std::nullopt;
-    }
-    if (std::holds_alternative<birth_token>(*member))
-    {
-        birth_token const token = std::get<birth_token>(*member);
-        if (!is_pending_token(layer, token))
-        {
-            return std::nullopt;
-        }
-        bisection const& born = layer.births[to_birth_slot(token)].born;
-        return parent_walls{.clockwise = born.clockwise_parent, .widdershins = born.widdershins_parent};
-    }
-    edge_id const id = std::get<edge_id>(*member);
-    if (!is_live_bisector(state, id))
-    {
-        return std::nullopt;
-    }
-    interior_edge const& bisector = get_interior_edge(state.graph, id);
-    return parent_walls{.clockwise = bisector.clockwise_parent, .widdershins = bisector.widdershins_parent};
 }
 
 // bracketOf: the outer neighbours as the layer has them now.
@@ -572,122 +316,6 @@ segment_piece find_struck_piece(solver_state const& state, layer_links const& la
         return *held_on_ring;
     }
     return find_holding_piece(state, pieces, strike).value_or(pieces.back());
-}
-
-// The ring a pending birth stands on, as far as the pending births go: whole where it closes back on `start`.
-pending_ring trace_pending_ring(solver_state const& state, layer_links const& layer, birth_token start)
-{
-    pending_ring ring{.members = {start}, .is_whole = true};
-    for (wavefront_member const& member :
-         find_layer_orbit(state, layer, wavefront_member{start}, ring_direction::clockwise))
-    {
-        bool const is_pending_member =
-            std::holds_alternative<birth_token>(member) && is_pending_token(layer, std::get<birth_token>(member));
-        if (!is_pending_member)
-        {
-            ring.is_whole = false;
-            break;
-        }
-        ring.members.push_back(std::get<birth_token>(member));
-    }
-    std::optional<wavefront_member> const after_last =
-        read_neighbour(state, layer, clockwise_slot_of(wavefront_member{ring.members.back()}));
-    ring.is_whole = ring.is_whole && after_last == std::optional<wavefront_member>{wavefront_member{start}};
-    return ring;
-}
-
-bool are_born_at_one_node(layer_links const& layer, std::span<birth_token const> members)
-{
-    std::set<int> sources;
-    for (birth_token const& member : members)
-    {
-        sources.insert(layer.births[to_birth_slot(member)].born.source.value);
-    }
-    return sources.size() == 1;
-}
-
-// The maximal run of candidates through `token`: widdershins to its first, then clockwise to its last.
-std::vector<birth_token> find_candidate_run(solver_state const& state, layer_links const& layer, birth_token token,
-                                            std::span<birth_token const> candidates)
-{
-    auto const is_candidate = [candidates](wavefront_member member) {
-        return std::holds_alternative<birth_token>(member)
-               && std::ranges::find(candidates, std::get<birth_token>(member)) != candidates.end();
-    };
-    birth_token first = token;
-    for (wavefront_member const& previous :
-         find_layer_orbit(state, layer, wavefront_member{token}, ring_direction::widdershins))
-    {
-        if (!is_candidate(previous))
-        {
-            break;
-        }
-        first = std::get<birth_token>(previous);
-    }
-    std::vector<birth_token> run{first};
-    for (wavefront_member const& next :
-         find_layer_orbit(state, layer, wavefront_member{first}, ring_direction::clockwise))
-    {
-        if (!is_candidate(next))
-        {
-            break;
-        }
-        run.push_back(std::get<birth_token>(next));
-    }
-    return run;
-}
-
-// A run may go unborn where the clockwise parent of its widdershins neighbour is the widdershins parent of its
-// clockwise neighbour, or where either neighbour is neither live nor pending.
-bool may_run_go_unborn(solver_state const& state, layer_links const& layer, std::span<birth_token const> run)
-{
-    std::optional<parent_walls> const widdershins = find_parent_walls(
-        state, layer, read_neighbour(state, layer, widdershins_slot_of(wavefront_member{run.front()})));
-    std::optional<parent_walls> const clockwise =
-        find_parent_walls(state, layer, read_neighbour(state, layer, clockwise_slot_of(wavefront_member{run.back()})));
-    return !widdershins.has_value() || !clockwise.has_value()
-           || widdershins->clockwise.value == clockwise->widdershins.value;
-}
-
-// exteriorGap, in clockwise steps round the loop from `from` to `to`; 1 across two loops.
-int count_exterior_steps(graph const& solved, exterior_id from, exterior_id to)
-{
-    loop_index const loop_of_from = find_loop(solved, from);
-    if (loop_of_from != find_loop(solved, to))
-    {
-        return 1;
-    }
-    int const count = solved.loops[static_cast<std::size_t>(loop_of_from.value)].count;
-    int steps = 0;
-    for (exterior_id wall = from; wall != to && steps < count; ++steps)
-    {
-        wall = get_adjacent_exterior_edge(solved, wall, ring_direction::clockwise);
-    }
-    return steps;
-}
-
-void list_all_once(std::vector<birth_token>& listed, std::span<birth_token const> tokens)
-{
-    for (birth_token const& token : tokens)
-    {
-        list_once(listed, token);
-    }
-}
-
-void mark_placed(std::set<int>& placed, std::span<birth_token const> tokens)
-{
-    for (birth_token const& token : tokens)
-    {
-        placed.insert(token.value);
-    }
-}
-
-void list_once(std::vector<birth_token>& listed, birth_token token)
-{
-    if (std::ranges::find(listed, token) == listed.end())
-    {
-        listed.push_back(token);
-    }
 }
 }
 

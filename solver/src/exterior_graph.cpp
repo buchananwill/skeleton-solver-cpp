@@ -61,6 +61,22 @@ exterior_id get_adjacent_exterior_edge(graph const& solved, exterior_id wall, ri
     return exterior_id{around.start.value + static_cast<int>(stepped)};
 }
 
+int count_exterior_steps(graph const& solved, exterior_id from, exterior_id to)
+{
+    loop_index const loop_of_from = find_loop(solved, from);
+    if (loop_of_from != find_loop(solved, to))
+    {
+        return 1;
+    }
+    int const count = solved.loops[static_cast<std::size_t>(loop_of_from.value)].count;
+    int steps = 0;
+    for (exterior_id wall = from; wall != to && steps < count; ++steps)
+    {
+        wall = get_adjacent_exterior_edge(solved, wall, ring_direction::clockwise);
+    }
+    return steps;
+}
+
 void add_exterior_edge(graph& built, exterior_id source)
 {
     exterior_id const target = get_adjacent_exterior_edge(built, source, ring_direction::clockwise);
