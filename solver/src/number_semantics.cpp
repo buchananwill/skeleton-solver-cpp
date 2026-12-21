@@ -13,7 +13,6 @@ namespace skeleton_solver::detail
 {
 // Classification reads the bits, because a host's mode can delete a comparison that asks for a NaN.
 [[nodiscard]] std::uint64_t get_magnitude_bits(double value);
-[[nodiscard]] bool has_sign_bit(double value);
 
 enum class extremum { least, greatest };
 
@@ -85,11 +84,6 @@ double find_extremum(std::span<double const> values, extremum wanted)
 std::uint64_t get_magnitude_bits(double value)
 {
     return std::bit_cast<std::uint64_t>(value) & ~sign_bit;
-}
-
-bool has_sign_bit(double value)
-{
-    return (std::bit_cast<std::uint64_t>(value) & sign_bit) != 0;
 }
 }
 

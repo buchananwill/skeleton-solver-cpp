@@ -9,8 +9,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <bit>
-#include <cstdint>
 #include <vector>
 
 namespace skeleton_solver_tests
@@ -105,7 +103,7 @@ void check_agrees_with_slow_form()
 }
 
 // Inside the contract, larger magnitudes that are no power of two make the slow form divide inexactly, so the two forms
-// land an ulp apart on some pairs; a site may take the fast form only where its differential shows no such pair.
+// land an ulp apart on some pairs.
 void check_differs_from_slow_form()
 {
     vector2 const operands{.x = -0x1.2b2e5bf4efd00p-6, .y = -0x1.9dca35f32e428p-3};
@@ -113,9 +111,6 @@ void check_differs_from_slow_form()
     double const slow = skeleton_solver::detail::compute_hypotenuse_slow(operands.x, operands.y);
     EXPECT_TRUE(have_same_bits("the fast root", "its measured value", fast, 0x1.9f79f66f92840p-3));
     EXPECT_TRUE(have_same_bits("the slow root", "its measured value", slow, 0x1.9f79f66f92841p-3));
-    auto const fast_bits = std::bit_cast<std::uint64_t>(fast);
-    auto const slow_bits = std::bit_cast<std::uint64_t>(slow);
-    EXPECT_EQ(slow_bits - fast_bits, std::uint64_t{1});
 }
 }
 }

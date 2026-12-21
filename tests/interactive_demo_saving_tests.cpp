@@ -1,4 +1,5 @@
 #include "demo_case_fixtures.h"
+#include "expect_read.h"
 #include "interactive_demo_rows.h"
 #include "planted_text.h"
 #include "solve_input_bits.h"
@@ -7,16 +8,13 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <cstddef>
 #include <filesystem>
-#include <fstream>
 #include <functional>
-#include <ios>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_demo/text_file.h>
+#include <skeleton_solver_oracle/read_text.h>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -134,23 +132,7 @@ std::string get_message(std::optional<skeleton_solver_demo::source_failure> cons
 
 std::optional<std::string> read_back(std::filesystem::path const& path)
 {
-    std::ifstream file{path, std::ios::binary};
-    if (!file.is_open())
-    {
-        return std::nullopt;
-    }
-    std::string text;
-    std::array<char, 4096> chunk{};
-    while (file)
-    {
-        file.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
-        text.append(chunk.data(), static_cast<std::size_t>(file.gcount()));
-    }
-    if (!file.eof())
-    {
-        return std::nullopt;
-    }
-    return text;
+    return expect_read(skeleton_solver_oracle::read_text(path.string()));
 }
 
 void write_out(skeleton_solver_demo::file_path const& path, std::string_view text)

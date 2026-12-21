@@ -17,12 +17,12 @@
 #include <cstddef>
 #include <optional>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver::detail
 {
 using exterior_id_count = strong_value<struct exterior_id_count_tag, std::size_t>;
-using edge_id_count = strong_value<struct edge_id_count_tag, std::size_t>;
 
 [[nodiscard]] bool is_graph_well_formed(graph const& solved);
 [[nodiscard]] std::optional<exterior_id_count> read_exterior_count(graph const& solved);
@@ -31,10 +31,8 @@ using edge_id_count = strong_value<struct edge_id_count_tag, std::size_t>;
 [[nodiscard]] bool has_valid_nodes(graph const& solved);
 [[nodiscard]] bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count);
 [[nodiscard]] bool has_valid_edges(graph const& solved, exterior_id_count exterior_count);
-[[nodiscard]] bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count,
-                                          edge_id_count edge_count);
+[[nodiscard]] bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count, std::size_t slot);
 [[nodiscard]] bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count);
-[[nodiscard]] bool are_interior_edges_slotted(graph const& solved, exterior_id_count exterior_count);
 [[nodiscard]] bool is_loop_within(loop entry, std::size_t total);
 [[nodiscard]] bool claim_loop(loop entry, std::vector<bool>& covered);
 
@@ -96,7 +94,7 @@ bool is_graph_well_formed(graph const& solved)
     }
     return solved.exterior_weights.size() == exterior_count->value && has_finite_values(solved)
            && has_valid_nodes(solved) && has_valid_edges(solved, *exterior_count)
-           && has_valid_interior_edges(solved, *exterior_count) && are_interior_edges_slotted(solved, *exterior_count);
+           && has_valid_interior_edges(solved, *exterior_count);
 }
 
 std::optional<exterior_id_count> read_exterior_count(graph const& solved)
@@ -153,32 +151,21 @@ bool has_valid_edges(graph const& solved, exterior_id_count exterior_count)
         [&solved, exterior_count](std::size_t index) { return is_edge_valid(solved, index, exterior_count); });
 }
 
-bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count, edge_id_count edge_count)
+bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count, std::size_t slot)
 {
-    bool const is_id_interior = is_index_in(candidate.edge_id.value, edge_count.value)
-                                && static_cast<std::size_t>(candidate.edge_id.value) >= exterior_count.value;
-    return is_id_interior && is_index_in(candidate.clockwise_parent.value.value, exterior_count.value)
+    return std::cmp_equal(candidate.edge_id.value, exterior_count.value + slot)
+           && is_index_in(candidate.clockwise_parent.value.value, exterior_count.value)
            && is_index_in(candidate.widdershins_parent.value.value, exterior_count.value);
 }
 
 bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count)
 {
-    edge_id_count const edge_count{solved.edges.size()};
-    return std::ranges::all_of(solved.interior_edges, [exterior_count, edge_count](interior_edge candidate) {
-        return is_interior_edge_valid(candidate, exterior_count, edge_count);
-    });
-}
-
-bool are_interior_edges_slotted(graph const& solved, exterior_id_count exterior_count)
-{
-    std::size_t const edge_count = solved.edges.size();
-    bool const is_one_record_per_interior_edge = edge_count - exterior_count.value == solved.interior_edges.size();
+    bool const is_one_record_per_interior_edge =
+        exterior_count.value + solved.interior_edges.size() == solved.edges.size();
     return is_one_record_per_interior_edge
            && std::ranges::all_of(std::views::iota(std::size_t{0}, solved.interior_edges.size()),
-                                  [&solved, exterior_count, edge_count](std::size_t slot) {
-                                      int const id = solved.interior_edges[slot].edge_id.value;
-                                      return is_index_in(id, edge_count)
-                                             && static_cast<std::size_t>(id) == exterior_count.value + slot;
+                                  [&solved, exterior_count](std::size_t slot) {
+                                      return is_interior_edge_valid(solved.interior_edges[slot], exterior_count, slot);
                                   });
 }
 

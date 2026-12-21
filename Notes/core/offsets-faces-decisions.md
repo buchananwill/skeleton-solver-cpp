@@ -274,16 +274,17 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 13. **A present minimum edge length is refused as `invalid_min_edge_length` when `!(value >= 0 && is_finite(value))`,
     and a present mitre tolerance as `invalid_mitre_tolerance` when `!(value >= 0 && value <= pi)`**, in that order.
     Zero merges nothing and pi is accepted.
-14. **The graph's shape is malformed, `malformed_result`, when any index or count it holds is out of range**:
-    `num_exterior_nodes` negative or above the node or edge count, `exterior_weights` not that long, an in- or
-    out-edge id outside the edges, an edge's source or present target outside the nodes, an exterior edge without a
-    target, an interior edge's id outside `num_exterior_nodes` to the edge count, or a parent outside the exterior ids
-    (§5 question 3), an edge count other than `num_exterior_nodes` plus the interior records, an interior record `k`
-    whose id is not `num_exterior_nodes + k` *(amended by SSC.D372)*, and, for `compute_strips` alone and after its empty-graph return (9), a loop table that does not
-    tile the exterior ids exactly once (amended by SSC.D281). `check_graph_shape` also refuses, as `malformed_result`,
-    a graph holding a non-finite position, basis component, exterior weight or present `max_offset`, since a
-    hand-built result is an input (SSC.D254) and node 7's results are finite by scope 47; a NaN `max_offset` that node 7
-    keeps from upstream as a known defect ([events](./single-loop-events-decisions.md) 14) is refused with the rest.
+14. **The graph's shape is malformed, `malformed_result`, when any index or count it holds is out of range or
+    disagrees with another**: `num_exterior_nodes` negative or above the node or edge count, `exterior_weights` not
+    that long, an in- or out-edge id outside the edges, an edge's source or present target outside the nodes, an
+    exterior edge without a target, an edge count other than `num_exterior_nodes` plus the interior records, an
+    interior record `k` whose id is not `num_exterior_nodes + k`, or a parent outside the exterior ids (§5 question 3)
+    (amended by SSC.D372), and, for `compute_strips` alone and after its empty-graph return (9), a loop table that does
+    not tile the exterior ids exactly once (amended by SSC.D281). `check_graph_shape` also refuses, as
+    `malformed_result`, a graph holding a non-finite position, basis component, exterior weight or present
+    `max_offset`, since a hand-built result is an input (SSC.D254) and node 7's results are finite by scope 47; a NaN
+    `max_offset` that node 7 keeps from upstream as a known defect ([events](./single-loop-events-decisions.md) 14) is
+    refused with the rest.
     The layer reads no edge `max_offset` for any result, its largest offset being the largest node time (19), and node
     7 returns an unbounded `max_offset` absent (DIFF-70), so node 7's results never carry an infinite one and pass,
     while a present non-finite one in a hand-built graph is still refused (amended by SSC.D290, SSC.D300).

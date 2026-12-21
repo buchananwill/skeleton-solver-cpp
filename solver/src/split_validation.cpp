@@ -75,6 +75,7 @@ find_validating_segments(solver_state const& state, instigator_id instigator, ex
         segments.push_back(wavefront_segment{.wall = wall, .from = link.from, .to = segment_to_id{*end}});
     }
     std::vector<wavefront_segment> validating;
+    // A loop, not `copy_if`: the predicate does floating-point arithmetic, which stays out of a standard algorithm.
     for (wavefront_segment const& segment : segments)
     {
         if (is_in_step(state, segment.from) && does_segment_validate(state, terms, segment))
