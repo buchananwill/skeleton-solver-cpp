@@ -380,3 +380,10 @@ For the lead:
   the same.** (the C++ audit fix implementer, 2026-12-21, reading upstream 206b78d) The comparison comes to Infinity <=
   Infinity. No test pins it. Whether a solve can reach it is unchecked and is to be settled when its callers, unit 7
   onward, are written; until then it is a suspected oracle defect under CT.R12, not a known one.
+- **F127. Judging reflexness by the cross product when parent weights differ changes no final graph in the 1,071-case
+  corpus and one in the 136-case solve set.** (a measurement delegate, 2026-12-21, on an instrumented scratch copy of
+  upstream 206b78d) The changed case is weighted_rosters broken_polygon: its topology changes, it stays complete and its
+  four causality-violation diagnostics go. Whether the new graph is correct is unchecked. The candidate keeps upstream's
+  dot test when the two parent weights are equal. Along the unpatched run the two tests disagree on 2 edges of 1 corpus
+  case and 196 edges of 28 solve-set cases, in both directions, all at unequal weights. Unequal weights are thinly
+  covered: 80 corpus cases have them. Scripts and tables were in the session scratchpad.
