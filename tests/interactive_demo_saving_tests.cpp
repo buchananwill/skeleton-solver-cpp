@@ -46,7 +46,7 @@ struct saving_row
 
 [[nodiscard]] std::vector<saving_row> make_saving_rows();
 [[nodiscard]] std::string get_message(std::optional<skeleton_solver_demo::source_failure> const& refusal);
-[[nodiscard]] std::string read_back(std::filesystem::path const& path);
+[[nodiscard]] std::optional<std::string> read_back(std::filesystem::path const& path);
 void write_out(skeleton_solver_demo::file_path const& path, std::string_view text);
 void run_saving_row(saving_row const& row);
 void check_created_file(std::filesystem::path const& directory);
@@ -132,15 +132,23 @@ std::string get_message(std::optional<skeleton_solver_demo::source_failure> cons
     return refusal ? refusal->message : "no refusal";
 }
 
-std::string read_back(std::filesystem::path const& path)
+std::optional<std::string> read_back(std::filesystem::path const& path)
 {
     std::ifstream file{path, std::ios::binary};
+    if (!file.is_open())
+    {
+        return std::nullopt;
+    }
     std::string text;
     std::array<char, 4096> chunk{};
     while (file)
     {
         file.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
         text.append(chunk.data(), static_cast<std::size_t>(file.gcount()));
+    }
+    if (!file.eof())
+    {
+        return std::nullopt;
     }
     return text;
 }
