@@ -6,6 +6,7 @@
 #include "same_bits.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_state_reflex_corner_rows.h"
 #include "solve_stages_state_reflex_rows.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -69,6 +70,7 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.edge_ranks", check_edge_ranks);
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
     add_reflex_rows();
+    add_reflex_corner_rows();
     add_test("skeleton.solve_stages.state.readers", check_readers);
     add_test("skeleton.solve_stages.state.failure_description", check_failure_description);
 }

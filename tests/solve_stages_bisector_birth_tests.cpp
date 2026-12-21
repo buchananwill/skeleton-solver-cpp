@@ -118,7 +118,7 @@ void check_basis(bisector_basis_row const& row)
     solver_state state = make_solver_state(row.boundary);
     edge_id const id = skeleton_solver::detail::create_bisector(state, row.born);
     expect_basis_near(get_edge(state.graph, id).basis, row.expected);
-    EXPECT_EQ(skeleton_solver::detail::is_reflex(state.graph, id), row.is_reflex);
+    EXPECT_EQ(skeleton_solver::detail::is_reflex(state, id), row.is_reflex);
 }
 
 std::vector<bisector_zero_rate_row> make_zero_rate_rows()

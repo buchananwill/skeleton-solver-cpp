@@ -47,7 +47,7 @@ void add_reflex_rows()
          .boundary = make_square_boundary(),
          .bisector = make_vertex_zero_bisector(point(diagonal_unit, diagonal_unit)),
          .is_expected_reflex = false},
-        // The oracle records no is_reflex value (ISSUE-weighted-reflex-misclassified.md).
+        // The oracle records no is_reflex value, so only the rule's trace gives this one (CT.R15).
         {.name = "weighted_convex_vertex_0",
          .boundary = make_weighted_boundary(),
          .bisector = make_vertex_zero_bisector(point(0.894427190999916, -0.4472135954999579)),
@@ -75,6 +75,6 @@ void check_is_reflex(reflex_row const& row)
 {
     solver_state state = skeleton_solver::detail::make_solver_state(row.boundary);
     edge_id const born = add_hand_bisector(state, row.bisector);
-    EXPECT_EQ(skeleton_solver::detail::is_reflex(state.graph, born), row.is_expected_reflex);
+    EXPECT_EQ(skeleton_solver::detail::is_reflex(state, born), row.is_expected_reflex);
 }
 }

@@ -162,4 +162,11 @@ Every case completes, and **no interior edge runs backwards in time**: for every
 
 - `docs/notes/ISSUE-skeleton-weighted-edge-runs-backwards-in-time.md`.
 - `packages/core/tests/straight-skeleton/weighted-time-order.test.ts`, red by design: the five cases above.
-- `packages/core/tests/straight-skeleton/holed-guard.test.ts`, green on the guard for case 199.
+- `packages/core/tests/straight-skeleton/holed-guard.test.ts`, which at `6ae0121` names scan 2072 as the guard's weighted
+  time-order specimen and holds case 199 in its sound block.
+
+## After the reflex fix
+
+Upstream's `6ae0121` reads reflexness from the walls' turn where the weights differ (SSC.D354, SSC.D366). Case 199 then
+solves soundly and is cured; its test there moved to the guard's sound block, and the C++ port carries the rule. Cases
+800, 139, 147 and 138 are measured only at the earlier pin above, and upstream's reproducers 2a, 2b, 3a and 3b stay red.
