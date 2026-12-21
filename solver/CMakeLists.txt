@@ -61,7 +61,8 @@ add_library(skeleton_solver_geometry STATIC
     src/direction_angle.cpp
     src/geometry_environment.cpp
     src/geometry_error_text.cpp
-    src/geometry_checks.cpp)
+    src/geometry_checks.cpp
+    src/geometry_measures.cpp)
 add_library(skeleton_solver::geometry ALIAS skeleton_solver_geometry)
 
 target_link_libraries(skeleton_solver_geometry PUBLIC skeleton_solver::core)

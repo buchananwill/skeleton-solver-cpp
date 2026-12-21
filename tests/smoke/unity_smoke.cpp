@@ -8,6 +8,7 @@
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/geometry_error.h>
+#include <skeleton_solver/geometry_measures.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
@@ -18,6 +19,8 @@
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/strip.h>
+#include <skeleton_solver/strip_options.h>
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 #include <skeleton_solver/version.h>
@@ -78,6 +81,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "geometry_checks.cpp"
 #include "geometry_environment.cpp"
 #include "geometry_error_text.cpp"
+#include "geometry_measures.cpp"
 #include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
 #include "hypotenuse.cpp"

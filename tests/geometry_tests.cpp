@@ -10,5 +10,6 @@ void add_geometry_tests()
     detail::add_loop_rows();
     detail::add_environment_rows();
     detail::add_direction_angle_rows();
+    detail::add_measure_rows();
 }
 }

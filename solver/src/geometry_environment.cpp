@@ -9,7 +9,7 @@ namespace skeleton_solver::detail
 {
 bool is_geometry_environment_supported()
 {
-    bool const sources_avoid_fusion = direction_angle_avoids_fusion();
+    bool const sources_avoid_fusion = direction_angle_avoids_fusion() && geometry_measures_avoids_fusion();
     return is_fp_environment_supported() && sources_avoid_fusion;
 }
 }
