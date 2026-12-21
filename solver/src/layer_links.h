@@ -75,8 +75,8 @@ struct merge_gap // MergeGap
                                                     std::array<bisection, 2> born);
 // linkMergeGap
 [[nodiscard]] birth_token link_merge_gap(solver_state& state, layer_links& layer, merge_gap gap, bisection born);
-// linkBirth: the token is replaced by `born` wherever it stands; a token that is not pending changes nothing. The slot
-// of `born` must exist.
+// linkBirth: the token is replaced by `born` wherever it stands; a token that is not pending changes nothing. A `born`
+// without a stored slot keeps no links, as an id past the slots reads as none.
 void link_birth(solver_state& state, layer_links& layer, birth_token token, edge_id born);
 // partitionArc
 [[nodiscard]] int measure_partition_arc(solver_state const& state, layer_links const& layer, birth_token token);

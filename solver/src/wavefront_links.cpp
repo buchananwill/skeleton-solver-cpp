@@ -65,12 +65,12 @@ std::optional<collapse_sides> find_collapse_sides(solver_state const& state, col
 {
     edge_id const instigator = pair.instigator.value;
     edge_id const target = pair.target.value;
-    if (is_link_to(read_stored_clockwise(state, instigator), target))
+    if (is_link_to(read_stored_link(state, instigator, ring_direction::clockwise), target))
     {
         return collapse_sides{.widdershins = widdershins_collider_id{instigator},
                               .clockwise = clockwise_collider_id{target}};
     }
-    if (is_link_to(read_stored_clockwise(state, target), instigator))
+    if (is_link_to(read_stored_link(state, target, ring_direction::clockwise), instigator))
     {
         return collapse_sides{.widdershins = widdershins_collider_id{target},
                               .clockwise = clockwise_collider_id{instigator}};
@@ -109,8 +109,9 @@ std::vector<linked_segment> find_linked_segments(solver_state const& state, exte
             is_live_bisector(state, bisector.edge_id) && bisector.clockwise_parent.value == wall_edge;
         if (is_live_on_wall)
         {
-            segments.push_back(linked_segment{.from = segment_from_id{bisector.edge_id},
-                                              .to = clockwise_link{read_stored_clockwise(state, bisector.edge_id)}});
+            segments.push_back(linked_segment{
+                .from = segment_from_id{bisector.edge_id},
+                .to = clockwise_link{read_stored_link(state, bisector.edge_id, ring_direction::clockwise)}});
         }
     }
     return segments;
@@ -151,16 +152,32 @@ void store_links(solver_state& state, edge_id id, wavefront_links links)
     state.wavefront[to_slot(id)] = links;
 }
 
-std::optional<wavefront_member> read_stored_clockwise(solver_state const& state, edge_id id)
+bool has_stored_slot(solver_state const& state, edge_id id)
 {
-    bool const is_stored = id.value >= 0 && to_slot(id) < state.wavefront.size();
-    return is_stored ? get_links(state, id).clockwise.value : std::nullopt;
+    return id.value >= 0 && to_slot(id) < state.wavefront.size();
 }
 
-std::optional<wavefront_member> read_stored_widdershins(solver_state const& state, edge_id id)
+std::optional<wavefront_member> pick_link(wavefront_links links, ring_direction side)
 {
-    bool const is_stored = id.value >= 0 && to_slot(id) < state.wavefront.size();
-    return is_stored ? get_links(state, id).widdershins.value : std::nullopt;
+    return side == ring_direction::clockwise ? links.clockwise.value : links.widdershins.value;
+}
+
+wavefront_links replace_link(wavefront_links links, ring_direction side, std::optional<wavefront_member> value)
+{
+    if (side == ring_direction::clockwise)
+    {
+        links.clockwise = clockwise_link{value};
+    }
+    else
+    {
+        links.widdershins = widdershins_link{value};
+    }
+    return links;
+}
+
+std::optional<wavefront_member> read_stored_link(solver_state const& state, edge_id id, ring_direction side)
+{
+    return has_stored_slot(state, id) ? pick_link(get_links(state, id), side) : std::nullopt;
 }
 
 bool is_link_to(std::optional<wavefront_member> link, edge_id id)
@@ -174,7 +191,8 @@ bool is_link_to(std::optional<wavefront_member> link, edge_id id)
 // link or a negative id does, before that link joins the ring.
 std::optional<wavefront_member> find_ring_successor(solver_state const& state, wavefront_member member)
 {
-    std::optional<wavefront_member> const link = read_stored_clockwise(state, std::get<edge_id>(member));
+    std::optional<wavefront_member> const link =
+        read_stored_link(state, std::get<edge_id>(member), ring_direction::clockwise);
     if (!link.has_value() || !std::holds_alternative<edge_id>(*link))
     {
         return std::nullopt;

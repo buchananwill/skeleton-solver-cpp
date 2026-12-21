@@ -5,6 +5,7 @@
 #include "bisection.h"
 #include "collision_event.h"
 #include "edge_queries.h"
+#include "exterior_graph.h"
 #include "geometry_roles.h"
 #include "layer_link_slots.h"
 #include "orbit.h"
@@ -19,13 +20,14 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
 #include <span>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver::detail
@@ -47,25 +49,24 @@ struct segment_piece
         cut; // the cut that closes this piece; absent on the last, which runs on to the segment's end
 };
 
-struct segment_strike
-{
-    wavefront_segment segment;
-    vector2 position;
-};
-
 // Where a strike cuts, and the bracket the cut stands in.
 struct cut_site
 {
     gap_bracket gap;
     segment_piece struck;
-    exterior_id wall;
-    vector2 position;
+    split_strike strike;
 };
 
+[[nodiscard]] wavefront_links release_birth(layer_links& layer, birth_token token,
+                                            std::optional<wavefront_member> replacement);
+void point_neighbours_at(solver_state& state, layer_links& layer, wavefront_links outer,
+                         std::optional<wavefront_member> member);
 [[nodiscard]] birth_token link_pending_birth(solver_state& state, layer_links& layer, bisection born,
                                              wavefront_links outer);
 [[nodiscard]] gap_bracket read_bracket(solver_state const& state, layer_links const& layer, last_arrival_id last,
                                        first_departure_id first);
+void record_successors(layer_links& layer, gap_bracket bracket, birth_token clockwise_successor,
+                       birth_token widdershins_successor);
 [[nodiscard]] birth_token link_gap(solver_state& state, layer_links& layer, gap_bracket bracket, bisection born);
 [[nodiscard]] std::array<birth_token, 2> cut_segment(solver_state& state, layer_links& layer, cut_site site,
                                                      std::array<bisection, 2> born);
@@ -75,24 +76,27 @@ struct cut_site
 [[nodiscard]] double measure_along_wall(solver_state const& state, exterior_id wall, segment_start from,
                                         segment_end to);
 [[nodiscard]] std::optional<segment_piece>
-find_holding_piece(solver_state const& state, std::span<segment_piece const> candidates, segment_strike strike);
-[[nodiscard]] segment_piece find_struck_piece(solver_state const& state, layer_links const& layer,
-                                              segment_strike strike, std::set<orbit_key> const& striker_ring);
+find_holding_piece(solver_state const& state, std::span<segment_piece const> candidates, split_strike strike);
+[[nodiscard]] std::vector<segment_piece> collect_pieces(solver_state const& state, layer_links const& layer,
+                                                        split_strike strike);
+[[nodiscard]] segment_piece choose_piece(solver_state const& state, std::span<segment_piece const> pieces,
+                                         split_strike strike, std::set<orbit_key> const& striker_ring);
+[[nodiscard]] segment_piece find_struck_piece(solver_state const& state, layer_links const& layer, split_strike strike,
+                                              std::set<orbit_key> const& striker_ring);
 
 step_result<birth_token> link_pair_collapse(solver_state& state, layer_links& layer, collapse_sides sides,
                                             bisection born)
 {
     edge_id const widdershins = sides.widdershins.value;
     edge_id const clockwise = sides.clockwise.value;
-    std::optional<wavefront_member> const clockwise_of_widdershins =
-        read_neighbour(state, layer, clockwise_slot_of(wavefront_member{widdershins}));
+    std::optional<wavefront_member> const clockwise_of_widdershins = read_neighbour(
+        state, layer, neighbour_slot{.holder = wavefront_member{widdershins}, .side = ring_direction::clockwise});
     if (!is_link_to(clockwise_of_widdershins, clockwise))
     {
         return step_failure_kind::non_adjacent_collapse;
     }
     gap_bracket const gap = read_bracket(state, layer, last_arrival_id{clockwise}, first_departure_id{widdershins});
-    std::array<edge_id, 2> const participants{widdershins, clockwise};
-    retire_bisectors(state, participants);
+    retire_bisectors(state, std::array<edge_id, 2>{widdershins, clockwise});
     return link_gap(state, layer, gap, born);
 }
 
@@ -103,8 +107,7 @@ std::array<birth_token, 2> link_vertex_to_vertex(solver_state& state, layer_link
     edge_id const target = pair.target.value;
     gap_bracket const first_gap = read_bracket(state, layer, last_arrival_id{instigator}, first_departure_id{target});
     gap_bracket const second_gap = read_bracket(state, layer, last_arrival_id{target}, first_departure_id{instigator});
-    std::array<edge_id, 2> const participants{instigator, target};
-    retire_bisectors(state, participants);
+    retire_bisectors(state, std::array<edge_id, 2>{instigator, target});
     birth_token const first = link_gap(state, layer, first_gap, born[0]);
     birth_token const second = link_gap(state, layer, second_gap, born[1]);
     return {first, second};
@@ -115,14 +118,10 @@ std::array<birth_token, 2> link_split(solver_state& state, layer_links& layer, s
 {
     edge_id const instigator = strike.instigator.value;
     std::set<orbit_key> const striker_ring = find_ring_through(state, layer, wavefront_member{instigator});
-    segment_piece const struck = find_struck_piece(
-        state, layer, segment_strike{.segment = strike.segment, .position = strike.position}, striker_ring);
+    segment_piece const struck = find_struck_piece(state, layer, strike, striker_ring);
     gap_bracket const gap = read_bracket(state, layer, last_arrival_id{instigator}, first_departure_id{instigator});
-    std::array<edge_id, 1> const participants{instigator};
-    retire_bisectors(state, participants);
-    return cut_segment(state, layer,
-                       cut_site{.gap = gap, .struck = struck, .wall = strike.segment.wall, .position = strike.position},
-                       born);
+    retire_bisectors(state, std::array<edge_id, 1>{instigator});
+    return cut_segment(state, layer, cut_site{.gap = gap, .struck = struck, .strike = strike}, born);
 }
 
 birth_token link_merge_gap(solver_state& state, layer_links& layer, merge_gap gap, bisection born)
@@ -137,38 +136,31 @@ void link_birth(solver_state& state, layer_links& layer, birth_token token, edge
     {
         return;
     }
-    pending_birth& birth = layer.births[to_birth_slot(token)];
-    wavefront_links const links = birth.links;
-    birth.is_pending = false;
-    std::optional<wavefront_member> const self{wavefront_member{token}};
     std::optional<wavefront_member> const born_member{wavefront_member{born}};
-    std::optional<wavefront_member> const clockwise =
-        links.clockwise.value == self ? born_member : links.clockwise.value;
-    std::optional<wavefront_member> const widdershins =
-        links.widdershins.value == self ? born_member : links.widdershins.value;
-    store_links(state, born,
-                wavefront_links{.clockwise = clockwise_link{clockwise}, .widdershins = widdershins_link{widdershins}});
-    write_neighbour(state, layer, clockwise_slot_of(widdershins), born_member);
-    write_neighbour(state, layer, widdershins_slot_of(clockwise), born_member);
+    wavefront_links const links = release_birth(layer, token, born_member);
+    if (has_stored_slot(state, born))
+    {
+        store_links(state, born, links);
+    }
+    point_neighbours_at(state, layer, links, born_member);
 }
 
 void settle_layer(solver_state& state, layer_links& layer)
 {
     for (std::size_t slot = 0; slot < layer.births.size(); ++slot)
     {
-        if (!layer.births[slot].is_pending)
+        birth_token const token = to_birth_token(slot);
+        if (!is_pending_token(layer, token))
         {
             continue;
         }
-        wavefront_links const links = layer.births[slot].links;
-        layer.births[slot].is_pending = false;
-        std::optional<wavefront_member> const self{wavefront_member{birth_token{static_cast<int>(slot)}}};
-        std::optional<wavefront_member> const clockwise =
-            links.clockwise.value == self ? std::nullopt : links.clockwise.value;
-        std::optional<wavefront_member> const widdershins =
-            links.widdershins.value == self ? std::nullopt : links.widdershins.value;
-        write_neighbour(state, layer, clockwise_slot_of(widdershins), clockwise);
-        write_neighbour(state, layer, widdershins_slot_of(clockwise), widdershins);
+        wavefront_links const links = release_birth(layer, token, std::nullopt);
+        write_neighbour(state, layer,
+                        neighbour_slot{.holder = links.widdershins.value, .side = ring_direction::clockwise},
+                        links.clockwise.value);
+        write_neighbour(state, layer,
+                        neighbour_slot{.holder = links.clockwise.value, .side = ring_direction::widdershins},
+                        links.widdershins.value);
     }
     layer.births.clear();
     layer.clockwise_successors.value.clear();
@@ -176,13 +168,33 @@ void settle_layer(solver_state& state, layer_links& layer)
     layer.divisions.clear();
 }
 
+// A birth leaves the pending ones with its links, a link to itself replaced by `replacement`.
+wavefront_links release_birth(layer_links& layer, birth_token token, std::optional<wavefront_member> replacement)
+{
+    pending_birth& birth = layer.births[to_birth_slot(token)];
+    birth.is_pending = false;
+    std::optional<wavefront_member> const self{wavefront_member{token}};
+    auto const substitute = [self, replacement](std::optional<wavefront_member> link) {
+        return link == self ? replacement : link;
+    };
+    return wavefront_links{.clockwise = clockwise_link{substitute(birth.links.clockwise.value)},
+                           .widdershins = widdershins_link{substitute(birth.links.widdershins.value)}};
+}
+
+void point_neighbours_at(solver_state& state, layer_links& layer, wavefront_links outer,
+                         std::optional<wavefront_member> member)
+{
+    write_neighbour(state, layer, neighbour_slot{.holder = outer.widdershins.value, .side = ring_direction::clockwise},
+                    member);
+    write_neighbour(state, layer, neighbour_slot{.holder = outer.clockwise.value, .side = ring_direction::widdershins},
+                    member);
+}
+
 birth_token link_pending_birth(solver_state& state, layer_links& layer, bisection born, wavefront_links outer)
 {
-    birth_token const token{static_cast<int>(layer.births.size())};
+    birth_token const token = to_birth_token(layer.births.size());
     layer.births.push_back(pending_birth{.born = born, .links = outer, .is_pending = true});
-    std::optional<wavefront_member> const self{wavefront_member{token}};
-    write_neighbour(state, layer, clockwise_slot_of(outer.widdershins.value), self);
-    write_neighbour(state, layer, widdershins_slot_of(outer.clockwise.value), self);
+    point_neighbours_at(state, layer, outer, wavefront_member{token});
     return token;
 }
 
@@ -194,22 +206,30 @@ gap_bracket read_bracket(solver_state const& state, layer_links const& layer, la
         .last_arrival = last,
         .first_departure = first,
         .outer = wavefront_links{
-            .clockwise = clockwise_link{read_neighbour(state, layer, clockwise_slot_of(wavefront_member{last.value}))},
-            .widdershins =
-                widdershins_link{read_neighbour(state, layer, widdershins_slot_of(wavefront_member{first.value}))}}};
+            .clockwise = clockwise_link{read_neighbour(
+                state, layer,
+                neighbour_slot{.holder = wavefront_member{last.value}, .side = ring_direction::clockwise})},
+            .widdershins = widdershins_link{read_neighbour(
+                state, layer,
+                neighbour_slot{.holder = wavefront_member{first.value}, .side = ring_direction::widdershins})}}};
+}
+
+void record_successors(layer_links& layer, gap_bracket bracket, birth_token clockwise_successor,
+                       birth_token widdershins_successor)
+{
+    layer.clockwise_successors.value.insert_or_assign(bracket.last_arrival.value.value, clockwise_successor);
+    layer.widdershins_successors.value.insert_or_assign(bracket.first_departure.value.value, widdershins_successor);
 }
 
 // linkGap: the bisector stands between the bracket's outer neighbours, the successor on both of its sides.
 birth_token link_gap(solver_state& state, layer_links& layer, gap_bracket bracket, bisection born)
 {
     birth_token const token = link_pending_birth(state, layer, born, bracket.outer);
-    layer.clockwise_successors.value.insert_or_assign(bracket.last_arrival.value.value, token);
-    layer.widdershins_successors.value.insert_or_assign(bracket.first_departure.value.value, token);
+    record_successors(layer, bracket, token, token);
     return token;
 }
 
-// cutSegment: the first birth stands between the piece's `from` and the bracket's clockwise neighbour, the second
-// between the bracket's widdershins neighbour and the piece's end, and the cut is recorded on the first.
+// cutSegment
 std::array<birth_token, 2> cut_segment(solver_state& state, layer_links& layer, cut_site site,
                                        std::array<bisection, 2> born)
 {
@@ -218,10 +238,9 @@ std::array<birth_token, 2> cut_segment(solver_state& state, layer_links& layer, 
     birth_token const before = link_pending_birth(state, layer, born[0], before_links);
     wavefront_links const after_links{.clockwise = site.struck.end, .widdershins = site.gap.outer.widdershins};
     birth_token const after = link_pending_birth(state, layer, born[1], after_links);
-    layer.clockwise_successors.value.insert_or_assign(site.gap.last_arrival.value.value, before);
-    layer.widdershins_successors.value.insert_or_assign(site.gap.first_departure.value.value, after);
-    layer.divisions.insert_or_assign(before.value,
-                                     division{.wall = site.wall, .position = site.position, .after = after});
+    record_successors(layer, site.gap, before, after);
+    layer.divisions.insert_or_assign(
+        before.value, division{.wall = site.strike.segment.wall, .position = site.strike.position, .after = after});
     return {before, after};
 }
 
@@ -235,12 +254,12 @@ wavefront_member find_successor(solver_state const& state, std::map<int, birth_t
 
 std::optional<division> find_cut_before(layer_links const& layer, std::optional<wavefront_member> member)
 {
-    bool const is_token = member.has_value() && std::holds_alternative<birth_token>(*member);
-    if (!is_token)
+    std::optional<birth_token> const held = member.has_value() ? find_held_token(*member) : std::nullopt;
+    if (!held.has_value())
     {
         return std::nullopt;
     }
-    auto const found = layer.divisions.find(std::get<birth_token>(*member).value);
+    auto const found = layer.divisions.find(held->value);
     return found == layer.divisions.end() ? std::nullopt : std::optional<division>{found->second};
 }
 
@@ -251,9 +270,8 @@ double measure_along_wall(solver_state const& state, exterior_id wall, segment_s
     return dot(subtract(to.value, from.value), basis);
 }
 
-// The first candidate that the strike lies behind the closing cut of, along the wall; a piece with no cut holds it.
 std::optional<segment_piece> find_holding_piece(solver_state const& state, std::span<segment_piece const> candidates,
-                                                segment_strike strike)
+                                                split_strike strike)
 {
     for (segment_piece const& candidate : candidates)
     {
@@ -269,18 +287,16 @@ std::optional<segment_piece> find_holding_piece(solver_state const& state, std::
     return std::nullopt;
 }
 
-// struckPiece: the walk of cuts passes each cut this layer records at most once, which a sound walk does and a cycle of
-// broken links does not (DIFF-71).
-segment_piece find_struck_piece(solver_state const& state, layer_links const& layer, segment_strike strike,
-                                std::set<orbit_key> const& striker_ring)
+// The walk of cuts passes each cut this layer records at most once, which a sound walk does and a cycle of broken links
+// does not (DIFF-71).
+std::vector<segment_piece> collect_pieces(solver_state const& state, layer_links const& layer, split_strike strike)
 {
-    wavefront_member const segment_from =
-        find_successor(state, layer.clockwise_successors.value, strike.segment.from.value);
-    wavefront_member const to = find_successor(state, layer.widdershins_successors.value, strike.segment.to.value);
-    std::optional<wavefront_member> const to_link{to};
+    wavefront_member piece_from = find_successor(state, layer.clockwise_successors.value, strike.segment.from.value);
+    std::optional<wavefront_member> const to_link{
+        find_successor(state, layer.widdershins_successors.value, strike.segment.to.value)};
     std::vector<segment_piece> pieces;
-    wavefront_member piece_from = segment_from;
-    std::optional<wavefront_member> end = read_neighbour(state, layer, clockwise_slot_of(piece_from));
+    std::optional<wavefront_member> end =
+        read_neighbour(state, layer, neighbour_slot{.holder = piece_from, .side = ring_direction::clockwise});
     for (std::size_t hops = 0; hops < layer.divisions.size() && end != to_link; ++hops)
     {
         std::optional<division> const cut = find_cut_before(layer, end);
@@ -290,32 +306,36 @@ segment_piece find_struck_piece(solver_state const& state, layer_links const& la
         }
         pieces.push_back(segment_piece{.from = piece_from, .end = clockwise_link{end}, .cut = cut});
         piece_from = wavefront_member{cut->after};
-        end = read_neighbour(state, layer, clockwise_slot_of(piece_from));
+        end = read_neighbour(state, layer, neighbour_slot{.holder = piece_from, .side = ring_direction::clockwise});
     }
     pieces.push_back(segment_piece{.from = piece_from, .end = clockwise_link{to_link}, .cut = std::nullopt});
-    if (pieces.size() == 1)
-    {
-        return pieces.front();
-    }
+    return pieces;
+}
+
+segment_piece choose_piece(solver_state const& state, std::span<segment_piece const> pieces, split_strike strike,
+                           std::set<orbit_key> const& striker_ring)
+{
     std::vector<segment_piece> on_ring;
-    for (segment_piece const& piece : pieces)
-    {
-        if (striker_ring.contains(make_orbit_key(piece.from)))
-        {
-            on_ring.push_back(piece);
-        }
-    }
+    std::ranges::copy_if(pieces, std::back_inserter(on_ring), [&striker_ring](segment_piece const& piece) {
+        return striker_ring.contains(make_orbit_key(piece.from));
+    });
     if (on_ring.size() == 1)
     {
         return on_ring.front();
     }
-    std::optional<segment_piece> const held_on_ring =
-        on_ring.empty() ? std::nullopt : find_holding_piece(state, on_ring, strike);
+    std::optional<segment_piece> const held_on_ring = find_holding_piece(state, on_ring, strike);
     if (held_on_ring.has_value())
     {
         return *held_on_ring;
     }
     return find_holding_piece(state, pieces, strike).value_or(pieces.back());
+}
+
+// struckPiece
+segment_piece find_struck_piece(solver_state const& state, layer_links const& layer, split_strike strike,
+                                std::set<orbit_key> const& striker_ring)
+{
+    return choose_piece(state, collect_pieces(state, layer, strike), strike, striker_ring);
 }
 }
 
