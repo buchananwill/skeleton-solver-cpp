@@ -25,9 +25,9 @@ void add_solve_stages_tests()
     detail::add_event_order_rows();
     detail::add_coincidence_rows();
     detail::add_pricing_kind_rows();
-    detail::add_head_on_rows();
-    detail::add_pair_event_rows();
-    detail::add_bound_rows();
+    detail::add_pricing_head_on_rows();
+    detail::add_pricing_event_rows();
+    detail::add_pricing_bound_rows();
     detail::add_memo_rows();
     detail::add_best_event_rows();
 }

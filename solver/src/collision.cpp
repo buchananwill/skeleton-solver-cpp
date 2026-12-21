@@ -39,39 +39,34 @@
 
 namespace skeleton_solver::detail
 {
-using priced_events = step_result<std::vector<collision_event>>;
 using split_attempt_outcome = step_result<std::optional<collision_event>>;
-using instigator_reading = strong_value<struct instigator_reading_tag, arrival>;
-using target_reading = strong_value<struct target_reading_tag, arrival>;
-
-// How far each of the pair's rays travels to where they meet.
-struct ray_travels
-{
-    first_ray_distance first;
-    second_ray_distance second;
-};
+using instigator_arrival = strong_value<struct instigator_arrival_tag, arrival>;
+using target_arrival = strong_value<struct target_arrival_tag, arrival>;
 
 struct pair_meeting
 {
     colliding_edges pair;
-    ray_travels travels;
-    intersection_kind kind{};
+    ray_intersection meeting;
 };
 
 struct pair_arrivals
 {
-    instigator_reading instigator;
-    target_reading target;
+    instigator_arrival instigator;
+    target_arrival target;
 };
 
-[[nodiscard]] std::optional<ray_travels> find_travels(solver_state const& state, colliding_edges pair,
-                                                      ray_intersection met);
-[[nodiscard]] std::optional<ray_travels> meet_head_on(solver_state const& state, colliding_edges pair,
-                                                      vector_length separation); // meetHeadOn
+[[nodiscard]] bool is_either_accepted(solver_state const& state, colliding_edges pair);
+[[nodiscard]] collision_type classify_adjacency(solver_state const& state, colliding_edges pair);
+[[nodiscard]] std::optional<ray_intersection> find_meeting(solver_state const& state, colliding_edges pair,
+                                                           ray_intersection met);
+[[nodiscard]] vector_length get_head_on_separation(ray_intersection met);
+[[nodiscard]] std::optional<ray_intersection> meet_head_on(solver_state const& state, colliding_edges pair,
+                                                           vector_length separation); // meetHeadOn
 [[nodiscard]] pair_arrivals read_pair_arrivals(graph const& solved, pair_meeting where);
 [[nodiscard]] collision_type classify_pair(solver_state const& state, colliding_edges pair, pair_arrivals read);
 [[nodiscard]] collision_event make_pair_event(solver_state const& state, pair_meeting where, pair_arrivals read,
                                               collision_type type);
+[[nodiscard]] priced_events collect_splits(std::span<split_attempt_outcome const> outcomes);
 [[nodiscard]] priced_events price_splits(solver_state const& state, colliding_edges pair);
 [[nodiscard]] priced_events price_against_wall(solver_state const& state, colliding_edges pair);
 [[nodiscard]] priced_events price_pair(solver_state const& state, colliding_edges pair); // collideEdges
@@ -87,12 +82,12 @@ priced_events collide_interior_edges(solver_state const& state, colliding_edges 
     ray_intersection const met =
         intersect_rays(make_edge_ray(state.graph, pair.instigator.value), make_edge_ray(state.graph, pair.target.value),
                        state.tolerances.lane, state.tolerances.resolution);
-    std::optional<ray_travels> const travels = find_travels(state, pair, met);
-    if (!travels.has_value())
+    std::optional<ray_intersection> const meeting = find_meeting(state, pair, met);
+    if (!meeting.has_value())
     {
         return std::vector<collision_event>{};
     }
-    pair_meeting const where{.pair = pair, .travels = *travels, .kind = met.kind};
+    pair_meeting const where{.pair = pair, .meeting = *meeting};
     pair_arrivals const read = read_pair_arrivals(state.graph, where);
     priced_events splits = price_splits(state, pair);
     if (std::holds_alternative<step_failure_kind>(splits))
@@ -106,8 +101,7 @@ priced_events collide_interior_edges(solver_state const& state, colliding_edges 
 
 priced_events find_or_compute_collision(solver_state& state, colliding_edges pair)
 {
-    bool const is_either_accepted = is_accepted(state, pair.instigator.value) || is_accepted(state, pair.target.value);
-    if (is_either_accepted)
+    if (is_either_accepted(state, pair))
     {
         return std::vector<collision_event>{};
     }
@@ -135,14 +129,12 @@ collision_event price_head_on_pair(solver_state const& state, colliding_edges pa
                                                                get_source_position(solved, pair.instigator.value)))
                                          .length;
     // Where the weighted rates cancel there is no time at which the two agree, so they meet at the midpoint.
-    std::optional<ray_travels> const meeting = meet_head_on(state, pair, separation);
-    ray_travels const travels = meeting.value_or(ray_travels{.first = first_ray_distance{separation.value / 2},
-                                                             .second = second_ray_distance{separation.value / 2}});
-    pair_meeting const where{.pair = pair, .travels = travels, .kind = intersection_kind::head_on};
-    pair_arrivals const read = read_pair_arrivals(solved, where);
-    collision_type const type =
-        are_neighbours(state, pair) ? collision_type::interior_pair : collision_type::interior_non_adjacent;
-    return make_pair_event(state, where, read, type);
+    std::optional<ray_intersection> const met = meet_head_on(state, pair, separation);
+    ray_intersection const meeting = met.value_or(ray_intersection{.first = first_ray_distance{separation.value / 2},
+                                                                   .second = second_ray_distance{separation.value / 2},
+                                                                   .kind = intersection_kind::head_on});
+    pair_meeting const where{.pair = pair, .meeting = meeting};
+    return make_pair_event(state, where, read_pair_arrivals(solved, where), classify_adjacency(state, pair));
 }
 
 std::optional<collision_event> find_best_collision(std::span<collision_event const> events)
@@ -154,19 +146,28 @@ std::optional<collision_event> find_best_collision(std::span<collision_event con
     {
         return best;
     }
-    std::vector<collision_event> const every_event(events.begin(), events.end());
-    return find_first_by_arrival(every_event);
+    return find_first_by_arrival(std::vector<collision_event>(events.begin(), events.end()));
 }
 
-std::optional<ray_travels> find_travels(solver_state const& state, colliding_edges pair, ray_intersection met)
+bool is_either_accepted(solver_state const& state, colliding_edges pair)
+{
+    return is_accepted(state, pair.instigator.value) || is_accepted(state, pair.target.value);
+}
+
+collision_type classify_adjacency(solver_state const& state, colliding_edges pair)
+{
+    return are_neighbours(state, pair) ? collision_type::interior_pair : collision_type::interior_non_adjacent;
+}
+
+std::optional<ray_intersection> find_meeting(solver_state const& state, colliding_edges pair, ray_intersection met)
 {
     switch (met.kind)
     {
     case intersection_kind::converging:
     case intersection_kind::co_linear_from_1:
-        return ray_travels{.first = met.first, .second = met.second};
+        return met;
     case intersection_kind::head_on:
-        return meet_head_on(state, pair, vector_length{met.first.value});
+        return meet_head_on(state, pair, get_head_on_separation(met));
     case intersection_kind::parallel:
     case intersection_kind::diverging:
     case intersection_kind::identical_source:
@@ -176,7 +177,13 @@ std::optional<ray_travels> find_travels(solver_state const& state, colliding_edg
     return std::nullopt;
 }
 
-std::optional<ray_travels> meet_head_on(solver_state const& state, colliding_edges pair, vector_length separation)
+// intersect_opposed_rays gives both distances as the separation of the two sources.
+vector_length get_head_on_separation(ray_intersection met)
+{
+    return vector_length{met.first.value};
+}
+
+std::optional<ray_intersection> meet_head_on(solver_state const& state, colliding_edges pair, vector_length separation)
 {
     graph const& solved = state.graph;
     edge_id const first = pair.instigator.value;
@@ -203,53 +210,45 @@ std::optional<ray_travels> meet_head_on(solver_state const& state, colliding_edg
         (second_offset * first_weight - first_offset * second_weight + separation.value * second_rate * first_weight)
         / combined_rate;
     double const second_along = separation.value - first_along;
-    return ray_travels{.first = first_ray_distance{first_along}, .second = second_ray_distance{second_along}};
+    return ray_intersection{.first = first_ray_distance{first_along},
+                            .second = second_ray_distance{second_along},
+                            .kind = intersection_kind::head_on};
 }
 
 pair_arrivals read_pair_arrivals(graph const& solved, pair_meeting where)
 {
-    return pair_arrivals{.instigator = instigator_reading{make_arrival(solved, where.pair.instigator.value,
-                                                                       ray_distance{where.travels.first.value})},
-                         .target = target_reading{
-                             make_arrival(solved, where.pair.target.value, ray_distance{where.travels.second.value})}};
+    return pair_arrivals{.instigator = instigator_arrival{make_arrival(solved, where.pair.instigator.value,
+                                                                       ray_distance{where.meeting.first.value})},
+                         .target = target_arrival{
+                             make_arrival(solved, where.pair.target.value, ray_distance{where.meeting.second.value})}};
 }
 
 collision_type classify_pair(solver_state const& state, colliding_edges pair, pair_arrivals read)
 {
-    arrival const first = read.instigator.value;
-    arrival const second = read.target.value;
     bool const is_divergent =
-        compare_arrivals(first, second, simultaneity_window_length{held_simultaneity_window}) != arrival_order::same;
-    bool const has_no_offset = first.distance.value <= 0;
+        compare_arrivals(read.instigator.value, read.target.value, simultaneity_window_length{held_simultaneity_window})
+        != arrival_order::same;
+    bool const has_no_offset = read.instigator.value.distance.value <= 0;
     if (is_divergent || has_no_offset)
     {
         return collision_type::phantom_divergent_offset;
     }
-    return are_neighbours(state, pair) ? collision_type::interior_pair : collision_type::interior_non_adjacent;
+    return classify_adjacency(state, pair);
 }
 
 collision_event make_pair_event(solver_state const& state, pair_meeting where, pair_arrivals read, collision_type type)
 {
     ray const instigator_ray = make_edge_ray(state.graph, where.pair.instigator.value);
     return collision_event{.arrival = get_later_arrival(read.instigator.value, read.target.value),
-                           .position = position_along_ray(instigator_ray, ray_distance{where.travels.first.value}),
+                           .position = position_along_ray(instigator_ray, ray_distance{where.meeting.first.value}),
                            .edges = where.pair,
-                           .intersection = where.kind,
+                           .intersection = where.meeting.kind,
                            .type = type,
                            .struck_segment = std::nullopt};
 }
 
-priced_events price_splits(solver_state const& state, colliding_edges pair)
+priced_events collect_splits(std::span<split_attempt_outcome const> outcomes)
 {
-    bool const can_split = is_reflex(state, pair.instigator.value)
-                           && get_edge_rank(state.graph, pair.instigator.value) == edge_rank::primary;
-    if (!can_split)
-    {
-        return std::vector<collision_event>{};
-    }
-    std::array<split_attempt_outcome, 2> const outcomes{
-        make_split_via_bisector(state, pair, ring_direction::widdershins),
-        make_split_via_bisector(state, pair, ring_direction::clockwise)};
     std::vector<collision_event> splits;
     for (split_attempt_outcome const& outcome : outcomes)
     {
@@ -266,26 +265,32 @@ priced_events price_splits(solver_state const& state, colliding_edges pair)
     return splits;
 }
 
+priced_events price_splits(solver_state const& state, colliding_edges pair)
+{
+    bool const can_split = is_reflex(state, pair.instigator.value)
+                           && get_edge_rank(state.graph, pair.instigator.value) == edge_rank::primary;
+    if (!can_split)
+    {
+        return std::vector<collision_event>{};
+    }
+    return collect_splits(
+        std::array<split_attempt_outcome, 2>{make_split_via_bisector(state, pair, ring_direction::widdershins),
+                                             make_split_via_bisector(state, pair, ring_direction::clockwise)});
+}
+
 priced_events price_against_wall(solver_state const& state, colliding_edges pair)
 {
     if (!is_reflex(state, pair.instigator.value))
     {
         return std::vector<collision_event>{};
     }
-    split_attempt_outcome const outcome =
-        make_split_from_wall(state, pair.instigator, to_exterior_id(pair.target.value));
-    if (std::holds_alternative<step_failure_kind>(outcome))
-    {
-        return std::get<step_failure_kind>(outcome);
-    }
-    auto const& split = std::get<std::optional<collision_event>>(outcome);
-    return split.has_value() ? std::vector<collision_event>{*split} : std::vector<collision_event>{};
+    return collect_splits(std::array<split_attempt_outcome, 1>{
+        make_split_from_wall(state, pair.instigator, to_exterior_id(pair.target.value))});
 }
 
 priced_events price_pair(solver_state const& state, colliding_edges pair)
 {
-    bool const is_either_accepted = is_accepted(state, pair.instigator.value) || is_accepted(state, pair.target.value);
-    if (is_either_accepted)
+    if (is_either_accepted(state, pair))
     {
         return std::vector<collision_event>{};
     }
@@ -304,7 +309,8 @@ void mark_out_of_bounds(solver_state const& state, instigator_id instigator, std
 {
     graph const& solved = state.graph;
     std::optional<offset_time> const bound = get_interior_edge(solved, instigator.value).max_offset;
-    if (!bound.has_value() || !is_truthy(bound->value))
+    bool const is_unbounded = !bound.has_value() || !is_truthy(bound->value);
+    if (is_unbounded)
     {
         return;
     }
@@ -329,6 +335,7 @@ bool precedes_by_arrival(collision_event first, collision_event second)
     return compare_by_arrival(first.arrival, second.arrival) == arrival_order::earlier;
 }
 
+// The front of a full stable sort, as upstream's: a NaN arrival makes the order inconsistent, so it is no minimum.
 std::optional<collision_event> find_first_by_arrival(std::vector<collision_event> candidates)
 {
     sort_stably(std::span<collision_event>{candidates}, precedes_by_arrival);

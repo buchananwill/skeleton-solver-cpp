@@ -4,6 +4,7 @@
 #include "ray_intersection.h"
 #include "solve_stages_arrival_values.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_hand_events.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_pricing_checks.h"
 #include "solve_stages_pricing_states.h"
@@ -12,8 +13,9 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/element_ids.h>
-#include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
+
+#include <gtest/gtest.h>
 
 #include <optional>
 #include <string>
@@ -31,21 +33,10 @@ using skeleton_solver::detail::intersection_kind;
 using skeleton_solver::detail::price_head_on_pair;
 using skeleton_solver::detail::solver_state;
 
-using wall_zero_weight = skeleton_solver::strong_value<struct wall_zero_weight_tag, double>;
-using wall_two_weight = skeleton_solver::strong_value<struct wall_two_weight_tag, double>;
-
-// The two walls that the head-on state's bisectors take their time from, weighted.
-struct wall_weights
-{
-    wall_zero_weight wall_zero;
-    wall_two_weight wall_two;
-};
-
 struct head_on_row
 {
     std::string name;
     wall_weights weights;
-    colliding_edges pair;
     expected_event expected;
 };
 
@@ -55,27 +46,28 @@ struct head_on_row
 void check_head_on(head_on_row const& row);
 void check_priced_head_on_is_adjacent_by_link();
 void check_priced_head_on_meets_at_the_midpoint_when_the_rates_cancel();
+void check_a_combined_rate_above_the_bound_prices_an_event();
 
 // Events 24: the meeting splits the separation where the two times agree. The target's source offset is -2 in the
 // first row and the instigator's in the second.
-void add_head_on_rows()
+void add_pricing_head_on_rows()
 {
     std::vector<head_on_row> const rows{
         {.name = "numerator_with_a_target_offset",
          .weights = {.wall_zero{3}, .wall_two{1}},
-         .pair = make_edge_pair(4, 5),
-         .expected = make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), make_edge_pair(4, 5),
-                                        collision_type::interior_non_adjacent)},
+         .expected =
+             make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), make_edge_pair(hand_instigator{4}, hand_target{5}),
+                                collision_type::interior_non_adjacent)},
         {.name = "numerator_with_an_instigator_offset",
          .weights = {.wall_zero{1}, .wall_two{3}},
-         .pair = make_edge_pair(5, 4),
-         .expected = make_head_on_event(make_arrival(1.5, 3), point(0.5, 2), make_edge_pair(5, 4),
-                                        collision_type::interior_non_adjacent)},
+         .expected =
+             make_head_on_event(make_arrival(1.5, 3), point(0.5, 2), make_edge_pair(hand_instigator{5}, hand_target{4}),
+                                collision_type::interior_non_adjacent)},
         {.name = "unit_weights",
          .weights = {.wall_zero{1}, .wall_two{1}},
-         .pair = make_edge_pair(4, 5),
-         .expected = make_head_on_event(make_arrival(1, 1), point(1, 2), make_edge_pair(4, 5),
-                                        collision_type::interior_non_adjacent)}};
+         .expected =
+             make_head_on_event(make_arrival(1, 1), point(1, 2), make_edge_pair(hand_instigator{4}, hand_target{5}),
+                                collision_type::interior_non_adjacent)}};
     for (head_on_row const& row : rows)
     {
         add_test("skeleton.solve_stages.pricing.head_on." + row.name, [row] { check_head_on(row); });
@@ -84,13 +76,14 @@ void add_head_on_rows()
              check_priced_head_on_is_adjacent_by_link);
     add_test("skeleton.solve_stages.pricing.head_on.priced_pair_meets_at_the_midpoint_when_the_rates_cancel",
              check_priced_head_on_meets_at_the_midpoint_when_the_rates_cancel);
+    add_test("skeleton.solve_stages.pricing.head_on.a_combined_rate_above_the_rounding_bound_prices_an_event",
+             check_a_combined_rate_above_the_bound_prices_an_event);
 }
 
 solver_state make_weighted_head_on_state(wall_weights weights)
 {
     solver_state state = make_head_on_state();
-    state.graph.exterior_weights[0] = weights.wall_zero.value;
-    state.graph.exterior_weights[2] = weights.wall_two.value;
+    set_wall_weights(state, weights);
     return state;
 }
 
@@ -108,20 +101,19 @@ expected_event make_head_on_event(arrival at, vector2 position, colliding_edges 
 void check_head_on(head_on_row const& row)
 {
     solver_state const state = make_weighted_head_on_state(row.weights);
-    expect_events(collide_interior_edges(state, row.pair), {row.expected});
+    expect_events(collide_interior_edges(state, row.expected.edges), {row.expected});
 }
 
 // The priced meeting is the same as the normal lane's, the pair taking its type from its links alone.
 void check_priced_head_on_is_adjacent_by_link()
 {
     solver_state state = make_weighted_head_on_state({.wall_zero{3}, .wall_two{1}});
-    expect_event(price_head_on_pair(state, make_edge_pair(4, 5)),
-                 make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), make_edge_pair(4, 5),
-                                    collision_type::interior_non_adjacent));
+    colliding_edges const pair = make_edge_pair(hand_instigator{4}, hand_target{5});
+    expect_event(price_head_on_pair(state, pair),
+                 make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), pair, collision_type::interior_non_adjacent));
     set_clockwise_edge(state, edge_id{4}, edge_id{5});
-    expect_event(
-        price_head_on_pair(state, make_edge_pair(4, 5)),
-        make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), make_edge_pair(4, 5), collision_type::interior_pair));
+    expect_event(price_head_on_pair(state, pair),
+                 make_head_on_event(make_arrival(1.5, 3), point(1.5, 2), pair, collision_type::interior_pair));
 }
 
 // Rates 1 and -1 leave no time at which the two agree; the separation 2 is halved, and the arrivals 1 and -1 differ
@@ -129,8 +121,17 @@ void check_priced_head_on_is_adjacent_by_link()
 void check_priced_head_on_meets_at_the_midpoint_when_the_rates_cancel()
 {
     solver_state const state = make_cancelling_state();
-    expect_event(price_head_on_pair(state, make_edge_pair(4, 5)),
-                 make_head_on_event(make_arrival(1, 1), point(1, 2), make_edge_pair(4, 5),
+    expect_event(price_head_on_pair(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 make_head_on_event(make_arrival(1, 1), point(1, 2), make_edge_pair(hand_instigator{4}, hand_target{5}),
                                     collision_type::interior_non_adjacent));
+}
+
+// One step of wall 2's weight above the bound row of the kind rows, a combined rate of 2^-50 + 2^-52 against a bound
+// of about 2^-50: the meeting is priced.
+void check_a_combined_rate_above_the_bound_prices_an_event()
+{
+    solver_state const state = make_bound_state(wall_two_weight{1 + 0x1p-51 + 0x1p-52});
+    EXPECT_EQ(unwrap_events(collide_interior_edges(state, make_edge_pair(hand_instigator{4}, hand_target{5}))).size(),
+              1U);
 }
 }

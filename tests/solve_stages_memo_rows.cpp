@@ -2,6 +2,7 @@
 #include "collision_event.h"
 #include "edge_queries.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_hand_events.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_pricing_checks.h"
 #include "solve_stages_pricing_states.h"
@@ -37,15 +38,14 @@ struct acceptance_row
     int accepted_edge;
 };
 
-[[nodiscard]] solver_state make_crossing_state();
-[[nodiscard]] solver_state make_diverging_state();
-[[nodiscard]] std::optional<std::size_t> count_memoised(solver_state const& state, int instigator, int target);
+[[nodiscard]] memo_count count_memoised(solver_state const& state, hand_instigator instigator, hand_target target);
 void check_keys_follow_the_call_order();
 void check_a_neighbour_made_later_does_not_change_the_event();
 void check_acceptance_is_asked_afresh(acceptance_row const& row);
 void check_an_empty_answer_is_memoised();
 void check_a_wall_target_of_a_calm_instigator_is_memoised_empty();
 void check_a_reflex_instigator_is_never_memoised();
+void check_a_refused_strike_of_a_reflex_instigator_is_not_memoised();
 void check_a_failure_is_not_memoised();
 
 void add_memo_rows()
@@ -65,25 +65,15 @@ void add_memo_rows()
              check_a_wall_target_of_a_calm_instigator_is_memoised_empty);
     add_test("skeleton.solve_stages.memo.a_reflex_instigator_is_never_memoised",
              check_a_reflex_instigator_is_never_memoised);
+    add_test("skeleton.solve_stages.memo.a_refused_strike_of_a_reflex_instigator_is_not_memoised",
+             check_a_refused_strike_of_a_reflex_instigator_is_not_memoised);
     add_test("skeleton.solve_stages.memo.a_failure_is_not_memoised", check_a_failure_is_not_memoised);
 }
 
-// Both rays meet at (1, 1), the two bisectors being unlinked.
-solver_state make_crossing_state()
-{
-    return make_corner_pair_state(point(0.5, 0.5), point(0.5, -0.5));
-}
-
-// The same bisectors with the second's basis turned away, so that its ray diverges from the first's.
-solver_state make_diverging_state()
-{
-    return make_corner_pair_state(point(0.5, 0.5), point(-0.5, 0.5));
-}
-
 // How many events the memo holds for the key, or none where it holds no entry for it.
-std::optional<std::size_t> count_memoised(solver_state const& state, int instigator, int target)
+memo_count count_memoised(solver_state const& state, hand_instigator instigator, hand_target target)
 {
-    std::array<int, 2> const key{instigator, target};
+    std::array<int, 2> const key{instigator.value, target.value};
     if (!state.memo.events.contains(key))
     {
         return std::nullopt;
@@ -95,11 +85,13 @@ std::optional<std::size_t> count_memoised(solver_state const& state, int instiga
 void check_keys_follow_the_call_order()
 {
     solver_state state = make_crossing_state();
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 5)), {collision_type::interior_non_adjacent});
-    EXPECT_EQ(count_memoised(state, 4, 5), memo_count{1});
-    EXPECT_EQ(count_memoised(state, 5, 4), std::nullopt);
-    expect_types(find_or_compute_collision(state, make_edge_pair(5, 4)), {collision_type::interior_non_adjacent});
-    EXPECT_EQ(count_memoised(state, 5, 4), memo_count{1});
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_non_adjacent});
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{1});
+    EXPECT_EQ(count_memoised(state, hand_instigator{5}, hand_target{4}), std::nullopt);
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{5}, hand_target{4})),
+                 {collision_type::interior_non_adjacent});
+    EXPECT_EQ(count_memoised(state, hand_instigator{5}, hand_target{4}), memo_count{1});
     EXPECT_EQ(state.memo.events.size(), 2U);
 }
 
@@ -107,62 +99,79 @@ void check_keys_follow_the_call_order()
 void check_a_neighbour_made_later_does_not_change_the_event()
 {
     solver_state state = make_crossing_state();
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 5)), {collision_type::interior_non_adjacent});
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_non_adjacent});
     set_clockwise_edge(state, edge_id{4}, edge_id{5});
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 5)), {collision_type::interior_non_adjacent});
-    expect_types(collide_interior_edges(state, make_edge_pair(4, 5)), {collision_type::interior_pair});
-    expect_types(find_or_compute_collision(state, make_edge_pair(5, 4)), {collision_type::interior_pair});
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_non_adjacent});
+    expect_types(collide_interior_edges(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_pair});
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{5}, hand_target{4})),
+                 {collision_type::interior_pair});
 }
 
 // Events 30: acceptance of either edge is asked ahead of every lookup, so the held entry is not returned.
 void check_acceptance_is_asked_afresh(acceptance_row const& row)
 {
     solver_state state = make_crossing_state();
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 5)), {collision_type::interior_non_adjacent});
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_non_adjacent});
     state.accepted[static_cast<std::size_t>(row.accepted_edge)] = true;
-    expect_no_events(find_or_compute_collision(state, make_edge_pair(4, 5)));
-    EXPECT_EQ(count_memoised(state, 4, 5), memo_count{1});
+    expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{1});
 }
 
 // Events 31: an empty answer is held, so turning the second ray back towards the first does not show.
 void check_an_empty_answer_is_memoised()
 {
     solver_state state = make_diverging_state();
-    expect_no_events(find_or_compute_collision(state, make_edge_pair(4, 5)));
-    EXPECT_EQ(count_memoised(state, 4, 5), memo_count{0});
+    expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{0});
     skeleton_solver::detail::get_edge(state.graph, edge_id{5}).basis = point(0.5, -0.5);
-    expect_no_events(find_or_compute_collision(state, make_edge_pair(4, 5)));
-    expect_types(collide_interior_edges(state, make_edge_pair(4, 5)), {collision_type::interior_non_adjacent});
+    expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
+    expect_types(collide_interior_edges(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
+                 {collision_type::interior_non_adjacent});
 }
 
 // A wall is no bisector: a bisector that is not reflex has no event against it, and that is held too.
 void check_a_wall_target_of_a_calm_instigator_is_memoised_empty()
 {
     solver_state state = make_crossing_state();
-    expect_no_events(find_or_compute_collision(state, make_edge_pair(4, 1)));
-    EXPECT_EQ(count_memoised(state, 4, 1), memo_count{0});
+    expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{1})));
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{1}), memo_count{0});
 }
 
 // Events 30: with wall 2 accepted the next call differs, as it prices the splits afresh, and nothing is held.
 void check_a_reflex_instigator_is_never_memoised()
 {
     solver_state state = make_double_strike_state();
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 6)),
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{6})),
                  {collision_type::interior_against_exterior, collision_type::interior_against_exterior,
                   collision_type::phantom_divergent_offset});
     EXPECT_TRUE(state.memo.events.empty());
     state.accepted[2] = true;
-    expect_types(find_or_compute_collision(state, make_edge_pair(4, 6)),
+    expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{6})),
                  {collision_type::interior_against_exterior, collision_type::phantom_divergent_offset});
     EXPECT_TRUE(state.memo.events.empty());
 }
 
-// Events 31: nothing is held after a failure. Only a reflex instigator can fail, as only it splits, and it is never
-// held either way, so this row cannot tell the two rules apart (CT.R15).
+// A reflex instigator whose ray cannot reach wall 1's line prices no strike, and it is not held either: the basis
+// (0.5, -0.5) keeps it reflex against wall 3 and sends it away from wall 1.
+void check_a_refused_strike_of_a_reflex_instigator_is_not_memoised()
+{
+    solver_state state = make_double_strike_state();
+    skeleton_solver::detail::get_edge(state.graph, edge_id{4}).basis = point(0.5, -0.5);
+    expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{1})));
+    EXPECT_TRUE(state.memo.events.empty());
+}
+
+// Events 31: nothing is held after a failure; no row can tell that rule from "a reflex instigator is never held", as
+// only a reflex instigator can fail (CT.R15, Notes/core/ISSUE-failure-not-memoised-untestable.md).
 void check_a_failure_is_not_memoised()
 {
     solver_state state = make_broken_double_strike_state();
-    expect_failure(find_or_compute_collision(state, make_edge_pair(4, 6)), step_failure_kind::broken_wavefront_link);
+    expect_failure(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{6})),
+                   step_failure_kind::broken_wavefront_link);
     EXPECT_TRUE(state.memo.events.empty());
 }
 }
