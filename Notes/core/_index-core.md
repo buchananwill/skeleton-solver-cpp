@@ -56,6 +56,10 @@ date: 2026-12-17
   with grouping and corner correction, and the measures.
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
+- [Holed solver](./holed-solver-decisions.md): node 8's spec, proposed: steps of several rings, cross-ring merges,
+  third fronts, flat rings, components, the named refusals and the holed guard.
+- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
+  tests, the known reds, parity over the holed cases and the exit.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Weighted reflex misclassified](./ISSUE-weighted-reflex-misclassified.md): issue: a convex corner between walls of
@@ -85,6 +89,8 @@ date: 2026-12-17
   can fail on.
 - [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
   `minimum` keeps -0 over a held +0.
+- [Fast hypotenuse contract untested](./ISSUE-fast-hypotenuse-contract-untested.md): issue: no test violates the
+  `assert` of `compute_hypotenuse`.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.

@@ -2,6 +2,7 @@
 
 #include "number_semantics.h"
 
+#include "bit_classification.h"
 #include "tolerance_constants.h"
 
 #include <bit>
@@ -19,11 +20,9 @@ enum class extremum { least, greatest };
 [[nodiscard]] double choose_extremum(double first, double second, extremum wanted);
 [[nodiscard]] double find_extremum(std::span<double const> values, extremum wanted);
 
-inline constexpr std::uint64_t sign_bit = 0x8000000000000000;
-
 bool is_nan(double value)
 {
-    return get_magnitude_bits(value) > std::bit_cast<std::uint64_t>(positive_infinity);
+    return has_nan_bits(value);
 }
 
 bool is_finite(double value)
