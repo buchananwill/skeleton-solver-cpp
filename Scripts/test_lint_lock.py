@@ -23,12 +23,15 @@ from typing import TypeVar
 from unittest import mock
 
 import dev
+import gate_checks
 import lint
 import lint_files
 import lint_lock
 import lint_proof
+import lint_samples
 import lint_text_rules
 import lint_tidy
+import programs
 import windows_api
 from programs import Refusal
 from test_support import ScratchDirectory, ScratchRepository, resolved_toolchain
@@ -166,11 +169,49 @@ class HeldTest(LockTest):
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
-    def test_known_folder_lookup_failure_refuses_acquisition(self):
-        with (mock.patch.object(lint_lock, "LOCK_FOLDER", Path("Temp")),
-              mock.patch.object(windows_api, "local_application_data", side_effect=OSError("lookup failed")),
+    def test_a_profile_lookup_failure_refuses_acquisition_wherever_the_folder_points(self):
+        with (mock.patch.object(windows_api, "profile_directory", side_effect=OSError("lookup failed")),
               self.assertRaisesRegex(Refusal, "lookup failed"), lint_lock.held(self.root)):
             self.fail("the block ran")
+
+    def test_the_lock_is_unlocked_before_its_file_is_closed(self):
+        calls: list[int] = []
+        locking = msvcrt.locking
+
+        def recorded(descriptor, mode, size):
+            calls.append(mode)
+            locking(descriptor, mode, size)
+
+        with mock.patch.object(msvcrt, "locking", recorded), lint_lock.held(self.root):
+            pass
+        self.assertEqual(calls, [msvcrt.LK_NBLCK, msvcrt.LK_UNLCK])
+
+    def test_an_unlock_that_fails_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
+        locking = msvcrt.locking
+
+        def failing(descriptor, mode, size):
+            if mode == msvcrt.LK_UNLCK:
+                raise OSError("unlock failed")
+            locking(descriptor, mode, size)
+
+        with mock.patch.object(msvcrt, "locking", failing), self.assertRaises(KeyError), lint_lock.held(self.root):
+            raise KeyError
+        self.assertTrue(self.is_free())
+
+    def test_a_record_that_cannot_be_emptied_changes_neither_the_result_nor_what_is_raised(self):
+        write_record = lint_lock.write_record
+
+        def failing(folder, holder):
+            if holder is None:
+                raise Refusal("cannot write the lint holder record")
+            write_record(folder, holder)
+
+        with mock.patch.object(lint_lock, "write_record", failing):
+            with lint_lock.held(self.root):
+                pass
+            with self.assertRaises(KeyError), lint_lock.held(self.root):
+                raise KeyError
+        self.assertTrue(self.is_free())
 
     def test_unexpected_lock_error_refuses_without_waiting(self):
         with (mock.patch.object(msvcrt, "locking", side_effect=OSError("unexpected")),
@@ -223,11 +264,26 @@ class HeldTest(LockTest):
 
 
 class WaitTest(LockTest):
-    def test_inaccessible_record_refuses(self):
-        self.stub(BARE_STUB)
+    def test_an_inaccessible_record_names_no_holder_and_does_not_refuse(self):
+        stub = self.stub(BARE_STUB)
         (self.folder / lint_lock.RECORD_FILE).mkdir()
-        with self.assertRaisesRegex(Refusal, "cannot read"), lint_lock.held(self.root):
-            self.fail("the block ran")
+        self.releasing = stub
+        with mock.patch.object(lint_lock, "write_record"):
+            self.assertEqual(self.hold_and_release(), [HELD_LINE + NO_RECORD])
+
+    def test_a_read_that_meets_the_holder_s_rename_is_tried_again(self):
+        stub = self.stub(RECORDING_STUB)
+        read = Path.read_text
+        refused = [PermissionError(), PermissionError()]
+
+        def contended(path, *arguments, **keywords):
+            if refused:
+                raise refused.pop()
+            return read(path, *arguments, **keywords)
+
+        with mock.patch.object(Path, "read_text", contended):
+            holder = READ_HOLDER(self.folder)
+        self.assertEqual((refused, holder.process), ([], stub.pid))
 
     def test_delayed_wake_refuses_even_when_the_lock_has_become_free(self):
         self.releasing = self.stub(BARE_STUB)
@@ -320,40 +376,95 @@ class LintTest(LockTest, ScratchRepository):
             self.addCleanup(patcher.stop)
 
     def test_a_clang_stage_that_waited_returns_the_report_an_unheld_run_gives(self):
+        finding = lint_files.Finding("solver/src/a.cpp", 1, "stub-check", "found by the stage")
+        lint_tidy.tidy_findings.return_value = [finding]
         stub = self.stub(RECORDING_STUB)
         self.releasing = stub
         report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
-        self.assertEqual(report, lint.Report([], []))
+        self.assertEqual(report, lint.Report([finding], []))
         self.assertEqual([line.split(" linting ")[0] for line in lines], [f"{HELD_LINE}process {stub.pid}"])
 
-    def test_an_unheld_run_prints_nothing(self):
+    def test_an_unheld_run_prints_nothing_and_leaves_an_empty_record_and_a_free_lock(self):
         report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
         self.assertEqual((report, lines), (lint.Report([], []), []))
+        self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
-    def test_the_unheld_passes_run_first_and_the_lock_is_let_go_after_the_clang_ones(self):
+    def test_a_clang_stage_that_raises_leaves_an_empty_record_and_a_free_lock(self):
+        lint_tidy.tidy_findings.side_effect = KeyError
+        with self.assertRaises(KeyError):
+            lint.lint_paths(TOOLCHAIN, self.root, [], [])
+        self.assertEqual(self.record(), b"")
+        self.assertTrue(self.is_free())
+
+    def test_what_a_run_reads_is_what_stands_when_its_wait_ends(self):
+        def change() -> None:
+            self.write("solver/src/a.cpp", "int  f(); // NOLINT\n")
+
+        self.releasing = self.stub(RECORDING_STUB)
+        look = lint_lock.read_holder
+
+        def change_then_release(folder):
+            change()
+            return look(folder)
+
+        with mock.patch.object(lint_lock, "read_holder", change_then_release):
+            report, _ = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
+        checks = {finding.check for finding in report.findings}
+        self.assertLessEqual({lint.FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK}, checks)
+
+    def test_check_reports_the_tree_and_runs_its_source_checks_after_its_wait(self):
+        self.releasing = self.stub(RECORDING_STUB)
+        seen: dict[str, bool] = {}
+
+        def note(name, result):
+            def noted(*_arguments):
+                seen[name] = self.releasing is None
+                return result
+
+            return noted
+
+        with (mock.patch.object(programs, "report_tree", note("tree", None)),
+              mock.patch.object(gate_checks, "source_findings", note("source checks", [])),
+              mock.patch.object(dev, "REPOSITORY", self.root), mock.patch.object(dev, "WAIVERS", ())):
+            _, lines = captured(lambda: dev.check_operation(TOOLCHAIN, []))
+        self.assertEqual(seen, {"tree": True, "source checks": True})
+        self.assertEqual([line.split(" linting ")[0].split(" process ")[0] for line in lines],
+                         [HELD_LINE.rstrip(), "waivers: none", "findings: 0"])
+
+    def test_a_path_that_selects_nothing_is_refused_after_the_run_opens(self):
+        opened: list[bool] = []
+        with self.assertRaisesRegex(Refusal, "no covered C.. file at: nowhere"):
+            lint.lint_paths(TOOLCHAIN, self.root, ["nowhere"], [], lambda: opened.append(True))
+        self.assertEqual(opened, [True])
+
+    def test_the_lock_is_held_for_the_clang_passes_and_for_no_other(self):
         self.write("solver/src/b.cpp", "int g();\n")
-        events: list[str] = []
-        text_findings = lint_text_rules.text_findings
+        events: list[tuple[str, bool]] = []
+        held = False
 
-        def text(*arguments):
-            events.append("text")
-            return text_findings(*arguments)
+        def noted(name, function):
+            def run(*arguments):
+                events.append((name, held))
+                return function(*arguments)
 
-        def tidy(*_arguments):
-            events.append("tidy")
-            return []
+            return run
 
         @contextlib.contextmanager
         def lock(_root):
-            events.append("lock")
+            nonlocal held
+            held = True
             yield
-            events.append("unlock")
+            held = False
 
-        with (mock.patch.object(lint_text_rules, "text_findings", text),
-              mock.patch.object(lint_tidy, "tidy_findings", tidy), mock.patch.object(lint_lock, "held", lock)):
+        with (mock.patch.object(lint, "format_findings", noted("format", lint.format_findings)),
+              mock.patch.object(lint_text_rules, "text_findings", noted("text", lint_text_rules.text_findings)),
+              mock.patch.object(lint_tidy, "unreached_findings", noted("unreached", lambda *_: [])),
+              mock.patch.object(lint_tidy, "tidy_findings", noted("tidy", lambda *_: [])),
+              mock.patch.object(lint_lock, "held", lock)):
             lint.lint_paths(TOOLCHAIN, self.root, [], [])
-        self.assertEqual(events, ["text", "text", "lock", "tidy", "tidy", "unlock"])
+        self.assertEqual(sorted(events), sorted([("format", False), ("text", False), ("unreached", True),
+                                                 ("tidy", True)] * 2))
 
     def test_a_run_with_no_file_for_clang_takes_no_lock(self):
         self.stub(RECORDING_STUB)
@@ -374,17 +485,45 @@ class LintTest(LockTest, ScratchRepository):
         self.assertFalse([line for line in lines if line.startswith("findings:")])
 
     def test_the_sample_proof_takes_the_lock_whole(self):
-        self.assertEqual(lint_proof.prove(TOOLCHAIN, self.root, []), [])
+        sample = next(each for each in lint_samples.SAMPLES if each.conforming and not each.needs)
+        held: list[tuple[str, bool]] = []
+
+        def noted(name):
+            def prove_one(*_arguments):
+                held.append((name, not self.is_free()))
+                return []
+
+            return prove_one
+
+        with (mock.patch.object(lint_proof, "prove_violating", noted("violating")),
+              mock.patch.object(lint_proof, "prove_conforming", noted("conforming"))):
+            self.assertEqual(lint_proof.prove(TOOLCHAIN, self.root, [sample]), [])
+        self.assertEqual(held, [("violating", True), ("conforming", True)])
         self.stub(RECORDING_STUB)
         with mock.patch.object(lint_lock, "WAIT_SECONDS", 0.2):
             with self.assertRaisesRegex(Refusal, "^waited 0.2 s for clang"):
                 captured(lambda: lint_proof.prove(TOOLCHAIN, self.root, []))
 
 
-class WindowsCallsTest(unittest.TestCase):
-    def test_the_local_application_data_folder_is_an_existing_absolute_folder(self):
-        folder = windows_api.local_application_data()
+class WindowsCallsTest(ScratchDirectory):
+    def test_the_profile_directory_is_an_existing_absolute_folder(self):
+        folder = windows_api.profile_directory()
         self.assertTrue(folder.is_absolute() and folder.is_dir())
+
+    def test_no_environment_variable_moves_the_lock_folder(self):
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import lint_lock; print(lint_lock.lock_folder())"
+        elsewhere = str(self.root)
+        moved = dict(os.environ) | dict.fromkeys(("TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "HOMEPATH"), elsewhere)
+        for environment in (moved, {"SystemRoot": os.environ["SystemRoot"]}):
+            done = subprocess.run([sys.executable, "-I", "-c", code, str(SCRIPTS)], env=environment, text=True,
+                                  capture_output=True, check=True)
+            self.assertEqual(Path(done.stdout.strip()), windows_api.profile_directory() / lint_lock.LOCK_FOLDER)
+        self.assertEqual(lint_lock.LOCK_FOLDER, Path("AppData/Local/Temp/skeleton-solver-lint"))
+
+    def test_the_lock_stands_in_its_folder_under_the_profile_directory(self):
+        with (mock.patch.object(windows_api, "profile_directory", return_value=self.root),
+              lint_lock.held(self.root)):
+            self.assertTrue((self.root / "AppData/Local/Temp/skeleton-solver-lint" / lint_lock.LOCK_FILE).is_file())
 
     def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
         self.assertGreater(windows_api.creation_time(os.getpid()), 0)

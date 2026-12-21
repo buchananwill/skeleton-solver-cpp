@@ -1,12 +1,11 @@
-"""The Win32 calls the tooling makes: a path's 8.3 name, the job object that holds a program's tree, the user's local
-application data folder and a process's creation time."""
+"""The Win32 calls the tooling makes: a path's 8.3 name, the job object that holds a program's tree, the user's profile
+directory and a process's creation time."""
 
 from __future__ import annotations
 
 import contextlib
 import ctypes
 import subprocess
-import uuid
 from collections.abc import Iterator
 from ctypes import wintypes
 from pathlib import Path
@@ -29,16 +28,32 @@ KERNEL32.OpenProcess.restype = wintypes.HANDLE
 KERNEL32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
 KERNEL32.WaitForSingleObject.restype = wintypes.DWORD
 KERNEL32.GetProcessTimes.argtypes = (wintypes.HANDLE, *(ctypes.POINTER(wintypes.FILETIME),) * 4)
-SHELL32 = ctypes.WinDLL("shell32")
-SHELL32.SHGetKnownFolderPath.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.HANDLE,
-                                         ctypes.POINTER(ctypes.c_void_p))
-OLE32 = ctypes.WinDLL("ole32")
-OLE32.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
+KERNEL32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+KERNEL32.GetCurrentProcess.restype = wintypes.HANDLE
+ADVAPI32 = ctypes.WinDLL("advapi32", use_last_error=True)
+ADVAPI32.OpenProcessToken.argtypes = (wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
+USERENV = ctypes.WinDLL("userenv", use_last_error=True)
+USERENV.GetUserProfileDirectoryW.argtypes = (wintypes.HANDLE, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 SYNCHRONIZE = 0x00100000
 WAIT_TIMEOUT = 258
-FOLDERID_LOCAL_APP_DATA = uuid.UUID("F1B32785-6FBA-4FCF-9D55-7B8E7F157091").bytes_le  # the GUID's in-memory layout
+TOKEN_QUERY = 0x0008
+JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+
+
+class BasicLimits(ctypes.Structure):  # JOBOBJECT_BASIC_LIMIT_INFORMATION
+    _fields_ = [("process_time", ctypes.c_int64), ("job_time", ctypes.c_int64), ("flags", wintypes.DWORD),
+                ("least_working_set", ctypes.c_size_t), ("most_working_set", ctypes.c_size_t),
+                ("active_processes", wintypes.DWORD), ("affinity", ctypes.c_size_t),
+                ("priority_class", wintypes.DWORD), ("scheduling_class", wintypes.DWORD)]
+
+
+class ExtendedLimits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+    _fields_ = [("basic", BasicLimits), ("io_counters", ctypes.c_uint64 * 6), ("process_memory", ctypes.c_size_t),
+                ("job_memory", ctypes.c_size_t), ("peak_process_memory", ctypes.c_size_t),
+                ("peak_job_memory", ctypes.c_size_t)]
 
 
 def short_name(path: Path) -> str:
@@ -50,11 +65,17 @@ def short_name(path: Path) -> str:
 
 @contextlib.contextmanager
 def job_object() -> Iterator[int]:
-    """A job object, closed on leaving; closing it stops nothing."""
+    """A job object, closed on leaving. Its last handle's closing stops every program it holds, which the system does
+    too when this process is killed."""
     job = KERNEL32.CreateJobObjectW(None, None)
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
+        limits = ExtendedLimits()
+        limits.basic.flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not KERNEL32.SetInformationJobObject(job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(limits),
+                                                ctypes.sizeof(limits)):
+            raise ctypes.WinError(ctypes.get_last_error())
         yield job
     finally:
         KERNEL32.CloseHandle(job)
@@ -76,16 +97,20 @@ def stop_job(job: int) -> None:
     KERNEL32.TerminateJobObject(job, STOPPED_EXIT)
 
 
-def local_application_data() -> Path:
-    """The user's local application data folder, which the shell names and no environment variable can redirect."""
-    folder = ctypes.c_void_p()
-    status = SHELL32.SHGetKnownFolderPath(FOLDERID_LOCAL_APP_DATA, 0, None, ctypes.byref(folder))
+def profile_directory() -> Path:
+    """The account's profile directory, which the system reads for the process's token. The shell's known folders are
+    not used: they expand the caller's USERPROFILE."""
+    token = wintypes.HANDLE()
+    if not ADVAPI32.OpenProcessToken(KERNEL32.GetCurrentProcess(), TOKEN_QUERY, ctypes.byref(token)):
+        raise ctypes.WinError(ctypes.get_last_error())
     try:
-        if status != STATUS_SUCCESS:
-            raise OSError(f"SHGetKnownFolderPath failed with status {status & 0xFFFFFFFF:#010x}")
-        return Path(ctypes.wstring_at(folder.value))
+        buffer = ctypes.create_unicode_buffer(PATH_CAPACITY)
+        size = wintypes.DWORD(len(buffer))
+        if not USERENV.GetUserProfileDirectoryW(token, buffer, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return Path(buffer.value)
     finally:
-        OLE32.CoTaskMemFree(folder)
+        KERNEL32.CloseHandle(token)
 
 
 def creation_time(process: int) -> int | None:

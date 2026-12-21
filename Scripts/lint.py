@@ -151,25 +151,43 @@ def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
     return run_passes([*unheld, *clang])
 
 
-def clang_reports(root: Path, stages: Sequence[Sequence[Pass]]) -> list[Report]:
-    """Each file's clang passes, run under the machine's lock; a run with none to run takes no lock."""
-    lock = lint_lock.held(root) if any(stages) else contextlib.nullcontext()
-    with lock:
-        return programs.parallel_map(run_passes, stages)
+def judged_files(root: Path, paths: Sequence[str]) -> tuple[list[str], list[str], list[str]]:
+    """The tree's listed files, the selected C++ files and those of them that lint judges."""
+    listed = lint_files.listed_files(root)
+    selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
+    return listed, selected, [name for name in selected if lint_files.has_house_suffix(name)]
+
+
+def clang_turn(root: Path, paths: Sequence[str]) -> contextlib.AbstractContextManager[None]:
+    """The account's lock where the selection has a file for clang; a run with none takes no lock."""
+    judged = judged_files(root, paths)[2]
+    needed = any(name not in lint_files.NOT_LINTED for name in judged)
+    return lint_lock.held(root) if needed else contextlib.nullcontext()
 
 
 def joined(first: Report, second: Report) -> Report:
     return Report(first.findings + second.findings, first.refusals + second.refusals)
 
 
-def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver]) -> Report:
-    """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied."""
-    listed = lint_files.listed_files(root)
-    selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
-    judged = [name for name in selected if lint_files.has_house_suffix(name)]
-    stages = [file_passes(toolchain, root, name) for name in judged]
+def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver],
+               opening: Callable[[], None] = lambda: None) -> Report:
+    """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied.
+
+    The run has its turn at clang before it reads anything it reports, so that a wait leaves nothing stale. `opening`
+    runs then, ahead of the reading, and prints what leads the report.
+    """
+    try:
+        turn = clang_turn(root, paths)
+    except Refusal:  # a run that cannot select its files still opens before it refuses
+        opening()
+        raise
+    with turn:
+        opening()
+        listed, selected, judged = judged_files(root, paths)
+        stages = [file_passes(toolchain, root, name) for name in judged]
+        clang = programs.parallel_map(run_passes, [passes for _, passes in stages])
     unheld = programs.parallel_map(run_passes, [passes for passes, _ in stages])
-    reports = list(map(joined, unheld, clang_reports(root, [passes for _, passes in stages])))
+    reports = list(map(joined, unheld, clang))
     found = lint_files.tree_findings(listed) + [finding for report in reports for finding in report.findings]
     in_scope = [waiver for waiver in waivers if not paths or waiver.path in selected]
     unchecked = {name for name, report in zip(judged, reports) if report.refusals}

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest import mock
 
@@ -32,6 +32,16 @@ def run_and_stream(command: list[str], **keywords: float) -> Iterator[tuple[str,
     """Each way of running a program, by name, as a call to make."""
     yield "run", lambda: programs.run(command, os.environ, **keywords)
     yield "stream", lambda: programs.stream(command, os.environ, REPOSITORY, **keywords)
+
+
+def became(condition: Callable[[], bool]) -> bool:
+    """Whether the condition comes to hold, looked at until the look limit."""
+    deadline = time.monotonic() + LOOK_SECONDS
+    while not condition():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 @contextlib.contextmanager
@@ -89,6 +99,24 @@ class RunningTest(unittest.TestCase):
             self.assertTrue(begun.exists())
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
+
+    def test_a_killed_caller_leaves_no_program_it_ran(self):
+        with tempfile.TemporaryDirectory() as folder:
+            told = Path(folder) / "pid"
+            program = (f"import os, pathlib, time; pathlib.Path({str(told)!r}).write_text(str(os.getpid())); "
+                       "time.sleep(60)")
+            caller = ("import os, sys; sys.path.insert(0, sys.argv[1]); import programs; "
+                      "programs.run([sys.executable, '-c', sys.argv[2]], os.environ)")
+            command = [sys.executable, "-B", "-c", caller, str(REPOSITORY / "Scripts"), program]
+            running = subprocess.Popen(command)
+            try:
+                self.assertTrue(became(lambda: told.is_file() and told.read_text() != ""))
+                process = int(told.read_text())
+                self.assertIsNotNone(windows_api.creation_time(process))
+            finally:
+                running.kill()
+                running.wait()
+            self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
 
     def test_the_wait_after_the_stop_is_bounded(self):
         for name, call in run_and_stream(sleeper(12), seconds=1):
