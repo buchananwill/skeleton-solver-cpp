@@ -114,6 +114,13 @@ add_executable(skeleton_solver_tests
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
     oracle_reader_solve_index_tests.cpp
+    solve_index_invariants.cpp
+    solve_topology_invariants.cpp
+    solve_causality_oracles.cpp
+    solve_invariants.cpp
+    solve_invariants_rows.cpp
+    solve_invariants_tests.cpp
+    solve_wall_count.cpp
     solve_stages_bisector_scenes.cpp
     solve_stages_bisector_birth_tests.cpp
     solve_stages_bisector_bound_tests.cpp
