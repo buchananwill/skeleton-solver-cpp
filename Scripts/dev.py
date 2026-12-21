@@ -36,6 +36,7 @@ except Exception:  # a tool that cannot be loaded, hand-edited waivers among the
 
 ORACLE_MODES = ("export", "check")
 ORACLE_SECONDS = 1800
+VIEWER_MODES = ("check",)
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -62,8 +63,11 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
-    return lint_and_report(toolchain, [], partial(programs.report_tree, REPOSITORY),
-                           partial(gate_checks.source_findings, REPOSITORY))
+    def opening() -> None:
+        programs.report_tree(REPOSITORY)
+        print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
+
+    return lint_and_report(toolchain, [], opening, partial(gate_checks.source_findings, REPOSITORY))
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
@@ -146,6 +150,13 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     return verdict_of(code)
 
 
+def viewer_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
+    (mode,) = targets
+    if mode not in VIEWER_MODES:
+        raise Refusal(f"viewer does not take {mode}: {' or '.join(VIEWER_MODES)}")
+    return builds.check_viewer(toolchain)
+
+
 class Operation(NamedTuple):
     perform: Callable[[Toolchain, Sequence[str]], Verdict]
     usage: str  # what it acts on, as its usage line shows it
@@ -168,6 +179,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
+    "viewer": Operation(viewer_operation, "|".join(VIEWER_MODES), f"build {builds.VIEWER_PRESET}, then clang-tidy the "
+                        "window's sources and run the frame check", fewest=1, most=1),
     "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills"),
     "validate-changes": Operation(validate_operation, "", "select checks for local changes"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),

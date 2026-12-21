@@ -145,6 +145,66 @@ class WholeTreeTest(ScratchRepository):
                 self.assertEqual([finding.check for finding in report.findings if finding.check in
                                   ("waiver", "google-runtime-int")], [])
 
+    def test_a_window_file_is_formatted_and_read_as_text_and_its_compiled_analysis_is_left_to_viewer_check(self):
+        self.write("demo/viewer/a.cpp", "enum  a {};\n")
+        with mock.patch.object(lint_tidy, "tidy_findings") as tidy, \
+                mock.patch.object(lint_tidy, "unreached_findings") as unreached:
+            report = lint.lint_paths(TOOLCHAIN, self.root, [], [])
+        tidy.assert_not_called()
+        unreached.assert_not_called()
+        self.assertEqual({(finding.path, finding.check) for finding in report.findings},
+                         {("demo/viewer/a.cpp", "format"), ("demo/viewer/a.cpp", "skeleton-enum-class")})
+
+    def test_a_waiver_of_what_only_viewer_check_says_is_neither_applied_nor_stale_in_lint(self):
+        self.write("demo/viewer/a.cpp", "int f();\n")
+        waivers = [Waiver("demo/viewer/a.cpp", "misc-include-cleaner", "#include <vector>", "the host's header"),
+                   Waiver("demo/viewer/a.cpp", lint_tidy.UNREACHED_BRANCH_CHECK, "#if A", "a branch")]
+        self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], waivers), lint.Report([], []))
+
+    def test_only_a_waiver_of_a_window_files_compiled_analysis_is_viewer_checks(self):
+        rows = (("demo/viewer/a.cpp", "misc-include-cleaner", True),
+                ("demo/viewer/a.cpp", "google-runtime-int", True),
+                ("demo/viewer/a.cpp", lint_tidy.UNREACHED_BRANCH_CHECK, True),
+                ("demo/viewer/a.cpp", "skeleton-raw-pointer", False),
+                ("demo/drawing/a.cpp", "misc-include-cleaner", False))
+        for path, check, left in rows:
+            with self.subTest(path=path, check=check):
+                self.assertEqual(lint.is_left_to_viewer_check(Waiver(path, check, "int f();", "why")), left)
+
+    def test_window_files_are_the_covered_files_beneath_the_two_directories(self):
+        for name in ("demo/viewer/b.h", "demo/viewer/a.cpp", "demo/viewer/notes.txt", "tests/viewer_check/main.cpp",
+                     "demo/drawing/a.cpp", "tests/a.cpp"):
+            self.write(name, "")
+        self.assertEqual(lint.window_files(self.root), ["demo/viewer/a.cpp", "demo/viewer/b.h",
+                                                        "tests/viewer_check/main.cpp"])
+
+    def test_the_window_report_runs_the_compiled_analysis_of_each_window_file_and_applies_its_waivers(self):
+        self.write("demo/viewer/a.cpp", "#include <vector>\nint f();\n")
+        self.write("demo/viewer/b.cpp", "int g();\n")
+        self.write("demo/drawing/c.cpp", "int h();\n")
+        waived = Finding("demo/viewer/a.cpp", 1, "misc-include-cleaner", "unused")
+        kept = Finding("demo/viewer/b.cpp", 1, "misc-include-cleaner", "unused")
+        analysed: list[str] = []
+
+        def tidy(_toolchain, _root, relative):
+            analysed.append(relative)
+            return [waived] if relative.endswith("a.cpp") else [kept]
+
+        waiver = Waiver("demo/viewer/a.cpp", "misc-include-cleaner", "#include <vector>", "the host's header")
+        with mock.patch.object(lint_tidy, "tidy_findings", tidy), \
+                mock.patch.object(lint_tidy, "unreached_findings", return_value=[]):
+            report = lint.window_report(TOOLCHAIN, self.root, [waiver])
+        self.assertEqual(report, lint.Report([kept], []))
+        self.assertEqual(sorted(analysed), ["demo/viewer/a.cpp", "demo/viewer/b.cpp"])
+
+    def test_a_window_pass_that_cannot_run_is_a_refusal_and_loses_no_other_finding(self):
+        self.write("demo/viewer/a.cpp", "int f();\n")
+        found = Finding("demo/viewer/a.cpp", 1, lint_tidy.UNREACHED_BRANCH_CHECK, "never compiled")
+        with mock.patch.object(lint_tidy, "tidy_findings", side_effect=Refusal("clang-tidy failed on a.cpp")), \
+                mock.patch.object(lint_tidy, "unreached_findings", return_value=[found]):
+            report = lint.window_report(TOOLCHAIN, self.root, [])
+        self.assertEqual(report, lint.Report([found], ["clang-tidy failed on a.cpp"]))
+
     def test_a_waiver_is_not_called_stale_where_its_pass_could_not_run(self):
         self.write("solver/src/a.cpp", "long f();\n")
         waivers = [Waiver("solver/src/a.cpp", "google-runtime-int", "long f();", "the host's type")]

@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, Finding, in_solver,
-                        in_tests, is_header, relative_to_root)
+from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, VIEWER_PRESET,
+                        Finding, in_solver, in_tests, in_window, is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
 from toolchains import TARGETS, Toolchain
@@ -24,6 +24,11 @@ UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
 CONFIGURATION_ERROR = "clang-tidy-config"  # an error under this name refuses the file's analysis
 ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
+# FetchContent's source directories, named for what demo/third_party declares.
+FETCHED = Path("build") / VIEWER_PRESET / "_deps"
+FETCHED_HEADERS = (FETCHED / "sdl3-src" / "include", FETCHED / "imgui-src", FETCHED / "imgui-src" / "backends")
+# skeleton_solver_imgui's public definitions.
+WINDOW_DEFINITIONS = ("IMGUI_DISABLE_OBSOLETE_FUNCTIONS", "IMGUI_DISABLE_DEFAULT_FONT_BITMAP")
 BRANCH_MARKER = "#pragma lint_branch"
 CONDITIONAL = re.compile(r"\s*#\s*(if\w*|elif\w*|else|endif)\b")
 CODELESS_DIRECTIVE = re.compile(r"\s*#(?!\s*define\b)")
@@ -70,6 +75,9 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
                   str(root / VENDORED / "include")]
         for directory in cmake_public_includes(root):
             flags += ["-I", str(directory)]
+    if in_window(relative):
+        flags += [flag for directory in FETCHED_HEADERS for flag in ("-isystem", str(root / directory))]
+        flags += [f"-D{definition}" for definition in WINDOW_DEFINITIONS]
     if in_tests(relative):  # what the test target alone defines
         oracle = (root / "tests" / "oracle").as_posix()
         flags.append(f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{oracle}"')
