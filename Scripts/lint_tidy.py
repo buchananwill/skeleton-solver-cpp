@@ -120,7 +120,8 @@ def preprocessed(toolchain: Toolchain, root: Path, relative: str,
         copy = Path(folder) / Path(relative).name
         copy.write_text(marked, encoding="utf-8")
         return [programs.run([toolchain.clang, *compile_flags(root, relative, target, development), "-iquote",
-                                (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment)
+                                (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment,
+                             kill_on_close=True)
                 for target in TARGETS]
 
 
@@ -145,7 +146,7 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
     for target in TARGETS:
         command = [toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={root / TIDY_CONFIG}",
                    root / relative, "--", *compile_flags(root, relative, target, development)]
-        done = programs.run(command, toolchain.environment)
+        done = programs.run(command, toolchain.environment, kill_on_close=True)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         if CONFIGURATION_ERROR_LINE.search(output):
             raise Refusal(f"clang-tidy refused its configuration on {relative} for {target}: {output.strip()}")

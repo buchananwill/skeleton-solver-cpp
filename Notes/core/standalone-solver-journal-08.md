@@ -307,6 +307,15 @@ For the lead:
 - **342. Node 7 is stacked on feature/node7-integration:** the arc head, then bisectors b4ffbe5, terminal ladder
   ead99e7, event order 5cda71f and the oracle data eee858b. The fast hypotenuse stays off (SSC.D314). Event order's
   rebuttal of style F5 is upheld: the shared not_a_number arrives with integration (SSC.D315).
+- **343. Node 9's demo document revision d910616 is accepted, and node 9 is stacked on feature/node9-integration.**
+  - Safety F3 is accepted as a limit: the standard library has no rename that fails when the target has changed, so a
+    second writer can be overwritten.
+  - Saving stages in a `<path>.saving` directory to close safety F1, which differs from SSC.D237's wording: the
+    integrator amends the specs that state it. A directory a crash leaves behind blocks saving that path until it is
+    removed, and the staged-write refusal has no row (CT.R15), so both go in an issue note.
+- **344. The lint lock audit fixes are merged into the arc.** verify passed at 2b3ecdf with 4,769 passed and one named
+  red on the three closing presets, and tooling passed 500 tests. The restriction of SSC.D322 on trusting a check that
+  waited for the lock is lifted for trees holding this merge.
 
 ## Findings
 

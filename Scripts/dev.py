@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 import traceback
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import NamedTuple
 
 try:
@@ -43,10 +44,17 @@ def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
     return Verdict.PASS
 
 
-def lint_and_report(toolchain: Toolchain, paths: Sequence[str], unwaivable: Sequence[Finding] = ()) -> Verdict:
-    lint.report_waivers(WAIVERS)
-    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS)
-    return lint.report_findings(lint.joined_with(linted, unwaivable))
+def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callable[[], None] = lambda: None,
+                    unwaivable: Callable[[], Sequence[Finding]] = tuple) -> Verdict:
+    """Lint and report. `opening` runs once the run has its turn at clang, and `unwaivable` after lint, so that neither
+    reads the tree as it stood before a wait."""
+
+    def opened() -> None:
+        opening()
+        lint.report_waivers(WAIVERS)
+
+    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened)
+    return lint.report_findings(lint.joined_with(linted, unwaivable()))
 
 
 def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -54,8 +62,8 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
-    programs.report_tree(REPOSITORY)
-    return lint_and_report(toolchain, [], gate_checks.source_findings(REPOSITORY))
+    return lint_and_report(toolchain, [], partial(programs.report_tree, REPOSITORY),
+                           partial(gate_checks.source_findings, REPOSITORY))
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
