@@ -1,16 +1,18 @@
 """The format and lint operations over every C++ file the repository tracks or has not ignored.
 
-Lint decisions 45 to 57 and 74.
+Lint decisions 45 to 57, 74 and 86 to 92.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence, Set
+import contextlib
+from collections.abc import Callable, Sequence, Set
 from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
 import lint_files
+import lint_lock
 import lint_source
 import lint_text_rules
 import lint_tidy
@@ -30,6 +32,9 @@ UNWAIVABLE = frozenset({FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK, lint_fi
 class Report(NamedTuple):
     findings: list[Finding]
     refusals: list[str]  # what could not run, so that its findings are not known
+
+
+Pass = Callable[[], list[Finding]]
 
 
 # -- formatting --------------------------------------------------------------------------------------------------------
@@ -118,16 +123,19 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
 # -- lint --------------------------------------------------------------------------------------------------------------
 
 
-def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
-    """Everything lint says of one .h or .cpp file, waivers aside; a pass that cannot run leaves the others standing."""
-    passes = [partial(format_findings, toolchain, root, relative)]
+def file_passes(toolchain: Toolchain, root: Path, relative: str) -> tuple[list[Pass], list[Pass]]:
+    """One .h or .cpp file's passes in report order: those that run unheld, then the clang ones that take the lock."""
+    unheld = [partial(format_findings, toolchain, root, relative)]
     text = lint_files.read_source(root / relative)
     if relative in lint_files.NOT_LINTED:
-        passes.append(partial(lint_text_rules.suppression_findings, relative, text))
-    else:
-        passes += [partial(lint_text_rules.text_findings, relative, text),
-                   partial(lint_tidy.unreached_findings, toolchain, root, relative, lint_source.scan(text)),
-                   partial(lint_tidy.tidy_findings, toolchain, root, relative)]
+        return [*unheld, partial(lint_text_rules.suppression_findings, relative, text)], []
+    unheld.append(partial(lint_text_rules.text_findings, relative, text))
+    return unheld, [partial(lint_tidy.unreached_findings, toolchain, root, relative, lint_source.scan(text)),
+                    partial(lint_tidy.tidy_findings, toolchain, root, relative)]
+
+
+def run_passes(passes: Sequence[Pass]) -> Report:
+    """What the passes say, in order; a pass that cannot run leaves the others standing."""
     report = Report([], [])
     for each in passes:
         try:
@@ -137,12 +145,31 @@ def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
     return report
 
 
+def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
+    """Everything lint says of one .h or .cpp file, waivers aside, with no lock taken."""
+    unheld, clang = file_passes(toolchain, root, relative)
+    return run_passes([*unheld, *clang])
+
+
+def clang_reports(root: Path, stages: Sequence[Sequence[Pass]]) -> list[Report]:
+    """Each file's clang passes, run under the machine's lock; a run with none to run takes no lock."""
+    lock = lint_lock.held(root) if any(stages) else contextlib.nullcontext()
+    with lock:
+        return programs.parallel_map(run_passes, stages)
+
+
+def joined(first: Report, second: Report) -> Report:
+    return Report(first.findings + second.findings, first.refusals + second.refusals)
+
+
 def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver]) -> Report:
     """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied."""
     listed = lint_files.listed_files(root)
     selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
     judged = [name for name in selected if lint_files.has_house_suffix(name)]
-    reports = programs.parallel_map(partial(file_findings, toolchain, root), judged)
+    stages = [file_passes(toolchain, root, name) for name in judged]
+    unheld = programs.parallel_map(run_passes, [passes for passes, _ in stages])
+    reports = list(map(joined, unheld, clang_reports(root, [passes for _, passes in stages])))
     found = lint_files.tree_findings(listed) + [finding for report in reports for finding in report.findings]
     in_scope = [waiver for waiver in waivers if not paths or waiver.path in selected]
     unchecked = {name for name, report in zip(judged, reports) if report.refusals}

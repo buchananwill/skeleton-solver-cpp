@@ -1,6 +1,6 @@
 ---
 name: cpp-verifier
-description: "Runs the mechanical verification of a change to this C++20 geometry library: builds and runs the named tests by the commands in the project's CLAUDE.md, and reports the figures against any baseline it is given. Edits no source, fixes nothing and stays clean-room. Use whenever a change needs building or testing; the arc lead dispatches it on each draft, revision or merged result, and implementers never do."
+description: "Checks, builds and tests reviewed C++20 library changes when dispatched by the arc lead. Reports results against the supplied baseline. Edits no source, fixes nothing and stays clean-room."
 model: haiku
 color: yellow
 tools: Read, Write, Glob, Grep, Bash, Skill, SendMessage, ListAgents, ToolSearch, Monitor, TaskStop
@@ -39,6 +39,10 @@ launched you with `SendMessage`; if that fails, stop and report INCOMPLETE with 
 # The run
 
 1. **Record the tree**: `git rev-parse HEAD` and `git status --short`.
+   Before each build or rebuild, including through `test` or `render`, require a clean tree at the assigned commit
+   and run `python Scripts/dev.py check` (SSC.D307). Record its verdict. Stop that build on any result other than
+   `check: PASS` or if the tree changes. Report a blocked build as INCOMPLETE with the reason and any lint findings.
+   For `verify` and `verify all`, use their built-in check once for the sweep. A tooling-only run needs no build.
 2. **Build** by the project's commands. Where the project defines a build lock, follow it, and release it when the
    build ends, before any test runs. Wait for another session's build; never kill it.
 3. **Run what the brief asks**, with the timeout it names or the project's. **A run cut off by a timeout is

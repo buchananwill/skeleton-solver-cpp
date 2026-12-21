@@ -1,10 +1,12 @@
-"""The Win32 calls the tooling makes: a path's 8.3 name, and the job object that holds a program's tree."""
+"""The Win32 calls the tooling makes: a path's 8.3 name, the job object that holds a program's tree, the user's local
+application data folder and a process's creation time."""
 
 from __future__ import annotations
 
 import contextlib
 import ctypes
 import subprocess
+import uuid
 from collections.abc import Iterator
 from ctypes import wintypes
 from pathlib import Path
@@ -22,6 +24,21 @@ KERNEL32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
 KERNEL32.CloseHandle.argtypes = (wintypes.HANDLE,)
 NTDLL = ctypes.WinDLL("ntdll")
 NTDLL.NtResumeProcess.argtypes = (wintypes.HANDLE,)
+KERNEL32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+KERNEL32.OpenProcess.restype = wintypes.HANDLE
+KERNEL32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+KERNEL32.WaitForSingleObject.restype = wintypes.DWORD
+KERNEL32.GetProcessTimes.argtypes = (wintypes.HANDLE, *(ctypes.POINTER(wintypes.FILETIME),) * 4)
+SHELL32 = ctypes.WinDLL("shell32")
+SHELL32.SHGetKnownFolderPath.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.HANDLE,
+                                         ctypes.POINTER(ctypes.c_void_p))
+OLE32 = ctypes.WinDLL("ole32")
+OLE32.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
+
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+SYNCHRONIZE = 0x00100000
+WAIT_TIMEOUT = 258
+FOLDERID_LOCAL_APP_DATA = uuid.UUID("F1B32785-6FBA-4FCF-9D55-7B8E7F157091").bytes_le  # the GUID's in-memory layout
 
 
 def short_name(path: Path) -> str:
@@ -57,3 +74,33 @@ def start_in_job(job: int, process: subprocess.Popen[bytes]) -> None:
 def stop_job(job: int) -> None:
     """Stop every program the job holds."""
     KERNEL32.TerminateJobObject(job, STOPPED_EXIT)
+
+
+def local_application_data() -> Path:
+    """The user's local application data folder, which the shell names and no environment variable can redirect."""
+    folder = ctypes.c_void_p()
+    status = SHELL32.SHGetKnownFolderPath(FOLDERID_LOCAL_APP_DATA, 0, None, ctypes.byref(folder))
+    try:
+        if status != STATUS_SUCCESS:
+            raise OSError(f"SHGetKnownFolderPath failed with status {status & 0xFFFFFFFF:#010x}")
+        return Path(ctypes.wstring_at(folder.value))
+    finally:
+        OLE32.CoTaskMemFree(folder)
+
+
+def creation_time(process: int) -> int | None:
+    """When the process started, in 100 ns ticks, or None where that process id is not running."""
+    handle = KERNEL32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, process)
+    if not handle:
+        return None
+    try:
+        created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
+        # An ended process can still have an open handle and an exit code of STILL_ACTIVE.
+        if KERNEL32.WaitForSingleObject(handle, 0) != WAIT_TIMEOUT:
+            return None
+        times = (ctypes.byref(each) for each in (created, exited, kernel, user))
+        if not KERNEL32.GetProcessTimes(handle, *times):
+            return None
+        return created.dwHighDateTime << 32 | created.dwLowDateTime
+    finally:
+        KERNEL32.CloseHandle(handle)

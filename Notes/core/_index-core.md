@@ -74,4 +74,10 @@ date: 2026-12-17
   event time closes no ring.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
-- [Session 2 journal](./standalone-solver-journal-02.md): the head of the `SSC` arc.
+- [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
+- [Session 3 journal](./standalone-solver-journal-03.md) records the third session.
+- [Session 4 journal](./standalone-solver-journal-04.md) records the fourth session.
+- [Session 5 journal](./standalone-solver-journal-05.md) includes the handover for nodes 7 to 10.
+- [Session 6 journal](./standalone-solver-journal-06.md) records lint scheduling and the lint lock.
+- [Session 7 journal](./standalone-solver-journal-07.md) records the audit repair and node 7 revisions run from Codex.
+- [Session 8 journal](./standalone-solver-journal-08.md) is the current head of the `SSC` arc.

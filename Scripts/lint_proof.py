@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 import lint
 import lint_files
+import lint_lock
 import programs
 from lint_files import Finding
 from lint_samples import Sample
@@ -111,7 +112,9 @@ def configured_checks(repository: Path) -> set[str]:
 
 
 def prove(toolchain: Toolchain, repository: Path, samples: Sequence[Sample]) -> list[str]:
-    violating = programs.parallel_map(partial(prove_violating, toolchain, repository), samples)
-    conforming = programs.parallel_map(partial(prove_conforming, toolchain, repository),
-                                         conforming_sources(repository, samples).items())
+    """The proof's failures; its pool starts clang on every processor, so the whole proof takes lint's lock."""
+    with lint_lock.held(repository):
+        violating = programs.parallel_map(partial(prove_violating, toolchain, repository), samples)
+        conforming = programs.parallel_map(partial(prove_conforming, toolchain, repository),
+                                           conforming_sources(repository, samples).items())
     return [failure for failures in (*violating, *conforming) for failure in failures]

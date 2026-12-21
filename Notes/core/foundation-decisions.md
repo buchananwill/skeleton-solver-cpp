@@ -146,7 +146,7 @@ WAIVERS: tuple[Waiver, ...] = ()
 ```text
 python Scripts/dev.py format [path ...]        apply the formatter
 python Scripts/dev.py lint [path ...]          formatting, text rules and clang-tidy, read-only
-python Scripts/dev.py check                    before review: lint everything, and the source checks
+python Scripts/dev.py check                    before each build: lint everything, and the source checks
 python Scripts/dev.py configure <preset>
 python Scripts/dev.py build <preset>           configures first
 python Scripts/dev.py test <preset> [filter]   builds first; a filter is the leading components of a test's name
@@ -387,7 +387,7 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     | discovery; branches; waivers | configurations and an ignore file above and inside the copy: without effect or refused; code under `__linux__` reported; a stale and an ambiguous waiver and each suppression refused |
 
 36. **`CLAUDE.md`'s Commands section is the operations of `python Scripts/dev.py` and nothing beneath them**: `check`
-    before review, `test <preset> [filter]` for a verifier, `gate` with `PASS` on a clean tree for a merge. It names
+    before each build (SSC.D307), `test <preset> [filter]` for a verifier, `gate` with `PASS` on a clean tree for a merge. It names
     both tools, the vendored framework and the manifest with its known reds, and says no agent types a tool's flags.
 
 ### Suite integrity
@@ -456,8 +456,8 @@ where decisions 63 on amend them; the two specs share one numbering.
     | `CLAUDE.md`, Commands | becomes 36's; the no-build, tooling-test, CMake-path and compiler-path lines give way, keeping the bans on the `clang` on `PATH` and on changing that install |
     | `Notes/_schema.md`, Evidence | a `verified_by` filter is one that `dev.py test <preset> <filter>` accepts |
     | `cpp-style`, `cpp-safety`, `cpp-testing`, openings | layout and what `Scripts/lint_samples.py` lists belong to `dev.py check`; the rules' texts stay for writers |
-    | `cpp-implementer`; both reviewers | the re-read list of mechanical rules and the formatter bullet become `dev.py check`; "Checks you ran" records its last line; "report what lint would refuse" and the style reviewer's formatting section become: raise nothing `check` owns, and judge what is left and each new waiver's reason |
-    | `cpp-verifier`; `standing-cpp-team`, order of work | builds and tests by `dev.py build`, `test` and `gate` alone, recording their last lines, never `format`; each draft and revision carries `check: PASS` before review, which still precedes the build |
+    | `cpp-implementer`; both reviewers | return clean committed drafts and revisions, report any requested lint, and leave mechanical checks to tooling. Reviewers judge the remaining rules and each new waiver's reason |
+    | `cpp-verifier`; `standing-cpp-team`, order of work | review before building. Require `check: PASS` for each build (lint 61, SSC.D307), record each operation's last line and never format during verification |
     | `Notes/core/_index-core.md`, this spec's line | "test harness" becomes "tests, formatting, lint, the one command" |
 
 ## 3. Deferred (explicitly out of scope)

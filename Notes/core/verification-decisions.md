@@ -27,7 +27,8 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 
 ### Tiers
 
-1. **`check` passes before every review** (lint 61).
+1. **`check` passes before each standalone build or rebuild** (lint 61, SSC.D307). A verification sweep uses decision 8's
+   single check for all its presets on the same clean commit.
 2. **A build in a unit's fix loop is `test windows_clang_sanitised`**, filtered where the work allows.
 3. **A unit closes on one `verify`, after its reviews have converged**: the three closing presets cover MSVC, clang and
    GCC, Windows and Linux, the sanitizers, and an optimised build with FMA available.
@@ -43,7 +44,10 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
 7. **`verify` is an operation of the one entry point** (foundation 40): it takes no argument or the one target `all`,
    and refuses any other.
 8. **It runs `check`, then builds, tests and smoke-runs each of its presets as an unfiltered `test` does**, judged by
-   the same reports (foundation 29, 30), and goes on past a failed preset so that one run reports every failure.
+   the same reports (foundation 29, 30), and goes on past a failed preset so that one run reports every failure. Its
+   `check` waits for lint's clang stage as any `check` does (lint 86 to 91), and its builds and tests never wait on that
+   lock (amended by SSC.D296). If `check` returns a failure, the sweep still collects preset results and cannot
+   pass. A raised refusal ends the operation immediately (SSC.D309).
 9. **It prints one line for each preset and ends with `verify: ` and the verdict of foundation 27**, reporting the
    commit and whether the tree is clean. It runs no plant, and its verdict is never the gate's.
 
