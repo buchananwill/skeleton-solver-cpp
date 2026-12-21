@@ -42,12 +42,22 @@ struct moment_row
     bool is_expected_shared;
 };
 
+void add_compare_rows();
+void add_later_rows();
+void add_share_moment_rows();
 void check_compare(compare_row const& row);
 void check_worked_comparison();
 void check_later(later_row const& row);
 void check_share_moment(moment_row const& row);
 
 void add_arrival_comparison_rows()
+{
+    add_compare_rows();
+    add_later_rows();
+    add_share_moment_rows();
+}
+
+void add_compare_rows()
 {
     constexpr double ulp_gap = 0x1p-52;
     add_test("skeleton.solve_stages.arrivals.compare.worked_earlier", check_worked_comparison);
@@ -140,6 +150,10 @@ void add_arrival_comparison_rows()
     {
         add_test("skeleton.solve_stages.arrivals.compare." + row.name, [row] { check_compare(row); });
     }
+}
+
+void add_later_rows()
+{
     std::vector<later_row> const later_rows{
         {.name = "equal_keeps_first",
          .first = make_arrival(2, 2),
@@ -182,6 +196,10 @@ void add_arrival_comparison_rows()
     {
         add_test("skeleton.solve_stages.arrivals.later." + row.name, [row] { check_later(row); });
     }
+}
+
+void add_share_moment_rows()
+{
     std::vector<moment_row> const moment_rows{{.name = "equal_is_shared",
                                                .first = make_arrival(1, 1),
                                                .second = make_arrival(1, 1),

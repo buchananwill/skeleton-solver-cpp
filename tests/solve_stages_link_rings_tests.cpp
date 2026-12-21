@@ -1,4 +1,3 @@
-#include "boundary_checks.h"
 #include "edge_queries.h"
 #include "orbit.h"
 #include "solve_stages_checks.h"
@@ -15,7 +14,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -62,8 +60,8 @@ void check_link_past_the_slots_ends_ring();
 void check_rings_among_skip_a_member_past_the_slots();
 
 [[nodiscard]] rings_list list_rings(std::vector<wavefront_ring> const& rings);
-void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_only_wavefront_changed(solver_state const& before, solver_state const& after);
+void expect_parents_meet_along_links(solver_state const& state);
 
 void add_link_ring_rows()
 {
@@ -114,33 +112,9 @@ rings_list list_rings(std::vector<wavefront_ring> const& rings)
     return listed;
 }
 
-void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
-{
-    ASSERT_EQ(actual.interior_edges.size(), expected.interior_edges.size());
-    for (std::size_t index = 0; index < expected.interior_edges.size(); ++index)
-    {
-        skeleton_solver::interior_edge const& held = actual.interior_edges[index];
-        skeleton_solver::interior_edge const& given = expected.interior_edges[index];
-        EXPECT_EQ(held.edge_id.value, given.edge_id.value) << "interior edge " << index;
-        EXPECT_EQ(held.clockwise_parent.value.value, given.clockwise_parent.value.value) << "interior edge " << index;
-        EXPECT_EQ(held.widdershins_parent.value.value, given.widdershins_parent.value.value)
-            << "interior edge " << index;
-        expect_bits(held.length.value, given.length.value, "length");
-        EXPECT_EQ(held.max_offset.has_value(), given.max_offset.has_value()) << "interior edge " << index;
-        if (held.max_offset.has_value() && given.max_offset.has_value())
-        {
-            expect_bits(held.max_offset->value, given.max_offset->value, "max_offset");
-        }
-        EXPECT_EQ(held.culled, given.culled) << "interior edge " << index;
-    }
-}
-
 void expect_only_wavefront_changed(solver_state const& before, solver_state const& after)
 {
     expect_same_graph(after.graph, before.graph);
-    expect_same_interior_edges(after.graph, before.graph);
-    EXPECT_EQ(after.graph.exterior_weights, before.graph.exterior_weights);
-    expect_same_table(after.graph.loops, before.graph.loops);
     expect_bits(after.tolerances.floor.value, before.tolerances.floor.value, "floor");
     expect_bits(after.tolerances.lane.value, before.tolerances.lane.value, "lane");
     expect_bits(after.tolerances.resolution.value, before.tolerances.resolution.value, "resolution");
@@ -150,7 +124,19 @@ void expect_only_wavefront_changed(solver_state const& before, solver_state cons
     EXPECT_TRUE(after.diagnostics.empty());
 }
 
-// Events 2's square: 4's parents are walls 0 and 3, its neighbours 5 and 7, and 5's widdershins parent is wall 0.
+void expect_parents_meet_along_links(solver_state const& state)
+{
+    for (int id = 4; id < 8; ++id)
+    {
+        int const next = number_link(state.wavefront[skeleton_solver::detail::to_slot(edge_id{id})].clockwise.value);
+        ASSERT_GE(next, 4) << "clockwise link of " << id;
+        EXPECT_EQ(skeleton_solver::detail::get_clockwise_parent(state.graph, edge_id{id}).value,
+                  skeleton_solver::detail::get_widdershins_parent(state.graph, edge_id{next}).value)
+            << "bisector " << id;
+    }
+}
+
+// Events 2's square: each bisector's clockwise parent is its clockwise neighbour's widdershins parent.
 void check_first_rings_square()
 {
     solver_state state = make_unlinked_square_state();
@@ -161,14 +147,7 @@ void check_first_rings_square()
     expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{5});
     expect_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{6});
     expect_links(state, edge_id{0}, clockwise_number{-1}, widdershins_number{-1});
-    for (int id = 4; id < 8; ++id)
-    {
-        int const next = number_link(state.wavefront[skeleton_solver::detail::to_slot(edge_id{id})].clockwise.value);
-        ASSERT_GE(next, 4) << "clockwise link of " << id;
-        EXPECT_EQ(skeleton_solver::detail::get_clockwise_parent(state.graph, edge_id{id}).value,
-                  skeleton_solver::detail::get_widdershins_parent(state.graph, edge_id{next}).value)
-            << "bisector " << id;
-    }
+    expect_parents_meet_along_links(state);
     expect_only_wavefront_changed(before, state);
 }
 

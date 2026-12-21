@@ -4679,6 +4679,7 @@ skeleton.solve_stages.links.guard.absent_link_equals_minus_one
 skeleton.solve_stages.links.face_closed
 skeleton.solve_stages.links.face_closed_without_bisectors
 skeleton.solve_stages.links.collapse_sides
+skeleton.solve_stages.links.collapse_sides_of_a_ring_of_two
 skeleton.solve_stages.links.neighbours
 skeleton.solve_stages.links.unstored_ids_have_no_links
 skeleton.solve_stages.arrivals.compare.worked_earlier
