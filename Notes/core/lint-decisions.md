@@ -391,7 +391,8 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     `os.cpu_count()` at once, so at most one such pool of lint's clang processes runs per account. A killed run adds no
     pool of its own: the job object of each of lint's clang jobs, the preprocessor's and clang-tidy's, kills what it
     holds when its last handle closes (SSC.D322), which the system does as the holder ends. No other program call does
-    so (SSC.D325), so a build's helpers are not killed.
+    so (SSC.D325), so a build's helpers are not killed. A program starts suspended and is then assigned to its job, so
+    a holder killed between starting a clang process and assigning it leaves a suspended process that never runs.
 91. **A waiter retries the lock once a second, says why it waits, and refuses after `WAIT_SECONDS`, never hanging**:
     when it first finds the lock held, and again when the holder changes, it prints and flushes
     `waiting for clang: held by process <id> linting <root> since <UTC time>`, or, when the record names none (decision

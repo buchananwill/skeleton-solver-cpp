@@ -119,6 +119,12 @@ class RunningTest(unittest.TestCase):
                 running.wait()
             self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
 
+    def test_a_job_that_cannot_be_given_its_limit_is_refused_before_its_program_starts(self):
+        with mock.patch.object(windows_api.KERNEL32, "SetInformationJobObject", return_value=0), \
+                recorded_programs() as started, self.assertRaisesRegex(Refusal, "could not run"):
+            programs.run(sleeper(0), os.environ, kill_on_close=True)
+        self.assertEqual(started, [])
+
     def test_a_run_that_ends_leaves_running_what_its_program_left_behind(self):
         helper = "import time; time.sleep(60)"
         program = (f"import subprocess, sys; null = subprocess.DEVNULL; "

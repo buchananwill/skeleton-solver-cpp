@@ -401,6 +401,7 @@ class LintTest(LockTest, ScratchRepository):
     def test_what_a_run_reads_is_what_stands_when_its_wait_ends(self):
         def change() -> None:
             self.write("solver/src/a.cpp", "int  f(); // NOLINT\n")
+            self.write("solver/src/added.cpp", "int  g();\n")
 
         self.releasing = self.stub(RECORDING_STUB)
         look = lint_lock.read_holder
@@ -411,16 +412,18 @@ class LintTest(LockTest, ScratchRepository):
 
         with mock.patch.object(lint_lock, "read_holder", change_then_release):
             report, _ = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
-        checks = {finding.check for finding in report.findings}
-        self.assertLessEqual({lint.FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK}, checks)
+        found = {(finding.path, finding.check) for finding in report.findings}
+        self.assertLessEqual({("solver/src/a.cpp", lint.FORMAT_CHECK),
+                              ("solver/src/a.cpp", lint_text_rules.SUPPRESSION_CHECK),
+                              ("solver/src/added.cpp", lint.FORMAT_CHECK)}, found)
 
-    def test_check_reports_the_tree_and_runs_its_source_checks_after_its_wait(self):
+    def test_check_reports_the_tree_under_the_lock_and_runs_its_source_checks_after_letting_go(self):
         self.releasing = self.stub(RECORDING_STUB)
-        seen: dict[str, bool] = {}
+        seen: list[tuple[str, bool, bool]] = []  # each call: whether the wait was over, and the lock held
 
         def note(name, result):
             def noted(*_arguments):
-                seen[name] = self.releasing is None
+                seen.append((name, self.releasing is None, not self.is_free()))
                 return result
 
             return noted
@@ -429,7 +432,7 @@ class LintTest(LockTest, ScratchRepository):
               mock.patch.object(gate_checks, "source_findings", note("source checks", [])),
               mock.patch.object(dev, "REPOSITORY", self.root), mock.patch.object(dev, "WAIVERS", ())):
             _, lines = captured(lambda: dev.check_operation(TOOLCHAIN, []))
-        self.assertEqual(seen, {"tree": True, "source checks": True})
+        self.assertEqual(seen, [("tree", True, True), ("source checks", True, False)])
         self.assertEqual([line.split(" linting ")[0].split(" process ")[0] for line in lines],
                          [HELD_LINE.rstrip(), "waivers: none", "findings: 0"])
 
@@ -547,6 +550,16 @@ class WindowsCallsTest(ScratchDirectory):
     def test_the_profile_directory_is_an_existing_absolute_folder(self):
         folder = windows_api.profile_directory()
         self.assertTrue(folder.is_absolute() and folder.is_dir())
+
+    def test_a_profile_directory_that_the_system_does_not_give_is_an_error_and_no_relative_folder(self):
+        # Each call that fails is followed by none that does, so that only its own check can raise.
+        cases = (("no token", 0, 1), ("no directory", 1, 0))
+        for name, opened, given in cases:
+            with self.subTest(name), \
+                    mock.patch.object(windows_api.ADVAPI32, "OpenProcessToken", return_value=opened), \
+                    mock.patch.object(windows_api.USERENV, "GetUserProfileDirectoryW", return_value=given):
+                with self.assertRaises(OSError):
+                    windows_api.profile_directory()
 
     def test_no_environment_variable_moves_the_lock_folder(self):
         code = "import sys; sys.path.insert(0, sys.argv[1]); import lint_lock; print(lint_lock.lock_folder())"
