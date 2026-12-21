@@ -1,0 +1,103 @@
+skeleton_trace 1
+boundaries 5
+exterior 8
+boundary 0 8 16 16
+inputs 1
+input 0 8 8 9 10 11 12 13 14 15
+position 0 0.05616216694460019 -0.2925543043310393
+position 1 -0.08258151858236193 -0.11345616054066092
+position 2 -0.4798040518098001 -0.11453185971934238
+position 3 -0.4034464151093772 0.28345039667329947
+position 4 0.1574635878631566 0.2925543043310393
+position 5 0.0945455144827761 0.12624054037796656
+position 6 0.21597284872244846 0.1664680167985971
+position 7 0.4798040518098001 0.2511018140041529
+max_offset 8 0.27077873312742223
+max_offset 9 0.3461644280741972
+max_offset 10 0.3316605546841554
+max_offset 11 0.3838199596577021
+max_offset 12 0.2571021112094217
+max_offset 13 0.10018468240683813
+max_offset 14 0.03054064965473132
+max_offset 15 0.12150374194900125
+accepted 0 0
+accepted 1 0
+accepted 2 0
+accepted 3 0
+accepted 4 0
+accepted 5 0
+accepted 6 0
+accepted 7 0
+accepted 8 0
+accepted 9 0
+accepted 10 0
+accepted 11 0
+accepted 12 0
+accepted 13 0
+accepted 14 0
+accepted 15 0
+link 8 9 15
+link 9 10 8
+link 10 11 9
+link 11 12 10
+link 12 13 11
+link 13 14 12
+link 14 15 13
+link 15 8 14
+boundary 1 9 17 17
+inputs 1
+input 0 7 8 9 10 11 12 15 16
+position 8 0.0771471477653965 0.1116167301333284
+max_offset 16 0.09167443346520843
+accepted 5 1
+accepted 13 1
+accepted 14 1
+accepted 16 0
+link 12 16 11
+link 13 - -
+link 14 - -
+link 15 8 16
+link 16 15 12
+boundary 2 10 19 19
+inputs 2
+input 0 3 8 15 17
+input 1 5 10 11 12 16 18
+position 9 -0.058367294731404756 -0.035046795227474004
+max_offset 17 0.17723440441213176
+max_offset 18 0.10630142894449376
+accepted 9 1
+accepted 17 0
+accepted 18 0
+link 8 17 15
+link 9 - -
+link 10 11 18
+link 15 8 17
+link 16 18 12
+link 17 15 8
+link 18 10 16
+boundary 3 12 20 20
+inputs 1
+input 0 4 10 16 18 19
+position 10 0.01511686340917401 -0.07170890255292069
+position 11 -0.19291364693114058 0.11252939034178672
+max_offset 19 0.1542430814895184
+accepted 0 1
+accepted 3 1
+accepted 7 1
+accepted 8 1
+accepted 11 1
+accepted 12 1
+accepted 15 1
+accepted 17 1
+accepted 19 0
+link 8 - -
+link 10 19 18
+link 11 - -
+link 12 - -
+link 15 - -
+link 16 18 19
+link 17 - -
+link 19 16 10
+boundary 4 12 20 20
+inputs 0
+end

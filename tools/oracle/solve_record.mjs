@@ -1,6 +1,6 @@
 // One case solved, recorded and asserted (oracle decisions 14, 17, 19, 20 and 22). It records and does not judge.
 import {isDeepStrictEqual} from 'node:util';
-import {caseId} from './corpus.mjs';
+import {hasHoles} from './boundary_shapes.mjs';
 
 const OPTION_KEYS = new Set(['weights', 'holes', 'perceptualFloor', 'noiseFloor', 'normaliseWinding']);
 const HOLE_KEYS = new Set(['vertices', 'weights']);
@@ -109,20 +109,35 @@ export function answerOrRefusal({core}, item, run) {
     }
 }
 
-/** `solveSkeletonStepped` under upstream's probe: its answer and every boundary, or its refusal. */
+/** `solveSkeletonStepped` under upstream's probe: its answer, every boundary and its rings, or its refusal. */
 function solveStepped(upstream, item) {
     const {core, probe} = upstream;
     const boundaries = [];
+    const ringCounts = [];
     probe.setWavefrontProbe({
-        stepBoundary: (context, inputs) => boundaries.push(captureBoundary(context, inputs)),
+        stepBoundary: (context, inputs) => {
+            boundaries.push(captureBoundary(context, inputs));
+            ringCounts.push(
+                inputs.map(input => upstream.unwatchedRingsOfWavefront(context, input.interiorEdges).length));
+        },
     });
     try {
         const solved = answerOrRefusal(upstream, item,
             ({vertices, options}) => core.solveSkeletonStepped(vertices, options));
-        return 'refusal' in solved ? solved : {stepped: solved.answer, boundaries};
+        return 'refusal' in solved ? solved : {stepped: solved.answer, boundaries, ringCounts};
     } finally {
         probe.setWavefrontProbe(null);
     }
+}
+
+/**
+ * Fails where an input of a boundary is a step of several rings, by upstream's `ringsOfWavefront` read at that
+ * boundary: a single-loop solve takes only steps of one ring (single-loop proof decision 5).
+ */
+function assertStepsOfOneRing(ringCounts) {
+    ringCounts.forEach((counts, boundary) => counts.forEach((rings, input) => {
+        if (rings > 1) throw new Error(`input ${input} of boundary ${boundary} is a step of ${rings} rings`);
+    }));
 }
 
 function assertPublicResult(upstream, item, {stepped, boundaries}) {
@@ -149,20 +164,23 @@ function solveCase(upstream, item) {
     assertKnownOptions(item.options);
     assertNoEmptyHoles(item.options);
     const outcome = solveStepped(upstream, item);
-    if ('stepped' in outcome) assertPublicResult(upstream, item, outcome);
+    if ('stepped' in outcome) {
+        assertPublicResult(upstream, item, outcome);
+        if (!hasHoles(item)) assertStepsOfOneRing(outcome.ringCounts);
+    }
     return outcome;
 }
 
-/** `run`'s answer, where its failure names the case, by `identify` (decision 19). */
-export function namingCase(item, run, identify = caseId) {
+/** `run`'s answer, where its failure names the case as `naming` identifies it (decision 19). */
+export function namingCase(item, run, naming) {
     try {
         return run();
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`case ${identify(item)}: ${reason}`, {cause: error});
+        throw new Error(`case ${naming.identify(item)}: ${reason}`, {cause: error});
     }
 }
 
-export function recordCase(upstream, item) {
-    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}));
+export function recordCase(upstream, item, naming) {
+    return namingCase(item, () => ({item, outcome: solveCase(upstream, item)}), naming);
 }

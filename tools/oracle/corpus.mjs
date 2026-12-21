@@ -26,6 +26,9 @@ export function casePath({suite, name}, extension) {
     return `cases/${suite}/${name}.${extension}`;
 }
 
+/** How the corpus's cases are named in a failure and filed: one concept, held once. */
+export const CASE_NAMING = {identify: caseId, pathOf: casePath};
+
 /** Writes the file at `path` under `directory`, making the directories it needs. */
 export function writeUnder(directory, path, text) {
     const target = join(directory, path);

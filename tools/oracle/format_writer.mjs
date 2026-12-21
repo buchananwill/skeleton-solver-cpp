@@ -134,11 +134,12 @@ function solvedLines({result, snapshots, firstFailedSnapshot}) {
     ];
 }
 
-export function formatCase({item, outcome}) {
+export function formatCase(record, naming) {
+    const {item, outcome} = record;
     return namingCase(item, () => {
-        const solve = 'refusal' in outcome ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
+        const solve = isRefused(record) ? [refusalLine(outcome.refusal)] : solvedLines(outcome.stepped);
         return fileText(['skeleton_case 1', ...inputLines(item), ...solve, 'end']);
-    });
+    }, naming);
 }
 
 /** One boundary's delta records: interior ids alone for the offset bounds and the links. */
@@ -153,10 +154,13 @@ function boundaryRecords({positions, maxOffsets, accepted, wavefront}, numExteri
     ];
 }
 
-/** `null` for a refused case, which has no trace. */
-export function formatTrace({outcome}) {
-    if ('refusal' in outcome) return null;
-    const {boundaries, stepped} = outcome;
+/** Whether upstream refused the case, which leaves it no trace. */
+export const isRefused = ({outcome}) => 'refusal' in outcome;
+
+/** `null` for a refused case. */
+export function formatTrace(record) {
+    if (isRefused(record)) return null;
+    const {boundaries, stepped} = record.outcome;
     const {numExteriorNodes} = stepped.result.graph;
     const changed = changedRecords();
     return fileText([
@@ -171,6 +175,15 @@ export function formatTrace({outcome}) {
         ]),
         'end',
     ]);
+}
+
+/** A record's case file and, unless it was refused, its trace file, each as `{path, text}` as `naming` files it. */
+export function writtenFiles(record, naming) {
+    const {item} = record;
+    return [
+        {path: naming.pathOf(item, 'case'), text: formatCase(record, naming)},
+        ...isRefused(record) ? [] : [{path: naming.pathOf(item, 'trace'), text: formatTrace(record)}],
+    ];
 }
 
 export function formatIndex(cases) {
