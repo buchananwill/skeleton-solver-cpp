@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import './oracle_boundary.test.mjs';
 import './oracle_geometry.test.mjs';
 import './oracle_numeric.test.mjs';
-import {casePath, gatherCases, writeUnder} from './corpus.mjs';
+import {ROSTER_SUITES, casePath, gatherCases, writeUnder} from './corpus.mjs';
 import {doubleFromBits} from './double_bits.mjs';
 import {parseCase, parseNumber, parseTrace} from './format_reader.mjs';
 import {formatCase, formatIndex, formatNumber} from './format_writer.mjs';
@@ -31,7 +31,7 @@ import {COMPILER_PACKAGE, ENTRIES, loadUpstream, runNode, toolchainRefusal} from
 const TOOL = dirname(fileURLToPath(import.meta.url));
 const MAIN = join(TOOL, 'main.mjs');
 /** The suites the plants are made in: they hold every pin and every refused case. */
-const SUBSET_SUITES = ['single', 'weighted', 'holed'];
+const SUBSET_SUITES = ROSTER_SUITES;
 /** What the proof says of those suites for what they leave out, by decision 9's table. */
 const LEFT_OUT = [
     ...[

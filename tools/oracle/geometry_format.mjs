@@ -2,26 +2,18 @@
 // `skeleton_geometry 1` cases and `skeleton_geometry_index 1`, under a first line of their own, and the exhibits'
 // graphs as oracle 1's `.case` files. `geometry_read.mjs` shares no code with this but the table of words.
 //
-// A DIGEST (decision 4) is FNV-1a of 64 bits over the lines that the values form of the same answer would write, each
-// ended by a line feed, with every number written as its 16 lower-case hexadecimal bits and any NaN as
-// 7ff8000000000000:
-//   node_offsets: the one `node_offsets` line;
-//   a projection: its `ring`, `ring_vertex`, `chain` and `cycle` lines, which are none for an empty projection;
-//   strips: its `strip`, `strip_boundary`, `strip_hole` and `strip_frontage` lines, not `street_calls` or `corner`.
-// A strips query of the values form also writes `street_calls` and a `corner` for each call of the classifier; the
-// corner policies `corner previous`, `corner next` and `corner none` each record the contexts they were called with.
+// A digest (geometry proof decision 4) is of the values form's lines, numbers as bits. Of a strips query it takes
+// no `street_calls` or `corner` line, and an empty projection, which has no line, is the digest of no bytes.
 import {writeDataSet} from './data_sets.mjs';
 import {doubleHex} from './double_bits.mjs';
 import {digestOfLines} from './geometry_digest.mjs';
 import {STRIP_POLICIES} from './geometry_words.mjs';
 import {fileText, formatCase, formatNumber, list, point, provenanceLines} from './format_writer.mjs';
 
-/** Where a case's geometry file lies under the geometry directory, and an exhibit's graph beside it. */
-export const geometryPath = ({suite, name}) => `${suite}/${name}.geometry`;
-export const exhibitGraphPath = ({suite, name}) => `${suite}/${name}.case`;
+/** Where a case's geometry file lies under the geometry directory, or with `case` an exhibit's graph beside it. */
+export const geometryFile = ({suite, name}, extension = 'geometry') => `${suite}/${name}.${extension}`;
 
-const pointWords = ({x, y}, spell) => `${spell(x)} ${spell(y)}`;
-const pointList = (points, spell) => [points.length, ...points.map(held => pointWords(held, spell))].join(' ');
+const pointList = (points, spell) => list(points, held => point(held, spell));
 
 /** The `node_offsets` line, an absent time as `-`. */
 export const nodeOffsetsLine = (times, spell) =>
@@ -33,10 +25,10 @@ export function projectionLines({rings, chains, cycles}, spell) {
         ...rings.flatMap(({vertices}, k) => [
             `ring ${k} ${vertices.length}`,
             ...vertices.map(({position, bisector, wall}, i) =>
-                `ring_vertex ${k} ${i} ${pointWords(position, spell)} ${bisector} ${wall}`),
+                `ring_vertex ${k} ${i} ${point(position, spell)} ${bisector} ${wall}`),
         ]),
         ...chains.map(({reason, walls, bisectors, start, end}, c) => `chain ${c} ${reason} ${list(walls, String)} `
-            + `${list(bisectors, String)} ${pointWords(start, spell)} ${pointWords(end, spell)}`),
+            + `${list(bisectors, String)} ${point(start, spell)} ${point(end, spell)}`),
         ...cycles.map(({bisectors, segments, kept}, c) =>
             `cycle ${c} ${list(bisectors, String)} ${segments} ${kept}`),
     ];
@@ -67,10 +59,14 @@ function cornerLine(corner, i) {
     ].join(' ');
 }
 
-/** What follows a query's header: its refusal, its digest, or the records of its answer. */
-function bodyLines(answer, valueLines) {
-    if ('refused' in answer) return [`refused ${answer.refused}`];
-    if ('digest' in answer) return [`digest ${answer.digest}`];
+/**
+ * An answer's lines: `refused <kind>`, `digest <hex>`, or what `valueLines` writes of the value. A top-level answer
+ * names itself after the first word.
+ */
+function answerLines(answer, valueLines, what) {
+    const lead = what === undefined ? '' : `${what} `;
+    if ('refused' in answer) return [`refused ${lead}${answer.refused}`];
+    if ('digest' in answer) return [`digest ${lead}${answer.digest}`];
     return valueLines(answer.value);
 }
 
@@ -80,21 +76,14 @@ function policyWords({policy, argument}) {
         .join(' ');
 }
 
-/** A top-level answer: `refused <what> <kind>`, `digest <what> <hex>`, or the values' own line. */
-function topLevelLines(what, {answer}, valueLine) {
-    if ('refused' in answer) return [`refused ${what} ${answer.refused}`];
-    if ('digest' in answer) return [`digest ${what} ${answer.digest}`];
-    return [valueLine(answer.value)];
-}
-
 const projectionRecord = ({offset, answer}) => [
     `projection ${formatNumber(offset)}`,
-    ...bodyLines(answer, value => projectionLines(value, formatNumber)),
+    ...answerLines(answer, value => projectionLines(value, formatNumber)),
 ];
 
 const stripsRecord = ({depth, options, answer, streetCalls, corners}) => [
     `strips ${formatNumber(depth)} ${policyWords(options)}`,
-    ...bodyLines(answer, strips => [
+    ...answerLines(answer, strips => [
         streetCallsLine(streetCalls),
         ...stripLines(strips, formatNumber),
         ...corners.map(cornerLine),
@@ -104,8 +93,8 @@ const stripsRecord = ({depth, options, answer, streetCalls, corners}) => [
 export function formatGeometryCase({nodeOffsets, maxOffset, projections, strips}) {
     return fileText([
         'skeleton_geometry 1',
-        ...topLevelLines('node_offsets', nodeOffsets, times => nodeOffsetsLine(times, formatNumber)),
-        ...topLevelLines('max_offset', maxOffset, value => `max_offset ${formatNumber(value)}`),
+        ...answerLines(nodeOffsets, times => [nodeOffsetsLine(times, formatNumber)], 'node_offsets'),
+        ...answerLines(maxOffset, value => [`max_offset ${formatNumber(value)}`], 'max_offset'),
         ...projections.flatMap(projectionRecord),
         ...strips.flatMap(stripsRecord),
         'end',
@@ -126,8 +115,8 @@ export function formatGeometryIndex({fractions, cases}) {
 /** Writes every record's file, each exhibit's graph and the index under `directory`. */
 export function writeGeometry({records, exhibitRecords, index}, directory) {
     const files = [
-        ...records.map(record => ({path: geometryPath(record.item), text: formatGeometryCase(record)})),
-        ...exhibitRecords.map(record => ({path: exhibitGraphPath(record.item), text: formatCase(record)})),
+        ...records.map(record => ({path: geometryFile(record.item), text: formatGeometryCase(record)})),
+        ...exhibitRecords.map(record => ({path: geometryFile(record.item, 'case'), text: formatCase(record)})),
     ];
     writeDataSet({files, index: formatGeometryIndex(index)}, directory);
 }

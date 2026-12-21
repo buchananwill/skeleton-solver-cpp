@@ -4,24 +4,72 @@ import assert from 'node:assert/strict';
 import {readFileSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {before, describe, it} from 'node:test';
-import {writeUnder} from './corpus.mjs';
+import {caseId, writeUnder} from './corpus.mjs';
 import {GEOMETRY_DIRECTORY} from './data_sets.mjs';
 import {doubleHex, nextUp} from './double_bits.mjs';
+import {REQUIRED_BRANCHES, findBranchGaps} from './geometry_branches.mjs';
+import {gatherGeometryCases, isUnswept, isUnsweptFile} from './geometry_corpus.mjs';
 import {fnv1a64} from './geometry_digest.mjs';
-import {gatherGeometryCases, isUnswept, planOf} from './geometry_corpus.mjs';
-import {exhibitGraphPath, geometryPath, writeGeometry} from './geometry_format.mjs';
-import {
-    REQUIRED_BRANCHES, findBranchGaps, gatherGeometryOf, recordGeometryCases,
-} from './geometry_gather.mjs';
-import {observeFallbackWalks, recordingMath} from './geometry_observation.mjs';
+import {formatGeometryCase, geometryFile, writeGeometry} from './geometry_format.mjs';
+import {gatherGeometryOf, recordGeometryCases} from './geometry_gather.mjs';
+import {directionKey, observeFallbackWalks, recordingMath} from './geometry_observation.mjs';
+import {planOf} from './geometry_plan.mjs';
+import {countFailures, proveGeometryData, proveGeometryFiles} from './geometry_proof.mjs';
 import {parseGeometryCase, parseGeometryIndex} from './geometry_read.mjs';
 import {recordGeometryCase} from './geometry_record.mjs';
 import {directionSites} from './geometry_sites.mjs';
-import {countFailures, proveGeometryData, proveGeometryFiles} from './geometry_proof.mjs';
-import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantedCopy, refusesEachCut, rewrite} from './oracle_test_support.mjs';
+import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantsOn, refusesEachCut} from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
+import {NO_GOLDENS, compareTrees} from './proof.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
 import {loadUpstream} from './upstream_modules.mjs';
+
+/** FNV-1a of 64 bits in `BigInt`, apart from the exporter's two-halves form. */
+function independentDigest(lines) {
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of Buffer.from(lines.map(line => `${line}\n`).join(''), 'ascii')) {
+        hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    }
+    return hash.toString(16).padStart(16, '0');
+}
+
+/** A number as a values line spells it, as the 16 digits of its bits, any NaN as one. */
+function bitsOfSpelling(spelling) {
+    if (spelling === '-') return spelling;
+    if (spelling === 'nan') return '7ff8000000000000';
+    const bytes = Buffer.alloc(8);
+    bytes.writeDoubleBE(Number(spelling.replace('inf', 'Infinity')));
+    return bytes.toString('hex');
+}
+
+/** Where the numbers lie among the words of each kind of values line. */
+const NUMBER_PLACES = {
+    node_offsets: words => i => i >= 2,
+    ring: () => () => false,
+    ring_vertex: () => i => i === 3 || i === 4,
+    chain: words => i => i >= words.length - 4,
+    cycle: () => () => false,
+    strip: words => i => i > 3 + Number(words[2]),
+    strip_boundary: () => i => i >= 3,
+    strip_hole: () => i => i >= 4,
+    strip_frontage: () => i => i >= 3,
+};
+
+/** A values line as a digest takes it. */
+function digestedLine(line) {
+    const words = line.split(' ');
+    const isNumber = NUMBER_PLACES[words[0]](words);
+    return words.map((word, i) => isNumber(i) ? bitsOfSpelling(word) : word).join(' ');
+}
+
+/** The lines of the values file's `header` query that its digest is of. */
+function digestedBody(text, header) {
+    const lines = text.split('\n');
+    const start = lines.indexOf(header) + 1;
+    assert.ok(start > 0, `no query ${header}`);
+    const length = lines.slice(start).findIndex(line => /^(projection|strips|end)\b/.test(line));
+    return lines.slice(start, start + length).filter(line => !/^(street_calls|corner) /.test(line)).map(digestedLine);
+}
 
 describe('the digest', () => {
     it('is FNV-1a of 64 bits, as published', () => {
@@ -52,7 +100,7 @@ describe('the recording of what upstream passes Math.atan2', () => {
     });
 });
 
-/** The cases the plants are made on: the roster, the incomplete cases and the exhibits, and one sweep cell. */
+/** The cases the plants are made on: those of no sweep suite, and one sweep cell. */
 const PLANT_SWEEP_CELL = 'corpus_0_000001_awkward_heptagon';
 const isPlantCase = item => isUnswept(item) || (item.suite === 'sweep_corpus' && item.name === PLANT_SWEEP_CELL);
 
@@ -72,14 +120,12 @@ describe('the geometry data', () => {
         writeGeometry(gathered, join(written, GEOMETRY_DIRECTORY));
     });
 
-    const planted = plant => plantedCopy(written, 'geometry-plant', plant);
-    const failuresOf = (copy, held = gathered) => proveGeometryFiles(held, copy);
-    const plantedFile = (path, change) => failuresOf(planted(directory =>
-        rewrite(directory, `${GEOMETRY_DIRECTORY}/${path}`, change)));
+    const {planted, failuresOf, plantedFile} =
+        plantsOn(() => written, GEOMETRY_DIRECTORY, copy => proveGeometryFiles(gathered, copy));
     const recordOf = kind => gathered.records.find(record => record.kind === kind);
     const textOf = path => readFileSync(join(written, GEOMETRY_DIRECTORY, path), 'utf8');
-    const pathOfKind = kind => geometryPath(recordOf(kind).item);
-    const HOSTILE_PATH = () => geometryPath(hostile.item);
+    const pathOfKind = kind => geometryFile(recordOf(kind).item);
+    const hostilePath = () => geometryFile(hostile.item);
     const withCore = change => ({...upstream.core, ...change});
 
     it('proves the unplanted files, and the data but for what only the whole of it can count', () => {
@@ -109,7 +155,7 @@ describe('the geometry data', () => {
         const exhibits = gathered.records.filter(({kind}) => kind === 'exhibit').map(({item}) => item.name);
         assert.deepEqual(exhibits, ['offset_rings_lost_beside_event', 'consumer_bars_1', 'consumer_bars_1e_9',
             'consumer_bars_1e_10', 'consumer_bars_1e_11']);
-        const lost = textOf(geometryPath({suite: 'exhibits', name: exhibits[0]}));
+        const lost = textOf(geometryFile({suite: 'exhibits', name: exhibits[0]}));
         assert.match(lost, /^projection 0\.9999999999999997\n(ring|chain)/m);
         assert.match(lost, /^chain 0 no_successor /m);
     });
@@ -117,39 +163,52 @@ describe('the geometry data', () => {
     it('draws the sites of direction_angle from upstream: its walls, each as upstream takes its angle', () => {
         const sites = directionSites(upstream);
         assert.ok(sites.length > 1000);
-        const keys = sites.map(({x, y}) => `${doubleHex(y)} ${doubleHex(x)}`);
+        const keys = sites.map(directionKey);
         assert.equal(new Set(keys).size, keys.length);
         const {nodes, edges} = hostile.result.graph;
         const {source, target} = edges[0];
         const wall = {x: nodes[target].position.x - nodes[source].position.x,
             y: nodes[target].position.y - nodes[source].position.y};
-        assert.ok(keys.includes(`${doubleHex(wall.y)} ${doubleHex(wall.x)}`));
+        assert.ok(keys.includes(directionKey(wall)));
     });
 
     describe('the proof', () => {
         it('fails on a changed value, a flipped zero, a changed digest and a changed exhibit graph', () => {
-            const changed = plantedFile(HOSTILE_PATH(), text => text.replace(/^(ring_vertex 0 1 \S+ )\S+/m, '$1999'));
-            assert.ok(changed.includes(`geometry/${HOSTILE_PATH()}: differs from the live gather`));
-            const flipped = plantedFile(HOSTILE_PATH(), text => text.replace(/^(ring_vertex 0 0 )0 /m, '$1-0 '));
-            assert.ok(flipped.includes(`geometry/${HOSTILE_PATH()}: differs from the live gather`));
+            const changed = plantedFile(hostilePath(),
+                text => text.replace(/^(?<head>ring_vertex 0 1 \S+ )\S+/m, '$<head>999'));
+            assert.ok(changed.includes(`geometry/${hostilePath()}: differs from the live gather`));
+            const flipped = plantedFile(hostilePath(),
+                text => text.replace(/^(?<head>ring_vertex 0 0 )0 /m, '$<head>-0 '));
+            assert.ok(flipped.includes(`geometry/${hostilePath()}: differs from the live gather`));
             const sweep = pathOfKind('sweep');
-            const digest = plantedFile(sweep, text => text.replace(/^digest ([0-9a-f]{15})[0-9a-f]$/m, 'digest $10'));
+            // The last digit is made another than it was.
+            const digest = plantedFile(sweep, text => text.replace(/^(?<head>digest [0-9a-f]{15})(?<last>[0-9a-f])$/m,
+                (_line, head, last) => `${head}${last === '0' ? '1' : '0'}`));
             assert.ok(digest.includes(`geometry/${sweep}: differs from the live gather`));
-            const exhibit = exhibitGraphPath(recordOf('exhibit').item);
+            const exhibit = geometryFile(recordOf('exhibit').item, 'case');
             const graph = plantedFile(exhibit, text => text.replace(/^vertex 0 0 .*$/m, 'vertex 0 0 7 7'));
             assert.ok(graph.includes(`geometry/${exhibit}: differs from the live gather`));
         });
 
         it('fails on a missing file, a surplus file and a changed index', () => {
             const missing = failuresOf(planted(directory =>
-                rmSync(join(directory, GEOMETRY_DIRECTORY, HOSTILE_PATH()))));
-            assert.ok(missing.includes(`missing: geometry/${HOSTILE_PATH()}`));
+                rmSync(join(directory, GEOMETRY_DIRECTORY, hostilePath()))));
+            assert.ok(missing.includes(`missing: geometry/${hostilePath()}`));
             const surplus = failuresOf(planted(directory =>
                 writeUnder(directory, `${GEOMETRY_DIRECTORY}/single/planted.geometry`, 'planted\n')));
             assert.ok(surplus.includes('surplus: geometry/single/planted.geometry'));
             const indexed = plantedFile('index.txt',
                 text => text.replace(/^fractions 6 0 /m, 'fractions 6 -0 '));
             assert.ok(indexed.some(failure => failure.startsWith('geometry/index.txt: ')));
+        });
+
+        it('compares the unswept files alone for the run that writes no sweep cell', () => {
+            const sweepFile = `${GEOMETRY_DIRECTORY}/${pathOfKind('sweep')}`;
+            const compared = path => compareTrees(join(written, GEOMETRY_DIRECTORY),
+                join(planted(directory => rmSync(join(directory, path))), GEOMETRY_DIRECTORY), NO_GOLDENS,
+                isUnsweptFile).failures;
+            assert.deepEqual(compared(sweepFile), []);
+            assert.deepEqual(compared(`${GEOMETRY_DIRECTORY}/${hostilePath()}`), [`missing: ${hostilePath()}`]);
         });
 
         it("fails where a kind's count or a suite's is not decision 3's", () => {
@@ -178,6 +237,24 @@ describe('the geometry data', () => {
             });
             assert.ok(proveGeometryData(without, written).includes('geometry data: no query reaches merged runs'));
         });
+    });
+
+    it('digests the lines that the values form of the same answers writes', () => {
+        const cell = cases.find(({kind}) => kind === 'sweep');
+        const digested = recordGeometryCase(upstream.core, cell);
+        // The roster's queries hold every query of a sweep cell, in values.
+        const values = recordGeometryCase(upstream.core, {...cell, kind: 'roster'});
+        const text = formatGeometryCase(values);
+        const lines = formatGeometryCase(digested).split('\n');
+        assert.equal(digested.nodeOffsets.digest,
+            independentDigest([digestedLine(text.split('\n').find(line => line.startsWith('node_offsets ')))]),
+            caseId(cell.item));
+        const headers = lines.filter(line => /^(projection|strips) /.test(line));
+        assert.equal(headers.length, 7);
+        for (const header of headers) {
+            const digest = lines[lines.indexOf(header) + 1];
+            assert.equal(digest, `digest ${independentDigest(digestedBody(text, header))}`, header);
+        }
     });
 
     describe('the recording', () => {
@@ -222,13 +299,40 @@ describe('the geometry data', () => {
         });
 
         it('fails where a query changes the result it is asked of', () => {
+            const {result} = hostile;
+            const copy = {...hostile, result: {...result, graph: structuredClone(result.graph)}};
             let changed = false;
-            refuses(withCore({computeStrips: (result, options) => {
-                if (!changed) result.graph.exteriorWeights.push(7);
+            refuses(withCore({computeStrips: (asked, options) => {
+                if (!changed) asked.graph.exteriorWeights.push(7);
                 changed = true;
-                return upstream.core.computeStrips(result, options);
-            }}), /a query changed the result it was asked of/);
-            hostile.result.graph.exteriorWeights.pop();
+                return upstream.core.computeStrips(asked, options);
+            }}), /a query changed the result it was asked of/, copy);
+        });
+
+        it('fails on a ring segment between no two of its vertices, or an echo of another offset', () => {
+            const projecting = change => withCore({projectOffsetWavefront: (result, offset) =>
+                change(upstream.core.projectOffsetWavefront(result, offset))});
+            const echoing = projection => ({...projection, offset: projection.offset + 1});
+            refuses(projecting(echoing), /echoes another offset/);
+            // The plain rings' entry is given the same rings, so that the entries agree and the ring alone is wrong.
+            const shortened = ring => ({...ring, segments: ring.segments.slice(1)});
+            refuses(withCore({
+                projectOffsetWavefront: (result, offset) => {
+                    const projection = upstream.core.projectOffsetWavefront(result, offset);
+                    return {...projection, rings: projection.rings.map(shortened)};
+                },
+                computeOffsetRingsDetailed: (result, offset) =>
+                    upstream.core.computeOffsetRingsDetailed(result, offset).map(shortened),
+            }), /not between two of its own vertices/);
+        });
+
+        it('fails where a corner is not the one the graph describes', () => {
+            refuses(withCore({computeStrips: (result, options) => {
+                const {classifyCorner} = options;
+                const lengthened = classifyCorner && (context =>
+                    classifyCorner({...context, previousEdgeLength: context.previousEdgeLength + 1}));
+                return upstream.core.computeStrips(result, {...options, classifyCorner: lengthened});
+            }}), /is not the one upstream's graph describes/);
         });
 
         it('fails where a copy of core compiled anew answers otherwise, and the coverage sees no face walked', () => {
@@ -255,7 +359,7 @@ describe('the geometry data', () => {
     });
 
     describe('the reader', () => {
-        const HOLED = () => gathered.records.map(({item}) => geometryPath(item))
+        const holedPath = () => gathered.records.map(({item}) => geometryFile(item))
             .find(path => textOf(path).includes('strip_hole '));
         const cuts = {
             ...ENVELOPE_CUTS,
@@ -265,21 +369,23 @@ describe('the geometry data', () => {
             'a corner answer that is none': [text => text.replace(/^(corner 0 .*) none$/m, '$1 neither'),
                 /no corner answer 'neither'/],
         };
-        refusesEachCut('refuses a case with', cuts, () => textOf(HOSTILE_PATH()), parseGeometryCase);
+        refusesEachCut('refuses a case with', cuts, () => textOf(hostilePath()), parseGeometryCase);
 
         it('refuses a refusal kind that is none, a digest that is no 16 digits and a hole out of place', () => {
             const incomplete = textOf(pathOfKind('incomplete'));
             assert.throws(() => parseGeometryCase(incomplete.replace('incomplete_result', 'oops')),
                 /no refusal kind 'oops'/);
+            assert.throws(() => parseGeometryCase(incomplete.replace('refused max_offset incomplete_result',
+                'digest max_offset 0000000000000000')), /expected 'max_offset', found 'digest /);
             const sweep = textOf(pathOfKind('sweep'));
             assert.throws(() => parseGeometryCase(sweep.replace(/^(digest [0-9a-f]{15})[0-9a-f]$/m, '$1')),
                 /not a digest/);
-            assert.throws(() => parseGeometryCase(textOf(HOLED()).replace(/^strip_hole (\d+) 0 /m, 'strip_hole $1 1 ')),
-                /a hole out of place/);
+            const misplaced = textOf(holedPath()).replace(/^strip_hole (\d+) 0 /m, 'strip_hole $1 1 ');
+            assert.throws(() => parseGeometryCase(misplaced), /a hole out of place/);
         });
 
         it('reads the index it was given back, and refuses a form that is none', () => {
-            const index = readFileSync(join(written, GEOMETRY_DIRECTORY, 'index.txt'), 'utf8');
+            const index = textOf('index.txt');
             assert.deepEqual(parseGeometryIndex(index), gathered.index);
             assert.throws(() => parseGeometryIndex(index.replace(/^(case \S+ \S+) values$/m, '$1 valued')),
                 /no form 'valued'/);

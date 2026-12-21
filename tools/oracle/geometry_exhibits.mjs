@@ -2,6 +2,7 @@
 // every number is the note's own, written out. Each exhibit is a case of the suite `exhibits`, solved with its options
 // at their defaults, and `offsets` gives from the solve's maximum offset the offsets and depths the note asks at.
 import {ring} from './boundary_shapes.mjs';
+import {oracleCase} from './corpus.mjs';
 
 const EXHIBIT_SUITE = 'exhibits';
 
@@ -28,4 +29,4 @@ const scaledRectangle = ([name, scale]) => ({
 /** Each exhibit as a corpus case of its own suite, beside the offsets it is asked at. */
 export const exhibitCases = () => [LOST_BESIDE_EVENT, ...SCALES.map(scaledRectangle)]
     .map(({name, vertices, options, offsets}) =>
-        ({item: {suite: EXHIBIT_SUITE, name, title: name, roster: '-', vertices, options}, offsets}));
+        ({item: oracleCase(EXHIBIT_SUITE, '-', name, vertices, options), offsets}));

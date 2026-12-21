@@ -3,7 +3,7 @@
 // writers: they read through the case reader's records, which know nothing of what is written.
 import {writeDataSet} from './data_sets.mjs';
 import {
-    readDiagnostics, readInput, readLoopMap, readLoopTable, readNormalisation, readOutcome, readProvenance,
+    readCases, readDiagnostics, readInput, readLoopMap, readLoopTable, readNormalisation, readOutcome, readProvenance,
     readRefusal, recordsOf, takeEach, takeWhile, underscored,
 } from './format_reader.mjs';
 import {
@@ -74,10 +74,7 @@ export function writeBoundary({records, index}, directory) {
 
 /** The list of outline predicates a record states, each a word of {@link OUTLINE_PREDICATES}. */
 function readOutline(fields) {
-    return fields.list(() => {
-        const word = fields.word();
-        return OUTLINE_PREDICATES.includes(word) ? word : fields.fail(`no outline predicate '${word}'`);
-    });
+    return fields.list(() => fields.oneOf(OUTLINE_PREDICATES, 'outline predicate'));
 }
 
 function readPrepared(records, singleLoop) {
@@ -139,9 +136,7 @@ export function parseBoundaryIndex(text) {
         // Only a case that meets a predicate is listed.
         return holding.length > 0 ? {suite, name, holding} : fields.fail('a corpus outline that holds no predicate');
     });
-    const count = records.take('cases', [], fields => fields.whole());
-    const cases = Array.from({length: count}, () => records.take('case', [],
-        fields => ({family: fields.caseWord(), name: fields.caseWord()})));
+    const cases = readCases(records, fields => ({family: fields.caseWord(), name: fields.caseWord()}));
     records.finish();
     return {blocking, corpusOutlines, cases};
 }

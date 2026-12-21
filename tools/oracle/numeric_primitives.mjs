@@ -75,8 +75,8 @@ const segmentOperands = () => [
     [...S(0, 0, 1, 0), ...S(0, 1, 1, 1)], [...S(0, 0, 1, 0), ...S(2, 0, 3, 0)], [...S(0, 0, 0, 0), ...S(0, 0, 1, 1)],
 ];
 
-/** The directions whose angle is a boundary of `atan2`: the axes, both zeros, the infinities and equal magnitudes. */
 const DIRECTION_MAGNITUDES = [1, 0.1, Number.MAX_VALUE, Infinity];
+/** The directions whose angle is a boundary of `atan2`: the axes, both zeros, the infinities and equal magnitudes. */
 const directionBoundary = () => [
     V(1, 0), V(0, 1), V(-1, 0), V(0, -1), V(0, 0), V(-0, 0), V(0, -0), V(-0, -0),
     V(Infinity, 0), V(-Infinity, 0), V(0, Infinity), V(0, -Infinity),

@@ -1,56 +1,29 @@
 // The geometry data's files, read (geometry proof section 1's format): a case's file as the record that
 // `formatGeometryCase` was given, with a digest where the file holds one, and the index. They share no code with the
 // writer but the table of words: they read through the case reader's records, which know nothing of what is written.
-import {readProvenance, recordsOf, takeEach} from './format_reader.mjs';
-import {CHAIN_REASONS, FORMS, REFUSAL_KINDS, STRIP_POLICIES} from './geometry_words.mjs';
+import {readCases, readProvenance, recordsOf, takeEach, takeEachWhile} from './format_reader.mjs';
+import {CHAIN_REASONS, CORNER_POLICIES, FORMS, REFUSAL_KINDS, STRIP_POLICIES} from './geometry_words.mjs';
 
-const DIGEST = /^[0-9a-f]{16}$/;
-const CORNER_ANSWERS = Object.values(STRIP_POLICIES).flatMap(({answer}) => answer === undefined ? [] : [answer]);
-const REASONS = Object.values(CHAIN_REASONS);
-
-/** A word of `allowed`, or a failure that says what it is not. */
-const oneOf = (fields, allowed, what) => {
-    const word = fields.word();
-    return allowed.includes(word) ? word : fields.fail(`no ${what} '${word}'`);
-};
-
-const refusalKind = fields => oneOf(fields, REFUSAL_KINDS, 'refusal kind');
-
-function digestWord(fields) {
-    const word = fields.word();
-    return DIGEST.test(word) ? word : fields.fail(`not a digest: '${word}'`);
-}
+const CORNER_ANSWERS = CORNER_POLICIES.map(policy => STRIP_POLICIES[policy].answer);
 
 const readIds = fields => fields.list(fields.whole);
 const readPoints = fields => fields.list(fields.point);
 
-function readRing(records, k) {
-    const count = records.take('ring', [k], fields => fields.whole());
-    return {
-        vertices: takeEach(records, 'ring_vertex', count, [k], fields =>
-            ({position: fields.point(), bisector: fields.whole(), wall: fields.whole()})),
-    };
-}
-
 /** The records of a projection's answer, as many of each kind as follow. */
 function readProjection(records) {
-    const rings = [];
-    while (records.nextIs('ring')) rings.push(readRing(records, rings.length));
-    const chains = [];
-    while (records.nextIs('chain')) {
-        chains.push(records.take('chain', [chains.length], fields => ({
-            reason: oneOf(fields, REASONS, 'chain reason'),
-            walls: readIds(fields),
-            bisectors: readIds(fields),
-            start: fields.point(),
-            end: fields.point(),
-        })));
-    }
-    const cycles = [];
-    while (records.nextIs('cycle')) {
-        cycles.push(records.take('cycle', [cycles.length], fields =>
-            ({bisectors: readIds(fields), segments: fields.whole(), kept: fields.whole()})));
-    }
+    const rings = takeEachWhile(records, 'ring', [], fields => fields.whole(), (count, k) => ({
+        vertices: takeEach(records, 'ring_vertex', count, [k], fields =>
+            ({position: fields.point(), bisector: fields.whole(), wall: fields.whole()})),
+    }));
+    const chains = takeEachWhile(records, 'chain', [], fields => ({
+        reason: fields.oneOf(CHAIN_REASONS, 'chain reason'),
+        walls: readIds(fields),
+        bisectors: readIds(fields),
+        start: fields.point(),
+        end: fields.point(),
+    }));
+    const cycles = takeEachWhile(records, 'cycle', [], fields =>
+        ({bisectors: readIds(fields), segments: fields.whole(), kept: fields.whole()}));
     return {rings, chains, cycles};
 }
 
@@ -70,11 +43,8 @@ function readHoles(records, strips) {
 }
 
 function readStrips(records) {
-    const heads = [];
-    while (records.nextIs('strip')) {
-        heads.push(records.take('strip', [heads.length], fields =>
-            ({walls: readIds(fields), weights: fields.list(fields.number)})));
-    }
+    const heads = takeEachWhile(records, 'strip', [], fields =>
+        ({walls: readIds(fields), weights: fields.list(fields.number)}));
     const boundaries = takeEach(records, 'strip_boundary', heads.length, [], readPoints);
     const holes = readHoles(records, heads);
     const frontages = takeEach(records, 'strip_frontage', heads.length, [], readPoints);
@@ -84,50 +54,60 @@ function readStrips(records) {
 const readStreetCalls = records => records.take('street_calls', [], fields =>
     Array.from({length: fields.whole()}, () => [fields.whole(), fields.whole()]));
 
-function readCorners(records) {
-    const corners = [];
-    while (records.nextIs('corner')) {
-        corners.push(records.take('corner', [corners.length], fields => ({
-            vertex: fields.point(),
-            previousWalls: readIds(fields),
-            nextWalls: readIds(fields),
-            previousFrontage: fields.number(),
-            nextFrontage: fields.number(),
-            previousWall: fields.number(),
-            nextWall: fields.number(),
-            angle: fields.number(),
-            depth: fields.number(),
-            previousStrip: fields.whole(),
-            nextStrip: fields.whole(),
-            answer: oneOf(fields, CORNER_ANSWERS, 'corner answer'),
-        })));
-    }
-    return corners;
-}
+const readCorners = records => takeEachWhile(records, 'corner', [], fields => ({
+    vertex: fields.point(),
+    previousWalls: readIds(fields),
+    nextWalls: readIds(fields),
+    previousFrontage: fields.number(),
+    nextFrontage: fields.number(),
+    previousWall: fields.number(),
+    nextWall: fields.number(),
+    angle: fields.number(),
+    depth: fields.number(),
+    previousStrip: fields.whole(),
+    nextStrip: fields.whole(),
+    answer: fields.oneOf(CORNER_ANSWERS, 'corner answer'),
+}));
 
-/** A top-level answer: `refused <what> <kind>`, `digest <what> <hex>`, or the line `what` that `readValue` reads. */
-function readTopLevel(records, what, readValue) {
-    if (records.nextIs('refused')) return records.take('refused', [what], fields => ({refused: refusalKind(fields)}));
-    if (records.nextIs('digest')) return records.take('digest', [what], fields => ({digest: digestWord(fields)}));
-    return records.take(what, [], fields => ({value: readValue(fields)}));
-}
-
-/** What follows a query's header: its refusal or digest as `{answer}`, or what `readValues` reads of its records. */
-function readBody(records, readValues) {
+/**
+ * A `refused` or `digest` line that stands for an answer, whose first values are `lead`, or `undefined` where neither
+ * is next. Only an answer that the format writes a digest of has one.
+ */
+function readMark(records, lead, {digested = true} = {}) {
     if (records.nextIs('refused')) {
-        return {answer: records.take('refused', [], fields => ({refused: refusalKind(fields)}))};
+        return records.take('refused', lead, fields => ({refused: fields.oneOf(REFUSAL_KINDS, 'refusal kind')}));
     }
-    if (records.nextIs('digest')) return {answer: records.take('digest', [], fields => ({digest: digestWord(fields)}))};
-    return readValues();
+    if (digested && records.nextIs('digest')) {
+        return records.take('digest', lead, fields => ({digest: fields.hex('a digest')}));
+    }
+    return undefined;
 }
 
+/** A top-level answer: its mark, or the line `what` that `readValue` reads. */
+const readTopLevel = (records, what, readValue, held) =>
+    readMark(records, [what], held) ?? records.take(what, [], fields => ({value: readValue(fields)}));
+
+/** What follows a query's header: its mark as `{answer}`, or what `readValues` reads of its records. */
+function readBody(records, readValues) {
+    const answer = readMark(records, []);
+    return answer === undefined ? readValues() : {answer};
+}
+
+/** The policy whose words come next, and its argument where it takes one. */
 function readPolicy(fields) {
-    const first = fields.word();
-    const policy = first === 'corner' ? `corner_${fields.word()}` : first;
-    const entry = Object.hasOwn(STRIP_POLICIES, policy) ? STRIP_POLICIES[policy] : undefined;
-    if (entry === undefined || entry.words[0] !== first) fields.fail(`no strip policy '${first}'`);
-    if (entry.argument === undefined) return {policy};
-    return {policy, argument: entry.argument === 'whole' ? fields.whole() : fields.number()};
+    let matching = Object.entries(STRIP_POLICIES);
+    const read = [];
+    for (;;) {
+        read.push(fields.word());
+        const at = read.length - 1;
+        matching = matching.filter(([, {words}]) => words[at] === read[at]);
+        if (matching.length === 0) fields.fail(`no strip policy '${read.join(' ')}'`);
+        const found = matching.find(([, {words}]) => words.length === read.length);
+        if (found === undefined) continue;
+        const [policy, {argument}] = found;
+        if (argument === undefined) return {policy};
+        return {policy, argument: argument === 'whole' ? fields.whole() : fields.number()};
+    }
 }
 
 function readProjectionQuery(records) {
@@ -152,9 +132,9 @@ function readStripsQuery(records) {
 export function parseGeometryCase(text) {
     const records = recordsOf(text);
     records.take('skeleton_geometry', [1], () => {});
-    const nodeOffsets = {answer: readTopLevel(records, 'node_offsets',
-        fields => fields.list(() => fields.optional(fields.number)))};
-    const maxOffset = {answer: readTopLevel(records, 'max_offset', fields => fields.number())};
+    const nodeOffsets = readTopLevel(records, 'node_offsets',
+        fields => fields.list(() => fields.optional(fields.number)));
+    const maxOffset = readTopLevel(records, 'max_offset', fields => fields.number(), {digested: false});
     const [projections, strips] = [[], []];
     while (records.nextIs('projection')) projections.push(readProjectionQuery(records));
     while (records.nextIs('strips')) strips.push(readStripsQuery(records));
@@ -168,12 +148,11 @@ export function parseGeometryIndex(text) {
     records.take('skeleton_geometry_index', [1], () => {});
     readProvenance(records);
     const fractions = records.take('fractions', [], fields => fields.list(fields.number));
-    const count = records.take('cases', [], fields => fields.whole());
-    const cases = Array.from({length: count}, () => records.take('case', [], fields => ({
+    const cases = readCases(records, fields => ({
         suite: fields.caseWord(),
         name: fields.caseWord(),
-        form: oneOf(fields, FORMS, 'form'),
-    })));
+        form: fields.oneOf(FORMS, 'form'),
+    }));
     records.finish();
     return {fractions, cases};
 }

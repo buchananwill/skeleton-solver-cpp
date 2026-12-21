@@ -11,7 +11,7 @@ import {formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
 import {fusedMultiplyAdd, fusionDiffers} from './numeric_fusion.mjs';
 import {underObservation} from './numeric_observation.mjs';
 import {sortGroups} from './numeric_sort.mjs';
-import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantedCopy, refusesEachCut, rewrite} from './oracle_test_support.mjs';
+import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantsOn, refusesEachCut} from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, compareTrees, proveNumeric} from './proof.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
@@ -52,11 +52,8 @@ describe('the numeric vectors', () => {
         writeNumeric(groups, join(written, NUMERIC_DIRECTORY));
     });
 
-    const planted = plant => plantedCopy(written, 'numeric-plant', plant);
-
-    const failuresOf = copy => proveNumeric(upstream, copy, WINDOW);
-    const plantedFile = (path, change) => failuresOf(planted(directory =>
-        rewrite(directory, `${NUMERIC_DIRECTORY}/${path}`, change)));
+    const {planted, failuresOf, plantedFile} =
+        plantsOn(() => written, NUMERIC_DIRECTORY, copy => proveNumeric(upstream, copy, WINDOW));
 
     it('proves the unplanted vectors, and gives the same groups for any window', () => {
         assert.deepEqual(failuresOf(written), []);
@@ -90,7 +87,7 @@ describe('the numeric vectors', () => {
             'sort_stably/short_answers': 67011, 'sort_stably/keys': 68,
         };
         for (const [file, count] of Object.entries(expected)) assert.equal(counts.get(file), count, file);
-        // The sites are as many as upstream's strips give the roster's queries, which the geometry tests hold.
+        // The sites' count is upstream's own; this holds only that they were drawn.
         assert.ok(counts.get('direction_angle/sites') > 1000);
     });
 

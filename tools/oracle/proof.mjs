@@ -99,12 +99,14 @@ function expectedBytes(directory, path, goldens) {
 }
 
 /**
- * Compares `otherDirectory` with a fresh export, byte for byte and file for file. A golden's differing case file is
- * reported and fails nothing (decision 47); a fresh export holds no golden.
+ * Compares `otherDirectory` with a fresh export, byte for byte and file for file, over the files that `isCompared`
+ * takes of either. A golden's differing case file is reported and fails nothing (decision 47); a fresh export holds no
+ * golden.
  */
-export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory)) {
-    const fresh = new Set(filesUnder(freshDirectory));
-    const other = new Set(filesUnder(otherDirectory));
+export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory),
+    isCompared = () => true) {
+    const fresh = new Set(filesUnder(freshDirectory).filter(isCompared));
+    const other = new Set(filesUnder(otherDirectory).filter(isCompared));
     const differing = [...fresh].filter(path => other.has(path)
         && !expectedBytes(freshDirectory, path, goldens).equals(readFileSync(join(otherDirectory, path))));
     const differs = path => `differs: ${path}`;

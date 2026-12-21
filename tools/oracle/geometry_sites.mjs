@@ -3,11 +3,11 @@
 // does, as a copy of core compiled anew gives them to a `Math` that records them.
 import {rosterGeometryCases} from './geometry_corpus.mjs';
 import {recordingMath} from './geometry_observation.mjs';
-import {recordGeometryCase} from './geometry_record.mjs';
+import {askQueries} from './geometry_queries.mjs';
 
 export function directionSites(upstream) {
     const {math, directions} = recordingMath();
     const core = upstream.freshCore(math);
-    for (const geometryCase of rosterGeometryCases(upstream)) recordGeometryCase(core, geometryCase);
+    for (const geometryCase of rosterGeometryCases(upstream)) askQueries(core, geometryCase);
     return directions();
 }

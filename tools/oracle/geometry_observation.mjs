@@ -1,19 +1,23 @@
 // What upstream's strips do that their answers do not show (geometry proof decisions 5 and 6): how often the fallback
 // face walk runs, and the arguments that upstream passes `Math.atan2`. Each is seen in a copy of core compiled anew,
 // which holds no state that another run left, and nothing of upstream's conditions is restated.
-import {Session} from 'node:inspector';
+import {withPreciseCoverage} from './coverage_session.mjs';
 import {doubleHex} from './double_bits.mjs';
+import {isFreshInstanceOf, straightSkeleton} from './upstream_modules.mjs';
 
-const STRIPS_SCRIPT = 'packages/core/src/straight-skeleton/strip-decomposition.ts';
+const STRIPS_MODULE = straightSkeleton('strip-decomposition');
 const FACE_WALK = 'traceFace';
 const FALLBACK_WALK = 'traceFaceByGeometry';
+
+/** A direction's two doubles by their bits, `y` first as `atan2` takes them. */
+export const directionKey = ({x, y}) => `${doubleHex(y)} ${doubleHex(x)}`;
 
 /** A `Math` that gives back the runtime's `atan2` and keeps each distinct pair of its arguments, in order seen. */
 export function recordingMath() {
     const seen = new Map();
     const math = Object.create(Math);
     math.atan2 = (y, x) => {
-        seen.set(`${doubleHex(y)} ${doubleHex(x)}`, {x, y});
+        seen.set(directionKey({x, y}), {x, y});
         return Math.atan2(y, x);
     };
     return {math, directions: () => [...seen.values()]};
@@ -32,28 +36,12 @@ function callsOf(scripts, name) {
  * missed the module would also give.
  */
 export function observeFallbackWalks(upstream, ask) {
-    const session = new Session();
-    session.connect();
-    // A session of this process answers each call before `post` returns.
-    const post = (method, params) => {
-        let answer;
-        session.post(method, params, (error, result) => {
-            if (error) throw error;
-            answer = result;
-        });
-        return answer;
-    };
-    post('Profiler.enable');
-    post('Profiler.startPreciseCoverage', {callCount: true, detailed: false});
-    try {
+    const isStrips = url => isFreshInstanceOf(url, STRIPS_MODULE);
+    // Call counts alone: blocks are not asked for.
+    return withPreciseCoverage(isStrips, take => {
         const answer = ask(upstream.freshCore(Math));
-        const scripts = post('Profiler.takePreciseCoverage').result
-            .filter(({url}) => url.startsWith(`${STRIPS_SCRIPT}?instance=`));
+        const scripts = take();
         if (callsOf(scripts, FACE_WALK) === 0) throw new Error('the observation saw no face walked');
         return {answer, fallbackWalks: callsOf(scripts, FALLBACK_WALK)};
-    } finally {
-        post('Profiler.stopPreciseCoverage');
-        post('Profiler.disable');
-        session.disconnect();
-    }
+    }, false);
 }

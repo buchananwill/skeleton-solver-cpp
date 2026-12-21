@@ -1,5 +1,5 @@
-// The words of the geometry data's grammar that its writer, its reader, its queries and its recording all name
-// (geometry proof section 1's format): the policies of a strips query and the kinds of refusal.
+// The words of the geometry data's grammar that more than one of its modules names (geometry proof section 1's
+// format).
 
 /**
  * Each policy of a strips query, by the name its record holds: the words that spell it, and what follows them where it
@@ -16,13 +16,22 @@ export const STRIP_POLICIES = {
     corner_none: {words: ['corner', 'none'], answer: 'none'},
 };
 
-/** The refusal kinds that upstream's throws give (geometry 8): `geometry_error_kind` less the two that are not its. */
-export const REFUSAL_KINDS = [
-    'incomplete_result', 'invalid_offset', 'invalid_min_edge_length', 'invalid_mitre_tolerance', 'untraceable_face',
-];
+/** The refusal kinds that upstream's throws give (geometry 8). The library has two further kinds, of its own. */
+export const REFUSAL = {
+    incompleteResult: 'incomplete_result',
+    invalidOffset: 'invalid_offset',
+    invalidMinEdgeLength: 'invalid_min_edge_length',
+    invalidMitreTolerance: 'invalid_mitre_tolerance',
+    untraceableFace: 'untraceable_face',
+};
+export const REFUSAL_KINDS = Object.values(REFUSAL);
 
-/** Why a projection's chain did not close (`unclosed_chain_reason`), as upstream spells it and as the data does. */
-export const CHAIN_REASONS = {'no-successor': 'no_successor', 'rejoined-mid-chain': 'rejoined_mid_chain'};
+/** Why a projection's chain did not close (`unclosed_chain_reason`), as the data spells it. */
+export const CHAIN_REASONS = ['no_successor', 'rejoined_mid_chain'];
+
+/** Whether a policy answers each corner through a classifier. */
+export const isCornerPolicy = policy => STRIP_POLICIES[policy].answer !== undefined;
+export const CORNER_POLICIES = Object.keys(STRIP_POLICIES).filter(isCornerPolicy);
 
 /** How a query is written: its answer in full, or the digest of what the full answer would be. */
 export const FORMS = ['values', 'digest'];

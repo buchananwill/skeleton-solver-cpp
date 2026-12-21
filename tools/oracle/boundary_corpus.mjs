@@ -1,13 +1,12 @@
 // The boundary cases, in their families' order (boundary decision 55): the nine families built from integers and
 // upstream's own constants, then the roster's cases with every loop reversed. A case's file lies at
 // `<family>/<name>.boundary` under the boundary directory.
-import {assertUniqueIds, gatherCases} from './corpus.mjs';
+import {ROSTER_SUITES, assertUniqueIds, gatherCases} from './corpus.mjs';
 import {geometryFamilies} from './boundary_families_geometry.mjs';
 import {inputFamilies} from './boundary_families_input.mjs';
 import {boundaryCase, boundaryId, reversedRing, reversedWeights} from './boundary_shapes.mjs';
 
 /** The suites whose cases are reversed, and the one whose cases are reversed again under `as_given`. */
-const ROSTER_SUITES = ['single', 'weighted', 'holed'];
 const HOLED_SUITE = 'holed';
 /** Decision 55's counts: the roster's cases reversed under `normalise`, and the holed ones again under `as_given`. */
 const REVERSED_COUNTS = {normalise: 93, as_given: 21};

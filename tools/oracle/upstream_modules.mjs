@@ -18,7 +18,7 @@ export const ENTRIES = {
     fixtures: 'packages/test-fixtures/src/index.ts',
     sweep: 'packages/core/tests/sweep-harness/sweep.ts',
 };
-const straightSkeleton = name => `packages/core/src/straight-skeleton/${name}.ts`;
+export const straightSkeleton = name => `packages/core/src/straight-skeleton/${name}.ts`;
 const LOOPS_MODULE = straightSkeleton('skeleton-loops');
 const CANONICALISATION_MODULE = straightSkeleton('canonicalisation');
 /** The six modules whose exports are the numeric primitives' expectations (numeric decision 30), loaded as one. */
@@ -27,6 +27,10 @@ export const NUMERIC_MODULES = [
 ].map(straightSkeleton);
 /** Whether a script's name is a numeric module's, in whichever instance {@link loaderOf} named it. */
 export const isNumericScript = url => NUMERIC_MODULES.includes(url.split('?')[0]);
+/** What {@link loaderOf} puts between a module's path and the count of a fresh instance of it. */
+const INSTANCE_MARK = '?instance=';
+/** Whether a script's name is a fresh instance of the module at `path`, not the one first loaded. */
+export const isFreshInstanceOf = (url, path) => url.startsWith(`${path}${INSTANCE_MARK}`);
 /** The modules whose exports are the boundary stage's expectations (boundary decision 54), loaded as one. */
 export const BOUNDARY_MODULES = [
     straightSkeleton('boundary-stage'), LOOPS_MODULE, straightSkeleton('polygon-decomposition'),
@@ -156,9 +160,9 @@ export function loadUpstream(root, sources) {
         numeric: mergedExports(NUMERIC_MODULES.map(load)),
         // The numeric modules compiled anew, for block coverage: V8 reports no blocks of a function already compiled.
         freshNumeric: math =>
-            mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `?instance=${++freshInstances}`, math))),
+            mergedExports(NUMERIC_MODULES.map(loaderOf(compilation, `${INSTANCE_MARK}${++freshInstances}`, math))),
         // The whole of core compiled anew, to observe upstream's geometry through a `Math` of its own.
-        freshCore: math => loaderOf(compilation, `?instance=${++freshInstances}`, math)(ENTRIES.core),
+        freshCore: math => loaderOf(compilation, `${INSTANCE_MARK}${++freshInstances}`, math)(ENTRIES.core),
         boundary: mergedExports(BOUNDARY_MODULES.map(load)),
         loops: load(LOOPS_MODULE),
         canonicalisation: load(CANONICALISATION_MODULE),
