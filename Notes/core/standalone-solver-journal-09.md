@@ -460,6 +460,19 @@ For the lead:
     solve_index, invariants, node 9, ARM64 scope, unit 7, units 13 and 14. Unit 7 and units 13 and 14 will conflict
     textually where both append, and keeping both sides resolves it. The register lists, manifest sets and source lists
     are compared with every parent after each merge (SSC.F123).
+- **388. Wave 1 is integrated on integration/wave-1 (5b0016e) from the arc head 917f377, and one verifier runs the whole
+  tree.** Merged in order: solve_index, invariants, node 9's units 1 and 2, the ARM64 scope, unit 7, units 13 and 14.
+  Textual conflicts, all pure insertions kept on both sides: tests/CMakeLists.txt (invariants), tests/test_manifest.txt
+  (invariants, node 9, unit 7, units 13 and 14), and for units 13 and 14 also solver/CMakeLists.txt, numeric_unity.cpp,
+  solve_stages_rows.h and solve_stages_tests.cpp.
+  - Registrations compared with every parent (SSC.F123): the manifest holds 6,803 lines, the arc head's 6,378 plus 151 +
+    29 + 123 + 59 + 63; solver/CMakeLists.txt lists collision and the three layer_link sources; unity_smoke.cpp and
+    numeric_unity.cpp include all four; solve_stages_rows.h and solve_stages_tests.cpp each declare and call the six
+    pricing and four layer-link row functions. The dormant wavefront branch is not merged.
+  - The verifier runs `check`, `check-full` (the ARM64 scope's proof that the narrowed rule hides nothing the old run
+    reported, SSC.D382), `verify all` (fp_environment.cpp and fusion_probe.h changed, so the sweep is on all fifteen
+    presets, SSC.D208; it also proves node 9's drawing change moved no picture byte) and `tooling` (Scripts changed).
+    Expected figure per preset: 6,802 passed, no named reds.
 
 ## Findings
 
