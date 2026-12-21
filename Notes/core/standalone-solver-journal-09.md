@@ -231,6 +231,19 @@ For the lead:
     per-preset picture byte-identity of linux_arm64_gcc is proved there, not by this narrow run.
   - Gate 3 is closed when this repair verifies. The follow-up audit over its repair commit, then the revision of
     SSC.F130's F1 to F4, follow.
+- **372. The audit's four faults (SSC.F130) and the follow-up audit's F1 are fixed in one batch by one implementer on
+  fix/audit-s9, then reviewed, then verified once with a full `verify all` on the final head.** Gate 3 is closed, so
+  SSC.D370's hold on revisions lifts.
+  - F1: amend geometry decision 14 to require edges.size() equal to num_exterior_nodes plus interior_edges.size(), and
+    each interior_edges[k].edge_id equal to num_exterior_nodes + k, in check_graph_shape, with malformed rows for each.
+  - F2: the copy_if predicate in split_validation becomes a plain loop, with a lint waiver entry for it as
+    event_precedence and coincident_events have.
+  - F3: direction_angle takes the sign bit from split_double, not std::signbit.
+  - F4: hypotenuse.h's claim is corrected to what holds, and the test gets a row with non-power-of-two maxima that shows
+    the fast and slow forms within one ulp and not bit-identical. A row that pins a measured true behaviour is not a pin
+    of wrong output.
+  - Follow-up F1: read_back's callers can tell an unopened file and a bad read from an empty file.
+  - After the batch's review, the final `verify all` runs on the head; a merge to main still needs the user's agreement.
 
 ## Findings
 
@@ -286,3 +299,16 @@ For the lead:
     The verify log was silent for about 38 minutes, as @F-note 20 said it would be.
   - The picture check prints one `pictures: PASS` for the whole sweep; the verifier did not inspect byte-identity per
     preset itself.
+- **F132. Gate 3 is closed: `check` passed and `test linux_arm64_gcc` passed 6,373 with no named reds on a300579,** (the
+  gate 3b verifier on a300579 (record Saved/Reviews/standalone-solver-s9/gate3b-record.txt) and the follow-up audit
+  (gate3-repair-2e0e9f4-safety.md), 2026-12-21) so tests/interactive_demo_saving_tests.cpp now compiles under GCC 15
+  aarch64 with -Werror. The other fourteen presets passed on 2715295 and that file is the only code change since
+  (SSC.F131).
+  - The verifier summed the 12 suite XML files under build/linux_arm64_gcc/test_reports to 6,373 tests with no failure,
+    error, skip or disabled. It could not see the picture check's own exit lines or any compiler warning, because
+    dev.py's captured log held only three lines, so neither is verified here. The 93 picture files exist. The final
+    `verify all` covers byte-identity.
+  - The follow-up Opus audit of 2715295..a300579 found no blocking fault. Its F1, not blocking: `read_back` returns the
+    same empty string for a file that fails to open as for an empty one and for a read that goes bad, so
+    check_empty_file_kept would pass if the save refused but deleted the file (SF.R13). The old iterator form did the
+    same.
