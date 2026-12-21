@@ -64,6 +64,8 @@ add_executable(skeleton_solver_tests
     headless_demo_look_tests.cpp
     headless_demo_pun_checks.cpp
     solve_stages_checks.cpp
+    solve_stages_colliding_pair.cpp
+    solve_stages_secondary_bisector.cpp
     solve_stages_tests.cpp
     solve_stages_state_tests.cpp
     solve_stages_state_reflex_rows.cpp
@@ -83,6 +85,13 @@ add_executable(skeleton_solver_tests
     solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp
+    solve_stages_split_states.cpp
+    solve_stages_split_checks.cpp
+    solve_stages_split_calls.cpp
+    solve_stages_split_validation_rows.cpp
+    solve_stages_split_event_rows.cpp
+    solve_stages_split_offset_rows.cpp
+    solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE

@@ -248,6 +248,29 @@ For the lead:
     proof reports none.
   - F5 is upheld as wording only: lint decision 90 states that a holder killed between starting a clang process and
     assigning it to the job leaves a suspended process that never runs.
+- **330. The user, 2026-12-21: The walk of cuts in a struck segment is bounded by the number of cuts the layer records,
+  not by upstream's 64 hops.**
+  - A sound walk passes each cut once, so it ends on every input upstream completes, with the same pieces, and a cycle
+    of broken links still ends it.
+  - It is a registered difference, with a passing test on the 202-vertex comb of F1 in the Opus audit of
+    8b24811..d5d81f9. Whether that input still takes a step of two rings is checked then, which settles single-loop
+    decision 6.
+  - Events decision 5, single-loop decision 6 and the difference register are amended once the splits unit is on the
+    arc, since it moves text in the events spec. layer_links itself waits for the freeze to lift.
+- **331. The user, 2026-12-21: agent-check and validate-changes are kept.** The user keeps them if they cause no issue.
+  Neither is part of check, test or verify, so no gate depends on them. Their audit findings (F9, F23 to F26, F36 to
+  F40) are real faults in their own answers, and are fixed as audit fixes, F36 and F37 by naming them in CLAUDE.md's
+  command table and in the foundation spec.
+- **332. The user, 2026-12-21: Nodes 7, 9 and 10 are integrated in parallel, with one reconciliation per node, and final
+  merging and verification serial.**
+  - Each branch finishes review and revision in parallel. Then one integrator per node stacks that node's branches and
+    resolves its conflicts once. Stacks merge into the arc and are verified one at a time.
+  - The fast hypotenuse stays off node 7's stack until the SSC.D314 comparison.
+  - Where nodes share code (the oracle exporter for 7 and 10, the lint configuration for 9 and the lint lock), the stack
+    merged later reconciles it.
+- **333. Node 7 unit 6, splits, is merged into the arc, and the arc's figure is 4,769 passed with one named red.**
+  verify passed at e586e31 on the three closing presets; the red is unchanged from SSC.D324. The amendments SSC.D330
+  held back for this merge are now due.
 
 ## Findings
 
