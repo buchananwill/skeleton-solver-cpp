@@ -124,7 +124,8 @@ class ExitCodeTest(ScratchRepository):
         done = subprocess.CompletedProcess([], code, output, b"")
         toolchain = mock.Mock(spec=Toolchain, clang_tidy="clang-tidy", environment={})
         with mock.patch.object(programs, "run", return_value=done):
-            return [finding.check for finding in lint_tidy.tidy_findings(toolchain, self.root, "solver/src/a.cpp")]
+            found = lint_tidy.tidy_findings(toolchain, self.root, "solver/src/a.cpp", TARGETS)
+            return [finding.check for finding in found]
 
     def test_a_run_that_ends_otherwise_than_with_success_or_diagnostics_did_not_finish(self):
         diagnostic = b"a.cpp:1:1: error: refused [google-runtime-int,-warnings-as-errors]\n"
@@ -176,7 +177,7 @@ class CustomCheckTest(ScratchRepository):
     def test_every_run_passes_the_custom_checks_flag(self):
         done = subprocess.CompletedProcess([], 0, b"", b"")
         with mock.patch.object(programs, "run", return_value=done) as run:
-            lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE)
+            lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE, TARGETS)
         self.assertEqual(len(run.call_args_list), len(TARGETS))
         for call in run.call_args_list:
             self.assertIn(lint_tidy.CUSTOM_CHECKS_FLAG, call.args[0])
@@ -184,7 +185,8 @@ class CustomCheckTest(ScratchRepository):
     def test_a_custom_check_fires_by_its_name_through_lints_own_invocation(self):
         self.configure(FOUND_FUNCTION)
         self.write(SOURCE, "int f();\nint g();\n")
-        found = [(finding.line, finding.check) for finding in lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE)]
+        findings = lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE, TARGETS)
+        found = [(finding.line, finding.check) for finding in findings]
         self.assertEqual(found, [(1, "custom-demo")])
 
     def test_an_unparsable_query_beside_a_waived_finding_never_gives_pass(self):

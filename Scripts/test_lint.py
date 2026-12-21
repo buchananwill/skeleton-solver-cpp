@@ -186,7 +186,7 @@ class WholeTreeTest(ScratchRepository):
         kept = Finding("demo/viewer/b.cpp", 1, "misc-include-cleaner", "unused")
         analysed: list[str] = []
 
-        def tidy(_toolchain, _root, relative):
+        def tidy(_toolchain, _root, relative, _targets):
             analysed.append(relative)
             return [waived] if relative.endswith("a.cpp") else [kept]
 
@@ -223,7 +223,7 @@ class WholeTreeTest(ScratchRepository):
         self.write("solver/src/a.cpp", "float  a;\n")
         self.write("solver/src/b.cpp", "float b;\n")
 
-        def refuse_a(_toolchain, _root, relative):
+        def refuse_a(_toolchain, _root, relative, _targets):
             if relative.endswith("a.cpp"):
                 raise Refusal("clang-tidy failed on a.cpp")
             return []

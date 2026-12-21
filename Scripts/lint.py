@@ -14,6 +14,7 @@ from typing import NamedTuple
 import lint_files
 import lint_lock
 import lint_source
+import lint_targets
 import lint_text_rules
 import lint_tidy
 import programs
@@ -123,11 +124,14 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
 # -- lint --------------------------------------------------------------------------------------------------------------
 
 
-def compiled_passes(toolchain: Toolchain, root: Path, relative: str, text: str) -> list[Pass]:
-    """The clang passes, which read the file as compiled. A window file's read fetched headers, so `viewer check` runs
-    them."""
-    return [partial(lint_tidy.unreached_findings, toolchain, root, relative, lint_source.scan(text)),
-            partial(lint_tidy.tidy_findings, toolchain, root, relative)]
+def compiled_passes(toolchain: Toolchain, root: Path, relative: str, text: str,
+                    targets_of: lint_targets.TargetsOf) -> list[Pass]:
+    """The clang passes, which read the file as compiled for the targets `targets_of` gives it. A window file's read
+    fetched headers, so `viewer check` runs them."""
+    source = lint_source.scan(text)
+    targets = targets_of(source)
+    return [partial(lint_tidy.unreached_findings, toolchain, root, relative, source, targets),
+            partial(lint_tidy.tidy_findings, toolchain, root, relative, targets)]
 
 
 def has_clang_passes(relative: str) -> bool:
@@ -135,14 +139,15 @@ def has_clang_passes(relative: str) -> bool:
     return relative not in lint_files.NOT_LINTED and not lint_files.in_window(relative)
 
 
-def file_passes(toolchain: Toolchain, root: Path, relative: str) -> tuple[list[Pass], list[Pass]]:
+def file_passes(toolchain: Toolchain, root: Path, relative: str,
+                targets_of: lint_targets.TargetsOf) -> tuple[list[Pass], list[Pass]]:
     """One .h or .cpp file's passes in report order: those that run unheld, then the clang ones that take the lock."""
     unheld = [partial(format_findings, toolchain, root, relative)]
     text = lint_files.read_source(root / relative)
     if relative in lint_files.NOT_LINTED:
         return [*unheld, partial(lint_text_rules.suppression_findings, relative, text)], []
     unheld.append(partial(lint_text_rules.text_findings, relative, text))
-    return unheld, compiled_passes(toolchain, root, relative, text) if has_clang_passes(relative) else []
+    return unheld, compiled_passes(toolchain, root, relative, text, targets_of) if has_clang_passes(relative) else []
 
 
 def run_passes(passes: Sequence[Pass]) -> Report:
@@ -157,8 +162,8 @@ def run_passes(passes: Sequence[Pass]) -> Report:
 
 
 def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
-    """Everything lint says of one .h or .cpp file, waivers aside, with no lock taken."""
-    unheld, clang = file_passes(toolchain, root, relative)
+    """Everything lint says of one .h or .cpp file on both targets, waivers aside, with no lock taken."""
+    unheld, clang = file_passes(toolchain, root, relative, lint_targets.every_target)
     return run_passes([*unheld, *clang])
 
 
@@ -209,11 +214,12 @@ def refuse_moved_head(root: Path, head: str) -> None:
 
 
 def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver],
-               opening: Callable[[], None] = lambda: None) -> Report:
+               opening: Callable[[], None] = lambda: None,
+               scope: lint_targets.Scope = lint_targets.Scope.ARCHITECTURE_BRANCHES) -> Report:
     """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied.
 
     The run has its turn at clang before it reads anything it reports, so that a wait leaves nothing stale. `opening`
-    runs then, ahead of the reading, and prints what leads the report.
+    runs then, ahead of the reading, and prints what leads the report. `scope` says which files the ARM64 target reads.
     """
     head = head_of(root)
     try:
@@ -225,7 +231,8 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
         refuse_moved_head(root, head)
         opening()
         listed, selected, judged = judged_files(root, paths)
-        stages = [file_passes(toolchain, root, name) for name in judged]
+        targets_of = lint_targets.targets_of(toolchain, scope)
+        stages = [file_passes(toolchain, root, name, targets_of) for name in judged]
         clang = programs.parallel_map(run_passes, [passes for _, passes in stages])
     unheld = programs.parallel_map(run_passes, [passes for passes, _ in stages])
     linted = [waiver for waiver in waivers if not is_left_to_viewer_check(waiver)]
@@ -246,7 +253,8 @@ def window_report(toolchain: Toolchain, root: Path, waivers: Sequence[Waiver]) -
     with lock_where(root, bool(window_files(root))):
         refuse_moved_head(root, head)
         names = window_files(root)
-        stages = [compiled_passes(toolchain, root, name, lint_files.read_source(root / name)) for name in names]
+        stages = [compiled_passes(toolchain, root, name, lint_files.read_source(root / name), lint_targets.every_target)
+                  for name in names]
         reports = programs.parallel_map(run_passes, stages)
     return report_of(root, names, reports, [waiver for waiver in waivers if is_left_to_viewer_check(waiver)])
 

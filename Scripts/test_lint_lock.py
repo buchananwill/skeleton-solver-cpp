@@ -36,7 +36,7 @@ import programs
 import windows_api
 from programs import Refusal
 from test_support import ScratchDirectory, ScratchRepository, commit_all, resolved_toolchain
-from toolchains import REPOSITORY, Verdict
+from toolchains import REPOSITORY, TARGETS, Verdict
 
 Result = TypeVar("Result")
 SCRIPTS = Path(__file__).resolve().parent
@@ -578,8 +578,8 @@ class ClangJobTest(ScratchDirectory):
 
         source = lint_source.scan((self.root / "solver/src/a.cpp").read_text("utf-8"))
         with mock.patch.object(programs, "run", noted):
-            lint_tidy.unreached_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", source)
-            lint_tidy.tidy_findings(TOOLCHAIN, self.root, "solver/src/a.cpp")
+            lint_tidy.unreached_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", source, TARGETS)
+            lint_tidy.tidy_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", TARGETS)
         self.assertEqual(sorted(set(ran)), [("clang++", True), ("clang-tidy", True)])
 
 

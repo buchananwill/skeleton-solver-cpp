@@ -18,7 +18,7 @@ from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TID
                         Finding, in_solver, in_tests, in_window, is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
-from toolchains import TARGETS, Toolchain
+from toolchains import Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
@@ -130,9 +130,9 @@ def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
     return "\n".join(marked), [Branch(directive_lines[index], index) for index in sorted(holds_code)]
 
 
-def preprocessed(toolchain: Toolchain, root: Path, relative: str,
-                 marked: str) -> list[subprocess.CompletedProcess[bytes]]:
-    """The marked text, standing in for the file, as each target's preprocessor leaves it."""
+def preprocessed(toolchain: Toolchain, root: Path, relative: str, marked: str,
+                 targets: Sequence[str]) -> list[subprocess.CompletedProcess[bytes]]:
+    """The marked text, standing in for the file, as each given target's preprocessor leaves it."""
     development = read_flags(root)
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder) / Path(relative).name
@@ -140,16 +140,17 @@ def preprocessed(toolchain: Toolchain, root: Path, relative: str,
         return [programs.run([toolchain.clang, *compile_flags(root, relative, target, development), "-iquote",
                                 (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment,
                              kill_on_close=True)
-                for target in TARGETS]
+                for target in targets]
 
 
-def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: Source) -> list[Finding]:
-    """A branch holding code that neither target compiles, which clang-tidy therefore never reads."""
+def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: Source,
+                       targets: Sequence[str]) -> list[Finding]:
+    """A branch holding code that none of the given targets compiles, which clang-tidy therefore never reads."""
     marked, branches = mark_branches(source.uncommented)
     if not branches:
         return []
     reached: set[int] = set()
-    for done in preprocessed(toolchain, root, relative, marked):
+    for done in preprocessed(toolchain, root, relative, marked, targets):
         if done.returncode != 0:
             return [Finding(relative, 1, "clang-diagnostic-error", programs.text_of(done.stderr).strip())]
         output = programs.text_of(done.stdout)
@@ -158,10 +159,10 @@ def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: 
             for branch in branches if branch.index not in reached]
 
 
-def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Finding]:
+def tidy_findings(toolchain: Toolchain, root: Path, relative: str, targets: Sequence[str]) -> list[Finding]:
     found: set[Finding] = set()
     development = read_flags(root)
-    for target in TARGETS:
+    for target in targets:
         command = [toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={root / TIDY_CONFIG}",
                    root / relative, "--", *compile_flags(root, relative, target, development)]
         done = programs.run(command, toolchain.environment, kill_on_close=True)

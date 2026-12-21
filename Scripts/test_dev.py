@@ -42,8 +42,8 @@ class VerdictTest(unittest.TestCase):
     def test_without_an_operation_every_operation_is_listed(self):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
-        self.assertEqual(listed, ["format", "lint", "check", "configure", "build", "test", "verify", "render", "oracle",
-                                  "viewer", "agent-check", "validate-changes", "tooling"])
+        self.assertEqual(listed, ["format", "lint", "check", "check-full", "configure", "build", "test", "verify",
+                                  "render", "oracle", "viewer", "agent-check", "validate-changes", "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
