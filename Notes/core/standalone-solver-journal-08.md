@@ -248,6 +248,15 @@ For the lead:
     proof reports none.
   - F5 is upheld as wording only: lint decision 90 states that a holder killed between starting a clang process and
     assigning it to the job leaves a suspended process that never runs.
+- **330. The user, 2026-12-21: The walk of cuts in a struck segment is bounded by the number of cuts the layer records,
+  not by upstream's 64 hops.**
+  - A sound walk passes each cut once, so it ends on every input upstream completes, with the same pieces, and a cycle
+    of broken links still ends it.
+  - It is a registered difference, with a passing test on the 202-vertex comb of F1 in the Opus audit of
+    8b24811..d5d81f9. Whether that input still takes a step of two rings is checked then, which settles single-loop
+    decision 6.
+  - Events decision 5, single-loop decision 6 and the difference register are amended once the splits unit is on the
+    arc, since it moves text in the events spec. layer_links itself waits for the freeze to lift.
 
 ## Findings
 
