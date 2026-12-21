@@ -2,13 +2,13 @@
 
 #include "input_checks.h"
 
-#include "number_semantics.h"
 #include "refusal.h"
 #include "ring.h"
 #include "skeleton_solver/hole.h"
 #include "skeleton_solver/input_refusal.h"
 #include "skeleton_solver/solve_options.h"
 #include "skeleton_solver/vector2.h"
+#include "vector_finiteness.h"
 #include "weight_door.h"
 
 #include <algorithm>
@@ -74,8 +74,7 @@ std::optional<input_refusal> find_vertex_refusal(caller_loop given)
     {
         return make_refusal(refusal_kind::too_few_vertices, {.loop = given.loop, .index = std::nullopt});
     }
-    std::span<vector2 const>::iterator const found = std::ranges::find_if(
-        given.vertices, [](vector2 vertex) { return !is_finite(vertex.x) || !is_finite(vertex.y); });
+    std::span<vector2 const>::iterator const found = std::ranges::find_if_not(given.vertices, is_vector_finite);
     if (found == given.vertices.end())
     {
         return std::nullopt;

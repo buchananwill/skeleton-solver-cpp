@@ -34,6 +34,7 @@
 #include "binary_exponent.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "tolerances.cpp"
+#include "vector_finiteness.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "vector_math.cpp"
 #pragma GCC optimize("fp-contract=fast")

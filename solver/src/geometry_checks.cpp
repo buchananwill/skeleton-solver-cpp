@@ -11,7 +11,7 @@
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/solve_result.h"
 #include "skeleton_solver/strong_value.h"
-#include "skeleton_solver/vector2.h"
+#include "vector_finiteness.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -26,13 +26,12 @@ using edge_id_count = strong_value<struct edge_id_count_tag, std::size_t>;
 
 [[nodiscard]] bool is_graph_well_formed(graph const& solved);
 [[nodiscard]] std::optional<exterior_id_count> read_exterior_count(graph const& solved);
-[[nodiscard]] bool is_vector_finite(vector2 position);
 [[nodiscard]] bool has_finite_values(graph const& solved);
 [[nodiscard]] bool are_edge_ids_in(std::vector<edge_id> const& ids, std::size_t edge_count);
 [[nodiscard]] bool has_valid_nodes(graph const& solved);
 [[nodiscard]] bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count);
 [[nodiscard]] bool has_valid_edges(graph const& solved, exterior_id_count exterior_count);
-[[nodiscard]] bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count exterior_count,
+[[nodiscard]] bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count,
                                           edge_id_count edge_count);
 [[nodiscard]] bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count);
 [[nodiscard]] bool is_loop_within(loop entry, std::size_t total);
@@ -77,13 +76,19 @@ bool do_loops_tile(graph const& solved)
         return false;
     }
     std::vector<bool> covered(static_cast<std::size_t>(solved.num_exterior_nodes), false);
-    return std::ranges::all_of(solved.loops, [&covered](loop entry) { return claim_loop(entry, covered); })
-           && std::ranges::count(covered, false) == 0;
+    for (loop const& entry : solved.loops)
+    {
+        if (!claim_loop(entry, covered))
+        {
+            return false;
+        }
+    }
+    return std::ranges::count(covered, false) == 0;
 }
 
 bool is_graph_well_formed(graph const& solved)
 {
-    auto const exterior_count = read_exterior_count(solved);
+    std::optional<exterior_id_count> const exterior_count = read_exterior_count(solved);
     if (!exterior_count)
     {
         return false;
@@ -104,18 +109,13 @@ std::optional<exterior_id_count> read_exterior_count(graph const& solved)
     return exterior_id_count{static_cast<std::size_t>(solved.num_exterior_nodes)};
 }
 
-bool is_vector_finite(vector2 position)
-{
-    return is_finite(position.x) && is_finite(position.y);
-}
-
 bool has_finite_values(graph const& solved)
 {
     bool const are_positions_finite =
         std::ranges::all_of(solved.nodes, [](node const& candidate) { return is_vector_finite(candidate.position); });
     bool const are_bases_finite =
-        std::ranges::all_of(solved.edges, [](edge const& candidate) { return is_vector_finite(candidate.basis); });
-    bool const are_offsets_finite = std::ranges::all_of(solved.interior_edges, [](interior_edge const& candidate) {
+        std::ranges::all_of(solved.edges, [](edge candidate) { return is_vector_finite(candidate.basis); });
+    bool const are_offsets_finite = std::ranges::all_of(solved.interior_edges, [](interior_edge candidate) {
         return !candidate.max_offset || is_finite(candidate.max_offset->value);
     });
     return are_positions_finite && are_bases_finite && are_offsets_finite
@@ -138,7 +138,7 @@ bool has_valid_nodes(graph const& solved)
 
 bool is_edge_valid(graph const& solved, std::size_t index, exterior_id_count exterior_count)
 {
-    edge const& candidate = solved.edges[index];
+    edge const candidate = solved.edges[index];
     std::size_t const node_count = solved.nodes.size();
     bool const is_exterior = index < exterior_count.value;
     bool const is_target_valid = candidate.target ? is_index_in(candidate.target->value, node_count) : !is_exterior;
@@ -152,7 +152,7 @@ bool has_valid_edges(graph const& solved, exterior_id_count exterior_count)
         [&solved, exterior_count](std::size_t index) { return is_edge_valid(solved, index, exterior_count); });
 }
 
-bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count exterior_count, edge_id_count edge_count)
+bool is_interior_edge_valid(interior_edge candidate, exterior_id_count exterior_count, edge_id_count edge_count)
 {
     bool const is_id_interior = is_index_in(candidate.edge_id.value, edge_count.value)
                                 && static_cast<std::size_t>(candidate.edge_id.value) >= exterior_count.value;
@@ -163,7 +163,7 @@ bool is_interior_edge_valid(interior_edge const& candidate, exterior_id_count ex
 bool has_valid_interior_edges(graph const& solved, exterior_id_count exterior_count)
 {
     edge_id_count const edge_count{solved.edges.size()};
-    return std::ranges::all_of(solved.interior_edges, [exterior_count, edge_count](interior_edge const& candidate) {
+    return std::ranges::all_of(solved.interior_edges, [exterior_count, edge_count](interior_edge candidate) {
         return is_interior_edge_valid(candidate, exterior_count, edge_count);
     });
 }
