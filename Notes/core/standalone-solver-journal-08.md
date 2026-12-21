@@ -298,6 +298,10 @@ For the lead:
   conflict (SSC.D314). The hypotenuse revision's rebuttal of safety F3 is upheld: SSC.D293 names the two functions.
 - **339. Node 10 data review F19 is upheld:** the numeric gather asks for the geometry queries alone rather than running
   the whole geometry recorder and its checks, so a fault in one data set does not fail the other's export.
+- **340. Terminal ladder revision ead99e7 is accepted.** Its rebuttal of style F19 is upheld: the range-for it asks to
+  replace would need all_of, which node 7 decision 47 bars. parallel_closure.{h,cpp} and diagnostic_construction.{h,cpp}
+  are accepted, and node 7's integrator adds them to the events spec's file list, keeping one get_interior_edge
+  overload, to_interior_slot and one not_a_number.
 
 ## Findings
 
