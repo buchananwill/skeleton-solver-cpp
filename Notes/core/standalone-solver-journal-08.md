@@ -138,6 +138,8 @@ coverage, not as passes.
 15. **Owed once node 7's stack is on the arc:** the C++ audit fixes of SSC.D322 (F10 to F18, F27 to F34, F45) with the
     SSC.D323 table, and the step_failure.h amendment to single-loop-decisions.md §1. Then the agent-check and
     validate-changes fixes (SSC.D331).
+16. **First after the freeze lifts: finish nodes 7 and 9.** Before that, render the demo pictures for the user once no
+    verifier is running.
 
 ## 5. Open items
 
@@ -334,6 +336,8 @@ For the lead:
     projection has no line, so its digest is that of no bytes.
   - The --jitless subset stays (style rebuttal F1 upheld), and geometry proof decision 1 names it.
   - The rebuttals of style F3, F6, F15 and F24 are upheld: the first three name code that arrives with node 7's data.
+- **347. The user, 2026-12-21: When the freeze lifts, finishing nodes 7 and 9 is the priority.** Node 7 gives a C++
+  solve that runs end to end, and node 9 a window, which can show recorded solves before node 7 is done.
 
 ## Findings
 
