@@ -98,6 +98,12 @@ add_executable(skeleton_solver_tests
     solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
+    solve_stages_layer_link_states.cpp
+    solve_stages_layer_links_birth_tests.cpp
+    solve_stages_layer_links_split_tests.cpp
+    solve_stages_layer_links_strike_tests.cpp
+    solve_stages_layer_links_partition_tests.cpp
+    solve_stages_layer_links_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp

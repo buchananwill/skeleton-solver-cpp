@@ -9,6 +9,7 @@
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "solver_state.h"
+#include "stored_links.h"
 #include "wavefront_link_types.h"
 #include "wavefront_member.h"
 
@@ -24,11 +25,6 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] wavefront_links const& get_links(solver_state const& state, edge_id id);
-void store_links(solver_state& state, edge_id id, wavefront_links links);
-[[nodiscard]] std::optional<wavefront_member> read_stored_clockwise(solver_state const& state,
-                                                                    edge_id id); // storedClockwiseOf
-[[nodiscard]] bool is_link_to(std::optional<wavefront_member> link, edge_id id);
 [[nodiscard]] std::optional<wavefront_member> find_ring_successor(solver_state const& state, wavefront_member member);
 [[nodiscard]] std::set<int> collect_ids(std::span<edge_id const> ids);
 [[nodiscard]] wavefront_ring trace_ring(solver_state const& state, edge_id start, std::set<int>& placed);
@@ -161,7 +157,12 @@ std::optional<wavefront_member> read_stored_clockwise(solver_state const& state,
     return is_stored ? get_links(state, id).clockwise.value : std::nullopt;
 }
 
-// Upstream's absent link is the number -1, so it equals an id of -1.
+std::optional<wavefront_member> read_stored_widdershins(solver_state const& state, edge_id id)
+{
+    bool const is_stored = id.value >= 0 && to_slot(id) < state.wavefront.size();
+    return is_stored ? get_links(state, id).widdershins.value : std::nullopt;
+}
+
 bool is_link_to(std::optional<wavefront_member> link, edge_id id)
 {
     wavefront_member const absent{edge_id{-1}};

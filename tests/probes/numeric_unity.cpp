@@ -121,6 +121,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "coincident_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer_links.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"

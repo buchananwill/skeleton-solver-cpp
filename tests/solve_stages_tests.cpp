@@ -24,5 +24,9 @@ void add_solve_stages_tests()
     detail::add_ladder_apply_rows();
     detail::add_event_order_rows();
     detail::add_coincidence_rows();
+    detail::add_layer_link_birth_rows();
+    detail::add_layer_link_split_rows();
+    detail::add_layer_link_strike_rows();
+    detail::add_layer_link_partition_rows();
 }
 }

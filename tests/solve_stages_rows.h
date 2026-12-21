@@ -22,4 +22,8 @@ void add_ladder_rows();
 void add_ladder_apply_rows();
 void add_event_order_rows();
 void add_coincidence_rows();
+void add_layer_link_birth_rows();
+void add_layer_link_split_rows();
+void add_layer_link_strike_rows();
+void add_layer_link_partition_rows();
 }
