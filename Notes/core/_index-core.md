@@ -56,6 +56,10 @@ date: 2026-12-17
   with grouping and corner correction, and the measures.
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
+- [Holed solver](./holed-solver-decisions.md): node 8's spec, proposed: steps of several rings, cross-ring merges,
+  third fronts, flat rings, components, the named refusals and the holed guard.
+- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
+  tests, the known reds, parity over the holed cases and the exit.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Weighted reflex misclassified](./ISSUE-weighted-reflex-misclassified.md): issue: a convex corner between walls of
