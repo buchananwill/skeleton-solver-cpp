@@ -76,6 +76,8 @@ date: 2026-12-17
   and strips are not clipped.
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
   event time closes no ring.
+- [Leftover .saving directory](./ISSUE-leftover-saving-directory.md): issue: a directory a crashed save leaves
+  behind blocks saving that path, and the staged-write refusal has no test.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
   can fail on.

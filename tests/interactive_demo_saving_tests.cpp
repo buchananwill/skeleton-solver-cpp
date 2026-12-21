@@ -260,6 +260,7 @@ void check_directory_at_staging_name_kept(std::filesystem::path const& directory
 }
 
 // The empty path holds no file and can be staged for, at `.saving` in the working directory, but not renamed to.
+// The staged-write refusal has no row: Notes/core/ISSUE-leftover-saving-directory.md (CT.R15).
 void check_failed_rename()
 {
     std::optional<skeleton_solver_demo::source_failure> const refusal =
