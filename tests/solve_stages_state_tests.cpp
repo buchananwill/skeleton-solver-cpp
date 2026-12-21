@@ -8,6 +8,7 @@
 #include "solve_stages_rows.h"
 #include "solve_stages_state_reflex_rows.h"
 #include "solver_state.h"
+#include "step_failure.h"
 #include "test_registry.h"
 #include "tolerances.h"
 #include "wavefront_link_types.h"
@@ -22,6 +23,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -36,6 +38,7 @@ using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::edge_rank;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
+using skeleton_solver::detail::step_failure_kind;
 
 struct expected_ring
 {
@@ -54,6 +57,7 @@ void check_fresh_state();
 void check_edge_ranks();
 void check_merged_birth_rank();
 void check_readers();
+void check_failure_description();
 
 void add_state_rows()
 {
@@ -66,6 +70,7 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
     add_reflex_rows();
     add_test("skeleton.solve_stages.state.readers", check_readers);
+    add_test("skeleton.solve_stages.state.failure_description", check_failure_description);
 }
 
 void check_exterior_node(graph const& built, expected_ring const& expected, std::size_t index);
@@ -260,5 +265,14 @@ void check_readers()
     skeleton_solver::detail::ray const wall_ray = skeleton_solver::detail::make_edge_ray(state.graph, edge_id{1});
     expect_same_vector(wall_ray.source.value, point(0, 2), "wall ray source");
     expect_same_vector(wall_ray.basis.value, point(1, 0), "wall ray basis");
+}
+
+// count is no failure, and stands for every value the table has no row for.
+void check_failure_description()
+{
+    EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::several_rings),
+              std::string_view{"The step spans several rings, which the solver does not yet take."});
+    EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::count),
+              std::string_view{"The step failed for a reason that has no name."});
 }
 }

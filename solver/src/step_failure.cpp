@@ -17,6 +17,8 @@ struct step_failure_row
 
 [[nodiscard]] constexpr bool is_each_row_at_its_kind();
 
+inline constexpr std::string_view unnamed_step_failure{"The step failed for a reason that has no name."};
+
 inline constexpr std::array step_failure_rows{
     step_failure_row{.kind = step_failure_kind::several_rings,
                      .description = "The step spans several rings, which the solver does not yet take."},
@@ -58,10 +60,14 @@ static_assert(step_failure_rows.size() == static_cast<std::size_t>(step_failure_
 static_assert(is_each_row_at_its_kind());
 static_assert(std::ranges::none_of(step_failure_rows,
                                    [](step_failure_row const& row) { return row.description.empty(); }));
+static_assert(std::ranges::all_of(step_failure_rows, [](step_failure_row const& row) {
+    return std::ranges::count(step_failure_rows, row.description, &step_failure_row::description) == 1;
+}));
 
 std::string_view describe_step_failure(step_failure_kind kind)
 {
-    return step_failure_rows.at(static_cast<std::size_t>(kind)).description;
+    auto const index = static_cast<std::size_t>(kind);
+    return index < step_failure_rows.size() ? step_failure_rows[index].description : unnamed_step_failure;
 }
 }
 

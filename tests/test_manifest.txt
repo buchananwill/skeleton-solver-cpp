@@ -4562,6 +4562,7 @@ skeleton.solve_stages.state.is_reflex.zero_dot
 skeleton.solve_stages.state.is_reflex.not_a_number_dot_is_not_reflex_nan
 skeleton.solve_stages.state.is_reflex.negative_zero_dot_is_not_reflex_signed_zero
 skeleton.solve_stages.state.readers
+skeleton.solve_stages.state.failure_description
 skeleton.solve_stages.graph_edits.terminate_finds_lowest_id_in_box
 skeleton.solve_stages.graph_edits.terminate_finds_exterior_node
 skeleton.solve_stages.graph_edits.terminate_adds_node_at_exact_position

@@ -82,7 +82,8 @@ template <typename Value>
 using step_result = std::variant<Value, step_failure_kind>;
 std::string_view describe_step_failure(step_failure_kind kind); // the diagnostic's detail
 // step_failure.cpp (amended by SSC.D323): describe_step_failure is a bounds-checked index into a constexpr array of
-// {kind, description} rows, with a static_assert that its size is count, row i holds kind i and no description is empty.
+// {kind, description} rows, with a static_assert that its size is count, row i holds kind i, no description is empty
+// and no two are equal. A value with no row, count included, gets one fixed fallback sentence, and nothing is thrown.
 ```
 
 `solver/src/solver_state.h`
