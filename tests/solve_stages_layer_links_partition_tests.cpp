@@ -50,6 +50,7 @@ void check_arc(arc_row const& row);
 void check_arc_crosses_loops_for_one_step();
 void check_arc_stops_at_a_member_that_is_not_live();
 void check_arc_of_a_broken_ring();
+void check_arc_stops_at_a_birth_that_is_born();
 void check_closed_pair_of_births_at_one_node();
 void check_closed_two_nodes_are_born();
 void check_closed_ring_with_a_live_bisector_is_born();
@@ -62,11 +63,16 @@ void check_droppable_run_whose_bounds_do_not_meet_stays();
 void check_droppable_run_goes_whole_in_ring_order();
 void check_droppable_whole_ring(ring_soundness_row const& row);
 void check_droppable_run_between_neighbours_that_are_not_live_goes();
+void check_droppable_run_before_a_neighbour_that_is_not_live_goes();
+void check_droppable_run_before_a_birth_that_is_born_goes();
+void check_droppable_pending_candidates_follow_the_others_once();
 [[nodiscard]] token_list list_tokens(std::vector<birth_token> const& tokens);
 [[nodiscard]] token_list list_droppable(solver_state const& state, layer_links const& layer,
                                         token_list const& candidates);
 [[nodiscard]] hand_birth make_ring_birth(clockwise_number clockwise, widdershins_number widdershins, int source);
 [[nodiscard]] layer_links make_birth_after_four_layer(solver_state& state, ring_member_number outer);
+// 55's worked gap's birth between 7 and 6, with parents 1 and 3.
+[[nodiscard]] layer_links make_worked_gap_birth_layer();
 
 void add_layer_link_partition_rows()
 {
@@ -125,6 +131,14 @@ void add_layer_link_partition_rows()
     }
     add_test("skeleton.solve_stages.layer_links.droppable.run_between_neighbours_that_are_not_live_goes",
              check_droppable_run_between_neighbours_that_are_not_live_goes);
+    add_test("skeleton.solve_stages.layer_links.arc.stops_at_a_birth_that_is_born",
+             check_arc_stops_at_a_birth_that_is_born);
+    add_test("skeleton.solve_stages.layer_links.droppable.run_before_a_neighbour_that_is_not_live_goes",
+             check_droppable_run_before_a_neighbour_that_is_not_live_goes);
+    add_test("skeleton.solve_stages.layer_links.droppable.run_before_a_birth_that_is_born_goes",
+             check_droppable_run_before_a_birth_that_is_born_goes);
+    add_test("skeleton.solve_stages.layer_links.droppable.pending_candidates_follow_the_others_once",
+             check_droppable_pending_candidates_follow_the_others_once);
 }
 
 token_list list_tokens(std::vector<birth_token> const& tokens)
@@ -154,21 +168,26 @@ hand_birth make_ring_birth(clockwise_number clockwise, widdershins_number widder
 // through it. 4's clockwise parent is 0, and the widdershins parent of 5 is 0 and of 6 is 1.
 layer_links make_birth_after_four_layer(solver_state& state, ring_member_number outer)
 {
-    set_links(state, edge_id{4}, clockwise_number{token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{outer.value}, clockwise_number{outer.value + 1}, widdershins_number{token_number(0)});
+    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    set_links(state, edge_id{outer.value}, clockwise_number{outer.value + 1}, widdershins_number{to_token_number(0)});
     return make_layer({make_ring_birth(clockwise_number{outer.value}, widdershins_number{4}, 0)});
+}
+
+layer_links make_worked_gap_birth_layer()
+{
+    return make_layer({{.clockwise_parent = clockwise_parent_number{1},
+                        .widdershins_parent = widdershins_parent_number{3},
+                        .clockwise = clockwise_number{6},
+                        .widdershins = widdershins_number{7}}});
 }
 
 // 55's worked gap leaves the birth between 7 and 6 with parents 1 and 3: the arc round 6 and 7 is 1 and 1.
 void check_arc_worked_square_gap()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
-    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(0)});
-    layer_links const layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
-                                           .widdershins_parent = widdershins_parent_number{3},
-                                           .clockwise = clockwise_number{6},
-                                           .widdershins = widdershins_number{7}}});
+    set_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(0)});
+    layer_links const layer = make_worked_gap_birth_layer();
     EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{0}), 2);
 }
 
@@ -176,11 +195,8 @@ void check_arc_worked_square_gap()
 void check_arc_of_a_token_that_is_not_pending()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
-    layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
-                                     .widdershins_parent = widdershins_parent_number{3},
-                                     .clockwise = clockwise_number{6},
-                                     .widdershins = widdershins_number{7}}});
+    set_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+    layer_links layer = make_worked_gap_birth_layer();
     layer.births[0].is_pending = false;
     EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{0}), 0);
     EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{9}), 0);
@@ -191,7 +207,8 @@ void check_arc_of_a_token_that_is_not_pending()
 void check_arc(arc_row const& row)
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{row.member.value}, clockwise_number{token_number(0)}, widdershins_number{token_number(0)});
+    set_links(state, edge_id{row.member.value}, clockwise_number{to_token_number(0)},
+              widdershins_number{to_token_number(0)});
     layer_links const layer = make_layer({{.clockwise_parent = row.born_clockwise_parent,
                                            .widdershins_parent = widdershins_parent_number{0},
                                            .clockwise = clockwise_number{row.member.value},
@@ -204,8 +221,8 @@ void check_arc(arc_row const& row)
 void check_arc_crosses_loops_for_one_step()
 {
     solver_state state = make_linked_holed_state();
-    set_links(state, edge_id{10}, clockwise_number{13}, widdershins_number{token_number(0)});
-    set_links(state, edge_id{13}, clockwise_number{token_number(0)}, widdershins_number{10});
+    set_links(state, edge_id{10}, clockwise_number{13}, widdershins_number{to_token_number(0)});
+    set_links(state, edge_id{13}, clockwise_number{to_token_number(0)}, widdershins_number{10});
     layer_links const layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
                                            .widdershins_parent = widdershins_parent_number{0},
                                            .clockwise = clockwise_number{10},
@@ -217,13 +234,10 @@ void check_arc_crosses_loops_for_one_step()
 void check_arc_stops_at_a_member_that_is_not_live()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(0)});
-    set_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
+    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(0)});
+    set_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
     skeleton_solver::detail::accept_edges(state, make_edge_ids({7}));
-    layer_links const layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
-                                           .widdershins_parent = widdershins_parent_number{3},
-                                           .clockwise = clockwise_number{6},
-                                           .widdershins = widdershins_number{7}}});
+    layer_links const layer = make_worked_gap_birth_layer();
     EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{0}), 1);
 }
 
@@ -231,11 +245,8 @@ void check_arc_stops_at_a_member_that_is_not_live()
 void check_arc_of_a_broken_ring()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{6}, clockwise_number{-1}, widdershins_number{token_number(0)});
-    layer_links const layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
-                                           .widdershins_parent = widdershins_parent_number{3},
-                                           .clockwise = clockwise_number{6},
-                                           .widdershins = widdershins_number{7}}});
+    set_links(state, edge_id{6}, clockwise_number{-1}, widdershins_number{to_token_number(0)});
+    layer_links const layer = make_worked_gap_birth_layer();
     EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{0}), 1);
 }
 
@@ -244,8 +255,8 @@ void check_closed_pair_of_births_at_one_node()
 {
     solver_state const state = make_linked_square_state();
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{token_number(1)}, 0),
-                    make_ring_birth(clockwise_number{token_number(0)}, widdershins_number{token_number(0)}, 0)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(1)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)}, 0)});
     EXPECT_EQ(list_tokens(skeleton_solver::detail::find_births_closed_at_one_node(state, layer)), (token_list{0, 1}));
 }
 
@@ -253,8 +264,8 @@ void check_closed_two_nodes_are_born()
 {
     solver_state const state = make_linked_square_state();
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{token_number(1)}, 0),
-                    make_ring_birth(clockwise_number{token_number(0)}, widdershins_number{token_number(0)}, 1)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(1)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)}, 1)});
     EXPECT_TRUE(skeleton_solver::detail::find_births_closed_at_one_node(state, layer).empty());
 }
 
@@ -263,8 +274,8 @@ void check_closed_ring_with_a_live_bisector_is_born()
 {
     solver_state const state = make_linked_square_state();
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{6}, widdershins_number{token_number(1)}, 0),
-                    make_ring_birth(clockwise_number{token_number(0)}, widdershins_number{token_number(0)}, 0)});
+        make_layer({make_ring_birth(clockwise_number{6}, widdershins_number{to_token_number(1)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)}, 0)});
     EXPECT_TRUE(skeleton_solver::detail::find_births_closed_at_one_node(state, layer).empty());
 }
 
@@ -273,23 +284,25 @@ void check_closed_broken_orbit_is_not_whole()
 {
     solver_state const state = make_linked_square_state();
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{-1}, 0),
-                    make_ring_birth(clockwise_number{-1}, widdershins_number{token_number(0)}, 0)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{-1}, 0),
+                    make_ring_birth(clockwise_number{-1}, widdershins_number{to_token_number(0)}, 0)});
     EXPECT_TRUE(skeleton_solver::detail::find_births_closed_at_one_node(state, layer).empty());
 }
 
-// Rings are taken from the earliest birth, each ring in its clockwise order, and a ring of one is a ring.
+// Rings are taken from the earliest birth, each ring in its clockwise order, and a ring of one is a ring. The births 2,
+// 3 and 4 stand in a ring that runs 2, 4, 3 clockwise, so its order is not the creation order.
 void check_closed_rings_in_creation_order()
 {
     solver_state const state = make_linked_square_state();
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{token_number(1)}, 0),
-                    make_ring_birth(clockwise_number{token_number(0)}, widdershins_number{token_number(0)}, 0),
-                    make_ring_birth(clockwise_number{token_number(3)}, widdershins_number{token_number(3)}, 3),
-                    make_ring_birth(clockwise_number{token_number(2)}, widdershins_number{token_number(2)}, 3),
-                    make_ring_birth(clockwise_number{token_number(4)}, widdershins_number{token_number(4)}, 2)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(1)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(4)}, widdershins_number{to_token_number(3)}, 3),
+                    make_ring_birth(clockwise_number{to_token_number(2)}, widdershins_number{to_token_number(4)}, 3),
+                    make_ring_birth(clockwise_number{to_token_number(3)}, widdershins_number{to_token_number(2)}, 3),
+                    make_ring_birth(clockwise_number{to_token_number(5)}, widdershins_number{to_token_number(5)}, 2)});
     EXPECT_EQ(list_tokens(skeleton_solver::detail::find_births_closed_at_one_node(state, layer)),
-              (token_list{0, 1, 2, 3, 4}));
+              (token_list{0, 1, 2, 4, 3, 5}));
 }
 
 // A birth that has been born is no member of a ring of pending births, so its neighbour's ring is not whole.
@@ -297,8 +310,8 @@ void check_closed_a_birth_that_is_born_is_no_member()
 {
     solver_state const state = make_linked_square_state();
     layer_links layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{token_number(1)}, 0),
-                    make_ring_birth(clockwise_number{token_number(0)}, widdershins_number{token_number(0)}, 0)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(1)}, 0),
+                    make_ring_birth(clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)}, 0)});
     layer.births[0].is_pending = false;
     EXPECT_TRUE(skeleton_solver::detail::find_births_closed_at_one_node(state, layer).empty());
 }
@@ -333,11 +346,11 @@ void check_droppable_run_whose_bounds_do_not_meet_stays()
 void check_droppable_run_goes_whole_in_ring_order()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{token_number(1)});
+    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    set_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{to_token_number(1)});
     layer_links const layer =
-        make_layer({make_ring_birth(clockwise_number{token_number(1)}, widdershins_number{4}, 0),
-                    make_ring_birth(clockwise_number{5}, widdershins_number{token_number(0)}, 0)});
+        make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{4}, 0),
+                    make_ring_birth(clockwise_number{5}, widdershins_number{to_token_number(0)}, 0)});
     EXPECT_EQ(list_droppable(state, layer, {1, 0}), (token_list{0, 1}));
 }
 
@@ -348,12 +361,12 @@ void check_droppable_whole_ring(ring_soundness_row const& row)
     solver_state const state = make_linked_square_state();
     layer_links const layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
                                            .widdershins_parent = widdershins_parent_number{2},
-                                           .clockwise = clockwise_number{token_number(1)},
-                                           .widdershins = widdershins_number{token_number(1)}},
+                                           .clockwise = clockwise_number{to_token_number(1)},
+                                           .widdershins = widdershins_number{to_token_number(1)}},
                                           {.clockwise_parent = clockwise_parent_number{2},
                                            .widdershins_parent = row.second_widdershins_parent,
-                                           .clockwise = clockwise_number{token_number(0)},
-                                           .widdershins = widdershins_number{token_number(0)}}});
+                                           .clockwise = clockwise_number{to_token_number(0)},
+                                           .widdershins = widdershins_number{to_token_number(0)}}});
     EXPECT_EQ(list_droppable(state, layer, {0, 1}), row.expected);
 }
 
@@ -365,5 +378,55 @@ void check_droppable_run_between_neighbours_that_are_not_live_goes()
     layer_links const layer = make_birth_after_four_layer(state, ring_member_number{6});
     skeleton_solver::detail::accept_edges(state, make_edge_ids({4}));
     EXPECT_EQ(list_droppable(state, layer, {0}), (token_list{0}));
+}
+
+// A ring that runs through a birth that has been born stops the arc there, though that birth's own links run on: the
+// walk is of pending births and live bisectors.
+void check_arc_stops_at_a_birth_that_is_born()
+{
+    solver_state const state = make_linked_square_state();
+    layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
+                                     .widdershins_parent = widdershins_parent_number{3},
+                                     .clockwise = clockwise_number{to_token_number(1)},
+                                     .widdershins = widdershins_number{7}},
+                                    {.clockwise_parent = clockwise_parent_number{3},
+                                     .widdershins_parent = widdershins_parent_number{0},
+                                     .clockwise = clockwise_number{6},
+                                     .widdershins = widdershins_number{to_token_number(0)}}});
+    layer.births[1].is_pending = false;
+    EXPECT_EQ(skeleton_solver::detail::measure_partition_arc(state, layer, birth_token{0}), 0);
+}
+
+// Between 4 and 6 the parents do not meet, but 6 has been accepted, so the run's clockwise bound is neither live nor
+// pending and the birth may go.
+void check_droppable_run_before_a_neighbour_that_is_not_live_goes()
+{
+    solver_state state = make_linked_square_state();
+    layer_links const layer = make_birth_after_four_layer(state, ring_member_number{6});
+    skeleton_solver::detail::accept_edges(state, make_edge_ids({6}));
+    EXPECT_EQ(list_droppable(state, layer, {0}), (token_list{0}));
+}
+
+// The run's clockwise bound is a birth that has been born, which is neither live nor pending: the birth may go though
+// that birth's widdershins parent 3 is not the clockwise parent 0 of 4.
+void check_droppable_run_before_a_birth_that_is_born_goes()
+{
+    solver_state state = make_linked_square_state();
+    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    layer_links layer = make_layer({make_ring_birth(clockwise_number{to_token_number(1)}, widdershins_number{4}, 0),
+                                    {.clockwise_parent = clockwise_parent_number{0},
+                                     .widdershins_parent = widdershins_parent_number{3},
+                                     .clockwise = clockwise_number{6},
+                                     .widdershins = widdershins_number{to_token_number(0)}}});
+    layer.births[1].is_pending = false;
+    EXPECT_EQ(list_droppable(state, layer, {0}), (token_list{0}));
+}
+
+// The candidates 0, 7, 0, 7: 7 names no birth and is listed first, then the pending 0 once, as its run goes.
+void check_droppable_pending_candidates_follow_the_others_once()
+{
+    solver_state state = make_linked_square_state();
+    layer_links const layer = make_birth_after_four_layer(state, ring_member_number{5});
+    EXPECT_EQ(list_droppable(state, layer, {0, 7, 0, 7}), (token_list{7, 0}));
 }
 }

@@ -18,10 +18,11 @@ namespace skeleton_solver_tests::detail
 {
 using clockwise_parent_number = skeleton_solver::strong_value<struct clockwise_parent_number_tag, int>;
 using widdershins_parent_number = skeleton_solver::strong_value<struct widdershins_parent_number_tag, int>;
-using birth_index = skeleton_solver::strong_value<struct birth_index_tag, int>;
 using strike_instigator_number = skeleton_solver::strong_value<struct strike_instigator_number_tag, int>;
 using strike_from_number = skeleton_solver::strong_value<struct strike_from_number_tag, int>;
 using strike_to_number = skeleton_solver::strong_value<struct strike_to_number_tag, int>;
+using gap_last_number = skeleton_solver::strong_value<struct gap_last_number_tag, int>;
+using gap_first_number = skeleton_solver::strong_value<struct gap_first_number_tag, int>;
 
 // A pending birth as the rows write it: its parents, its links as upstream numbers them, and its source node.
 struct hand_birth
@@ -33,31 +34,49 @@ struct hand_birth
     int source{0};
 };
 
-// The number upstream gives the n-th pending birth.
-[[nodiscard]] int token_number(int index);
+[[nodiscard]] skeleton_solver::detail::bisection make_hand_bisection(clockwise_parent_number clockwise_parent,
+                                                                     widdershins_parent_number widdershins_parent,
+                                                                     skeleton_solver::node_id source);
+// The same, sourced at node 0.
 [[nodiscard]] skeleton_solver::detail::bisection make_hand_bisection(clockwise_parent_number clockwise_parent,
                                                                      widdershins_parent_number widdershins_parent);
+// 55's worked gap's bisection: clockwise parent 1 and widdershins parent 3.
+[[nodiscard]] skeleton_solver::detail::bisection make_worked_bisection();
 [[nodiscard]] skeleton_solver::detail::layer_links make_layer(std::vector<hand_birth> const& births);
-void expect_birth_links(skeleton_solver::detail::layer_links const& layer, birth_index birth,
+void expect_birth_links(skeleton_solver::detail::layer_links const& layer, skeleton_solver::detail::birth_token birth,
                         clockwise_number clockwise, widdershins_number widdershins);
-void expect_birth_parents(skeleton_solver::detail::layer_links const& layer, birth_index birth,
+void expect_birth_parents(skeleton_solver::detail::layer_links const& layer, skeleton_solver::detail::birth_token birth,
                           clockwise_parent_number clockwise_parent, widdershins_parent_number widdershins_parent);
 // The token each retired bisector was given as its successor, as numbers.
 [[nodiscard]] std::map<int, int> list_successors(std::map<int, skeleton_solver::detail::birth_token> const& successors);
-// A cut of a segment of `wall` at `position`, the birth `after` opening the piece ahead of it.
-struct hand_division
-{
-    skeleton_solver::exterior_id wall;
-    skeleton_solver::vector2 position;
-    birth_index after;
-};
-void add_hand_division(skeleton_solver::detail::layer_links& layer, birth_index before, hand_division cut);
-void expect_division(skeleton_solver::detail::layer_links const& layer, birth_index before, hand_division expected);
+void expect_layer_empty(skeleton_solver::detail::layer_links const& layer);
+void add_hand_division(skeleton_solver::detail::layer_links& layer, skeleton_solver::detail::birth_token before,
+                       skeleton_solver::detail::division cut);
+void expect_division(skeleton_solver::detail::layer_links const& layer, skeleton_solver::detail::birth_token before,
+                     skeleton_solver::detail::division expected);
+// A cut of a segment of wall 3 at the cut position, closing the piece before the birth `before`; the next birth opens
+// the piece ahead of it.
+void add_wall_three_cut(skeleton_solver::detail::layer_links& layer, skeleton_solver::detail::birth_token before);
+
+// Adds one bisector with no links, whose id is returned.
+skeleton_solver::edge_id add_unlinked_bisector(skeleton_solver::detail::solver_state& state);
+// A merge's gap from `first` round to `last`, linked as the worked gap is: the bisection has parents 1 and 3, which
+// the gap's own walls, 2 and 0, are not.
+skeleton_solver::detail::birth_token link_worked_gap_between(skeleton_solver::detail::solver_state& state,
+                                                             skeleton_solver::detail::layer_links& layer,
+                                                             gap_last_number last, gap_first_number first);
+// 55's worked gap: 4 and 5 of the square as one run, whose last arrival is 5 and first departure is 4.
+skeleton_solver::detail::birth_token link_worked_gap(skeleton_solver::detail::solver_state& state,
+                                                     skeleton_solver::detail::layer_links& layer);
 
 // A split by `instigator` of the segment of wall 3 from `from` to `to`, struck at `position`.
 [[nodiscard]] skeleton_solver::detail::split_strike make_wall_three_strike(strike_instigator_number instigator,
                                                                            strike_from_number from, strike_to_number to,
                                                                            skeleton_solver::vector2 position);
+// Splits as the strike says, the first birth towards the clockwise side with the instigator's clockwise parent and the
+// wall as its widdershins parent, the second towards the widdershins side; the layer numbers them after its own births.
+void split_and_expect_tokens(skeleton_solver::detail::solver_state& state, skeleton_solver::detail::layer_links& layer,
+                             skeleton_solver::detail::split_strike strike);
 // The struck positions of the walk's rows, along wall 3 whose basis is (-1, 0): the cut is at x = 1, and a position
 // behind it along the wall has the greater x.
 [[nodiscard]] skeleton_solver::vector2 make_cut_position();
@@ -71,6 +90,9 @@ void add_lone_ring(skeleton_solver::detail::solver_state& state);
 // The six ring after bisector 5 struck the segment of wall 3 from 8 to 9 at the cut position: 5 retired, the births 0
 // and 1 standing as the layer has them.
 [[nodiscard]] skeleton_solver::detail::solver_state make_cut_six_ring_state();
-[[nodiscard]] skeleton_solver::detail::layer_links make_cut_layer();
+// The births 0 and 1 of that split, the first's clockwise link and the second's widdershins link as given, with the cut
+// between them and 5's successors recorded.
+[[nodiscard]] skeleton_solver::detail::layer_links make_cut_layer(clockwise_number first_clockwise,
+                                                                  widdershins_number second_widdershins);
 void expect_square_ring_unchanged(skeleton_solver::detail::solver_state const& state);
 }

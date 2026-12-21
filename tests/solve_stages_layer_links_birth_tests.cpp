@@ -1,6 +1,5 @@
 #include "bisection.h"
 #include "collision_event.h"
-#include "graph_edits.h"
 #include "layer_links.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_colliding_pair.h"
@@ -19,8 +18,9 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstddef>
 #include <map>
-#include <vector>
+#include <optional>
 
 namespace skeleton_solver_tests::detail
 {
@@ -29,12 +29,10 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::bisection;
 using skeleton_solver::detail::collapse_sides;
 using skeleton_solver::detail::layer_links;
-using skeleton_solver::detail::merge_gap;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
+using skeleton_solver::detail::wavefront_member;
 
-using gap_last_number = skeleton_solver::strong_value<struct gap_last_number_tag, int>;
-using gap_first_number = skeleton_solver::strong_value<struct gap_first_number_tag, int>;
 using collider_widdershins_number = skeleton_solver::strong_value<struct collider_widdershins_number_tag, int>;
 using collider_clockwise_number = skeleton_solver::strong_value<struct collider_clockwise_number_tag, int>;
 using pair_instigator_number = skeleton_solver::strong_value<struct pair_instigator_number_tag, int>;
@@ -44,6 +42,8 @@ using born_bisection_pair = std::array<bisection, 2>;
 void check_gap_worked_square_run();
 void check_gap_equal_births_stay_two();
 void check_gap_ring_of_two();
+void check_gap_id_of_minus_one_is_not_written();
+void check_gap_id_past_the_slots_is_neither_read_nor_written();
 void check_collapse_direction();
 void check_collapse_non_adjacent_fails_before_any_change();
 void check_collapse_ring_of_two();
@@ -53,18 +53,19 @@ void check_birth_replaces_token();
 void check_birth_adjacent_births_take_each_others_ids();
 void check_birth_self_neighbour_becomes_its_own_id();
 void check_birth_not_pending_changes_nothing();
+void check_birth_without_a_slot_keeps_no_links();
 void check_stale_token_reads_as_this_layers_birth();
 void check_stale_token_is_no_neighbour_in_a_collapse();
 void check_stale_token_of_no_birth_is_not_written();
+void check_settle_splices_a_chain();
 void check_settle_in_creation_order();
+void check_settle_self_neighbour_is_no_link();
 void check_settle_discards_the_records();
 
-[[nodiscard]] merge_gap make_merge_gap(gap_last_number last, gap_first_number first, bisection born);
 [[nodiscard]] collapse_sides make_collapse_sides(collider_widdershins_number widdershins,
                                                  collider_clockwise_number clockwise);
 [[nodiscard]] skeleton_solver::detail::colliding_edges make_vertex_pair(pair_instigator_number instigator,
                                                                         pair_target_number target);
-[[nodiscard]] bisection make_worked_bisection();
 
 void add_layer_link_birth_rows()
 {
@@ -92,14 +93,15 @@ void add_layer_link_birth_rows()
              check_stale_token_of_no_birth_is_not_written);
     add_test("skeleton.solve_stages.layer_links.settle.in_creation_order", check_settle_in_creation_order);
     add_test("skeleton.solve_stages.layer_links.settle.discards_the_records", check_settle_discards_the_records);
-}
-
-merge_gap make_merge_gap(gap_last_number last, gap_first_number first, bisection born)
-{
-    return merge_gap{.last_arrival = skeleton_solver::detail::last_arrival_id{edge_id{last.value}},
-                     .first_departure = skeleton_solver::detail::first_departure_id{edge_id{first.value}},
-                     .clockwise_wall = born.clockwise_parent,
-                     .widdershins_wall = born.widdershins_parent};
+    add_test("skeleton.solve_stages.layer_links.gap.id_of_minus_one_is_not_written",
+             check_gap_id_of_minus_one_is_not_written);
+    add_test("skeleton.solve_stages.layer_links.gap.id_past_the_slots_is_neither_read_nor_written",
+             check_gap_id_past_the_slots_is_neither_read_nor_written);
+    add_test("skeleton.solve_stages.layer_links.birth.without_a_slot_keeps_no_links",
+             check_birth_without_a_slot_keeps_no_links);
+    add_test("skeleton.solve_stages.layer_links.settle.splices_a_chain", check_settle_splices_a_chain);
+    add_test("skeleton.solve_stages.layer_links.settle.self_neighbour_is_no_link",
+             check_settle_self_neighbour_is_no_link);
 }
 
 collapse_sides make_collapse_sides(collider_widdershins_number widdershins, collider_clockwise_number clockwise)
@@ -114,27 +116,18 @@ skeleton_solver::detail::colliding_edges make_vertex_pair(pair_instigator_number
                                skeleton_solver::detail::collision_target_id{edge_id{target.value}});
 }
 
-// The bisection of 55's worked gap: clockwise parent 1 and widdershins parent 3.
-bisection make_worked_bisection()
-{
-    return make_hand_bisection(clockwise_parent_number{1}, widdershins_parent_number{3});
-}
-
-// 55's worked gap: 4 and 5 of the square as one run, whose last arrival is 5 and first departure is 4.
 void check_gap_worked_square_run()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const token = link_worked_gap(state, layer);
     EXPECT_EQ(token.value, 0);
     ASSERT_EQ(layer.births.size(), 1U);
     EXPECT_TRUE(layer.births[0].is_pending);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{6}, widdershins_number{7});
-    expect_birth_parents(layer, birth_index{0}, clockwise_parent_number{1}, widdershins_parent_number{3});
-    expect_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
-    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(0)});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{6}, widdershins_number{7});
+    expect_birth_parents(layer, birth_token{0}, clockwise_parent_number{1}, widdershins_parent_number{3});
+    expect_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(0)});
     expect_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{7});
     expect_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{4});
     EXPECT_EQ(list_successors(layer.clockwise_successors.value), (std::map<int, int>{{5, 0}}));
@@ -147,19 +140,17 @@ void check_gap_equal_births_stay_two()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    birth_token const first = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
-    birth_token const second = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{7}, gap_first_number{6}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const first = link_worked_gap(state, layer);
+    birth_token const second = link_worked_gap_between(state, layer, gap_last_number{7}, gap_first_number{6});
     EXPECT_EQ(first.value, 0);
     EXPECT_EQ(second.value, 1);
     ASSERT_EQ(layer.births.size(), 2U);
-    expect_birth_parents(layer, birth_index{0}, clockwise_parent_number{1}, widdershins_parent_number{3});
-    expect_birth_parents(layer, birth_index{1}, clockwise_parent_number{1}, widdershins_parent_number{3});
-    expect_birth_links(layer, birth_index{1}, clockwise_number{token_number(0)}, widdershins_number{token_number(0)});
-    expect_birth_links(layer, birth_index{0}, clockwise_number{token_number(1)}, widdershins_number{token_number(1)});
+    expect_birth_parents(layer, birth_token{0}, clockwise_parent_number{1}, widdershins_parent_number{3});
+    expect_birth_parents(layer, birth_token{1}, clockwise_parent_number{1}, widdershins_parent_number{3});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{to_token_number(0)},
+                       widdershins_number{to_token_number(0)});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{to_token_number(1)},
+                       widdershins_number{to_token_number(1)});
 }
 
 // A merge links before it retires, so on a ring of two the gap's bisector stands between the two on both sides.
@@ -168,13 +159,43 @@ void check_gap_ring_of_two()
     solver_state state = make_linked_square_state();
     link_ring(state, {4, 5});
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const token = link_worked_gap(state, layer);
     EXPECT_EQ(token.value, 0);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{4}, widdershins_number{5});
-    expect_links(state, edge_id{5}, clockwise_number{token_number(0)}, widdershins_number{4});
-    expect_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{token_number(0)});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{4}, widdershins_number{5});
+    expect_links(state, edge_id{5}, clockwise_number{to_token_number(0)}, widdershins_number{4});
+    expect_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{to_token_number(0)});
+}
+
+// A link to an edge id of -1, which no slot holds, is kept as read and takes no write; the neighbour beside it is
+// written.
+void check_gap_id_of_minus_one_is_not_written()
+{
+    solver_state state = make_linked_square_state();
+    set_clockwise_edge(state, edge_id{5}, edge_id{-1});
+    layer_links layer;
+    birth_token const token = link_worked_gap(state, layer);
+    EXPECT_EQ(token.value, 0);
+    ASSERT_EQ(layer.births.size(), 1U);
+    EXPECT_TRUE(layer.births[0].links.clockwise.value
+                == std::optional<wavefront_member>{wavefront_member{edge_id{-1}}});
+    expect_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+}
+
+// An id past the stored slots is read as no link and takes no write, so the stored links do not grow.
+void check_gap_id_past_the_slots_is_neither_read_nor_written()
+{
+    solver_state state = make_linked_square_state();
+    std::size_t const slots = state.wavefront.size();
+    set_clockwise_edge(state, edge_id{5}, edge_id{99});
+    layer_links layer;
+    birth_token const written = link_worked_gap(state, layer);
+    birth_token const read = link_worked_gap_between(state, layer, gap_last_number{99}, gap_first_number{4});
+    EXPECT_EQ(written.value, 0);
+    EXPECT_EQ(read.value, 1);
+    EXPECT_EQ(state.wavefront.size(), slots);
+    EXPECT_TRUE(layer.births[0].links.clockwise.value
+                == std::optional<wavefront_member>{wavefront_member{edge_id{99}}});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{-1}, widdershins_number{7});
 }
 
 // 56: the gap runs from the clockwise collider round to the widdershins one, and the colliders are retired.
@@ -186,11 +207,11 @@ void check_collapse_direction()
         state, layer, make_collapse_sides(collider_widdershins_number{4}, collider_clockwise_number{5}),
         make_worked_bisection());
     EXPECT_EQ(expect_value(result).value, 0);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{6}, widdershins_number{7});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{6}, widdershins_number{7});
     expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{-1});
     expect_links(state, edge_id{5}, clockwise_number{-1}, widdershins_number{-1});
-    expect_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
-    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(0)});
+    expect_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(0)});
     EXPECT_EQ(list_successors(layer.clockwise_successors.value), (std::map<int, int>{{5, 0}}));
     EXPECT_EQ(list_successors(layer.widdershins_successors.value), (std::map<int, int>{{4, 0}}));
 }
@@ -199,18 +220,16 @@ void check_collapse_direction()
 // wavefront nor the layer has changed. Reversed sides and a skipped neighbour are both refused.
 void check_collapse_non_adjacent_fails_before_any_change()
 {
-    for (collider_clockwise_number const clockwise : {collider_clockwise_number{4}, collider_clockwise_number{6}})
+    for (collapse_sides const sides :
+         {make_collapse_sides(collider_widdershins_number{5}, collider_clockwise_number{4}),
+          make_collapse_sides(collider_widdershins_number{4}, collider_clockwise_number{6})})
     {
         solver_state state = make_linked_square_state();
         layer_links layer;
-        collider_widdershins_number const widdershins{clockwise.value == 4 ? 5 : 4};
-        expect_failure(skeleton_solver::detail::link_pair_collapse(
-                           state, layer, make_collapse_sides(widdershins, clockwise), make_worked_bisection()),
+        expect_failure(skeleton_solver::detail::link_pair_collapse(state, layer, sides, make_worked_bisection()),
                        step_failure_kind::non_adjacent_collapse);
         expect_square_ring_unchanged(state);
-        EXPECT_TRUE(layer.births.empty());
-        EXPECT_TRUE(layer.clockwise_successors.value.empty());
-        EXPECT_TRUE(layer.widdershins_successors.value.empty());
+        expect_layer_empty(layer);
     }
 }
 
@@ -224,9 +243,9 @@ void check_collapse_ring_of_two()
         state, layer, make_collapse_sides(collider_widdershins_number{4}, collider_clockwise_number{5}),
         make_worked_bisection());
     EXPECT_EQ(expect_value(result).value, 0);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{4}, widdershins_number{5});
-    expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{token_number(0)});
-    expect_links(state, edge_id{5}, clockwise_number{token_number(0)}, widdershins_number{-1});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{4}, widdershins_number{5});
+    expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{to_token_number(0)});
+    expect_links(state, edge_id{5}, clockwise_number{to_token_number(0)}, widdershins_number{-1});
 }
 
 // 57: the instigator 4 and the target 6, whose two gaps are both read before either retires.
@@ -240,14 +259,14 @@ void check_vertex_to_vertex_ring_of_four()
         state, layer, make_vertex_pair(pair_instigator_number{4}, pair_target_number{6}), born);
     EXPECT_EQ(tokens[0].value, 0);
     EXPECT_EQ(tokens[1].value, 1);
-    expect_birth_parents(layer, birth_index{0}, clockwise_parent_number{0}, widdershins_parent_number{1});
-    expect_birth_parents(layer, birth_index{1}, clockwise_parent_number{2}, widdershins_parent_number{3});
-    expect_birth_links(layer, birth_index{0}, clockwise_number{5}, widdershins_number{5});
-    expect_birth_links(layer, birth_index{1}, clockwise_number{7}, widdershins_number{7});
+    expect_birth_parents(layer, birth_token{0}, clockwise_parent_number{0}, widdershins_parent_number{1});
+    expect_birth_parents(layer, birth_token{1}, clockwise_parent_number{2}, widdershins_parent_number{3});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{5}, widdershins_number{5});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{7}, widdershins_number{7});
     expect_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{-1});
     expect_links(state, edge_id{6}, clockwise_number{-1}, widdershins_number{-1});
-    expect_links(state, edge_id{5}, clockwise_number{token_number(0)}, widdershins_number{token_number(0)});
-    expect_links(state, edge_id{7}, clockwise_number{token_number(1)}, widdershins_number{token_number(1)});
+    expect_links(state, edge_id{5}, clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(0)});
+    expect_links(state, edge_id{7}, clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(1)});
     EXPECT_EQ(list_successors(layer.clockwise_successors.value), (std::map<int, int>{{4, 0}, {6, 1}}));
     EXPECT_EQ(list_successors(layer.widdershins_successors.value), (std::map<int, int>{{6, 0}, {4, 1}}));
 }
@@ -263,10 +282,10 @@ void check_vertex_to_vertex_ring_of_two()
         state, layer, make_vertex_pair(pair_instigator_number{4}, pair_target_number{5}), born);
     EXPECT_EQ(tokens[0].value, 0);
     EXPECT_EQ(tokens[1].value, 1);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{5}, widdershins_number{4});
-    expect_birth_links(layer, birth_index{1}, clockwise_number{4}, widdershins_number{5});
-    expect_links(state, edge_id{4}, clockwise_number{token_number(0)}, widdershins_number{token_number(1)});
-    expect_links(state, edge_id{5}, clockwise_number{token_number(1)}, widdershins_number{token_number(0)});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{5}, widdershins_number{4});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{4}, widdershins_number{5});
+    expect_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{to_token_number(1)});
+    expect_links(state, edge_id{5}, clockwise_number{to_token_number(1)}, widdershins_number{to_token_number(0)});
 }
 
 // The worked gap's birth becomes bisector 8: its links are the birth's, and both neighbours point at 8.
@@ -274,10 +293,8 @@ void check_birth_replaces_token()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
-    edge_id const born = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
+    birth_token const token = link_worked_gap(state, layer);
+    edge_id const born = add_unlinked_bisector(state);
     ASSERT_EQ(born.value, 8);
     skeleton_solver::detail::link_birth(state, layer, token, born);
     EXPECT_FALSE(layer.births[0].is_pending);
@@ -290,20 +307,20 @@ void check_birth_replaces_token()
 void check_birth_adjacent_births_take_each_others_ids()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
-    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(1)});
+    set_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
+    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(1)});
     layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
                                      .widdershins_parent = widdershins_parent_number{3},
-                                     .clockwise = clockwise_number{token_number(1)},
+                                     .clockwise = clockwise_number{to_token_number(1)},
                                      .widdershins = widdershins_number{7}},
                                     {.clockwise_parent = clockwise_parent_number{2},
                                      .widdershins_parent = widdershins_parent_number{1},
                                      .clockwise = clockwise_number{6},
-                                     .widdershins = widdershins_number{token_number(0)}}});
-    edge_id const first = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
-    edge_id const second = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
+                                     .widdershins = widdershins_number{to_token_number(0)}}});
+    edge_id const first = add_unlinked_bisector(state);
+    edge_id const second = add_unlinked_bisector(state);
     skeleton_solver::detail::link_birth(state, layer, birth_token{0}, first);
-    expect_birth_links(layer, birth_index{1}, clockwise_number{6}, widdershins_number{8});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{6}, widdershins_number{8});
     skeleton_solver::detail::link_birth(state, layer, birth_token{1}, second);
     expect_links(state, edge_id{7}, clockwise_number{8}, widdershins_number{6});
     expect_links(state, edge_id{8}, clockwise_number{9}, widdershins_number{7});
@@ -318,9 +335,9 @@ void check_birth_self_neighbour_becomes_its_own_id()
     solver_state state = make_linked_square_state();
     layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{1},
                                      .widdershins_parent = widdershins_parent_number{1},
-                                     .clockwise = clockwise_number{token_number(0)},
-                                     .widdershins = widdershins_number{token_number(0)}}});
-    edge_id const born = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
+                                     .clockwise = clockwise_number{to_token_number(0)},
+                                     .widdershins = widdershins_number{to_token_number(0)}}});
+    edge_id const born = add_unlinked_bisector(state);
     skeleton_solver::detail::link_birth(state, layer, birth_token{0}, born);
     EXPECT_FALSE(layer.births[0].is_pending);
     expect_links(state, edge_id{8}, clockwise_number{8}, widdershins_number{8});
@@ -332,11 +349,9 @@ void check_birth_not_pending_changes_nothing()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
-    edge_id const first = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
-    edge_id const second = add_hand_bisector(state, make_vertex_zero_bisector(point(0.5, 0.5)));
+    birth_token const token = link_worked_gap(state, layer);
+    edge_id const first = add_unlinked_bisector(state);
+    edge_id const second = add_unlinked_bisector(state);
     skeleton_solver::detail::link_birth(state, layer, token, first);
     skeleton_solver::detail::link_birth(state, layer, token, second);
     skeleton_solver::detail::link_birth(state, layer, birth_token{5}, second);
@@ -345,26 +360,44 @@ void check_birth_not_pending_changes_nothing()
     expect_links(state, edge_id{7}, clockwise_number{8}, widdershins_number{6});
 }
 
+// A born bisector that has no slot, an id of -1 or one past the stored slots, keeps no links and the stored links do
+// not grow; its neighbours still point at it.
+void check_birth_without_a_slot_keeps_no_links()
+{
+    for (edge_id const born : {edge_id{-1}, edge_id{50}})
+    {
+        solver_state state = make_linked_square_state();
+        layer_links layer;
+        birth_token const token = link_worked_gap(state, layer);
+        std::size_t const slots = state.wavefront.size();
+        skeleton_solver::detail::link_birth(state, layer, token, born);
+        EXPECT_EQ(state.wavefront.size(), slots) << "born " << born.value;
+        EXPECT_FALSE(layer.births[0].is_pending) << "born " << born.value;
+        std::optional<wavefront_member> const expected{wavefront_member{born}};
+        EXPECT_TRUE(state.wavefront[7].clockwise.value == expected) << "clockwise link of 7, born " << born.value;
+        EXPECT_TRUE(state.wavefront[6].widdershins.value == expected) << "widdershins link of 6, born " << born.value;
+    }
+}
+
 // Events 4: a token a failed layer left in 5's clockwise slot means this layer's birth 0 to a later layer, and that
 // birth is the new one, so the write to the clockwise neighbour lands on the birth itself.
 void check_stale_token_reads_as_this_layers_birth()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{5}, clockwise_number{token_number(0)}, widdershins_number{4});
+    set_links(state, edge_id{5}, clockwise_number{to_token_number(0)}, widdershins_number{4});
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const token = link_worked_gap(state, layer);
     EXPECT_EQ(token.value, 0);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{token_number(0)}, widdershins_number{token_number(0)});
-    expect_links(state, edge_id{7}, clockwise_number{token_number(0)}, widdershins_number{6});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{to_token_number(0)},
+                       widdershins_number{to_token_number(0)});
+    expect_links(state, edge_id{7}, clockwise_number{to_token_number(0)}, widdershins_number{6});
 }
 
 // A token is no id, and so no neighbour: the widdershins collider's clockwise slot holds a stale token.
 void check_stale_token_is_no_neighbour_in_a_collapse()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{token_number(0)}, widdershins_number{7});
+    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
     layer_links layer;
     expect_failure(skeleton_solver::detail::link_pair_collapse(
                        state, layer, make_collapse_sides(collider_widdershins_number{4}, collider_clockwise_number{5}),
@@ -377,39 +410,82 @@ void check_stale_token_is_no_neighbour_in_a_collapse()
 void check_stale_token_of_no_birth_is_not_written()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{token_number(3)});
+    set_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{to_token_number(3)});
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const token = link_worked_gap(state, layer);
     EXPECT_EQ(token.value, 0);
-    expect_birth_links(layer, birth_index{0}, clockwise_number{6}, widdershins_number{token_number(3)});
-    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{token_number(0)});
+    expect_birth_links(layer, birth_token{0}, clockwise_number{6}, widdershins_number{to_token_number(3)});
+    expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(0)});
     ASSERT_EQ(layer.births.size(), 1U);
 }
 
 // 62: the births 0 to 2 stand between 4 and 7 in order. Each is spliced out reading the links the one before left, so
 // 4's clockwise link runs 1, 2, then 7.
-void check_settle_in_creation_order()
+void check_settle_splices_a_chain()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{token_number(2)});
+    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    set_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{to_token_number(2)});
     layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{0},
                                      .widdershins_parent = widdershins_parent_number{3},
-                                     .clockwise = clockwise_number{token_number(1)},
+                                     .clockwise = clockwise_number{to_token_number(1)},
                                      .widdershins = widdershins_number{4}},
                                     {.clockwise_parent = clockwise_parent_number{0},
                                      .widdershins_parent = widdershins_parent_number{3},
-                                     .clockwise = clockwise_number{token_number(2)},
-                                     .widdershins = widdershins_number{token_number(0)}},
+                                     .clockwise = clockwise_number{to_token_number(2)},
+                                     .widdershins = widdershins_number{to_token_number(0)}},
                                     {.clockwise_parent = clockwise_parent_number{0},
                                      .widdershins_parent = widdershins_parent_number{3},
                                      .clockwise = clockwise_number{7},
-                                     .widdershins = widdershins_number{token_number(1)}}});
+                                     .widdershins = widdershins_number{to_token_number(1)}}});
     skeleton_solver::detail::settle_layer(state, layer);
     expect_links(state, edge_id{4}, clockwise_number{7}, widdershins_number{7});
     expect_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{4});
+}
+
+// 62: the births go in creation order, each reading the links the ones before wrote. The birth 1 disagrees with the
+// birth 0 and names it as its clockwise neighbour, so once 0 has left the pending births its token is written into 4.
+// Settled the other way round, 1 would write into 0 before 0 reads it, and 4 would end at 7.
+void check_settle_in_creation_order()
+{
+    solver_state state = make_linked_square_state();
+    layer_links layer = make_layer({{.clockwise_parent = clockwise_parent_number{0},
+                                     .widdershins_parent = widdershins_parent_number{3},
+                                     .clockwise = clockwise_number{7},
+                                     .widdershins = widdershins_number{4}},
+                                    {.clockwise_parent = clockwise_parent_number{0},
+                                     .widdershins_parent = widdershins_parent_number{3},
+                                     .clockwise = clockwise_number{to_token_number(0)},
+                                     .widdershins = widdershins_number{4}}});
+    skeleton_solver::detail::settle_layer(state, layer);
+    expect_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    expect_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{4});
+}
+
+// A birth that is its own neighbour on one side is spliced out as no neighbour there: that side's write is skipped and
+// the other neighbour takes the absent link.
+void check_settle_self_neighbour_is_no_link()
+{
+    solver_state clockwise_state = make_linked_square_state();
+    set_links(clockwise_state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    layer_links clockwise_layer = make_layer({{.clockwise_parent = clockwise_parent_number{0},
+                                               .widdershins_parent = widdershins_parent_number{3},
+                                               .clockwise = clockwise_number{to_token_number(0)},
+                                               .widdershins = widdershins_number{4}}});
+    skeleton_solver::detail::settle_layer(clockwise_state, clockwise_layer);
+    expect_links(clockwise_state, edge_id{4}, clockwise_number{-1}, widdershins_number{7});
+    expect_links(clockwise_state, edge_id{5}, clockwise_number{6}, widdershins_number{4});
+    expect_links(clockwise_state, edge_id{7}, clockwise_number{4}, widdershins_number{6});
+
+    solver_state widdershins_state = make_linked_square_state();
+    set_links(widdershins_state, edge_id{7}, clockwise_number{4}, widdershins_number{to_token_number(0)});
+    layer_links widdershins_layer = make_layer({{.clockwise_parent = clockwise_parent_number{0},
+                                                 .widdershins_parent = widdershins_parent_number{3},
+                                                 .clockwise = clockwise_number{7},
+                                                 .widdershins = widdershins_number{to_token_number(0)}}});
+    skeleton_solver::detail::settle_layer(widdershins_state, widdershins_layer);
+    expect_links(widdershins_state, edge_id{7}, clockwise_number{4}, widdershins_number{-1});
+    expect_links(widdershins_state, edge_id{4}, clockwise_number{5}, widdershins_number{7});
 }
 
 // Settling leaves the layer as it was created, so a later birth is the layer's first.
@@ -417,24 +493,17 @@ void check_settle_discards_the_records()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    birth_token const token = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const token = link_worked_gap(state, layer);
     EXPECT_EQ(token.value, 0);
-    add_hand_division(layer, birth_index{0},
-                      hand_division{.wall = skeleton_solver::exterior_id{3},
-                                    .position = make_cut_position(),
-                                    .after = birth_index{0}});
+    add_hand_division(layer, birth_token{0},
+                      skeleton_solver::detail::division{.wall = skeleton_solver::exterior_id{3},
+                                                        .position = make_cut_position(),
+                                                        .after = birth_token{0}});
     skeleton_solver::detail::settle_layer(state, layer);
-    EXPECT_TRUE(layer.births.empty());
-    EXPECT_TRUE(layer.clockwise_successors.value.empty());
-    EXPECT_TRUE(layer.widdershins_successors.value.empty());
-    EXPECT_TRUE(layer.divisions.empty());
+    expect_layer_empty(layer);
     expect_links(state, edge_id{7}, clockwise_number{6}, widdershins_number{6});
     expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{7});
-    birth_token const next = skeleton_solver::detail::link_merge_gap(
-        state, layer, make_merge_gap(gap_last_number{5}, gap_first_number{4}, make_worked_bisection()),
-        make_worked_bisection());
+    birth_token const next = link_worked_gap(state, layer);
     EXPECT_EQ(next.value, 0);
 }
 }
