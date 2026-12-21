@@ -76,6 +76,7 @@ struct atan_reduction
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(direction_angle_avoids_fusion)
 
 [[nodiscard]] double_words split_double(double value);
+[[nodiscard]] bool is_sign_set(double value);
 [[nodiscard]] std::int32_t get_high_magnitude(double_words words);
 [[nodiscard]] bool is_zero_magnitude(double_words words);
 [[nodiscard]] double compute_fdlibm_atan(double x);
@@ -100,6 +101,11 @@ double_words split_double(double value)
     auto const bits = std::bit_cast<std::uint64_t>(value);
     auto const high = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bits >> atan2_high_word_shift));
     return {.high = high, .low = static_cast<std::uint32_t>(bits)};
+}
+
+bool is_sign_set(double value)
+{
+    return split_double(value).high < 0;
 }
 
 std::int32_t get_high_magnitude(double_words words)
@@ -132,7 +138,7 @@ double compute_fdlibm_atan(double x)
     double const series = evaluate_atan_series(reduced.argument);
     double const angle =
         atan_high[reduced.piece] - ((reduced.argument * series - atan_low[reduced.piece]) - reduced.argument);
-    return std::signbit(x) ? -angle : angle;
+    return is_sign_set(x) ? -angle : angle;
 }
 
 double compute_atan_beyond_range(double x)
@@ -141,7 +147,7 @@ double compute_atan_beyond_range(double x)
     {
         return x + x;
     }
-    if (std::signbit(x))
+    if (is_sign_set(x))
     {
         return -atan_high.back() - atan_low.back();
     }
@@ -216,11 +222,11 @@ double compute_fdlibm_atan2(vector2 direction)
 
 direction_quadrant find_quadrant(vector2 direction)
 {
-    if (std::signbit(direction.x))
+    if (is_sign_set(direction.x))
     {
-        return std::signbit(direction.y) ? direction_quadrant::lower_left : direction_quadrant::upper_left;
+        return is_sign_set(direction.y) ? direction_quadrant::lower_left : direction_quadrant::upper_left;
     }
-    return std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+    return is_sign_set(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
 }
 
 double compute_atan2_along_x_axis(direction_quadrant placed)
@@ -241,7 +247,7 @@ double compute_atan2_along_x_axis(direction_quadrant placed)
 
 double compute_atan2_on_axis(double y)
 {
-    return std::signbit(y) ? -atan2_pi_o_2 - atan2_tiny : atan2_pi_o_2 + atan2_tiny;
+    return is_sign_set(y) ? -atan2_pi_o_2 - atan2_tiny : atan2_pi_o_2 + atan2_tiny;
 }
 
 double compute_atan2_of_infinities(direction_quadrant placed)
@@ -266,10 +272,10 @@ double compute_atan2_by_quotient(direction_quadrant placed, exponent_gap gap, ve
     {
         // The angle rounds to pi / 2 on either side of the y axis, so x's sign is dropped, as `m &= 1` does (SSC.F110).
         direction_quadrant const by_y_alone =
-            std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+            is_sign_set(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
         return place_in_quadrant(by_y_alone, atan2_pi_o_2 + 0.5 * atan2_pi_lo);
     }
-    bool const is_far_left = std::signbit(direction.x) && gap.value < -atan2_quotient_exponent_limit;
+    bool const is_far_left = is_sign_set(direction.x) && gap.value < -atan2_quotient_exponent_limit;
     if (is_far_left)
     {
         return place_in_quadrant(placed, 0.0);
