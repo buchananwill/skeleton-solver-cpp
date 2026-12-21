@@ -116,8 +116,10 @@ add_executable(skeleton_solver_tests
     geometry_shape_tests.cpp
     geometry_loop_tests.cpp
     geometry_environment_tests.cpp
+    geometry_direction_angle_tests.cpp
     geometry_check_pun_checks.cpp
-    geometry_environment_pun_checks.cpp)
+    geometry_environment_pun_checks.cpp
+    geometry_direction_angle_pun_checks.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

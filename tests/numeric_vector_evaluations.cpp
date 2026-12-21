@@ -1,3 +1,4 @@
+#include "direction_angle.h"
 #include "geometry_roles.h"
 #include "numeric_adapters.h"
 #include "numeric_answers.h"
@@ -52,6 +53,7 @@ evaluation_table make_arithmetic_evaluations()
         {"cross", of_two_points(numeric::cross)},
         {"dot", of_two_points(numeric::dot)},
         {"size_of_vector", of_point(numeric::size_of_vector)},
+        {"direction_angle", of_point(numeric::compute_direction_angle)},
     };
 }
 

@@ -58,6 +58,7 @@ set_target_properties(skeleton_solver_core PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(skeleton_solver_core PUBLIC include)
 
 add_library(skeleton_solver_geometry STATIC
+    src/direction_angle.cpp
     src/geometry_environment.cpp
     src/geometry_error_text.cpp
     src/geometry_checks.cpp)
