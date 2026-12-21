@@ -82,6 +82,8 @@ date: 2026-12-17
   event time closes no ring.
 - [Leftover .saving directory](./ISSUE-leftover-saving-directory.md): issue: a directory a crashed save leaves
   behind blocks saving that path, and the staged-write refusal has no test.
+- [agent-check hand-parsed header](./ISSUE-agent-check-hand-parsed-header.md): issue: agent-check reads front matter by
+  hand where the notes tooling uses a YAML parser.
 - [Anchor pair guard unreached](./ISSUE-unreached-anchor-pair-guard.md): issue: no test reaches coincidence's guard
   against two anchors within the floor.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.

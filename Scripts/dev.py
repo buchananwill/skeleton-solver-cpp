@@ -11,7 +11,6 @@ from __future__ import annotations
 import sys
 import traceback
 from collections.abc import Callable, Sequence
-from functools import partial
 from typing import NamedTuple
 
 try:
@@ -54,8 +53,15 @@ def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callabl
         opening()
         lint.report_waivers(WAIVERS)
 
-    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened)
+    return reported_with(lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened), unwaivable)
+
+
+def reported_with(linted: lint.Report, unwaivable: Callable[[], Sequence[Finding]]) -> Verdict:
     return lint.report_findings(lint.joined_with(linted, unwaivable()))
+
+
+def source_findings() -> Sequence[Finding]:
+    return gate_checks.source_findings(REPOSITORY)
 
 
 def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -67,7 +73,7 @@ def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
         programs.report_tree(REPOSITORY)
         print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
 
-    return lint_and_report(toolchain, [], opening, partial(gate_checks.source_findings, REPOSITORY))
+    return lint_and_report(toolchain, [], opening, source_findings)
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
@@ -81,19 +87,36 @@ def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     import agent_context
     from pathlib import Path
 
-    return verdict_of(agent_context.check(REPOSITORY, Path.home()))
+    return agent_context.check(REPOSITORY, Path.home())
+
+
+def is_source_input(name: str) -> bool:
+    """Whether the source checks read the file or a directory holding it."""
+    return any(lint_files.at_or_beneath([name], each) for each in gate_checks.SOURCE_INPUTS)
+
+
+def lint_changed_cpp(toolchain: Toolchain, names: Sequence[str]) -> Verdict:
+    """Lint of the changed C++ files that exist, by absolute path so that no working directory matters, and the source
+    checks, which a deleted or vendored file, or a change to what they read, changes as well."""
+    existing = [str(REPOSITORY / name) for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
+    if existing:
+        return lint_and_report(toolchain, existing, unwaivable=source_findings)
+    return reported_with(lint.Report([], []), source_findings)
 
 
 def validate_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
-    scope = ("--", ".", ":(exclude,top)ue-src")
-    changes = [programs.git(REPOSITORY, "diff", *options, "--no-renames", "--name-only", "-z", *scope)
-               for options in ((), ("--cached",))]
-    changes.append(programs.git(REPOSITORY, "ls-files", "--others", "--exclude-standard", "-z", *scope))
-    names = sorted({name for listing in changes for name in listing.split("\0") if name})
+    unstaged = lint_files.listed_names(REPOSITORY, "diff", "--no-renames", "--name-only")
+    staged = lint_files.listed_names(REPOSITORY, "diff", "--cached", "--no-renames", "--name-only")
+    untracked = lint_files.listed_names(REPOSITORY, "ls-files", "--others", "--exclude-standard")
+    if both := sorted(unstaged & staged):
+        raise Refusal(f"staged and working-tree content differ, so the commit would not be what was checked: "
+                      f"{' '.join(both)}")
+    names = sorted(unstaged | staged | untracked)
     results = [agent_operation(toolchain, paths)]
-    cpp = [name for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
-    if cpp:
-        results.append(lint_operation(toolchain, cpp))
+    if any(name in lint_files.LINT_INPUTS for name in names):
+        results.append(check_operation(toolchain, paths))
+    elif any(lint_files.is_cpp(name) or is_source_input(name) for name in names):
+        results.append(lint_changed_cpp(toolchain, names))
     if any(name.startswith("Notes/") for name in names):
         command = [sys.executable, "-B", "Scripts/notes_schema.py", "check"]
         results.append(verdict_of(programs.stream(command, toolchain.environment, REPOSITORY)))
@@ -181,8 +204,9 @@ OPERATIONS = {
                         "compare tests/oracle", fewest=1, most=2),
     "viewer": Operation(viewer_operation, "|".join(VIEWER_MODES), f"build {builds.VIEWER_PRESET}, then clang-tidy the "
                         "window's sources and run the frame check", fewest=1, most=1),
-    "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills"),
-    "validate-changes": Operation(validate_operation, "", "select checks for local changes"),
+    "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills, read-only"),
+    "validate-changes": Operation(validate_operation, "", "select checks for staged, unstaged and untracked changes, "
+                                  "read-only"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 
