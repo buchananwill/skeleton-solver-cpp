@@ -124,6 +124,10 @@ coverage, not as passes.
    both reviews.
 10. **solver-u6 is now e6ec487.** It is the unfinished revision named in the state section. Finish it (manifest rows,
     line lengths, events spec file list) before its renewed reviews.
+11. **fix/audit-3 is integrated at 03cf80b, unbuilt.** The named red is now
+    skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0, not the name items above give.
+    solve_stages_arrival_construction_tests.cpp still spells a quiet NaN twice against SSC.D315: fix in the next
+    revision. single-loop-events-decisions.md is 501 lines after the merge, over its budget.
 
 ## 5. Open items
 
@@ -175,5 +179,11 @@ For the lead:
 - **317. Unit 6's split_offset.{h,cpp} is accepted, and the events spec's file list gains it.** e6ec487 moves offset
   pricing there in answer to the node7-u6 cycle 1 style review, and moves the fusion probe with the arithmetic, as
   single-loop decision 49 requires. The finishing revision amends the file list of single-loop-events-decisions.md.
+- **318. The user, 2026-12-21: New code is frozen until the drafted work is woven back together.** Session 6 was an
+  aggressive fan-out, and this session integrates it. Session 7 explored vendor-neutral agent tooling.
+  - Allowed: revisions reviewers asked for, integration and conflict fixes, fixes for audit findings, and reviews and
+    builds.
+  - Waiting: anything not yet drafted, including the remaining node 7 units, node 8 and the benchmarks.
+  - The Opus audit of 8b24811..d5d81f9 runs now, alongside integration, and again before any merge to main.
 
 ## Findings
