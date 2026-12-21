@@ -1,6 +1,5 @@
 #include "input_elements.h"
 
-#include "index_lookup.h"
 #include "markup.h"
 #include "number_text.h"
 #include "panel_canvas.h"
@@ -11,6 +10,7 @@
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/element_class.h>
+#include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/panel_view.h>
 #include <string>
 #include <vector>

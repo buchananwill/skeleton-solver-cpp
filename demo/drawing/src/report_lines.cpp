@@ -1,4 +1,3 @@
-#include "index_lookup.h"
 #include "number_text.h"
 #include "spellings.h"
 
@@ -8,6 +7,7 @@
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <cstddef>
+#include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/report_lines.h>
 #include <string>
 #include <variant>
@@ -42,7 +42,7 @@ std::string make_diagnostic_line(std::size_t place, skeleton_solver::diagnostic 
         line += ", ";
         line += detail::spell(causality.oracle);
         line += names_node ? ", node " : ", edge ";
-        line += detail::make_integer_text(detail::get_value(causality.element_id));
+        line += detail::make_integer_text(get_value(causality.element_id));
         line += ", magnitude ";
         line += detail::make_magnitude_text(causality.magnitude);
     }

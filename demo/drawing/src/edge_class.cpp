@@ -1,5 +1,3 @@
-#include "index_lookup.h"
-
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 
@@ -7,6 +5,7 @@
 #include <optional>
 #include <skeleton_solver_demo/edge_class.h>
 #include <skeleton_solver_demo/element_class.h>
+#include <skeleton_solver_demo/index_lookup.h>
 
 namespace skeleton_solver_demo
 {

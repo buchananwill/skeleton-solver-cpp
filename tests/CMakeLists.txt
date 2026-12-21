@@ -110,6 +110,12 @@ add_executable(skeleton_solver_tests
     interactive_demo_saving_tests.cpp
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp
+    interactive_demo_edit_tests.cpp
+    interactive_demo_edit_vertex_rows.cpp
+    interactive_demo_edit_loop_rows.cpp
+    interactive_demo_edit_weight_rows.cpp
+    interactive_demo_mapping_tests.cpp
+    interactive_demo_camera_tests.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
@@ -143,7 +149,7 @@ target_include_directories(skeleton_solver_tests PRIVATE
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
-        skeleton_solver_demo_document
+        skeleton_solver_demo_document skeleton_solver_demo_interaction
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")

@@ -1,9 +1,12 @@
 #include "pun_check.h"
 #include "replay_source.h"
 
+#include <skeleton_solver_demo/canvas_view.h>
+#include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
+#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/text_file.h>
 
@@ -24,3 +27,32 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::read_replay_scen
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::read_replay_case));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::read_replay_list));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_solve_input));
+
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::loop_vertex, loop, vertex);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::loop_edge, loop, edge);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::move_vertex, vertex, position);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::insert_vertex, edge, position);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::delete_vertex, vertex);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::add_hole, half_side, centre);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::delete_hole, loop);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::reverse_loop, loop);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::set_weight, edge, weight);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::clear_weights, loop);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::set_perceptual_floor, value);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::set_noise_floor, value);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::set_winding, value);
+
+// A canvas_point is a point, whose (x, y) is scope 68's exemption, so it holds no pair to check.
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_size, width, height);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::camera, scale, centre);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_view, size, camera);
+
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::apply_edit));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_opening_camera));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_unit_camera));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::fit_camera));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::pan_camera));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_camera));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_by_wheel));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_canvas));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_caller));
