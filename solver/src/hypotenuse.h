@@ -2,11 +2,14 @@
 
 namespace skeleton_solver::detail
 {
-// The root of squares, for a caller in unit space (SSC.D293). Precondition, not an input check: both operands are
-// finite, and the larger magnitude is at most 4 and either zero or at least 1e-150 (any difference in unit space is at
-// most 2.0001, and a plain root loses precision below about 1.49e-154). An assert canaries it where NDEBUG is off; its
-// violation has no test, as an assert aborts (CT.R15 gap, no death test).
+// Above every difference of two in-polygon unit-space points (at most 2.0001), which no far position is bound by.
+inline constexpr double fast_operand_ceiling = 4.0;
+// A plain root loses precision below about 1.49e-154.
+inline constexpr double fast_operand_floor = 1e-150;
+
+// The plain root of squares, only where the operand bounds are proven and no bit differs from the slow form:
+// both finite, the larger magnitude at most `fast_operand_ceiling` and zero or at least `fast_operand_floor`.
 [[nodiscard]] double compute_hypotenuse(double first, double second);
-// Math.hypot(a, b), for a caller in the caller's units, where V8's scaling can matter.
+// Math.hypot(a, b), the form every other site takes.
 [[nodiscard]] double compute_hypotenuse_slow(double first, double second);
 }

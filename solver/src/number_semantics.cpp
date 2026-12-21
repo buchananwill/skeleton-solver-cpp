@@ -20,8 +20,6 @@ enum class extremum { least, greatest };
 [[nodiscard]] double choose_extremum(double first, double second, extremum wanted);
 [[nodiscard]] double find_extremum(std::span<double const> values, extremum wanted);
 
-inline constexpr std::uint64_t sign_bit = 0x8000000000000000;
-
 bool is_nan(double value)
 {
     return has_nan_bits(value);

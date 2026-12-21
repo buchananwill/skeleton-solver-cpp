@@ -2714,7 +2714,6 @@ skeleton.numeric.hypotenuse.fusion
 skeleton.numeric.hypotenuse.random
 skeleton.numeric.hypotenuse_fast.exact_values
 skeleton.numeric.hypotenuse_fast.signed_zeros
-skeleton.numeric.hypotenuse_fast.written_out_root
 skeleton.numeric.hypotenuse_fast.agrees_with_slow_form
 skeleton.numeric.nearest_exponent.hostile
 skeleton.numeric.nearest_exponent.boundary

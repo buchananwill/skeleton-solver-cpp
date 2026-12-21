@@ -7,10 +7,12 @@
 
 namespace skeleton_solver::detail
 {
-// Reads the bits and does no floating-point arithmetic, so a host's mode cannot delete it (numeric decision 26).
+inline constexpr std::uint64_t sign_bit = 0x8000000000000000;
+
+// `is_nan` inline, as its two out-of-line calls took a third of the slow hypotenuse's time; it reads the bits, so a
+// host's mode cannot delete it.
 [[nodiscard]] inline bool has_nan_bits(double value)
 {
-    constexpr std::uint64_t magnitude_mask = 0x7fffffffffffffff;
-    return (std::bit_cast<std::uint64_t>(value) & magnitude_mask) > std::bit_cast<std::uint64_t>(positive_infinity);
+    return (std::bit_cast<std::uint64_t>(value) & ~sign_bit) > std::bit_cast<std::uint64_t>(positive_infinity);
 }
 }

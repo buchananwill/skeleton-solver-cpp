@@ -163,8 +163,7 @@ std::optional<double> measure_rate_defect(bisector_basis own, clockwise_basis cl
     return std::nullopt;
 }
 
-// Upstream's expression with `compute_hypotenuse_slow`, never `is_sine_below` (its root of squares differs, decision
-// 38).
+// Never `is_sine_below`, whose root of squares differs from upstream's expression (decision 38).
 bool is_antiparallel(clockwise_basis clockwise, widdershins_basis widdershins, sine_bar resolution)
 {
     vector2 const against = negate(widdershins.value);

@@ -342,8 +342,8 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     otherwise runs start at the first edge whose predecessor did not merge.
 33. **Short runs merge only for a present minimum above zero, per loop, while a loop keeps more than two runs**: each
     pass takes, over every short run in order, its predecessor's junction then its own, the bend `fabs(angle - pi)` by
-    strict `<`, and joins the run after that junction to it; a run's length is its walls' `compute_hypotenuse` lengths
-    summed, and once summed it grows by the absorbed run's sum.
+    strict `<`, and joins the run after that junction to it; a run's length is its walls' `compute_hypotenuse_slow`
+    lengths summed, and once summed it grows by the absorbed run's sum.
 34. **An interior angle is `compute_direction_angle(after - vertex)` less `compute_direction_angle(before - vertex)`,
     raised by `2 * pi` while at most 0 and lowered while above it.** Worked example: the square (0, 0), (0, 1), (1, 1),
     (1, 0), wound clockwise, at (0, 1) gives 0 - (-pi/2) = pi/2, a convex corner; a reflex corner exceeds pi.
@@ -367,16 +367,16 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
     previous strip when its frontage is at least the next's, else to the next. Worked example: at pi/2 with tolerance
     pi/8 and frontages 10 and 4, the previous strip takes the corner and the next one gives it up.
 39. **Corners run per loop between consecutive strips, wrapping within the loop and never across loops**, and none in a
-    loop of one strip; the frontage lengths are measured once, by `compute_hypotenuse`, before the first corner, and
-    each transfer sees the strips as earlier transfers left them.
+    loop of one strip; the frontage lengths are measured once, by `compute_hypotenuse_slow`, before the first corner,
+    and each transfer sees the strips as earlier transfers left them.
 40. **The least frontage is the minimum edge length when present and above zero, else `compute_boundary_scale` of the
     exterior nodes times 1e-9.**
 41. **A transfer is upstream's, step for step**: the seam walked by exact equality from the shared vertex; the apex
     tried deepest first and retreating; the cut a foot strictly inside `(1e-9, 1 - 1e-9)` of a donor frontage segment,
     searched outward; the chord refused if it crosses a donor contour by the four orientations against `1e-9` times both
-    `compute_hypotenuse` lengths (DIFF-60), or if its midpoint is outside the boundary or inside a hole by
-    `is_point_in_polygon`, whose expression `containsPoint` repeats; the surviving frontage at least the least
-    frontage; then both boundaries spliced from the identical positions.
+    `compute_hypotenuse_slow` lengths (DIFF-60), or if its midpoint is outside the boundary or inside a hole by
+    `is_point_in_polygon`, whose expression `containsPoint` repeats; the surviving frontage at least the least frontage;
+    then both boundaries spliced from the identical positions.
 42. **Callbacks are called in upstream's order and number, with upstream's arguments, and nothing else of the caller's
     is called**; the library holds no state across a call, so a callback that throws, with exceptions on, leaves
     nothing behind (scope 15).
@@ -384,8 +384,8 @@ Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop
 ### Numbers and order
 
 43. **Every operation, order and comparison is upstream's** (CSAFE.R16, node 5 5, 6, 10, node 7 44): `Math.hypot` is
-    `compute_hypotenuse`, `Math.abs` is `std::fabs`, `Math.min` and `Math.max` are `minimum` and `maximum`, a number as
-    a condition is `is_truthy`, and a comparison written out stays written out.
+    `compute_hypotenuse_slow` *(amended by SSC.D314)*, `Math.abs` is `std::fabs`, `Math.min` and `Math.max` are
+    `minimum` and `maximum`, a number as a condition is `is_truthy`, and a comparison written out stays written out.
 44. **`compute_direction_angle` is the pinned runtime's `Math.atan2`, bit for bit, owned by the library** (scope 26, 47,
     DIFF-47), in a guarded source with its probe, and proved by vectors (geometry proof 5); its source is §5 question 1:
     V8 13.6.233.10's `v8::base::ieee754::atan2` of `src/base/ieee754.cc`, with that file's `atan`, compiled with

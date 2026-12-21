@@ -50,7 +50,7 @@ All of `solver/`'s C++ is in `skeleton_solver::detail`, laid out compactly here.
 [[nodiscard]] double minimum_of(std::span<double const> values); // Math.min(...values)
 [[nodiscard]] double maximum_of(std::span<double const> values); // Math.max(...values)
 // hypotenuse.h, binary_exponent.h: the owned maths
-[[nodiscard]] double compute_hypotenuse(double first, double second);      // unit space: sqrt(x * x + y * y), asserted
+[[nodiscard]] double compute_hypotenuse(double first, double second);      // proven bounds: sqrt(x * x + y * y), asserted
 [[nodiscard]] double compute_hypotenuse_slow(double first, double second); // Math.hypot(a, b) (amended by SSC.D297)
 [[nodiscard]] int nearest_exponent(double side);                 // normalisation.ts: Math.round(Math.log2(side))
 [[nodiscard]] double power_of_two(int exponent);                 // normalisation.ts: 2 ** exponent
@@ -306,10 +306,12 @@ values, in the declaration's order of parameters and fields:
     SSC.D297)*: infinity if
     either is infinite, else NaN if either is NaN, else +0 if both are zero, else, with `m` the larger magnitude and
     `i`, `j` each magnitude divided by `m`, `sqrt(i * i + j * j) * m`. No call of more than two was found.
-    *(amended by SSC.D297)* The name `compute_hypotenuse` is now the fast form, `sqrt(x * x + y * y)` with an `assert`
-    of its contract, for a caller in unit space: both operands finite, the larger magnitude at most 4 and zero or at
-    least 1e-150. It is no `Math.hypot` and has no call site in this node. A spec that cites `compute_hypotenuse` for a
-    site in the caller's units, as node 6's checks, the causality check and node 10 do, means the slow form.
+    *(amended by SSC.D297, SSC.D314)* The name `compute_hypotenuse` is now the fast form, `sqrt(x * x + y * y)` with an
+    `assert` of its contract: both operands finite, the larger magnitude at most 4 and zero or at least 1e-150. It is no
+    `Math.hypot` and has no call site in this node. A site takes it only when its operands are proven within that
+    contract and the differential shows no bit change; every other site takes the slow form. Unit space alone proves no
+    bound: differences of in-polygon vertices are at most 2.0001, but event and node positions can lie far outside, or
+    differ by less than the floor of the contract, so events 50 and 52 take the slow form unless proven.
 14. **For two operands the slow form is the V8 approach whole** *(amended by SSC.D297)*, as its sum's compensation is never non-zero where it is read
     *(inferred)*. It differed from the runtime on 0 of 4,001,849 pairs, and the root of squares on 1,497,922
     *(measured)*.

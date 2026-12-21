@@ -329,13 +329,13 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 36. **The clearance oracle violates on `reached > standing + floor * faster`, in that arrangement** (DIFF-31):
     `reached` is the node's unit distance times the slowest weight, `standing` its unit clearance from the nearest wall
     segment times its dating weight, and `faster` the `minimum` of those two weights.
-37. **The direction oracle skips a travel whose `compute_hypotenuse`, in unit space, is at most the floor, and a
-    positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is
-    `-dot * length * to_unit`, NaN for a NaN travel: a known defect against scope 47, kept from upstream to node 12
-    (SSC.D10), with no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
+37. **The direction oracle skips a travel whose `compute_hypotenuse_slow`, in unit space, is at most the floor, and a
+    positive dot of the unit travel with the basis**, so a NaN is a violation. Its magnitude is `-dot * length *
+    to_unit`, NaN for a NaN travel: a known defect against scope 47, kept from upstream to node 12 (SSC.D10), with no
+    refusal, and an issue note once the invariant rows show one (amended by SSC.D290, SSC.D314).
 38. **The rate oracle violates on a rate `cross(basis, clockwise parent's basis)` below zero, unless the parents are
     antiparallel**, so a NaN rate is no violation. Antiparallel is upstream's expression written out with
-    `compute_hypotenuse` and never `is_sine_below`, whose root of squares differs.
+    `compute_hypotenuse_slow` and never `is_sine_below`, whose root of squares differs *(amended by SSC.D314)*.
 39. **The violations are ordered offset, clearance, direction, rate, and by id within each**. Clearance names a
     `node_id` and the other three an `edge_id`, and every magnitude is in unit space.
 
@@ -357,9 +357,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 
 ### Numbers, order and style
 
-44. **Every operation, its order and its comparison are upstream's** (CSAFE.R16, node 5 5, 6, 10): `compute_hypotenuse`
-    only where upstream writes `Math.hypot`, the root of squares where it writes that, a product left to right, a
-    written comparison never negated and a number as a condition through `is_truthy`.
+44. **Every operation, its order and its comparison are upstream's** (CSAFE.R16, node 5 5, 6, 10):
+    `compute_hypotenuse_slow` only where upstream writes `Math.hypot` *(amended by SSC.D314)*, the root of squares where
+    it writes that, a product left to right, a written comparison never negated and a number as a condition through
+    `is_truthy`.
 45. **Every sort is `sort_stably` with upstream's `compare(a, b) < 0` as the predicate** (scope 31, DIFF-67), and where
     upstream takes the first of a sorted list it is sorted and not scanned for a minimum, as the two differ under an
     inconsistent comparator.
