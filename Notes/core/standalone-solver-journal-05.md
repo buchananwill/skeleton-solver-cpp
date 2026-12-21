@@ -1167,6 +1167,9 @@ For the lead:
     gives no out-of-range access and an orbit that ends); the three `misc-include-cleaner` waivers are exact per (path,
     check, line) with one reason constant, because the waiver form takes no glob; the verifier's expected figure is
     4,698.
+  - **AMENDED:** The atan2 vectors take x then y, as the data is written and the exporter's VECTOR form orders them, not
+    y then x as this entry says. Node 10's geometry revision follows the data (safety F1 of the cycle 2 geometry
+    review).
 - **288. Node 10's G1, safety review cycle 1, is in (5 findings, 2 unconfirmed), and geometry decision 14 is amended to
   list the untiled loop table; the revision waits for the style report.**
   - **The amendment (made, SSC.D281):** decision 14's list gains "for `compute_strips` alone and after its empty-graph
