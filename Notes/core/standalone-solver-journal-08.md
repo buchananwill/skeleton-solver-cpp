@@ -365,6 +365,9 @@ For the lead:
   - Upstream first, on its own branch, unpushed. C++ then follows that commit with a re-pinned oracle, once nodes 9 and
     10 are merged. The known red then passes.
   - Measured effect: SSC.F127.
+- **355. Node 9's drafted work is merged into the arc, and the arc's figure is 6,178 passed with one named red.** verify
+  and tooling passed at 31a87fc, and viewer check built SDL and Dear ImGui and ended INCOMPLETE for want of a frame
+  check. The window, its frame check, the interaction and the worker are unwritten.
 
 ## Findings
 
