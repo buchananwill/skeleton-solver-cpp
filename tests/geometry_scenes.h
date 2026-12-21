@@ -1,11 +1,15 @@
 #pragma once
 
 #include <skeleton_solver/geometry_error.h>
-#include <skeleton_solver/graph.h>
-#include <skeleton_solver/solve_result.h>
 
 #include <optional>
 #include <string_view>
+
+namespace skeleton_solver
+{
+struct graph;
+struct solve_result;
+}
 
 // The hand-built graphs, results and expectations of the rows of skeleton.geometry.
 namespace skeleton_solver_tests::detail
@@ -19,7 +23,7 @@ enum class completeness { complete, incomplete };
 [[nodiscard]] skeleton_solver::solve_result make_result(skeleton_solver::graph solved, completeness state);
 
 // The sentence each kind must carry, written out as a literal.
-[[nodiscard]] std::string_view expected_sentence(skeleton_solver::geometry_error_kind kind);
+[[nodiscard]] std::string_view get_expected_sentence(skeleton_solver::geometry_error_kind kind);
 // Fails the row unless the result is an error of the kind expected, with that kind's sentence, or no error where none
 // is expected.
 void expect_geometry_outcome(std::optional<skeleton_solver::geometry_error> const& actual,

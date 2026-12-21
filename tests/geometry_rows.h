@@ -6,6 +6,7 @@
 namespace skeleton_solver_tests::detail
 {
 inline constexpr std::string_view check_row_prefix = "skeleton.geometry.stages.checks.";
+inline constexpr std::string_view environment_row_prefix = "skeleton.geometry.stages.environment.";
 
 void add_check_rows();
 void add_shape_rows();

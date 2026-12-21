@@ -2,15 +2,16 @@
 #include "geometry_error_text.h"
 #include "geometry_rows.h"
 #include "geometry_scenes.h"
+#include "special_values.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/geometry_error.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/solve_result.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -48,8 +49,6 @@ void add_check_rows()
 
 std::vector<offset_check_row> make_offset_check_rows()
 {
-    constexpr double quiet_nan = std::numeric_limits<double>::quiet_NaN();
-    constexpr double infinity = std::numeric_limits<double>::infinity();
     return {
         {.name = "minus_one", .value = -1.0, .expected = geometry_error_kind::invalid_offset},
         {.name = "negative_tiny", .value = -1e-300, .expected = geometry_error_kind::invalid_offset},
@@ -72,13 +71,13 @@ void add_offset_check_row(offset_check_row row)
 
 void check_projectable_accepts_a_complete_result()
 {
-    auto const solved = make_result(make_exterior_square_graph(), completeness::complete);
+    skeleton_solver::solve_result const solved = make_result(make_exterior_square_graph(), completeness::complete);
     expect_geometry_outcome(skeleton_solver::detail::check_projectable(solved), std::nullopt);
 }
 
 void check_projectable_refuses_an_incomplete_result()
 {
-    auto const solved = make_result(make_exterior_square_graph(), completeness::incomplete);
+    skeleton_solver::solve_result const solved = make_result(make_exterior_square_graph(), completeness::incomplete);
     expect_geometry_outcome(skeleton_solver::detail::check_projectable(solved), geometry_error_kind::incomplete_result);
 }
 
@@ -95,7 +94,7 @@ void check_each_kind_has_its_own_sentence()
     {
         geometry_error const made = skeleton_solver::detail::make_geometry_error(kind);
         EXPECT_EQ(static_cast<int>(made.kind), static_cast<int>(kind));
-        EXPECT_EQ(made.detail, std::string{expected_sentence(kind)})
+        EXPECT_EQ(made.detail, std::string{get_expected_sentence(kind)})
             << "the sentence of kind " << static_cast<int>(kind);
     }
 }
