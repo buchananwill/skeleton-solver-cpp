@@ -5,6 +5,7 @@
 #include "fusion_probe_definition.h"
 #include "geometry_fusion_probe.h"
 #include "number_semantics.h"
+#include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 #include "tolerance_constants.h"
 

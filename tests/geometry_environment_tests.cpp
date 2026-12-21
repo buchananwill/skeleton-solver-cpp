@@ -8,7 +8,6 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/geometry_error.h>
-#include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_result.h>
 
 #include <gtest/gtest.h>
