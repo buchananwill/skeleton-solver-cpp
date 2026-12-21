@@ -115,6 +115,22 @@ enum class region_ground { plain, failed };
 [[nodiscard]] element_colour get_region_colour(region_ground ground);
 ```
 
+`demo/drawing/include/skeleton_solver_demo/index_lookup.h`
+
+```cpp
+// The index an id names among `count` elements, or nothing where it names none.
+[[nodiscard]] std::optional<std::size_t> find_index(int id, std::size_t count);          // was: in drawing/src
+template <typename... Ids> [[nodiscard]] int get_value(std::variant<Ids...> named);     // as `find_index` is, SSC.D380
+```
+
+`demo/drawing/include/skeleton_solver_demo/vertex_box.h`
+
+```cpp
+struct vertex_box { skeleton_solver::vector2 least; skeleton_solver::vector2 greatest; };
+void append_finite_vertices(std::span<skeleton_solver::vector2 const> loop, std::vector<skeleton_solver::vector2>& finite);
+[[nodiscard]] std::optional<vertex_box> find_vertex_box(std::span<skeleton_solver::vector2 const> vertices);
+```
+
 `demo/drawing/include/skeleton_solver_demo/report_lines.h`
 
 ```cpp
@@ -228,6 +244,7 @@ void select_refusal(session& changed);
 
 ```cpp
 [[nodiscard]] std::vector<std::string> compose_inspection(session const& shown); // of what is selected
+[[nodiscard]] std::vector<std::string> compose_report(session const& shown);     // the report's lines (SSC.D380)
 [[nodiscard]] skeleton_solver::removed_vertex_count count_removed_vertices(session const& shown); // of every loop
 ```
 
@@ -432,7 +449,8 @@ void select_refusal(session& changed);
 ## 4. Retirement
 
 - `demo/source/source.h`'s `source_failure`, and the `detail` copies of what becomes public in the drawing.
-- `compose_report`'s private line functions, for the two in `report_lines.h`.
+- The drawing's `compose_report` over a scene, for the interaction's `compose_report` over a session (`inspection.h`,
+  SSC.D380), and its private line functions, for the two in `report_lines.h`.
 - The colour literals in the drawing's style sheet, which then takes them from `get_colour` and `get_region_colour`.
 - `find_outcome_differences` in `tests/solve_comparison.h`, which proof §1 plans and is then never written there.
 

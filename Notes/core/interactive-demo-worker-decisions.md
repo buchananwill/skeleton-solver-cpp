@@ -25,7 +25,7 @@ In namespace `skeleton_solver_demo`, in target `skeleton_solver_demo_interaction
 live solve. The session's fields are in demo §1's block of their file. `emphasis::dimmed` and `dimmed_opacity` are in
 [canvas](./interactive-demo-canvas-decisions.md) §1's, cited "canvas n".
 
-`demo/interaction/CMakeLists.txt`
+`demo/CMakeLists.txt`, beside the target's declaration there (SSC.D380)
 
 ```cmake
 find_package(Threads REQUIRED)                                              # the platform's threads, nothing fetched

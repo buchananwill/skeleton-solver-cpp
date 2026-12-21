@@ -1,10 +1,9 @@
-#include "index_lookup.h"
-
 #include <cstddef>
 #include <optional>
+#include <skeleton_solver_demo/index_lookup.h>
 #include <utility>
 
-namespace skeleton_solver_demo::detail
+namespace skeleton_solver_demo
 {
 std::optional<std::size_t> find_index(int id, std::size_t count)
 {

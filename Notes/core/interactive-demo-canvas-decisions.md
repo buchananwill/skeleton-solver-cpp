@@ -44,13 +44,16 @@ enum class opening_kind { starting_input, opened_case };
 struct canvas_size { canvas_width width; canvas_height height; };
 struct camera { points_per_length scale{1}; skeleton_solver::vector2 centre; };
 struct canvas_view { canvas_size size; skeleton_solver_demo::camera camera; };
-[[nodiscard]] camera make_opening_camera(solve_input const& input, canvas_size size, opening_kind opened);
+// No camera has a scale that is 0, negative or not finite, or a centre that is not finite (SSC.D380): where none
+// results, the function gives nothing.
+[[nodiscard]] std::optional<camera> make_opening_camera(solve_input const& input, canvas_size size,
+                                                        opening_kind opened);
 [[nodiscard]] camera make_unit_camera(solve_input const& input);
-[[nodiscard]] camera fit_camera(solve_input const& input, canvas_size size);
-[[nodiscard]] camera pan_camera(canvas_view view, canvas_offset moved);
-[[nodiscard]] camera zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor);
-[[nodiscard]] camera zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed,
-                                   wheel_notches turned);
+[[nodiscard]] std::optional<camera> fit_camera(solve_input const& input, canvas_size size);
+[[nodiscard]] std::optional<camera> pan_camera(canvas_view view, canvas_offset moved);
+[[nodiscard]] std::optional<camera> zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor);
+[[nodiscard]] std::optional<camera> zoom_by_wheel(solve_input const& input, canvas_view view, canvas_point fixed,
+                                                  wheel_notches turned);
 [[nodiscard]] std::optional<canvas_point> map_to_canvas(canvas_view view, skeleton_solver::vector2 point);
 [[nodiscard]] std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_point point);
 ```
@@ -63,6 +66,10 @@ struct vertex_drag { loop_vertex vertex; skeleton_solver::vector2 from; canvas_p
 [[nodiscard]] std::optional<move_vertex> make_drag_edit(vertex_drag drag, canvas_view view, canvas_point pointer);
 [[nodiscard]] std::optional<insert_vertex> make_insert_edit(solve_input const& input, canvas_view view,
                                                             canvas_point pointer);
+// A hole's half side is a twentieth of the visible smaller extent (viewer 22), nothing where it would not land
+// inside the shape (viewer 37); the window decides neither (viewer 18, SSC.D380).
+[[nodiscard]] std::optional<add_hole> make_hole_edit(solve_input const& input, canvas_view view,
+                                                     canvas_point pointer);
 ```
 
 `demo/interaction/include/skeleton_solver_demo/canvas_drawing.h`

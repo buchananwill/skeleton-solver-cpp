@@ -1,6 +1,5 @@
 #include "graph_elements.h"
 
-#include "index_lookup.h"
 #include "panel_canvas.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -14,6 +13,7 @@
 #include <optional>
 #include <skeleton_solver_demo/edge_class.h>
 #include <skeleton_solver_demo/element_class.h>
+#include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/panel_view.h>
 #include <variant>
 
