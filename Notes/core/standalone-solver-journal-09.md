@@ -176,6 +176,20 @@ For the lead:
     git listing, one source-check path, one test helper, one description of validate-changes that the other places point
     to.
   - After this revision no second review cycle runs (SSC.D363).
+- **365. Gate 2's drafted work is merged into the arc branch without a second review, as SSC.D363 bounds it.**
+  fix/gate2-audit-fixes (1f31be0, then the revision f29df6c) merged --no-ff into feature/standalone-solver after
+  68029b4, which holds session 9's journals.
+  - The safety and style reports of cycle 1 were answered: style F1 is issue note
+    ISSUE-agent-check-hand-parsed-header.md; F14 cites SSC.D310. Foundation decisions 96 and 97 now describe agent-check
+    and validate-changes once.
+  - It is unbuilt and unlinted. Its first lint, tooling run and build is gate 3's verifier on the arc head; any failure
+    there is filed as an issue or the tooling quarantined, not re-reviewed.
+- **366. Gate 1's upstream half is accepted at 6ae0121 without a second review, and the C++ port pins the oracle
+  there.** The new commits are tests and a note on an unchanged 531ca56 source, and SSC.F129 shows each new case fails
+  under the old rule.
+  - The port is delivered by one cpp-implementer on fix/weighted-reflex-port, cut from feature/standalone-solver: the
+    cross-product rule in C++, node 8's known reds and fuzz 199's specimen, events decision 12, the oracle pin, and the
+    issue's closure. It returns unbuilt. A C++ review follows, then one verifier.
 
 ## Findings
 
@@ -190,3 +204,17 @@ For the lead:
   - Both edits to existing tests were judged justified: fuzz 199 moved to the sound solve block, and a header comment.
     The four reproducers 2a to 3b stay red. Untracked upstream Saved/ is 123 MB of earlier review output, unrelated.
   - Report: Saved/Reviews/standalone-solver-s9/reflex-531ca56-safety.md.
+- **F129. Upstream fix/weighted-reflex-test now stands at 6ae0121 with its test gaps closed; solver-context.ts is
+  byte-identical to 531ca56.** (a general-purpose Sonnet delegate in the upstream repo, 2026-12-21) Commits a57a937
+  (tests only) and 6ae0121 (issue note) answer SSC.F128's F1 to F5. No existing expectation was edited.
+  - F2 was right: the square and L unequal-weight cases pass under the old dot rule too. New cases that fail under the
+    old rule: a shallow outline at four weightings, the quadrilateral at [5,1,1,1], the notched outline at [5,1,1,1,1],
+    a vertex 1e-4 off straight on either side, and two secondary-bisector cases.
+  - The angular-resolution gate and a pure-cross rule are each shown by mutation to fail named cases. Dropping only the
+    weight-inequality gate fails nothing: at equal weights dot and cross disagree only inside the resolution, so that
+    gate is redundant there. A test comment says so.
+  - The guard's holed-time-order specimen is replaced by scan 2072. Full core suite: 6865 tests, 6848 passed, 7 failed,
+    10 skipped. The seven reds are three straight-bisector tests and weighted-time-order 3a, 2a, 2b, 3b. The pre-fix
+    count was not measured.
+  - Rates over 800 seeded inputs, old rule then fix: single loops complete with an edge backwards 46 then 18; holes
+    incomplete 152 then 110. The generator is a reconstruction, which the issue note states.
