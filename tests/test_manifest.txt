@@ -5833,9 +5833,6 @@ skeleton.solve_stages.state.tolerances_derived_once
 skeleton.solve_stages.state.fresh_state
 skeleton.solve_stages.state.edge_ranks
 skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary
-skeleton.solve_stages.state.is_reflex.l_vertex_3
-skeleton.solve_stages.state.is_reflex.square_vertex_0
-skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0
 skeleton.solve_stages.state.is_reflex.zero_dot
 skeleton.solve_stages.state.is_reflex.not_a_number_dot_is_not_reflex_nan
 skeleton.solve_stages.state.is_reflex.negative_zero_dot_is_not_reflex_signed_zero

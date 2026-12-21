@@ -151,7 +151,8 @@ a node's time as that file defines it: its distance from a parent wall's line, d
 | 147 | **true** | Edges 16 and 17 run backwards, from `T` 1.699 and 1.706 to 0.671. Two `causality-violation` diagnostics of the offset oracle and two of the direction oracle |
 | 138 | false | `step-failure`, "Unable to generate any collisions from graph context"; edges 10, 16, 18 and 19 unresolved |
 
-Case 147 is the one reported complete. Case 199 is stopped by upstream's guard on holed solves.
+At that pin case 147 is the one reported complete, and case 199 is stopped by upstream's guard on holed solves; case 199
+is cured since (see "After the reflex fix").
 
 ## Correct result
 

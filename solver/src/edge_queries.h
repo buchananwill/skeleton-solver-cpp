@@ -1,6 +1,8 @@
 #pragma once
 
+#include "geometry_roles.h"
 #include "skeleton_solver/element_ids.h"
+#include "skeleton_solver/vector2.h"
 
 #include <cstddef>
 
@@ -11,7 +13,6 @@ struct edge;
 struct graph;
 struct interior_edge;
 struct node;
-struct vector2;
 
 namespace detail
 {
@@ -32,7 +33,8 @@ enum class edge_rank { exterior, primary, secondary };
 [[nodiscard]] interior_edge& get_interior_edge(graph& solved, edge_id id);
 [[nodiscard]] exterior_id get_clockwise_parent(graph const& solved, edge_id bisector);
 [[nodiscard]] exterior_id get_widdershins_parent(graph const& solved, edge_id bisector);
-[[nodiscard]] double get_weight(graph const& solved, exterior_id wall);     // weightOf
+[[nodiscard]] double get_weight(graph const& solved, exterior_id wall); // weightOf
+[[nodiscard]] wall_basis get_wall_basis(graph const& solved, exterior_id wall);
 [[nodiscard]] vector2 get_source_position(graph const& solved, edge_id id); // sourcePosition
 [[nodiscard]] ray make_edge_ray(graph const& solved, edge_id id);           // projectRay, projectRayInterior
 [[nodiscard]] bool is_interior_edge(graph const& solved, edge_id id);       // an id that holds an interior edge

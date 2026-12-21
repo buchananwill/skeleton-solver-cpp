@@ -149,8 +149,9 @@ std::optional<split_offset> find_offset_by_direct_strike(solver_state const& sta
 
 `solver/src/wall_queries.h`
 
+`get_wall_basis` lives in `solver/src/edge_queries.h` (SSC.D367), where `is_reflex` reads it too.
+
 ```cpp
-wall_basis get_wall_basis(graph const& solved, exterior_id wall);
 double compute_rate_against_wall(graph const& solved, edge_id bisector, exterior_id wall); // cross(d, e)
 ```
 
