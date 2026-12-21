@@ -7,6 +7,7 @@
 #include "test_registry.h"
 
 #include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/graph.h>
 
 #include <gtest/gtest.h>
 
