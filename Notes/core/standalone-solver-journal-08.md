@@ -357,6 +357,14 @@ For the lead:
   SSC.D323.
 - **353. The user, 2026-12-21: An Opus audit runs once nodes 9 and 10 are merged, and is the last item before the
   new-code freeze lifts.** Its range starts at d5d81f9, where the last audit ended.
+- **354. The user, 2026-12-21: The reflex defect is fixed in the TypeScript and in C++.** The user authorises a delegate
+  to change the upstream repository for this fix alone.
+  - The rule: where the two parent weights differ and the parent walls' cross product is outside the angular resolution,
+    reflexness is the cross product's sign; otherwise upstream's dot test stands. Equal-weight results are unchanged by
+    construction.
+  - Upstream first, on its own branch, unpushed. C++ then follows that commit with a re-pinned oracle, once nodes 9 and
+    10 are merged. The known red then passes.
+  - Measured effect: SSC.F127.
 
 ## Findings
 
