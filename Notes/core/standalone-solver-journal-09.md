@@ -214,6 +214,16 @@ For the lead:
 - **369. The user, 2026-12-21: The extra specimen, scan 2072, is approved.** The user, 2026-12-21: node 8's holed
   specimens go from 16 to 17 and its size estimate from 26 to 27 cases. This extends SSC.D328's approval, which did not
   cover it, and goes with SSC.D368's ruling that it is red.
+- **370. The user, 2026-12-21: The Opus audit starts on this stretch's final code, in parallel with gate 3, and its
+  revisions wait until gate 3 closes.** The user, 2026-12-21, on the lead's proposal that the audit run beside gate 3
+  instead of after it:
+  - The audit begins as soon as the stretch's code is final: the arc head after fix/weighted-reflex-port merged. Its
+    range is d5d81f9 to that head (SSC.D353).
+  - **Whatever the audit finds is not revised until gate 3 is done.** Gate 3's repairs come first, then one small
+    follow-up audit over those repair commits, then the audit's own fixes. The freeze (SSC.D318) lifts only after both.
+  - This amends SSC.D353's "last item" ordering, not its range or its place before the freeze lifts.
+  - The reflex port merged into feature/standalone-solver at the merge commit after 897d007, with no second review after
+    its one revision (5c0fb0c).
 
 ## Findings
 
