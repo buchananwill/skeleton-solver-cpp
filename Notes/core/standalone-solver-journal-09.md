@@ -261,6 +261,13 @@ For the lead:
     (SSC.D372's amendment). Style F6, F8, F10 and the notes' form F11 to F14 (decision 14's lead sentence, the
     166-column line, the amendment marker) are fixed.
   - Safety finding 2 (no caller of check_graph_shape yet) needs no change.
+- **374. The audit-fix batch is merged into the arc branch after its one revision (55f390c) and goes to the final
+  `verify all` without a second review,** following SSC.D373. The merge is the arc head for that sweep.
+  - The revision's riskiest part is geometry_checks.cpp's single merged interior-edge check and has_sign_bit's move into
+    bit_classification.h; the sweep's shape-row and direction_angle tests cover both. The implementer chose to drop the
+    row `edge_without_interior_record` and keep `interior_record_missing`, since SSC.D373 did not say which.
+  - Expected figure per preset: 6,377 passed (6,373, plus the hypotenuse row and the shape rows net of the dropped
+    duplicate), no named reds. The verifier reports its own count against that.
 
 ## Findings
 
