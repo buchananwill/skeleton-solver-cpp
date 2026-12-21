@@ -235,6 +235,14 @@ For the lead:
   - The node 8 spec keeps from and to adjacent and requires designated initialisers for flat_stretch.
   - ridges gets a type distinct from stretches: the two vectors mean different things and no exception covers them.
   - Both spec changes are made with the node 8 amendment of the step failure table.
+- **328. The user, 2026-12-21: Every question in §5 of both node 8 specs is approved as recommended.**
+  - Decisions spec: 21 appended failure kinds, the flat ring's 12 clauses kept as 12 (Q1); the driver pushes a refusal's
+    diagnostic from find_refusal_diagnostic, seam S9 (Q2); several_rings keeps its name (Q3); Q4 is SSC.D327.
+  - Proof spec: two new issue notes for the 42 cells (Q1); K2, its sibling and fuzz 199 are red (Q2); the exporter may
+    compute the six moved specimens (Q3).
+  - Seam S21, node 9's frame-check line, is in neither table: proof decision 25 puts it to the user with node 8's
+    implementing change.
+  - The spec amendments (SSC.D323, SSC.D327 and these answers) are made to docs/holed-solver-spec when it is integrated.
 
 ## Findings
 
