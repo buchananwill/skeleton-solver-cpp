@@ -140,6 +140,8 @@ coverage, not as passes.
     validate-changes fixes (SSC.D331).
 16. **First after the freeze lifts: finish nodes 7 and 9.** Before that, render the demo pictures for the user once no
     verifier is running.
+17. **Order to lift the freeze:** merge nodes 9 and 10 and the C++ audit fixes; fix agent-check and validate-changes;
+    close node 1's unit 2 with verify all (SSC.D335); last, the Opus audit from d5d81f9.
 
 ## 5. Open items
 
@@ -353,6 +355,8 @@ For the lead:
 - **352. Audit fixes be0e50b: the rebuttal of style F7 is upheld.** The switches in causality_check.cpp and refusal.cpp
   are not converted to tables in an audit fix. They are candidates for later, under the user's preference behind
   SSC.D323.
+- **353. The user, 2026-12-21: An Opus audit runs once nodes 9 and 10 are merged, and is the last item before the
+  new-code freeze lifts.** Its range starts at d5d81f9, where the last audit ended.
 
 ## Findings
 
