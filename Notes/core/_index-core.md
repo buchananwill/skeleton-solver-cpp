@@ -79,6 +79,8 @@ date: 2026-12-17
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
   can fail on.
+- [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
+  `minimum` keeps -0 over a held +0.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.

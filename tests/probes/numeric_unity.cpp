@@ -105,3 +105,5 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "split_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "bisection.cpp"
+#pragma GCC optimize("fp-contract=fast")

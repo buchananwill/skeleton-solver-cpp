@@ -1,5 +1,6 @@
 #include "solve_stages_checks.h"
 
+#include "bisection.h"
 #include "same_bits.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -20,15 +21,11 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::detail::prepared_boundary;
-
-[[nodiscard]] prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
-                                              std::vector<skeleton_solver::loop> loops);
 
 prepared_boundary make_square_boundary()
 {
@@ -52,10 +49,21 @@ prepared_boundary make_weighted_boundary()
 
 prepared_boundary make_holed_boundary()
 {
-    return make_boundary(
-        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)},
-        {{.start = skeleton_solver::exterior_id{0}, .count = 4},
-         {.start = skeleton_solver::exterior_id{4}, .count = 4}});
+    return make_holed_quad_boundary(
+        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)});
+}
+
+prepared_boundary make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices)
+{
+    return make_boundary(std::move(vertices), {{.start = skeleton_solver::exterior_id{0}, .count = 4},
+                                               {.start = skeleton_solver::exterior_id{4}, .count = 4}});
+}
+
+skeleton_solver::graph make_scene_with_wall_basis(skeleton_solver::graph scene, skeleton_solver::exterior_id wall,
+                                                  skeleton_solver::vector2 basis)
+{
+    scene.edges[static_cast<std::size_t>(wall.value)].basis = basis;
+    return scene;
 }
 
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born)
@@ -85,11 +93,20 @@ skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count
     return state;
 }
 
+skeleton_solver::detail::bisection make_corner_bisection()
+{
+    return skeleton_solver::detail::bisection{
+        .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
+        .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
+        .source = skeleton_solver::node_id{0}};
+}
+
 hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis)
 {
-    return hand_bisector{.source = skeleton_solver::node_id{0},
-                         .clockwise_parent = skeleton_solver::clockwise_parent_id{skeleton_solver::edge_id{0}},
-                         .widdershins_parent = skeleton_solver::widdershins_parent_id{skeleton_solver::edge_id{3}},
+    skeleton_solver::detail::bisection const corner = make_corner_bisection();
+    return hand_bisector{.source = corner.source,
+                         .clockwise_parent = corner.clockwise_parent,
+                         .widdershins_parent = corner.widdershins_parent,
                          .basis = basis};
 }
 
@@ -119,19 +136,15 @@ skeleton_solver::vector2 point(double x, double y)
     return skeleton_solver::vector2{.x = x, .y = y};
 }
 
-skeleton_solver::node_id expect_node(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result)
+void fail_wrong_alternative(std::string_view what)
 {
-    bool const is_node = std::holds_alternative<skeleton_solver::node_id>(result);
-    EXPECT_TRUE(is_node) << "a failure where a node was expected";
-    return is_node ? std::get<skeleton_solver::node_id>(result) : skeleton_solver::node_id{-1};
+    ADD_FAILURE() << what;
 }
 
-void expect_failure(skeleton_solver::detail::step_result<skeleton_solver::node_id> const& result,
-                    skeleton_solver::detail::step_failure_kind expected)
+void expect_failure_kind(skeleton_solver::detail::step_failure_kind actual,
+                         skeleton_solver::detail::step_failure_kind expected)
 {
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::detail::step_failure_kind>(result))
-        << "a node where a failure was expected";
-    EXPECT_EQ(std::get<skeleton_solver::detail::step_failure_kind>(result), expected);
+    EXPECT_EQ(actual, expected);
 }
 
 std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids)
