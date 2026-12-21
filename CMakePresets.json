@@ -124,7 +124,7 @@
         {
             "name": "windows_viewer",
             "inherits": "windows_msvc",
-            "cacheVariables": {"CMAKE_C_COMPILER": "cl", "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"}}
+            "cacheVariables": {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe", "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"}}
         }
     ]
 }

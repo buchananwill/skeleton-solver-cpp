@@ -60,7 +60,7 @@ class ReconfigureTest(ScratchDirectory):
         """CMake writes each of a preset's cache variables into an existing cache as it is written, as `-D` does."""
         presets = declared_presets()
         toolchain = resolved_toolchain()
-        for name in builds.PRESETS:
+        for name in (*builds.PRESETS, builds.VIEWER_PRESET):
             with self.subTest(preset=name):
                 session = sessions.Session(name, toolchain)
                 given = toolchain.environment | builds.cmake_variables(session)
@@ -104,7 +104,8 @@ class ViewerPresetTest(unittest.TestCase):
         self.assertEqual(presets[builds.VIEWER_PRESET]["inherits"], "windows_msvc")
         added = {variable: value for variable, value in cache_variables(presets, builds.VIEWER_PRESET).items()
                  if cache_variables(presets, "windows_msvc").get(variable) != value}
-        self.assertEqual(added, {"CMAKE_C_COMPILER": "cl", self.OPTION: "ON"})
+        self.assertEqual(added, {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe",
+                                 self.OPTION: "ON"})
 
     def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_the_viewer_is_the_sixteenth(self):
         presets = declared_presets()

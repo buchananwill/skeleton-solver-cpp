@@ -97,7 +97,7 @@ endif()
 {
     "name": "windows_viewer",
     "inherits": "windows_msvc",
-    "cacheVariables": {"CMAKE_C_COMPILER": "cl", "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"}}
+    "cacheVariables": {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe", "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"}}
 }
 ```
 
@@ -211,7 +211,8 @@ void draw_inspection_panel(viewer_state& state);
 ### The preset and the commands
 
 14. **The one preset is `windows_viewer`: MSVC, x64, Release, Ninja, inheriting `windows_msvc`** (SSC.D204,
-    question 8), so it adds an option and no second toolchain.
+    question 8), so it adds an option and no second toolchain: its C compiler is named by the absolute path of the
+    parent's C++ compiler (SSC.D313).
 15. **A fresh clone needs Visual Studio 2022 with its CMake tools, a network once, and these three commands in its x64
     developer prompt**, with no Python, install or other download *(the prompt's own CMake and Ninja unmeasured)*:
 

@@ -179,7 +179,7 @@ std::vector<changed_result_row> make_changed_rows()
          .change = [](stepped_solve_result& changed) { changed.result.loop_maps[0].edge_to_edge.pop_back(); }},
         {.name = "first_failed_snapshot",
          .lines = {{.place = difference_place{"first failed snapshot"}}},
-         .change = [](stepped_solve_result& changed) { changed.first_failed_snapshot = 0; }},
+         .change = [](stepped_solve_result& changed) { changed.first_failed_snapshot = 0U; }},
         {.name = "diagnostic_added",
          .lines = {{.place = difference_place{"diagnostic count"}}},
          .change = [](stepped_solve_result& changed) { changed.result.diagnostics.push_back(make_causality()); }},
