@@ -350,6 +350,9 @@ For the lead:
   5, 8, 9 and 10 and the oracle data join units 1 to 4 and 6. verify and tooling passed at fd04251. Unit 7 and units 11
   onward are unwritten. Now due: node 1's unit 2 close (SSC.D335), the C++ audit fixes (SSC.D322, SSC.D323), and node
   10's verify.
+- **352. Audit fixes be0e50b: the rebuttal of style F7 is upheld.** The switches in causality_check.cpp and refusal.cpp
+  are not converted to tables in an audit fix. They are candidates for later, under the user's preference behind
+  SSC.D323.
 
 ## Findings
 
