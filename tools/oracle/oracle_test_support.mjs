@@ -31,6 +31,17 @@ export function rewrite(directory, path, change) {
     writeFileSync(join(directory, path), changed);
 }
 
+/**
+ * The plants on one data set's written export: `planted` gives a copy with `plant` applied to it, `failuresOf` what
+ * `prove` says of a directory, and `plantedFile` what it says after `change` to the set's file at `path`.
+ */
+export function plantsOn(written, dataDirectory, prove) {
+    const planted = plant => plantedCopy(written(), `${dataDirectory}-plant`, plant);
+    const plantedFile = (path, change) => prove(planted(directory =>
+        rewrite(directory, `${dataDirectory}/${path}`, change)));
+    return {planted, failuresOf: prove, plantedFile};
+}
+
 export const dropFirst = kind => text => text.replace(new RegExp(`^${kind} .*\\n`, 'm'), '');
 
 /** The cuts that every reader of the oracle's files refuses alike, each beside what it says in refusing. */

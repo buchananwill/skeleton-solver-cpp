@@ -11,7 +11,7 @@ import {formatVectors, parseVectors, writeNumeric} from './numeric_format.mjs';
 import {fusedMultiplyAdd, fusionDiffers} from './numeric_fusion.mjs';
 import {underObservation} from './numeric_observation.mjs';
 import {sortGroups} from './numeric_sort.mjs';
-import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantedCopy, refusesEachCut, rewrite} from './oracle_test_support.mjs';
+import {ENVELOPE_CUTS, ROOT, emptyDirectory, plantsOn, refusesEachCut} from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {NO_GOLDENS, compareTrees, proveNumeric} from './proof.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
@@ -52,11 +52,8 @@ describe('the numeric vectors', () => {
         writeNumeric(groups, join(written, NUMERIC_DIRECTORY));
     });
 
-    const planted = plant => plantedCopy(written, 'numeric-plant', plant);
-
-    const failuresOf = copy => proveNumeric(upstream, copy, WINDOW);
-    const plantedFile = (path, change) => failuresOf(planted(directory =>
-        rewrite(directory, `${NUMERIC_DIRECTORY}/${path}`, change)));
+    const {planted, failuresOf, plantedFile} =
+        plantsOn(() => written, NUMERIC_DIRECTORY, copy => proveNumeric(upstream, copy, WINDOW));
 
     it('proves the unplanted vectors, and gives the same groups for any window', () => {
         assert.deepEqual(failuresOf(written), []);
@@ -85,10 +82,29 @@ describe('the numeric vectors', () => {
         const counts = new Map(groups.map(({primitive, group, vectors}) => [`${primitive}/${group}`, vectors.length]));
         const expected = {
             'hypotenuse/hostile': 1521, 'hypotenuse/boundary': 64, 'hypotenuse/fusion': 64, 'hypotenuse/random': 256,
+            'direction_angle/hostile': 1521, 'direction_angle/boundary': 64, 'direction_angle/random': 256,
             'nearest_exponent/thresholds': 4092, 'nearest_exponent/binade_ends': 4092, 'power_of_two/powers': 2045,
             'sort_stably/short_answers': 67011, 'sort_stably/keys': 68,
         };
         for (const [file, count] of Object.entries(expected)) assert.equal(counts.get(file), count, file);
+        // The sites' count is upstream's own; this holds only that they were drawn.
+        assert.ok(counts.get('direction_angle/sites') > 1000);
+    });
+
+    it('holds the angles of the axes, both zeros, the infinities and equal magnitudes in direction_angle', () => {
+        const {vectors} = groups.find(({primitive, group}) => primitive === 'direction_angle' && group === 'boundary');
+        const angleOf = (x, y) => vectors.find(({inputs}) => Object.is(inputs[0], x) && Object.is(inputs[1], y))
+            ?.results[0];
+        assert.equal(vectors.length, 64);
+        assert.ok(Object.is(angleOf(-0, 0), Math.PI));
+        assert.ok(Object.is(angleOf(-0, -0), -Math.PI));
+        assert.ok(Object.is(angleOf(0, -0), -0));
+        assert.ok(Object.is(angleOf(0, 0), 0));
+        assert.equal(angleOf(-1, 0), Math.PI);
+        assert.equal(angleOf(0, -1), -Math.PI / 2);
+        assert.equal(angleOf(-Infinity, 0), Math.PI);
+        assert.equal(angleOf(Infinity, -Infinity), -Math.PI / 4);
+        assert.equal(angleOf(-Number.MAX_VALUE, -Number.MAX_VALUE), -3 * Math.PI / 4);
     });
 
     it('detects a fused evaluation that differs, by exact arithmetic', () => {

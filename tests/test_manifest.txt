@@ -2712,6 +2712,10 @@ skeleton.numeric.hypotenuse.hostile
 skeleton.numeric.hypotenuse.boundary
 skeleton.numeric.hypotenuse.fusion
 skeleton.numeric.hypotenuse.random
+skeleton.numeric.direction_angle.hostile
+skeleton.numeric.direction_angle.boundary
+skeleton.numeric.direction_angle.random
+skeleton.numeric.direction_angle.sites
 skeleton.numeric.nearest_exponent.hostile
 skeleton.numeric.nearest_exponent.boundary
 skeleton.numeric.nearest_exponent.random

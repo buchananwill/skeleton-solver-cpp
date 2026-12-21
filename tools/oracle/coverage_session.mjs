@@ -1,12 +1,14 @@
-// One session of V8's precise block coverage over this process (numeric decision 30, single-loop proof decision 5): the
-// blocks of the scripts that `isWanted` names, which each `take` reports and resets.
+// One session of V8's precise coverage over this process (numeric decision 30, single-loop proof decision 5,
+// geometry proof decision 6): the coverage of the scripts that `isWanted` names, which each `take` reports and
+// resets.
 import {Session} from 'node:inspector';
 
 /**
  * Runs `run(take)` with coverage on. `take()` answers the coverage of the wanted scripts since the last `take`, and
- * V8 reports the blocks of a function only if it was compiled after the session began.
+ * V8 reports the blocks of a function only if it was compiled after the session began. `detailed` asks for blocks;
+ * without it each function answers with its call count.
  */
-export function withPreciseCoverage(isWanted, run) {
+export function withPreciseCoverage(isWanted, run, detailed = true) {
     const session = new Session();
     session.connect();
     // A session of this process answers each call before `post` returns.
@@ -20,7 +22,7 @@ export function withPreciseCoverage(isWanted, run) {
     };
     const take = () => post('Profiler.takePreciseCoverage').result.filter(script => isWanted(script.url));
     post('Profiler.enable');
-    post('Profiler.startPreciseCoverage', {callCount: true, detailed: true});
+    post('Profiler.startPreciseCoverage', {callCount: true, detailed});
     try {
         return run(take);
     } finally {

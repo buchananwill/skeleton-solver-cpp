@@ -4,6 +4,8 @@
 //   main.mjs numeric <upstream-root> <directory> <window>
 //   main.mjs boundary <upstream-root> <directory>
 //   main.mjs solve <upstream-root> <directory>
+//   main.mjs geometry <upstream-root> <directory>
+//   main.mjs geometry_unswept <upstream-root> <directory>
 //   main.mjs prove <upstream-root> <directory>
 // An operation loads upstream in such children alone, which `runNode` starts.
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
@@ -13,8 +15,12 @@ import {writeBoundary} from './boundary_format.mjs';
 import {proveBoundary} from './boundary_proof.mjs';
 import {gatherBoundary} from './boundary_record.mjs';
 import {CASE_NAMING, gatherCases, writeUnder} from './corpus.mjs';
-import {BOUNDARY_DIRECTORY, NUMERIC_DIRECTORY, SOLVE_DIRECTORY} from './data_sets.mjs';
+import {BOUNDARY_DIRECTORY, GEOMETRY_DIRECTORY, NUMERIC_DIRECTORY, SOLVE_DIRECTORY} from './data_sets.mjs';
 import {formatIndex, formatNumbers, writtenFiles} from './format_writer.mjs';
+import {gatherGeometryCases, isUnswept, isUnsweptFile} from './geometry_corpus.mjs';
+import {gatherGeometry, gatherGeometryOf, geometrySummary} from './geometry_gather.mjs';
+import {writeGeometry} from './geometry_format.mjs';
+import {proveGeometryData} from './geometry_proof.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
@@ -66,25 +72,52 @@ function emitNumeric(root, directory, window) {
     writeNumeric(gatherNumericGroups(upstream, ulpsOf(window)), directory);
 }
 
+/** The geometry data whole, saying what its queries reached. */
+function writeWholeGeometry(upstream, to) {
+    const gathered = gatherGeometry(upstream);
+    console.log(geometrySummary(gathered));
+    writeGeometry(gathered, to);
+}
+
+/** The geometry data of the cases of no sweep suite, alone. */
+function writeUnsweptGeometry(upstream, to) {
+    writeGeometry(gatherGeometryOf(upstream, gatherGeometryCases(upstream, isUnswept)), to);
+}
+
 /**
- * The data sets besides the case corpus, each the mode that writes it alone and the directory it lies in: the boundary
- * data, which fails unless it proves its coverage (boundary decision 56), and the solve data.
+ * The data sets besides the case corpus: the directory each lies in, how it is written and how an export's is
+ * proved. The boundary data fails unless it proves its coverage (boundary decision 56). A set that a child under
+ * `--jitless` cannot write whole in the time an operation has also says what that child writes instead: the mode,
+ * the writer, and which of the whole's files it must then give byte for byte. The sweep's cells take the geometry
+ * data some ten minutes there, so its child writes the other cases, and neither the sweep's files nor the index,
+ * which lists them, is compared.
  */
 const DATA_SETS = {
-    boundary: {directory: BOUNDARY_DIRECTORY, write: (upstream, to) => writeBoundary(gatherBoundary(upstream), to)},
-    solve: {directory: SOLVE_DIRECTORY, write: (upstream, to) => writeSolve(gatherSolve(upstream), to)},
+    boundary: {
+        directory: BOUNDARY_DIRECTORY,
+        write: (upstream, to) => writeBoundary(gatherBoundary(upstream), to),
+        prove: proveBoundary,
+    },
+    solve: {
+        directory: SOLVE_DIRECTORY,
+        write: (upstream, to) => writeSolve(gatherSolve(upstream), to),
+        prove: (upstream, directory) => proveSolveData(upstream, gatherSolve(upstream), directory),
+    },
+    geometry: {
+        directory: GEOMETRY_DIRECTORY,
+        write: writeWholeGeometry,
+        prove: (upstream, directory) => proveGeometryData(gatherGeometry(upstream), directory),
+        jitless: {mode: 'geometry_unswept', write: writeUnsweptGeometry, isCompared: isUnsweptFile},
+    },
 };
 
-/** The mode that writes the data set `name` alone, which a child under another mode of Node runs. */
-const emitSet = name => (root, directory) => {
+/** The mode that writes one data set alone, which a child under another mode of Node runs. */
+const emitSet = (dataDirectory, write) => (root, directory) => {
     const {upstream} = openUpstream(root);
-    DATA_SETS[name].write(upstream, join(directory, DATA_SETS[name].directory));
+    write(upstream, join(directory, dataDirectory));
 };
 
-/**
- * Solves every case and writes the export, in list order or its reverse, the numeric vectors, the boundary data and the
- * solve data.
- */
+/** Solves every case and writes the export, in list order or its reverse, the numeric vectors and each data set. */
 function emit(root, directory, order) {
     if (!Object.hasOwn(ORDERS, order)) throw new Error(`no order '${order}': forward or reverse`);
     const {upstream} = openUpstream(root);
@@ -107,8 +140,7 @@ function prove(root, directory) {
     assertNoFailures('the proof', [
         ...proveExport(upstream, sources, directory),
         ...proveNumeric(upstream, directory, THRESHOLD_WINDOW),
-        ...proveBoundary(upstream, directory),
-        ...proveSolveData(upstream, gatherSolve(upstream), directory),
+        ...Object.values(DATA_SETS).flatMap(set => set.prove(upstream, directory)),
     ]);
     console.log(`proved ${readIndex(directory).length} cases`);
 }
@@ -120,14 +152,15 @@ function proveFreshExport(root, scratch) {
     runNode([SCRIPT, 'emit', root, first, 'forward']);
     runNode([SCRIPT, 'emit', root, second, 'reverse']);
     assertNoFailures('determinism', compareTrees(first, second).failures);
-    // The numeric vectors, the boundary data and the solve data are the same bytes under `--jitless` (numeric decision
+    // The numeric vectors and each data set's compared files are the same bytes under `--jitless` (numeric decision
     // 33); they hold no golden.
     const jitlessNumeric = join(scratch, 'jitless-numeric');
     runNode(['--jitless', SCRIPT, 'numeric', root, jitlessNumeric, String(JITLESS_WINDOW)]);
-    const jitlessSets = Object.entries(DATA_SETS).flatMap(([mode, {directory: dataDirectory}]) => {
-        const jitless = join(scratch, `jitless-${mode}`);
-        runNode(['--jitless', SCRIPT, mode, root, jitless]);
-        return compareTrees(join(first, dataDirectory), join(jitless, dataDirectory), NO_GOLDENS).failures;
+    const jitlessSets = Object.entries(DATA_SETS).flatMap(([name, {directory: dataDirectory, jitless}]) => {
+        const {mode = name, isCompared} = jitless ?? {};
+        const written = join(scratch, `jitless-${name}`);
+        runNode(['--jitless', SCRIPT, mode, root, written]);
+        return compareTrees(join(first, dataDirectory), join(written, dataDirectory), NO_GOLDENS, isCompared).failures;
     });
     assertNoFailures('determinism under --jitless', [
         ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
@@ -175,9 +208,11 @@ function operation(name, precondition, conclude) {
     };
 }
 
-/** The mode of each data set, which writes it alone. */
-const SET_MODES = Object.fromEntries(
-    Object.keys(DATA_SETS).map(name => [name, {fewest: 2, most: 2, run: emitSet(name)}]));
+/** The modes that write one data set, or what its `--jitless` child writes of it. */
+const SET_MODES = Object.fromEntries(Object.entries(DATA_SETS).flatMap(([name, {directory, write, jitless}]) => [
+    [name, write],
+    ...jitless === undefined ? [] : [[jitless.mode, jitless.write]],
+].map(([mode, writer]) => [mode, {fewest: 2, most: 2, run: emitSet(directory, writer)}])));
 
 /** Every mode, with the fewest and the most arguments it takes. */
 const MODES = {

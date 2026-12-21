@@ -109,6 +109,10 @@ export function answerOrRefusal({core}, item, run) {
     }
 }
 
+/** `solveSkeleton`'s answer for a case, or its refusal. */
+export const solveOrRefusal = (upstream, item) => answerOrRefusal(upstream, item,
+    ({vertices, options}) => upstream.core.solveSkeleton(vertices, options));
+
 /** `solveSkeletonStepped` under upstream's probe: its answer, every boundary and its rings, or its refusal. */
 function solveStepped(upstream, item) {
     const {core, probe} = upstream;

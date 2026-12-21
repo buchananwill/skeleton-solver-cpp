@@ -16,7 +16,7 @@ import {writeUnder} from './corpus.mjs';
 import {BOUNDARY_DIRECTORY} from './data_sets.mjs';
 import {around, aroundTwoBelow, leastHolding} from './double_bits.mjs';
 import {
-    ENVELOPE_CUTS, ROOT, dropFirst, emptyDirectory, plantedCopy, refusesEachCut, rewrite,
+    ENVELOPE_CUTS, ROOT, dropFirst, emptyDirectory, plantsOn, refusesEachCut,
 } from './oracle_test_support.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
@@ -36,10 +36,8 @@ describe('the boundary data', () => {
         writeBoundary(gathered, join(written, BOUNDARY_DIRECTORY));
     });
 
-    const planted = plant => plantedCopy(written, 'boundary-plant', plant);
-    const failuresOf = copy => proveBoundary(upstream, copy);
-    const plantedFile = (path, change) => failuresOf(planted(directory =>
-        rewrite(directory, `${BOUNDARY_DIRECTORY}/${path}`, change)));
+    const {planted, failuresOf, plantedFile} =
+        plantsOn(() => written, BOUNDARY_DIRECTORY, copy => proveBoundary(upstream, copy));
     const recordNamed = id => gathered.records.find(({item}) => boundaryId(item) === id);
     const fileOf = id => boundaryPath(recordNamed(id).item);
     const writtenText = path => readFileSync(join(written, BOUNDARY_DIRECTORY, path), 'utf8');

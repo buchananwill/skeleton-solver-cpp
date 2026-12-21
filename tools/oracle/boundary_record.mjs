@@ -9,7 +9,7 @@ import {gatherBoundaryCases} from './boundary_corpus.mjs';
 import {DIAGNOSTIC_KINDS} from './boundary_format.mjs';
 import {EXTENT_REFUSAL, degenerateExtentOf, outlineOf, prepareRaw} from './boundary_probe.mjs';
 import {BOUNDARY_NAMING, hasHoles} from './boundary_shapes.mjs';
-import {answerOrRefusal, assertSame, namingCase} from './solve_record.mjs';
+import {answerOrRefusal, assertSame, namingCase, solveOrRefusal} from './solve_record.mjs';
 
 /** The vertices of each loop of an input: the outline's, then each hole's. */
 export const loopsOf = ({vertices, options}) => [vertices, ...(options.holes ?? []).map(hole => hole.vertices)];
@@ -37,7 +37,7 @@ const preparedOf = (upstream, raw) => ({...raw.prepared, outline: outlineOf(upst
  * merged result has no maps (decision 25), which only an outline that crosses itself gives.
  */
 function assertAgreesWithSolve({core}, item, raw, outline) {
-    const solved = answerOrRefusal({core}, item, ({vertices, options}) => core.solveSkeleton(vertices, options));
+    const solved = solveOrRefusal({core}, item);
     if ('refusal' in solved) {
         assertSame(raw.refusal, solved.refusal, 'prepareBoundary and solveSkeleton refuse differently');
         return;

@@ -3,6 +3,10 @@
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 
+/** The roster's suites, apart from the sweep's, and what every sweep suite's name begins with. */
+export const ROSTER_SUITES = ['single', 'weighted', 'holed'];
+export const SWEEP_PREFIX = 'sweep_';
+
 /** Upstream's name mechanically lowered (decision 33). */
 function lowered(title) {
     const text = title.replaceAll('′', '_prime');
@@ -13,7 +17,7 @@ function lowered(title) {
     return name;
 }
 
-function oracleCase(suite, roster, title, vertices, options = {}) {
+export function oracleCase(suite, roster, title, vertices, options = {}) {
     return {suite, name: lowered(title), title, roster, vertices, options};
 }
 
@@ -56,7 +60,7 @@ export function gatherCases(upstream) {
         ...fixtures.HOLED_TEST_POLYGONS.map(f =>
             oracleCase('holed', '-', f.name, f.outline, fixtures.holedSolveOptions(f))),
         ...[...sweep.allCells(), ...sweep.holedCells()].map(cell =>
-            oracleCase(`sweep_${cell.group}`, '-', cell.name, cell.vertices, cell.options)),
+            oracleCase(`${SWEEP_PREFIX}${cell.group}`, '-', cell.name, cell.vertices, cell.options)),
     ];
     assertUniqueIds(cases, caseId);
     return cases;
