@@ -268,6 +268,9 @@ For the lead:
   - The fast hypotenuse stays off node 7's stack until the SSC.D314 comparison.
   - Where nodes share code (the oracle exporter for 7 and 10, the lint configuration for 9 and the lint lock), the stack
     merged later reconciles it.
+- **333. Node 7 unit 6, splits, is merged into the arc, and the arc's figure is 4,769 passed with one named red.**
+  verify passed at e586e31 on the three closing presets; the red is unchanged from SSC.D324. The amendments SSC.D330
+  held back for this merge are now due.
 
 ## Findings
 
