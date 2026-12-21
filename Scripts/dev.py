@@ -34,6 +34,7 @@ except Exception:  # a tool that cannot be loaded, hand-edited waivers among the
 
 ORACLE_MODES = ("export", "check")
 ORACLE_SECONDS = 1800
+VIEWER_MODES = ("check",)
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -114,8 +115,9 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
 
 
 def viewer_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
-    if targets != ["check"]:
-        raise Refusal(f"viewer takes check, not {' '.join(targets)}")
+    (mode,) = targets
+    if mode not in VIEWER_MODES:
+        raise Refusal(f"viewer does not take {mode}: {' or '.join(VIEWER_MODES)}")
     return builds.check_viewer(toolchain)
 
 
@@ -141,8 +143,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
-    "viewer": Operation(viewer_operation, "check", "build windows_viewer, then clang-tidy the window's sources and run "
-                        "the frame check", fewest=1, most=1),
+    "viewer": Operation(viewer_operation, "|".join(VIEWER_MODES), f"build {builds.VIEWER_PRESET}, then clang-tidy the "
+                        "window's sources and run the frame check", fewest=1, most=1),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 

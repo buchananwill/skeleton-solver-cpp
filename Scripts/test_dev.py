@@ -243,6 +243,7 @@ class CheckOperationTest(test_support.ScratchDirectory):
                 code, lines = self.check()
                 self.assertEqual((code, lines[-1]), expected)
                 self.assertIn("tree: clean", lines)
+                self.assertIn("clang-tidy left to viewer check: 0 files", lines)
 
     def test_check_fails_on_a_source_finding_that_lint_does_not_see(self):
         self.elsewhere.write_bytes(b"int f();\n")
@@ -260,11 +261,6 @@ class CheckOperationTest(test_support.ScratchDirectory):
         code, lines = self.check()
         self.assertEqual((code, lines[-1]), (0, "check: PASS"))
         self.assertIn("clang-tidy left to viewer check: 1 files", lines)
-
-    def test_check_prints_no_files_left_where_there_is_no_window(self):
-        self.elsewhere.write_bytes(b"int g();\n")
-        _, lines = self.check()
-        self.assertIn("clang-tidy left to viewer check: 0 files", lines)
 
     def test_check_says_that_the_tree_is_not_clean(self):
         self.elsewhere.write_bytes(b"int f();\n")

@@ -32,6 +32,9 @@ class Report(NamedTuple):
     refusals: list[str]  # what could not run, so that its findings are not known
 
 
+Pass = Callable[[], list[Finding]]
+
+
 # -- formatting --------------------------------------------------------------------------------------------------------
 
 
@@ -118,7 +121,7 @@ def apply_waivers(root: Path, findings: Sequence[Finding], waivers: Sequence[Wai
 # -- lint --------------------------------------------------------------------------------------------------------------
 
 
-def run_passes(passes: Sequence[Callable[[], list[Finding]]]) -> Report:
+def run_passes(passes: Sequence[Pass]) -> Report:
     """A pass that cannot run leaves the others standing."""
     report = Report([], [])
     for each in passes:
@@ -129,14 +132,14 @@ def run_passes(passes: Sequence[Callable[[], list[Finding]]]) -> Report:
     return report
 
 
-def compiled_passes(toolchain: Toolchain, root: Path, relative: str, text: str) -> list[Callable[[], list[Finding]]]:
+def compiled_passes(toolchain: Toolchain, root: Path, relative: str, text: str) -> list[Pass]:
     """The analysis that reads the file as compiled; a window file's reads fetched headers, so `viewer check` runs it."""
     return [partial(lint_tidy.unreached_findings, toolchain, root, relative, lint_source.scan(text)),
             partial(lint_tidy.tidy_findings, toolchain, root, relative)]
 
 
-def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
-    """Everything lint says of one .h or .cpp file, waivers aside; a window file's compiled analysis is left out."""
+def file_passes(toolchain: Toolchain, root: Path, relative: str) -> list[Pass]:
+    """One .h or .cpp file's passes; a window file's compiled analysis is left out."""
     passes = [partial(format_findings, toolchain, root, relative)]
     text = lint_files.read_source(root / relative)
     if relative in lint_files.NOT_LINTED:
@@ -145,20 +148,21 @@ def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
         passes.append(partial(lint_text_rules.text_findings, relative, text))
         if not lint_files.in_window(relative):
             passes += compiled_passes(toolchain, root, relative, text)
-    return run_passes(passes)
+    return passes
 
 
-def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver]) -> Report:
-    """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied."""
-    listed = lint_files.listed_files(root)
-    selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
-    judged = [name for name in selected if lint_files.has_house_suffix(name)]
-    reports = programs.parallel_map(partial(file_findings, toolchain, root), judged)
-    found = lint_files.tree_findings(listed) + [finding for report in reports for finding in report.findings]
-    in_scope = [waiver for waiver in waivers
-                if (not paths or waiver.path in selected) and not is_left_to_viewer_check(waiver)]
-    unchecked = {name for name, report in zip(judged, reports) if report.refusals}
-    return Report(sorted(set(apply_waivers(root, found, in_scope, unchecked))),
+def file_findings(toolchain: Toolchain, root: Path, relative: str) -> Report:
+    """Everything lint says of one .h or .cpp file, waivers aside."""
+    return run_passes(file_passes(toolchain, root, relative))
+
+
+def report_of(root: Path, names: Sequence[str], stages: Sequence[Sequence[Pass]], waivers: Sequence[Waiver],
+              tree: Sequence[Finding] = ()) -> Report:
+    """Each named file's passes run, their findings joined to the tree's and the waivers applied."""
+    reports = programs.parallel_map(run_passes, stages)
+    found = [*tree, *(finding for report in reports for finding in report.findings)]
+    unchecked = {name for name, report in zip(names, reports) if report.refusals}
+    return Report(sorted(set(apply_waivers(root, found, waivers, unchecked))),
                   [refusal for report in reports for refusal in report.refusals])
 
 
@@ -168,29 +172,28 @@ def is_left_to_viewer_check(waiver: Waiver) -> bool:
     return lint_files.in_window(waiver.path) and compiled
 
 
-def window_files(root: Path, paths: Sequence[str] = ()) -> list[str]:
-    """The selected files whose clang-tidy is `viewer check`'s."""
-    selected = lint_files.select(root, lint_files.cpp_files(lint_files.listed_files(root)), paths)
-    return [name for name in selected if lint_files.in_window(name) and lint_files.has_house_suffix(name)]
+def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver]) -> Report:
+    """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied."""
+    listed = lint_files.listed_files(root)
+    selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
+    judged = [name for name in selected if lint_files.has_house_suffix(name)]
+    linted = [waiver for waiver in waivers if not is_left_to_viewer_check(waiver)]
+    in_scope = [waiver for waiver in linted if not paths or waiver.path in selected]
+    stages = [file_passes(toolchain, root, name) for name in judged]
+    return report_of(root, judged, stages, in_scope, lint_files.tree_findings(listed))
+
+
+def window_files(root: Path) -> list[str]:
+    """The files whose clang-tidy is `viewer check`'s."""
+    listed = lint_files.cpp_files(lint_files.listed_files(root))
+    return [name for name in listed if lint_files.in_window(name) and lint_files.has_house_suffix(name)]
 
 
 def window_report(toolchain: Toolchain, root: Path, waivers: Sequence[Waiver]) -> Report:
     """What the compiled analysis says of every window file, against the fetched headers, waivers applied."""
-
-    def analyse(relative: str) -> Report:
-        return run_passes(compiled_passes(toolchain, root, relative, lint_files.read_source(root / relative)))
-
     names = window_files(root)
-    reports = programs.parallel_map(analyse, names)
-    found = [finding for report in reports for finding in report.findings]
-    unchecked = {name for name, report in zip(names, reports) if report.refusals}
-    return Report(sorted(set(apply_waivers(root, found, [each for each in waivers if is_left_to_viewer_check(each)],
-                                           unchecked))),
-                  [refusal for report in reports for refusal in report.refusals])
-
-
-def finding_line(finding: Finding) -> str:
-    return f"{finding.path}:{finding.line}: {finding.check}: {finding.message}"
+    stages = [compiled_passes(toolchain, root, name, lint_files.read_source(root / name)) for name in names]
+    return report_of(root, names, stages, [waiver for waiver in waivers if is_left_to_viewer_check(waiver)])
 
 
 def joined_with(report: Report, found: Sequence[Finding]) -> Report:
@@ -205,11 +208,15 @@ def report_waivers(waivers: Sequence[Waiver]) -> None:
         print("waivers: none")
 
 
+def report_lines(report: Report) -> list[str]:
+    """A report as it is printed: each finding, then each refusal."""
+    found = [f"{finding.path}:{finding.line}: {finding.check}: {finding.message}" for finding in report.findings]
+    return [*found, *map(programs.refusal_line, report.refusals)]
+
+
 def report_findings(report: Report) -> Verdict:
-    for finding in report.findings:
-        print(finding_line(finding))
-    for refusal in report.refusals:
-        print(programs.refusal_line(refusal))
+    for line in report_lines(report):
+        print(line)
     print(f"findings: {len(report.findings)}")
     return worst([Verdict.FAIL if report.findings else Verdict.PASS,
                   Verdict.INCOMPLETE if report.refusals else Verdict.PASS])

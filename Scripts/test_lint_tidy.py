@@ -58,6 +58,11 @@ class BranchTest(unittest.TestCase):
         self.assertEqual(marked.split("\n")[4:6], ["    || C", "#pragma lint_branch 1"])
 
 
+def holds_pair(flags: list[str], pair: list[str]) -> bool:
+    """The two flags stand side by side, in this order."""
+    return any(flags[index:index + 2] == pair for index in range(len(flags) - 1))
+
+
 class CompileFlagsTest(ScratchRepository):
     def flags(self, relative: str) -> list[str]:
         return lint_tidy.compile_flags(self.root, relative, TARGET, lint_tidy.read_flags(self.root))
@@ -74,7 +79,7 @@ class CompileFlagsTest(ScratchRepository):
         self.assertNotIn("-isystem", self.flags("solver/src/a.cpp"))
         self.assertIn("-isystem", self.flags("tests/a.cpp"))
 
-    def test_only_a_window_file_sees_the_fetched_headers_as_system_headers(self):
+    def test_only_a_window_file_sees_the_fetched_headers_as_system_headers_and_the_window_definitions(self):
         deps = self.root / "build" / lint_files.VIEWER_PRESET / "_deps"
         fetched = [["-isystem", str(deps / "sdl3-src" / "include")], ["-isystem", str(deps / "imgui-src")],
                    ["-isystem", str(deps / "imgui-src" / "backends")]]
@@ -83,8 +88,9 @@ class CompileFlagsTest(ScratchRepository):
             with self.subTest(relative=relative):
                 flags = self.flags(relative)
                 for pair in fetched:
-                    present = any(flags[index:index + 2] == pair for index in range(len(flags) - 1))
-                    self.assertEqual(present, sees, pair)
+                    self.assertEqual(holds_pair(flags, pair), sees, pair)
+                for definition in ("-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP"):
+                    self.assertEqual(definition in flags, sees, definition)
 
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
         flags = self.flags(lint_files.GUARD_END)

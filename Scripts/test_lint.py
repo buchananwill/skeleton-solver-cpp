@@ -159,14 +159,17 @@ class WholeTreeTest(ScratchRepository):
         self.write("demo/viewer/a.cpp", "int f();\n")
         waivers = [Waiver("demo/viewer/a.cpp", "misc-include-cleaner", "#include <vector>", "the host's header"),
                    Waiver("demo/viewer/a.cpp", lint_tidy.UNREACHED_BRANCH_CHECK, "#if A", "a branch")]
-        self.assertEqual([lint.is_left_to_viewer_check(waiver) for waiver in waivers], [True, True])
         self.assertEqual(lint.lint_paths(TOOLCHAIN, self.root, [], waivers), lint.Report([], []))
 
-    def test_only_a_clang_tidy_waiver_of_a_window_file_is_viewer_checks(self):
-        waivers = [Waiver("demo/viewer/a.cpp", "skeleton-raw-pointer", "char** argv", "main"),
-                   Waiver("demo/drawing/a.cpp", "misc-include-cleaner", "#include <vector>", "a header"),
-                   Waiver("demo/viewer/a.cpp", "google-runtime-int", "long f();", "a type")]
-        self.assertEqual([lint.is_left_to_viewer_check(waiver) for waiver in waivers], [False, False, True])
+    def test_only_a_waiver_of_a_window_files_compiled_analysis_is_viewer_checks(self):
+        rows = (("demo/viewer/a.cpp", "misc-include-cleaner", True),
+                ("demo/viewer/a.cpp", "google-runtime-int", True),
+                ("demo/viewer/a.cpp", lint_tidy.UNREACHED_BRANCH_CHECK, True),
+                ("demo/viewer/a.cpp", "skeleton-raw-pointer", False),
+                ("demo/drawing/a.cpp", "misc-include-cleaner", False))
+        for path, check, left in rows:
+            with self.subTest(path=path, check=check):
+                self.assertEqual(lint.is_left_to_viewer_check(Waiver(path, check, "int f();", "why")), left)
 
     def test_window_files_are_the_covered_files_beneath_the_two_directories(self):
         for name in ("demo/viewer/b.h", "demo/viewer/a.cpp", "demo/viewer/notes.txt", "tests/viewer_check/main.cpp",
@@ -174,8 +177,6 @@ class WholeTreeTest(ScratchRepository):
             self.write(name, "")
         self.assertEqual(lint.window_files(self.root), ["demo/viewer/a.cpp", "demo/viewer/b.h",
                                                         "tests/viewer_check/main.cpp"])
-        self.assertEqual(lint.window_files(self.root, [str(self.root / "demo/viewer")]),
-                         ["demo/viewer/a.cpp", "demo/viewer/b.h"])
 
     def test_the_window_report_runs_the_compiled_analysis_of_each_window_file_and_applies_its_waivers(self):
         self.write("demo/viewer/a.cpp", "#include <vector>\nint f();\n")
