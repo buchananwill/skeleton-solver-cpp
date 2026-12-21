@@ -59,7 +59,8 @@ find_validating_segments(solver_state const& state, instigator_id instigator, ex
     strike_terms const terms{.instigator_ray = make_edge_ray(state.graph, instigator.value),
                              .basis = wall_basis{get_edge(state.graph, to_edge_id(wall)).basis},
                              .weight = edge_weight{get_weight(state.graph, wall)},
-                             .at = at, .time = get_time(at)};
+                             .at = at,
+                             .time = get_time(at)};
     std::vector<linked_segment> const linked = find_linked_segments(state, wall);
     std::vector<wavefront_segment> segments;
     for (auto const& link : linked)
@@ -102,7 +103,8 @@ bool is_in_step(solver_state const& state, segment_from_id from)
 
 bool is_not_yet_born(strike_terms terms, arrival birth)
 {
-    return compare_arrivals(terms.at, birth, simultaneity_window_length{held_simultaneity_window}) == arrival_order::earlier;
+    return compare_arrivals(terms.at, birth, simultaneity_window_length{held_simultaneity_window})
+           == arrival_order::earlier;
 }
 
 vector2 find_end_vertex(graph const& solved, strike_terms terms, edge_id end, double local_time)
@@ -125,8 +127,10 @@ bool does_segment_validate(solver_state const& state, strike_terms terms, wavefr
     vector2 const widdershins = find_end_vertex(state.graph, terms, segment.from.value, widdershins_time);
     ray const clockwise_ray{.source = ray_source{clockwise}, .basis = ray_basis{negate(terms.basis.value)}};
     ray const widdershins_ray{.source = ray_source{widdershins}, .basis = ray_basis{terms.basis.value}};
-    ray_intersection const cw = intersect_rays(terms.instigator_ray, clockwise_ray, state.tolerances.lane, state.tolerances.resolution);
-    ray_intersection const ws = intersect_rays(terms.instigator_ray, widdershins_ray, state.tolerances.lane, state.tolerances.resolution);
+    ray_intersection const cw =
+        intersect_rays(terms.instigator_ray, clockwise_ray, state.tolerances.lane, state.tolerances.resolution);
+    ray_intersection const ws =
+        intersect_rays(terms.instigator_ray, widdershins_ray, state.tolerances.lane, state.tolerances.resolution);
     return cw.kind == intersection_kind::converging && ws.kind == intersection_kind::converging;
 }
 }

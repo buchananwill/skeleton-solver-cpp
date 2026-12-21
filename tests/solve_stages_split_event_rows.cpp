@@ -1,5 +1,5 @@
-#include "collision_event.h"
 #include "arrival.h"
+#include "collision_event.h"
 #include "exterior_graph.h"
 #include "geometry_roles.h"
 #include "ray_intersection.h"
@@ -30,13 +30,13 @@ using skeleton_solver::edge_id;
 using skeleton_solver::exterior_id;
 using skeleton_solver::detail::bisector_basis;
 using skeleton_solver::detail::collision_target_id;
-using skeleton_solver::detail::segment_from_id;
-using skeleton_solver::detail::segment_to_id;
-using skeleton_solver::detail::ray_source;
-using skeleton_solver::detail::ray_basis;
 using skeleton_solver::detail::instigator_id;
 using skeleton_solver::detail::intersection_kind;
+using skeleton_solver::detail::ray_basis;
+using skeleton_solver::detail::ray_source;
 using skeleton_solver::detail::ring_direction;
+using skeleton_solver::detail::segment_from_id;
+using skeleton_solver::detail::segment_to_id;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::wall_basis;
@@ -74,7 +74,8 @@ void check_unmet_forward_ray_is_refused();
 void check_broken_link_fails_via_a_bisector();
 void check_broken_link_fails_from_a_wall();
 
-[[nodiscard]] expected_split make_strip_split(edge_id instigator, skeleton_solver::detail::arrival at, skeleton_solver::vector2 position, intersection_kind kind);
+[[nodiscard]] expected_split make_strip_split(edge_id instigator, skeleton_solver::detail::arrival at,
+                                              skeleton_solver::vector2 position, intersection_kind kind);
 [[nodiscard]] expected_split make_strike_split(skeleton_solver::detail::wavefront_segment struck);
 [[nodiscard]] split_result split_via_bisector(solver_state const& state, edge_id instigator, ring_direction direction);
 [[nodiscard]] split_result split_from_wall(solver_state const& state, edge_id instigator);
@@ -86,10 +87,14 @@ void add_split_event_rows()
     add_test("skeleton.solve_stages.splits.behind.refuses_from_a_wall", check_behind_refuses_from_a_wall);
     add_test("skeleton.solve_stages.splits.rate_spellings_differ_on_an_exact_zero_signed_zero",
              check_rate_spellings_differ_on_an_exact_zero_signed_zero);
-    add_test("skeleton.solve_stages.splits.divisor.refuses_via_a_bisector", [] {check_divisor_refuses_via_a_bisector(-0.5);});
-    add_test("skeleton.solve_stages.splits.divisor.refuses_from_a_wall", [] {check_divisor_refuses_from_a_wall(-0.5);});
-    add_test("skeleton.solve_stages.splits.divisor.near_zero_via_a_bisector", [] {check_divisor_refuses_via_a_bisector(-0.5000000000000001);});
-    add_test("skeleton.solve_stages.splits.divisor.near_zero_from_a_wall", [] {check_divisor_refuses_from_a_wall(-0.5000000000000001);});
+    add_test("skeleton.solve_stages.splits.divisor.refuses_via_a_bisector",
+             [] { check_divisor_refuses_via_a_bisector(-0.5); });
+    add_test("skeleton.solve_stages.splits.divisor.refuses_from_a_wall",
+             [] { check_divisor_refuses_from_a_wall(-0.5); });
+    add_test("skeleton.solve_stages.splits.divisor.near_zero_via_a_bisector",
+             [] { check_divisor_refuses_via_a_bisector(-0.5000000000000001); });
+    add_test("skeleton.solve_stages.splits.divisor.near_zero_from_a_wall",
+             [] { check_divisor_refuses_from_a_wall(-0.5000000000000001); });
     add_test("skeleton.solve_stages.splits.negative.only_incenter_discards", check_negative_arrival);
     add_test("skeleton.solve_stages.splits.weighted.both_forms", check_weighted_strike);
     add_test("skeleton.solve_stages.splits.incenter.fallback_after_direct_miss", check_incenter_fallback);
@@ -129,26 +134,31 @@ void add_split_event_rows()
     add_test("skeleton.solve_stages.splits.broken_link.fails_from_a_wall", check_broken_link_fails_from_a_wall);
 }
 
-expected_split make_strip_split(edge_id instigator, skeleton_solver::detail::arrival at, skeleton_solver::vector2 position, intersection_kind kind)
+expected_split make_strip_split(edge_id instigator, skeleton_solver::detail::arrival at,
+                                skeleton_solver::vector2 position, intersection_kind kind)
 {
-    return expected_split{.at = at, .position = position,
-       .edges = make_colliding_pair(instigator_id{instigator}, collision_target_id{edge_id{strike_wall.value}}),
-       .kind = kind, .struck = make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})};
+    return expected_split{
+        .at = at,
+        .position = position,
+        .edges = make_colliding_pair(instigator_id{instigator}, collision_target_id{edge_id{strike_wall.value}}),
+        .kind = kind,
+        .struck = make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})};
 }
 
 expected_split make_strike_split(skeleton_solver::detail::wavefront_segment struck)
 {
-    return expected_split{.at = make_arrival(1, 1),
-                          .position = point(1, 1),
-                          .edges = make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{edge_id{strike_wall.value}}),
-                          .kind = intersection_kind::converging,
-                          .struck = struck};
+    return expected_split{
+        .at = make_arrival(1, 1),
+        .position = point(1, 1),
+        .edges = make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{edge_id{strike_wall.value}}),
+        .kind = intersection_kind::converging,
+        .struck = struck};
 }
 
 split_result split_via_bisector(solver_state const& state, edge_id instigator, ring_direction direction)
 {
-    return skeleton_solver::detail::make_split_via_bisector(state, make_colliding_pair(instigator_id{instigator}, collision_target_id{strike_to_end}),
-                                                            direction);
+    return skeleton_solver::detail::make_split_via_bisector(
+        state, make_colliding_pair(instigator_id{instigator}, collision_target_id{strike_to_end}), direction);
 }
 
 split_result split_from_wall(solver_state const& state, edge_id instigator)
@@ -161,12 +171,15 @@ void check_incenter_worked_example()
 {
     solver_state const state = make_turned_l_state();
     split_result const result = skeleton_solver::detail::make_split_via_bisector(
-        state, make_colliding_pair(instigator_id{edge_id{9}}, collision_target_id{edge_id{6}}), ring_direction::clockwise);
-    expect_split(result, expected_split{.at = make_arrival(1, 1),
-                                        .position = point(1, 1),
-                                        .edges = make_colliding_pair(instigator_id{edge_id{9}}, collision_target_id{edge_id{5}}),
-                                        .kind = intersection_kind::converging,
-                                        .struck = make_struck_segment(exterior_id{5}, segment_from_id{edge_id{11}}, segment_to_id{edge_id{6}})});
+        state, make_colliding_pair(instigator_id{edge_id{9}}, collision_target_id{edge_id{6}}),
+        ring_direction::clockwise);
+    expect_split(
+        result, expected_split{.at = make_arrival(1, 1),
+                               .position = point(1, 1),
+                               .edges = make_colliding_pair(instigator_id{edge_id{9}}, collision_target_id{edge_id{5}}),
+                               .kind = intersection_kind::converging,
+                               .struck = make_struck_segment(exterior_id{5}, segment_from_id{edge_id{11}},
+                                                             segment_to_id{edge_id{6}})});
 }
 
 // Wall 0 is slowed to 0.5, so that moving away from the top wall would still price a point, (2, -2), that validates.
@@ -218,7 +231,8 @@ void check_weighted_strike()
     solver_state state = make_strike_state(point(0.5, 0.25));
     state.graph.exterior_weights[0] = 2;
     state.graph.exterior_weights[1] = 3;
-    expected_split const expected = make_strip_split(strike_instigator, make_arrival(1, 2), point(1, 0.5), intersection_kind::converging);
+    expected_split const expected =
+        make_strip_split(strike_instigator, make_arrival(1, 2), point(1, 0.5), intersection_kind::converging);
     expect_split(split_via_bisector(state, strike_instigator, ring_direction::clockwise), expected);
     expect_split(split_from_wall(state, strike_instigator), expected);
 }
@@ -229,8 +243,8 @@ void check_incenter_fallback()
     solver_state state = make_strike_state(point(0.46999999999999986, 0.47));
     state.graph.nodes[2].position.x = 1;
     expect_split(split_from_wall(state, strike_instigator),
-        make_strip_split(strike_instigator, make_arrival(0.9999999999999999, 1),
-        point(0.9999999999999999, 1.0000000000000002), intersection_kind::converging));
+                 make_strip_split(strike_instigator, make_arrival(0.9999999999999999, 1),
+                                  point(0.9999999999999999, 1.0000000000000002), intersection_kind::converging));
     state.accepted[3] = true;
     expect_split_failure(split_from_wall(state, strike_instigator), step_failure_kind::accepted_parent);
 }
@@ -259,15 +273,17 @@ void check_only_segment_refused()
 void check_direct_strike_takes_the_first_segment()
 {
     solver_state const state = make_refused_first_segment_state();
-    expect_split(split_from_wall(state, strike_instigator),
-                 make_strike_split(make_struck_segment(strike_wall, segment_from_id{edge_id{5}}, segment_to_id{edge_id{6}})));
+    expect_split(
+        split_from_wall(state, strike_instigator),
+        make_strike_split(make_struck_segment(strike_wall, segment_from_id{edge_id{5}}, segment_to_id{edge_id{6}})));
 }
 
 void check_incenter_takes_the_first_unrefused_segment()
 {
     solver_state const state = make_refused_first_segment_state();
-    expect_split(split_via_bisector(state, strike_instigator, ring_direction::clockwise),
-                 make_strike_split(make_struck_segment(strike_wall, segment_from_id{edge_id{7}}, segment_to_id{edge_id{8}})));
+    expect_split(
+        split_via_bisector(state, strike_instigator, ring_direction::clockwise),
+        make_strike_split(make_struck_segment(strike_wall, segment_from_id{edge_id{7}}, segment_to_id{edge_id{8}})));
 }
 
 // Including the secondary source offset would price (1.5, 0.5) at distance 1.5.
@@ -276,7 +292,7 @@ void check_direct_strike_has_no_source_offset()
     solver_state state = make_strike_state(point(0.5, 0.5));
     edge_id const secondary = add_secondary_instigator(state, ray_source{point(1, 0)}, ray_basis{point(0.5, 0.5)});
     expect_split(split_from_wall(state, secondary),
-        make_strip_split(secondary, make_arrival(1, 1), point(2, 1), intersection_kind::converging));
+                 make_strip_split(secondary, make_arrival(1, 1), point(2, 1), intersection_kind::converging));
 }
 
 // Unguarded, the incenter form prices the point (1.5, 0.5) at the distance 1.5, which validates.
@@ -308,7 +324,8 @@ void check_accepted_parent_is_ignored_by_a_direct_strike()
     solver_state state = make_strike_state(point(0.5, 0.5));
     state.accepted[3] = true;
     expect_split(split_from_wall(state, strike_instigator),
-                 make_strike_split(make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
+                 make_strike_split(
+                     make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
 }
 
 void check_accepted_blocks_via_a_bisector(accepted_row const& row)
@@ -325,17 +342,22 @@ void check_direction_names_the_side_of_the_bisector()
     solver_state state = make_strike_state(point(0.5, 0.5));
     state.accepted[2] = true;
     expect_split(split_via_bisector(state, strike_instigator, ring_direction::clockwise),
-                 make_strike_split(make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
+                 make_strike_split(
+                     make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
     expect_no_split(split_via_bisector(state, strike_instigator, ring_direction::widdershins));
-    expect_split(skeleton_solver::detail::make_split_via_bisector(state, make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{strike_from_end}), ring_direction::widdershins),
-       make_strike_split(make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
+    expect_split(skeleton_solver::detail::make_split_via_bisector(
+                     state, make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{strike_from_end}),
+                     ring_direction::widdershins),
+                 make_strike_split(
+                     make_struck_segment(strike_wall, segment_from_id{strike_from_end}, segment_to_id{strike_to_end})));
 }
 
 void check_exterior_target_has_no_split()
 {
     solver_state const state = make_strike_state(point(0.5, 0.5));
     expect_no_split(skeleton_solver::detail::make_split_via_bisector(
-        state, make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{edge_id{1}}), ring_direction::clockwise));
+        state, make_colliding_pair(instigator_id{strike_instigator}, collision_target_id{edge_id{1}}),
+        ring_direction::clockwise));
 }
 
 // A strike behind the wall source keeps the diverging classification of the forward ray.
@@ -343,7 +365,7 @@ void check_reversed_ray_only_keeps_the_forward_kind()
 {
     solver_state const state = make_reversed_reach_state();
     expect_split(split_from_wall(state, strike_instigator),
-        make_strip_split(strike_instigator, make_arrival(1, 1), point(-0.5, 1), intersection_kind::diverging));
+                 make_strip_split(strike_instigator, make_arrival(1, 1), point(-0.5, 1), intersection_kind::diverging));
 }
 
 // Near the wall source only the reversed ray reaches, leaving an infinite forward travel.

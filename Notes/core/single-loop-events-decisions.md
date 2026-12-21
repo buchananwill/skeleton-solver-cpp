@@ -25,10 +25,10 @@ vertex is 3, at (2, 2), with clockwise parent 3 and widdershins parent 2.
 
 ```text
 solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals, collision_event.h, collision,
-              split_events, split_validation, bisection, event_order, coincident_events, layer_links, vertex_event,
-              whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder, terminal_cases,
-              layer_events, layer_births, layer_children, layer, collision_handling: each {h,cpp} unless a header alone
-              is named
+              split_events, split_offset, split_validation, bisection, event_order, coincident_events, layer_links,
+              vertex_event, whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder,
+              terminal_cases, layer_events, layer_births, layer_children, layer, collision_handling: each {h,cpp}
+              unless a header alone is named
 ```
 
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.
@@ -128,7 +128,7 @@ edge_id create_bisector(solver_state& state, bisection born);
 step_result<edge_id> bear_bisector(solver_state& state, bisection born); // refuses an accepted parent
 ```
 
-`solver/src/split_validation.h`, `solver/src/split_events.h`; `vertexAtOffset` is shared (amended by SSC.D275)
+`solver/src/split_validation.h`, `split_events.h`, `split_offset.h`; `vertexAtOffset` is shared (amended by SSC.D275, D317)
 
 ```cpp
 vector2 make_vertex_at_offset(graph const& solved, edge_id bisector, wall_basis wall, perpendicular_distance offset);

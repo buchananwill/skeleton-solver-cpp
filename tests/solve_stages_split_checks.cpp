@@ -26,7 +26,8 @@ using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::wavefront_segment;
 
-wavefront_segment make_struck_segment(exterior_id wall, skeleton_solver::detail::segment_from_id from, skeleton_solver::detail::segment_to_id to)
+wavefront_segment make_struck_segment(exterior_id wall, skeleton_solver::detail::segment_from_id from,
+                                      skeleton_solver::detail::segment_to_id to)
 {
     return wavefront_segment{.wall = wall, .from = from, .to = to};
 }
@@ -80,8 +81,9 @@ std::vector<std::array<int, 2>> list_validating(segment_result const& actual)
     {
         return listed;
     }
-    std::ranges::transform(std::get<std::vector<wavefront_segment>>(actual), std::back_inserter(listed),
-       [](wavefront_segment segment) { return std::array<int, 2>{segment.from.value.value, segment.to.value.value}; });
+    std::ranges::transform(
+        std::get<std::vector<wavefront_segment>>(actual), std::back_inserter(listed),
+        [](wavefront_segment segment) { return std::array<int, 2>{segment.from.value.value, segment.to.value.value}; });
     return listed;
 }
 

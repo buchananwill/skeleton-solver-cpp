@@ -4706,6 +4706,9 @@ skeleton.solve_stages.splits.validating.birth.at_the_birth_is_born
 skeleton.solve_stages.splits.validating.birth.inside_the_window_is_born
 skeleton.solve_stages.splits.validating.birth.at_the_window_is_unborn
 skeleton.solve_stages.splits.validating.birth.before_the_birth_is_unborn
+skeleton.solve_stages.splits.validating.weighted_from_end_unborn
+skeleton.solve_stages.splits.validating.weighted_to_end_unborn
+skeleton.solve_stages.splits.validating.weighted_end_reaches_instigator
 skeleton.solve_stages.splits.validating.to_end_diverging_refuses
 skeleton.solve_stages.splits.validating.from_end_diverging_refuses
 skeleton.solve_stages.splits.validating.end_reached_exactly_refuses
@@ -4713,6 +4716,7 @@ skeleton.solve_stages.splits.validating.end_inside_the_wall_validates
 skeleton.solve_stages.splits.validating.broken.absent_link
 skeleton.solve_stages.splits.validating.broken.birth_token
 skeleton.solve_stages.splits.validating.broken.exterior_wall
+skeleton.solve_stages.splits.validating.broken.past_last_bisector
 skeleton.solve_stages.splits.validating.broken.accepted_bisector
 skeleton.solve_stages.splits.validating.broken.outside_the_step_fails
 skeleton.solve_stages.splits.incenter.worked_example
@@ -4721,6 +4725,14 @@ skeleton.solve_stages.splits.behind.refuses_from_a_wall
 skeleton.solve_stages.splits.rate_spellings_differ_on_an_exact_zero_signed_zero
 skeleton.solve_stages.splits.divisor.refuses_via_a_bisector
 skeleton.solve_stages.splits.divisor.refuses_from_a_wall
+skeleton.solve_stages.splits.divisor.near_zero_via_a_bisector
+skeleton.solve_stages.splits.divisor.near_zero_from_a_wall
+skeleton.solve_stages.splits.negative.only_incenter_discards
+skeleton.solve_stages.splits.weighted.both_forms
+skeleton.solve_stages.splits.incenter.fallback_after_direct_miss
+skeleton.solve_stages.splits.line.missed
+skeleton.solve_stages.splits.line.exact_wall_source
+skeleton.solve_stages.splits.segment.sole_neighbour_refused
 skeleton.solve_stages.splits.segment.direct_strike_takes_the_first
 skeleton.solve_stages.splits.segment.incenter_takes_the_first_unrefused
 skeleton.solve_stages.splits.direct_strike.has_no_source_offset

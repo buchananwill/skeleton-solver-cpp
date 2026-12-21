@@ -28,7 +28,8 @@ inline constexpr skeleton_solver::exterior_id strike_wall{1};
 [[nodiscard]] skeleton_solver::detail::solver_state make_broken_strike_state(skeleton_solver::vector2 instigator_basis);
 [[nodiscard]] skeleton_solver::detail::solver_state make_reversed_reach_state();
 [[nodiscard]] skeleton_solver::edge_id add_secondary_instigator(skeleton_solver::detail::solver_state& state,
-    skeleton_solver::detail::ray_source source, skeleton_solver::detail::ray_basis basis);
+                                                                skeleton_solver::detail::ray_source source,
+                                                                skeleton_solver::detail::ray_basis basis);
 [[nodiscard]] skeleton_solver::detail::solver_state make_l_split_state();
 [[nodiscard]] skeleton_solver::detail::solver_state make_turned_l_state();
 }

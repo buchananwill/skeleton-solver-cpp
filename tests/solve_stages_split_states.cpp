@@ -74,7 +74,7 @@ solver_state make_broken_strike_state(vector2 instigator_basis)
 }
 
 edge_id add_secondary_instigator(solver_state& state, skeleton_solver::detail::ray_source source,
-                                skeleton_solver::detail::ray_basis basis)
+                                 skeleton_solver::detail::ray_basis basis)
 {
     node_id const node = add_hand_node(state.graph, source.value);
     return add_hand_bisector(state, hand_bisector{.source = node,

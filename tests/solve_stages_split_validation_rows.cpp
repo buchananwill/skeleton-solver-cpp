@@ -94,13 +94,14 @@ void add_split_validation_rows()
     }
     add_test("skeleton.solve_stages.splits.validating.weighted_from_end_unborn", check_weighted_from_end_unborn);
     add_test("skeleton.solve_stages.splits.validating.weighted_to_end_unborn", check_weighted_to_end_unborn);
-    add_test("skeleton.solve_stages.splits.validating.weighted_end_reaches_instigator", check_weighted_end_reaches_instigator);
-    std::vector<diverging_row> const diverging_rows{
-        {.name = "to_end", .end = strike_to_end, .source = node_id{1}},
-        {.name = "from_end", .end = strike_from_end, .source = node_id{2}}};
+    add_test("skeleton.solve_stages.splits.validating.weighted_end_reaches_instigator",
+             check_weighted_end_reaches_instigator);
+    std::vector<diverging_row> const diverging_rows{{.name = "to_end", .end = strike_to_end, .source = node_id{1}},
+                                                    {.name = "from_end", .end = strike_from_end, .source = node_id{2}}};
     for (auto const& row : diverging_rows)
     {
-        add_test("skeleton.solve_stages.splits.validating." + row.name + "_diverging_refuses", [row] { check_diverging_end(row); });
+        add_test("skeleton.solve_stages.splits.validating." + row.name + "_diverging_refuses",
+                 [row] { check_diverging_end(row); });
     }
     add_test("skeleton.solve_stages.splits.validating.end_reached_exactly_refuses", check_end_reached_exactly_refuses);
     add_test("skeleton.solve_stages.splits.validating.end_inside_the_wall_validates",

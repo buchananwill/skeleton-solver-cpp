@@ -112,8 +112,9 @@ std::optional<split_offset> find_offset_via_incenter(solver_state const& state, 
     }
     ray_intersection const met = intersect_rays(instigator_ray, make_edge_ray(solved, to_edge_id(wall)),
                                                 state.tolerances.lane, state.tolerances.resolution);
-    return make_split_offset(instigator_ray, ray_distance{along},
-       arrival{.distance = arrival_distance{distance}, .weight = edge_weight{pricing->clockwise.value}}, met.kind);
+    return make_split_offset(
+        instigator_ray, ray_distance{along},
+        arrival{.distance = arrival_distance{distance}, .weight = edge_weight{pricing->clockwise.value}}, met.kind);
 }
 
 std::optional<split_offset> find_offset_by_direct_strike(solver_state const& state, edge_id instigator,
@@ -130,7 +131,8 @@ std::optional<split_offset> find_offset_by_direct_strike(solver_state const& sta
     double const along =
         forward.first.value * pricing->towards_wall.value * pricing->clockwise.value / pricing->divisor.value;
     double const distance = along * pricing->against_parent.value;
-    return make_split_offset(make_edge_ray(solved, instigator), ray_distance{along},
+    return make_split_offset(
+        make_edge_ray(solved, instigator), ray_distance{along},
         arrival{.distance = arrival_distance{distance}, .weight = edge_weight{pricing->clockwise.value}}, forward.kind);
 }
 

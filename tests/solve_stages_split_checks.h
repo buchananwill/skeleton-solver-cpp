@@ -30,7 +30,8 @@ struct expected_split
 };
 
 [[nodiscard]] skeleton_solver::detail::wavefront_segment
-make_struck_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from, skeleton_solver::detail::segment_to_id to);
+make_struck_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
+                    skeleton_solver::detail::segment_to_id to);
 void expect_split(split_result actual, expected_split expected);
 // A split that is there, or a failed row and a default event.
 [[nodiscard]] skeleton_solver::detail::collision_event unwrap_split(split_result actual);
