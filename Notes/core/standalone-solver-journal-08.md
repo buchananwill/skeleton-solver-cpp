@@ -392,6 +392,9 @@ For the lead:
     to main. The lead reads the user's "full uncached run" as including both targets.
   - It goes early among the post-freeze work, since it speeds everything after it. Which checks dominate is unmeasured
     and is measured first.
+  - **AMENDED by the user, 2026-12-21:** Standard CI is cached and runs ARM64 only for files whose directives branch on
+    the architecture, today tests/fp_control_register.h and .cpp, 2 of 472 rather than the 6 that hold any conditional.
+    A merge to main lints every file on both targets with no cache.
 
 ## Findings
 
