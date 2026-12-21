@@ -17,6 +17,7 @@ import gate_checks
 import lint_proof
 import programs
 import toolchains
+from lint_waivers import WAIVERS
 from programs import SYSTEM32
 from toolchains import REPOSITORY
 
@@ -82,7 +83,8 @@ def seed_repository(root: Path) -> None:
 
 
 def seed_source_inputs(root: Path) -> None:
-    """What the source checks read, copied from the real tree: for a test of `check` over a tree that meets them."""
+    """What the source checks read, copied from the real tree, with the waivers of the files copied: for a test of
+    `check` over a tree of `copy_tools` that meets them."""
     for name in gate_checks.SOURCE_INPUTS:
         source = REPOSITORY / name
         if source.is_dir():
@@ -90,6 +92,10 @@ def seed_source_inputs(root: Path) -> None:
         else:
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(source, root / name)
+    # A copied file needs its waivers to pass, and a waiver of a file that was not copied would be stale.
+    kept = [tuple(each) for each in WAIVERS if (root / each.path).is_file()]
+    with (root / "Scripts" / "lint_waivers.py").open("a", encoding="utf-8") as waivers:
+        waivers.write(f"WAIVERS = tuple(Waiver(*each) for each in {kept!r})\n")
 
 
 def copy_tools(root: Path) -> None:
