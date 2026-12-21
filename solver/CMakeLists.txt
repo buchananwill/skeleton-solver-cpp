@@ -37,7 +37,11 @@ add_library(skeleton_solver_core STATIC
     src/causality_check.cpp
     src/graph_denormalisation.cpp
     src/wavefront_links.cpp
-    src/arrivals.cpp)
+    src/arrivals.cpp
+    src/wall_queries.cpp
+    src/split_validation.cpp
+    src/split_offset.cpp
+    src/split_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)
