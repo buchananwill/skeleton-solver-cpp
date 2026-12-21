@@ -18,7 +18,8 @@ enum class planted_file {
     prepared_boundary,
     boundary_index,
     numeric_index,
-    numeric_group
+    numeric_group,
+    solve_index
 };
 
 struct planted_fault

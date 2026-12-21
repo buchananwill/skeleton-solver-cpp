@@ -1,4 +1,5 @@
 #include "case_paths.h"
+#include "consume_digits.h"
 #include "provenance.h"
 #include "record_reader.h"
 #include "record_runs.h"
@@ -20,7 +21,7 @@ namespace detail
 {
 [[nodiscard]] solve_case_entry read_solve_case_entry(record_reader& reader);
 [[nodiscard]] deviation_name read_deviation_name(record_reader& reader);
-[[nodiscard]] std::string make_solve_oracle_path(solve_case_entry const& entry, std::string_view extension);
+[[nodiscard]] std::string make_oracle_path(solve_case_entry const& entry, std::string_view extension);
 }
 
 read_result<std::vector<solve_case_entry>> read_solve_index(std::string_view text)
@@ -34,12 +35,12 @@ read_result<std::vector<solve_case_entry>> read_solve_index(std::string_view tex
 
 std::string make_solve_case_path(solve_case_entry const& entry)
 {
-    return detail::make_solve_oracle_path(entry, ".case");
+    return detail::make_oracle_path(entry, ".case");
 }
 
 std::string make_solve_trace_path(solve_case_entry const& entry)
 {
-    return detail::make_solve_oracle_path(entry, ".trace");
+    return detail::make_oracle_path(entry, ".trace");
 }
 
 namespace detail
@@ -51,16 +52,18 @@ solve_case_entry read_solve_case_entry(record_reader& reader)
                             .deviation = read_optional(reader, read_deviation_name)};
 }
 
-// The register's `diff_` and the digits of its number, two at least.
 deviation_name read_deviation_name(record_reader& reader)
 {
     constexpr std::string_view prefix = "diff_";
-    constexpr std::size_t least_digits = 2;
+    constexpr std::size_t register_digits = 2;
     std::string const word = read_path_word(reader);
-    bool const has_prefix = word.starts_with(prefix);
-    std::string_view const digits = has_prefix ? std::string_view{word}.substr(prefix.size()) : std::string_view{};
-    bool const is_deviation =
-        has_prefix && digits.size() >= least_digits && digits.find_first_not_of("0123456789") == std::string_view::npos;
+    std::string_view rest{word};
+    bool const has_prefix = rest.starts_with(prefix);
+    if (has_prefix)
+    {
+        rest.remove_prefix(prefix.size());
+    }
+    bool const is_deviation = has_prefix && consume_digits(rest) == register_digits && rest.empty();
     if (!is_deviation)
     {
         reader.fail(read_fault::invalid_value);
@@ -68,7 +71,7 @@ deviation_name read_deviation_name(record_reader& reader)
     return deviation_name{word};
 }
 
-std::string make_solve_oracle_path(solve_case_entry const& entry, std::string_view extension)
+std::string make_oracle_path(solve_case_entry const& entry, std::string_view extension)
 {
     return join_case_path(path_directory{"solve"}, case_group{entry.family.value}, case_leaf{entry.name.value},
                           path_extension{extension});

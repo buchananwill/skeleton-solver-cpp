@@ -1,7 +1,12 @@
 #include "corpus_read.h"
+#include "expect_read.h"
+#include "oracle_reader_solve_index_samples.h"
+#include "planted_rows.h"
 #include "planted_text.h"
 #include "suites.h"
 #include "test_registry.h"
+
+#include <skeleton_solver/input_refusal.h>
 
 #include <gtest/gtest.h>
 
@@ -9,12 +14,14 @@
 #include <array>
 #include <cstddef>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <set>
+#include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/solve_index.h>
 #include <string>
-#include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -23,68 +30,83 @@ namespace skeleton_solver_tests
 namespace detail
 {
 using skeleton_solver_oracle::read_fault;
+using skeleton_solver_oracle::solve_case_entry;
 
-struct solve_index_fault
-{
-    std::string_view name;
-    replaced_lines from;
-    replacing_text to;
-    read_fault fault{};
-    int line{};
-};
-
-inline constexpr std::string_view sample_solve_index = R"(skeleton_solve_index 1
-upstream 206b78d9c5604c3f42eea67ad9ea30da7d26be00
-runtime node 24.6.0 v8 13.6 win32 x64
-compiler typescript 5.9.3 3ae902c9
-cases 2
-case exhibits seed_795 -
-case sort regular_27 diff_67
-end
-)";
-
-inline constexpr std::array<solve_index_fault, 9> solve_index_faults{{
+inline constexpr std::array<planted_fault, 13> solve_index_faults{{
     {.name = "format_of_the_corpus_index",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"skeleton_solve_index 1"},
      .to = replacing_text{"skeleton_index 1"},
      .fault = read_fault::wrong_format,
      .line = 1},
     {.name = "count_unmet",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"cases 2"},
      .to = replacing_text{"cases 3"},
      .fault = read_fault::inconsistent_count,
      .line = 5},
     {.name = "deviation_not_a_register_name",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case sort regular_27 diff_67"},
      .to = replacing_text{"case sort regular_27 deviation_67"},
      .fault = read_fault::invalid_value,
      .line = 7},
     {.name = "deviation_without_digits",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case sort regular_27 diff_67"},
      .to = replacing_text{"case sort regular_27 diff_"},
      .fault = read_fault::invalid_value,
      .line = 7},
     {.name = "deviation_with_one_digit",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case sort regular_27 diff_67"},
      .to = replacing_text{"case sort regular_27 diff_7"},
      .fault = read_fault::invalid_value,
      .line = 7},
+    {.name = "deviation_with_three_digits",
+     .file = planted_file::solve_index,
+     .from = replaced_lines{"case sort regular_27 diff_67"},
+     .to = replacing_text{"case sort regular_27 diff_670"},
+     .fault = read_fault::invalid_value,
+     .line = 7},
+    {.name = "deviation_with_leading_zeros",
+     .file = planted_file::solve_index,
+     .from = replaced_lines{"case sort regular_27 diff_67"},
+     .to = replacing_text{"case sort regular_27 diff_067"},
+     .fault = read_fault::invalid_value,
+     .line = 7},
     {.name = "deviation_with_a_letter",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case sort regular_27 diff_67"},
      .to = replacing_text{"case sort regular_27 diff_6x"},
      .fault = read_fault::invalid_value,
      .line = 7},
     {.name = "deviation_column_missing",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case exhibits seed_795 -"},
      .to = replacing_text{"case exhibits seed_795"},
      .fault = read_fault::wrong_value_count,
      .line = 6},
+    {.name = "surplus_column",
+     .file = planted_file::solve_index,
+     .from = replaced_lines{"case sort regular_27 diff_67"},
+     .to = replacing_text{"case sort regular_27 diff_67 1"},
+     .fault = read_fault::wrong_value_count,
+     .line = 7},
     {.name = "family_leaves_directory",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"case exhibits seed_795 -"},
      .to = replacing_text{"case ../exhibits seed_795 -"},
      .fault = read_fault::invalid_value,
      .line = 6},
+    {.name = "name_not_a_path_word",
+     .file = planted_file::solve_index,
+     .from = replaced_lines{"case sort regular_27 diff_67"},
+     .to = replacing_text{"case sort Regular_27 diff_67"},
+     .fault = read_fault::invalid_value,
+     .line = 7},
     {.name = "record_after_the_cases",
+     .file = planted_file::solve_index,
      .from = replaced_lines{"end"},
      .to = replacing_text{"case sort regular_23 -\nend"},
      .fault = read_fault::inconsistent_count,
@@ -92,71 +114,107 @@ inline constexpr std::array<solve_index_fault, 9> solve_index_faults{{
 }};
 
 inline constexpr std::size_t committed_solve_count = 136;
+inline constexpr std::size_t committed_deviation_count = 1;
 
 void check_sample_is_read();
-void check_solve_index_fault(solve_index_fault const& planted);
 void check_committed_solve_index();
-void check_committed_solve_files(std::vector<skeleton_solver_oracle::solve_case_entry> const& entries);
+void check_committed_deviation(std::vector<solve_case_entry> const& entries);
+void check_committed_families(std::vector<solve_case_entry> const& entries);
+void check_solve_entry_files(solve_case_entry const& entry);
+void add_committed_solve_rows();
+[[nodiscard]] std::vector<solve_case_entry> read_committed_solve_entries();
 }
 
 void add_oracle_reader_solve_index_tests()
 {
     add_test("skeleton.oracle_reader.solve_index.sample", detail::check_sample_is_read);
     add_test("skeleton.oracle_reader.solve_index.committed", detail::check_committed_solve_index);
-    for (auto const& planted : detail::solve_index_faults)
-    {
-        add_test("skeleton.oracle_reader.solve_index_faults." + std::string{planted.name},
-                 [planted] { detail::check_solve_index_fault(planted); });
-    }
+    detail::add_fault_rows("skeleton.oracle_reader.solve_index_faults", detail::solve_index_faults);
+    detail::add_committed_solve_rows();
 }
 
 namespace detail
 {
 void check_sample_is_read()
 {
-    auto const result = skeleton_solver_oracle::read_solve_index(sample_solve_index);
-    ASSERT_TRUE(std::holds_alternative<std::vector<skeleton_solver_oracle::solve_case_entry>>(result));
-    auto const& entries = std::get<std::vector<skeleton_solver_oracle::solve_case_entry>>(result);
-    ASSERT_EQ(entries.size(), 2U);
-    EXPECT_EQ(entries[0].family.value, "exhibits");
-    EXPECT_EQ(entries[0].name.value, "seed_795");
-    EXPECT_FALSE(entries[0].deviation.has_value());
-    EXPECT_EQ(entries[1].family.value, "sort");
-    EXPECT_EQ(entries[1].name.value, "regular_27");
-    EXPECT_EQ(entries[1].deviation, std::optional{skeleton_solver_oracle::deviation_name{"diff_67"}});
-    EXPECT_EQ(skeleton_solver_oracle::make_solve_case_path(entries[1]), "solve/sort/regular_27.case");
-    EXPECT_EQ(skeleton_solver_oracle::make_solve_trace_path(entries[1]), "solve/sort/regular_27.trace");
-}
-
-void check_solve_index_fault(solve_index_fault const& planted)
-{
-    std::optional<std::string> const text = replace_lines(sample_solve_index, planted.from, planted.to);
-    ASSERT_TRUE(text.has_value()) << "the sample does not hold the replaced lines once";
-    EXPECT_TRUE(has_fault(get_failure(skeleton_solver_oracle::read_solve_index(*text)), planted.fault, planted.line));
-}
-
-void check_committed_solve_index()
-{
-    std::optional<std::vector<skeleton_solver_oracle::solve_case_entry>> const entries =
-        read_parsed("solve/index.txt", skeleton_solver_oracle::read_solve_index);
+    std::optional<std::vector<solve_case_entry>> const entries =
+        expect_read(skeleton_solver_oracle::read_solve_index(sample_solve_index));
     if (!entries)
     {
         return;
     }
-    std::set<std::string> paths;
-    std::ranges::transform(*entries, std::inserter(paths, paths.end()), skeleton_solver_oracle::make_solve_case_path);
-    EXPECT_EQ(paths.size(), committed_solve_count);
-    EXPECT_EQ(std::ranges::count_if(*entries, [](auto const& entry) { return entry.deviation.has_value(); }), 1);
-    check_committed_solve_files(*entries);
+    ASSERT_EQ(entries->size(), 2U);
+    EXPECT_EQ((*entries)[0].family.value, "exhibits");
+    EXPECT_EQ((*entries)[0].name.value, "seed_795");
+    EXPECT_FALSE((*entries)[0].deviation.has_value());
+    EXPECT_EQ((*entries)[1].family.value, "sort");
+    EXPECT_EQ((*entries)[1].name.value, "regular_27");
+    EXPECT_EQ((*entries)[1].deviation, std::optional{skeleton_solver_oracle::deviation_name{"diff_67"}});
+    EXPECT_EQ(skeleton_solver_oracle::make_solve_case_path((*entries)[1]), "solve/sort/regular_27.case");
+    EXPECT_EQ(skeleton_solver_oracle::make_solve_trace_path((*entries)[1]), "solve/sort/regular_27.trace");
 }
 
-void check_committed_solve_files(std::vector<skeleton_solver_oracle::solve_case_entry> const& entries)
+void check_committed_solve_index()
 {
+    std::vector<solve_case_entry> const entries = read_committed_solve_entries();
+    std::set<std::string> paths;
+    std::ranges::transform(entries, std::inserter(paths, paths.end()), skeleton_solver_oracle::make_solve_case_path);
+    EXPECT_EQ(paths.size(), committed_solve_count);
+    check_committed_deviation(entries);
+    check_committed_families(entries);
+}
+
+void check_committed_deviation(std::vector<solve_case_entry> const& entries)
+{
+    std::vector<solve_case_entry> deviating;
+    std::ranges::copy_if(entries, std::back_inserter(deviating),
+                         [](solve_case_entry const& entry) { return entry.deviation.has_value(); });
+    ASSERT_EQ(deviating.size(), committed_deviation_count);
+    EXPECT_EQ(deviating.front().family.value, "sort");
+    EXPECT_EQ(deviating.front().name.value, "regular_27");
+    EXPECT_EQ(deviating.front().deviation, std::optional{skeleton_solver_oracle::deviation_name{"diff_67"}});
+}
+
+void check_committed_families(std::vector<solve_case_entry> const& entries)
+{
+    std::map<std::string, std::ptrdiff_t> counts;
     for (auto const& entry : entries)
     {
-        EXPECT_TRUE(read_oracle_file(skeleton_solver_oracle::make_solve_case_path(entry)).has_value());
-        EXPECT_TRUE(read_oracle_file(skeleton_solver_oracle::make_solve_trace_path(entry)).has_value());
+        ++counts[entry.family.value];
     }
+    std::map<std::string, std::ptrdiff_t> const roster{
+        {"exhibits", 4}, {"roster_reversed", 72}, {"weighted_rosters", 53}, {"unwound", 3},
+        {"sort", 2},     {"branches", 2}};
+    EXPECT_EQ(counts, roster);
+}
+
+void add_committed_solve_rows()
+{
+    for (auto const& entry : read_committed_solve_entries())
+    {
+        add_test("skeleton.oracle_reader.solve_index.files." + entry.family.value + "." + entry.name.value,
+                 [entry] { check_solve_entry_files(entry); });
+    }
+}
+
+// A refused case has no trace: the reference run records none for it.
+void check_solve_entry_files(solve_case_entry const& entry)
+{
+    std::optional<skeleton_solver_oracle::case_record> const record =
+        read_parsed(skeleton_solver_oracle::make_solve_case_path(entry), skeleton_solver_oracle::read_case);
+    if (!record || std::holds_alternative<skeleton_solver::input_refusal>(record->outcome))
+    {
+        return;
+    }
+    // The row's assertion is that the file is read: read_oracle_file fails the test with the fault.
+    static_cast<void>(read_oracle_file(skeleton_solver_oracle::make_solve_trace_path(entry)));
+}
+
+std::vector<solve_case_entry> read_committed_solve_entries()
+{
+    std::optional<std::vector<solve_case_entry>> entries =
+        read_parsed("solve/index.txt", skeleton_solver_oracle::read_solve_index);
+    return std::move(entries).value_or(std::vector<solve_case_entry>{});
 }
 }
 }
