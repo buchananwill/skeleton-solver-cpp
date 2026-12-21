@@ -323,6 +323,36 @@ For the lead:
   - Style F8 (a second strong type for the family name) is declined: proof §1 fixes the split and moving `family_name`
     would touch 27 includers for nothing this unit needs. The missing pun-check rows for the new public types are added
     to public_types_pun_checks.cpp (foundation 23), append-only.
+- **379. The wavefront_invariants pair of node 7 unit 21 stays dormant (compiled by nothing, registered by nothing)
+  until unit 19 lands solver/src/step_driver.h with `step_input` declared exactly as single-loop-decisions.md §1 does,
+  and unit 19 enables it** (17cf516 on feature/n7-unit-21-invariants).
+  - Reason: `find_wavefront_breaches` takes `std::span<step_input const>`, and `step_input` is unit 19's type. A header
+    made earlier by another unit would invent a second home for the type. Unit 19's brief names the three edits that
+    enable it (two sources in tests/CMakeLists.txt, `add_wavefront_invariants_tests()` in test_main.cpp, 12 manifest
+    rows) and carries the working note's list of row names.
+  - The roadmap's node 7 row, which still lists the jittered-ring-clearance note as to do, is corrected at integration,
+    not on the branch.
+- **380. Rulings on node 9 units 1 and 2 (caca14a), cycle 1: both reports are accepted and go to one fresh implementer
+  on the same branch and worktree.**
+  - Safety F1 to F5: no camera with scale 0, NaN or infinity is ever produced or kept. A zero-size canvas, an
+    overflowing extent and a tiny extent give no fit (nothing), not a degenerate camera; the wheel cannot strand a view
+    at scale 0; the box centre is computed without overflowing for finite vertices (low/2 + high/2); pan and rescale
+    report no outcome rather than a NaN centre; map_to_canvas and map_to_caller agree on refusing at scale 0.
+  - Safety F6 to F10: rows are added for each missing case the review lists (zero-size canvas, overflowing extent, no
+    loops or vertices, NaN, infinite and huge wheel turns, scale 0, pan at scale 0 or a non-finite centre, insert on a
+    one- and zero-vertex loop, add_hole with non-finite, zero and negative half sides, weighted reverse of odd,
+    one-vertex and empty loops).
+  - Safety F11 (a*b + c contraction in canvas_view.cpp on the fma presets): the implementer finds how the demo's
+    existing drawing code is protected on those presets and follows it; if the code is exposed it is fixed, otherwise
+    the rebuttal cites the protection. Safety F12: the two `box_size` names are made not to clash.
+  - Style: all 22 findings are accepted except two. `get_value` stays public beside `find_index` because they share the
+    header and report_lines needs it (SSC.D289's Q14 named `find_index` and the move carries both); the oracle reader's
+    duplicate `get_value` is declined, since the drawing cannot link the reader. The camera test file is split as the
+    edit rows are; the range checks in edit.cpp are one helper; pick_lesser and pick_greater give way to `(std::min)`
+    and `(std::max)` as panel_view.cpp and page.cpp use them, if lint permits.
+  - The spec lines that disagree with the rulings (worker §1, demo 52, the inspection and pointer rosters, viewer 18, 22
+    and 37, demo §4, and the moved header) are fixed in one documentation commit by the revision's implementer, except
+    demo 52, which is unit 6's.
 
 ## Findings
 
