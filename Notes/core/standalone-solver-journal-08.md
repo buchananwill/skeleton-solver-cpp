@@ -257,6 +257,10 @@ For the lead:
     decision 6.
   - Events decision 5, single-loop decision 6 and the difference register are amended once the splits unit is on the
     arc, since it moves text in the events spec. layer_links itself waits for the freeze to lift.
+- **331. The user, 2026-12-21: agent-check and validate-changes are kept.** The user keeps them if they cause no issue.
+  Neither is part of check, test or verify, so no gate depends on them. Their audit findings (F9, F23 to F26, F36 to
+  F40) are real faults in their own answers, and are fixed as audit fixes, F36 and F37 by naming them in CLAUDE.md's
+  command table and in the foundation spec.
 
 ## Findings
 
