@@ -19,6 +19,8 @@ inline constexpr skeleton_solver::edge_id strike_from_end{5};
 inline constexpr skeleton_solver::edge_id strike_to_end{6};
 inline constexpr skeleton_solver::exterior_id strike_wall{1};
 
+// The strip (0, 0), (0, 2), (8, 2), (8, 0), with no bisector.
+[[nodiscard]] skeleton_solver::detail::solver_state make_strip_state();
 // Vertical ends let the instigator strike anywhere strictly between x = 0 and x = 8 on the moving top wall.
 [[nodiscard]] skeleton_solver::detail::solver_state make_strike_state(skeleton_solver::vector2 instigator_basis);
 [[nodiscard]] skeleton_solver::detail::solver_state make_two_segment_strike_state();

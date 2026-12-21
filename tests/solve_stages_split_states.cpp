@@ -23,7 +23,6 @@ using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 
-[[nodiscard]] solver_state make_strip_state();
 [[nodiscard]] solver_state make_ringed_strip(hand_bisector instigator, vector2 from_basis);
 void add_downward_ends(solver_state& state, vector2 from_basis);
 

@@ -21,7 +21,7 @@ using hand_weight = skeleton_solver::strong_value<struct hand_weight_tag, double
 struct hand_event
 {
     hand_distance distance{};
-    skeleton_solver::vector2 position;
+    skeleton_solver::vector2 position{};
     hand_instigator instigator{};
     hand_target target{};
     skeleton_solver::detail::collision_type type{skeleton_solver::detail::collision_type::interior_pair};

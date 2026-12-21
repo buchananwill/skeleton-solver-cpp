@@ -22,4 +22,10 @@ void add_ladder_rows();
 void add_ladder_apply_rows();
 void add_event_order_rows();
 void add_coincidence_rows();
+void add_pricing_kind_rows();
+void add_pricing_head_on_rows();
+void add_pricing_event_rows();
+void add_pricing_bound_rows();
+void add_memo_rows();
+void add_best_event_rows();
 }

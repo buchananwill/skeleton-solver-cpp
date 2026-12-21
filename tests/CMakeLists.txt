@@ -143,6 +143,15 @@ add_executable(skeleton_solver_tests
     solve_stages_coincidence_tests.cpp
     solve_stages_event_order_pun_checks.cpp
     solve_stages_coincidence_pun_checks.cpp
+    solve_stages_pricing_checks.cpp
+    solve_stages_pricing_states.cpp
+    solve_stages_pricing_kind_rows.cpp
+    solve_stages_pricing_head_on_rows.cpp
+    solve_stages_pricing_event_rows.cpp
+    solve_stages_pricing_bound_rows.cpp
+    solve_stages_memo_rows.cpp
+    solve_stages_best_event_rows.cpp
+    solve_stages_pricing_pun_checks.cpp
     geometry_tests.cpp
     geometry_scenes.cpp
     geometry_check_tests.cpp

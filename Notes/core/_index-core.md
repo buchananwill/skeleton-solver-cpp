@@ -93,6 +93,8 @@ date: 2026-12-17
   `minimum` keeps -0 over a held +0.
 - [Fast hypotenuse contract untested](./ISSUE-fast-hypotenuse-contract-untested.md): issue: no test violates the
   `assert` of `compute_hypotenuse`.
+- [Failure not memoised untestable](./ISSUE-failure-not-memoised-untestable.md): issue: no input tells "a failure is
+  not memoised" from "a reflex instigator is never memoised".
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.
