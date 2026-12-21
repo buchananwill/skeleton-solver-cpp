@@ -162,6 +162,9 @@ For the lead:
   definitions of skeleton_solver_imgui in demo/third_party/CMakeLists.txt at 8f0d78a are missing from the window flags
   in Scripts/lint_tidy.py. Keep the viewer C compiler spelling cl. The viewer spec gives it literally, and the inherited
   absolute path describes C++ in the parent preset. No change to that pin.
+  - **AMENDED:** Its second half is reversed: viewer check at c171e07 refuses 'relative path in the cache:
+    CMAKE_C_COMPILER is cl', so the windows_viewer preset gives the C compiler the same absolute path form as its parent
+    gives C++, and the viewer spec is amended to match. The two ImGui definitions stand.
 - **314. Hold the unit 8 and 9 fast switch until a targeted differential passes.** Under SSC.D292 and SSC.D293, SSC.F120
   precludes using the global run as proof of unchanged bits. Keep the scaled implementation on existing sites. Check
   events 48, 50 and 52 in isolation before combining 71932f8 and 865f055, since the name compute_hypotenuse changes
