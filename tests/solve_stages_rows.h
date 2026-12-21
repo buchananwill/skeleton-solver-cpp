@@ -18,4 +18,6 @@ void add_split_offset_rows();
 void add_bisector_birth_rows();
 void add_bisector_bound_rows();
 void add_bisector_first_rows();
+void add_ladder_rows();
+void add_ladder_apply_rows();
 }

@@ -42,7 +42,10 @@ add_library(skeleton_solver_core STATIC
     src/split_validation.cpp
     src/split_offset.cpp
     src/split_events.cpp
-    src/bisection.cpp)
+    src/bisection.cpp
+    src/diagnostic_construction.cpp
+    src/terminal_ladder.cpp
+    src/parallel_closure.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)

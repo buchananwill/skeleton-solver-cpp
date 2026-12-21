@@ -20,5 +20,7 @@ void add_solve_stages_tests()
     detail::add_bisector_birth_rows();
     detail::add_bisector_bound_rows();
     detail::add_bisector_first_rows();
+    detail::add_ladder_rows();
+    detail::add_ladder_apply_rows();
 }
 }
