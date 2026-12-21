@@ -344,6 +344,8 @@ For the lead:
   the integrator's brief had from the older commit.
 - **349. The user, 2026-12-21: The roadmap gains a spike: a Bevy wrapper.** It asks whether Bevy can use the library
   through a wrapper or needs a Rust port. It is not a node, nothing waits on it, and it is not scheduled.
+- **350. The user, 2026-12-21: The Bevy spike launches when the freeze lifts, beside the close of nodes 7 and 9.** A
+  failed web build would not by itself rule out a wrapper: the TypeScript solver already serves browsers with three.js.
 
 ## Findings
 
