@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 6 Journal
 
-**This is the head of the thread**, continuing [session 5](standalone-solver-journal-05.md). Decisions continue at 306
-and findings at F117, cited project-wide as SSC.D306 and SSC.F117.
+**Superseded as head by [session 7](standalone-solver-journal-07.md),** closed at resuming the arc after the lint lock
+merge on 2026-12-20 with decision 310 and finding F118. Continues [session 5](standalone-solver-journal-05.md).
+Decisions continue at 306 and findings at F117, cited project-wide as SSC.D306 and SSC.F117.
 
 ## Reading order for a fresh context
 

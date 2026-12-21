@@ -1241,6 +1241,8 @@ For the lead:
   - **F9 declined:** `make_wall_segment`'s `value_or(source)` stays: a target is never absent on a graph from
     `make_exterior_graph` (SSC.D262's contract, stated in the header's comment since SSC.D262); upstream's `target!` has
     no exception-free equivalent in the library.
+  - **AMENDED by decision SSC.D311:** The oracle does not isolate the weighted reflex predicate. Retain the known red
+    and correct the evidence claim.
 - **291. Node 7's units 3 and 4 (feature/solver-links-arrivals, 20926c6) are merged into the arc branch on the
   verifier's record: 4,698 passed, none red, on `windows_clang_sanitised` with clang 22.1.8; G1's style review is in and
   G1 goes to a revision; the lead dispatches a catalogue of where a non-finite value can arise.**
@@ -1361,6 +1363,8 @@ For the lead:
     absent) and that node 10 treats as absent (recommended: it keeps the invariant as the user stated it and uses the
     type that already exists for absence); (b) keep +infinity as the one documented value and narrow scope 47 to "no
     NaN, and infinity only as `max_offset`'s unbounded value".
+  - **AMENDED by decision SSC.D314:** The name change alone would switch three calls without the parity evidence
+    required under SSC.D292.
 - **298. Unit 5, cycle 1, is ruled: the safety (7, per SSC.D295) and style (26, none unconfirmed) reports go to one
   fresh implementer, who merges the arc head first.**
   - **Style rulings:** the 566-line rows file splits by concern with a rows function per concern (F1, F26); the unit
@@ -1400,6 +1404,8 @@ For the lead:
     in the result and every snapshot, inside the solve it stays upstream's; scope 47 and 21 say the promise has no
     exception; proof 12's comparison reads a recorded `inf` as absent; the `diff_70` row pins a solved `pentagon_house`;
     node 10's decisions 14 and 47 and DIFF-69 say its tests read node 7's recorded results through that same reading.
+  - **AMENDED by finding SSC.F119:** Correct the geometry and restrict the equivalence to finite arrivals. Output policy
+    unchanged.
 - **301. The lead pauses new dispatches until the machine recovers and the lint limit lands, after the user reported 20
   to 30 active clang-tidy processes, memory at 56% and CPU pinned in the 90s (2026-12-19).**
   - **The cause is the one SSC.D296 recorded:** about seventeen delegates are active and several run `check` at once,
@@ -1461,6 +1467,7 @@ For the lead:
     are not output, SSC.D43); TS `every()` is ported literally (the first arrival is compared with itself, so a NaN
     first arrival refuses the anchor); rung 77's degenerate-before-parallel order cannot be told apart by output, so the
     rows cover the two orders that can.
+  - **AMENDED by decision SSC.D312:** The two closure orders are distinguishable on a hand state with a small tilt.
 - **305. The user, 2026-12-19: The user disputes the lead's account of the infinite `max_offset`, 2026-12-19: agrees
   that absent and +infinity have the same effect in the solver, but finds "bisectors whose rays meet no wall"
   nonsensical, since every interior bisector of a valid polygon must strike an exterior wall somewhere.**
@@ -1473,6 +1480,8 @@ For the lead:
   - **SSC.D300's amendment is unaffected in effect** (absent and +infinity clamp nothing alike, which the user agrees
     with); if the trace shows the infinite value is only a working artefact, the case for returning it absent is
     stronger, and the lead will say so.
+  - **AMENDED by finding SSC.F119:** The birth scan tests open wall segments. The moving-front explanation was
+    inaccurate.
 
 ## Findings
 

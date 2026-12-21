@@ -78,4 +78,5 @@ date: 2026-12-17
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.
 - [Session 4 journal](./standalone-solver-journal-04.md) records the fourth session.
 - [Session 5 journal](./standalone-solver-journal-05.md) includes the handover for nodes 7 to 10.
-- [Session 6 journal](./standalone-solver-journal-06.md) is the current head of the `SSC` arc.
+- [Session 6 journal](./standalone-solver-journal-06.md) records lint scheduling and the lint lock.
+- [Session 7 journal](./standalone-solver-journal-07.md) is the current head of the `SSC` arc.
