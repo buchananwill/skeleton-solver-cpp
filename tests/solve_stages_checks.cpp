@@ -48,10 +48,21 @@ prepared_boundary make_weighted_boundary()
 
 prepared_boundary make_holed_boundary()
 {
-    return make_boundary(
-        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)},
-        {{.start = skeleton_solver::exterior_id{0}, .count = 4},
-         {.start = skeleton_solver::exterior_id{4}, .count = 4}});
+    return make_holed_quad_boundary(
+        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)});
+}
+
+prepared_boundary make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices)
+{
+    return make_boundary(std::move(vertices), {{.start = skeleton_solver::exterior_id{0}, .count = 4},
+                                               {.start = skeleton_solver::exterior_id{4}, .count = 4}});
+}
+
+skeleton_solver::graph make_scene_with_wall_basis(skeleton_solver::graph scene, skeleton_solver::exterior_id wall,
+                                                  skeleton_solver::vector2 basis)
+{
+    scene.edges[static_cast<std::size_t>(wall.value)].basis = basis;
+    return scene;
 }
 
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born)

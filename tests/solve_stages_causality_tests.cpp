@@ -16,7 +16,6 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <limits>
 #include <set>
 #include <string>
 #include <vector>
@@ -37,7 +36,6 @@ inline constexpr skeleton_solver::perceptual_floor_length default_floor{1e-6};
 inline constexpr skeleton_solver::perceptual_floor_length coarse_floor{0.125};
 inline constexpr to_unit_factor caller_units{1};
 inline constexpr to_unit_factor halved{0.5};
-inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
 
 struct causality_row
 {
@@ -59,7 +57,6 @@ void check_node_without_interior_edge_skipped();
 [[nodiscard]] std::vector<causality_row> make_direction_rows();
 [[nodiscard]] std::vector<causality_row> make_rate_rows();
 [[nodiscard]] std::vector<causality_row> make_skipped_edge_rows();
-[[nodiscard]] graph make_scene_with_wall_basis(graph scene, exterior_id wall, vector2 basis);
 
 void add_causality_rows()
 {
@@ -297,12 +294,6 @@ std::vector<causality_row> make_skipped_edge_rows()
         {.name = "edge_to_a_node_past_the_table_is_skipped", .scene = make_target_past_table_scene(), .expected = {}},
         {.name = "edge_from_a_node_past_the_table_is_skipped", .scene = make_source_past_table_scene(), .expected = {}},
     };
-}
-
-graph make_scene_with_wall_basis(graph scene, exterior_id wall, vector2 basis)
-{
-    scene.edges[static_cast<std::size_t>(wall.value)].basis = basis;
-    return scene;
 }
 
 // Edge 4 and 8 are rate violations, 5 an offset one, 6 a direction one and node 8 a clearance one: any order of the

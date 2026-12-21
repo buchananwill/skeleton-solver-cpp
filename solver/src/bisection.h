@@ -16,12 +16,11 @@ struct bisection // BisectionParams
     node_id source;
 };
 
-// initInteriorEdges: the first bisectors in exterior id order, then their rings. It cannot fail, as no edge is accepted
+// initInteriorEdges: the first bisectors in exterior id order, then their rings; it cannot fail, as no edge is accepted
 // before it.
 void initialise_wavefront(solver_state& state);
 
-// createBisectionInteriorEdge without addBisectionEdge's refusal, which bear_bisector makes; the new id has its slots
-// in `accepted` and `wavefront` when it returns.
+// createBisectionInteriorEdge without addBisectionEdge's refusal, which bear_bisector makes.
 [[nodiscard]] edge_id create_bisector(solver_state& state, bisection born);
 
 // bisectWithParams: a birth with an accepted parent fails, with `accepted_parent`, before anything changes.

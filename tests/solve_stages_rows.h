@@ -14,4 +14,5 @@ void add_arrival_comparison_rows();
 void add_arrival_construction_rows();
 void add_bisector_birth_rows();
 void add_bisector_bound_rows();
+void add_bisector_first_rows();
 }

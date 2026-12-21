@@ -14,6 +14,8 @@
 
 namespace skeleton_solver::detail
 {
+[[nodiscard]] std::size_t to_interior_slot(graph const& solved, edge_id id);
+
 edge_id to_edge_id(exterior_id wall)
 {
     return edge_id{wall.value};
@@ -56,12 +58,12 @@ node& get_node(graph& solved, node_id id)
 
 interior_edge const& get_interior_edge(graph const& solved, edge_id id)
 {
-    return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
+    return solved.interior_edges[to_interior_slot(solved, id)];
 }
 
 interior_edge& get_interior_edge(graph& solved, edge_id id)
 {
-    return solved.interior_edges[static_cast<std::size_t>(id.value - solved.num_exterior_nodes)];
+    return solved.interior_edges[to_interior_slot(solved, id)];
 }
 
 exterior_id get_clockwise_parent(graph const& solved, edge_id bisector)
@@ -92,8 +94,7 @@ ray make_edge_ray(graph const& solved, edge_id id)
 bool is_interior_edge(graph const& solved, edge_id id)
 {
     bool const is_past_walls = id.value >= solved.num_exterior_nodes;
-    return is_past_walls
-           && static_cast<std::size_t>(id.value - solved.num_exterior_nodes) < solved.interior_edges.size();
+    return is_past_walls && to_interior_slot(solved, id) < solved.interior_edges.size();
 }
 
 edge_rank get_edge_rank(graph const& solved, edge_id id)
@@ -122,6 +123,11 @@ bool is_accepted(solver_state const& state, edge_id id)
 bool is_live_bisector(solver_state const& state, edge_id id)
 {
     return is_interior_edge(state.graph, id) && !is_accepted(state, id);
+}
+
+std::size_t to_interior_slot(graph const& solved, edge_id id)
+{
+    return static_cast<std::size_t>(id.value - solved.num_exterior_nodes);
 }
 }
 

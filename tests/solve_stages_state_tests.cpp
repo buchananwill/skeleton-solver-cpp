@@ -77,7 +77,6 @@ void add_state_rows()
     add_test("skeleton.solve_stages.state.fresh_state", check_fresh_state);
     add_test("skeleton.solve_stages.state.edge_ranks", check_edge_ranks);
     add_test("skeleton.solve_stages.state.edge_rank_of_merged_birth_is_primary", check_merged_birth_rank);
-    constexpr double inward = 0.7071067811865476;
     // weighted_defect: at the convex corner of node 0, walls of weight 1 and 0.2 give the velocity (1, -0.5), whose dot
     // with the clockwise parent's basis (0, 1) is negative, which upstream reads as reflex.
     std::vector<reflex_row> const reflex_rows{
@@ -86,14 +85,14 @@ void add_state_rows()
          .bisector = hand_bisector{.source = node_id{3},
                                    .clockwise_parent = clockwise_parent_id{edge_id{3}},
                                    .widdershins_parent = widdershins_parent_id{edge_id{2}},
-                                   .basis = point(-inward, -inward)},
+                                   .basis = point(-diagonal_unit, -diagonal_unit)},
          .is_expected_reflex = true},
         {.name = "square_vertex_0",
          .boundary = make_square_boundary(),
          .bisector = hand_bisector{.source = node_id{0},
                                    .clockwise_parent = clockwise_parent_id{edge_id{0}},
                                    .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                   .basis = point(inward, inward)},
+                                   .basis = point(diagonal_unit, diagonal_unit)},
          .is_expected_reflex = false},
         {.name = "weighted_defect",
          .boundary = make_weighted_boundary(),
@@ -267,8 +266,8 @@ void check_merged_birth_rank()
 {
     solver_state state = make_square_state_with_bisectors(1);
     std::array<edge_id, 1> const ids{edge_id{4}};
-    node_id const merged = expect_value(
-        skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2.0 + 1e-9, 2.0)), node_id{-1});
+    node_id const merged =
+        expect_value(skeleton_solver::detail::terminate_edges_at_point(state, ids, point(2.0 + 1e-9, 2.0)));
     EXPECT_EQ(merged.value, 2);
     EXPECT_EQ(state.graph.nodes.size(), 4U);
     edge_id const born = add_hand_bisector(state, hand_bisector{.source = merged,

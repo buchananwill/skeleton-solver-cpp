@@ -30,6 +30,8 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_exterior_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_node_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_slot));
+SKELETON_SOLVER_CHECK_PARAMETERS(skeleton_solver::interior_edge const&(skeleton_solver::graph const&,
+                                                                       skeleton_solver::edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_clockwise_parent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_widdershins_parent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_weight));

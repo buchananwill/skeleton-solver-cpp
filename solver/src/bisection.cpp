@@ -9,6 +9,7 @@
 #include "number_semantics.h"
 #include "ray.h"
 #include "ray_intersection.h"
+#include "segment.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
@@ -16,6 +17,7 @@
 #include "step_failure.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
+#include "wall_time.h"
 #include "wavefront_links.h"
 
 #include <optional>
@@ -31,8 +33,7 @@ namespace skeleton_solver::detail
 void bound_by_walls(solver_state& state, edge_id bisector);
 [[nodiscard]] std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bisector, exterior_id wall);
 [[nodiscard]] bool is_ahead_on_both(ray_intersection hit);
-// solver-context.ts updateMaxOffset: a time below zero is ignored, and otherwise the minimum is kept, so zero and NaN
-// can be stored.
+// solver-context.ts updateMaxOffset; zero and NaN are stored on purpose, as upstream stores them (events 14).
 void update_max_offset(interior_edge& bisector, offset_time time);
 
 void initialise_wavefront(solver_state& state)
@@ -114,7 +115,8 @@ vector2 orient_by_parents(clockwise_basis clockwise, widdershins_basis widdershi
 {
     double const turn = cross(clockwise.value, widdershins.value);
     bool const is_straight = is_sine_below(clockwise.value, widdershins.value, resolution);
-    return turn < 0 && !is_straight ? negate(bisected.value) : bisected.value;
+    bool const is_clockwise_turn = turn < 0 && !is_straight;
+    return is_clockwise_turn ? negate(bisected.value) : bisected.value;
 }
 
 void bound_by_walls(solver_state& state, edge_id bisector)
@@ -138,23 +140,21 @@ std::optional<offset_time> find_wall_bound(solver_state const& state, edge_id bi
     graph const& solved = state.graph;
     edge_id const wall_edge = to_edge_id(wall);
     ray const bisector_ray = make_edge_ray(solved, bisector);
-    ray_intersection const from_source = intersect_rays(bisector_ray, make_edge_ray(solved, wall_edge),
-                                                        state.tolerances.lane, state.tolerances.resolution);
-    // The walls of a solver-built graph all have a target (SSC.D262), so the guard is unreachable; upstream asserts it.
-    std::optional<node_id> const target = get_edge(solved, wall_edge).target;
-    if (!is_ahead_on_both(from_source) || !target.has_value())
+    ray_intersection const source_hit = intersect_rays(bisector_ray, make_edge_ray(solved, wall_edge),
+                                                       state.tolerances.lane, state.tolerances.resolution);
+    if (!is_ahead_on_both(source_hit))
     {
         return std::nullopt;
     }
-    ray const from_target{.source = ray_source{get_node(solved, *target).position},
-                          .basis = ray_basis{negate(get_edge(solved, wall_edge).basis)}};
-    ray_intersection const from_end =
-        intersect_rays(bisector_ray, from_target, state.tolerances.lane, state.tolerances.resolution);
-    if (!is_ahead_on_both(from_end))
+    ray const end_ray{.source = ray_source{make_wall_segment(solved, wall).end.value},
+                      .basis = ray_basis{negate(get_edge(solved, wall_edge).basis)}};
+    ray_intersection const end_hit =
+        intersect_rays(bisector_ray, end_ray, state.tolerances.lane, state.tolerances.resolution);
+    if (!is_ahead_on_both(end_hit))
     {
         return std::nullopt;
     }
-    return offset_time{get_time(make_arrival(solved, bisector, ray_distance{from_source.first.value}))};
+    return offset_time{get_time(make_arrival(solved, bisector, ray_distance{source_hit.first.value}))};
 }
 
 bool is_ahead_on_both(ray_intersection hit)

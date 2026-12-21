@@ -9,6 +9,7 @@
 #include <skeleton_solver/vector2.h>
 
 #include <cstddef>
+#include <limits>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -16,6 +17,10 @@
 // The hand-written states and checks of the stage rows of skeleton.solve_stages.
 namespace skeleton_solver_tests::detail
 {
+inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+// The component of a unit vector along a diagonal, as the unit-length bases of a right-angled corner have it.
+inline constexpr double diagonal_unit = 0.7071067811865476;
+
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] skeleton_solver::detail::prepared_boundary
@@ -27,6 +32,13 @@ make_l_boundary(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
 
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
                                                                        std::vector<skeleton_solver::loop> loops);
+// Eight vertices: an outline of four, loops 0..3, then a hole of four, loops 4..7.
+[[nodiscard]] skeleton_solver::detail::prepared_boundary
+make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices);
+
+[[nodiscard]] skeleton_solver::graph make_scene_with_wall_basis(skeleton_solver::graph scene,
+                                                                skeleton_solver::exterior_id wall,
+                                                                skeleton_solver::vector2 basis);
 
 struct hand_bisector
 {
@@ -46,19 +58,18 @@ skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_
 // Gives an added edge its target, and so the target's in-edges and the source's out-edges.
 void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
 
-// Fails the row, naming what the step result held instead.
 void fail_wrong_alternative(std::string_view what);
 void expect_failure_kind(skeleton_solver::detail::step_failure_kind actual,
                          skeleton_solver::detail::step_failure_kind expected);
 
-// The value a step result holds; where it holds a failure, the row fails and `failed` comes back.
+// The value a step result holds; where it holds a failure, the row fails and the value is -1.
 template <typename Value>
-[[nodiscard]] Value expect_value(skeleton_solver::detail::step_result<Value> const& result, Value failed)
+[[nodiscard]] Value expect_value(skeleton_solver::detail::step_result<Value> const& result)
 {
     if (!std::holds_alternative<Value>(result))
     {
         fail_wrong_alternative("a failure where a value was expected");
-        return failed;
+        return Value{-1};
     }
     return std::get<Value>(result);
 }
