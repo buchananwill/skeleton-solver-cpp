@@ -244,6 +244,23 @@ For the lead:
     of wrong output.
   - Follow-up F1: read_back's callers can tell an unopened file and a bad read from an empty file.
   - After the batch's review, the final `verify all` runs on the head; a merge to main still needs the user's agreement.
+  - **AMENDED:** F2 needs no lint waiver: lint raises no finding on the plain loop, and a waiver that matches nothing is
+    stale (lint.py:117). The implementer's no-waiver ruling is upheld by the safety review of 23908cd..632b3a6. Also:
+    the first geometry entry point to call check_graph_shape must record the new refusal in solver's CHANGELOG.
+- **373. Audit-fix batch cycle 1 rulings (SSC.D372).** Both reports on 23908cd..632b3a6 are accepted and go to one fresh
+  implementer, and no second cycle runs unless the revision's diff is large.
+  - Style F1: one sign-bit helper, shared through bit_classification.h (2 includers) instead of a second copy beside
+    number_semantics' has_sign_bit; style F5's one-line reason for not using std::signbit stays at the helper. Compile
+    cost is no reason to decline.
+  - Style F2 and F9: read_back reuses the existing read_text rather than a third copy of the chunked read, keeping the
+    property that an unopened file and a bad read are told apart from an empty file.
+  - Style F3, F7 and safety F1: the old id-range check and the new slot check become one check, and the sum is compared
+    to the edge count instead of subtracting. The old malformed rows stay, since they test refusal and still fail if the
+    refusal goes; one of the two rows that end in the same state is dropped.
+  - Style F4: a one-line comment on the split_validation loop says why it is not copy_if. No waiver is written
+    (SSC.D372's amendment). Style F6, F8, F10 and the notes' form F11 to F14 (decision 14's lead sentence, the
+    166-column line, the amendment marker) are fixed.
+  - Safety finding 2 (no caller of check_graph_shape yet) needs no change.
 
 ## Findings
 
