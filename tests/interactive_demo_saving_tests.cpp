@@ -7,11 +7,12 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <ios>
-#include <iterator>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/source_failure.h>
@@ -134,7 +135,14 @@ std::string get_message(std::optional<skeleton_solver_demo::source_failure> cons
 std::string read_back(std::filesystem::path const& path)
 {
     std::ifstream file{path, std::ios::binary};
-    return std::string{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    std::string text;
+    std::array<char, 4096> chunk{};
+    while (file)
+    {
+        file.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        text.append(chunk.data(), static_cast<std::size_t>(file.gcount()));
+    }
+    return text;
 }
 
 void write_out(skeleton_solver_demo::file_path const& path, std::string_view text)
