@@ -221,13 +221,13 @@ class RootsTest(unittest.TestCase):
         llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
         built = {"Path": f"{llvm / 'bin'};{SYSTEM32};", "INCLUDE": f"{llvm / 'include'};{SYSTEM32}",
                  "VCINSTALLDIR": str(llvm), "LIB": str(llvm / "lib")}
-        self.assertEqual(toolchains.without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots),
+        self.assertEqual(toolchains.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots),
                          {"Path": f"{SYSTEM32};", "INCLUDE": str(SYSTEM32), "VCINSTALLDIR": str(llvm), "LIB": ""})
 
     def test_an_entry_outside_the_roots_is_refused_before_llvm_filtering_can_resolve_it(self):
         built = {"INCLUDE": f"{SYSTEM32};{FOREIGN}"}
         with mock.patch.object(os.path, "realpath", side_effect=str) as resolve, self.assertRaises(Refusal) as refused:
-            toolchains.without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots)
+            toolchains.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots)
         self.assertIn(FOREIGN, str(refused.exception))
         self.assertNotIn(mock.call(FOREIGN), resolve.call_args_list)
 

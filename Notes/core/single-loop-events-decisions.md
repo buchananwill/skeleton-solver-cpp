@@ -302,8 +302,8 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     within the angular resolution.
 12. **A bisector is reflex where the dot of its clockwise parent's basis and its own is below zero**, weights or none,
     as in upstream's `isReflexEdge`. The [weighted convex corner](./ISSUE-weighted-reflex-misclassified.md) is a
-    known red. Only the source trace isolates this predicate in the absence of oracle vectors for it (SSC.D311).
-    Worked examples give -0.707 for the L's vertex 3, so reflex, and +0.707 for the square's vertex 0.
+    known red. The oracle records no `is_reflex` value, so only the source trace gives upstream's value there
+    (SSC.D311). Worked: -0.707 for the L's vertex 3, so reflex, and +0.707 for the square's vertex 0.
 13. **A birth scans every wall but its two parents, in id order, to bound its life**: a wall counts where both
     distances are positive against its ray from its source node and again against its ray from its target node with
     the basis negated, so a NaN skips it (DIFF-27). The time kept is of the first intersection's travel.

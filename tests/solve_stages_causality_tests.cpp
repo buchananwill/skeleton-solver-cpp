@@ -1,9 +1,9 @@
 #include "causality_check.h"
 #include "solve_stages_causality_checks.h"
+#include "solve_stages_causality_rate_rows.h"
 #include "solve_stages_causality_row.h"
 #include "solve_stages_causality_scenes.h"
 #include "solve_stages_checks.h"
-#include "solve_stages_rate_rows.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "test_registry.h"
@@ -119,9 +119,9 @@ std::vector<causality_row> make_offset_rows()
          .scene = make_offset_scene(not_a_number),
          .expected = {make_edge_violation(causality_oracle::direction, edge_id{4}, not_a_number)}},
         // A hand-set weight carries the sign to the comparison because distances are unsigned.
-        {.name = "offset_positive_zero_weight_ties", .scene = make_clearance_scene(1, {0.0, 1, 1, 1}), .expected = {}},
+        {.name = "offset_positive_zero_weight_ties", .scene = make_corner_run_scene(1, {0.0, 1, 1, 1}), .expected = {}},
         {.name = "offset_negative_zero_weight_ties_signed_zero",
-         .scene = make_clearance_scene(1, {-0.0, 1, 1, 1}),
+         .scene = make_corner_run_scene(1, {-0.0, 1, 1, 1}),
          .expected = {}},
     };
 }
@@ -131,51 +131,51 @@ std::vector<causality_row> make_clearance_rows()
 {
     return {
         {.name = "clearance_violates_at_unit_weights",
-         .scene = make_clearance_scene(1.75, {1, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.75, {1, 1, 1, 1}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 1.5)}},
         {.name = "clearance_at_the_bar_is_clean",
-         .scene = make_clearance_scene(1.0625, {1, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.0625, {1, 1, 1, 1}),
          .expected = {},
          .floor = coarse_floor},
         {.name = "clearance_past_the_bar_violates",
-         .scene = make_clearance_scene(1.125, {1, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.125, {1, 1, 1, 1}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 0.25)},
          .floor = coarse_floor},
         {.name = "clearance_unit_scale_hides_a_gap_under_the_floor",
-         .scene = make_clearance_scene(1.125, {1, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.125, {1, 1, 1, 1}),
          .expected = {},
          .floor = coarse_floor,
          .to_unit = halved},
         {.name = "clearance_magnitude_is_in_unit_space",
-         .scene = make_clearance_scene(1.75, {1, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.75, {1, 1, 1, 1}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 0.75)},
          .to_unit = halved},
         {.name = "clearance_faster_dating_wall_is_clean",
-         .scene = make_clearance_scene(1.25, {2, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.25, {2, 1, 1, 1}),
          .expected = {}},
         {.name = "clearance_magnitude_is_stated_on_the_faster_wall",
-         .scene = make_clearance_scene(1.75, {2, 1, 1, 1}),
+         .scene = make_corner_run_scene(1.75, {2, 1, 1, 1}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 1.25)}},
         {.name = "clearance_uses_the_slowest_wall_not_the_dating_wall",
-         .scene = make_clearance_scene(1.25, {2, 2, 2, 1}),
+         .scene = make_corner_run_scene(1.25, {2, 2, 2, 1}),
          .expected = {}},
         {.name = "clearance_equal_weights_of_two_violate",
-         .scene = make_clearance_scene(1.25, {2, 2, 2, 2}),
+         .scene = make_corner_run_scene(1.25, {2, 2, 2, 2}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 0.5)}},
         {.name = "clearance_missing_weights_read_as_one",
-         .scene = make_clearance_scene(1.75, {}),
+         .scene = make_corner_run_scene(1.75, {}),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{4}, 1.5)}},
         {.name = "clearance_reads_every_loop",
          .scene = make_holed_clearance_scene(),
          .expected = {make_node_violation(causality_oracle::clearance, node_id{8}, 2.5)}},
-        {.name = "clearance_not_a_number_only_direction_violates_nan",
-         .scene = make_clearance_scene(not_a_number, {1, 1, 1, 1}),
+        {.name = "clearance_target_not_a_number_only_direction_violates_nan",
+         .scene = make_corner_run_scene(not_a_number, {1, 1, 1, 1}),
          .expected = {make_edge_violation(causality_oracle::direction, edge_id{4}, not_a_number)}},
         {.name = "clearance_positive_zero_slowest_weight_ties",
-         .scene = make_clearance_scene(2, {1, 1, 1, 0.0}),
+         .scene = make_corner_run_scene(2, {1, 1, 1, 0.0}),
          .expected = {}},
         {.name = "clearance_negative_zero_slowest_weight_ties_signed_zero",
-         .scene = make_clearance_scene(2, {1, 1, 1, -0.0}),
+         .scene = make_corner_run_scene(2, {1, 1, 1, -0.0}),
          .expected = {}},
     };
 }

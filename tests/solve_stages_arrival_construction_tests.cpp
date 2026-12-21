@@ -15,7 +15,6 @@
 
 #include <gtest/gtest.h>
 
-#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -101,7 +100,7 @@ arrival unwrap_arrival(std::optional<arrival> found)
     if (!found.has_value())
     {
         ADD_FAILURE() << "no arrival where one was expected";
-        return make_arrival(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN());
+        return make_arrival(not_a_number, not_a_number);
     }
     return *found;
 }
@@ -137,11 +136,7 @@ void check_worked_cross()
 void check_travel(travel_row const& row)
 {
     solver_state state = make_square_state_with_bisectors(0);
-    edge_id const bisector =
-        add_hand_bisector(state, hand_bisector{.source = node_id{0},
-                                               .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                               .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                               .basis = point(row.basis_x, 1)});
+    edge_id const bisector = add_hand_bisector(state, make_vertex_zero_bisector(point(row.basis_x, 1)));
     arrival const made = skeleton_solver::detail::make_arrival(state.graph, bisector, ray_distance{row.along});
     expect_bits(made.distance.value, row.expected_distance, "distance");
 }

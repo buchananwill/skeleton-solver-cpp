@@ -37,6 +37,8 @@ struct hand_bisector
 
 // Appends one interior edge, its slots and its acceptance by hand, and gives its id.
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born);
+// A bisector from node 0 between walls 0 and 3.
+[[nodiscard]] hand_bisector make_vertex_zero_bisector(skeleton_solver::vector2 basis);
 // The square's state with `count` bisectors of ids 4 on, each from node 0 between walls 0 and 3.
 [[nodiscard]] skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count);
 // Appends a node at `position` by hand and gives its id.

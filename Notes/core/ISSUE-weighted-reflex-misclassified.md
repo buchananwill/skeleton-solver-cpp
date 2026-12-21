@@ -33,8 +33,8 @@ Source trace on 2026-12-21 at upstream `206b78d9c5604c3f42eea67ad9ea30da7d26be00
 
 `is_reflex` must return false at this convex vertex. The known red
 `skeleton.solve_stages.state.is_reflex.weighted_convex_vertex_0` supplies the traced basis by hand to isolate
-the predicate. The oracle records whole solves and has no observation of this predicate on the hand state.
-Parity of the isolated value remains unproved (SSC.D311, CT.R15).
+the predicate. The oracle records no `is_reflex` value, so only the source trace gives upstream's value on this hand
+state, and parity with it is unproved (SSC.D311, CT.R15).
 
 ## Upstream's note and tests
 
