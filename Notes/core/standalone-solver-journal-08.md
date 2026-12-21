@@ -372,6 +372,12 @@ For the lead:
   passed with one named red.** verify and tooling passed at 28fee53; oracle check passed on the stack before the fixes
   were added, which changed no oracle file. Of the drafted code, only the hypotenuse branch is unmerged. Node 10 changed
   the environment check, so its closing on all fifteen presets falls to the unit 2 close (SSC.D335).
+- **357. The user, 2026-12-21: Spent worktrees are retired, keeping only node 7's data search scripts from their ignored
+  files.** This narrows SSC.D265: working notes and review copies inside worktrees are process residue and go with them.
+  - The scripts, which hunt for inputs that reach untested branches, are copied to Saved/retired-node7-search-scripts in
+    the main checkout, untracked. Unit 7 onward will want them.
+  - Kept: the audit-1 and msvc-probe worktrees, the viewer spike and any unmerged branch's worktree. Branches are not
+    deleted. The main checkout's Saved/ is untouched.
 
 ## Findings
 
