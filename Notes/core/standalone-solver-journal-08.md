@@ -172,5 +172,8 @@ For the lead:
   - The line is a commit on feature/standalone-solver holding session 7's work alone. Session 8's journal changes are
     committed after it.
   - Nothing is dispatched, integrated or revised until the lead has checked that commit.
+- **317. Unit 6's split_offset.{h,cpp} is accepted, and the events spec's file list gains it.** e6ec487 moves offset
+  pricing there in answer to the node7-u6 cycle 1 style review, and moves the fusion probe with the arithmetic, as
+  single-loop decision 49 requires. The finishing revision amends the file list of single-loop-events-decisions.md.
 
 ## Findings
