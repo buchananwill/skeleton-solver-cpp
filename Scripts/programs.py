@@ -123,15 +123,16 @@ def with_git(environment: Mapping[str, str]) -> dict[str, str]:
 
 
 @contextlib.contextmanager
-def process_tree(arguments: Sequence[str] | str, seconds: float | None,
+def process_tree(arguments: Sequence[str] | str, seconds: float | None, kill_on_close: bool = False,
                  **keywords: object) -> Iterator[subprocess.Popen[bytes]]:
     """A started program, stopped with everything it started if the block leaves by an exception. The block's running
     past `seconds` is a Timeout.
 
     A job object holds the tree, so a grandchild whose parent has ended is stopped too. The program starts suspended,
-    so that it starts nothing before the job holds it.
+    so that it starts nothing before the job holds it. With `kill_on_close`, nothing of the tree outlives the block or
+    this process.
     """
-    with windows_api.job_object() as job:
+    with windows_api.job_object(kill_on_close) as job:
         # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
         process = subprocess.Popen(arguments, creationflags=windows_api.CREATE_SUSPENDED, **keywords)
         try:
@@ -151,10 +152,10 @@ def process_tree(arguments: Sequence[str] | str, seconds: float | None,
 
 
 def run(command: Sequence[str | Path] | str, environment: Mapping[str, str], *, cwd: Path | None = None,
-        data: bytes = b"", seconds: float = 600) -> subprocess.CompletedProcess[bytes]:
+        data: bytes = b"", seconds: float = 600, kill_on_close: bool = False) -> subprocess.CompletedProcess[bytes]:
     arguments = command if isinstance(command, str) else [str(part) for part in command]
     try:
-        with process_tree(arguments, seconds, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE,
+        with process_tree(arguments, seconds, kill_on_close, env=dict(environment), cwd=cwd, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
             output, errors = process.communicate(data, timeout=seconds)
         return subprocess.CompletedProcess(arguments, process.returncode, output, errors)
