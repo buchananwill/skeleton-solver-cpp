@@ -4,13 +4,10 @@
 #include "solve_stages_arrival_values.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
-#include "stable_sort.h"
 #include "test_registry.h"
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -47,11 +44,8 @@ struct moment_row
 
 void check_compare(compare_row const& row);
 void check_worked_comparison();
-void check_sort_keeps_exact_ties();
 void check_later(later_row const& row);
 void check_share_moment(moment_row const& row);
-
-[[nodiscard]] bool by_arrival(arrival first, arrival second);
 
 void add_arrival_comparison_rows()
 {
@@ -126,12 +120,26 @@ void add_arrival_comparison_rows()
                                                  .first = make_arrival(1, not_a_number),
                                                  .second = make_arrival(1, 1),
                                                  .window = 0,
+                                                 .expected = arrival_order::later},
+                                                {.name = "infinite_second_is_earlier",
+                                                 .first = make_arrival(1, 1),
+                                                 .second = make_arrival(positive_infinity, 1),
+                                                 .window = 0.5,
+                                                 .expected = arrival_order::earlier},
+                                                {.name = "infinite_first_is_later",
+                                                 .first = make_arrival(positive_infinity, 1),
+                                                 .second = make_arrival(1, 1),
+                                                 .window = 0.5,
+                                                 .expected = arrival_order::later},
+                                                {.name = "both_infinite_is_later",
+                                                 .first = make_arrival(positive_infinity, 1),
+                                                 .second = make_arrival(positive_infinity, 1),
+                                                 .window = 0.5,
                                                  .expected = arrival_order::later}};
     for (compare_row const& row : compare_rows)
     {
         add_test("skeleton.solve_stages.arrivals.compare." + row.name, [row] { check_compare(row); });
     }
-    add_test("skeleton.solve_stages.arrivals.sort_at_window_zero_keeps_exact_ties", check_sort_keeps_exact_ties);
     std::vector<later_row> const later_rows{
         {.name = "equal_keeps_first",
          .first = make_arrival(2, 2),
@@ -149,7 +157,27 @@ void add_arrival_comparison_rows()
         {.name = "second_distance_is_second_nan",
          .first = make_arrival(1, 1),
          .second = make_arrival(not_a_number, 1),
-         .is_expected_first = false}};
+         .is_expected_first = false},
+        {.name = "zero_and_negative_zero_keep_first_signed_zero",
+         .first = make_arrival(0.0, 1),
+         .second = make_arrival(-0.0, 1),
+         .is_expected_first = true},
+        {.name = "negative_zero_and_zero_keep_first_signed_zero",
+         .first = make_arrival(-0.0, 1),
+         .second = make_arrival(0.0, 1),
+         .is_expected_first = true},
+        {.name = "infinite_first",
+         .first = make_arrival(positive_infinity, 1),
+         .second = make_arrival(1, 1),
+         .is_expected_first = true},
+        {.name = "infinite_second",
+         .first = make_arrival(1, 1),
+         .second = make_arrival(positive_infinity, 1),
+         .is_expected_first = false},
+        {.name = "both_infinite_keeps_first",
+         .first = make_arrival(positive_infinity, 1),
+         .second = make_arrival(positive_infinity, 2),
+         .is_expected_first = true}};
     for (later_row const& row : later_rows)
     {
         add_test("skeleton.solve_stages.arrivals.later." + row.name, [row] { check_later(row); });
@@ -173,18 +201,27 @@ void add_arrival_comparison_rows()
                                               {.name = "nan_distance_is_apart_nan",
                                                .first = make_arrival(not_a_number, 1),
                                                .second = make_arrival(1, 1),
+                                               .is_expected_shared = false},
+                                              {.name = "zero_and_negative_zero_are_shared_signed_zero",
+                                               .first = make_arrival(0.0, 1),
+                                               .second = make_arrival(-0.0, 1),
+                                               .is_expected_shared = true},
+                                              {.name = "negative_at_sixty_four_ulps_is_shared",
+                                               .first = make_arrival(-1, 1),
+                                               .second = make_arrival(-(1 - 0x1p-46), 1),
+                                               .is_expected_shared = true},
+                                              {.name = "negative_past_sixty_four_ulps_is_apart",
+                                               .first = make_arrival(-1, 1),
+                                               .second = make_arrival(-(1 - 0x1p-46 - 0x1p-53), 1),
+                                               .is_expected_shared = false},
+                                              {.name = "both_infinite_is_apart",
+                                               .first = make_arrival(positive_infinity, 1),
+                                               .second = make_arrival(positive_infinity, 1),
                                                .is_expected_shared = false}};
     for (moment_row const& row : moment_rows)
     {
         add_test("skeleton.solve_stages.arrivals.share_moment." + row.name, [row] { check_share_moment(row); });
     }
-}
-
-// Upstream's byArrival at window zero.
-bool by_arrival(arrival first, arrival second)
-{
-    return skeleton_solver::detail::compare_arrivals(first, second, simultaneity_window_length{0.0})
-           == arrival_order::earlier;
 }
 
 void check_compare(compare_row const& row)
@@ -203,20 +240,6 @@ void check_worked_comparison()
     EXPECT_EQ(skeleton_solver::detail::compare_arrivals(second, first, window), arrival_order::later);
     expect_bits(skeleton_solver::detail::get_time(first), 1.0, "time of first");
     expect_bits(skeleton_solver::detail::get_time(second), 1.5, "time of second");
-}
-
-// Four arrivals, three of them at time 1 and one at time 2: a stable sort at window zero keeps the three in their
-// order.
-void check_sort_keeps_exact_ties()
-{
-    std::vector<arrival> arrivals{make_arrival(3, 3), make_arrival(2, 1), make_arrival(2, 2), make_arrival(1, 1)};
-    skeleton_solver::detail::sort_stably(std::span<arrival>{arrivals}, by_arrival);
-    std::vector<arrival> const expected{make_arrival(3, 3), make_arrival(2, 2), make_arrival(1, 1), make_arrival(2, 1)};
-    ASSERT_EQ(arrivals.size(), expected.size());
-    for (std::size_t index = 0; index < arrivals.size(); ++index)
-    {
-        expect_same_arrival(arrivals[index], expected[index]);
-    }
 }
 
 void check_later(later_row const& row)

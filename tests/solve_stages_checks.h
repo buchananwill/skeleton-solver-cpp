@@ -23,6 +23,7 @@ struct bisection;
 namespace skeleton_solver_tests::detail
 {
 inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+inline constexpr double positive_infinity = std::numeric_limits<double>::infinity();
 // The component of a unit vector along a diagonal, as the unit-length bases of a right-angled corner have it.
 inline constexpr double diagonal_unit = 0.7071067811865476;
 

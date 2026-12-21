@@ -43,6 +43,7 @@ void check_token_breaks_segment();
 void check_segments_ascend_with_link();
 void check_guard(guard_row const& row);
 void check_token_never_refuses();
+void check_absent_link_equals_minus_one();
 void check_face_closed();
 void check_face_closed_without_bisectors();
 void check_collapse_sides();
@@ -71,6 +72,7 @@ void add_link_query_rows()
         add_test("skeleton.solve_stages.links.guard." + row.name, [row] { check_guard(row); });
     }
     add_test("skeleton.solve_stages.links.guard.token_never_refuses", check_token_never_refuses);
+    add_test("skeleton.solve_stages.links.guard.absent_link_equals_minus_one", check_absent_link_equals_minus_one);
     add_test("skeleton.solve_stages.links.face_closed", check_face_closed);
     add_test("skeleton.solve_stages.links.face_closed_without_bisectors", check_face_closed_without_bisectors);
     add_test("skeleton.solve_stages.links.collapse_sides", check_collapse_sides);
@@ -161,6 +163,22 @@ void check_token_never_refuses()
         state, skeleton_solver::detail::instigator_id{edge_id{4}}, segment));
 }
 
+// Upstream's absent link is -1, so an instigator with no links refuses a segment that names -1 at either end.
+void check_absent_link_equals_minus_one()
+{
+    solver_state state = make_linked_square_state();
+    set_links(state, edge_id{4}, clockwise_number{-1}, widdershins_number{-1});
+    wavefront_segment const from_none{.wall = exterior_id{0},
+                                      .from = skeleton_solver::detail::segment_from_id{edge_id{-1}},
+                                      .to = skeleton_solver::detail::segment_to_id{edge_id{6}}};
+    wavefront_segment const to_none{.wall = exterior_id{0},
+                                    .from = skeleton_solver::detail::segment_from_id{edge_id{6}},
+                                    .to = skeleton_solver::detail::segment_to_id{edge_id{-1}}};
+    skeleton_solver::detail::instigator_id const instigator{edge_id{4}};
+    EXPECT_TRUE(skeleton_solver::detail::is_refused_by_neighbours(state, instigator, from_none));
+    EXPECT_TRUE(skeleton_solver::detail::is_refused_by_neighbours(state, instigator, to_none));
+}
+
 // Wall 0 is named by 4 as clockwise parent and by 5 as widdershins parent, and so on round the square.
 void check_face_closed()
 {
@@ -194,6 +212,13 @@ void check_collapse_sides()
               (sides_list{4, 5}));
     EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_colliding_edges(4, 6))),
               (sides_list{-1, -1}));
+    // A ring of two: each is the other's clockwise neighbour, and the first of the two asked is the widdershins one.
+    solver_state pair = make_linked_square_state();
+    link_ring(pair, {4, 5});
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(pair, make_colliding_edges(4, 5))),
+              (sides_list{4, 5}));
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(pair, make_colliding_edges(5, 4))),
+              (sides_list{5, 4}));
 }
 
 void check_neighbours()
@@ -206,13 +231,20 @@ void check_neighbours()
     EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(6, 4)));
 }
 
-// An id past the slots and a negative id have no stored link, as upstream's out-of-range read gives none.
+// An id past the slots and a negative id have no stored link, which upstream reads as -1: it equals an id of -1 and no
+// other. The state has 8 slots.
 void check_unstored_ids_have_no_links()
 {
+    using sides_list = std::array<int, 2>;
     solver_state const state = make_linked_square_state();
+    EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(4, 8)));
+    EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(8, 4)));
     EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(4, 99)));
     EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(99, 4)));
     EXPECT_FALSE(skeleton_solver::detail::are_neighbours(state, make_colliding_edges(-1, 5)));
-    EXPECT_FALSE(skeleton_solver::detail::find_collapse_sides(state, make_colliding_edges(-1, 99)).has_value());
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_colliding_edges(-1, 99))),
+              (sides_list{99, -1}));
+    EXPECT_EQ(list_sides(skeleton_solver::detail::find_collapse_sides(state, make_colliding_edges(8, -1))),
+              (sides_list{8, -1}));
 }
 }

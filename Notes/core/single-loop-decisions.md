@@ -76,10 +76,13 @@ enum class step_failure_kind
 {
     several_rings, broken_wavefront_link, accepted_parent, non_finite_node, unanchored_merge,
     non_adjacent_collapse, no_pair_event, no_triangle_event, no_layer_event, one_bisector_child, step_limit_reached,
+    count, // the number of kinds, no failure (amended by SSC.D323)
 };
 template <typename Value>
 using step_result = std::variant<Value, step_failure_kind>;
 std::string_view describe_step_failure(step_failure_kind kind); // the diagnostic's detail
+// step_failure.cpp (amended by SSC.D323): describe_step_failure is a bounds-checked index into a constexpr array of
+// {kind, description} rows, with a static_assert that its size is count, row i holds kind i and no description is empty.
 ```
 
 `solver/src/solver_state.h`
