@@ -22,7 +22,7 @@ try:
     import programs
     import toolchains
     from lint_files import Finding
-    from lint_targets import Scope
+    from lint_targets import Scope, Targets
     from lint_waivers import WAIVERS
     from programs import Refusal
     from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
@@ -49,13 +49,16 @@ def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callabl
                     unwaivable: Callable[[], Sequence[Finding]] = tuple,
                     scope: Scope = Scope.ARCHITECTURE_BRANCHES) -> Verdict:
     """Lint and report. `opening` runs once the run has its turn at clang, and `unwaivable` after lint, so that neither
-    reads the tree as it stood before a wait. `scope` says which files the ARM64 target reads."""
+    reads the tree as it stood before a wait."""
 
     def opened() -> None:
         opening()
         lint.report_waivers(WAIVERS)
 
-    return reported_with(lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened, scope), unwaivable)
+    targets = Targets(toolchain, scope)
+    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened, targets=targets)
+    print(targets.summary())
+    return reported_with(linted, unwaivable)
 
 
 def reported_with(linted: lint.Report, unwaivable: Callable[[], Sequence[Finding]]) -> Verdict:

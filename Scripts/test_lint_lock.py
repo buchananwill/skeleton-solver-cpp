@@ -30,12 +30,13 @@ import lint_lock
 import lint_proof
 import lint_samples
 import lint_source
+import lint_targets
 import lint_text_rules
 import lint_tidy
 import programs
 import windows_api
 from programs import Refusal
-from test_support import ScratchDirectory, ScratchRepository, commit_all, resolved_toolchain
+from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets
 from toolchains import REPOSITORY, TARGETS, Verdict
 
 Result = TypeVar("Result")
@@ -381,12 +382,12 @@ class LintTest(LockTest, ScratchRepository):
         lint_tidy.tidy_findings.return_value = [finding]
         stub = self.stub(RECORDING_STUB)
         self.releasing = stub
-        report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
+        report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets()))
         self.assertEqual(report, lint.Report([finding], []))
         self.assertEqual([line.split(" linting ")[0] for line in lines], [f"{HELD_LINE}process {stub.pid}"])
 
     def test_an_unheld_run_prints_nothing_and_leaves_an_empty_record_and_a_free_lock(self):
-        report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
+        report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets()))
         self.assertEqual((report, lines), (lint.Report([], []), []))
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
@@ -394,7 +395,7 @@ class LintTest(LockTest, ScratchRepository):
     def test_a_clang_stage_that_raises_leaves_an_empty_record_and_a_free_lock(self):
         lint_tidy.tidy_findings.side_effect = KeyError
         with self.assertRaises(KeyError):
-            lint.lint_paths(TOOLCHAIN, self.root, [], [])
+            lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
@@ -411,7 +412,7 @@ class LintTest(LockTest, ScratchRepository):
             return look(folder)
 
         with mock.patch.object(lint_lock, "read_holder", change_then_release):
-            report, _ = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
+            report, _ = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets()))
         found = {(finding.path, finding.check) for finding in report.findings}
         self.assertLessEqual({("solver/src/a.cpp", lint.FORMAT_CHECK),
                               ("solver/src/a.cpp", lint_text_rules.SUPPRESSION_CHECK),
@@ -440,7 +441,8 @@ class LintTest(LockTest, ScratchRepository):
     def test_a_path_that_selects_nothing_is_refused_after_the_run_opens(self):
         opened: list[bool] = []
         with self.assertRaisesRegex(Refusal, "no covered C.. file at: nowhere"):
-            lint.lint_paths(TOOLCHAIN, self.root, ["nowhere"], [], lambda: opened.append(True))
+            lint.lint_paths(TOOLCHAIN, self.root, ["nowhere"], [], lambda: opened.append(True),
+                            targets=standard_targets())
         self.assertEqual(opened, [True])
 
     def test_a_head_that_moves_during_the_wait_ends_the_run_incomplete_before_it_reports_anything(self):
@@ -487,7 +489,7 @@ class LintTest(LockTest, ScratchRepository):
               mock.patch.object(lint_tidy, "unreached_findings", noted("unreached", lambda *_: [])),
               mock.patch.object(lint_tidy, "tidy_findings", noted("tidy", lambda *_: [])),
               mock.patch.object(lint_lock, "held", lock)):
-            lint.lint_paths(TOOLCHAIN, self.root, [], [])
+            lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets())
         self.assertEqual(sorted(events), sorted([("format", False), ("text", False), ("unreached", True),
                                                  ("tidy", True)] * 2))
 
@@ -496,7 +498,7 @@ class LintTest(LockTest, ScratchRepository):
         (self.root / "solver/src/a.cpp").unlink()
         self.write(sorted(lint_files.NOT_LINTED)[0], "int f();\n")
         with mock.patch.object(lint_lock, "WAIT_SECONDS", 0.2):
-            report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], []))
+            report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, [], [], targets=standard_targets()))
         self.assertEqual((report, lines), (lint.Report([], []), []))
 
     def test_the_window_report_holds_the_lock_for_its_clang_passes(self):
@@ -515,7 +517,8 @@ class LintTest(LockTest, ScratchRepository):
                              (lint.Report([], []), []))
             self.write("demo/viewer/a.cpp", "int f();\n")
             window = [str(self.root / "demo" / "viewer")]
-            report, lines = captured(lambda: lint.lint_paths(TOOLCHAIN, self.root, window, []))
+            report, lines = captured(
+                lambda: lint.lint_paths(TOOLCHAIN, self.root, window, [], targets=standard_targets()))
         self.assertEqual((report, lines), (lint.Report([], []), []))
 
     def test_a_head_that_moves_during_a_window_report_s_wait_is_refused_before_clang_runs(self):
@@ -577,10 +580,22 @@ class ClangJobTest(ScratchDirectory):
             return subprocess.CompletedProcess(command, 0, b"", b"")
 
         source = lint_source.scan((self.root / "solver/src/a.cpp").read_text("utf-8"))
+        job = lint_tidy.Job(TOOLCHAIN, self.root, "solver/src/a.cpp", TARGETS)
         with mock.patch.object(programs, "run", noted):
-            lint_tidy.unreached_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", source, TARGETS)
-            lint_tidy.tidy_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", TARGETS)
+            lint_tidy.unreached_findings(job, source)
+            lint_tidy.tidy_findings(job)
         self.assertEqual(sorted(set(ran)), [("clang++", True), ("clang-tidy", True)])
+
+    def test_the_read_of_each_target_s_macros_runs_kill_on_close(self):
+        ran: list[bool] = []
+
+        def noted(command, _environment, **keywords):
+            ran.append(keywords.get("kill_on_close", False))
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with mock.patch.object(programs, "run", noted):
+            lint_targets.architecture_macros(TOOLCHAIN)
+        self.assertEqual(ran, [True] * len(TARGETS))
 
 
 class WindowsCallsTest(ScratchDirectory):

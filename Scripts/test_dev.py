@@ -13,6 +13,8 @@ from unittest import mock
 
 import builds
 import dev
+import lint
+import lint_targets
 import programs
 import test_support
 import toolchains
@@ -65,6 +67,27 @@ class ArgumentsTest(unittest.TestCase):
                 dev.dispatch("probe", ["a", "b", "c"])
             with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain):
                 self.assertEqual(dev.dispatch("probe", ["a", "b"]), Verdict.PASS)
+
+
+class LintScopeTest(unittest.TestCase):
+    def scope_of(self, operation) -> lint_targets.Scope:
+        with mock.patch.object(dev, "lint_and_report", return_value=Verdict.PASS) as reported:
+            self.assertEqual(operation(test_support.resolved_toolchain(), []), Verdict.PASS)
+        return reported.call_args.args[-1]
+
+    def test_check_has_the_arm_target_read_the_files_that_branch_and_check_full_has_it_read_every_file(self):
+        self.assertEqual(self.scope_of(dev.check_operation), lint_targets.Scope.ARCHITECTURE_BRANCHES)
+        self.assertEqual(self.scope_of(dev.check_full_operation), lint_targets.Scope.EVERY_FILE)
+
+    def test_check_full_is_a_listed_operation_that_takes_no_argument(self):
+        operation = dev.OPERATIONS["check-full"]
+        self.assertEqual((operation.fewest, operation.most), (0, 0))
+
+    def test_a_lint_run_prints_how_many_files_the_arm_target_read(self):
+        with mock.patch.object(lint, "lint_paths", return_value=lint.Report([], [])), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            dev.lint_and_report(test_support.resolved_toolchain(), [])
+        self.assertIn("ARM64 target: read 0 of 0 files", output.getvalue().splitlines())
 
 
 class PresetOperationsTest(unittest.TestCase):

@@ -15,7 +15,7 @@ import lint_files
 import lint_tidy
 import programs
 from lint_waivers import Waiver
-from test_support import ScratchRepository, resolved_toolchain
+from test_support import resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
 from toolchains import REPOSITORY, TARGETS, Toolchain, Verdict
 
@@ -124,7 +124,7 @@ class ExitCodeTest(ScratchRepository):
         done = subprocess.CompletedProcess([], code, output, b"")
         toolchain = mock.Mock(spec=Toolchain, clang_tidy="clang-tidy", environment={})
         with mock.patch.object(programs, "run", return_value=done):
-            found = lint_tidy.tidy_findings(toolchain, self.root, "solver/src/a.cpp", TARGETS)
+            found = lint_tidy.tidy_findings(lint_tidy.Job(toolchain, self.root, "solver/src/a.cpp", TARGETS))
             return [finding.check for finding in found]
 
     def test_a_run_that_ends_otherwise_than_with_success_or_diagnostics_did_not_finish(self):
@@ -177,7 +177,7 @@ class CustomCheckTest(ScratchRepository):
     def test_every_run_passes_the_custom_checks_flag(self):
         done = subprocess.CompletedProcess([], 0, b"", b"")
         with mock.patch.object(programs, "run", return_value=done) as run:
-            lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE, TARGETS)
+            lint_tidy.tidy_findings(lint_tidy.Job(TOOLCHAIN, self.root, SOURCE, TARGETS))
         self.assertEqual(len(run.call_args_list), len(TARGETS))
         for call in run.call_args_list:
             self.assertIn(lint_tidy.CUSTOM_CHECKS_FLAG, call.args[0])
@@ -185,7 +185,7 @@ class CustomCheckTest(ScratchRepository):
     def test_a_custom_check_fires_by_its_name_through_lints_own_invocation(self):
         self.configure(FOUND_FUNCTION)
         self.write(SOURCE, "int f();\nint g();\n")
-        findings = lint_tidy.tidy_findings(TOOLCHAIN, self.root, SOURCE, TARGETS)
+        findings = lint_tidy.tidy_findings(lint_tidy.Job(TOOLCHAIN, self.root, SOURCE, TARGETS))
         found = [(finding.line, finding.check) for finding in findings]
         self.assertEqual(found, [(1, "custom-demo")])
 
@@ -193,7 +193,7 @@ class CustomCheckTest(ScratchRepository):
         self.configure(UNPARSABLE)
         self.write(SOURCE, "long f();\n")
         waivers = [Waiver(SOURCE, "google-runtime-int", "long f();", "the host's type")]
-        report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers)
+        report = lint.lint_paths(TOOLCHAIN, self.root, [], waivers, targets=standard_targets())
         self.assertEqual(len(report.refusals), 1)
         self.assertIn(lint_tidy.CONFIGURATION_ERROR, report.refusals[0])
         with contextlib.redirect_stdout(io.StringIO()):

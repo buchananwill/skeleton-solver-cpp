@@ -76,8 +76,8 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | Operation | What it does |
 |---|---|
 | `python Scripts/dev.py format [path ...]` | applies the formatter |
-| `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only; the ARM64 target as `check` has it |
-| `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean; the ARM64 target reads only a file whose preprocessor directives branch on the architecture, the x86-64 target every file (SSC.D360) |
+| `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only; the ARM64 scope of `check` (SSC.D360) |
+| `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean; the ARM64 target reads only the files that branch on the architecture (SSC.D360) |
 | `python Scripts/dev.py check-full` | `check` with both targets reading every file and no cache: the gate before a merge to `main` (SSC.D359) |
 | `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
