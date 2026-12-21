@@ -289,6 +289,24 @@ For the lead:
   the freeze (SSC.D318) ends, and every part of nodes 7 and 9 that can begin in parallel is dispatched at once, each in
   its own worktree: a wide fan-out again.
   - The ARM64 lint pass (SSC.D360) is first work and runs beside it. No merge to main (SSC.D375).
+- **377. Wave 1 of the post-freeze fan-out is five implementers, each in its own worktree on its own branch cut from the
+  arc head, returning unbuilt (SSC.D376, SSC.D358).** The table is Saved/Reviews/standalone-solver-s9/fanout-table.md;
+  the unit lists it found are the untracked Saved/Reviews/feature-standalone-solver/node7-solver-units.md (23 units,
+  SSC.D228) and node9-demo-units.md (22 units, SSC.D289).
+  - A: node 7 unit 7 (pair pricing), which owns the solver-side registers (solver/CMakeLists.txt, unity_smoke.cpp,
+    numeric_unity.cpp, fusion_probe.h, fp_environment.cpp, solve_stages_rows.h, solve_stages_tests.cpp) as the first
+    unit to merge.
+  - B: node 7 units 13 and 14 as one unit (layer_links, which 14 extends). C: node 7 unit 21's solve_index in
+    tools/oracle_reader. D: node 7 unit 21's wavefront_invariants and solve_invariants, and the unwritten
+    ISSUE-jittered-ring-clearance note. E: node 9 units 1 and 2 (interaction target, selection, edits), with the move of
+    demo/drawing/src/index_lookup.h to the public headers and every picture byte unchanged (SSC.D289).
+  - The tests/CMakeLists.txt, tests/test_manifest.txt and Scripts/lint_waivers.py appends collide by nature: each branch
+    appends only, and the lead compares source lists, registrations and manifest rows against both parents after every
+    integration (SSC.F123). Wave 2 (node 7 units 11+12, 15, 16, 17; node 9 units 3+4, 6, 9, 11) is dispatched after wave
+    1's drafts exist, since it stacks on them.
+  - **Gaps found by the table:** the demo's move to a solved source is in no numbered node 7 unit, called unit 24
+    (demo/source/solve_source.cpp, a skeleton_svg switch, skeleton.single_loop.demo rows) and depends on unit 20; node
+    9's open questions Q4, Q9, Q10 and Q11 stay open from SSC.D289, and S21 stays the user's, due with node 8.
 
 ## Findings
 
