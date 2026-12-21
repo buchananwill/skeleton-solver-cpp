@@ -283,6 +283,12 @@ For the lead:
   It is `verify all` on all fifteen presets (SSC.D86), run on the arc head once node 7's stack is merged. It also
   settles the fifteen-preset run that SSC.D208 calls for after the splits unit added to the environment check, which was
   closed on three. Nine presets have never been built, so failures are likely.
+- **336. Viewer build revision c047c93: its five rebuttals are upheld, and viewer check closing INCOMPLETE is accepted
+  until a frame check exists.**
+  - Upheld: safety F7 and style F2, F4, F5, F15, F16. The specs place run_viewer and check_viewer in builds.py, the
+    exits require the window tidy pass to move, and importing the preset name from builds would be a cycle.
+  - Waiting on the user: the Apache-2.0 text in the notices was copied from Git for Windows' local openssl LICENSE file,
+    a source SSC.D303 says the user approves.
 
 ## Findings
 
