@@ -97,6 +97,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "arrivals.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "wall_queries.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "split_validation.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "split_offset.cpp"

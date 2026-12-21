@@ -15,6 +15,7 @@
 #include "split_validation.h"
 #include "step_failure.h"
 #include "vector_math.h"
+#include "wall_queries.h"
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
@@ -48,8 +49,7 @@ struct split_attempt
                                                                    strike_mode mode);
 [[nodiscard]] split_outcome make_validated_split(solver_state const& state, instigator_id instigator, exterior_id wall,
                                                  split_attempt attempt);
-[[nodiscard]] collision_event make_split_event(split_offset offset, instigator_id instigator, exterior_id wall,
-                                               wavefront_segment struck);
+[[nodiscard]] collision_event make_split_event(split_offset offset, instigator_id instigator, wavefront_segment struck);
 [[nodiscard]] split_outcome make_incenter_split(solver_state const& state, instigator_id instigator, exterior_id wall);
 
 split_outcome make_split_via_bisector(solver_state const& state, colliding_edges pair, ring_direction direction)
@@ -81,10 +81,10 @@ split_outcome make_split_from_wall(solver_state const& state, instigator_id inst
     {
         return make_no_split();
     }
-    split_outcome const direct = make_validated_split(
-        state, instigator, wall,
-        split_attempt{.mode = strike_mode::direct,
-                      .offset = find_offset_by_direct_strike(state, instigator.value, wall, *forward)});
+    split_outcome const direct =
+        make_validated_split(state, instigator, wall,
+                             split_attempt{.mode = strike_mode::direct,
+                                           .offset = find_offset_by_direct_strike(state, instigator, wall, *forward)});
     if (is_settled(direct))
     {
         return direct;
@@ -132,7 +132,7 @@ bool is_settled(split_outcome outcome)
 
 bool is_behind_wall(graph const& solved, edge_id instigator, exterior_id wall)
 {
-    return cross(get_edge(solved, instigator).basis, get_edge(solved, to_edge_id(wall)).basis) > 0;
+    return compute_rate_against_wall(solved, instigator, wall) > 0;
 }
 
 bool is_wall_or_parent_accepted(solver_state const& state, edge_id instigator, exterior_id wall)
@@ -166,13 +166,12 @@ std::optional<wavefront_segment> find_struck_segment(solver_state const& state, 
     return struck == validating.end() ? std::nullopt : std::optional<wavefront_segment>{*struck};
 }
 
-collision_event make_split_event(split_offset offset, instigator_id instigator, exterior_id wall,
-                                 wavefront_segment struck)
+collision_event make_split_event(split_offset offset, instigator_id instigator, wavefront_segment struck)
 {
     return collision_event{
         .arrival = offset.at,
         .position = offset.position,
-        .edges = colliding_edges{.instigator = instigator, .target = collision_target_id{to_edge_id(wall)}},
+        .edges = colliding_edges{.instigator = instigator, .target = collision_target_id{to_edge_id(struck.wall)}},
         .intersection = offset.kind,
         .type = collision_type::interior_against_exterior,
         .struck_segment = struck};
@@ -180,9 +179,9 @@ collision_event make_split_event(split_offset offset, instigator_id instigator, 
 
 split_outcome make_incenter_split(solver_state const& state, instigator_id instigator, exterior_id wall)
 {
-    return make_validated_split(state, instigator, wall,
-                                split_attempt{.mode = strike_mode::incenter,
-                                              .offset = find_offset_via_incenter(state, instigator.value, wall)});
+    return make_validated_split(
+        state, instigator, wall,
+        split_attempt{.mode = strike_mode::incenter, .offset = find_offset_via_incenter(state, instigator, wall)});
 }
 
 split_outcome make_validated_split(solver_state const& state, instigator_id instigator, exterior_id wall,
@@ -204,7 +203,7 @@ split_outcome make_validated_split(solver_state const& state, instigator_id inst
     {
         return make_no_split();
     }
-    return std::optional<collision_event>{make_split_event(*attempt.offset, instigator, wall, *struck)};
+    return std::optional<collision_event>{make_split_event(*attempt.offset, instigator, *struck)};
 }
 }
 

@@ -92,6 +92,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "step_failure.cpp"
 #include "tolerances.cpp"
 #include "vector_math.cpp"
+#include "wall_queries.cpp"
 #include "wall_time.cpp"
 #include "wavefront_links.cpp"
 #include "weight_door.cpp"

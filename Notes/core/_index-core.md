@@ -73,6 +73,8 @@ date: 2026-12-17
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
   event time closes no ring.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
+- [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
+  can fail on.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md) records the second session.
 - [Session 3 journal](./standalone-solver-journal-03.md) records the third session.

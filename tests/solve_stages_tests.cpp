@@ -14,6 +14,8 @@ void add_solve_stages_tests()
     detail::add_link_query_rows();
     detail::add_arrival_comparison_rows();
     detail::add_arrival_construction_rows();
-    detail::add_splits_rows();
+    detail::add_split_validation_rows();
+    detail::add_split_event_rows();
+    detail::add_split_offset_rows();
 }
 }

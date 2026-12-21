@@ -5,6 +5,7 @@
 #include "solve_stages_arrival_values.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_secondary_bisector.h"
 #include "solver_state.h"
 #include "test_registry.h"
 #include "vector_math.h"
@@ -49,7 +50,6 @@ void check_weight_is_clockwise_parents();
 void check_birth_arrivals();
 void check_node_birth_arrival();
 
-[[nodiscard]] edge_id add_secondary_bisector(solver_state& state, vector2 position);
 [[nodiscard]] edge_id add_slow_wall_bisector(solver_state& state);
 // The arrival a result holds; where it holds none, the row fails and the arrival is NaN.
 [[nodiscard]] arrival unwrap_arrival(std::optional<arrival> found);
@@ -77,16 +77,6 @@ void add_arrival_construction_rows()
     add_test("skeleton.solve_stages.arrivals.node_birth_arrival", check_node_birth_arrival);
 }
 
-// The square's walls 0 and 3 as parents, from a node added at `position`, so a secondary bisector.
-edge_id add_secondary_bisector(solver_state& state, vector2 position)
-{
-    node_id const source = add_hand_node(state.graph, position);
-    return add_hand_bisector(state, hand_bisector{.source = source,
-                                                  .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                                                  .widdershins_parent = widdershins_parent_id{edge_id{3}},
-                                                  .basis = point(0.5, 0.5)});
-}
-
 // The weighted quadrilateral's node 3, between wall 3, whose weight is 0.2, and wall 2.
 edge_id add_slow_wall_bisector(solver_state& state)
 {
@@ -112,8 +102,10 @@ void check_source_offsets()
 {
     solver_state state = make_square_state_with_bisectors(1);
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, edge_id{4}), 0.0, "primary");
-    edge_id const ahead = add_secondary_bisector(state, point(3, 4));
-    edge_id const behind = add_secondary_bisector(state, point(-3, -4));
+    edge_id const ahead = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
+                                                 skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
+    edge_id const behind = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(-3, -4)},
+                                                  skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, ahead), 3.0, "secondary ahead");
     expect_bits(skeleton_solver::detail::get_source_offset(state.graph, behind), -3.0, "secondary behind");
 }
@@ -157,7 +149,8 @@ void check_zero_source_plus_negative_zero_travel_signed_zero()
 void check_secondary_source_offset_and_travel()
 {
     solver_state state = make_square_state_with_bisectors(0);
-    edge_id const bisector = add_secondary_bisector(state, point(3, 4));
+    edge_id const bisector = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
+                                                    skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
     arrival const made = skeleton_solver::detail::make_arrival(state.graph, bisector, ray_distance{4.0});
     expect_bits(made.distance.value, 5.0, "distance");
 }
@@ -178,7 +171,8 @@ void check_birth_arrivals()
 {
     solver_state state = make_square_state_with_bisectors(1);
     expect_same_arrival(skeleton_solver::detail::make_birth_arrival(state.graph, edge_id{4}), make_arrival(0.0, 1));
-    edge_id const secondary = add_secondary_bisector(state, point(3, 4));
+    edge_id const secondary = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
+                                                     skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
     expect_same_arrival(skeleton_solver::detail::make_birth_arrival(state.graph, secondary), make_arrival(3, 1));
     solver_state weighted = skeleton_solver::detail::make_solver_state(make_weighted_boundary());
     edge_id const slow = add_slow_wall_bisector(weighted);
@@ -192,7 +186,8 @@ void check_node_birth_arrival()
     solver_state state = make_square_state_with_bisectors(1);
     std::optional<arrival> const exterior = skeleton_solver::detail::find_node_birth_arrival(state.graph, node_id{2});
     expect_same_arrival(unwrap_arrival(exterior), make_arrival(0.0, 1.0));
-    edge_id const secondary = add_secondary_bisector(state, point(3, 4));
+    edge_id const secondary = add_secondary_bisector(state, skeleton_solver::detail::ray_source{point(3, 4)},
+                                                     skeleton_solver::detail::ray_basis{point(0.5, 0.5)});
     node_id const dated = add_hand_node(state.graph, point(1, 1));
     std::vector<edge_id>& out_edges = skeleton_solver::detail::get_node(state.graph, dated).out_edges.value;
     out_edges = {edge_id{1}, secondary, edge_id{4}};

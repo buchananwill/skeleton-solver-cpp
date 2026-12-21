@@ -1,7 +1,5 @@
 #pragma once
 
-#include "geometry_roles.h"
-
 #include <skeleton_solver/element_ids.h>
 
 namespace skeleton_solver
@@ -27,9 +25,10 @@ inline constexpr skeleton_solver::exterior_id strike_wall{1};
 [[nodiscard]] skeleton_solver::detail::solver_state make_refused_first_segment_state();
 [[nodiscard]] skeleton_solver::detail::solver_state make_broken_strike_state(skeleton_solver::vector2 instigator_basis);
 [[nodiscard]] skeleton_solver::detail::solver_state make_reversed_reach_state();
-[[nodiscard]] skeleton_solver::edge_id add_secondary_instigator(skeleton_solver::detail::solver_state& state,
-                                                                skeleton_solver::detail::ray_source source,
-                                                                skeleton_solver::detail::ray_basis basis);
+// The `from` end's link to its segment's `to` end, cut.
+void break_from_end_link(skeleton_solver::detail::solver_state& state);
+// The instigator made a neighbour of the first segment's `from`, so that the neighbour guard refuses that segment.
+void refuse_first_segment(skeleton_solver::detail::solver_state& state);
 [[nodiscard]] skeleton_solver::detail::solver_state make_l_split_state();
 [[nodiscard]] skeleton_solver::detail::solver_state make_turned_l_state();
 }

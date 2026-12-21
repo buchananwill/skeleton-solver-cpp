@@ -12,6 +12,7 @@
 #include "skeleton_solver/graph.h"
 #include "tolerance_constants.h"
 #include "vector_math.h"
+#include "wall_queries.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,15 +40,15 @@ double get_source_offset(graph const& solved, edge_id bisector)
     edge_id const parent = to_edge_id(get_clockwise_parent(solved, bisector));
     normalised_vector const separation =
         normalise_vector(subtract(get_source_position(solved, bisector), get_source_position(solved, parent)));
-    return project_to_perpendicular(separation_basis{separation.direction}, wall_basis{get_edge(solved, parent).basis},
-                                    separation.length);
+    return project_to_perpendicular(separation_basis{separation.direction},
+                                    get_wall_basis(solved, to_exterior_id(parent)), separation.length);
 }
 
 arrival make_arrival(graph const& solved, edge_id bisector, ray_distance along)
 {
     exterior_id const parent = get_clockwise_parent(solved, bisector);
     double const source_offset = get_source_offset(solved, bisector);
-    double const rate = cross(get_edge(solved, bisector).basis, get_edge(solved, to_edge_id(parent)).basis);
+    double const rate = compute_rate_against_wall(solved, bisector, parent);
     double const travel = is_offset_rate_zero(rate) ? 0.0 : along.value * rate;
     return arrival{.distance = arrival_distance{source_offset + travel},
                    .weight = edge_weight{get_weight(solved, parent)}};

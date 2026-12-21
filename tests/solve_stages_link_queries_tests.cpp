@@ -1,6 +1,7 @@
 #include "collision_event.h"
 #include "graph_edits.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_colliding_pair.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
@@ -79,8 +80,8 @@ void add_link_query_rows()
 
 colliding_edges make_colliding_edges(int instigator, int target)
 {
-    return colliding_edges{.instigator = skeleton_solver::detail::instigator_id{edge_id{instigator}},
-                           .target = skeleton_solver::detail::collision_target_id{edge_id{target}}};
+    return make_colliding_pair(skeleton_solver::detail::instigator_id{edge_id{instigator}},
+                               skeleton_solver::detail::collision_target_id{edge_id{target}});
 }
 
 std::array<int, 2> list_sides(std::optional<collapse_sides> sides)

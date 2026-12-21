@@ -25,7 +25,7 @@ vertex is 3, at (2, 2), with clockwise parent 3 and widdershins parent 2.
 
 ```text
 solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals, collision_event.h, collision,
-              split_events, split_offset, split_validation, bisection, event_order, coincident_events, layer_links,
+              split_events, split_offset, split_validation, wall_queries, bisection, event_order, coincident_events, layer_links,
               vertex_event, whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder,
               terminal_cases, layer_events, layer_births, layer_children, layer, collision_handling: each {h,cpp}
               unless a header alone is named
@@ -138,6 +138,19 @@ step_result<std::optional<collision_event>> make_split_via_bisector(solver_state
                                                                     ring_direction direction);
 step_result<std::optional<collision_event>> make_split_from_wall(solver_state const& state, instigator_id instigator,
                                                                  exterior_id wall);
+// split_offset.h: generate-split-event.ts, the two split offsets
+struct split_offset { arrival at; vector2 position; intersection_kind kind; };       // SplitOffsetResult
+std::optional<split_offset> find_offset_via_incenter(solver_state const& state, instigator_id instigator,
+                                                     exterior_id wall);             // findOffsetViaIncenter
+std::optional<split_offset> find_offset_by_direct_strike(solver_state const& state, instigator_id instigator,
+                                                         exterior_id wall, ray_intersection forward);
+```
+
+`solver/src/wall_queries.h`
+
+```cpp
+wall_basis get_wall_basis(graph const& solved, exterior_id wall);
+double compute_rate_against_wall(graph const& solved, edge_id bisector, exterior_id wall); // cross(d, e)
 ```
 
 `solver/src/collision.h`

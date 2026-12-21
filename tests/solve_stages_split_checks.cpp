@@ -7,7 +7,6 @@
 #include "step_failure.h"
 #include "wavefront_member.h"
 
-#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
@@ -21,16 +20,12 @@
 
 namespace skeleton_solver_tests::detail
 {
-using skeleton_solver::exterior_id;
 using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::wavefront_segment;
 
-wavefront_segment make_struck_segment(exterior_id wall, skeleton_solver::detail::segment_from_id from,
-                                      skeleton_solver::detail::segment_to_id to)
-{
-    return wavefront_segment{.wall = wall, .from = from, .to = to};
-}
+// A split that is there, or a failed row and a default event.
+[[nodiscard]] collision_event unwrap_split(split_result actual);
 
 void expect_split(split_result actual, expected_split expected)
 {
@@ -66,10 +61,10 @@ void expect_no_split(split_result actual)
     EXPECT_FALSE(std::get<std::optional<collision_event>>(actual).has_value());
 }
 
-void expect_split_failure(split_result actual, step_failure_kind expected)
+void expect_split_failure(split_result actual, expected_failure expected)
 {
     ASSERT_TRUE(std::holds_alternative<step_failure_kind>(actual)) << "a result where a failure was expected";
-    EXPECT_EQ(std::get<step_failure_kind>(actual), expected);
+    EXPECT_EQ(std::get<step_failure_kind>(actual), expected.value);
 }
 
 std::vector<std::array<int, 2>> list_validating(segment_result const& actual)
@@ -87,9 +82,9 @@ std::vector<std::array<int, 2>> list_validating(segment_result const& actual)
     return listed;
 }
 
-void expect_segment_failure(segment_result const& actual, step_failure_kind expected)
+void expect_segment_failure(segment_result const& actual, expected_failure expected)
 {
     ASSERT_TRUE(std::holds_alternative<step_failure_kind>(actual)) << "segments where a failure was expected";
-    EXPECT_EQ(std::get<step_failure_kind>(actual), expected);
+    EXPECT_EQ(std::get<step_failure_kind>(actual), expected.value);
 }
 }

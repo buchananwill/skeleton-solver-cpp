@@ -74,12 +74,6 @@ void add_graph_edit_rows()
     add_test("skeleton.solve_stages.graph_edits.is_live_bisector", check_live_bisectors);
 }
 
-skeleton_solver::detail::colliding_edges make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
-                                                             skeleton_solver::detail::collision_target_id target)
-{
-    return skeleton_solver::detail::colliding_edges{.instigator = instigator, .target = target};
-}
-
 // Node 4 is within the box of the point and the later node 5 sits on it, and the lowest id answers.
 void check_lowest_id_in_box()
 {

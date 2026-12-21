@@ -16,7 +16,9 @@
 #include "solver_state.h"
 #include "tolerances.h"
 #include "vector_math.h"
+#include "wall_queries.h"
 #include "wall_time.h"
+#include "wavefront_member.h"
 
 #include <cmath>
 #include <optional>
@@ -38,7 +40,10 @@ struct split_pricing
 };
 
 [[nodiscard]] bisector_basis get_bisector_basis(graph const& solved, edge_id bisector);
-[[nodiscard]] wall_basis get_wall_basis(graph const& solved, exterior_id wall);
+// The rate towards the struck wall as the incenter form spells it, -cross(d, e), and as the direct strike spells
+// it, cross(-d, e): they differ in the sign of an exact zero.
+[[nodiscard]] double compute_incenter_rate(bisector_basis instigator, wall_basis wall);
+[[nodiscard]] double compute_strike_rate(bisector_basis instigator, wall_basis wall);
 [[nodiscard]] std::optional<split_pricing> find_split_pricing(graph const& solved, edge_id instigator, exterior_id wall,
                                                               split_rate towards_wall);
 [[nodiscard]] split_offset make_split_offset(ray instigator, ray_distance travel, arrival at, intersection_kind kind);
@@ -60,18 +65,13 @@ bisector_basis get_bisector_basis(graph const& solved, edge_id bisector)
     return bisector_basis{get_edge(solved, bisector).basis};
 }
 
-wall_basis get_wall_basis(graph const& solved, exterior_id wall)
-{
-    return wall_basis{get_edge(solved, to_edge_id(wall)).basis};
-}
-
 std::optional<split_pricing> find_split_pricing(graph const& solved, edge_id instigator, exterior_id wall,
                                                 split_rate towards_wall)
 {
     exterior_id const parent = get_clockwise_parent(solved, instigator);
     double const clockwise_speed = get_weight(solved, parent);
     double const wall_speed = get_weight(solved, wall);
-    double const against_parent = cross(get_edge(solved, instigator).basis, get_edge(solved, to_edge_id(parent)).basis);
+    double const against_parent = compute_rate_against_wall(solved, instigator, parent);
     double const term_against_parent = against_parent * wall_speed;
     double const term_towards_wall = towards_wall.value * clockwise_speed;
     double const divisor = term_against_parent + term_towards_wall;
@@ -89,18 +89,20 @@ std::optional<split_pricing> find_split_pricing(graph const& solved, edge_id ins
                          .divisor = rate_divisor{divisor}};
 }
 
-std::optional<split_offset> find_offset_via_incenter(solver_state const& state, edge_id instigator, exterior_id wall)
+std::optional<split_offset> find_offset_via_incenter(solver_state const& state, instigator_id instigator,
+                                                     exterior_id wall)
 {
     graph const& solved = state.graph;
-    ray const instigator_ray = make_edge_ray(solved, instigator);
+    edge_id const bisector = instigator.value;
+    ray const instigator_ray = make_edge_ray(solved, bisector);
     std::optional<split_pricing> const pricing = find_split_pricing(
-        solved, instigator, wall,
-        split_rate{compute_incenter_rate(get_bisector_basis(solved, instigator), get_wall_basis(solved, wall))});
+        solved, bisector, wall,
+        split_rate{compute_incenter_rate(get_bisector_basis(solved, bisector), get_wall_basis(solved, wall))});
     if (!pricing.has_value())
     {
         return std::nullopt;
     }
-    double const source_from_parent = get_source_offset(solved, instigator);
+    double const source_from_parent = get_source_offset(solved, bisector);
     double const source_from_wall = inward_distance_from_wall(solved, wall, instigator_ray.source.value);
     double const along = (source_from_wall * pricing->clockwise.value - source_from_parent * pricing->wall.value)
                          / pricing->divisor.value;
@@ -117,13 +119,14 @@ std::optional<split_offset> find_offset_via_incenter(solver_state const& state, 
         arrival{.distance = arrival_distance{distance}, .weight = edge_weight{pricing->clockwise.value}}, met.kind);
 }
 
-std::optional<split_offset> find_offset_by_direct_strike(solver_state const& state, edge_id instigator,
+std::optional<split_offset> find_offset_by_direct_strike(solver_state const& state, instigator_id instigator,
                                                          exterior_id wall, ray_intersection forward)
 {
     graph const& solved = state.graph;
+    edge_id const bisector = instigator.value;
     std::optional<split_pricing> const pricing = find_split_pricing(
-        solved, instigator, wall,
-        split_rate{compute_strike_rate(get_bisector_basis(solved, instigator), get_wall_basis(solved, wall))});
+        solved, bisector, wall,
+        split_rate{compute_strike_rate(get_bisector_basis(solved, bisector), get_wall_basis(solved, wall))});
     if (!pricing.has_value())
     {
         return std::nullopt;
@@ -132,7 +135,7 @@ std::optional<split_offset> find_offset_by_direct_strike(solver_state const& sta
         forward.first.value * pricing->towards_wall.value * pricing->clockwise.value / pricing->divisor.value;
     double const distance = along * pricing->against_parent.value;
     return make_split_offset(
-        make_edge_ray(solved, instigator), ray_distance{along},
+        make_edge_ray(solved, bisector), ray_distance{along},
         arrival{.distance = arrival_distance{distance}, .weight = edge_weight{pricing->clockwise.value}}, forward.kind);
 }
 
