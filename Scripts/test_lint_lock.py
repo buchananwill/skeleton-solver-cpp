@@ -29,13 +29,14 @@ import lint_files
 import lint_lock
 import lint_proof
 import lint_samples
+import lint_source
 import lint_text_rules
 import lint_tidy
 import programs
 import windows_api
 from programs import Refusal
-from test_support import ScratchDirectory, ScratchRepository, resolved_toolchain
-from toolchains import Verdict
+from test_support import ScratchDirectory, ScratchRepository, commit_all, resolved_toolchain
+from toolchains import REPOSITORY, Verdict
 
 Result = TypeVar("Result")
 SCRIPTS = Path(__file__).resolve().parent
@@ -438,6 +439,26 @@ class LintTest(LockTest, ScratchRepository):
             lint.lint_paths(TOOLCHAIN, self.root, ["nowhere"], [], lambda: opened.append(True))
         self.assertEqual(opened, [True])
 
+    def test_a_head_that_moves_during_the_wait_ends_the_run_incomplete_before_it_reports_anything(self):
+        commit_all(self.root)
+        self.releasing = self.stub(RECORDING_STUB)
+        look = lint_lock.read_holder
+
+        def commit_then_release(folder):
+            self.write("solver/src/a.cpp", "int g();\n")
+            commit_all(self.root)
+            return look(folder)
+
+        with (mock.patch.object(lint_lock, "read_holder", commit_then_release),
+              mock.patch.object(dev, "REPOSITORY", self.root), mock.patch.object(dev, "WAIVERS", ())):
+            status, lines = captured(lambda: dev.main(["lint"]))
+        self.assertEqual(status, Verdict.INCOMPLETE.value)
+        self.assertEqual(lines[-2:], ["refused: HEAD moved while the run waited for clang; run it again",
+                                      "lint: INCOMPLETE"])
+        self.assertFalse([line for line in lines if line.startswith(("waivers:", "findings:"))])
+        lint_tidy.tidy_findings.assert_not_called()
+        self.assertTrue(self.is_free())
+
     def test_the_lock_is_held_for_the_clang_passes_and_for_no_other(self):
         self.write("solver/src/b.cpp", "int g();\n")
         events: list[tuple[str, bool]] = []
@@ -503,6 +524,23 @@ class LintTest(LockTest, ScratchRepository):
         with mock.patch.object(lint_lock, "WAIT_SECONDS", 0.2):
             with self.assertRaisesRegex(Refusal, "^waited 0.2 s for clang"):
                 captured(lambda: lint_proof.prove(TOOLCHAIN, self.root, []))
+
+
+class ClangJobTest(ScratchDirectory):
+    def test_both_of_lint_s_clang_passes_run_kill_on_close(self):
+        self.write("solver/src/a.cpp", "#if 0\nint f();\n#endif\n")
+        self.write(lint_files.DEVELOPMENT_FLAGS, (REPOSITORY / lint_files.DEVELOPMENT_FLAGS).read_text("utf-8"))
+        ran: list[tuple[str, bool]] = []
+
+        def noted(command, _environment, **keywords):
+            ran.append((Path(command[0]).stem, keywords.get("kill_on_close", False)))
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        source = lint_source.scan((self.root / "solver/src/a.cpp").read_text("utf-8"))
+        with mock.patch.object(programs, "run", noted):
+            lint_tidy.unreached_findings(TOOLCHAIN, self.root, "solver/src/a.cpp", source)
+            lint_tidy.tidy_findings(TOOLCHAIN, self.root, "solver/src/a.cpp")
+        self.assertEqual(sorted(set(ran)), [("clang++", True), ("clang-tidy", True)])
 
 
 class WindowsCallsTest(ScratchDirectory):

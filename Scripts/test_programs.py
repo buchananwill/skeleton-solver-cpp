@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -100,13 +101,13 @@ class RunningTest(unittest.TestCase):
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
 
-    def test_a_killed_caller_leaves_no_program_it_ran(self):
+    def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
         with tempfile.TemporaryDirectory() as folder:
             told = Path(folder) / "pid"
             program = (f"import os, pathlib, time; pathlib.Path({str(told)!r}).write_text(str(os.getpid())); "
                        "time.sleep(60)")
             caller = ("import os, sys; sys.path.insert(0, sys.argv[1]); import programs; "
-                      "programs.run([sys.executable, '-c', sys.argv[2]], os.environ)")
+                      "programs.run([sys.executable, '-c', sys.argv[2]], os.environ, kill_on_close=True)")
             command = [sys.executable, "-B", "-c", caller, str(REPOSITORY / "Scripts"), program]
             running = subprocess.Popen(command)
             try:
@@ -117,6 +118,20 @@ class RunningTest(unittest.TestCase):
                 running.kill()
                 running.wait()
             self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
+
+    def test_a_run_that_ends_leaves_running_what_its_program_left_behind(self):
+        helper = "import time; time.sleep(60)"
+        program = (f"import subprocess, sys; null = subprocess.DEVNULL; "
+                   f"print(subprocess.Popen([sys.executable, '-c', {helper!r}], stdin=null, stdout=null, "
+                   "stderr=null).pid)")
+        done = programs.run([sys.executable, "-B", "-c", program], os.environ)
+        left = int(done.stdout)
+        try:
+            time.sleep(1)  # a job that stops what it holds does so as it closes, not at once
+            self.assertIsNotNone(windows_api.creation_time(left))
+        finally:
+            with contextlib.suppress(OSError):
+                os.kill(left, signal.SIGTERM)
 
     def test_the_wait_after_the_stop_is_bounded(self):
         for name, call in run_and_stream(sleeper(12), seconds=1):

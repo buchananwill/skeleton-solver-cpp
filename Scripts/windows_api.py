@@ -63,19 +63,25 @@ def short_name(path: Path) -> str:
     return Path(buffer.value).name if found else path.name
 
 
+def limit_to_the_job_s_life(job: int) -> None:
+    """Have the job stop what it holds when its last handle closes."""
+    limits = ExtendedLimits()
+    limits.basic.flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not KERNEL32.SetInformationJobObject(job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(limits),
+                                            ctypes.sizeof(limits)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
 @contextlib.contextmanager
-def job_object() -> Iterator[int]:
-    """A job object, closed on leaving. Its last handle's closing stops every program it holds, which the system does
-    too when this process is killed."""
+def job_object(kill_on_close: bool) -> Iterator[int]:
+    """A job object, closed on leaving. Closing it stops nothing, unless `kill_on_close`: then its last handle's
+    closing stops every program it holds, which the system does too when this process is killed."""
     job = KERNEL32.CreateJobObjectW(None, None)
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
-        limits = ExtendedLimits()
-        limits.basic.flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        if not KERNEL32.SetInformationJobObject(job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(limits),
-                                                ctypes.sizeof(limits)):
-            raise ctypes.WinError(ctypes.get_last_error())
+        if kill_on_close:
+            limit_to_the_job_s_life(job)
         yield job
     finally:
         KERNEL32.CloseHandle(job)

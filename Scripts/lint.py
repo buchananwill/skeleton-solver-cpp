@@ -169,19 +169,28 @@ def joined(first: Report, second: Report) -> Report:
     return Report(first.findings + second.findings, first.refusals + second.refusals)
 
 
+def head_of(root: Path) -> str:
+    """The commit HEAD names, or nothing before the first one."""
+    return programs.git(root, "rev-parse", "--revs-only", "HEAD").strip()
+
+
 def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver],
                opening: Callable[[], None] = lambda: None) -> Report:
     """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied.
 
     The run has its turn at clang before it reads anything it reports, so that a wait leaves nothing stale. `opening`
-    runs then, ahead of the reading, and prints what leads the report.
+    runs then, ahead of the reading, and prints what leads the report. A HEAD that moved during the wait is refused,
+    as the run's own rules and waivers are those it started with.
     """
+    head = head_of(root)
     try:
         turn = clang_turn(root, paths)
     except Refusal:  # a run that cannot select its files still opens before it refuses
         opening()
         raise
     with turn:
+        if head_of(root) != head:
+            raise Refusal("HEAD moved while the run waited for clang; run it again")
         opening()
         listed, selected, judged = judged_files(root, paths)
         stages = [file_passes(toolchain, root, name) for name in judged]

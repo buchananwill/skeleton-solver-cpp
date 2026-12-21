@@ -389,9 +389,9 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     source checks, builds and test execution stay outside the lock (verification 10 and 11, SSC.D196).
 90. **The per-run pool stays bounded as it is**: both maps of a run are `programs.parallel_map`, at most
     `os.cpu_count()` at once, so at most one such pool of lint's clang processes runs per account. A killed run adds no
-    pool of its own: each program's job object kills what it holds when its last handle closes
-    (SSC.D322), which the system does as the holder ends. This holds for every program `programs` starts, so none
-    leaves a process running after it.
+    pool of its own: the job object of each of lint's clang jobs, the preprocessor's and clang-tidy's, kills what it
+    holds when its last handle closes (SSC.D322), which the system does as the holder ends. No other program call does
+    so (SSC.D325), so a build's helpers are not killed.
 91. **A waiter retries the lock once a second, says why it waits, and refuses after `WAIT_SECONDS`, never hanging**:
     when it first finds the lock held, and again when the holder changes, it prints and flushes
     `waiting for clang: held by process <id> linting <root> since <UTC time>`, or, when the record names none (decision
@@ -399,7 +399,9 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     prints `refused: waited <s> s for clang, held by` and the holder as its last waiting line named it, prints no
     finding, and ends `INCOMPLETE` with exit status 2 (foundation 27); in `verify` that ends the `verify` there, as any
     refusal of its `check` does. The order in which waiters are admitted is unspecified, and the wait bounds any.
-    The limit is 3,600 seconds (SSC.D310).
+    The limit is 3,600 seconds (SSC.D310). A run whose `HEAD` moves while it waits for the lock is refused too, once it
+    has the lock and before it reads or prints anything, and so ends `INCOMPLETE` (SSC.D325): the Python rules and
+    waivers it loaded before the wait may not be the new commit's.
 92. **The lock changes nothing that a run reports**: a run that finds it free prints byte for byte what it printed
     before decision 86, and one that waited prints the same after its waiting lines. Each file's report is its unheld
     passes' and then its clang passes', in `file_findings`'s order, so no finding, refusal, waiver line, verdict or exit
