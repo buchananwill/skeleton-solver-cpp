@@ -243,6 +243,11 @@ For the lead:
   - Seam S21, node 9's frame-check line, is in neither table: proof decision 25 puts it to the user with node 8's
     implementing change.
   - The spec amendments (SSC.D323, SSC.D327 and these answers) are made to docs/holed-solver-spec when it is integrated.
+- **329. Lint lock review, cycle 1: two rulings.**
+  - F4 is declined. SSC.D325's refusal of a moved HEAD covers lint and check, which report a commit. The tooling sample
+    proof reports none.
+  - F5 is upheld as wording only: lint decision 90 states that a holder killed between starting a clang process and
+    assigning it to the job leaves a suspended process that never runs.
 
 ## Findings
 
