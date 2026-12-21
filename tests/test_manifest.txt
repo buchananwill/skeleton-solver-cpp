@@ -2715,6 +2715,7 @@ skeleton.numeric.hypotenuse.random
 skeleton.numeric.hypotenuse_fast.exact_values
 skeleton.numeric.hypotenuse_fast.signed_zeros
 skeleton.numeric.hypotenuse_fast.agrees_with_slow_form
+skeleton.numeric.hypotenuse_fast.differs_from_slow_form
 skeleton.numeric.direction_angle.hostile
 skeleton.numeric.direction_angle.boundary
 skeleton.numeric.direction_angle.random
@@ -6240,6 +6241,7 @@ skeleton.geometry.stages.checks.graph_shape.square_accepted
 skeleton.geometry.stages.checks.graph_shape.holed_accepted
 skeleton.geometry.stages.checks.graph_shape.empty_accepted
 skeleton.geometry.stages.checks.graph_shape.interior_edge_without_target_accepted
+skeleton.geometry.stages.checks.graph_shape.two_interior_edges_accepted
 skeleton.geometry.stages.checks.graph_shape.max_offset_present_finite_accepted
 skeleton.geometry.stages.checks.graph_shape.exterior_count_negative
 skeleton.geometry.stages.checks.graph_shape.exterior_count_above_nodes
@@ -6256,6 +6258,8 @@ skeleton.geometry.stages.checks.graph_shape.exterior_edge_without_target
 skeleton.geometry.stages.checks.graph_shape.interior_edge_id_among_exterior
 skeleton.geometry.stages.checks.graph_shape.interior_edge_id_at_edge_count
 skeleton.geometry.stages.checks.graph_shape.interior_edge_id_negative
+skeleton.geometry.stages.checks.graph_shape.interior_record_missing
+skeleton.geometry.stages.checks.graph_shape.interior_edge_ids_swapped
 skeleton.geometry.stages.checks.graph_shape.clockwise_parent_among_interior
 skeleton.geometry.stages.checks.graph_shape.clockwise_parent_negative
 skeleton.geometry.stages.checks.graph_shape.clockwise_parent_past_edges

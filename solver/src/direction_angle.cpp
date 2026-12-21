@@ -2,6 +2,7 @@
 
 #include "direction_angle.h"
 
+#include "bit_classification.h"
 #include "fusion_probe_definition.h"
 #include "geometry_fusion_probe.h"
 #include "number_semantics.h"
@@ -132,7 +133,7 @@ double compute_fdlibm_atan(double x)
     double const series = evaluate_atan_series(reduced.argument);
     double const angle =
         atan_high[reduced.piece] - ((reduced.argument * series - atan_low[reduced.piece]) - reduced.argument);
-    return std::signbit(x) ? -angle : angle;
+    return has_sign_bit(x) ? -angle : angle;
 }
 
 double compute_atan_beyond_range(double x)
@@ -141,7 +142,7 @@ double compute_atan_beyond_range(double x)
     {
         return x + x;
     }
-    if (std::signbit(x))
+    if (has_sign_bit(x))
     {
         return -atan_high.back() - atan_low.back();
     }
@@ -216,11 +217,11 @@ double compute_fdlibm_atan2(vector2 direction)
 
 direction_quadrant find_quadrant(vector2 direction)
 {
-    if (std::signbit(direction.x))
+    if (has_sign_bit(direction.x))
     {
-        return std::signbit(direction.y) ? direction_quadrant::lower_left : direction_quadrant::upper_left;
+        return has_sign_bit(direction.y) ? direction_quadrant::lower_left : direction_quadrant::upper_left;
     }
-    return std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+    return has_sign_bit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
 }
 
 double compute_atan2_along_x_axis(direction_quadrant placed)
@@ -241,7 +242,7 @@ double compute_atan2_along_x_axis(direction_quadrant placed)
 
 double compute_atan2_on_axis(double y)
 {
-    return std::signbit(y) ? -atan2_pi_o_2 - atan2_tiny : atan2_pi_o_2 + atan2_tiny;
+    return has_sign_bit(y) ? -atan2_pi_o_2 - atan2_tiny : atan2_pi_o_2 + atan2_tiny;
 }
 
 double compute_atan2_of_infinities(direction_quadrant placed)
@@ -266,10 +267,10 @@ double compute_atan2_by_quotient(direction_quadrant placed, exponent_gap gap, ve
     {
         // The angle rounds to pi / 2 on either side of the y axis, so x's sign is dropped, as `m &= 1` does (SSC.F110).
         direction_quadrant const by_y_alone =
-            std::signbit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
+            has_sign_bit(direction.y) ? direction_quadrant::lower_right : direction_quadrant::upper_right;
         return place_in_quadrant(by_y_alone, atan2_pi_o_2 + 0.5 * atan2_pi_lo);
     }
-    bool const is_far_left = std::signbit(direction.x) && gap.value < -atan2_quotient_exponent_limit;
+    bool const is_far_left = has_sign_bit(direction.x) && gap.value < -atan2_quotient_exponent_limit;
     if (is_far_left)
     {
         return place_in_quadrant(placed, 0.0);

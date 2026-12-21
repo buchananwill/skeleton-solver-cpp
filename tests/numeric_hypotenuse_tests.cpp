@@ -23,6 +23,7 @@ void expect_root(vector2 operands, expected_root expected);
 void check_exact_values();
 void check_signed_zeros();
 void check_agrees_with_slow_form();
+void check_differs_from_slow_form();
 }
 
 // The fast form is the plain root, so its rows are its own: the oracle rows of `hypotenuse` run against the slow form.
@@ -32,6 +33,7 @@ void add_numeric_hypotenuse_tests()
     add_test("skeleton.numeric.hypotenuse_fast.exact_values", detail::check_exact_values);
     add_test("skeleton.numeric.hypotenuse_fast.signed_zeros", detail::check_signed_zeros);
     add_test("skeleton.numeric.hypotenuse_fast.agrees_with_slow_form", detail::check_agrees_with_slow_form);
+    add_test("skeleton.numeric.hypotenuse_fast.differs_from_slow_form", detail::check_differs_from_slow_form);
 }
 
 namespace detail
@@ -98,6 +100,17 @@ void check_agrees_with_slow_form()
     {
         expect_root(vector2{.x = x, .y = y}, expected_root{skeleton_solver::detail::compute_hypotenuse_slow(x, y)});
     }
+}
+
+// Inside the contract, larger magnitudes that are no power of two make the slow form divide inexactly, so the two forms
+// land an ulp apart on some pairs.
+void check_differs_from_slow_form()
+{
+    vector2 const operands{.x = -0x1.2b2e5bf4efd00p-6, .y = -0x1.9dca35f32e428p-3};
+    double const fast = skeleton_solver::detail::compute_hypotenuse(operands.x, operands.y);
+    double const slow = skeleton_solver::detail::compute_hypotenuse_slow(operands.x, operands.y);
+    EXPECT_TRUE(have_same_bits("the fast root", "its measured value", fast, 0x1.9f79f66f92840p-3));
+    EXPECT_TRUE(have_same_bits("the slow root", "its measured value", slow, 0x1.9f79f66f92841p-3));
 }
 }
 }

@@ -14,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -33,7 +34,7 @@ struct shape_check_row
     std::function<void(graph&)> corrupt;
 };
 
-[[nodiscard]] graph make_bisected_square_graph();
+[[nodiscard]] graph make_bisected_square_graph(int bisector_count);
 [[nodiscard]] std::vector<shape_check_row> make_accepted_shape_rows();
 [[nodiscard]] std::vector<shape_check_row> make_exterior_shape_rows();
 [[nodiscard]] std::vector<shape_check_row> make_interior_shape_rows();
@@ -59,9 +60,9 @@ void add_shape_rows()
     }
 }
 
-graph make_bisected_square_graph()
+graph make_bisected_square_graph(int bisector_count)
 {
-    return make_square_state_with_bisectors(1).graph;
+    return make_square_state_with_bisectors(bisector_count).graph;
 }
 
 void leave_unchanged(graph& /*scene*/) {}
@@ -91,10 +92,11 @@ std::vector<shape_check_row> make_accepted_shape_rows()
         {.name = "holed_accepted", .scene = make_exterior_holed_graph(), .corrupt = leave_unchanged},
         {.name = "empty_accepted", .scene = graph{}, .corrupt = leave_unchanged},
         {.name = "interior_edge_without_target_accepted",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = leave_unchanged},
+        {.name = "two_interior_edges_accepted", .scene = make_bisected_square_graph(2), .corrupt = leave_unchanged},
         {.name = "max_offset_present_finite_accepted",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].max_offset = offset_time{1.5}; }},
     };
 }
@@ -145,33 +147,39 @@ std::vector<shape_check_row> make_interior_shape_rows()
 {
     return {
         {.name = "interior_edge_id_among_exterior",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].edge_id = edge_id{3}; }},
         {.name = "interior_edge_id_at_edge_count",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].edge_id = edge_id{5}; }},
         {.name = "interior_edge_id_negative",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].edge_id = edge_id{-1}; }},
+        {.name = "interior_record_missing",
+         .scene = make_bisected_square_graph(1),
+         .corrupt = [](graph& scene) { scene.interior_edges.pop_back(); }},
+        {.name = "interior_edge_ids_swapped",
+         .scene = make_bisected_square_graph(2),
+         .corrupt = [](graph& scene) { std::swap(scene.interior_edges[0].edge_id, scene.interior_edges[1].edge_id); }},
         {.name = "clockwise_parent_among_interior",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].clockwise_parent = clockwise_parent_id{edge_id{4}}; }},
         {.name = "clockwise_parent_negative",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].clockwise_parent = clockwise_parent_id{edge_id{-1}}; }},
         {.name = "clockwise_parent_past_edges",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].clockwise_parent = clockwise_parent_id{edge_id{99}}; }},
         {.name = "widdershins_parent_among_interior",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt =
              [](graph& scene) { scene.interior_edges[0].widdershins_parent = widdershins_parent_id{edge_id{4}}; }},
         {.name = "widdershins_parent_negative",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt =
              [](graph& scene) { scene.interior_edges[0].widdershins_parent = widdershins_parent_id{edge_id{-1}}; }},
         {.name = "widdershins_parent_past_edges",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt =
              [](graph& scene) { scene.interior_edges[0].widdershins_parent = widdershins_parent_id{edge_id{99}}; }},
     };
@@ -199,10 +207,10 @@ std::vector<shape_check_row> make_non_finite_shape_rows()
          .scene = make_exterior_square_graph(),
          .corrupt = [](graph& scene) { scene.exterior_weights[0] = infinity; }},
         {.name = "max_offset_nan",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].max_offset = offset_time{quiet_nan}; }},
         {.name = "max_offset_infinite",
-         .scene = make_bisected_square_graph(),
+         .scene = make_bisected_square_graph(1),
          .corrupt = [](graph& scene) { scene.interior_edges[0].max_offset = offset_time{infinity}; }},
     };
 }
