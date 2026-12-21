@@ -2,6 +2,7 @@
 #include "edge_queries.h"
 #include "graph_edits.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_colliding_pair.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -45,9 +46,6 @@ void check_cross_wire_shared_source();
 void check_accept_edges();
 void check_live_bisectors();
 void check_terminate_over_own_in_edges();
-[[nodiscard]] skeleton_solver::detail::colliding_edges
-make_colliding_pair(skeleton_solver::detail::instigator_id instigator,
-                    skeleton_solver::detail::collision_target_id target);
 
 void add_graph_edit_rows()
 {

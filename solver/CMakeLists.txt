@@ -39,6 +39,7 @@ add_library(skeleton_solver_core STATIC
     src/wavefront_links.cpp
     src/arrivals.cpp
     src/split_validation.cpp
+    src/split_offset.cpp
     src/split_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 

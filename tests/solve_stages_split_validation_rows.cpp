@@ -41,6 +41,13 @@ struct birth_row
     bool is_expected_found;
 };
 
+struct diverging_row
+{
+    std::string name;
+    edge_id end;
+    node_id source;
+};
+
 struct broken_row
 {
     std::string name;
@@ -54,8 +61,10 @@ void check_segment_is_found();
 void check_segments_ascend_outside_a_step();
 void check_step_members_keep_only_their_segments();
 void check_birth(birth_row const& row);
-void check_to_end_diverging_refuses();
-void check_from_end_diverging_refuses();
+void check_diverging_end(diverging_row const& row);
+void check_weighted_from_end_unborn();
+void check_weighted_to_end_unborn();
+void check_weighted_end_reaches_instigator();
 void check_end_reached_exactly_refuses();
 void check_end_inside_the_wall_validates();
 void check_broken_link(broken_row const& row);
@@ -83,8 +92,16 @@ void add_split_validation_rows()
     {
         add_test("skeleton.solve_stages.splits.validating.birth." + row.name, [row] { check_birth(row); });
     }
-    add_test("skeleton.solve_stages.splits.validating.to_end_diverging_refuses", check_to_end_diverging_refuses);
-    add_test("skeleton.solve_stages.splits.validating.from_end_diverging_refuses", check_from_end_diverging_refuses);
+    add_test("skeleton.solve_stages.splits.validating.weighted_from_end_unborn", check_weighted_from_end_unborn);
+    add_test("skeleton.solve_stages.splits.validating.weighted_to_end_unborn", check_weighted_to_end_unborn);
+    add_test("skeleton.solve_stages.splits.validating.weighted_end_reaches_instigator", check_weighted_end_reaches_instigator);
+    std::vector<diverging_row> const diverging_rows{
+        {.name = "to_end", .end = strike_to_end, .source = node_id{1}},
+        {.name = "from_end", .end = strike_from_end, .source = node_id{2}}};
+    for (auto const& row : diverging_rows)
+    {
+        add_test("skeleton.solve_stages.splits.validating." + row.name + "_diverging_refuses", [row] { check_diverging_end(row); });
+    }
     add_test("skeleton.solve_stages.splits.validating.end_reached_exactly_refuses", check_end_reached_exactly_refuses);
     add_test("skeleton.solve_stages.splits.validating.end_inside_the_wall_validates",
              check_end_inside_the_wall_validates);
@@ -92,6 +109,7 @@ void add_split_validation_rows()
         {.name = "absent_link", .clockwise_of_from_end = -1, .is_to_end_accepted = false},
         {.name = "birth_token", .clockwise_of_from_end = -2, .is_to_end_accepted = false},
         {.name = "exterior_wall", .clockwise_of_from_end = 2, .is_to_end_accepted = false},
+        {.name = "past_last_bisector", .clockwise_of_from_end = 7, .is_to_end_accepted = false},
         {.name = "accepted_bisector", .clockwise_of_from_end = 6, .is_to_end_accepted = true}};
     for (broken_row const& row : broken_rows)
     {
@@ -141,7 +159,7 @@ void check_segments_ascend_outside_a_step()
 void check_step_members_keep_only_their_segments()
 {
     solver_state state = make_two_segment_strike_state();
-    state.step_members = make_edge_ids({7, 8});
+    state.step_members = make_edge_ids({7});
     EXPECT_EQ(list_validating(find_segments(state, strike_instigator, make_arrival(1, 1))),
               (std::vector<std::array<int, 2>>{{7, 8}}));
 }
@@ -154,18 +172,37 @@ void check_birth(birth_row const& row)
     EXPECT_EQ(list_validating(find_segments(state, strike_instigator, make_arrival(row.distance, 1))), expected);
 }
 
-// The `to` end's vertex is then (0, 1), and the instigator meets its line at x = 1, behind that end's ray.
-void check_to_end_diverging_refuses()
+void check_diverging_end(diverging_row const& row)
 {
     solver_state state = make_strike_state(point(0.5, 0.5));
-    skeleton_solver::detail::get_edge(state.graph, strike_to_end).source = node_id{1};
+    skeleton_solver::detail::get_edge(state.graph, row.end).source = row.source;
     EXPECT_TRUE(list_validating(find_segments(state, strike_instigator, make_arrival(1, 1))).empty());
 }
 
-void check_from_end_diverging_refuses()
+// At time 1/2, extrapolating the from end before its birth at 3/4 would admit the strike at (1, 1).
+void check_weighted_from_end_unborn()
 {
     solver_state state = make_strike_state(point(0.5, 0.5));
-    skeleton_solver::detail::get_edge(state.graph, strike_from_end).source = node_id{2};
+    state.graph.exterior_weights[1] = 2;
+    node_id const source = add_hand_node(state.graph, point(0, 0.5));
+    skeleton_solver::detail::get_edge(state.graph, strike_from_end).source = source;
+    EXPECT_TRUE(list_validating(find_segments(state, strike_instigator, make_arrival(1, 2))).empty());
+}
+
+// The to end alone is born at time 1, after the strike at 1/2.
+void check_weighted_to_end_unborn()
+{
+    solver_state state = make_strike_state(point(0.5, 0.5));
+    state.graph.exterior_weights[2] = 2;
+    node_id const source = add_hand_node(state.graph, point(6, 2));
+    skeleton_solver::detail::get_edge(state.graph, strike_to_end).source = source;
+    EXPECT_TRUE(list_validating(find_segments(state, strike_instigator, make_arrival(1, 2))).empty());
+}
+
+void check_weighted_end_reaches_instigator()
+{
+    solver_state state = make_strike_state(point(0.5, 0.5));
+    state.graph.exterior_weights[1] = 2;
     EXPECT_TRUE(list_validating(find_segments(state, strike_instigator, make_arrival(1, 1))).empty());
 }
 
@@ -180,8 +217,7 @@ void check_end_reached_exactly_refuses()
 
 void check_end_inside_the_wall_validates()
 {
-    solver_state state = make_l_split_state();
-    skeleton_solver::detail::get_edge(state.graph, edge_id{6}).basis = point(0.25, 0.5);
+    solver_state const state = make_turned_l_state();
     EXPECT_EQ(list_validating(skeleton_solver::detail::find_validating_segments(state, instigator_id{edge_id{9}},
                                                                                 exterior_id{5}, make_arrival(1, 1))),
               (std::vector<std::array<int, 2>>{{11, 6}}));
