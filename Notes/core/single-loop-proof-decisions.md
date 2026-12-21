@@ -25,7 +25,7 @@ record signals trouble, one of those on the roster: 2 incomplete and 27 complete
 tests/                        solve_steps_tests, solve_sound_tests, single_loop_tests: each .cpp
                               solve_stages_tests.cpp, the suite's entry registration alone, and per feature of
                               skeleton.solve_stages its rows' solve_stages_<feature>_tests.cpp and its pun checks'
-                              <feature>_pun_checks.cpp (amended by SSC.D228, SSC.D231)
+                              solve_stages_<feature>_pun_checks.cpp (amended by SSC.D228, SSC.D231, SSC.D262)
                               solve_comparison, solve_invariants, wavefront_invariants, case_solve: each {h,cpp}
 tests/parity/main.cpp         skeleton_solver_parity, outside CTest
 tests/oracle/solve/           index.txt, <family>/<name>.case, <family>/<name>.trace
@@ -198,8 +198,8 @@ tests/oracle/solve/index.txt
     issue note, and no refusal is added (amended by SSC.D263).
 
     Each feature of `skeleton.solve_stages` has its own file of rows, `tests/solve_stages_<feature>_tests.cpp`, named
-    for it, and its own pun-check file, `tests/<feature>_pun_checks.cpp`; `tests/solve_stages_tests.cpp` holds only the
-    suite's entry registration, which adds every feature's rows (amended by SSC.D228, SSC.D231).
+    for it, and its own pun-check file, `tests/solve_stages_<feature>_pun_checks.cpp`; `tests/solve_stages_tests.cpp` holds only the
+    suite's entry registration, which adds every feature's rows (amended by SSC.D228, SSC.D231, SSC.D262).
 
     A template or a `std::function` alias whose parameter list cannot be pun-checked as declared, as `find_orbit` and
     `step_observer`, is checked through a concrete instantiation. Where even that is impossible the unit stops and

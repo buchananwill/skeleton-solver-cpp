@@ -36,6 +36,9 @@ struct hand_bisector
 skeleton_solver::edge_id add_hand_bisector(skeleton_solver::detail::solver_state& state, hand_bisector born);
 // The square's state with `count` bisectors of ids 4 on, each from node 0 between walls 0 and 3.
 [[nodiscard]] skeleton_solver::detail::solver_state make_square_state_with_bisectors(int count);
+// The same, with one bisector for each basis.
+[[nodiscard]] skeleton_solver::detail::solver_state
+make_square_state_with_bisectors(std::vector<skeleton_solver::vector2> const& bases);
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
 

@@ -7,7 +7,6 @@
 #include "event_order.h"
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
-#include "geometry_roles.h"
 #include "hypotenuse.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/floor_lengths.h"
@@ -19,46 +18,45 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <numeric>
+#include <iterator>
 #include <optional>
+#include <set>
 #include <span>
 #include <vector>
 
 namespace skeleton_solver::detail
 {
-// One anchored group: the index of its anchor, which is its earliest arrival, and every member, anchor first.
+// One anchored group's members, the anchor, which is its earliest arrival, first.
 struct anchored_cluster
 {
-    std::size_t anchor;
     std::vector<std::size_t> members;
 };
 
-[[nodiscard]] bool is_one_event(vector2 first, vector2 second, double floor);
-[[nodiscard]] int compare_canonically(collision_event const& first,
-                                      collision_event const& second); // canonicalEventOrder
+[[nodiscard]] double compute_anchor_distance(vector2 anchor, vector2 position);
+[[nodiscard]] bool is_one_event(vector2 first, vector2 second, perceptual_floor_length floor); // isOneEvent
+[[nodiscard]] int compare_canonically(collision_event first, collision_event second);          // canonicalEventOrder
 [[nodiscard]] std::optional<std::size_t> find_nearest_cluster(std::span<collision_event const> events,
                                                               std::span<anchored_cluster const> clusters,
-                                                              std::size_t index, double floor);
+                                                              std::size_t index, perceptual_floor_length floor);
 [[nodiscard]] std::vector<anchored_cluster> find_anchored_clusters(std::span<collision_event const> events,
-                                                                   double floor); // anchoredClusters
+                                                                   perceptual_floor_length floor); // anchoredClusters
 [[nodiscard]] std::vector<vector2> read_positions(std::span<collision_event const> events,
                                                   std::span<std::size_t const> members);
 [[nodiscard]] vector2 find_centroid(std::span<vector2 const> positions); // centroidOf
 [[nodiscard]] double find_squared_distance(vector2 from, vector2 to);    // squaredDistance
 [[nodiscard]] bool precedes_lexicographically(vector2 candidate, vector2 incumbent);
 [[nodiscard]] vector2 find_medoid(std::span<vector2 const> positions); // medoidPosition
-void add_distinct_edge(std::vector<edge_id>& edges, edge_id edge);
 [[nodiscard]] std::vector<edge_id> list_distinct_edges(std::span<collision_event const> events,
                                                        std::span<std::size_t const> members);
 [[nodiscard]] coincident_merge make_merge(std::span<collision_event const> events, anchored_cluster const& cluster);
-[[nodiscard]] bool is_anchor_clear_of_later(std::span<coincident_merge const> merges, std::size_t first, double floor);
+[[nodiscard]] bool is_anchor_clear_of_later(std::span<coincident_merge const> merges, std::size_t first,
+                                            perceptual_floor_length floor);
 [[nodiscard]] bool are_merges_anchored(std::span<coincident_merge const> merges,
-                                       double floor); // assertMergesAreAnchored
+                                       perceptual_floor_length floor); // assertMergesAreAnchored
 [[nodiscard]] bool precedes_by_least_edge(coincident_merge const& first, coincident_merge const& second);
 [[nodiscard]] bool are_all_same_point(std::span<vector2 const> members, vector2 representative);
 void site_cluster(std::vector<vector2>& resolved, std::span<collision_event const> events,
                   anchored_cluster const& cluster);
-[[nodiscard]] bool note_unseen_edges(std::vector<edge_id>& seen, std::span<edge_id const> edges);
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(coincident_events_avoids_fusion)
 
@@ -66,11 +64,11 @@ step_result<std::vector<coincident_merge>> cluster_merges(std::span<collision_ev
                                                           perceptual_floor_length floor)
 {
     std::vector<coincident_merge> merges;
-    for (anchored_cluster const& cluster : find_anchored_clusters(events, floor.value))
+    for (anchored_cluster const& cluster : find_anchored_clusters(events, floor))
     {
         merges.push_back(make_merge(events, cluster));
     }
-    if (!are_merges_anchored(merges, floor.value))
+    if (!are_merges_anchored(merges, floor))
     {
         return step_failure_kind::unanchored_merge;
     }
@@ -81,11 +79,8 @@ step_result<std::vector<coincident_merge>> cluster_merges(std::span<collision_ev
 std::vector<vector2> find_sited_positions(std::span<collision_event const> events, perceptual_floor_length floor)
 {
     std::vector<vector2> resolved;
-    for (collision_event const& event : events)
-    {
-        resolved.push_back(event.position);
-    }
-    for (anchored_cluster const& cluster : find_anchored_clusters(events, floor.value))
+    std::ranges::transform(events, std::back_inserter(resolved), &collision_event::position);
+    for (anchored_cluster const& cluster : find_anchored_clusters(events, floor))
     {
         site_cluster(resolved, events, cluster);
     }
@@ -94,25 +89,25 @@ std::vector<vector2> find_sited_positions(std::span<collision_event const> event
 
 bool do_merges_share_an_edge(std::span<coincident_merge const> merges)
 {
-    std::vector<edge_id> seen;
-    for (coincident_merge const& merge : merges)
-    {
-        if (!note_unseen_edges(seen, merge.edges))
-        {
-            return true;
-        }
-    }
-    return false;
+    std::set<int> seen;
+    auto const is_unseen = [&seen](edge_id edge) { return seen.insert(edge.value).second; };
+    return !std::ranges::all_of(
+        merges, [&is_unseen](coincident_merge const& merge) { return std::ranges::all_of(merge.edges, is_unseen); });
 }
 
-bool is_one_event(vector2 first, vector2 second, double floor)
+double compute_anchor_distance(vector2 anchor, vector2 position)
 {
-    return compute_hypotenuse(first.x - second.x, first.y - second.y) < floor;
+    return compute_hypotenuse_slow(anchor.x - position.x, anchor.y - position.y);
 }
 
-int compare_canonically(collision_event const& first, collision_event const& second)
+bool is_one_event(vector2 first, vector2 second, perceptual_floor_length floor)
 {
-    arrival_order const by_time = compare_arrivals(first.arrival, second.arrival, simultaneity_window_length{0.0});
+    return compute_anchor_distance(first, second) < floor.value;
+}
+
+int compare_canonically(collision_event first, collision_event second)
+{
+    arrival_order const by_time = compare_by_arrival(first.arrival, second.arrival);
     if (by_time != arrival_order::same)
     {
         return by_time == arrival_order::earlier ? -1 : 1;
@@ -135,16 +130,17 @@ int compare_canonically(collision_event const& first, collision_event const& sec
 
 std::optional<std::size_t> find_nearest_cluster(std::span<collision_event const> events,
                                                 std::span<anchored_cluster const> clusters, std::size_t index,
-                                                double floor)
+                                                perceptual_floor_length floor)
 {
     vector2 const position = events[index].position;
     std::optional<std::size_t> nearest;
     double nearest_distance = positive_infinity;
     for (std::size_t cluster = 0; cluster < clusters.size(); ++cluster)
     {
-        vector2 const anchor = events[clusters[cluster].anchor].position;
-        double const distance = compute_hypotenuse(anchor.x - position.x, anchor.y - position.y);
-        if (is_one_event(anchor, position, floor) && distance < nearest_distance)
+        vector2 const anchor = events[clusters[cluster].members.front()].position;
+        double const distance = compute_anchor_distance(anchor, position);
+        bool const is_nearer_anchor = is_one_event(anchor, position, floor) && distance < nearest_distance;
+        if (is_nearer_anchor)
         {
             nearest = cluster;
             nearest_distance = distance;
@@ -153,13 +149,13 @@ std::optional<std::size_t> find_nearest_cluster(std::span<collision_event const>
     return nearest;
 }
 
-std::vector<anchored_cluster> find_anchored_clusters(std::span<collision_event const> events, double floor)
+std::vector<anchored_cluster> find_anchored_clusters(std::span<collision_event const> events,
+                                                     perceptual_floor_length floor)
 {
-    std::vector<std::size_t> order(events.size());
-    std::iota(order.begin(), order.end(), std::size_t{0});
-    sort_stably(std::span<std::size_t>{order}, [events](std::size_t first, std::size_t second) {
-        return compare_canonically(events[first], events[second]) < 0;
-    });
+    std::vector<std::size_t> const order =
+        sort_indices_stably(events.size(), [events](std::size_t first, std::size_t second) {
+            return compare_canonically(events[first], events[second]) < 0;
+        });
 
     std::vector<anchored_cluster> clusters;
     for (std::size_t const index : order)
@@ -171,7 +167,7 @@ std::vector<anchored_cluster> find_anchored_clusters(std::span<collision_event c
         }
         else
         {
-            clusters.push_back(anchored_cluster{.anchor = index, .members = {index}});
+            clusters.push_back(anchored_cluster{.members = {index}});
         }
     }
     return clusters;
@@ -180,10 +176,8 @@ std::vector<anchored_cluster> find_anchored_clusters(std::span<collision_event c
 std::vector<vector2> read_positions(std::span<collision_event const> events, std::span<std::size_t const> members)
 {
     std::vector<vector2> positions;
-    for (std::size_t const index : members)
-    {
-        positions.push_back(events[index].position);
-    }
+    std::ranges::transform(members, std::back_inserter(positions),
+                           [events](std::size_t index) { return events[index].position; });
     return positions;
 }
 
@@ -231,24 +225,16 @@ vector2 find_medoid(std::span<vector2 const> positions)
     return best;
 }
 
-void add_distinct_edge(std::vector<edge_id>& edges, edge_id edge)
-{
-    if (std::ranges::find(edges, edge) == edges.end())
-    {
-        edges.push_back(edge);
-    }
-}
-
 std::vector<edge_id> list_distinct_edges(std::span<collision_event const> events, std::span<std::size_t const> members)
 {
-    std::vector<edge_id> edges;
+    std::set<int> distinct;
     for (std::size_t const index : members)
     {
-        add_distinct_edge(edges, events[index].edges.instigator.value);
-        add_distinct_edge(edges, events[index].edges.target.value);
+        distinct.insert(events[index].edges.instigator.value.value);
+        distinct.insert(events[index].edges.target.value.value);
     }
-    sort_stably(std::span<edge_id>{edges},
-                [](edge_id first, edge_id second) { return first.value - second.value < 0; });
+    std::vector<edge_id> edges;
+    std::ranges::transform(distinct, std::back_inserter(edges), [](int id) { return edge_id{id}; });
     return edges;
 }
 
@@ -256,10 +242,11 @@ coincident_merge make_merge(std::span<collision_event const> events, anchored_cl
 {
     return coincident_merge{.position = merge_position{find_medoid(read_positions(events, cluster.members))},
                             .edges = list_distinct_edges(events, cluster.members),
-                            .anchor = merge_anchor{events[cluster.anchor].position}};
+                            .anchor = merge_anchor{events[cluster.members.front()].position}};
 }
 
-bool is_anchor_clear_of_later(std::span<coincident_merge const> merges, std::size_t first, double floor)
+bool is_anchor_clear_of_later(std::span<coincident_merge const> merges, std::size_t first,
+                              perceptual_floor_length floor)
 {
     for (std::size_t second = first + 1; second < merges.size(); ++second)
     {
@@ -271,7 +258,7 @@ bool is_anchor_clear_of_later(std::span<coincident_merge const> merges, std::siz
     return true;
 }
 
-bool are_merges_anchored(std::span<coincident_merge const> merges, double floor)
+bool are_merges_anchored(std::span<coincident_merge const> merges, perceptual_floor_length floor)
 {
     for (std::size_t first = 0; first < merges.size(); ++first)
     {
@@ -289,7 +276,7 @@ bool are_merges_anchored(std::span<coincident_merge const> merges, double floor)
 
 bool precedes_by_least_edge(coincident_merge const& first, coincident_merge const& second)
 {
-    return first.edges.front().value - second.edges.front().value < 0;
+    return first.edges.front().value < second.edges.front().value;
 }
 
 bool are_all_same_point(std::span<vector2 const> members, vector2 representative)
@@ -321,19 +308,6 @@ void site_cluster(std::vector<vector2>& resolved, std::span<collision_event cons
     {
         resolved[index] = position;
     }
-}
-
-bool note_unseen_edges(std::vector<edge_id>& seen, std::span<edge_id const> edges)
-{
-    for (edge_id const edge : edges)
-    {
-        if (std::ranges::find(seen, edge) != seen.end())
-        {
-            return false;
-        }
-        seen.push_back(edge);
-    }
-    return true;
 }
 }
 

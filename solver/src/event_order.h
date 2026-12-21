@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-// event-order.ts, the three entries a layer's pairwise fallback and its arrival-moment narrowing read.
+// event-order.ts.
 namespace skeleton_solver::detail
 {
 struct collision_event;

@@ -81,7 +81,7 @@ add_executable(skeleton_solver_tests
     solve_stages_denormalisation_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
-    solve_stages_event_states.cpp
+    solve_stages_hand_events.cpp
     solve_stages_event_order_tests.cpp
     solve_stages_coincidence_tests.cpp
     solve_stages_event_order_pun_checks.cpp

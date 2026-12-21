@@ -25,10 +25,11 @@ struct coincident_merge
     merge_anchor anchor;
 };
 
-// clusterCoincidentMerges, whose two assertions of anchoring are the failure unanchored_merge
+// clusterCoincidentMerges, whose two assertions of anchoring are the failure unanchored_merge; it takes a layer's
+// interior events alone (events 50).
 [[nodiscard]] step_result<std::vector<coincident_merge>> cluster_merges(std::span<collision_event const> events,
                                                                         perceptual_floor_length floor);
-// coincidentEventPositions
+// coincidentEventPositions; it takes every split of a layer, those a merge has voided included (events 53).
 [[nodiscard]] std::vector<vector2> find_sited_positions(std::span<collision_event const> events,
                                                         perceptual_floor_length floor);
 [[nodiscard]] bool do_merges_share_an_edge(std::span<coincident_merge const> merges); // mergesShareAnEdge

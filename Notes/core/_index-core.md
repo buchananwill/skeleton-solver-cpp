@@ -72,6 +72,8 @@ date: 2026-12-17
   and strips are not clipped.
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an
   event time closes no ring.
+- [Anchor pair guard unreached](./ISSUE-unreached-anchor-pair-guard.md): issue: no test reaches coincidence's guard
+  against two anchors within the floor.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Session 1 journal](./standalone-solver-journal-01.md): the `SSC` arc's first session.
 - [Session 2 journal](./standalone-solver-journal-02.md): the head of the `SSC` arc.

@@ -68,6 +68,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "diagnostic_blocking.cpp"
 #include "edge_queries.cpp"
 #include "event_order.cpp"
+#include "event_precedence.cpp"
 #include "exterior_graph.cpp"
 #include "fp_environment.cpp"
 #include "graph_denormalisation.cpp"

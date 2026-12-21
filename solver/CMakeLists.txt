@@ -39,6 +39,7 @@ add_library(skeleton_solver_core STATIC
     src/wavefront_links.cpp
     src/arrivals.cpp
     src/event_order.cpp
+    src/event_precedence.cpp
     src/coincident_events.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 

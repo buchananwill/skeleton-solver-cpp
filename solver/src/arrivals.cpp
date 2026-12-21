@@ -94,6 +94,11 @@ arrival_order compare_arrivals(arrival first, arrival second, simultaneity_windo
     return difference < 0 ? arrival_order::earlier : arrival_order::later;
 }
 
+arrival_order compare_by_arrival(arrival first, arrival second)
+{
+    return compare_arrivals(first, second, simultaneity_window_length{0.0});
+}
+
 bool do_arrivals_share_moment(arrival first, arrival second)
 {
     double const left = cross_multiply(first, second);
