@@ -378,6 +378,11 @@ For the lead:
     the main checkout, untracked. Unit 7 onward will want them.
   - Kept: the audit-1 and msvc-probe worktrees, the viewer spike and any unmerged branch's worktree. Branches are not
     deleted. The main checkout's Saved/ is untouched.
+- **358. The user, 2026-12-21: Session 9's headline: node 7 to a first C++ solve as the main line, with node 9's window
+  beside it as the early visible result.** Node 7's order is pricing and the simple endings (units 7, 11, 12), layer
+  handling (13 to 18), the driver and public solve (19, 20), then proof (21 to 23); unit 7 and units 13 and 14 can be
+  written side by side. The window replays recorded solves until unit 20 lands. The Bevy spike runs alongside
+  (SSC.D350).
 
 ## Findings
 
