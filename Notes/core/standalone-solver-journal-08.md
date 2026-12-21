@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 8 Journal
 
-**This is the head of the thread**, continuing [session 7](standalone-solver-journal-07.md). Decisions continue at 316
-and findings at F123, cited project-wide as SSC.D316 and SSC.F123.
+**Superseded as head by [session 9](standalone-solver-journal-09.md),** closed at session 9: the four gates before the
+freeze lifts on 2026-12-21 with decision 361 and finding F127. Continues [session 7](standalone-solver-journal-07.md).
+Decisions continue at 316 and findings at F123, cited project-wide as SSC.D316 and SSC.F123.
 
 ## Reading order for a fresh context
 

@@ -1,0 +1,192 @@
+---
+title: "Standalone Solver: Session 9 Journal"
+type: workflow
+area: core
+status: active
+date: 2026-12-21
+record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalone-solver-scope-decisions.md]
+---
+
+# Standalone Solver: Session 9 Journal
+
+**This is the head of the thread**, continuing [session 8](standalone-solver-journal-08.md). Decisions continue at 362
+and findings at F128, cited project-wide as SSC.D362 and SSC.F128.
+
+## Reading order for a fresh context
+
+1. §2, §4 and §5 below, then §3 for the operational manual.
+2. Earlier decisions and findings only where this journal cites them, each with `journal.py show <id>`. **Do not read
+   any journal end to end**, this one included.
+
+## 1. The arc's charter
+
+Convert the UE C++ straight-skeleton package into a standalone, MIT-licensed C++20 library with a host-free demo (SSC.D1
+to SSC.D4). The vision is standalone-solver-vision.md, the scope is standalone-solver-scope-decisions.md and the route
+is standalone-solver-roadmap.md, all beside this journal.
+
+## 2. State as at bootstrap
+
+**Not yet measured.** Session 8's §2 is the last measured state; re-measure, then replace this with
+`journal.py set state`.
+
+## 3. Operational manual
+
+- **Never run git clean or git stash --all here:** ue-src, the paper and Saved/ are untracked and exist nowhere else in
+  this repository.
+- **Never read engine source, and never open ue-src** (SSC.D51, SSC.F12). Node 2 works from the bootstrap audits under
+  Saved/Audits/bootstrap/.
+- **Keep repository-wide searches off ue-src and Saved/:** scope them by path or glob, since an audit quotes locations
+  in ue-src.
+- **Team:** standing-cpp-team. Clerical changes to specs and rules go to a Sonnet delegate, so the lead's context stays
+  free (SSC.D35).
+- **CMake:** C:/Program Files/Microsoft Visual
+  Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe, with Ninja in the sibling
+  Ninja directory.
+- **Clang** is pinned to LLVM 22.1.8 via Scripts/dev.py on both platforms. Never use PATH clang.
+- **Linux:** WSL Ubuntu has GCC, clang, CMake, Ninja, the aarch64 cross GCC and QEMU. From Git Bash, prefix wsl.exe with
+  MSYS_NO_PATHCONV=1. QEMU is slow: allow minutes for a million-case probe.
+- **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
+  and take about 300 s. Bundle upstream from src, never from dist.
+- **An audit over both whole sources exceeds one agent's context.** Split such work by module, and have each delegate
+  write its report as it goes.
+- **A probe that shows no difference needs a control that does** before it is believed.
+- **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
+- **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
+- **Never write into the main tree while a verifier or implementer runs `check` there:** it needs a clean committed
+  tree. Delegates work in worktrees under Saved/worktrees (`git worktree add -b <branch> <path> <commit>`), and the
+  lead's journal edits are written and committed in one short step.
+- **Merge the arc branch into a delegate's branch before it reads new journal ids**
+  (`git -C <worktree> merge feature/standalone-solver`): `journal.py show SSC.Dn` resolves only ids in its own tree.
+  Merging a parent into a delegate's branch is allowed; merging a delegate's branch into the arc branch is the lead's,
+  with `--no-ff -n -m`.
+- **A verifier brief never says "stop at the first non-PASS"** where later steps do not depend on it (SSC.F67): name
+  what each step needs. Allow for the lint lock wait of up to 60 minutes in addition to run time.
+- **The Glob tool does not see Saved/worktrees:** read worktree files with Read and Grep by absolute path.
+- **Each `test` run deletes old reports** (foundation decision 29): only the last run's report survives, so a verifier's
+  record holds the rest. An unfiltered `test` needs the smoke target; filtered runs select suites by `ctest -R`.
+- **Spec wording follows a user ruling in the same session:** when a ruling changes an edge, the lead aligns every spec
+  that states it (SSC.D161).
+
+## 4. Next work
+
+1. **Start here.** feature/standalone-solver holds all the drafted code: 6,351 passed with one named red on the three
+   closing presets (SSC.D361). The freeze (SSC.D318) still holds. Use the standing team, one verifier at a time
+   (SSC.D196). Do not read items of earlier journals' next work: this list replaces them.
+2. **Gate 1, the reflex fix (SSC.D354).** Upstream first, on fix/weighted-reflex-test in procedural-geometry-ideas. Read
+   its commit and report, check the edits to existing tests, and review it. Then port to C++, re-pin and re-export the
+   oracle, amend events decision 12, and close ISSUE-weighted-reflex-misclassified. The known red then passes. The
+   checkout must be clean and at the pin for any oracle run.
+3. **Gate 2, agent-check and validate-changes (SSC.D331):** audit findings F9, F23 to F26, F36 to F40 of the audit of
+   8b24811..d5d81f9, F36 and F37 by naming both in CLAUDE.md and the foundation spec. Add the lint spec's missing clause
+   that viewer check takes the lock.
+4. **Gate 3, close node 1's unit 2 (SSC.D335):** verify all on the arc head. Some presets have never been built, so
+   expect repairs. It also covers node 10's and the splits unit's changes to the environment check.
+5. **Gate 4, last: the Opus audit from d5d81f9 (SSC.D353).** The freeze lifts after it and its fixes.
+6. **FIRST after the freeze (SSC.D360):** run the ARM64 lint pass only on files that branch on the architecture, today
+   tests/fp_control_register.h and .cpp. Then the per-file lint cache, and a full uncached two-target run as the gate
+   before main (SSC.D359).
+7. **Headline (SSC.D358):** node 7 to a first C++ solve as the main line, with node 9's window beside it. Units 7, 11
+   and 12, then 13 to 18, then 19 and 20 (the first solve), then proof 21 to 23. Unit 7 and units 13 and 14 can be
+   written side by side. layer_links bounds its cut walk by the cuts (SSC.D330). Settle SSC.F126 when unit 7's callers
+   are written.
+8. **The Bevy spike (SSC.D350)** launches when the freeze lifts: the web build first. It is in the roadmap's Spikes
+   section.
+
+## 5. Open items
+
+The user has already settled the PATH change, rendered demo, history and first push (SSC.D209), the style patch
+(SSC.D264), and the GoogleTest comparison (SSC.D265, SSC.F109). Further papers and vision additions are welcome. No
+push, publication or merge to main without fresh agreement. Copy out ignored notes and reviews before retiring any spent
+worktrees under SSC.D265.
+
+For the lead:
+1. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's.
+2. Check node 10's atan2 vectors against the chosen source (SSC.D268). Node 15's log, sin and cos still need source and
+   licence review (SSC.F34).
+3. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into node 17's vendoring guide (SSC.F55,
+   SSC.D115).
+4. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown: no test may depend on
+   catching one. Re-check under LLVM 22.
+5. **A new thread may not inherit the floating-point rounding mode** (SSC.F96): it bears on the library's host
+   documentation.
+6. **`tooling` takes about 14 minutes alone**, against about 7 early in session 4 (SSC.F97), unprofiled.
+7. **Source checks:** the rule that the smoke includes every library source exists twice and the two differ in edge
+   cases (SSC.F78).
+8. **Lint covers C++ alone** (lint decision 84). Query-based custom checks become possible with LLVM 22 (SSC.D173): raw
+   pointers, static functions and by-value parameters are the candidates to move from text rules.
+9. **boundary-decisions.md is at 500 lines**, its budget: the next amendment splits it.
+10. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
+    and failing tests.
+11. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+    (SSC.D49).
+12. **Bit-exact parity is not yet shown for a whole solve in C++**: node 7 is the first.
+13. **No godot-cpp build has been tried here** (SSC.F28), its licence is unconfirmed, and parcel-method patents are
+    unsearched.
+14. **Document the cost at the size bound** (SSC.D218): node 17's API documentation and host guide state that an input
+    near DIFF-05's 2^20 vertices can run for hours in canonicalise_polygon and find_loop_conflict's contact search, as
+    upstream's does.
+15. **Size-cost warning** (SSC.D221): measure canonicalise_polygon and find_loop_conflict's contact search over a size
+    ladder, then set the demo's warning threshold from the table and give node 17's documentation its numbers. Decide
+    then whether the library offers an estimate function (new public API).
+16. **Stale module list** (SSC.D234): foundation-decisions.md's list of Scripts modules omits pictures.py,
+    lint_raw_pointers.py, lint_scopes.py, lint_statics.py and review.py, and names a gate.py that does not exist;
+    correct it when the gate unit lands.
+17. **Merges drop registrations silently** (SSC.F123), twice this session. Compare source lists, registrations and
+    manifest rows with both parents after every integration.
+18. **First builds of unbuilt work fail.** Every stack but node 10's second run needed a repair round, mostly on
+    includes, incomplete types, MSVC's C4365 and waivers in tooling's scratch copies. Implementers that lint all changed
+    files before the verifier saved rounds.
+19. **The session scratchpad is shared by delegates, which overwrote each other's scripts and logs.** Give each a
+    subfolder of its own.
+20. **A verifier killed a healthy run as hung:** dev.py's redirected output is buffered for many minutes. Say so in
+    verifier briefs.
+21. **Waiting on the user:** the benchmark spec's six questions (docs/benchmark-spec, unmerged); node 9's frame-check
+    line at node 8's implementing change (seam S21).
+22. **Parked:** the fast hypotenuse switch waits for SSC.D314's differential; standalone-solver-scope-decisions.md is
+    over its 500-line budget; the rebutted switch-to-table candidates of SSC.D352; node 7's data search scripts are
+    untracked in Saved/retired-node7-search-scripts and are wanted from unit 7 on (SSC.D357).
+23. **The upstream reflex fix cures fuzz 199** (uncommitted when the session closed, on fix/weighted-reflex-test). Node
+    8's proof spec and SSC.D328 keep fuzz 199 red, and holed-guard's specimen changes: amend them when the fix is
+    ported. ISSUE reproducers 2a, 2b, 3a and 3b stay open upstream.
+24. **The upstream reflex fix is committed, 531ca56 on fix/weighted-reflex-test**, unreviewed and unpushed; this
+    supersedes the note above that it was uncommitted. The delegate was stopped before it reported. The upstream
+    checkout is left on that branch: switch it to its default branch at 206b78d before any oracle run. An untracked
+    Saved/ there was never accounted for. core's before figure is unchecked.
+
+## Decisions
+
+- **362. The user, 2026-12-21: Session 9 works the four gates in order, starting 2026-12-21: gate 1 (reflex fix,
+  upstream review first) and gate 2 (audit fixes for agent-check and validate-changes) are dispatched in parallel, as
+  they share no files.**
+  - Gate 3 (verify all) and gate 4 (Opus audit from d5d81f9) follow in that order, one verifier at a time (SSC.D196).
+    The freeze (SSC.D318) holds until gate 4 and its fixes close.
+  - The user's instruction: proceed immediately with delegates.
+- **363. The user, 2026-12-21: Gate 2 is bounded to one revision cycle.** The user, 2026-12-21: agent-check and
+  validate-changes are not high enough priority to hold back real work.
+  - After the revision of cycle 1's findings (safety F1 to F6, plus the style report's findings), any further review
+    finding on them is filed as an issue note for later, and/or the tooling is quarantined as not yet production-ready.
+    A second cycle does not run on them.
+  - This bounds SSC.D331's fixes only. It does not move gates 3 and 4 or lift the freeze.
+- **364. Gate 2 cycle 1 rulings (revision brief).** Safety F1 to F6 and the style report's findings are accepted and
+  fixed, except these rulings.
+  - Style F1 (agent_context.py hand-parses front matter instead of using get_frontmatters.py, which needs PyYAML): not
+    fixed now; no new dependency for agent-check. Filed as an issue note instead, under SSC.D363's bound.
+  - Style F14 (lint decision 95 cites SSC.D331 for viewer check's lock): fixed by citing SSC.D310, which owns the lock.
+  - Safety F2 and F4 (unconfirmed): accepted as real. Style F2, F3, F4, F6 and F7 are fixed by consolidating: one shared
+    git listing, one source-check path, one test helper, one description of validate-changes that the other places point
+    to.
+  - After this revision no second review cycle runs (SSC.D363).
+
+## Findings
+
+- **F128. Upstream reflex fix 531ca56 implements SSC.D354's rule literally in isReflexEdge (solver-context.ts:137-145),
+  and equal-weight paths are bit-identical by reading,** (typescript-safety reviewer of 531ca56, 2026-12-21) but its
+  tests leave gaps.
+  - F1: holed-guard lost its only weighted specimen for holed-time-order-violation when the fuzz 199 test moved to the
+    sound block. F2 (unconfirmed): the unequal-weight cases may pass under the old dot test. F3: no test of the
+    parallel-within-resolution branch at unequal weights. F4: no test of equal weights taking the dot path where dot and
+    cross disagree, nor of event-born bisectors. F5: the issue note's rates and the commit's "7 failures" core figure
+    are unmeasured.
+  - Both edits to existing tests were judged justified: fuzz 199 moved to the sound solve block, and a header comment.
+    The four reproducers 2a to 3b stay red. Untracked upstream Saved/ is 123 MB of earlier review output, unrelated.
+  - Report: Saved/Reviews/standalone-solver-s9/reflex-531ca56-safety.md.
