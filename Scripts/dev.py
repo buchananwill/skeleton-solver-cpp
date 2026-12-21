@@ -84,22 +84,40 @@ def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     return verdict_of(agent_context.check(REPOSITORY, Path.home()))
 
 
+def listed_changes(*arguments: str) -> set[str]:
+    listing = programs.git(REPOSITORY, *arguments, "-z", "--", ".", ":(exclude,top)ue-src")
+    return {name for name in listing.split("\0") if name}
+
+
 def validate_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
-    scope = ("--", ".", ":(exclude,top)ue-src")
-    changes = [programs.git(REPOSITORY, "diff", *options, "--no-renames", "--name-only", "-z", *scope)
-               for options in ((), ("--cached",))]
-    changes.append(programs.git(REPOSITORY, "ls-files", "--others", "--exclude-standard", "-z", *scope))
-    names = sorted({name for listing in changes for name in listing.split("\0") if name})
+    unstaged = listed_changes("diff", "--no-renames", "--name-only")
+    staged = listed_changes("diff", "--cached", "--no-renames", "--name-only")
+    untracked = listed_changes("ls-files", "--others", "--exclude-standard")
+    if both := sorted(unstaged & staged):
+        raise Refusal(f"staged and working-tree content differ, so the commit would not be what was checked: "
+                      f"{' '.join(both)}")
+    names = sorted(unstaged | staged | untracked)
     results = [agent_operation(toolchain, paths)]
-    cpp = [name for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
-    if cpp:
-        results.append(lint_operation(toolchain, cpp))
+    if any(name in lint_files.LINT_INPUTS for name in names):
+        results.append(check_operation(toolchain, []))
+    elif any(map(lint_files.is_cpp, names)):
+        results.append(changed_source_operation(toolchain, names))
     if any(name.startswith("Notes/") for name in names):
         command = [sys.executable, "-B", "Scripts/notes_schema.py", "check"]
         results.append(verdict_of(programs.stream(command, toolchain.environment, REPOSITORY)))
     if any(name.startswith("Scripts/") and name.endswith(".py") for name in names):
         results.append(tooling_operation(toolchain, paths))
     return worst(results)
+
+
+def changed_source_operation(toolchain: Toolchain, names: Sequence[str]) -> Verdict:
+    """Lint of the changed C++ files that exist, by absolute path so that no working directory matters, and the source
+    checks, which a deleted or vendored file changes as well."""
+    existing = [str(REPOSITORY / name) for name in lint_files.cpp_files(names) if (REPOSITORY / name).is_file()]
+    unwaivable = partial(gate_checks.source_findings, REPOSITORY)
+    if existing:
+        return lint_and_report(toolchain, existing, unwaivable=unwaivable)
+    return lint.report_findings(lint.joined_with(lint.Report([], []), unwaivable()))
 
 
 def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Verdict]:
@@ -182,7 +200,7 @@ OPERATIONS = {
     "viewer": Operation(viewer_operation, "|".join(VIEWER_MODES), f"build {builds.VIEWER_PRESET}, then clang-tidy the "
                         "window's sources and run the frame check", fewest=1, most=1),
     "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills"),
-    "validate-changes": Operation(validate_operation, "", "select checks for local changes"),
+    "validate-changes": Operation(validate_operation, "", "select checks for staged, unstaged and untracked changes, read-only"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
 }
 

@@ -422,6 +422,10 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     - letting go: after a clang stage, the record is empty and the lock is free, whether the stage ended or raised.
 94. **The implementing change adds to `CLAUDE.md`'s Commands** that `lint` and `check` wait their turn for clang across
     the worktrees and clones of one Windows account, printing who holds it, and end `INCOMPLETE` past the wait.
+95. **`viewer check` takes the same lock as `lint` and `check`** (SSC.D331, SSC.D310): `lint.window_report` runs the
+    window's clang-tidy under `lint_lock.held`, as decisions 86 to 93 give it, and takes none when the window has no
+    file. It records `HEAD` before the wait and refuses past it (decision 91), reads the window's files only once it
+    holds the lock (decision 89), and changes nothing that its report says (decision 92).
 
 ## 3. Deferred (explicitly out of scope)
 
