@@ -78,7 +78,7 @@ def check_with(toolchain: Toolchain, scope: Scope) -> Verdict:
         programs.report_tree(REPOSITORY)
         print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
 
-    return lint_and_report(toolchain, [], opening, source_findings, scope)
+    return lint_and_report(toolchain, [], opening, source_findings, scope=scope)
 
 
 def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:

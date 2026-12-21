@@ -436,7 +436,7 @@ class LintTest(LockTest, ScratchRepository):
         self.assertEqual(seen, [("tree", True, True), ("source checks", True, False)])
         self.assertEqual([line.split(" linting ")[0].split(" process ")[0] for line in lines],
                          [HELD_LINE.rstrip(), "clang-tidy left to viewer check: 0 files", "waivers: none",
-                          "findings: 0"])
+                          "ARM64 target: read 0 of 1 files", "findings: 0"])
 
     def test_a_path_that_selects_nothing_is_refused_after_the_run_opens(self):
         opened: list[bool] = []

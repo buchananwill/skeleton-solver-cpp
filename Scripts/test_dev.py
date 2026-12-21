@@ -73,7 +73,7 @@ class LintScopeTest(unittest.TestCase):
     def scope_of(self, operation) -> lint_targets.Scope:
         with mock.patch.object(dev, "lint_and_report", return_value=Verdict.PASS) as reported:
             self.assertEqual(operation(test_support.resolved_toolchain(), []), Verdict.PASS)
-        return reported.call_args.args[-1]
+        return reported.call_args.kwargs["scope"]
 
     def test_check_has_the_arm_target_read_the_files_that_branch_and_check_full_has_it_read_every_file(self):
         self.assertEqual(self.scope_of(dev.check_operation), lint_targets.Scope.ARCHITECTURE_BRANCHES)
