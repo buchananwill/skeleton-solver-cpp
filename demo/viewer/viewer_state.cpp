@@ -2,6 +2,7 @@
 
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_oracle/index_entry.h>
 #include <utility>
 
 namespace skeleton_solver_demo
@@ -16,6 +17,7 @@ viewer_state make_viewer_state(session const& opened, opening_kind opened_as, ca
         .cases = std::move(cases),
         .fields = field_texts{},
         .message = viewer_message{},
+        .listed = skeleton_solver_oracle::case_roster::none,
     };
 }
 }

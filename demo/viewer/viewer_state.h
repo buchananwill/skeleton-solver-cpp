@@ -35,6 +35,7 @@ struct viewer_state
     case_list cases;
     field_texts fields;
     viewer_message message;
+    skeleton_solver_oracle::case_roster listed{}; // of the list entry the case was opened from
 };
 
 [[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
