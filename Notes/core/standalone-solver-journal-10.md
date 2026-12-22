@@ -382,5 +382,8 @@ For the lead:
   18, question 7).** It reads: "Performance experiments run on `experiment/<slug>` branches in their own worktrees,
   behind `SKELETON_EXPERIMENT_` macros: the feature line merges into them, they never merge back, and `check-full`
   refuses the prefix. A winner is copied, without its directives, onto an ordinary feature branch."
+- **437. The user, 2026-12-22: Any offer of less determinism is an explicit opt-in, with today's claim as the default
+  (node 18, question 8).** The user's expectation, to test: the algorithm is cubic overall and is made of serialised
+  ordering decisions, so relaxing determinism is unlikely to win much that a unity build does not.
 
 ## Findings
