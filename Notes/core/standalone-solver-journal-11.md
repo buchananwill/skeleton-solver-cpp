@@ -158,6 +158,9 @@ spent worktrees (SSC.D265).
 23. Branches written in parallel can define one name twice in one namespace, which links and crashes (SSC.D472).
 24. Delegates share the scratchpad's root and have overwritten each other's scripts: every brief names a subfolder.
 25. An automated test does not judge how the demo looks before the user has seen it (SSC.D485).
+26. **For the user: after unit 24, the 21 holed cases among the 93 rendered pictures show the C++ solver's refused,
+    incomplete solve instead of upstream's recorded skeleton, until node 8.** The specs allow it (headless demo 35), and
+    the user approved the earlier page (SSC.D209). Not yet seen or run.
 
 ## Decisions
 
