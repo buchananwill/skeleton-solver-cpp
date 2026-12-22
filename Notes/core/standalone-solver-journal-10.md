@@ -463,5 +463,9 @@ For the lead:
   `find_refusal_diagnostic` is accepted, as SSC.D328 has node 8 rely on it.** The missing row for `one_bisector_child`
   (decision 28) is owed at the wave 3 integration, once unit 18 is in the tree; the two weaker gaps (no row sees
   `step_members` during a handler, none separates the two limits) go to the reviewers.
+- **455. Units 12+13, safety review (9 findings): the three unconfirmed are upheld.** F4: pan, wheel zoom and fit do
+  nothing while a vertex drag is in progress. F6: Delete and Shift+Delete treat a selected exterior node or edge as the
+  vertex or edge the canvas halos (canvas 10). F7: nothing off the canvas reaches Dear ImGui or SDL, dots and labels
+  included (demo 44). Report: Saved/Reviews/n9-units-12-13/cycle1-safety.md. The revision waits for the style report.
 
 ## Findings
