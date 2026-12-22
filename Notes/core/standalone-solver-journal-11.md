@@ -207,5 +207,12 @@ spent worktrees (SSC.D265).
   wave 4, so it sets aside only the order of SSC.D490 between 22 and 16.
   - Its build is `check` and the filtered `interactive_demo` suite under `windows_clang_sanitised`; `verify` runs once
     on the merged node 9 stack (SSC.D427).
+- **496. Wave 4 is assembled on integration/wave-4, in Saved/worktrees/w4-int, and reaches the arc branch once
+  verified.** Unit 16 is its first merge: `check` passed and the 1,773 `skeleton.interactive_demo` rows passed under
+  `windows_clang_sanitised` on a5b9aa2, records under Saved/Reviews/w4-unit-16/.
+  - The lint rules merge next, once verified, so that the stacked node 9 units are linted with them. Then 17 and 19, 18,
+    20, then unit 22.
+  - The verifier's caveat that its filter missed the worker rows is wrong: they are
+    `skeleton.interactive_demo.worker.*`.
 
 ## Findings
