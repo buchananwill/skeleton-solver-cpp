@@ -416,5 +416,13 @@ For the lead:
   and hold the user's answers (SSC.D429 to SSC.D438, SSC.D442). The lead checked the ISPC vendoring rules, decisions 55
   to 77 of the performance spec, against SSC.D434 and SSC.D435. The harness is node 18's first change and is not yet
   dispatched.
+- **444. Wave 2 at 032d7a3 is one Linux GCC error and the viewer's clang-tidy findings short of green, and a second
+  repair goes to a fresh cpp-implementer.** `check` and `tooling` pass (589 tests, so SSC.F135 is closed); windows_msvc
+  and windows_clang_sanitised each pass 7,168 with none red and identical pictures. linux_gcc_fma does not build:
+  `expect_retired` is ambiguous between two test headers at solve_stages_merges_whole_tests.cpp:324. `viewer check`
+  stops in clang-tidy on the window files, their first run, so the frame check has not run. Record:
+  Saved/Reviews/wave-2-integration/record-2.md.
+  - Both verifiers of this wave started a `check` in the main checkout by mistake: a verifier brief for a worktree says
+    to `cd` there first.
 
 ## Findings
