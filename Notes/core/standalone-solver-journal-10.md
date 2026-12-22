@@ -541,5 +541,9 @@ For the lead:
   a renamed parameter. That the msvc access violation shares the cause is inferred, not shown.
   - Nothing in the gates catches one name defined twice in a namespace across libraries: a lint or link check is a
     candidate.
+- **473. The user, 2026-12-22: A lint rule that rejects a type name defined twice in one namespace is approved, and is
+  built next session (SSC.D472's gap).** For the recurring C4365 (SSC.D469), the first thing tried is a clang-tidy query
+  check that matches the construction of a `std::optional` of an unsigned type from a signed argument, proved against
+  the past failures; the user asked whether a query can catch it (SSC.D173).
 
 ## Findings
