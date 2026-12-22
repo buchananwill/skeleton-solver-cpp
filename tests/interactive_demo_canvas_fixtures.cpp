@@ -260,6 +260,10 @@ std::string make_point_text(skeleton_solver_demo::canvas_point point)
 
 std::string make_emphasis_text(skeleton_solver_demo::emphasis drawn_with)
 {
+    if (drawn_with == skeleton_solver_demo::emphasis::dimmed)
+    {
+        return " dimmed";
+    }
     return drawn_with == skeleton_solver_demo::emphasis::selected ? " selected" : "";
 }
 }

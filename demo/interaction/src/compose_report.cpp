@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <skeleton_solver_demo/inspection.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/report_line.h>
 #include <skeleton_solver_demo/report_lines.h>
 #include <skeleton_solver_demo/session.h>
@@ -67,12 +68,16 @@ void append_diagnostic_lines(std::vector<skeleton_solver::diagnostic> const& dia
 
 std::vector<report_line> compose_report(session const& shown, skeleton_solver_oracle::case_roster listed)
 {
+    if (is_solving(shown))
+    {
+        return {report_line{.text = "solving", .selects = std::monostate{}}};
+    }
     auto const outcome = get_shown_outcome(shown);
     if (!outcome)
     {
         return {report_line{.text = "not solved", .selects = std::monostate{}}};
     }
-    auto const result = detail::find_shown_result(shown);
+    auto const result = detail::find_current_result(shown);
     bool const is_refusal = !result;
     report_target const outcome_press = is_refusal ? report_target{refusal_place{}} : report_target{std::monostate{}};
     std::vector<report_line> lines{report_line{.text = make_outcome_line(outcome->get()), .selects = outcome_press}};

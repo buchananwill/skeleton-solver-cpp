@@ -20,10 +20,13 @@ struct shown_solve
     std::optional<std::size_t> snapshot; // empty at the result
 };
 
-// The shown solve and the position in it, or nothing for a refusal and where there is no outcome.
+// The shown solve and the position in it, or nothing for a refusal and where there is no outcome. While solving it is
+// an earlier input's, of which only the skeleton may be drawn and the steps moved through.
 [[nodiscard]] std::optional<shown_solve> find_shown_solve(session const& shown);
+// The same, or nothing while solving.
+[[nodiscard]] std::optional<shown_solve> find_current_solve(session const& shown);
 [[nodiscard]] skeleton_solver::graph const& get_graph(shown_solve solve);
-// The result of the shown solve.
+// The result of the current solve.
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::solve_result const>>
-find_shown_result(session const& shown);
+find_current_result(session const& shown);
 }

@@ -28,8 +28,8 @@ void append_graph_edges(canvas_drawing& drawing, canvas_composition const& compo
     drawing.not_drawn.value += composed.graph_edges.unheld.value;
     for (graph_line const& line : composed.graph_edges.lines)
     {
-        append_line(drawing, {.drawn_as = line.drawn_as, .emphasis = get_emphasis(selected, line.edge)}, line.ends,
-                    composed.view.size);
+        emphasis const drawn_with = composed.is_earlier ? emphasis::dimmed : get_emphasis(selected, line.edge);
+        append_line(drawing, {.drawn_as = line.drawn_as, .emphasis = drawn_with}, line.ends, composed.view.size);
     }
 }
 
@@ -37,8 +37,8 @@ void append_node_dots(canvas_drawing& drawing, canvas_composition const& compose
 {
     for (graph_node const& node : composed.graph_nodes)
     {
-        append_dot(drawing, {.drawn_as = element_class::skeleton, .emphasis = get_emphasis(selected, node.node)},
-                   node.at);
+        emphasis const drawn_with = composed.is_earlier ? emphasis::dimmed : get_emphasis(selected, node.node);
+        append_dot(drawing, {.drawn_as = element_class::skeleton, .emphasis = drawn_with}, node.at);
     }
 }
 

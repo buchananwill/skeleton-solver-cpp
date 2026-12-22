@@ -28,7 +28,7 @@ namespace detail
 
 selection get_input_selection(session const& shown)
 {
-    std::optional<detail::shown_solve> const solve = detail::find_shown_solve(shown);
+    std::optional<detail::shown_solve> const solve = detail::find_current_solve(shown);
     if (!solve)
     {
         return shown.selected;

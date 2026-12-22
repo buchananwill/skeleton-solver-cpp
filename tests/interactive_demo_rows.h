@@ -27,4 +27,5 @@ void add_canvas_case_rows();
 void add_canvas_rows();
 void add_canvas_selection_rows();
 void add_numbering_label_rows();
+void add_dimmed_rows();
 }

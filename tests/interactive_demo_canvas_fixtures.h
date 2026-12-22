@@ -50,7 +50,7 @@ using described_texts = std::vector<std::string>;
                                                                    skeleton_solver::input_refusal refusal);
 
 // Each stroke as `<class> <x1>,<y1> <x2>,<y2>` and each dot as `<class> <x>,<y>`, rounded to integers, in the drawing's
-// order and with ` selected` after one that is.
+// order and with ` selected` or ` dimmed` after one that is.
 [[nodiscard]] described_texts describe_strokes(skeleton_solver_demo::canvas_drawing const& drawing);
 [[nodiscard]] described_texts describe_dots(skeleton_solver_demo::canvas_drawing const& drawing);
 // Each label as `<text> <x>,<y>`, a removed vertex's with ` removed` after it.

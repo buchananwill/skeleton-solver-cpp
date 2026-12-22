@@ -15,6 +15,7 @@
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_colour.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
 #include <vector>
 
@@ -52,13 +53,14 @@ namespace detail
 {
 canvas_composition make_composition(session const& shown, canvas_view view)
 {
-    std::optional<shown_solve> const solve = find_shown_solve(shown);
+    std::optional<shown_solve> const skeleton = find_shown_solve(shown);
     return {.view = view,
-            .solve = solve,
+            .solve = find_current_solve(shown),
+            .is_earlier = is_solving(shown),
             .input_lines = make_input_lines(get_input(shown), view),
             .input_points = make_input_points(get_input(shown), view),
-            .graph_edges = solve ? make_graph_lines(*solve, view) : drawn_edges{},
-            .graph_nodes = solve ? make_graph_nodes(get_graph(*solve), view) : std::vector<graph_node>{}};
+            .graph_edges = skeleton ? make_graph_lines(*skeleton, view) : drawn_edges{},
+            .graph_nodes = skeleton ? make_graph_nodes(get_graph(*skeleton), view) : std::vector<graph_node>{}};
 }
 
 region_ground get_ground(std::optional<shown_solve> solve)

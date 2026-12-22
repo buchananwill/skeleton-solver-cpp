@@ -35,7 +35,7 @@ void append_interior_lines(skeleton_solver::graph const& stepped, skeleton_solve
 
 inspection_lines inspect(session const& shown, std::monostate)
 {
-    auto const result = find_shown_result(shown);
+    auto const result = find_current_result(shown);
     auto const stepped = get_shown_graph(shown);
     if (!result || !stepped)
     {
