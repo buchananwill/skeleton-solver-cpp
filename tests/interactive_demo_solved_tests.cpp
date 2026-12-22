@@ -2,7 +2,9 @@
 #include "interactive_demo_edit_rows.h"
 #include "interactive_demo_rows.h"
 #include "interactive_demo_session_rows.h"
+#include "interactive_demo_solve_fixtures.h"
 #include "solve_invariants.h"
+#include "solve_outcome_bits.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/solve_options.h>
@@ -13,7 +15,6 @@
 
 #include <gtest/gtest.h>
 
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -23,10 +24,7 @@
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/solve_worker.h>
 #include <skeleton_solver_demo/solved_outcome.h>
-#include <skeleton_solver_oracle/case_record.h>
-#include <skeleton_solver_oracle/outcome_comparison.h>
 #include <string>
-#include <thread>
 #include <variant>
 #include <vector>
 
@@ -37,6 +35,7 @@ using skeleton_solver_demo::shown_origin;
 using skeleton_solver_demo::snapshot_index;
 
 using session_action = void (*)(session&);
+using editing = void (*)(session&, skeleton_solver_demo::edit);
 
 using arranging = skeleton_solver::strong_value<struct arranging_tag, session_action>; // before the request stands
 using acting = skeleton_solver::strong_value<struct acting_tag, session_action>;
@@ -51,11 +50,11 @@ struct request_row
 
 [[nodiscard]] std::vector<request_row> make_request_rows();
 void check_request_after(request_row const& row);
-[[nodiscard]] skeleton_solver_demo::solved_outcome make_solved_arrival(std::uint64_t generation,
-                                                                       std::size_t snapshot_count);
-void request_generation(session& shown, std::uint64_t generation);
-void check_edit_is_the_public_solve(skeleton_solver_demo::edit change);
+[[nodiscard]] skeleton_solver_demo::solved_outcome
+make_solved_arrival(skeleton_solver_demo::solve_generation generation, std::size_t snapshot_count);
+void check_edit_is_the_public_solve(editing apply, skeleton_solver_demo::edit change);
 void check_moved_corner_is_the_public_solve();
+void check_dragged_corner_is_the_public_solve();
 void check_set_weight_is_the_public_solve();
 void check_arrivals_of_the_worked_example();
 void check_arrival_without_a_request();
@@ -68,6 +67,8 @@ void add_solved_rows()
     add_test("skeleton.interactive_demo.solved.a_moved_corner_is_the_public_solve",
              check_moved_corner_is_the_public_solve);
     add_test("skeleton.interactive_demo.solved.a_set_weight_is_the_public_solve", check_set_weight_is_the_public_solve);
+    add_test("skeleton.interactive_demo.solved.a_dragged_corner_is_the_public_solve",
+             check_dragged_corner_is_the_public_solve);
     add_test("skeleton.interactive_demo.solving.arrivals_of_the_worked_example", check_arrivals_of_the_worked_example);
     add_test("skeleton.interactive_demo.solving.an_arrival_without_a_request_is_dropped",
              check_arrival_without_a_request);
@@ -81,24 +82,13 @@ void add_solved_rows()
     }
 }
 
-void await_current_outcome(session& shown, skeleton_solver_demo::solve_worker& worker)
-{
-    auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds{60};
-    while (skeleton_solver_demo::is_solving(shown))
-    {
-        ASSERT_TRUE(std::chrono::steady_clock::now() < deadline) << "no current outcome arrived";
-        skeleton_solver_demo::update_solve(shown, worker);
-        std::this_thread::sleep_for(std::chrono::milliseconds{1});
-    }
-}
-
 // The session's first outcome is of the input before the edit, so a row that showed it would fail on the bits.
-void check_edit_is_the_public_solve(skeleton_solver_demo::edit change)
+void check_edit_is_the_public_solve(editing apply, skeleton_solver_demo::edit change)
 {
     skeleton_solver_demo::solve_worker worker = skeleton_solver_demo::start_solve_worker();
     session shown = skeleton_solver_demo::make_session(make_square_input({1, 1, 1, 1}));
     await_current_outcome(shown, worker);
-    skeleton_solver_demo::make_edit(shown, change);
+    apply(shown, change);
     EXPECT_TRUE(skeleton_solver_demo::is_solving(shown));
     await_current_outcome(shown, worker);
 
@@ -111,9 +101,7 @@ void check_edit_is_the_public_solve(skeleton_solver_demo::edit change)
                            .winding = skeleton_solver::winding_policy::normalise});
     skeleton_solver_demo::shown_outcome const awaited = skeleton_solver_demo::get_shown_outcome(shown);
     ASSERT_TRUE(awaited.has_value());
-    EXPECT_EQ(skeleton_solver_oracle::find_outcome_differences(
-                  awaited->get(), {.input = make_solved_record().input, .outcome = direct}),
-              std::vector<std::string>{});
+    EXPECT_EQ(list_outcome_bits(awaited->get()), list_outcome_bits(direct));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(awaited->get()));
     EXPECT_EQ(find_unsoundness(std::get<skeleton_solver::stepped_solve_result>(awaited->get()).result, default_floor),
               std::vector<std::string>{});
@@ -121,25 +109,28 @@ void check_edit_is_the_public_solve(skeleton_solver_demo::edit change)
 
 void check_moved_corner_is_the_public_solve()
 {
-    check_edit_is_the_public_solve(make_move(2, {.x = 6, .y = 5}));
+    check_edit_is_the_public_solve(skeleton_solver_demo::make_edit, make_move(2, {.x = 6, .y = 5}));
+}
+
+// Worker 13: the input as shown is requested, which during a drag is the preview.
+void check_dragged_corner_is_the_public_solve()
+{
+    check_edit_is_the_public_solve(skeleton_solver_demo::preview_edit, make_move(2, {.x = 6, .y = 5}));
 }
 
 void check_set_weight_is_the_public_solve()
 {
-    check_edit_is_the_public_solve(skeleton_solver_demo::set_weight{
-        .edge = {.loop = skeleton_solver::loop_index{0}, .edge = skeleton_solver::input_edge_index{0}},
-        .weight = skeleton_solver_demo::edge_weight{2}});
+    check_edit_is_the_public_solve(
+        skeleton_solver_demo::make_edit,
+        skeleton_solver_demo::set_weight{
+            .edge = {.loop = skeleton_solver::loop_index{0}, .edge = skeleton_solver::input_edge_index{0}},
+            .weight = skeleton_solver_demo::edge_weight{2}});
 }
 
-skeleton_solver_demo::solved_outcome make_solved_arrival(std::uint64_t generation, std::size_t snapshot_count)
+skeleton_solver_demo::solved_outcome make_solved_arrival(skeleton_solver_demo::solve_generation generation,
+                                                         std::size_t snapshot_count)
 {
-    return {.generation = skeleton_solver_demo::solve_generation{generation},
-            .outcome = make_solved_record_of(snapshot_count).outcome};
-}
-
-void request_generation(session& shown, std::uint64_t generation)
-{
-    skeleton_solver_demo::note_solve_request(shown, skeleton_solver_demo::solve_generation{generation});
+    return {.generation = generation, .outcome = make_solved_record_of(snapshot_count).outcome};
 }
 
 // Worker 16: of a session whose first request is 5 and newest 7, 4 is dropped, 5 is shown as earlier and 7 in full.
@@ -153,12 +144,15 @@ void check_arrivals_of_the_worked_example()
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = -2, .y = 0}));
     request_generation(shown, 7);
 
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(4, 4));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{4}}, 4));
     EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(5, 5));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{5}}, 5));
     EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{5U});
     EXPECT_TRUE(skeleton_solver_demo::is_solving(shown));
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(7, 7));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{7}}, 7));
     EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{7U});
     EXPECT_FALSE(skeleton_solver_demo::is_solving(shown));
 }
@@ -166,7 +160,8 @@ void check_arrivals_of_the_worked_example()
 void check_arrival_without_a_request()
 {
     session shown = skeleton_solver_demo::make_session(make_square_input({}));
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(9, 3));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{9}}, 3));
     EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
     EXPECT_TRUE(skeleton_solver_demo::is_solving(shown));
 }
@@ -202,15 +197,18 @@ void check_step_is_kept_across_arrivals()
 {
     session shown = skeleton_solver_demo::make_session(make_square_input({}));
     request_generation(shown, 1);
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(1, 3));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{1}}, 3));
     skeleton_solver_demo::show_step(shown, snapshot_index{2});
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = -1, .y = 0}));
     request_generation(shown, 2);
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(2, 2));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{2}}, 2));
     EXPECT_EQ(get_shown_mark(shown), std::optional<int>{result_mark});
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = -2, .y = 0}));
     request_generation(shown, 3);
-    skeleton_solver_demo::take_solved_outcome(shown, make_solved_arrival(3, 4));
+    skeleton_solver_demo::take_solved_outcome(
+        shown, make_solved_arrival(skeleton_solver_demo::solve_generation{std::uint64_t{3}}, 4));
     EXPECT_EQ(get_shown_mark(shown), std::optional<int>{get_snapshot_mark(2)});
 }
 

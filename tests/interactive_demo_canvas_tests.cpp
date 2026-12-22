@@ -267,8 +267,7 @@ void check_refused_nothing()
 
 void check_without_outcome()
 {
-    skeleton_solver_demo::session shown = make_recorded_session(make_canvas_record());
-    skeleton_solver_demo::show_origin(shown, skeleton_solver_demo::shown_origin::solved);
+    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(make_canvas_record());
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(shown);
     EXPECT_EQ(drawing.strokes.size(), 4U);
     EXPECT_EQ(drawing.dots.size(), 4U);

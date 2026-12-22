@@ -1,3 +1,5 @@
+#include "record_differences.h"
+
 #include <optional>
 #include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/panel_queries.h>
@@ -14,8 +16,6 @@ namespace skeleton_solver_demo
 namespace detail
 {
 [[nodiscard]] bool has_current_outcome(session const& shown);
-// Empty unless the current outcome is of an unedited opened case (demo 12).
-[[nodiscard]] std::vector<std::string> find_record_differences(session const& shown);
 }
 
 void note_solve_request(session& changed, solve_generation generation)

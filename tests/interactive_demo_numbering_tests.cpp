@@ -104,8 +104,7 @@ void check_indices_without_outcome()
     skeleton_solver_oracle::case_record record = make_canvas_record();
     record.input.loops.push_back(
         {.vertices = {{.x = 1, .y = 1}, {.x = 2, .y = 1}, {.x = 2, .y = 2}}, .weights = std::nullopt});
-    skeleton_solver_demo::session shown = make_recorded_session(record);
-    skeleton_solver_demo::show_origin(shown, skeleton_solver_demo::shown_origin::solved);
+    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
     EXPECT_EQ(list_labels(shown), (described_texts{"v0 106,294", "v1 106,94", "v2 306,94", "v3 306,294", "1:v0 156,244",
                                                    "1:v1 206,244", "1:v2 206,194"}));
 }
