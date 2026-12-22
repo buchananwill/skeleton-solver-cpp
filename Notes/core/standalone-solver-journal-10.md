@@ -408,5 +408,8 @@ For the lead:
     the macro that swaps the declarations. A winner is "copied" (SSC.D436), still as a clean change.
   - Left to the first kernel's proposal: the scope amendments (11, 28, 62 beside 12, 18, 45), ISPC's download and
     release, where experiments keep .ispc files, and its multi-target dispatcher against scope 15.
+- **442. The user, 2026-12-22: No performance change lands before the first release (node 17); measuring and studying
+  may run ahead of it.** The user leant yes on the lead's question, as it makes a simple milestone to plan around. This
+  confirms SSC.D441's reading of SSC.D438.
 
 ## Findings
