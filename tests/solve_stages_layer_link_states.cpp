@@ -96,11 +96,6 @@ void expect_births(layer_links const& layer, std::vector<birth_token> const& bor
     }
 }
 
-void expect_retired(solver_state const& state, edge_id id)
-{
-    expect_links(state, id, clockwise_number{-1}, widdershins_number{-1});
-}
-
 std::map<int, int> list_successors(std::map<int, birth_token> const& successors)
 {
     std::map<int, int> listed;

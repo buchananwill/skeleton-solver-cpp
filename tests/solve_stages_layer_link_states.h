@@ -52,8 +52,6 @@ void expect_birth_parents(skeleton_solver::detail::layer_links const& layer, ske
 void expect_births(skeleton_solver::detail::layer_links const& layer,
                    std::vector<skeleton_solver::detail::birth_token> const& born,
                    std::vector<hand_birth> const& expected);
-// A bisector that has no links left.
-void expect_retired(skeleton_solver::detail::solver_state const& state, skeleton_solver::edge_id id);
 // The token each retired bisector was given as its successor, as numbers.
 [[nodiscard]] std::map<int, int> list_successors(std::map<int, skeleton_solver::detail::birth_token> const& successors);
 void expect_layer_empty(skeleton_solver::detail::layer_links const& layer);

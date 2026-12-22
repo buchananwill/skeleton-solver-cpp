@@ -7,6 +7,7 @@
 #include "solve_stages_hand_events.h"
 #include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
+#include "solve_stages_merge_states.h"
 #include "solve_stages_pricing_checks.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
@@ -238,7 +239,7 @@ void expect_ended_at_new_node(solver_state const& state, std::vector<int> const&
         EXPECT_EQ(state.accepted[static_cast<std::size_t>(bisector)], is_ended) << "acceptance of " << bisector;
         if (is_ended)
         {
-            expect_retired(state, edge_id{bisector});
+            expect_retired(state, {bisector});
         }
     }
 }

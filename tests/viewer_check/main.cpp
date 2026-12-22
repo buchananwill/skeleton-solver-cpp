@@ -3,7 +3,10 @@
 #include "show_checks.h"
 #include "viewer_state.h"
 
-#include <SDL3/SDL.h>
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_render.h>
+#include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_video.h>
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -54,6 +57,7 @@ inline constexpr std::size_t program_name_and_two_paths = 3;
 [[nodiscard]] frame_result draw_opened_frames(session const& opened, std::string const& png_file);
 [[nodiscard]] frame_result read_frame(sdl_host& host, std::string const& png_file);
 [[nodiscard]] frame_result read_pixels(SDL_Surface& image);
+[[nodiscard]] std::optional<source_failure> append_row(SDL_Surface& image, int row, frame_pixels& pixels);
 [[nodiscard]] bool is_hidden(sdl_host const& host);
 [[nodiscard]] bool has_two_values(frame_pixels const& pixels);
 [[nodiscard]] std::string make_second_png_file(std::string const& png_file);
@@ -82,23 +86,32 @@ std::string make_second_png_file(std::string const& png_file)
     return std::filesystem::path{png_file}.replace_extension(".again.png").string();
 }
 
+std::optional<source_failure> append_row(SDL_Surface& image, int row, frame_pixels& pixels)
+{
+    for (int column = 0; column < image.w; ++column)
+    {
+        std::uint8_t red = 0;
+        std::uint8_t green = 0;
+        std::uint8_t blue = 0;
+        std::uint8_t alpha = 0;
+        if (!SDL_ReadSurfacePixel(&image, column, row, &red, &green, &blue, &alpha))
+        {
+            return source_failure{.message = std::string{"a pixel was not read: "} + SDL_GetError()};
+        }
+        pixels.push_back((static_cast<std::uint32_t>(alpha) << 24U) | (static_cast<std::uint32_t>(red) << 16U)
+                         | (static_cast<std::uint32_t>(green) << 8U) | static_cast<std::uint32_t>(blue));
+    }
+    return std::nullopt;
+}
+
 frame_result read_pixels(SDL_Surface& image)
 {
     frame_pixels pixels;
     for (int row = 0; row < image.h; ++row)
     {
-        for (int column = 0; column < image.w; ++column)
+        if (std::optional<source_failure> unread = append_row(image, row, pixels))
         {
-            std::uint8_t red = 0;
-            std::uint8_t green = 0;
-            std::uint8_t blue = 0;
-            std::uint8_t alpha = 0;
-            if (!SDL_ReadSurfacePixel(&image, column, row, &red, &green, &blue, &alpha))
-            {
-                return source_failure{.message = std::string{"a pixel was not read: "} + SDL_GetError()};
-            }
-            pixels.push_back((static_cast<std::uint32_t>(alpha) << 24U) | (static_cast<std::uint32_t>(red) << 16U)
-                             | (static_cast<std::uint32_t>(green) << 8U) | static_cast<std::uint32_t>(blue));
+            return *unread;
         }
     }
     return pixels;
@@ -163,7 +176,7 @@ frame_result draw_opened_frames(session const& opened, std::string const& png_fi
     {
         return std::get<source_failure>(opening);
     }
-    sdl_host& host = std::get<sdl_host>(opening);
+    auto& host = std::get<sdl_host>(opening);
     if (std::optional<source_failure> failed = find_failed_hidden_frames(host, state))
     {
         return *failed;
