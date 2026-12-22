@@ -576,6 +576,11 @@ For the lead:
   of the written PNG also finds two faults no row catches: one interior edge, from the outline's top-right corner, drawn
   thin and dark where its like are blue, and a lighter horizontal band in the region fill spanning the hole's height.
   All three go to one implementer.
+- **482. Wave 3's frame fixes are a32ff35 (unbuilt), and go to the verifier by `check` and `viewer check`.** The window
+  now paints strokes, dashes and halos as filled quadrilaterals and fill spans on whole pixels, because Dear ImGui's
+  textured anti-aliasing is sampled at the nearest texel by SDL's software renderer; two rows (`find_faded_fill`,
+  `find_thin_edge`) cover it. Left open: mark rings still use `AddCircle`; decision 25 of the holed proof spec still
+  expects `unresolved` stubs; the double-click row depends on real time.
 
 ## Findings
 
