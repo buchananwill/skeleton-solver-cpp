@@ -339,5 +339,11 @@ For the lead:
   then, verification uses `verify`'s three closing presets, including for changes to the environment check, a flag or a
   preset.** This sets aside SSC.D208's and CLAUDE.md's `verify all` trigger until that milestone. `check-full` is the
   gate before a merge to main and is not run on wave 2 either (the lead's reading).
+- **428. Node 18's specs are delivered as 4b7118d on docs/performance-node (performance-decisions.md and
+  performance-measurement-decisions.md, both `proposed`), and the lead has read both and finds them sound.** They stay
+  unmerged until the user answers the spec's nine questions, put one at a time. docs/benchmark-spec is superseded and is
+  not to be merged.
+  - Not established: that WSL's hardware counters count (the writer's probe was refused by a hook and was not worked
+    around), and that Google Benchmark or Tracy builds with the pinned toolchains.
 
 ## Findings
