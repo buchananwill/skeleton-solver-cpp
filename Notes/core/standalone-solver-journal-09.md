@@ -569,6 +569,77 @@ For the lead:
     spec §1 signature** so the caller sets nothing after building it (style F15). The `viewer run` case lookup runs in
     dev.py before the build goal as `render` does, the unreachable "at most one case id" check goes, `check_frames` uses
     `require_success`, and the README's version pins stay only where viewer 8 lists them.
+- **395. Rulings on node 9 unit 9 (621dcd8), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.** The `report_line` signature change, the invented line texts, refusal detail left unshown
+  and the exterior-edge rule are accepted as built.
+  - **Safety F1 and style F1: `make_diagnostics()` collides with units 3 and 4's
+    `interactive_demo_session_records.cpp:139` at link time.** Unit 9 gives its fixture helper a name local to its own
+    file; when both branches are merged the lead lifts one shared helper. Safety F2, F3 and F5: the known-defect label's
+    condition is the session's own "shows its opened record", derived from the session and not restated as `opened` and
+    `origin == recorded`; if session.h exports no such accessor the implementer names the one-line addition for units 3
+    and 4's branch, and rows are added in which the label code actually runs and fails on an edited case. A `listed`
+    roster that does not belong to the opened case is documented as the window's duty.
+  - Safety F4 and F7: a loop whose weights are given but the wrong length shows its own line (the spec gives no text;
+    the note states it), not `weight not given`, with rows for fewer and more weights than vertices. Safety F6 and style
+    F2 and F3: `find_input_place` and `is_weighted_loop` are `edit.cpp`'s `find_site` and `is_weighted`; they move to
+    one internal header under demo/interaction/src, included by edit.cpp, inspection.cpp and inspection_lines.h, keeping
+    unit 1's names (about 30 lines leave edit.cpp; unit 1 is merged, so this is an edit to merged code and is traced).
+  - Style F1 to F21 are accepted, including `find_shown_result` joining units 3 and 4's `find_shown<Alternative>` at the
+    merge, `case_roster` opaque-declared in inspection.h, the fixtures using `corner_a` to `corner_d`, the numbering
+    table moving to its own row file, and `step` typed `snapshot_index`. **F13 (the drawing's old `compose_report`) is
+    left alone:** its retirement waits until the window calls the interaction's version, so no drawing source changes
+    and no picture byte can move here.
+- **396. Rulings on node 9 units 3 and 4 (4b283fc), cycle 1: both reports are accepted and go to one fresh implementer
+  on the same branch and worktree, with Q6 decided provisionally.**
+  - **Q6 (does choosing a diagnostic also move the position to the result): the lead decides (b), `select_diagnostic`
+    sets the step to the result, subject to the user's veto.** Diagnostic ids belong to the result graph and demo 38
+    says "at the result"; under (a) a click at step k selects an id the shown graph may lack and reports "not in this
+    step". Flipping it is one line and one row. The user was asked on 2026-12-22 and has not yet answered.
+  - **Safety F2 to F4 (demo 41): a selection follows what it names through an edit.** A vertex delete renumbers the
+    vertices above it, `reverse_loop` maps each index to its new place, a hole delete shifts the holes above it, and
+    undo or cancel of an insert is handled; a selection whose element no longer exists is cleared. The row that asserts
+    the wrong-element behaviour (`kept_vertex_beyond_the_shorter_loop_cleared`) is replaced. Safety F5 and F6: one rule,
+    stated once in session.h: an accepted operation (even a no-op, and undo or redo at the ends) drops a preview, a
+    refused one keeps it. F1: the stray manifest name is removed (59 real rows, plus the new ones). F7 and F8: the
+    implementer reads demos 32, 33 and 35 and follows them literally, including stepping before snapshot 0 staying there
+    and the jump beyond the count; what the spec leaves unsaid is declared in the note. F9: the history invariants
+    (never empty, current in range) are enforced by the accessors, and `is_unedited_case` and `get_committed` read the
+    same range-checked slot. F10: a shown-origin accessor joins session.h. F11 and F12 are accepted as costs and noted,
+    not changed.
+  - Style F1 to F21 accepted, with these rulings: `get_shown_outcome` moves to session_view.cpp so unedited_case folds
+    into it; `is_held_element` and the insertion slot reuse edit's `find_site` and edit.h's rule through one internal
+    header (shared with unit 9's `find_input_place`, SSC.D395: whoever merges second takes the first's header); the
+    `shown_outcome` alias joins session.h and the batch edits session.h and edit.h once; **the `make_edit` rename is
+    declined (the spec's roster name stands)**; the test helper with the production name gets another name; the demo
+    CMake source list is alphabetical.
+- **397. Rulings on node 7 units 16 and 17, cycle 1: all four reports are accepted and each unit goes to one fresh
+  implementer on its own branch and worktree.**
+  - **Unit 16 (36f0fe1). The invented guard goes: a split-typed event with no `struck_segment` has no failure kind, no
+    row and no branch** (safety F2): `broken_wavefront_link` means a wall's segment ends on a bisector that is not live
+    (spec decision 22), no node 8 kind fits, no state can reach it (the only producer of an `interior_against_exterior`
+    event, `make_split_event`, always sets the segment), and decision 23 gives an unreachable throw no branch. The
+    header states the precondition that a split-typed event carries its segment. Safety F1: the two "at no finite
+    position" rows use a position that is actually non-finite (as written they fail on a success). F3: a row reaches
+    `non_adjacent_collapse` through `handle_collision_event`. F4: the gather row
+    `a_secondary_reflex_instigator_meets_no_wall` is made non-vacuous. F5 and F6: the preconditions (ids are interior
+    bisectors; members non-empty, with the guard that prevents UB kept and documented) are stated in the headers. F7:
+    vertex-meeting rows of phantom and out-of-bounds types. Style F1 to F28 are accepted, above all reusing
+    collision.cpp's `is_priced_event`, `precedes_by_arrival`, the primary-reflex test and `is_either_accepted` through
+    collision.h (10 includers; edge_queries.h has 43 and is touched only if it must be), dropping the parent-id round
+    trip, and sharing the test helpers. The `select_layer_window` best-replacement check stays: decision 44 requires
+    "replaced only by an exactly earlier one"; the note says when it can fire.
+  - **Unit 17 (f849341). The hazard guard is this unit's, and a shared checked form is added** (safety F1 and F2):
+    `bear_births` validates each birth's two parents as exterior walls inside some loop before
+    `select_partition_births`, failing with `broken_wavefront_link`; `count_exterior_steps` and `find_wall_loop`
+    (exterior_graph.cpp, 13 includers on exterior_graph.h) gain a checked form that restores upstream's refusal for a
+    non-exterior id as a returned failure, never a throw, and out-of-range ids no longer read `loops[loops.size()]`.
+    Safety F3: every `layer.births[token]` is bounds-checked. F4 to F7: rows strengthened (the links and unsettled layer
+    left by `accepted_parent_partway`, a partition-bearing failure, the claim from the first or last member, the
+    absent-from-outgoing order, an id listed twice). Style F1 to F21 accepted: the three token-membership helpers and
+    the seven `layer.births[...].born` reads move into `layer_link_slots.h`; the dead early return and redundant erase
+    half of `select_partition_births` go; the same-type parameters get role types. The row count is 20, not 17.
+  - Units 9, 3 and 4 revise on SSC.D395 and SSC.D396; unit 6, 11 and 15 are already revising (SSC.D392, SSC.D394,
+    SSC.D393).
 
 ## Findings
 
