@@ -88,6 +88,11 @@ add_executable(skeleton_solver_tests
     solve_stages_arrival_comparison_tests.cpp
     solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
+    solve_stages_birth_states.cpp
+    solve_stages_births_tests.cpp
+    solve_stages_births_partition_tests.cpp
+    solve_stages_children_tests.cpp
+    solve_stages_births_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp
     solve_stages_split_states.cpp
     solve_stages_split_checks.cpp

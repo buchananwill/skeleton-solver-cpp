@@ -51,6 +51,8 @@ add_library(skeleton_solver_core STATIC
     src/event_order.cpp
     src/event_precedence.cpp
     src/coincident_events.cpp
+    src/layer_births.cpp
+    src/layer_children.cpp
     src/collision.cpp
     src/layer_links.cpp
     src/layer_link_slots.cpp
