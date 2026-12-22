@@ -17,8 +17,8 @@ until this library reaches parity with it. From then on this repository is where
 ## Running the viewer
 
 The interactive demo is a window over the solver. It needs Visual Studio 2022 with its CMake tools, a network once (it
-fetches SDL 3.4.22 and Dear ImGui 1.93.1, which are never committed), and these three commands in its x64 developer
-prompt:
+fetches the two libraries the window uses, which are never committed), and these three commands in Visual Studio's x64
+developer prompt:
 
 ```text
 cmake --preset windows_viewer

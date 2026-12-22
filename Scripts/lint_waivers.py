@@ -25,16 +25,15 @@ PREDICATE_ON_DOUBLE_REASON = (
 MAIN_REASON = "The language fixes main's signature, so no form of CPS.R73 can stand in for the argument vector."
 
 DELETER_REASON = (
-    "A unique_ptr's deleter is called with the raw pointer its C API owns, so no form of CPS.R73 can stand in for the "
-    "parameter of SDL's and Dear ImGui's destroy calls."
+    "A unique_ptr calls its deleter's call operator with its own raw pointer, so that operator's parameter must be the "
+    "pointer type and no form of CPS.R73 can stand in for it."
 )
 
 WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
            "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
            "so no form of CPS.R73 can stand in for it."),
-    Waiver("demo/skeleton_svg/main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
-           "The language fixes main's signature, so no form of CPS.R73 can stand in for the argument vector."),
+    Waiver("demo/skeleton_svg/main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)", MAIN_REASON),
     Waiver("tests/test_registry.cpp", "skeleton-raw-pointer",
            "[kept = std::move(body)]() -> testing::Test* { return std::make_unique<registered_test>(kept).release(); });",
            "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it."),

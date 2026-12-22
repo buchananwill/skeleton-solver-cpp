@@ -2,7 +2,6 @@
 #include "sdl_host.h"
 #include "viewer_state.h"
 
-#include <SDL3/SDL.h>
 #include <cstddef>
 #include <iostream>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -44,8 +43,8 @@ exit_code run_command(std::vector<std::string> const& arguments)
         return exit_code::unread_input;
     }
     opened_session const& opened = std::get<opened_session>(start);
-    viewer_state state = make_viewer_state(opened.shown, opened.kind);
-    state.cases = read_replay_list(SKELETON_SOLVER_VIEWER_ORACLE_DIRECTORY);
+    viewer_state state =
+        make_viewer_state(opened.shown, opened.kind, read_replay_list(SKELETON_SOLVER_ORACLE_DIRECTORY));
     return show_window(state);
 }
 
@@ -77,16 +76,10 @@ exit_code show_window(viewer_state& state)
 
 void run_frames(sdl_host& host, viewer_state& state)
 {
-    bool is_shown = false;
-    while (poll_events(host) == window_status::open)
+    window_status status = window_status::open;
+    while (status == window_status::open)
     {
-        render_frame(host, state);
-        present_frame(host);
-        if (!is_shown)
-        {
-            SDL_ShowWindow(host.window.get());
-            is_shown = true;
-        }
+        status = run_frame(host, state);
     }
 }
 }

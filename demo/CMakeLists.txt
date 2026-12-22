@@ -61,6 +61,4 @@ skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)
 
 if(SKELETON_SOLVER_VIEWER)
     add_subdirectory(viewer)
-    # Scripts/lint_tidy.py reads the include directories a target publishes from this file alone.
-    target_include_directories(skeleton_solver_demo_viewer PUBLIC viewer)
 endif()

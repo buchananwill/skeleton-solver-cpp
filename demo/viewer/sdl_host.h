@@ -15,7 +15,7 @@ struct viewer_state;
 enum class renderer_choice { preferred, software };
 enum class window_status { open, closed };
 
-struct window_shutdown
+struct window_shutdown // ends SDL with the window, as open_host started it
 {
     void operator()(SDL_Window* window) const;
 };
@@ -41,4 +41,5 @@ struct sdl_host // destroyed from the last member up
 [[nodiscard]] window_status poll_events(sdl_host& host);
 void render_frame(sdl_host& host, viewer_state& state);
 void present_frame(sdl_host& host);
+[[nodiscard]] window_status run_frame(sdl_host& host, viewer_state& state); // shows the window after the first
 }

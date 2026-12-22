@@ -17,6 +17,7 @@ using case_filter_text = skeleton_solver::strong_value<struct case_filter_text_t
 using open_path_text = skeleton_solver::strong_value<struct open_path_text_tag, std::string>;
 using save_path_text = skeleton_solver::strong_value<struct save_path_text_tag, std::string>;
 using viewer_message = skeleton_solver::strong_value<struct viewer_message_tag, std::string>;
+using case_list = std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure>;
 
 struct field_texts
 {
@@ -31,10 +32,10 @@ struct viewer_state
     std::variant<opening_kind, skeleton_solver_demo::camera> camera; // the kind until a frame knows the canvas's size
     canvas_size canvas;                                              // of the last frame
     screen_origin origin;                                            // the canvas's top left, of the last frame
-    std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure> cases;
+    case_list cases;
     field_texts fields;
     viewer_message message;
 };
 
-[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as);
+[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
 }

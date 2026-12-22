@@ -145,14 +145,19 @@ class PresetOperationsTest(unittest.TestCase):
                 self.assertEqual(self.dispatch("viewer", ["check"]), verdict)
                 check.assert_called_once()
 
-    def test_viewer_run_takes_one_case_id_at_most_and_is_the_runs_verdict(self):
+    def test_viewer_run_gives_the_run_no_file_or_the_named_case_s_and_is_the_runs_verdict(self):
         with mock.patch.object(builds, "run_viewer", return_value=Verdict.PASS) as run:
             self.assertEqual(self.dispatch("viewer", ["run"]), Verdict.PASS)
             self.assertEqual(self.dispatch("viewer", ["run", "single_triangle"]), Verdict.PASS)
-        self.assertEqual([call.args[1] for call in run.call_args_list], [None, "single_triangle"])
-        with mock.patch.object(builds, "run_viewer") as run, self.assertRaises(Refusal):
-            self.dispatch("viewer", ["run", "a", "b"])
-        run.assert_not_called()
+        self.assertEqual([call.args[1] for call in run.call_args_list],
+                         [None, REPOSITORY / "tests/oracle/cases/single/triangle.case"])
+
+    def test_viewer_run_refuses_a_case_the_index_does_not_name_and_more_than_one_id(self):
+        for targets, message in ((["run", "nothing"], "no case named nothing"), (["run", "a", "b"], "")):
+            with self.subTest(targets=targets), mock.patch.object(builds, "run_viewer") as run, \
+                    self.assertRaisesRegex(Refusal, message):
+                self.dispatch("viewer", targets)
+            run.assert_not_called()
 
     def test_viewer_takes_run_or_check_and_never_a_preset_operation_s_arguments(self):
         for targets in ([], ["check", "windows_viewer"], ["windows_viewer"]):

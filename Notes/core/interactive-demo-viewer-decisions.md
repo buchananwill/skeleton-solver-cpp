@@ -122,6 +122,7 @@ using case_filter_text = strong_value<struct case_filter_text_tag, std::string>;
 using open_path_text = strong_value<struct open_path_text_tag, std::string>;
 using save_path_text = strong_value<struct save_path_text_tag, std::string>;
 using viewer_message = strong_value<struct viewer_message_tag, std::string>;
+using case_list = std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure>;
 struct field_texts { case_filter_text filter; open_path_text open; save_path_text save; };
 struct viewer_state
 {
@@ -132,11 +133,11 @@ struct viewer_state
     screen_origin origin;             // the canvas's top left, of the last frame
     std::optional<vertex_drag> drag;
     id_labels labels{};
-    std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure> cases;
+    case_list cases;
     field_texts fields;
     viewer_message message;
 };
-[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as); // starts the worker
+[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases); // starts the worker
 ```
 
 `demo/viewer/sdl_host.h`, in namespace `skeleton_solver_demo`
@@ -157,6 +158,7 @@ struct sdl_host                       // destroyed from the last member up
 [[nodiscard]] window_status poll_events(sdl_host& host);
 void render_frame(sdl_host& host, viewer_state& state);
 void present_frame(sdl_host& host);
+[[nodiscard]] window_status run_frame(sdl_host& host, viewer_state& state); // shows the window after the first
 ```
 
 `demo/viewer/panels.h`, in namespace `skeleton_solver_demo::detail`, each panel its own `.cpp`

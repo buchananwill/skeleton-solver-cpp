@@ -98,6 +98,10 @@ class FakePrograms:
         self.smoke_code = 0
         self.frame_code = 0
         self.frame_writes_image = True
+        self.frame_images = (b"png", b"png")  # what the first and the second run write
+        self.frame_runs = 0
+        self.viewer_usage_code = builds.VIEWER_USAGE_EXIT
+        self.viewer_unread_code = builds.VIEWER_UNREAD_EXIT
         self.list_code = 0
         self.refusal: Exception | None = None
         self.writes_cache = True
@@ -134,8 +138,12 @@ class FakePrograms:
             return done(self.list_code, self.listing, "list said no\n" if self.list_code else "")
         if words[0].endswith(f"{builds.FRAME_TARGET}.exe"):
             if self.frame_writes_image:
-                Path(words[-1]).write_bytes(b"png")
+                Path(words[-1]).write_bytes(self.frame_images[self.frame_runs])
+            self.frame_runs += 1
             return done(self.frame_code, "frame check said so\n", "frame check said no\n" if self.frame_code else "")
+        if words[0].endswith(f"{builds.VIEWER_TARGET}.exe"):
+            return done(self.viewer_usage_code if "a" in words[1:] else self.viewer_unread_code, "",
+                        "viewer said so\n")
         return done(self.smoke_code, "", "smoke said no\n" if self.smoke_code else "")
 
     def write_cache(self) -> None:
@@ -800,6 +808,7 @@ class ViewerCheckTest(BuildsTest):
     def setUp(self):
         super().setUp()
         self.write(f"repo/build/{self.preset}/tests/{builds.FRAME_TARGET}.exe", "")
+        self.write(f"repo/build/{self.preset}/demo/viewer/{builds.VIEWER_TARGET}.exe", "")
         case = self.holed_case
         index = f"case {case.suite} {case.name} upstream {case.roster} {case.title}\n"
         self.write(f"repo/{pictures.INDEX}", f"skeleton_index 1\ncases 1\n{index}end\n")
@@ -816,20 +825,28 @@ class ViewerCheckTest(BuildsTest):
         window.assert_called_once()
         self.assertEqual(window.call_args.args[:2], (self.toolchain, self.repository))
 
-    def test_a_clean_build_and_tidy_then_runs_the_frame_check_on_a_holed_roster_case_and_passes(self):
+    def test_a_clean_build_and_tidy_then_runs_the_frame_check_twice_on_a_holed_roster_case_and_passes(self):
         verdict, lines, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.PASS)
-        (words,) = [call for call, _ in self.fake.calls if call[0].endswith(f"{builds.FRAME_TARGET}.exe")]
+        first, second = [call for call, _ in self.fake.calls if call[0].endswith(f"{builds.FRAME_TARGET}.exe")]
         case = self.holed_case
-        self.assertEqual(Path(words[1]), self.repository / case.path)
-        self.assertEqual(Path(words[2]), self.repository / builds.FRAME_DIRECTORY / f"{case.case_id}.png")
+        self.assertEqual(Path(first[1]), self.repository / case.path)
+        self.assertEqual(Path(second[1]), self.repository / case.path)
+        self.assertEqual(Path(first[2]), self.repository / builds.FRAME_DIRECTORY / f"{case.case_id}.png")
+        self.assertEqual(Path(second[2]), self.repository / builds.FRAME_DIRECTORY / f"{case.case_id}.second.png")
         self.assertRegex(lines[-1], f"^windows_viewer: PASS frame check held, {builds.FRAME_DIRECTORY}/")
+
+    def test_two_runs_that_write_different_bytes_fail_the_preset(self):
+        self.fake.frame_images = (b"png one", b"png two")
+        verdict, lines, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertRegex(lines[0], "two runs of the frame check wrote different bytes")
 
     def test_a_frame_check_that_fails_fails_the_preset_with_what_it_said(self):
         self.fake.frame_code = 1
         verdict, lines, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.FAIL)
-        self.assertIn("  the frame check exited with 1", lines)
+        self.assertIn("  the frame check failed with exit code 1", lines)
         self.assertIn("  frame check said no", lines)
 
     def test_a_frame_check_that_writes_no_image_fails_the_preset(self):
@@ -849,6 +866,25 @@ class ViewerCheckTest(BuildsTest):
         verdict, lines, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.INCOMPLETE)
         self.assertIn("  refused: the committed index names no holed roster case", lines)
+
+    def test_the_viewer_is_run_on_a_case_file_it_cannot_read_and_then_on_too_many_arguments(self):
+        verdict, _, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.PASS)
+        first, second = [call for call, _ in self.fake.calls if call[0].endswith(f"{builds.VIEWER_TARGET}.exe")]
+        self.assertEqual(Path(first[1]), self.repository / builds.FRAME_DIRECTORY / "no_such.case")
+        self.assertEqual(second[1:], ["a", "b"])
+
+    def test_a_viewer_that_opens_for_a_case_file_it_cannot_read_fails_the_preset_naming_it(self):
+        self.fake.viewer_unread_code = 0
+        verdict, lines, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertRegex(lines[0], "the viewer given .*no_such.case exited with 0, not 1")
+
+    def test_a_viewer_that_opens_for_too_many_arguments_fails_the_preset_naming_it(self):
+        self.fake.viewer_usage_code = 0
+        verdict, lines, _ = self.check(lint.Report([], []))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines[0], "  the viewer given a b exited with 0, not 2")
 
     def test_a_tidy_finding_fails_the_preset_and_is_named_by_its_line(self):
         found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "no header providing vector")
@@ -899,29 +935,25 @@ class ViewerRunTest(BuildsTest):
     def setUp(self):
         super().setUp()
         self.write(f"repo/build/{self.preset}/demo/viewer/{builds.VIEWER_TARGET}.exe", "")
-        self.write(f"repo/{pictures.INDEX}", "skeleton_index 1\ncases 1\ncase holed one_hole upstream clean one\nend\n")
 
-    def run_viewer(self, case_id: str | None, code: int = 0) -> tuple[Verdict, list[str], mock.Mock]:
+    def run_viewer(self, case_file: Path | None, code: int = 0) -> tuple[Verdict, list[str], mock.Mock]:
         with mock.patch.object(programs, "stream", return_value=code) as stream:
-            verdict, lines = captured(lambda: builds.run_viewer(self.toolchain, case_id))
+            verdict, lines = captured(lambda: builds.run_viewer(self.toolchain, case_file))
         return verdict, lines, stream
 
-    def test_it_builds_then_runs_the_window_with_no_limit_on_the_starting_input_or_the_named_case(self):
+    def test_it_builds_then_runs_the_window_with_no_limit_on_the_starting_input(self):
         verdict, lines, stream = self.run_viewer(None)
         self.assertEqual((verdict, lines), (Verdict.PASS, ["windows_viewer: PASS closed"]))
         self.assertEqual(len(self.fake.ran("--build", f"build/{builds.VIEWER_PRESET}")), 1)
-        command, _environment, cwd = stream.call_args.args
+        command, _environment, _cwd = stream.call_args.args
         self.assertEqual(Path(command[0]).name, f"{builds.VIEWER_TARGET}.exe")
         self.assertEqual(len(command), 1)
         self.assertEqual(stream.call_args.kwargs, {})
-        verdict, _, stream = self.run_viewer("holed_one_hole")
-        self.assertEqual(Path(stream.call_args.args[0][1]), self.repository / "tests/oracle/cases/holed/one_hole.case")
 
-    def test_a_case_the_index_does_not_name_is_refused_before_anything_is_built(self):
-        verdict, lines, _ = self.run_viewer("nothing")
-        self.assertEqual(verdict, Verdict.INCOMPLETE)
-        self.assertEqual(self.fake.ran("--build"), [])
-        self.assertIn("  refused: no case named nothing", lines)
+    def test_it_gives_the_window_the_case_file_it_is_handed(self):
+        case_file = self.repository / "tests/oracle/cases/holed/one_hole.case"
+        _, _, stream = self.run_viewer(case_file)
+        self.assertEqual(Path(stream.call_args.args[0][1]), case_file)
 
     def test_a_viewer_that_exits_with_a_code_fails_the_preset(self):
         verdict, lines, _ = self.run_viewer(None, code=3)

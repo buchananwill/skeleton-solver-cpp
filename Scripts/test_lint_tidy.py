@@ -83,7 +83,9 @@ class CompileFlagsTest(ScratchRepository):
         self.write("demo/CMakeLists.txt", "target_include_directories(first PUBLIC one/include)\n"
                    "target_include_directories(second PRIVATE no)\n")
         self.write("tools/reader/CMakeLists.txt", "target_include_directories(third PUBLIC include)\n")
+        self.write("demo/viewer/CMakeLists.txt", "target_include_directories(viewer PUBLIC .)\n")
         flags = self.flags("tests/a.cpp")
+        self.assertIn(str(self.root / "demo" / "viewer" / "."), flags)
         self.assertIn(str(self.root / "demo" / "one" / "include"), flags)
         self.assertIn(str(self.root / "tools" / "reader" / "include"), flags)
         self.assertNotIn(str(self.root / "demo" / "no"), flags)
@@ -101,6 +103,14 @@ class CompileFlagsTest(ScratchRepository):
                     self.assertEqual(holds_pair(flags, pair), sees, pair)
                 for definition in ("-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP"):
                     self.assertEqual(definition in flags, sees, definition)
+
+    def test_a_test_file_and_a_window_file_alone_are_given_the_oracle_directory(self):
+        oracle = f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{(self.root / "tests" / "oracle").as_posix()}"'
+        for relative, sees in (("tests/a.cpp", True), ("demo/viewer/main.cpp", True),
+                               ("tests/viewer_check/main.cpp", True), ("demo/drawing/src/a.cpp", False),
+                               ("solver/src/a.cpp", False)):
+            with self.subTest(relative=relative):
+                self.assertEqual(oracle in self.flags(relative), sees)
 
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
         flags = self.flags(lint_files.GUARD_END)
