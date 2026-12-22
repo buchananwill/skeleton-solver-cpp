@@ -596,6 +596,10 @@ For the lead:
   colours appear and that input works; what is drawn is covered by the composition rows on every preset. The 1.5-point
   width and the other stated sizes are the user's to judge at the window. The painting fixes stay until then, and the
   quadrilateral line painting is reverted if it makes no visible difference on the GPU renderer.
+- **486. The user, 2026-12-22: Wave 3 does not wait on the demo window.** The user: we should not get stuck in the weeds
+  on a demo UI no human has seen yet. If the next `viewer check` passes, wave 3 merges. If it fails on more than a
+  one-line fix, the failure is recorded in an issue note, wave 3 merges with it, and the fix is first on the next
+  session's list (the lead's reading of the user's agreement, stated to them).
 
 ## Findings
 
