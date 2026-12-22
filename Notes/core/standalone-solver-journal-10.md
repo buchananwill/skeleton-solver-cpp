@@ -493,5 +493,9 @@ For the lead:
   and three test rows are owed at the wave 3 integration, once units 18 and 19 share a tree:** safety F1 (a row that
   sees `step_members` during a handler), F3 (a failure before the last boundary) and F6 (`one_bisector_child`,
   SSC.D454). Safety F9's rebuttal is upheld and the roster is amended at the merge.
+- **462. Unit 18's revision is a43bfbb (unbuilt), with `handle_layer` unchanged and the rebutted part of safety F3
+  upheld: a closure or merge-termination failure needs a non-finite position that cannot reach `handle_layer`.** Its new
+  `layer_resolution.h` and `unaccepted_edges.h` are written into the layer spec's roster at the merge, and
+  `tests/solve_stages_builders.{h,cpp}`, shared with unit 19's revision, is listed once.
 
 ## Findings
