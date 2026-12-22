@@ -38,12 +38,14 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
 - **The freeze is lifted (SSC.D376). No merge to main until nodes 1 to 9 are complete (SSC.D375).** Pushes are the
   user's: origin/feature/standalone-solver held session 9's early merges when checked; the arc branch was ahead of it by
   30 commits at the end.
-- **Wave 2 is written, reviewed and mostly revising, and nothing of it is merged or built:** node 7 units 11+12
-  (5127b92, in review), 15 (dc9a05e; revising), 16 (36f0fe1; revising), 17 (cbdb513, f849341's content; revising); node
-  9 units 3+4 (4b283fc; revising), 6 (09f8038; revising), 9 (621dcd8; revising), 11 (a7a5cff; revising). Each is on its
-  own branch in its own worktree beside the repository (node 9 unit 11's is under Saved/worktrees). The rulings for
-  every revision are SSC.D392 to SSC.D397 (units 6, 11, 15, 9, 3+4, 16, 17) and SSC.D383, SSC.D384 for wave 1; unit
-  11+12's two reviews were running at the close.
+- **Wave 2 is written, reviewed and revised once, and nothing of it is merged or built. Every agent had finished at the
+  close.** Tips: node 7 unit 15 at 81c02ac, unit 16 at 60442a5, unit 17 at 0c39b8b; node 9 units 3+4 at 96911b4, unit 6
+  at 29c94f5, unit 9 at cd2099b, unit 11 at 909d11b. **Node 7 units 11+12 (5127b92) are reviewed twice and not revised:
+  their revision is the first dispatch of the next session** (rulings SSC.D404; style findings SSC.F138). Each branch is
+  in its own worktree beside the repository (node 9 unit 11's is under Saved/worktrees). Rulings: SSC.D392 to SSC.D397
+  and SSC.D401, D403, D405 to D407 (the revisions' own records) for wave 2, SSC.D383 and SSC.D384 for wave 1. **Unit 11
+  also needs a small second revision** (SSC.D407: the frame check never shows a window; the show-after-first-frame
+  rule is a pure function tested without `SDL_ShowWindow`).
 - **Other live branches:** feature/n7-unit-21-wavefront-dormant (17cf516; never merged: unit 19 takes its pair,
   SSC.D379, SSC.D391); feature/bevy-spike (597a16d; not merged: the spike's crate and findings, SSC.D389);
   fix/arm64-lint-scope and the other wave 1 branches are merged and their worktrees can retire after their notes are
@@ -98,7 +100,8 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
      revision note, `*-answers.md`, `revision-note.md` or `working-note-cycle1.md` beside the unit's reports under
      Saved/Reviews/standalone-solver-s9/ and Saved/Reviews/n7-unit-NN or n9-unit-NN). A revision that did not finish
      shows as a tip equal to the pre-revision commit: re-dispatch it from the rulings (SSC.D392 to SSC.D397). Units
-     11+12 have two reviews at Saved/Reviews/standalone-solver-s9/n7-units-11-12-* to rule on, then one revision.
+     11+12 are ruled (SSC.D404) and need their one revision; unit 11 needs its small second one (SSC.D407). All seven
+     other wave 2 revisions had landed at the close, so this step may start with the integration.
    - Merge the revised branches into integration/wave-2 cut from the arc head, in the order node 9 units 3+4 first
      (session.h), then 9, 6, 11; node 7 unit 16 before 17, with 15 and 11+12 around them. Expect textual conflicts at
      the shared registers (tests/CMakeLists.txt, tests/test_manifest.txt, solve_stages_rows.h and
@@ -852,6 +855,28 @@ For the lead:
     holds 77 `session.` names (72 registered literals plus 5 generated refusal rows). Public changes to session.h: the
     `shown_outcome` alias, `get_shown_origin`, the two fields, and the preview-rule comments (accepted `make_edit`,
     `undo_edit` and `redo_edit` drop a preview even as a no-op; a refused `make_edit` keeps it). edit.h is unchanged.
+- **407. Node 9 unit 11's revision is done as 909d11b on feature/n9-unit-11 (unbuilt; format PASS; lint PASS on the C++
+  it could analyse; `dev.py tooling` passed once before the last change and test_lint_tidy, test_builds and test_dev
+  (17, 86, 33 tests) passed after it), and the lead rules on its one open question: `viewer check` never shows a window,
+  and viewer 28 is tested through a pure decision.** Exit 6 says the window is "never shown" during the frame check; the
+  revision's frame check shows it once, to test SSC.D394's "hidden until the first frame" logic through `run_frame`,
+  which conflicts with exit 6 and would put a visible window on a user's screen in an automated check. The
+  show-after-first-frame rule moves into a pure function (for example
+  `should_show_window(frames_rendered, already_shown)`) that `run_frame` calls before `SDL_ShowWindow`, and the frame
+  check tests that function with rows and never calls `SDL_ShowWindow`; `viewer check` leaves every window hidden, as
+  exit 6 says. This is a small second revision of unit 11, queued for the next session beside its merge.
+  - Done as ruled (SSC.D394): the show logic is in the host's `run_frame`; `viewer check` runs the program twice and
+    compares the PNGs byte for byte, with the in-process check kept;
+    `make_viewer_state(session const&, opening_kind, case_list)` takes the case list; one
+    `SKELETON_SOLVER_ORACLE_DIRECTORY` macro (lint_tidy defines it for the window files); `split_columns`,
+    `get_window_extent` and `get_usable_scale` are production code with 5, 8 and 6 rows; exit codes 1 and 2 are checked
+    (`check_refusals`). **Interpretations to carry:** if the preferred renderer refuses vsync the host falls back to
+    software and a software renderer that refuses vsync is accepted (spec 28 is silent); `run_frame` does not check
+    `SDL_ShowWindow`'s result; whether the check needs one `poll_events` after the show is unmeasured on Windows.
+  - The unit-entry wording for the three omitted `viewer_state` members was amended already (the roadmap delegate).
+    Build and run still need session.h from units 3 and 4 and unit 3's session.cpp in the interaction target:
+    `viewer check` is first run once units 3 and 4 are beneath this branch, which is the first compile of the window
+    files, the first frame-check run and the first exit 1 and 2 runs.
 
 ## Findings
 
