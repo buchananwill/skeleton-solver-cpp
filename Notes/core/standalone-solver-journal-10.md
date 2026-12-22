@@ -560,6 +560,9 @@ For the lead:
   frame check has still not run.** One implementer finds the cause by reading and makes `viewer check`'s report name the
   translation unit of each finding, so that the next run identifies it if the reading is wrong. Record:
   Saved/Reviews/wave-3-integration/record-joined-3.md.
+- **478. Wave 3's window fix is 50ce402 (unbuilt), and goes to the verifier: `check`, `tooling` and `viewer check`.**
+  The throwing `std::filesystem::exists` call takes an `error_code` (SSC.F139), and `viewer check` now names the file it
+  was analysing on a finding reported elsewhere.
 
 ## Findings
 
