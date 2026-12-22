@@ -737,3 +737,18 @@ For the lead:
     tooling defect.
   - The verifier ran its own hash scripts (hash_pictures.py, compare_against_clang.py) because the last sweep's
     compare_pictures.py only reads an earlier hash file.
+- **F135. Wave 1 is green on all fifteen presets: 6,802 passed on each with no red tests, and every preset's 93 pictures
+  are byte-identical to windows_msvc's.** (the MSVC verifier on integration/wave-1 at 38979e0 (record
+  Saved/Reviews/standalone-solver-s9/msvc-record.txt), 2026-12-22) The twelve non-MSVC presets passed on 3ca500a
+  (SSC.F134) and the three MSVC presets on 38979e0 after the C4365 repair; the only change between the two commits is
+  that repair and journal text (`git diff --stat` shows the journal alone beyond it). The MSVC presets built with no
+  error and no compile warning text. `check` PASS (2 of 531 files on ARM64), `check-full` PASS and `tooling` PASS stand
+  from SSC.F134.
+  - The picture comparison is the verifier's own: SHA-256 of each preset's 93 SVGs by file name; the twelve recorded
+    presets were not re-run, and are compared by their recorded hashes.
+  - **The picture stage's defect is diagnosed:** `compare_pictures` (Scripts/builds.py lines 320-332, called from
+    dev.py:158) compares a pair of folders only when both exist (`reference.is_dir() and directory.is_dir()`, line 326),
+    so a preset with no pictures folder is skipped and `pictures: PASS` means only "no differences among the folders
+    that exist"; the overall FAIL came from the test verdicts. To be fixed: a preset whose test passed but whose
+    pictures folder is missing makes the stage fail or end INCOMPLETE. The fix is held until node 9's unit 11 merges,
+    since its revision edits Scripts/builds.py.
