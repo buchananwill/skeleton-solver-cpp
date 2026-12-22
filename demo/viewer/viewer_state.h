@@ -7,6 +7,7 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/solve_worker.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <string>
@@ -36,6 +37,7 @@ struct field_texts
 struct viewer_state
 {
     session current;
+    solve_worker worker;                                             // one for every session
     std::variant<opening_kind, skeleton_solver_demo::camera> camera; // the kind until a frame knows the canvas's size
     canvas_size canvas;                                              // of the last frame
     screen_origin origin;                                            // the canvas's top left, of the last frame
@@ -48,6 +50,7 @@ struct viewer_state
     skeleton_solver_oracle::case_roster listed{}; // of the list entry the case was opened from
 };
 
-[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
+[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as,
+                                             case_list cases); // starts the worker
 void replace_session(viewer_state& state, opened_input const& opened);
 }

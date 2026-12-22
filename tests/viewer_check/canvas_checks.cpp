@@ -57,8 +57,8 @@ std::optional<source_failure> find_missing_canvas_colour(frame_image const& imag
         {.name = "background", .colour = skeleton_solver_demo::background_colour},
         {.name = "region",
          .colour = skeleton_solver_demo::get_region_colour(skeleton_solver_demo::region_ground::plain)},
-        {.name = "skeleton edge",
-         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::skeleton)},
+        {.name = "unresolved edge",
+         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::unresolved)},
     }};
     std::vector<std::uint32_t> const pixels = get_canvas_pixels(image, state);
     for (stated_colour const& stated : colours)

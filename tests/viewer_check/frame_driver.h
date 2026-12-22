@@ -41,6 +41,9 @@ inline constexpr int settling_frames = 4;
 // Each push draws the frame that takes the event.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_frame(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_settled_frames(case_window& window);
+// Presents frames until the shown input's own solve is current, failing after 60 s or where the worker's environment
+// was refused, and then draws settled frames, so that the last one was not drawn while solving (exit 6).
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_solved_frames(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
 push_motion(case_window& window, skeleton_solver_demo::detail::window_position at);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_button(case_window& window, mouse_button button,

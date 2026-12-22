@@ -53,7 +53,9 @@ inline constexpr std::size_t program_name_and_two_paths = 3;
 [[nodiscard]] std::optional<source_failure> find_failed_frames(std::string const& case_file,
                                                                std::string const& png_file);
 [[nodiscard]] std::string make_second_png_file(std::string const& png_file);
+[[nodiscard]] std::string make_opened_png_file(std::string const& png_file);
 [[nodiscard]] std::optional<source_failure> find_failed_hidden_frames(case_window& window);
+[[nodiscard]] std::optional<source_failure> find_wrong_opened_frame(case_window& window, std::string const& png_file);
 [[nodiscard]] std::optional<source_failure> find_unwritten_png(SDL_Surface& image, std::string const& png_file);
 [[nodiscard]] std::optional<source_failure> find_failed_assertion(std::vector<std::string> const& arguments);
 [[nodiscard]] exit_code run_command(std::vector<std::string> const& arguments);
@@ -76,6 +78,11 @@ bool has_two_values(frame_image const& frame)
 std::string make_second_png_file(std::string const& png_file)
 {
     return std::filesystem::path{png_file}.replace_extension(".again.png").string();
+}
+
+std::string make_opened_png_file(std::string const& png_file)
+{
+    return std::filesystem::path{png_file}.replace_extension(".opened.png").string();
 }
 
 std::optional<source_failure> append_row(SDL_Surface& image, int row, frame_image& frame)
@@ -143,9 +150,9 @@ std::optional<source_failure> find_failed_hidden_frames(case_window& window)
 {
     if (!is_hidden(window.host))
     {
-        return source_failure{.message = "the window was shown as the host opened"};
+        return source_failure{.message = "the window was shown before the frames were drawn"};
     }
-    if (std::optional<source_failure> failed = draw_settled_frames(window))
+    if (std::optional<source_failure> failed = draw_solved_frames(window))
     {
         return failed;
     }
@@ -156,6 +163,17 @@ std::optional<source_failure> find_failed_hidden_frames(case_window& window)
     return std::nullopt;
 }
 
+std::optional<source_failure> find_wrong_opened_frame(case_window& window, std::string const& png_file)
+{
+    frame_result const read = read_frame(window.host, png_file);
+    if (std::holds_alternative<source_failure>(read))
+    {
+        return std::get<source_failure>(read);
+    }
+    return find_missing_canvas_colour(std::get<frame_image>(read), window.state);
+}
+
+// The frame returned is the one of the dragged edit's own solve.
 frame_result draw_frames(std::string const& case_file, std::string const& png_file)
 {
     case_window_result opened = open_case_window(case_file);
@@ -168,16 +186,19 @@ frame_result draw_frames(std::string const& case_file, std::string const& png_fi
     {
         return *failed;
     }
-    frame_result const read = read_frame(window.host, png_file);
-    if (std::holds_alternative<source_failure>(read))
+    if (std::optional<source_failure> wrong = find_wrong_opened_frame(window, make_opened_png_file(png_file)))
     {
-        return read;
+        return *wrong;
     }
-    if (std::optional<source_failure> missing = find_missing_canvas_colour(std::get<frame_image>(read), window.state))
+    if (std::optional<source_failure> wrong = find_wrong_first_drag(window))
     {
-        return *missing;
+        return *wrong;
     }
-    return read;
+    if (std::optional<source_failure> failed = find_failed_hidden_frames(window))
+    {
+        return *failed;
+    }
+    return read_frame(window.host, png_file);
 }
 
 std::optional<source_failure> find_failed_row()
@@ -230,7 +251,7 @@ std::optional<source_failure> find_failed_assertion(std::vector<std::string> con
     {
         return failed;
     }
-    if (std::optional<source_failure> failed = find_failed_drag(arguments[1]))
+    if (std::optional<source_failure> failed = find_failed_interrupted_drag(arguments[1]))
     {
         return failed;
     }

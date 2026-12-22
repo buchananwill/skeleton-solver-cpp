@@ -58,7 +58,7 @@ inline constexpr canvas_point dragged_by{.x = 12, .y = 8};
 inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton_solver::loop_index{0},
                                                                 .vertex = skeleton_solver::input_vertex_index{0}};
 
-[[nodiscard]] std::optional<source_failure> check_in_window(std::string const& case_file, drag_check driven);
+[[nodiscard]] std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven);
 [[nodiscard]] std::optional<vertex_on_canvas> find_first_vertex(viewer_state const& state);
 [[nodiscard]] drag_path make_drag_path(window_position pressed);
 [[nodiscard]] window_position get_released(drag_path path);
@@ -72,16 +72,12 @@ inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton
 [[nodiscard]] std::optional<source_failure> push_right_pan(case_window& window, drag_path path);
 [[nodiscard]] bool is_held_in_view(viewer_state const& state, camera held);
 
-std::optional<source_failure> find_failed_drag(std::string const& case_file)
+std::optional<source_failure> find_wrong_first_drag(case_window& window)
 {
-    if (std::optional<source_failure> failed = check_in_window(case_file, find_wrong_drag))
-    {
-        return failed;
-    }
-    return check_in_window(case_file, find_interrupted_drag);
+    return drive_first_vertex(window, find_wrong_drag);
 }
 
-std::optional<source_failure> check_in_window(std::string const& case_file, drag_check driven)
+std::optional<source_failure> find_failed_interrupted_drag(std::string const& case_file)
 {
     case_window_result opened = open_case_window(case_file);
     if (std::holds_alternative<source_failure>(opened))
@@ -89,10 +85,15 @@ std::optional<source_failure> check_in_window(std::string const& case_file, drag
         return std::get<source_failure>(opened);
     }
     auto& window = std::get<case_window>(opened);
-    if (std::optional<source_failure> failed = draw_settled_frames(window))
+    if (std::optional<source_failure> failed = draw_solved_frames(window))
     {
         return failed;
     }
+    return drive_first_vertex(window, find_interrupted_drag);
+}
+
+std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven)
+{
     std::optional<vertex_on_canvas> const vertex = find_first_vertex(window.state);
     if (!vertex)
     {

@@ -4,13 +4,18 @@
 #include "sdl_host.h"
 #include "viewer_state.h"
 
+#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/stepped_solve_result.h>
+
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_video.h>
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
@@ -24,6 +29,9 @@ using skeleton_solver_demo::session;
 using skeleton_solver_demo::source_failure;
 using skeleton_solver_demo::detail::window_position;
 
+inline constexpr std::chrono::seconds solve_deadline{60};
+
+[[nodiscard]] std::optional<source_failure> find_refused_environment(session const& solved);
 [[nodiscard]] std::optional<source_failure> push_event(case_window& window, SDL_Event event);
 [[nodiscard]] std::optional<source_failure> push_key_event(case_window& window, key_press pressed,
                                                            button_change change);
@@ -35,6 +43,9 @@ case_window_result open_case_window(std::string const& case_file)
     {
         return std::get<source_failure>(opened);
     }
+    // Made ahead of the host, so that its worker starts before SDL is initialised (viewer 32).
+    skeleton_solver_demo::viewer_state state = skeleton_solver_demo::make_viewer_state(
+        std::get<session>(opened), skeleton_solver_demo::opening_kind::opened_case, skeleton_solver_demo::case_list{});
     std::variant<sdl_host, source_failure> opening =
         skeleton_solver_demo::open_host(skeleton_solver_demo::renderer_choice::software);
     if (std::holds_alternative<source_failure>(opening))
@@ -42,9 +53,7 @@ case_window_result open_case_window(std::string const& case_file)
         return std::get<source_failure>(opening);
     }
     return case_window{
-        .state = skeleton_solver_demo::make_viewer_state(std::get<session>(opened),
-                                                         skeleton_solver_demo::opening_kind::opened_case,
-                                                         skeleton_solver_demo::case_list{}),
+        .state = std::move(state),
         .host = std::get<sdl_host>(std::move(opening)),
     };
 }
@@ -67,6 +76,47 @@ std::optional<source_failure> draw_settled_frames(case_window& window)
         {
             return failed;
         }
+    }
+    return std::nullopt;
+}
+
+std::optional<source_failure> draw_solved_frames(case_window& window)
+{
+    auto const deadline = std::chrono::steady_clock::now() + solve_deadline;
+    // A frame comes first, as only a drawn frame requests a solve, and each is presented so that none stays queued.
+    do
+    {
+        if (std::chrono::steady_clock::now() >= deadline)
+        {
+            return source_failure{.message = "the shown input's solve was not current after 60 s"};
+        }
+        if (std::optional<source_failure> failed = draw_frame(window))
+        {
+            return failed;
+        }
+        skeleton_solver_demo::present_frame(window.host);
+    }
+    while (skeleton_solver_demo::is_solving(window.state.current));
+    if (std::optional<source_failure> refused = find_refused_environment(window.state.current))
+    {
+        return refused;
+    }
+    return draw_settled_frames(window);
+}
+
+std::optional<source_failure> find_refused_environment(session const& solved)
+{
+    skeleton_solver_demo::shown_outcome const outcome = skeleton_solver_demo::get_shown_outcome(solved);
+    if (!outcome)
+    {
+        return source_failure{.message = "the current solve shows no outcome"};
+    }
+    bool const is_refused = std::holds_alternative<skeleton_solver::input_refusal>(outcome->get())
+                            && std::get<skeleton_solver::input_refusal>(outcome->get()).kind
+                                   == skeleton_solver::refusal_kind::unsupported_floating_point_environment;
+    if (is_refused)
+    {
+        return source_failure{.message = "the worker refused its floating-point environment"};
     }
     return std::nullopt;
 }
