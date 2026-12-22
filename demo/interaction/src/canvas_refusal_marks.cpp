@@ -5,7 +5,6 @@
 #include "find_shown.h"
 #include "input_lines.h"
 #include "input_points.h"
-#include "shown_result.h"
 
 #include <skeleton_solver/input_refusal.h>
 

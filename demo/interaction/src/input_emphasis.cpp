@@ -1,12 +1,15 @@
 #include "input_emphasis.h"
 
 #include "selection_emphasis.h"
+#include "shown_result.h"
 #include "solved_elements.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <optional>
+#include <skeleton_solver_demo/canvas_drawing.h>
+#include <skeleton_solver_demo/selection.h>
 
 namespace skeleton_solver_demo::detail
 {

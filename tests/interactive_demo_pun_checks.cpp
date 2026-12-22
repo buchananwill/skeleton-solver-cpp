@@ -8,9 +8,9 @@
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
-#include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/opened_input.h>
 #include <skeleton_solver_demo/panel_queries.h>
+#include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
