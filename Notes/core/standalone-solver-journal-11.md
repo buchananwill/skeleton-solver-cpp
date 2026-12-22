@@ -214,5 +214,12 @@ spent worktrees (SSC.D265).
     20, then unit 22.
   - The verifier's caveat that its filter missed the worker rows is wrong: they are
     `skeleton.interactive_demo.worker.*`.
+- **497. The user, 2026-12-22: The user signs off for the night and authorises the arc to continue: finish wave 4, close
+  out nodes 7 and 9, and potentially start node 8 after that.**
+  - Unchanged: no push, no publication and no merge to `main` (SSC.D375), and `CLAUDE.md` wording is the user's, so it
+    is drafted and held.
+  - Node 9's exit 14 is the user's own run of the window, so node 9 is not marked complete without them.
+  - Units 23 and 24 are written now, their predecessors being drafted and revised: 23 on a branch cut from unit 22's, 24
+    on one cut from integration/wave-4.
 
 ## Findings
