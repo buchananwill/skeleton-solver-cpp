@@ -325,5 +325,9 @@ For the lead:
   cpp-implementer merges the eight branches into integration/wave-2 (worktree ../skeleton-solver-cpp-wave2) with the
   known reconciliations, unbuilt; a verifier follows. An Opus spec writer writes node 18's spec and roadmap entry on
   docs/performance-node (worktree ../skeleton-solver-cpp-perf-spec), for the lead's approval.
+- **425. The user, 2026-12-22: The Opus audit waits until the rest of nodes 7 and 9 is written; the trigger at three
+  completed work units is set aside until then.** The user: the audit is premature now, so press on with the two nodes
+  and audit at that milestone. Its range starts at 2715295, the last audited commit. The audit before any merge to main
+  still applies, and no merge to main comes before nodes 1 to 9 are complete (SSC.D375).
 
 ## Findings
