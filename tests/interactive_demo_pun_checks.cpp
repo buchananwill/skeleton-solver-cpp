@@ -1,6 +1,8 @@
 #include "pun_check.h"
 #include "replay_source.h"
 
+#include <skeleton_solver_demo/canvas_drawing.h>
+#include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/input_file.h>
@@ -47,6 +49,14 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::set_winding, value);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_size, width, height);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::camera, scale, centre);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_view, size, camera);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::fill_span, row, left, right);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_stroke, drawn_as, emphasis, ends);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_dot, drawn_as, emphasis, centre);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_label, at, kind, text);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_drawing, ground, fill, strokes, dots, labels, not_drawn);
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::fill_even_odd));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::get_dot_radius));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_dashes));
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::apply_edit));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_opening_camera));

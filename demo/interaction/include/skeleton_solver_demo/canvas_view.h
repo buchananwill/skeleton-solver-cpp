@@ -3,6 +3,7 @@
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
+#include <array>
 #include <optional>
 
 namespace skeleton_solver_demo
@@ -14,6 +15,8 @@ struct canvas_point // points from the canvas's top left, y down
     double x{};
     double y{};
 };
+
+using canvas_segment = std::array<canvas_point, 2>;
 
 using canvas_offset = skeleton_solver::strong_value<struct canvas_offset_tag, canvas_point>;
 using canvas_width = skeleton_solver::strong_value<struct canvas_width_tag, double>;

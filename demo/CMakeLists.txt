@@ -49,10 +49,12 @@ target_link_libraries(skeleton_solver_demo_replay
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_oracle_reader)
 
 add_library(skeleton_solver_demo_interaction STATIC
+    interaction/src/canvas_look.cpp
     interaction/src/canvas_view.cpp
     interaction/src/compose_report.cpp
     interaction/src/edit.cpp
     interaction/src/edit_history.cpp
+    interaction/src/even_odd_fill.cpp
     interaction/src/graph_inspection.cpp
     interaction/src/inspection.cpp
     interaction/src/kept_selection.cpp

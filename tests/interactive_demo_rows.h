@@ -16,4 +16,6 @@ void add_session_rows();
 void add_inspection_rows();
 void add_mapping_rows();
 void add_camera_rows();
+void add_fill_rows();
+void add_look_rows();
 }

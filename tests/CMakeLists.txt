@@ -141,6 +141,10 @@ add_executable(skeleton_solver_tests
     interactive_demo_camera_tests.cpp
     interactive_demo_camera_rows.cpp
     interactive_demo_wheel_rows.cpp
+    interactive_demo_fill_tests.cpp
+    interactive_demo_fill_rows.cpp
+    interactive_demo_look_tests.cpp
+    interactive_demo_look_rows.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp

@@ -1,3 +1,5 @@
+#include "positive_finite.h"
+
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
@@ -33,7 +35,6 @@ template <typename Point>
     return std::isfinite(point.x) && std::isfinite(point.y);
 }
 
-[[nodiscard]] bool is_positive_finite(double value);
 [[nodiscard]] bool is_usable_view(canvas_view view);
 [[nodiscard]] canvas_point get_middle(canvas_size size);
 [[nodiscard]] std::optional<finite_box> find_finite_box(solve_input const& input);
