@@ -388,5 +388,11 @@ For the lead:
 - **438. The user, 2026-12-22: The first release does not wait for the performance node: release first, optimise after
   (node 18, question 9).** All nine of the spec's questions are answered (SSC.D429 to SSC.D437), and the specs are
   revised to them before they are approved and merged.
+- **439. Wave 2's first build at 9176679 fails on two warnings-as-errors, and one repair goes to a fresh
+  cpp-implementer, with the picture-check defect (SSC.F135) beside it.** `check`, `tooling` and a fresh-clone viewer
+  build passed, and windows_clang_sanitised passed all 7,168 with none red. windows_msvc and windows_viewer stop on
+  C4365 in interactive_demo_session_opening_tests.cpp, and linux_gcc_fma stops on maybe-uninitialized at
+  session_shown.cpp:146, so `viewer check`'s frame check has not run. `verify` printed `pictures: PASS` with two of
+  three presets holding no pictures. Record: Saved/Reviews/wave-2-integration/record.md.
 
 ## Findings
