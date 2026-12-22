@@ -335,5 +335,9 @@ For the lead:
   `contains_value`, four test helpers that collided in the one binary are renamed, and the events spec is split, its
   layer half into single-loop-layer-decisions.md under the same `approved` status. interactive-demo-decisions.md is 510
   lines and splits at its next amendment.
+- **427. The user, 2026-12-22: All fifteen presets run only when nodes 7 and 9 are ready to be marked complete. Until
+  then, verification uses `verify`'s three closing presets, including for changes to the environment check, a flag or a
+  preset.** This sets aside SSC.D208's and CLAUDE.md's `verify all` trigger until that milestone. `check-full` is the
+  gate before a merge to main and is not run on wave 2 either (the lead's reading).
 
 ## Findings
