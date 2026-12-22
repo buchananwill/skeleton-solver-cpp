@@ -428,5 +428,12 @@ For the lead:
   unit 19, with the dormant wavefront pair. C: unit 20 and the rest of unit 21. D: node 9 unit 5. E: units 7 and 8. F:
   units 12 and 13. G: units 14 and 15. Each is reviewed by both reviewers; they are written against the specs' rosters
   and merge in dependency order. Unit 20 is written before 18 and 19 are built, a repair risk the user accepts.
+- **446. The two points to settle before wave 3 are settled.**
+  - **Q9 (SSC.D390): "node 4's test table", which `canvas.<id>` counts against, is the class table of headless-demo
+    decision 21**, as node 4's `skeleton.headless_demo.render.<id>` rows assert it. The canvas test reuses that
+    test-side expectation if there is one to reuse, else states it from the table. It never derives an expected class by
+    calling the production classifier.
+  - **SSC.F126 changes nothing in wave 3:** the port keeps upstream's `arrivalsShareMoment` bit for bit until parity
+    (SSC.D29). The implementers of units 18 to 20 report whether an infinite arrival can reach it from their callers.
 
 ## Findings
