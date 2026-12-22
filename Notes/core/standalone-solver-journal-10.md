@@ -459,5 +459,9 @@ For the lead:
 - **453. Node 9 units 12 and 13 are 93e08f1 on feature/n9-units-12-13 (unbuilt), and two roster additions are accepted,
   to be written into the specs at the merge: `edit_history::is_at_last_state()` (demo §1), which lets redo be disabled
   without copying the history, and `enum class hole_placement` in `viewer_state` (viewer §1).**
+- **454. Node 7 unit 19 is 5d6b081 on feature/n7-unit-19 (unbuilt, step_driver.cpp not yet clang-tidied), and its added
+  `find_refusal_diagnostic` is accepted, as SSC.D328 has node 8 rely on it.** The missing row for `one_bisector_child`
+  (decision 28) is owed at the wave 3 integration, once unit 18 is in the tree; the two weaker gaps (no row sees
+  `step_members` during a handler, none separates the two limits) go to the reviewers.
 
 ## Findings
