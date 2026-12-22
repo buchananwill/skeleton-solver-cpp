@@ -200,6 +200,8 @@ add_executable(skeleton_solver_tests
     solve_stages_pricing_bound_rows.cpp
     solve_stages_memo_rows.cpp
     solve_stages_best_event_rows.cpp
+    finding_lines.cpp
+    solve_stages_builders.cpp
     solve_stages_driver_tests.cpp
     solve_stages_driver_step_tests.cpp
     solve_stages_driver_states.cpp

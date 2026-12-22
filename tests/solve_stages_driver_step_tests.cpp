@@ -1,7 +1,9 @@
+#include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_driver_states.h"
 #include "solve_stages_ladder_states.h"
 #include "solve_stages_link_states.h"
+#include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
 #include "solve_stages_terminal_states.h"
 #include "solver_state.h"
@@ -30,9 +32,9 @@ using skeleton_solver::vector2;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
+using skeleton_solver::detail::step_limit;
 using skeleton_solver::detail::step_output;
 
-[[nodiscard]] step_input make_step_input(std::vector<int> const& numbers);
 // The pair 4 and 5, which no event closes, beside the unlinked bisectors 6 and 7.
 [[nodiscard]] solver_state make_unclosed_pair_state();
 void check_several_rings_are_refused_with_nothing_else_changed();
@@ -43,6 +45,7 @@ void check_a_layer_gives_its_child();
 void check_acceptance_is_never_withdrawn();
 void check_no_wall_is_accepted_before_the_first_births();
 void check_only_several_rings_is_a_refusal();
+void check_the_step_count_alone_reaches_the_limit();
 
 void add_driver_step_rows()
 {
@@ -58,11 +61,8 @@ void add_driver_step_rows()
     add_test("skeleton.solve_stages.driver.no_wall_is_accepted_before_the_first_births",
              check_no_wall_is_accepted_before_the_first_births);
     add_test("skeleton.solve_stages.driver.only_several_rings_is_a_refusal", check_only_several_rings_is_a_refusal);
-}
-
-step_input make_step_input(std::vector<int> const& numbers)
-{
-    return step_input{.members = make_edge_ids(numbers)};
+    add_test("skeleton.solve_stages.driver.step_count_alone_reaches_the_limit",
+             check_the_step_count_alone_reaches_the_limit);
 }
 
 solver_state make_unclosed_pair_state()
@@ -91,11 +91,7 @@ void check_several_rings_are_refused_with_nothing_else_changed()
     EXPECT_TRUE(state.memo.events.empty());
     for (int number = 8; number < 16; ++number)
     {
-        auto const slot = static_cast<std::size_t>(number);
-        EXPECT_EQ(number_link(state.wavefront[slot].clockwise.value),
-                  number_link(before.wavefront[slot].clockwise.value));
-        EXPECT_EQ(number_link(state.wavefront[slot].widdershins.value),
-                  number_link(before.wavefront[slot].widdershins.value));
+        EXPECT_EQ(number_links(state, edge_id{number}), number_links(before, edge_id{number}));
     }
     ASSERT_EQ(state.diagnostics.size(), 1U);
     EXPECT_EQ(state.diagnostics[0].kind, skeleton_solver::diagnostic_kind::multi_ring_step_refused);
@@ -190,5 +186,25 @@ void check_only_several_rings_is_a_refusal()
                 : std::nullopt;
         EXPECT_EQ(skeleton_solver::detail::find_refusal_diagnostic(kind), expected) << "kind " << index;
     }
+}
+
+// The square's four interior edges stay below a limit of five, which only the fifth step then reaches.
+void check_the_step_count_alone_reaches_the_limit()
+{
+    solver_state const state = make_initialised_state(make_square_boundary());
+    step_output const taken{.child_steps = {make_step_input({4, 5, 6, 7})},
+                            .failures = {step_failure_kind::no_pair_event}};
+    step_output below = taken;
+    skeleton_solver::detail::apply_step_limit(state.graph, 4, step_limit{5}, below);
+    EXPECT_EQ(list_step_inputs(below.child_steps), (std::vector<std::vector<int>>{{4, 5, 6, 7}}));
+    EXPECT_EQ(below.failures, taken.failures);
+    step_output reached = taken;
+    skeleton_solver::detail::apply_step_limit(state.graph, 5, step_limit{5}, reached);
+    EXPECT_TRUE(reached.child_steps.empty());
+    EXPECT_EQ(reached.failures, (std::vector<step_failure_kind>{step_failure_kind::no_pair_event,
+                                                                step_failure_kind::step_limit_reached}));
+    step_output finished{.child_steps = {}, .failures = {}};
+    skeleton_solver::detail::apply_step_limit(state.graph, 5, step_limit{5}, finished);
+    EXPECT_TRUE(finished.failures.empty());
 }
 }

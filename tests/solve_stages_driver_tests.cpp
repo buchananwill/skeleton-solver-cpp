@@ -1,4 +1,6 @@
 #include "boundary.h"
+#include "finding_lines.h"
+#include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_driver_states.h"
 #include "solve_stages_rows.h"
@@ -7,6 +9,10 @@
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
+#include "wavefront_invariants.h"
+
+#include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/strong_value.h>
 
 #include <gtest/gtest.h>
 
@@ -18,33 +24,43 @@
 // drive_steps: the step boundaries, the acceptance at each and the step limit (node 7 25, 29 to 31).
 namespace skeleton_solver_tests::detail
 {
+using skeleton_solver::edge_id;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::step_limit;
 
-// What the observer sees at one step boundary.
+using input_numbers = skeleton_solver::strong_value<struct input_numbers_tag, std::vector<std::vector<int>>>;
+using wall_numbers = skeleton_solver::strong_value<struct wall_numbers_tag, std::vector<int>>;
+
 struct seen_boundary
 {
-    std::vector<std::vector<int>> inputs;
+    input_numbers inputs;
     std::vector<step_failure_kind> failures;
-    std::vector<int> accepted_walls;
-    bool holds_no_step_members{};
+    wall_numbers accepted_walls;
 };
 
 struct drive_row
 {
     std::string name;
     prepared_boundary prepared;
+    std::vector<edge_id> accepted_by_hand;
     step_limit limit;
     std::vector<seen_boundary> boundaries;
+};
+
+// What a drive gave: its boundaries, its failures and every wavefront breach at any boundary.
+struct driven_solve
+{
+    std::vector<seen_boundary> boundaries;
     std::vector<step_failure_kind> failures;
+    std::vector<std::string> breaches;
 };
 
 [[nodiscard]] std::vector<drive_row> make_drive_rows();
-[[nodiscard]] std::vector<seen_boundary> drive_and_record(solver_state& state, step_limit limit,
-                                                          std::vector<step_failure_kind>& failures);
+[[nodiscard]] driven_solve drive_and_record(solver_state& state, step_limit limit);
+[[nodiscard]] std::vector<step_failure_kind> join_failures(std::vector<seen_boundary> const& boundaries);
 void expect_boundaries(std::vector<seen_boundary> const& actual, std::vector<seen_boundary> const& expected);
 void check_drive_row(drive_row const& row);
 void check_drive_without_an_observer();
@@ -62,81 +78,92 @@ void add_driver_solve_rows()
 
 std::vector<drive_row> make_drive_rows()
 {
-    seen_boundary const rectangle_first{
-        .inputs = {{4, 5, 6, 7}}, .failures = {}, .accepted_walls = {}, .holds_no_step_members = true};
+    seen_boundary const four_born{.inputs = input_numbers{{{4, 5, 6, 7}}}, .failures = {}, .accepted_walls = {}};
     // The end walls 0 and 2 close with the collapses, the long walls 1 and 3 only with the pair that follows.
-    seen_boundary const rectangle_second{
-        .inputs = {{8, 9}}, .failures = {}, .accepted_walls = {0, 2}, .holds_no_step_members = true};
-    seen_boundary const rectangle_last{
-        .inputs = {}, .failures = {}, .accepted_walls = {0, 1, 2, 3}, .holds_no_step_members = true};
-    seen_boundary const rectangle_cut{.inputs = {},
-                                      .failures = {step_failure_kind::step_limit_reached},
-                                      .accepted_walls = {0, 2},
-                                      .holds_no_step_members = true};
-    std::vector<step_failure_kind> const cut{step_failure_kind::step_limit_reached};
-    return {
-        {.name = "rectangle_takes_a_layer_and_then_a_pair",
-         .prepared = make_rectangle_boundary(),
-         .limit = step_limit{100},
-         .boundaries = {rectangle_first, rectangle_second, rectangle_last},
-         .failures = {}},
-        {.name = "limit_of_one_step_stops_after_it",
-         .prepared = make_rectangle_boundary(),
-         .limit = step_limit{1},
-         .boundaries = {rectangle_first, rectangle_cut},
-         .failures = cut},
-        // Four first bisectors and two more: six interior edges after the first step.
-        {.name = "limit_of_edges_reached_stops",
-         .prepared = make_rectangle_boundary(),
-         .limit = step_limit{6},
-         .boundaries = {rectangle_first, rectangle_cut},
-         .failures = cut},
-        {.name = "limit_above_the_edges_goes_on",
-         .prepared = make_rectangle_boundary(),
-         .limit = step_limit{7},
-         .boundaries = {rectangle_first, rectangle_second, rectangle_last},
-         .failures = {}},
-        // The square closes in one layer, whose one child holds no bisector and is dropped.
-        {.name = "square_closes_in_one_layer",
-         .prepared = make_square_boundary(),
-         .limit = step_limit{100},
-         .boundaries = {rectangle_first,
-                        {.inputs = {}, .failures = {}, .accepted_walls = {0, 1, 2, 3}, .holds_no_step_members = true}},
-         .failures = {}},
-        // A limit reached where no input remains is no failure.
-        {.name = "limit_reached_as_the_triangle_closes_is_no_failure",
-         .prepared = make_triangle_boundary(),
-         .limit = step_limit{1},
-         .boundaries = {{.inputs = {{3, 4, 5}}, .failures = {}, .accepted_walls = {}, .holds_no_step_members = true},
-                        {.inputs = {}, .failures = {}, .accepted_walls = {0, 1, 2}, .holds_no_step_members = true}},
-         .failures = {}},
-        {.name = "two_rings_are_refused_after_the_first_boundary",
-         .prepared = make_holed_boundary(),
-         .limit = step_limit{100},
-         .boundaries = {{.inputs = {{8, 9, 10, 11, 12, 13, 14, 15}},
-                         .failures = {},
-                         .accepted_walls = {},
-                         .holds_no_step_members = true},
-                        {.inputs = {},
-                         .failures = {step_failure_kind::several_rings},
-                         .accepted_walls = {},
-                         .holds_no_step_members = true}},
-         .failures = {step_failure_kind::several_rings}}};
+    seen_boundary const ends_collapsed{
+        .inputs = input_numbers{{{8, 9}}}, .failures = {}, .accepted_walls = wall_numbers{{0, 2}}};
+    seen_boundary const all_closed{.inputs = {}, .failures = {}, .accepted_walls = wall_numbers{{0, 1, 2, 3}}};
+    seen_boundary const cut_after_one{
+        .inputs = {}, .failures = {step_failure_kind::step_limit_reached}, .accepted_walls = wall_numbers{{0, 2}}};
+    seen_boundary const two_rings_born{
+        .inputs = input_numbers{{{8, 9, 10, 11, 12, 13, 14, 15}}}, .failures = {}, .accepted_walls = {}};
+    return {{.name = "rectangle_takes_a_layer_and_then_a_pair",
+             .prepared = make_rectangle_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{100},
+             .boundaries = {four_born, ends_collapsed, all_closed}},
+            {.name = "limit_of_one_step_stops_after_it",
+             .prepared = make_rectangle_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{1},
+             .boundaries = {four_born, cut_after_one}},
+            // Four first bisectors and two more: six interior edges after the first step.
+            {.name = "limit_of_edges_reached_stops",
+             .prepared = make_rectangle_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{6},
+             .boundaries = {four_born, cut_after_one}},
+            {.name = "limit_above_the_edges_goes_on",
+             .prepared = make_rectangle_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{7},
+             .boundaries = {four_born, ends_collapsed, all_closed}},
+            // The square closes in one layer, whose one child holds no bisector and is dropped.
+            {.name = "square_closes_in_one_layer",
+             .prepared = make_square_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{100},
+             .boundaries = {four_born, all_closed}},
+            {.name = "limit_reached_as_the_triangle_closes_is_no_failure",
+             .prepared = make_triangle_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{1},
+             .boundaries = {{.inputs = input_numbers{{{3, 4, 5}}}, .failures = {}, .accepted_walls = {}},
+                            {.inputs = {}, .failures = {}, .accepted_walls = wall_numbers{{0, 1, 2}}}}},
+            {.name = "two_rings_are_refused_after_the_first_boundary",
+             .prepared = make_holed_boundary(),
+             .accepted_by_hand = {},
+             .limit = step_limit{100},
+             .boundaries = {two_rings_born,
+                            {.inputs = {}, .failures = {step_failure_kind::several_rings}, .accepted_walls = {}}}},
+            // The bisectors 8 and 9 are all that name wall 0.
+            {.name = "wall_closes_at_the_boundary_of_a_failed_step",
+             .prepared = make_holed_boundary(),
+             .accepted_by_hand = {edge_id{8}, edge_id{9}},
+             .limit = step_limit{100},
+             .boundaries = {
+                 two_rings_born,
+                 {.inputs = {}, .failures = {step_failure_kind::several_rings}, .accepted_walls = wall_numbers{{0}}}}}};
 }
 
-std::vector<seen_boundary> drive_and_record(solver_state& state, step_limit limit,
-                                            std::vector<step_failure_kind>& failures)
+driven_solve drive_and_record(solver_state& state, step_limit limit)
 {
-    std::vector<seen_boundary> seen;
-    auto const record = [&seen](solver_state const& at, std::span<step_input const> inputs,
-                                std::span<step_failure_kind const> step_failures) {
-        seen.push_back(seen_boundary{.inputs = list_step_inputs({inputs.begin(), inputs.end()}),
-                                     .failures = {step_failures.begin(), step_failures.end()},
-                                     .accepted_walls = list_accepted_walls(at),
-                                     .holds_no_step_members = at.step_members.empty()});
+    driven_solve driven;
+    auto const record = [&driven](solver_state const& at, std::span<step_input const> inputs,
+                                  std::span<step_failure_kind const> step_failures) {
+        EXPECT_TRUE(at.step_members.empty());
+        std::string const boundary = "boundary " + std::to_string(driven.boundaries.size()) + ": ";
+        for (std::string const& breach : find_wavefront_breaches(at, inputs))
+        {
+            driven.breaches.push_back(boundary + breach);
+        }
+        driven.boundaries.push_back(
+            seen_boundary{.inputs = input_numbers{list_step_inputs({inputs.begin(), inputs.end()})},
+                          .failures = {step_failures.begin(), step_failures.end()},
+                          .accepted_walls = wall_numbers{list_accepted_walls(at)}});
     };
-    failures = skeleton_solver::detail::drive_steps(state, limit, record);
-    return seen;
+    driven.failures = skeleton_solver::detail::drive_steps(state, limit, record);
+    return driven;
+}
+
+std::vector<step_failure_kind> join_failures(std::vector<seen_boundary> const& boundaries)
+{
+    std::vector<step_failure_kind> failures;
+    for (seen_boundary const& boundary : boundaries)
+    {
+        failures.insert(failures.end(), boundary.failures.begin(), boundary.failures.end());
+    }
+    return failures;
 }
 
 void expect_boundaries(std::vector<seen_boundary> const& actual, std::vector<seen_boundary> const& expected)
@@ -145,20 +172,28 @@ void expect_boundaries(std::vector<seen_boundary> const& actual, std::vector<see
     for (std::size_t index = 0; index < actual.size(); ++index)
     {
         std::string const at = "boundary " + std::to_string(index);
-        EXPECT_EQ(actual[index].inputs, expected[index].inputs) << at;
+        EXPECT_EQ(actual[index].inputs.value, expected[index].inputs.value) << at;
         EXPECT_EQ(actual[index].failures, expected[index].failures) << at;
-        EXPECT_EQ(actual[index].accepted_walls, expected[index].accepted_walls) << at;
-        EXPECT_EQ(actual[index].holds_no_step_members, expected[index].holds_no_step_members) << at;
+        EXPECT_EQ(actual[index].accepted_walls.value, expected[index].accepted_walls.value) << at;
     }
 }
 
 void check_drive_row(drive_row const& row)
 {
     solver_state state = make_initialised_state(row.prepared);
-    std::vector<step_failure_kind> failures;
-    std::vector<seen_boundary> const seen = drive_and_record(state, row.limit, failures);
-    expect_boundaries(seen, row.boundaries);
-    EXPECT_EQ(failures, row.failures);
+    for (edge_id const id : row.accepted_by_hand)
+    {
+        accept_hand_edge(state, id);
+    }
+    driven_solve const driven = drive_and_record(state, row.limit);
+    expect_boundaries(driven.boundaries, row.boundaries);
+    std::vector<step_failure_kind> const expected_failures = join_failures(row.boundaries);
+    EXPECT_EQ(driven.failures, expected_failures);
+    // A cut or refused drive leaves its wavefront standing in no input.
+    if (expected_failures.empty())
+    {
+        EXPECT_TRUE(driven.breaches.empty()) << join_findings(driven.breaches);
+    }
 }
 
 void check_drive_without_an_observer()
@@ -167,6 +202,8 @@ void check_drive_without_an_observer()
     std::vector<step_failure_kind> const failures = skeleton_solver::detail::drive_steps(state, step_limit{100}, {});
     EXPECT_TRUE(failures.empty());
     EXPECT_EQ(list_accepted_walls(state), (std::vector<int>{0, 1, 2, 3}));
+    std::vector<std::string> const found = find_wavefront_breaches(state, {});
+    EXPECT_TRUE(found.empty()) << join_findings(found);
 }
 
 void check_step_limits()

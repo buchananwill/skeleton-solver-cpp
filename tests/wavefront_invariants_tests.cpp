@@ -1,4 +1,6 @@
 #include "edge_queries.h"
+#include "finding_lines.h"
+#include "solve_stages_builders.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "step_input.h"
@@ -13,6 +15,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -39,7 +42,7 @@ struct breach_row
 
 [[nodiscard]] std::vector<step_input> make_inputs(inputs_by_number const& numbers);
 [[nodiscard]] std::vector<breach_row> make_breach_rows();
-[[nodiscard]] std::string join_breaches(std::vector<std::string> const& found);
+void leave_unchanged(solver_state& state);
 void check_sound_square();
 void check_breach_row(breach_row const& row);
 }
@@ -58,15 +61,7 @@ namespace detail
 std::vector<step_input> make_inputs(inputs_by_number const& numbers)
 {
     std::vector<step_input> inputs;
-    for (std::vector<int> const& members : numbers)
-    {
-        step_input input;
-        for (int const number : members)
-        {
-            input.members.push_back(edge_id{number});
-        }
-        inputs.push_back(input);
-    }
+    std::ranges::transform(numbers, std::back_inserter(inputs), make_step_input);
     return inputs;
 }
 
@@ -76,26 +71,40 @@ std::vector<breach_row> make_breach_rows()
         {.name = "retired_but_linked",
          .change = [](solver_state& state) { state.accepted[to_slot(edge_id{4})] = true; },
          .inputs = {{5, 6, 7}},
-         .expected = {"W1: e4 is not live but holds neighbours"}},
+         .expected =
+             {"W1: e4 is not live but holds neighbours (cw e5, ws e7)",
+              "W1: live e5 has widdershins neighbour e4, which is not live",
+              "W1: live e7 has clockwise neighbour e4, which is not live",
+              "W4: e5 has widdershins parent 0 but ends no segment of it",
+              "W4: segment (e7, e4) of edge 3 does not end on a bisector whose widdershins parent is the edge"}},
         {.name = "clockwise_neighbour_not_live",
          .change = [](solver_state& state) { set_clockwise_edge(state, edge_id{4}, edge_id{1}); },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W1: live e4 has clockwise neighbour e1, which is not live"}},
+         .expected = {"W1: live e4 has clockwise neighbour e1, which is not live",
+                      "W1: e5's widdershins neighbour e4 has clockwise neighbour e1",
+                      "W4: segment (e4, e1) of edge 0 does not end on a bisector whose widdershins parent is the edge",
+                      "W4: e5 has widdershins parent 0 but ends no segment of it"}},
         {.name = "widdershins_neighbour_absent",
          .change =
              [](solver_state& state) { set_links(state, edge_id{4}, clockwise_number{5}, widdershins_number{-1}); },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W1: live e4 has widdershins neighbour none, which is not live"}},
+         .expected = {"W1: live e4 has widdershins neighbour none, which is not live",
+                      "W1: e7's clockwise neighbour e4 has widdershins neighbour none"}},
         {.name = "clockwise_neighbour_not_reciprocal",
          .change =
              [](solver_state& state) { set_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{7}); },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W1: e4's clockwise neighbour e5 has widdershins neighbour e7"}},
+         .expected = {"W1: e4's clockwise neighbour e5 has widdershins neighbour e7",
+                      "W1: e5's widdershins neighbour e7 has clockwise neighbour e4"}},
         {.name = "widdershins_neighbour_not_reciprocal",
          .change =
              [](solver_state& state) { set_links(state, edge_id{7}, clockwise_number{5}, widdershins_number{6}); },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W1: e4's widdershins neighbour e7 has clockwise neighbour e5"}},
+         .expected = {"W1: e4's widdershins neighbour e7 has clockwise neighbour e5",
+                      "W1: e7's clockwise neighbour e5 has widdershins neighbour e4",
+                      "W2: e7's clockwise parent 3 is not the widdershins parent 0 of its clockwise neighbour e5",
+                      "W4: segment (e7, e5) of edge 3 does not end on a bisector whose widdershins parent is the edge",
+                      "W4: e4 has widdershins parent 3 but ends no segment of it"}},
         {.name = "parents_disagree",
          .change =
              [](solver_state& state) {
@@ -103,23 +112,33 @@ std::vector<breach_row> make_breach_rows()
                      skeleton_solver::clockwise_parent_id{edge_id{3}};
              },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W2: e4's clockwise parent e3 is not the widdershins parent e0 of its clockwise neighbour e5"}},
+         .expected =
+             {"W2: e4's clockwise parent 3 is not the widdershins parent 0 of its clockwise neighbour e5",
+              "W4: e5 has widdershins parent 0 but ends no segment of it",
+              "W4: segment (e4, e5) of edge 3 does not end on a bisector whose widdershins parent is the edge"}},
         {.name = "input_holds_a_dead_edge",
-         .change = [](solver_state&) {},
+         .change = leave_unchanged,
          .inputs = {{4, 5, 6, 7, 1}},
          .expected = {"W3: step input 0 holds e1, which is not live"}},
         {.name = "edge_in_two_inputs",
-         .change = [](solver_state&) {},
+         .change = leave_unchanged,
          .inputs = {{4, 5}, {5, 6, 7}},
-         .expected = {"W3: e5 stands in step inputs 0 and 1"}},
+         .expected = {"W3: e5 stands in step inputs 0 and 1",
+                      "W3: step input 0 holds e4 but not its clockwise neighbour e5",
+                      "W3: step input 0 holds e5 but not its clockwise neighbour e6",
+                      "W3: step input 1 holds e7 but not its clockwise neighbour e4"}},
         {.name = "neighbour_in_another_input",
-         .change = [](solver_state&) {},
+         .change = leave_unchanged,
          .inputs = {{4, 6}, {5, 7}},
-         .expected = {"W3: step input 0 holds e4 but not its clockwise neighbour e5"}},
+         .expected = {"W3: step input 0 holds e4 but not its clockwise neighbour e5",
+                      "W3: step input 0 holds e6 but not its clockwise neighbour e7",
+                      "W3: step input 1 holds e5 but not its clockwise neighbour e6",
+                      "W3: step input 1 holds e7 but not its clockwise neighbour e4"}},
         {.name = "live_edge_in_no_input",
-         .change = [](solver_state&) {},
+         .change = leave_unchanged,
          .inputs = {{4, 5, 6}},
-         .expected = {"W3: live e7 stands in no step input"}},
+         .expected = {"W3: step input 0 holds e6 but not its clockwise neighbour e7",
+                      "W3: live e7 stands in no step input"}},
         {.name = "segment_off_its_end",
          .change =
              [](solver_state& state) {
@@ -127,27 +146,32 @@ std::vector<breach_row> make_breach_rows()
                      skeleton_solver::widdershins_parent_id{edge_id{2}};
              },
          .inputs = {{4, 5, 6, 7}},
-         .expected = {"W4: segment (e4, e5) of edge 0 does not end on a bisector whose widdershins parent is the edge",
+         .expected = {"W2: e4's clockwise parent 0 is not the widdershins parent 2 of its clockwise neighbour e5",
+                      "W4: segment (e4, e5) of edge 0 does not end on a bisector whose widdershins parent is the edge",
                       "W4: e5 has widdershins parent 2 but ends no segment of it"}},
+        {.name = "two_segments_on_one_bisector",
+         .change =
+             [](solver_state& state) {
+                 get_interior_edge(state.graph, edge_id{6}).clockwise_parent =
+                     skeleton_solver::clockwise_parent_id{edge_id{0}};
+                 set_clockwise_edge(state, edge_id{6}, edge_id{5});
+             },
+         .inputs = {{4, 5, 6, 7}},
+         .expected = {"W1: e6's clockwise neighbour e5 has widdershins neighbour e4",
+                      "W1: e7's widdershins neighbour e6 has clockwise neighbour e5",
+                      "W4: two segments of edge 0 end on e5",
+                      "W4: e7 has widdershins parent 2 but ends no segment of it"}},
     };
 }
 
-std::string join_breaches(std::vector<std::string> const& found)
-{
-    std::string joined;
-    for (std::string const& breach : found)
-    {
-        joined += "\n  " + breach;
-    }
-    return joined;
-}
+void leave_unchanged(solver_state& /*state*/) {}
 
 void check_sound_square()
 {
     solver_state const state = make_linked_square_state();
     std::vector<step_input> const inputs = make_inputs({{4, 5, 6, 7}});
     std::vector<std::string> const found = find_wavefront_breaches(state, inputs);
-    EXPECT_TRUE(found.empty()) << join_breaches(found);
+    EXPECT_TRUE(found.empty()) << join_findings(found);
 }
 
 void check_breach_row(breach_row const& row)
@@ -155,12 +179,7 @@ void check_breach_row(breach_row const& row)
     solver_state state = make_linked_square_state();
     row.change(state);
     std::vector<step_input> const inputs = make_inputs(row.inputs);
-    std::vector<std::string> const found = find_wavefront_breaches(state, inputs);
-    for (std::string const& start : row.expected)
-    {
-        auto const is_start = [&start](std::string const& breach) { return breach.starts_with(start); };
-        EXPECT_TRUE(std::ranges::any_of(found, is_start)) << "no breach starts with: " << start << join_breaches(found);
-    }
+    EXPECT_EQ(find_wavefront_breaches(state, inputs), row.expected);
 }
 }
 }

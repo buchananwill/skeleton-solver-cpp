@@ -1,6 +1,5 @@
 #include "solve_stages_driver_states.h"
 
-#include "bisection.h"
 #include "boundary.h"
 #include "solve_stages_checks.h"
 #include "solver_state.h"
@@ -29,13 +28,6 @@ prepared_boundary make_rectangle_boundary()
 prepared_boundary make_triangle_boundary()
 {
     return make_boundary({point(0, 0), point(0, 3), point(4, 0)}, {loop{.start = exterior_id{0}, .count = 3}});
-}
-
-solver_state make_initialised_state(prepared_boundary const& prepared)
-{
-    solver_state state = skeleton_solver::detail::make_solver_state(prepared);
-    skeleton_solver::detail::initialise_wavefront(state);
-    return state;
 }
 
 std::vector<std::vector<int>> list_step_inputs(std::vector<step_input> const& inputs)

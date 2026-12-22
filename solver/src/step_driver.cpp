@@ -16,7 +16,9 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <utility>
@@ -28,15 +30,15 @@ namespace skeleton_solver::detail
 inline constexpr int steps_per_exterior_node = 16;
 inline constexpr int base_step_limit = 64;
 
-// handleAlgorithmStepInput without its scope: the handler by ring count, then by size.
+// handleAlgorithmStepInput without its scope; an input has two members or more, as add_children keeps no smaller child
+// and the first has one a wall.
 [[nodiscard]] step_result<std::vector<step_input>> dispatch_step(solver_state& state, step_input const& input);
-// A base case, which leaves no child.
 [[nodiscard]] step_result<std::vector<step_input>> finish_without_children(std::optional<step_failure_kind> failure);
-void add_step(solver_state& state, step_input const& input, step_output& output);
+void take_step(solver_state& state, step_input const& input, step_output& output);
 void add_children(std::vector<step_input> const& children, step_output& output);
 void add_step_failure(solver_state& state, step_failure_kind failure, step_output& output);
 [[nodiscard]] step_input make_first_input(graph const& solved);
-[[nodiscard]] bool has_reached_step_limit(graph const& solved, int steps_taken, step_limit limit);
+[[nodiscard]] bool has_born_bisector(graph const& solved);
 void notify_boundary(step_observer const& observer, solver_state const& state, std::span<step_input const> inputs,
                      std::span<step_failure_kind const> failures);
 
@@ -50,15 +52,14 @@ step_output advance_steps(solver_state& state, std::span<step_input const> input
     step_output output;
     for (step_input const& input : inputs)
     {
-        add_step(state, input, output);
+        take_step(state, input, output);
     }
     return output;
 }
 
 void accept_closed_faces(solver_state& state)
 {
-    // Before the first births no bisector has traced a face, so none has closed.
-    if (state.graph.interior_edges.empty())
+    if (!has_born_bisector(state.graph))
     {
         return;
     }
@@ -72,20 +73,28 @@ void accept_closed_faces(solver_state& state)
     }
 }
 
+void apply_step_limit(graph const& solved, int steps_taken, step_limit limit, step_output& output)
+{
+    bool const is_at_step_bound = steps_taken >= limit.value;
+    bool const is_at_edge_bound = std::cmp_greater_equal(solved.interior_edges.size(), limit.value);
+    bool const is_cut_short = !output.child_steps.empty() && (is_at_step_bound || is_at_edge_bound);
+    if (is_cut_short)
+    {
+        output.child_steps.clear();
+        output.failures.push_back(step_failure_kind::step_limit_reached);
+    }
+}
+
 std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit, step_observer const& observer)
 {
     std::vector<step_input> inputs{make_first_input(state.graph)};
     std::vector<step_failure_kind> failures;
     notify_boundary(observer, state, inputs, {});
-    for (int steps_taken = 1; !inputs.empty(); ++steps_taken)
+    for (int step_number = 1; !inputs.empty(); ++step_number)
     {
         step_output output = advance_steps(state, inputs);
         accept_closed_faces(state);
-        if (!output.child_steps.empty() && has_reached_step_limit(state.graph, steps_taken, limit))
-        {
-            output.child_steps.clear();
-            output.failures.push_back(step_failure_kind::step_limit_reached);
-        }
+        apply_step_limit(state.graph, step_number, limit, output);
         inputs = std::move(output.child_steps);
         failures.insert(failures.end(), output.failures.begin(), output.failures.end());
         notify_boundary(observer, state, inputs, output.failures);
@@ -121,7 +130,7 @@ step_result<std::vector<step_input>> finish_without_children(std::optional<step_
     return std::vector<step_input>{};
 }
 
-void add_step(solver_state& state, step_input const& input, step_output& output)
+void take_step(solver_state& state, step_input const& input, step_output& output)
 {
     state.step_members = input.members;
     step_result<std::vector<step_input>> const handled = dispatch_step(state, input);
@@ -163,18 +172,13 @@ void add_step_failure(solver_state& state, step_failure_kind failure, step_outpu
 step_input make_first_input(graph const& solved)
 {
     step_input first;
-    for (interior_edge const& bisector : solved.interior_edges)
-    {
-        first.members.push_back(bisector.edge_id);
-    }
+    std::ranges::transform(solved.interior_edges, std::back_inserter(first.members), &interior_edge::edge_id);
     return first;
 }
 
-bool has_reached_step_limit(graph const& solved, int steps_taken, step_limit limit)
+bool has_born_bisector(graph const& solved)
 {
-    bool const has_taken_its_steps = steps_taken >= limit.value;
-    bool const has_borne_its_edges = std::cmp_greater_equal(solved.interior_edges.size(), limit.value);
-    return has_taken_its_steps || has_borne_its_edges;
+    return !solved.interior_edges.empty();
 }
 
 void notify_boundary(step_observer const& observer, solver_state const& state, std::span<step_input const> inputs,

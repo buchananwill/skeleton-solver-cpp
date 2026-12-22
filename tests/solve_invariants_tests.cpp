@@ -1,4 +1,5 @@
 #include "corpus_read.h"
+#include "finding_lines.h"
 #include "oracle_reader_outcome_rows.h"
 #include "solve_invariants.h"
 #include "solve_invariants_rows.h"
@@ -23,7 +24,6 @@ namespace skeleton_solver_tests
 namespace detail
 {
 [[nodiscard]] std::optional<skeleton_solver::solve_result> read_solved_pentagon_house();
-[[nodiscard]] std::string join_findings(std::vector<std::string> const& found);
 void check_sound_result();
 void check_changed_solve(changed_solve_row const& row);
 }
@@ -53,16 +53,6 @@ std::optional<skeleton_solver::solve_result> read_solved_pentagon_house()
         return std::nullopt;
     }
     return std::get<skeleton_solver::stepped_solve_result>(record->outcome).result;
-}
-
-std::string join_findings(std::vector<std::string> const& found)
-{
-    std::string joined;
-    for (std::string const& finding : found)
-    {
-        joined += "\n  " + finding;
-    }
-    return joined;
 }
 
 void check_sound_result()
