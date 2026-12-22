@@ -96,6 +96,8 @@ class FakePrograms:
         self.reports = GREEN_REPORTS
         self.listing = LISTING
         self.smoke_code = 0
+        self.parity_code = 0
+        self.parity_output = "parity 2 equal 2 excused 0 awaiting 1\n"
         self.frame_code = 0
         self.frame_writes_image = True
         self.frame_images = (b"png", b"png")  # what the first and the second run write
@@ -144,6 +146,8 @@ class FakePrograms:
         if words[0].endswith(f"{builds.VIEWER_TARGET}.exe"):
             return done(self.viewer_usage_code if "a" in words[1:] else self.viewer_unread_code, "",
                         "viewer said so\n")
+        if words[-1].endswith((builds.PARITY_TARGET, f"{builds.PARITY_TARGET}.exe")):
+            return done(self.parity_code, self.parity_output, "parity said no\n" if self.parity_code else "")
         return done(self.smoke_code, "", "smoke said no\n" if self.smoke_code else "")
 
     def write_cache(self) -> None:
@@ -202,7 +206,8 @@ class BuildsTest(ScratchDirectory):
         return builds.perform(getattr(builds, goal), session)
 
     def write_targets(self, preset: str, suffix: str = "") -> None:
-        for target, where in ((builds.TESTS_TARGET, "tests"), (builds.SMOKE_TARGET, "tests/smoke")):
+        for target, where in ((builds.TESTS_TARGET, "tests"), (builds.SMOKE_TARGET, "tests/smoke"),
+                              (builds.PARITY_TARGET, "tests")):
             self.write(f"repo/build/{preset}/{where}/{target}{suffix}", "")
 
     def stale_cache(self, compiler: str, recorded: str | None = None, links: dict[str, str] | None = None,
@@ -660,20 +665,20 @@ class TestGoalTest(BuildsTest):
     def test_an_unfiltered_run_holds_with_its_count_its_reds_and_the_smoke(self):
         report = self.perform("test")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "3 passed, red: skeleton.suite.broken"))
-        self.assertEqual(len(self.fake.calls), 5)  # configure, build, ctest, list, smoke
+        self.assertEqual(len(self.fake.calls), 6)  # configure, build, ctest, list, smoke, parity
         (ctest,) = self.fake.ran("--no-tests=error")
         self.assertEqual(ctest[ctest.index("-R") + 1], r"^(skeleton\.other|skeleton\.suite)$")
         for needed in ("--output-on-failure", "--test-output-truncation", "head"):
             self.assertIn(needed, ctest)
         self.assertNotIn(builds.FILTER_VARIABLE, self.fake.calls[2][1])
 
-    def test_ctest_the_test_list_and_the_smoke_run_in_the_bare_environment(self):
+    def test_ctest_the_test_list_the_smoke_and_parity_run_in_the_bare_environment(self):
         self.assertEqual(self.perform("test").verdict, Verdict.PASS)
         bare = programs.bare_environment()
         self.assertNotEqual(self.fake.calls[0][1], bare)
-        self.assertEqual([environment for _, environment in self.fake.calls[2:]], [bare, bare, bare])
+        self.assertEqual([environment for _, environment in self.fake.calls[2:]], [bare, bare, bare, bare])
 
-    def test_a_filter_runs_and_judges_only_what_it_selects_and_runs_no_smoke(self):
+    def test_a_filter_runs_and_judges_only_what_it_selects_and_runs_no_smoke_or_parity(self):
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         report = self.perform("test", "skeleton.other")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
@@ -714,6 +719,35 @@ class TestGoalTest(BuildsTest):
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         self.assertEqual(self.perform("test", "skeleton.other").verdict, Verdict.PASS)
         self.drawing.assert_not_called()
+
+    def test_an_unfiltered_run_shows_what_parity_says_and_keeps_it_out_of_the_figure(self):
+        verdict, lines = captured(lambda: builds.print_report(self.perform("test")))
+        self.assertEqual(verdict, Verdict.PASS)
+        self.assertEqual(lines, [self.fake.parity_output.rstrip(),
+                                 f"{LOOP}: PASS 3 passed, red: skeleton.suite.broken"])
+
+    def test_a_parity_difference_fails_the_preset_and_every_differing_id_is_shown(self):
+        ids = [f"differs single_{number}" for number in range(sessions.SHOWN_LINES + 1)]
+        self.fake.parity_code, self.fake.parity_output = 1, "".join(f"{each}\n" for each in ids)
+        verdict, lines = captured(lambda: builds.print_report(self.perform("test")))
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertEqual(lines[:len(ids)], ids)
+        self.assertIn("  the parity check exited with 1", lines)
+        self.assertIn("  parity said no", lines)
+
+    def test_parity_runs_after_the_pictures_and_under_an_arm64_presets_emulator(self):
+        order = []
+        self.drawing.side_effect = lambda _session: order.append("pictures") or []
+        with mock.patch.object(builds, "parity_problems", lambda _session: order.append("parity") or []):
+            self.assertEqual(self.perform("test").verdict, Verdict.PASS)
+        self.assertEqual(order, ["pictures", "parity"])
+        self.write_targets("linux_arm64_gcc")
+        session = sessions.Session("linux_arm64_gcc", self.toolchain)
+        self.fake.calls.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(builds.parity_problems(session), [])
+        (words,) = self.fake.ran(builds.ARM_EMULATOR[0])
+        self.assertTrue(words[-1].endswith(builds.PARITY_TARGET), words)
 
     def test_a_failed_build_leaves_no_pictures_to_compare(self):
         self.write(f"repo/{builds.picture_directory(LOOP)}/stale.svg", "stale")

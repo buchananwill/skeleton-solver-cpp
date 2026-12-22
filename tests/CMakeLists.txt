@@ -9,6 +9,25 @@ get_target_property(core_source_directory skeleton_solver_core SOURCE_DIR)
 string(REPLACE "cxx_std_" "" core_standard "${core_compile_features}")
 set(core_private_directory "${core_source_directory}/src")
 
+# What the suites and the parity check both walk and compare the solve's cases with.
+add_library(skeleton_solver_solve_cases STATIC
+    case_observation.cpp
+    case_options.cpp
+    case_solve.cpp
+    corpus_read.cpp
+    finding_lines.cpp
+    solve_case_list.cpp
+    solve_comparison.cpp
+    solve_wall_count.cpp
+    trace_boundary_comparison.cpp)
+target_include_directories(skeleton_solver_solve_cases PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${core_private_directory}")
+target_link_libraries(skeleton_solver_solve_cases
+    PUBLIC skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_googletest)
+target_compile_definitions(skeleton_solver_solve_cases
+    PUBLIC "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
+
 add_executable(skeleton_solver_tests
     test_main.cpp
     test_registry.cpp
@@ -54,7 +73,6 @@ add_executable(skeleton_solver_tests
     boundary_public_tests.cpp
     boundary_front_tests.cpp
     boundary_pun_checks.cpp
-    corpus_read.cpp
     demo_scenes.cpp
     picture_reading.cpp
     graph_fixtures.cpp
@@ -124,10 +142,6 @@ add_executable(skeleton_solver_tests
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
     solve_stages_layer_pun_checks.cpp
-    case_options.cpp
-    case_solve.cpp
-    trace_boundary_comparison.cpp
-    solve_comparison.cpp
     solve_comparison_tests.cpp
     solve_stages_pipeline_tests.cpp
     solve_stages_summary_tests.cpp
@@ -197,7 +211,6 @@ add_executable(skeleton_solver_tests
     solve_invariants.cpp
     solve_invariants_rows.cpp
     solve_invariants_tests.cpp
-    solve_wall_count.cpp
     solve_stages_bisector_scenes.cpp
     solve_stages_bisector_birth_tests.cpp
     solve_stages_bisector_bound_tests.cpp
@@ -227,7 +240,6 @@ add_executable(skeleton_solver_tests
     solve_stages_pricing_bound_rows.cpp
     solve_stages_memo_rows.cpp
     solve_stages_best_event_rows.cpp
-    finding_lines.cpp
     solve_stages_driver_tests.cpp
     solve_stages_driver_step_tests.cpp
     solve_stages_driver_states.cpp
@@ -246,7 +258,6 @@ add_executable(skeleton_solver_tests
     geometry_environment_pun_checks.cpp
     geometry_direction_angle_pun_checks.cpp
     geometry_measure_tests.cpp
-    solve_case_list.cpp
     solve_case_marks.cpp
     solve_steps_tests.cpp
     solve_arcs.cpp
@@ -254,7 +265,6 @@ add_executable(skeleton_solver_tests
     solve_exhibit_checks.cpp
     solve_sound_tests.cpp
     unsettled_doubles.cpp
-    case_observation.cpp
     diagnostic_queries.cpp
     repeated_solve.cpp
     solved_listed_case.cpp
@@ -266,17 +276,19 @@ add_executable(skeleton_solver_tests
     single_loop_invariant_rows.cpp
     single_loop_step_limit_rows.cpp
     single_loop_deviation_rows.cpp)
-target_include_directories(skeleton_solver_tests PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
-    PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
-        skeleton_solver_demo_document skeleton_solver_demo_interaction
-        skeleton_solver_googletest)
+    PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
+        skeleton_solver_demo_document skeleton_solver_demo_interaction)
 target_compile_definitions(skeleton_solver_tests
-    PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\""
-        "SKELETON_SOLVER_TEST_MANIFEST=\"${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt\"")
+    PRIVATE "SKELETON_SOLVER_TEST_MANIFEST=\"${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)
+
+# The parity check runs outside CTest, so no suite's figure holds it.
+add_executable(skeleton_solver_parity parity/main.cpp)
+target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases)
+target_compile_definitions(skeleton_solver_parity
+    PRIVATE "SKELETON_SOLVER_DIFFERENCE_REGISTER=\"${PROJECT_SOURCE_DIR}/Notes/core/difference-register.md\"")
+skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_parity)
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
 add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)

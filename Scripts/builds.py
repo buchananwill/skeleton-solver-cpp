@@ -23,8 +23,8 @@ import toolchains
 from lint_files import VIEWER_PRESET
 from lint_waivers import WAIVERS
 from programs import Refusal
-from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root, run_stage,
-                      run_wsl, tail_of, wsl_path)
+from sessions import (SHOWN_LINES, STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root,
+                      run_stage, run_wsl, tail_of, wsl_path)
 from toolchains import Toolchain, Verdict, worst
 
 PRESETS = (
@@ -42,6 +42,7 @@ ARM_EMULATOR = ("/usr/bin/qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
 
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
+PARITY_TARGET = "skeleton_solver_parity"
 SVG_TARGET = "skeleton_svg"
 VIEWER_TARGET = "skeleton_viewer"
 FRAME_TARGET = "skeleton_solver_viewer_check"
@@ -212,14 +213,25 @@ def picture_problems(session: Session) -> list[str]:
     return pictures.check_problems(run, toolchains.REPOSITORY, picture_directory(session.preset), cases)
 
 
+def parity_problems(session: Session) -> list[str]:
+    """The parity check of one preset: what the program says, shown whole whatever it exits with, and a problem unless
+    it exits 0. Its counts are no part of a suite's figure."""
+    done = run_built(session, find_target(session, PARITY_TARGET))
+    print(programs.text_of(done.stdout), end="")
+    if done.returncode == 0:
+        return []
+    said = programs.text_of(done.stderr).splitlines()
+    return [f"the parity check exited with {done.returncode}", *said[-SHOWN_LINES:]]
+
+
 def unfiltered_problems(session: Session) -> list[str]:
-    """What an unfiltered run proves beyond the suites: the smoke, then the picture check."""
-    return [*smoke_problems(session), *picture_problems(session)]
+    """What an unfiltered run proves beyond the suites: the smoke, the picture check, then parity with upstream."""
+    return [*smoke_problems(session), *picture_problems(session), *parity_problems(session)]
 
 
 def test(session: Session) -> str:
-    """The preset's tests, judged as foundation decisions 29, 30 and 41 say, and unfiltered its smoke and pictures; the
-    figure is the count and the reds."""
+    """The preset's tests, judged as foundation decisions 29, 30 and 41 say, and unfiltered its smoke, pictures and
+    parity check; the figure is the count and the reds."""
     filter_ = session.test_filter
     if filter_ is not None:
         judging.require_filter(filter_)
