@@ -473,6 +473,45 @@ For the lead:
     reported, SSC.D382), `verify all` (fp_environment.cpp and fusion_probe.h changed, so the sweep is on all fifteen
     presets, SSC.D208; it also proves node 9's drawing change moved no picture byte) and `tooling` (Scripts changed).
     Expected figure per preset: 6,802 passed, no named reds.
+- **389. The user, 2026-12-22: The Bevy spike's findings are accepted (commit 597a16d on feature/bevy-spike, copied to
+  Saved/Reviews/bevy-spike/findings-597a16d.txt), and the user rules on its three questions.** The spike found that a
+  wrapper over solver/ works and a Rust port is not needed: 20,261 numeric rows and 190 boundary cases match the oracle
+  bit for bit on MSVC, the pinned clang, and gcc and clang under WSL including aarch64 under qemu; the C interface beats
+  cxx for the surface; wasm32-unknown-unknown fails as it stands and builds with a borrowed wasi-sdk libc++.
+  - **The vision and CLAUDE.md are amended to allow a Bevy engine package** (the user: "Yes"). CLAUDE.md's "Godot is the
+    only engine package here" line is edited by a delegate in a scheduled change; the vision is the user's own document,
+    so the lead drafts the wording and the user applies it.
+  - **For the web, the TypeScript solver with three.js is enough for now** (the user): the borrowed-libc++ wasm route is
+    not taken further.
+  - **The package keeps the hand-written C interface only, if it proves simple and workable** (the user's inclination,
+    with the lead's recommendation): cxx buys fewer lines and fewer places to touch per new field on flat structs, but
+    costs 29 crates against 3, cannot carry std::span, optional, variant, strong_value or std::function, builds a
+    `-std=c++11` runtime that clang with the MSVC headers refuses, and is harder for wasm. Untried: generating the Rust
+    declarations from the C header (bindgen or cbindgen) to cut the keep-in-step cost.
+  - Adoption of the crate waits on node 7 (to widen the interface and run the solve goldens), a lint scope (71 findings
+    on the shims, mostly raw pointers inherent to a C ABI, to waive), a dev.py operation, a pinned Rust version and
+    vendorable paths in build.rs.
+- **390. The user, 2026-12-22: The user's answers on node 9's open questions, 2026-12-22.**
+  - **Q4 (SSC.D289): the known-defect label (demo 13) is shown only for a case opened from the list,** so the session
+    holds no roster. Units 3 and 4, 9 and 14 follow it.
+  - **Q10: a replayed record counts as a current result for the labels before node 7,** so node and edge ids show on
+    records.
+  - **Q11: if SDL 3.4.22's public API cannot write a PNG, BMP is acceptable for exit 7.** The measurement still comes
+    first, by unit 11's implementer.
+  - **S21: left until node 8's implementing change,** and unit 12's spec states that holed records replay as recorded,
+    as the lead recommended.
+  - **Q9 (which is "node 4's test table" that `canvas.<id>` counts against) the user does not know:** the lead settles
+    it before unit 7 is dispatched, by finding the intended source in node 4's spec and tests, and records it.
+  - Sent to the wave 2 implementers it affects (node 9 units 3+4, 9 and 11) the same day.
+- **391. Node 7 unit 17's placement rulings (f849341 on feature/n7-unit-17).**
+  - **`step_input` lives in its own header, solver/src/step_input.h, and unit 19's step_driver.h includes it rather than
+    redeclaring it.** Unit 17's two child functions return it, and a second home for the type is the duplicate SSC.D379
+    avoided. SSC.D379 is amended in effect: the dormant wavefront pair (feature/n7-unit-21-wavefront-dormant) now needs
+    only step_input.h, so unit 19's enabling edits are the same three plus the include change.
+  - Unit 17's working note was committed with `git add -f` under Saved/; it is dropped from the merge, since Saved/ is
+    not tracked.
+  - Wave 2 so far: node 7 units 15 (dc9a05e), 16 (36f0fe1) and 17 (f849341) and node 9 units 6 (09f8038), 9 (621dcd8),
+    11 (a7a5cff) and 3+4 (4b283fc) are written and in review; node 7 units 11+12 are not yet reported.
 
 ## Findings
 
@@ -551,3 +590,22 @@ For the lead:
     under build/ is four configure-time `lld-link: ignoring unknown argument` lines on the windows_clang presets.
   - The log stayed empty for about 30 minutes before output (buffering). The tree was clean at the start; the journal
     was edited during the run (SSC.D375), which touched no build input.
+- **F134. Wave 1's first full run on 3ca500a is red on three presets of fifteen and green on the other twelve: `check`
+  PASS, `check-full` PASS, `tooling` PASS (573 tests), `verify all` FAIL.** (the wave 1 verifier on integration/wave-1
+  at 3ca500a (record Saved/Reviews/standalone-solver-s9/wave1-record.txt), 2026-12-22) The twelve non-MSVC presets built
+  and passed 6,802 each with no red tests (6,377 plus the 425 rows added); windows_msvc, windows_msvc_fma and
+  windows_msvc_exceptions_rtti did not compile.
+  - **The failure:** C4365 promoted to an error by /W4 /WX with /w14365, in tests/solve_stages_memo_rows.cpp (unit 7's
+    memo rows) at line 90 inside `check_keys_follow_the_call_order`, and line 178: a signed int initialising
+    `std::optional<size_t>`,
+    `optional(82): warning C4365: conversion from '_Ty' to 'unsigned __int64', signed/unsigned mismatch`. No link or
+    test stage ran on any MSVC preset. It is the first-build MSVC failure @manual item 18 warned of.
+  - **The narrowed ARM64 scope is proved on the real tree** (SSC.D382): `check` read 2 of 531 files on ARM64 and
+    `check-full` read 531 of 531, both with findings 0 and the same 21 waivers; the two logs differ only in the scope
+    line and the verdict word.
+  - **dev.py's picture stage is unsound:** it printed `pictures: PASS` although build/windows_msvc, windows_msvc_fma and
+    windows_msvc_exceptions_rtti hold no pictures folder, so the identity check against windows_msvc could not have been
+    made. The verifier's own hashes show the twelve other presets 93 of 93 identical to windows_clang. To be fixed as a
+    tooling defect.
+  - The verifier ran its own hash scripts (hash_pictures.py, compare_against_clang.py) because the last sweep's
+    compare_pictures.py only reads an earlier hash file.
