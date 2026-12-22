@@ -138,6 +138,9 @@ Measured on 2026-12-22 at session 10's bootstrap. Nothing was built or tested th
     (SSC.D409):** list each candidate with the invariant it would protect, or the absence of one, judged case by case
     in both directions (a struct whose members must agree; a class that guards nothing); it changes nothing by itself,
     and each change is ruled before it is dispatched. Start with the node 7 and node 9 rosters.
+13. **Corrections found at session 10's bootstrap.** Item 11's "`first` plus `later`" is superseded: units 3 and 4's
+    third revision follows SSC.D408 as amended, `edit_history` as a class with a constructor. Item 6's CLAUDE.md edit is
+    already done (its Layers section names Godot and Bevy). Q6 is settled (item 9), so §5 item 26 no longer waits on it.
 
 ## 5. Open items
 
