@@ -15,7 +15,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -46,6 +45,7 @@ void check_phantom_event_is_dropped();
 void check_primary_reflex_instigator_meets_the_exterior_parents();
 void check_exterior_parents_come_with_their_duplicates();
 void check_secondary_reflex_instigator_meets_no_wall();
+void check_no_members_gather_nothing();
 void check_failure_of_a_pricing_is_the_failure_of_the_gathering();
 
 [[nodiscard]] std::vector<collision_event> gather(solver_state& state, std::vector<int> const& members);
@@ -71,6 +71,7 @@ void add_layer_gather_rows()
              check_exterior_parents_come_with_their_duplicates);
     add_test("skeleton.solve_stages.layer_events.gather.a_secondary_reflex_instigator_meets_no_wall",
              check_secondary_reflex_instigator_meets_no_wall);
+    add_test("skeleton.solve_stages.layer_events.gather.no_members_gather_nothing", check_no_members_gather_nothing);
     add_test("skeleton.solve_stages.layer_events.gather.a_failed_pricing_fails_the_gathering",
              check_failure_of_a_pricing_is_the_failure_of_the_gathering);
 }
@@ -82,12 +83,11 @@ std::vector<collision_event> gather(solver_state& state, std::vector<int> const&
 
 void add_accepted_wall_one_bisector(solver_state& state)
 {
-    edge_id const added =
-        add_hand_bisector(state, hand_bisector{.source = node_id{1},
-                                               .clockwise_parent = clockwise_parent_id{edge_id{1}},
-                                               .widdershins_parent = widdershins_parent_id{edge_id{0}},
-                                               .basis = point(0, -1)});
-    state.accepted[static_cast<std::size_t>(added.value)] = true;
+    accept_hand_edge(state,
+                     add_hand_bisector(state, hand_bisector{.source = node_id{1},
+                                                            .clockwise_parent = clockwise_parent_id{edge_id{1}},
+                                                            .widdershins_parent = widdershins_parent_id{edge_id{0}},
+                                                            .basis = point(0, -1)}));
 }
 
 // The crossing state's 4 and 5 each have one event against the other, neither of them reflex.
@@ -135,18 +135,22 @@ void check_exterior_parents_come_with_their_duplicates()
     expect_event(gathered[1], make_wall_one_strike(collision_type::interior_against_exterior));
 }
 
-// 9 is 4's twin from a node that is not exterior: reflex, but secondary, so it is not priced against the walls, where
-// 4 has an event against wall 1.
+// The primary row's 4, now sourced at a node that is not exterior but stands at the same point: its ray and its source
+// offset 0 are the same, so it is reflex and still has the event against wall 1, and as a secondary instigator it is
+// not priced against the walls.
 void check_secondary_reflex_instigator_meets_no_wall()
 {
     solver_state state = make_double_strike_state();
     add_accepted_wall_one_bisector(state);
-    node_id const inner = add_hand_node(state.graph, point(1, 1));
-    add_hand_bisector(state, hand_bisector{.source = inner,
-                                           .clockwise_parent = clockwise_parent_id{edge_id{3}},
-                                           .widdershins_parent = widdershins_parent_id{edge_id{0}},
-                                           .basis = point(0.5, 0.5)});
-    EXPECT_TRUE(gather(state, {9, 8}).empty());
+    skeleton_solver::detail::get_edge(state.graph, edge_id{4}).source = add_hand_node(state.graph, point(0, 0));
+    EXPECT_TRUE(gather(state, {4, 8}).empty());
+}
+
+// Upstream reads the first member of nothing and throws; here nothing is gathered.
+void check_no_members_gather_nothing()
+{
+    solver_state state = make_double_strike_state();
+    EXPECT_TRUE(gather(state, {}).empty());
 }
 
 // The pair 4 and 6 of the broken wall 1 fails to price, and the gathering reports that failure.

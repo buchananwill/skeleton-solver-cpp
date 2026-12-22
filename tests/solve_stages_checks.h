@@ -76,6 +76,9 @@ make_square_state_with_bisectors(std::vector<skeleton_solver::vector2> const& ba
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
 
+// Marks an edge accepted by hand.
+void accept_hand_edge(skeleton_solver::detail::solver_state& state, skeleton_solver::edge_id id);
+
 // Gives an added edge its target, and so the target's in-edges and the source's out-edges.
 void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
 
@@ -93,6 +96,19 @@ template <typename Value>
         return Value{-1};
     }
     return std::get<Value>(result);
+}
+
+// The values a step result of a vector holds; where it holds a failure, the row fails and the vector is empty.
+template <typename Element>
+[[nodiscard]] std::vector<Element>
+expect_values(skeleton_solver::detail::step_result<std::vector<Element>> const& result)
+{
+    if (!std::holds_alternative<std::vector<Element>>(result))
+    {
+        fail_wrong_alternative("a failure where values were expected");
+        return {};
+    }
+    return std::get<std::vector<Element>>(result);
 }
 
 template <typename Value>

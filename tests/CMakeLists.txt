@@ -98,9 +98,9 @@ add_executable(skeleton_solver_tests
     solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
-    solve_stages_layer_gather_rows.cpp
-    solve_stages_layer_window_rows.cpp
-    solve_stages_layer_handling_rows.cpp
+    solve_stages_layer_events_gather_rows.cpp
+    solve_stages_layer_events_window_rows.cpp
+    solve_stages_layer_events_handle_rows.cpp
     solve_stages_layer_events_pun_checks.cpp
     solve_stages_layer_link_states.cpp
     solve_stages_layer_links_birth_tests.cpp

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bisection.h"
+#include "collision_event.h"
 #include "layer_links.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
@@ -47,6 +48,12 @@ void expect_birth_links(skeleton_solver::detail::layer_links const& layer, skele
                         clockwise_number clockwise, widdershins_number widdershins);
 void expect_birth_parents(skeleton_solver::detail::layer_links const& layer, skeleton_solver::detail::birth_token birth,
                           clockwise_parent_number clockwise_parent, widdershins_parent_number widdershins_parent);
+// The tokens a step gave as `born` are 0 to n - 1 in order, and the layer's births are `expected`, sources included.
+void expect_births(skeleton_solver::detail::layer_links const& layer,
+                   std::vector<skeleton_solver::detail::birth_token> const& born,
+                   std::vector<hand_birth> const& expected);
+// A bisector that has no links left.
+void expect_retired(skeleton_solver::detail::solver_state const& state, skeleton_solver::edge_id id);
 // The token each retired bisector was given as its successor, as numbers.
 [[nodiscard]] std::map<int, int> list_successors(std::map<int, skeleton_solver::detail::birth_token> const& successors);
 void expect_layer_empty(skeleton_solver::detail::layer_links const& layer);
@@ -69,6 +76,9 @@ skeleton_solver::detail::birth_token link_worked_gap_between(skeleton_solver::de
 skeleton_solver::detail::birth_token link_worked_gap(skeleton_solver::detail::solver_state& state,
                                                      skeleton_solver::detail::layer_links& layer);
 
+// The segment of wall 3 from `from` to `to`.
+[[nodiscard]] skeleton_solver::detail::wavefront_segment make_wall_three_segment(strike_from_number from,
+                                                                                 strike_to_number to);
 // A split by `instigator` of the segment of wall 3 from `from` to `to`, struck at `position`.
 [[nodiscard]] skeleton_solver::detail::split_strike make_wall_three_strike(strike_instigator_number instigator,
                                                                            strike_from_number from, strike_to_number to,
