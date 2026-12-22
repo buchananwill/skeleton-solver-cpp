@@ -600,6 +600,8 @@ For the lead:
   on a demo UI no human has seen yet. If the next `viewer check` passes, wave 3 merges. If it fails on more than a
   one-line fix, the failure is recorded in an issue note, wave 3 merges with it, and the fix is first on the next
   session's list (the lead's reading of the user's agreement, stated to them).
+- **487. Both look rows are removed (0fa6802, 6e3e5d8), and the deciding `viewer check` runs on 6e3e5d8 under
+  SSC.D486.**
 
 ## Findings
 
