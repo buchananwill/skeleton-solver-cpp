@@ -2,8 +2,8 @@
 
 #include "bisection.h"
 #include "collision_event.h"
+#include "merge_types.h"
 #include "skeleton_solver/element_ids.h"
-#include "skeleton_solver/graph.h"
 #include "skeleton_solver/strong_value.h"
 #include "skeleton_solver/vector2.h"
 #include "step_failure.h"
@@ -52,14 +52,6 @@ struct split_strike
     instigator_id instigator;
     wavefront_segment segment;
     vector2 position;
-};
-
-struct merge_gap // MergeGap
-{
-    last_arrival_id last_arrival;
-    first_departure_id first_departure;
-    clockwise_parent_id clockwise_wall;
-    widdershins_parent_id widdershins_wall;
 };
 
 // linkPairCollapse: fails as `non_adjacent_collapse`, before it changes anything, where the clockwise collider is not

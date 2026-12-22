@@ -9,6 +9,7 @@
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
 #include "geometry_roles.h"
+#include "membership.h"
 #include "ray.h"
 #include "ray_intersection.h"
 #include "skeleton_solver/element_ids.h"
@@ -23,7 +24,6 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
-#include <algorithm>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -100,7 +100,7 @@ std::optional<edge_id> find_sound_end(solver_state const& state, linked_segment 
 
 bool is_in_step(solver_state const& state, segment_from_id from)
 {
-    return state.step_members.empty() || std::ranges::find(state.step_members, from.value) != state.step_members.end();
+    return state.step_members.empty() || contains_value(state.step_members, from.value);
 }
 
 bool is_not_yet_born(strike_terms terms, arrival birth)

@@ -5,6 +5,7 @@
 #include "exterior_graph.h"
 #include "layer_link_slots.h"
 #include "layer_links.h"
+#include "membership.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "solver_state.h"
@@ -186,7 +187,7 @@ std::vector<birth_token> find_candidate_run(solver_state const& state, layer_lin
 {
     auto const is_candidate = [candidates](wavefront_member member) {
         std::optional<birth_token> const held = find_held_token(member);
-        return held.has_value() && std::ranges::find(candidates, *held) != candidates.end();
+        return held.has_value() && contains_value(candidates, *held);
     };
     birth_token first = token;
     for (wavefront_member const& previous :
@@ -240,7 +241,7 @@ void mark_placed(std::set<int>& placed, std::span<birth_token const> tokens)
 
 void list_once(std::vector<birth_token>& listed, birth_token token)
 {
-    if (std::ranges::find(listed, token) == listed.end())
+    if (!contains_value(listed, token))
     {
         listed.push_back(token);
     }

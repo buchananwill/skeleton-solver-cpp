@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vertex_event.h"
+#include "merge_types.h"
 #include "wavefront_member.h"
 
 #include <array>

@@ -1,3 +1,4 @@
+#include "merge_types.h"
 #include "pun_check.h"
 #include "solver_state.h"
 #include "third_fronts.h"

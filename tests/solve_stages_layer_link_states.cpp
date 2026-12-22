@@ -3,6 +3,7 @@
 #include "bisection.h"
 #include "collision_event.h"
 #include "layer_links.h"
+#include "merge_types.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"

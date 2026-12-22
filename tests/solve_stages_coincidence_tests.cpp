@@ -2,6 +2,7 @@
 #include "collision_event.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_hand_events.h"
+#include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
 #include "step_failure.h"
 #include "test_registry.h"
@@ -11,7 +12,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <string>
 #include <variant>
 #include <vector>
@@ -310,12 +313,7 @@ void check_sited(sited_row const& row)
 void check_share(share_row const& row)
 {
     std::vector<coincident_merge> merges;
-    for (std::vector<int> const& numbers : row.merges)
-    {
-        merges.push_back(coincident_merge{.position = skeleton_solver::detail::merge_position{point(0, 0)},
-                                          .edges = make_edge_ids(numbers),
-                                          .anchor = skeleton_solver::detail::merge_anchor{point(0, 0)}});
-    }
+    std::ranges::transform(row.merges, std::back_inserter(merges), make_origin_merge);
     EXPECT_EQ(skeleton_solver::detail::do_merges_share_an_edge(merges), row.is_expected_shared);
 }
 }

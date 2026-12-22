@@ -2,11 +2,10 @@
 
 #include "coincident_events.h"
 #include "cross_ring_runs.h"
-#include "layer_links.h"
+#include "merge_types.h"
 #include "skeleton_solver/element_ids.h"
 #include "step_failure.h"
 #include "third_fronts.h"
-#include "vertex_event.h"
 #include "wavefront_member.h"
 
 #include <optional>
@@ -16,6 +15,7 @@
 // whole-events.ts: a layer's events resolved as whole vertex events on one ring.
 namespace skeleton_solver::detail
 {
+struct layer_links;
 struct solver_state;
 
 struct merge_termination
@@ -37,8 +37,10 @@ struct whole_merge
 [[nodiscard]] step_result<std::optional<std::vector<whole_merge>>>
 find_whole_events(solver_state const& state, std::span<wavefront_ring const> rings,
                   std::span<collision_event const> events);
-// bisectionsOfWholeMerge, the layer's only bearing of a whole merge: the ring placement bears what `bear_merge` bears
-// for the termination's arrivals and node.
-[[nodiscard]] std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& layer,
-                                                        whole_merge const& whole, merge_termination const& at);
+// resolveWholeMerge's bearing, the layer's only one of a whole merge: the ring placement bears what `bear_merge` bears
+// for the termination's arrivals and node, and then the termination's arrivals retire once, whichever placement bore.
+// The cross-ring placement, which node 8 alone builds, is refused as `several_rings` before anything changes. The
+// caller has applied the `arrivals.size() < 2` guard and guarantees a step of a single ring.
+[[nodiscard]] step_result<std::vector<birth_token>>
+bear_whole_merge(solver_state& state, layer_links& layer, whole_merge const& whole, merge_termination const& at);
 }

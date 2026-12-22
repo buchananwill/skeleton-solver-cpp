@@ -233,7 +233,9 @@ void settle_layer(solver_state& state, layer_links& layer);
 
 `solver/src/vertex_event.h`, then the types alone of node 8's `cross_ring_runs.h` and `third_fronts.h`, then
 `whole_events.h` and `collision_handling.h`, each from its trailing comment; on node 7 `meeting` is empty and
-`bear_whole_merge` bears the ring placement through `bear_merge` (amended by SSC.D275)
+`bear_whole_merge` bears the ring placement through `bear_merge` (amended by SSC.D275), then retires the termination's
+arrivals once, after its dispatch and whichever placement bore, which `bear_merge` itself never does; a cross-ring
+placement, which only node 8 builds, is refused as `several_rings` before anything changes (amended by SSC.D393)
 
 ```cpp
 using merge_arrivals = strong_value<struct merge_arrivals_tag, std::vector<edge_id>>; // vertex_event.h
@@ -244,6 +246,7 @@ std::vector<merge_gap> make_merge_gaps(graph const& solved, std::span<merge_run 
 std::vector<birth_token> bear_gaps(solver_state& state, layer_links& layer, std::span<merge_gap const> gaps,
                                    node_id source);                                             // bearGaps
 std::vector<birth_token> bear_merge(solver_state& state, layer_links& layer, ring_arrivals const& met, node_id source);
+                                                                     // bisectionsForMerge: links every gap, retires nothing
 using cross_ring_runs = std::array<merge_run, 2>;                      // cross_ring_runs.h; two rings' runs
 using merge_placement = std::variant<wavefront_ring, cross_ring_runs>; // node 7 places every merge on one ring
 using facing_gap = strong_value<struct facing_gap_tag, int>;           // third_fronts.h; an index into the gaps
@@ -253,8 +256,8 @@ struct merge_termination { merge_arrivals arrivals; node_id node; }; // whole_ev
 struct whole_merge { coincident_merge merge; merge_placement placement; std::optional<third_front> meeting; };
 step_result<std::optional<std::vector<whole_merge>>> find_whole_events(solver_state const& state,
     std::span<wavefront_ring const> rings, std::span<collision_event const> events);
-std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& layer, whole_merge const& whole,
-                                          merge_termination const& at); // the layer's only bearing of a whole merge
+step_result<std::vector<birth_token>> bear_whole_merge(solver_state& state, layer_links& layer,
+    whole_merge const& whole, merge_termination const& at); // the layer's only bearing of a whole merge, then the retire
 step_result<std::vector<birth_token>> handle_collision_event(solver_state& state, layer_links& layer,
                                                              collision_event event); // collision_handling.h
 ```
@@ -446,7 +449,8 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     the piece's `from` to the instigator's clockwise neighbour and the second from its widdershins neighbour to the
     piece's end.
 59. **Read, retire and link keep each writer's order**, which decides the links on a ring of two: collapse,
-    vertex-to-vertex and split retire before they link, and a merge links every gap before it retires.
+    vertex-to-vertex and split retire before they link, and a merge links every gap before it retires, the retire being `bear_whole_merge`'s, once after the bearing
+    (amended by SSC.D393).
 60. **A struck segment is read through this layer's successors and cuts**, one step of successor and never a walk, and
     a cut segment's piece is chosen by upstream's piece rule, by the striker's ring, which the caller gives (a split's
     is its instigator's), first and position along the wall last (amended by SSC.D275).

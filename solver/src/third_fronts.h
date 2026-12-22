@@ -1,7 +1,7 @@
 #pragma once
 
 #include "collision_event.h"
-#include "layer_links.h"
+#include "merge_types.h"
 #include "skeleton_solver/strong_value.h"
 
 #include <optional>
