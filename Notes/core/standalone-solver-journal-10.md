@@ -467,5 +467,7 @@ For the lead:
   nothing while a vertex drag is in progress. F6: Delete and Shift+Delete treat a selected exterior node or edge as the
   vertex or edge the canvas halos (canvas 10). F7: nothing off the canvas reaches Dear ImGui or SDL, dots and labels
   included (demo 44). Report: Saved/Reviews/n9-units-12-13/cycle1-safety.md. The revision waits for the style report.
+- **456. Unit 19, safety review (9 findings): the unconfirmed F8 is upheld, so a row must reach the step limit by the
+  step count alone.** Report: Saved/Reviews/n7-unit-19/unit19-cycle1-safety.md. The revision waits for the style report.
 
 ## Findings
