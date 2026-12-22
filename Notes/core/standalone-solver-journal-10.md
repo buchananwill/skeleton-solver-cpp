@@ -567,6 +567,9 @@ For the lead:
   save path made no file of that name", with `saved-é.case` on disk in the check folder.** `check` and `tooling` (590
   tests) pass, so SSC.F139's fix holds. One implementer takes it. Record:
   Saved/Reviews/wave-3-integration/record-joined-4.md.
+- **480. Wave 3's frame check fix is 239ead3 (unbuilt), and goes to the verifier: the check was wrong and the program
+  right.** No MSVC build passes `/utf-8`, so cl read the check's `é` literal in code page 1252; the literal is now an
+  escape. Adding `/utf-8` to the MSVC builds is an open item for the all-presets milestone (SSC.D427).
 
 ## Findings
 
