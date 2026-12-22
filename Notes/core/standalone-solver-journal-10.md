@@ -505,5 +505,7 @@ For the lead:
   style F20, a `spell_link` duplicated with unit 19's branch, is owed at the integration.** The DIFF-70 readings
   (SSC.D457) cover only the doubles single-loop decision 40 lists. `value_comparison.h` moved to the oracle reader's
   public include directory.
+- **465. Units 7+8's revision is a3d0638 (unbuilt), with SSC.D460's rebuttal and style F8 and F32 answered differently
+  from their asking, both accepted; unit 5's revision is dispatched on top of it (SSC.D458).**
 
 ## Findings
