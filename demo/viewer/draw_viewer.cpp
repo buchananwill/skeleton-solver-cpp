@@ -1,4 +1,5 @@
 #include "panels.h"
+#include "style_scale.h"
 #include "viewer_layout.h"
 #include "viewer_state.h"
 
@@ -8,34 +9,61 @@ namespace skeleton_solver_demo::detail
 {
 enum class column : ImGuiID { cases = 1, canvas, report };
 
-[[nodiscard]] display_scale get_style_scale();
-void draw_column(column which, float width);
-void draw_columns();
+// The step bar and the view buttons.
+inline constexpr float rows_below_canvas = 2;
 
-display_scale get_style_scale()
-{
-    return display_scale{ImGui::GetStyle().FontScaleDpi};
-}
+void draw_column(viewer_state& state, column which, float width);
+void draw_column_contents(viewer_state& state, column which);
+void draw_canvas_column(viewer_state& state);
+void draw_columns(viewer_state& state);
 
-void draw_column(column which, float width)
+void draw_column(viewer_state& state, column which, float width)
 {
     ImGui::BeginChild(static_cast<ImGuiID>(which), ImVec2{width, 0}, ImGuiChildFlags_Borders);
+    draw_column_contents(state, which);
     ImGui::EndChild();
 }
 
-void draw_columns()
+void draw_column_contents(viewer_state& state, column which)
 {
-    float const spacing = ImGui::GetStyle().ItemSpacing.x;
-    column_widths const widths =
-        split_columns(pixel_length{ImGui::GetContentRegionAvail().x - (2 * spacing)}, get_style_scale());
-    draw_column(column::cases, widths.side.value);
-    ImGui::SameLine();
-    draw_column(column::canvas, widths.canvas.value);
-    ImGui::SameLine();
-    draw_column(column::report, widths.side.value);
+    switch (which)
+    {
+    case column::cases:
+        draw_case_panel(state);
+        draw_input_panel(state);
+        draw_edit_buttons(state);
+        break;
+    case column::canvas:
+        draw_canvas_column(state);
+        break;
+    case column::report:
+        draw_report_panel(state);
+        draw_inspection_panel(state);
+        break;
+    }
 }
 
-void draw_viewer(viewer_state&)
+void draw_canvas_column(viewer_state& state)
+{
+    draw_canvas_panel(state, pixel_length{rows_below_canvas * ImGui::GetFrameHeightWithSpacing()});
+    draw_step_bar(state);
+    draw_view_buttons(state);
+}
+
+void draw_columns(viewer_state& state)
+{
+    ImGuiStyle const& style = ImGui::GetStyle();
+    column_widths const widths =
+        split_columns(pixel_length{ImGui::GetContentRegionAvail().x - (2 * style.ItemSpacing.x)},
+                      canvas_padding{2 * style.WindowPadding.x}, get_style_scale());
+    draw_column(state, column::cases, widths.side.value);
+    ImGui::SameLine();
+    draw_column(state, column::canvas, widths.canvas.value);
+    ImGui::SameLine();
+    draw_column(state, column::report, widths.side.value);
+}
+
+void draw_viewer(viewer_state& state)
 {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->WorkPos);
     ImGui::SetNextWindowSize(ImGui::GetMainViewport()->WorkSize);
@@ -43,7 +71,7 @@ void draw_viewer(viewer_state&)
                                    | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
     if (ImGui::Begin(viewer_title.data(), nullptr, flags))
     {
-        draw_columns();
+        draw_columns(state);
     }
     ImGui::End();
 }

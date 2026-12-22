@@ -1,5 +1,6 @@
 #include "sdl_host.h"
 
+#include "colour_channels.h"
 #include "panels.h"
 #include "viewer_layout.h"
 #include "viewer_state.h"
@@ -11,13 +12,11 @@
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_video.h>
-#include <cstdint>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 #include <memory>
 #include <optional>
-#include <skeleton_solver_demo/element_colour.h>
 #include <skeleton_solver_demo/page_colour.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
@@ -29,9 +28,6 @@ namespace skeleton_solver_demo
 namespace detail
 {
 [[nodiscard]] source_failure make_sdl_failure(std::string_view what);
-[[nodiscard]] std::uint8_t get_red(element_colour colour);
-[[nodiscard]] std::uint8_t get_green(element_colour colour);
-[[nodiscard]] std::uint8_t get_blue(element_colour colour);
 [[nodiscard]] bool has_vsync(SDL_Renderer& renderer);
 [[nodiscard]] bool is_close_request(SDL_Event const& event, SDL_WindowID window);
 [[nodiscard]] window_visibility get_visibility(sdl_host const& host);
@@ -45,21 +41,6 @@ void open_software_renderer(sdl_host& host);
 source_failure make_sdl_failure(std::string_view what)
 {
     return source_failure{.message = std::string{what} + ": " + SDL_GetError()};
-}
-
-std::uint8_t get_red(element_colour colour)
-{
-    return static_cast<std::uint8_t>((colour.value >> 16U) & 0xffU);
-}
-
-std::uint8_t get_green(element_colour colour)
-{
-    return static_cast<std::uint8_t>((colour.value >> 8U) & 0xffU);
-}
-
-std::uint8_t get_blue(element_colour colour)
-{
-    return static_cast<std::uint8_t>(colour.value & 0xffU);
 }
 
 bool has_vsync(SDL_Renderer& renderer)

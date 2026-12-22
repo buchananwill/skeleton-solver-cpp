@@ -11,12 +11,16 @@ struct loop_vertex
 {
     skeleton_solver::loop_index loop;
     skeleton_solver::input_vertex_index vertex;
+
+    friend bool operator==(loop_vertex, loop_vertex) = default;
 };
 
 struct loop_edge
 {
     skeleton_solver::loop_index loop;
     skeleton_solver::input_edge_index edge;
+
+    friend bool operator==(loop_edge, loop_edge) = default;
 };
 
 using selection = std::variant<std::monostate, skeleton_solver::loop_index, loop_vertex, loop_edge,

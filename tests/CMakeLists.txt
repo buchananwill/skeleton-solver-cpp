@@ -57,6 +57,8 @@ add_executable(skeleton_solver_tests
     corpus_read.cpp
     demo_scenes.cpp
     picture_reading.cpp
+    graph_fixtures.cpp
+    headless_demo_class_counts.cpp
     headless_demo_tests.cpp
     headless_demo_scene_tests.cpp
     headless_demo_report_tests.cpp
@@ -148,6 +150,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_edit_vertex_rows.cpp
     interactive_demo_edit_loop_rows.cpp
     interactive_demo_edit_weight_rows.cpp
+    interactive_demo_panel_query_tests.cpp
     interactive_demo_session_tests.cpp
     interactive_demo_session_history_tests.cpp
     interactive_demo_session_kept_tests.cpp
@@ -172,6 +175,18 @@ add_executable(skeleton_solver_tests
     interactive_demo_fill_rows.cpp
     interactive_demo_look_tests.cpp
     interactive_demo_look_rows.cpp
+    interactive_demo_pointer_rows.cpp
+    interactive_demo_picking_tests.cpp
+    interactive_demo_picking_input_rows.cpp
+    interactive_demo_picking_graph_rows.cpp
+    interactive_demo_drag_tests.cpp
+    interactive_demo_click_tests.cpp
+    interactive_demo_placement_tests.cpp
+    interactive_demo_canvas_fixtures.cpp
+    interactive_demo_canvas_case_tests.cpp
+    interactive_demo_canvas_tests.cpp
+    interactive_demo_canvas_selection_tests.cpp
+    interactive_demo_numbering_tests.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
@@ -345,8 +360,10 @@ foreach(suite IN LISTS suites)
 endforeach()
 
 if(SKELETON_SOLVER_VIEWER)
-    add_executable(skeleton_solver_viewer_check viewer_check/layout_checks.cpp viewer_check/main.cpp
-        viewer_check/show_checks.cpp viewer_check/viewer_pun_checks.cpp)
+    add_executable(skeleton_solver_viewer_check viewer_check/canvas_checks.cpp viewer_check/drag_checks.cpp
+        viewer_check/file_checks.cpp viewer_check/frame_driver.cpp viewer_check/gesture_checks.cpp
+        viewer_check/layout_checks.cpp viewer_check/main.cpp viewer_check/show_checks.cpp
+        viewer_check/step_checks.cpp viewer_check/viewer_pun_checks.cpp)
     target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)
     skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_viewer_check)

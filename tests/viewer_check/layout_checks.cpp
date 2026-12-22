@@ -13,6 +13,7 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver_demo::source_failure;
 using skeleton_solver_demo::detail::canvas_column_width;
+using skeleton_solver_demo::detail::canvas_padding;
 using skeleton_solver_demo::detail::column_widths;
 using skeleton_solver_demo::detail::display_scale;
 using skeleton_solver_demo::detail::pixel_length;
@@ -40,6 +41,7 @@ struct column_row
 {
     std::string_view name;
     pixel_length available;
+    canvas_padding padding;
     display_scale scale;
     side_column_width expected_side;
     canvas_column_width expected_canvas;
@@ -99,37 +101,49 @@ inline constexpr std::array<extent_row, 8> extent_rows{{
      .expected = (std::numeric_limits<int>::max)()},
 }};
 
-inline constexpr std::array<column_row, 6> column_rows{{
+inline constexpr std::array<column_row, 7> column_rows{{
     {.name = "the canvas at its extent",
      .available = pixel_length{1440},
+     .padding = canvas_padding{0},
      .scale = display_scale{1},
      .expected_side = side_column_width{300},
      .expected_canvas = canvas_column_width{840}},
     {.name = "sides narrow while the canvas keeps its extent",
      .available = pixel_length{1300},
+     .padding = canvas_padding{0},
      .scale = display_scale{1},
      .expected_side = side_column_width{230},
      .expected_canvas = canvas_column_width{840}},
     {.name = "sides narrow no further than their least",
      .available = pixel_length{1200},
+     .padding = canvas_padding{0},
      .scale = display_scale{1},
      .expected_side = side_column_width{200},
      .expected_canvas = canvas_column_width{800}},
     {.name = "the canvas gives up extent after the sides",
      .available = pixel_length{1000},
+     .padding = canvas_padding{0},
      .scale = display_scale{1},
      .expected_side = side_column_width{200},
      .expected_canvas = canvas_column_width{600}},
     {.name = "sides stay at their widest",
      .available = pixel_length{2000},
+     .padding = canvas_padding{0},
      .scale = display_scale{1},
      .expected_side = side_column_width{300},
      .expected_canvas = canvas_column_width{1400}},
     {.name = "the bounds scale with the display",
      .available = pixel_length{1000},
+     .padding = canvas_padding{0},
      .scale = display_scale{2},
      .expected_side = side_column_width{400},
      .expected_canvas = canvas_column_width{200}},
+    {.name = "the canvas column holds its padding beside the canvas",
+     .available = pixel_length{1456},
+     .padding = canvas_padding{16},
+     .scale = display_scale{1},
+     .expected_side = side_column_width{300},
+     .expected_canvas = canvas_column_width{856}},
 }};
 
 [[nodiscard]] source_failure make_row_failure(std::string_view row, std::string_view what);
@@ -172,7 +186,7 @@ std::optional<source_failure> find_failed_column_row()
 {
     for (column_row const& row : column_rows)
     {
-        column_widths const got = skeleton_solver_demo::detail::split_columns(row.available, row.scale);
+        column_widths const got = skeleton_solver_demo::detail::split_columns(row.available, row.padding, row.scale);
         bool const is_split_as_stated =
             got.side.value == row.expected_side.value && got.canvas.value == row.expected_canvas.value;
         if (!is_split_as_stated)

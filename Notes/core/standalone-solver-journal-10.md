@@ -505,5 +505,15 @@ For the lead:
   style F20, a `spell_link` duplicated with unit 19's branch, is owed at the integration.** The DIFF-70 readings
   (SSC.D457) cover only the doubles single-loop decision 40 lists. `value_comparison.h` moved to the oracle reader's
   public include directory.
+- **465. Units 7+8's revision is a3d0638 (unbuilt), with SSC.D460's rebuttal and style F8 and F32 answered differently
+  from their asking, both accepted; unit 5's revision is dispatched on top of it (SSC.D458).**
+- **466. Node 7's half of wave 3 is merged on integration/wave-3 at a95a10f (unbuilt; 7,251 manifest rows, nothing lost
+  against any parent), with the three SSC.D461 rows written, and is verified now, ahead of node 9's half.** Node 9's
+  branches are integrated apart once unit 5's revision lands, and the two meet afterwards. The F1 row takes one bisector
+  out of its step's ring, and the F3 row does not derive its second step's result: both are accepted as planted states.
+- **467. Unit 5's revision is 5dec4c1 (unbuilt), with its style F2 rebuttal upheld (SSC.D458) and two behaviour changes
+  accepted: an edge wholly off the canvas is not picked or inserted on, and a double click refuses a position more than
+  1 point from the closest point.** Canvas 18 gains both at the merge. Node 9's half of wave 3 is integrated on
+  integration/wave-3-node9, apart from node 7's, which is under verification.
 
 ## Findings

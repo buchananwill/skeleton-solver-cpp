@@ -80,7 +80,7 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
     if in_window(relative):
         flags += [flag for directory in FETCHED_HEADERS for flag in ("-isystem", str(root / directory))]
         flags += [f"-D{definition}" for definition in WINDOW_DEFINITIONS]
-    if in_tests(relative) or in_window(relative):  # what the test target and the viewer's executable define
+    if in_tests(relative) or in_window(relative):  # what the test target and the viewer's window library define
         oracle = (root / "tests" / "oracle").as_posix()
         flags.append(f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{oracle}"')
     if is_header(relative):

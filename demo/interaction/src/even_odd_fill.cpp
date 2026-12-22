@@ -1,3 +1,5 @@
+#include "edge_crossing.h"
+#include "edge_ends.h"
 #include "positive_finite.h"
 
 #include <algorithm>
@@ -37,7 +39,6 @@ struct crossed_rows
 [[nodiscard]] crossed_rows find_crossed_rows(canvas_segment const& edge, int row_count);
 [[nodiscard]] std::size_t count_crossings(std::vector<canvas_segment> const& edges, int row_count);
 void append_edge_crossings(canvas_segment const& edge, int row_count, std::vector<crossing>& crossings);
-[[nodiscard]] double get_crossing_x(canvas_segment const& edge, double y);
 [[nodiscard]] bool is_crossing_before(crossing const& first, crossing const& second);
 void append_spans(std::span<crossing const> sorted, canvas_width width, std::vector<fill_span>& spans);
 void append_clipped_pairs(std::span<crossing const> in_row, canvas_width width, std::vector<fill_span>& spans);
@@ -121,7 +122,7 @@ std::vector<canvas_segment> make_edges(std::vector<canvas_loop> const& loops)
     {
         for (std::size_t at = 0; at < loop.size(); ++at)
         {
-            edges.push_back({loop[at], loop[(at + 1) % loop.size()]});
+            edges.push_back(get_edge_ends(loop, at));
         }
     }
     return edges;
@@ -158,16 +159,6 @@ void append_edge_crossings(canvas_segment const& edge, int row_count, std::vecto
         int const row = rows.first.value + at;
         crossings.push_back({.row = canvas_row{row}, .x = get_crossing_x(edge, row + 0.5)});
     }
-}
-
-// Halving the ends keeps their y difference finite, and the weighted mean keeps x between the ends, so ends too far
-// apart to subtract still give a finite x that is right.
-// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
-double get_crossing_x(canvas_segment const& edge, double y)
-{
-    double const first_half = edge[0].y / 2;
-    double const share = (y / 2 - first_half) / (edge[1].y / 2 - first_half);
-    return std::fma(share, edge[1].x, (1 - share) * edge[0].x);
 }
 
 bool is_crossing_before(crossing const& first, crossing const& second)

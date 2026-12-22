@@ -1,0 +1,54 @@
+#pragma once
+
+#include "canvas_mapping.h"
+#include "sdl_host.h"
+#include "viewer_state.h"
+
+#include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_mouse.h>
+#include <optional>
+#include <skeleton_solver_demo/source_failure.h>
+#include <string>
+#include <variant>
+
+namespace skeleton_solver_tests::detail
+{
+// An opened case in a software window, whose host is destroyed before the state it draws.
+struct case_window
+{
+    skeleton_solver_demo::viewer_state state;
+    skeleton_solver_demo::sdl_host host;
+};
+
+// Its own type, so that a modifier cannot stand where a key belongs.
+enum class held_modifier : SDL_Keymod { none = SDL_KMOD_NONE, shift = SDL_KMOD_LSHIFT, control = SDL_KMOD_LCTRL };
+
+struct key_press
+{
+    SDL_Keycode key;
+    held_modifier held;
+};
+
+enum class mouse_button { left = SDL_BUTTON_LEFT, right = SDL_BUTTON_RIGHT };
+enum class button_change { pressed, released };
+
+using case_window_result = std::variant<case_window, skeleton_solver_demo::source_failure>;
+
+// Dear ImGui lays its first windows out over the frames after they appear, so anything is read after several.
+inline constexpr int settling_frames = 4;
+
+[[nodiscard]] case_window_result open_case_window(std::string const& case_file);
+// Each push draws the frame that takes the event.
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_frame(case_window& window);
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_settled_frames(case_window& window);
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
+push_motion(case_window& window, skeleton_solver_demo::detail::window_position at);
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_button(case_window& window, mouse_button button,
+                                                                              button_change change);
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
+push_click(case_window& window, skeleton_solver_demo::detail::window_position at);
+// Down and up again.
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_key(case_window& window, key_press pressed);
+// One notch in, at the pointer.
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_wheel(case_window& window);
+}
