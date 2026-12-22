@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -65,6 +66,7 @@ void expect_boundaries(std::vector<seen_boundary> const& actual, std::vector<see
 void check_drive_row(drive_row const& row);
 void check_drive_without_an_observer();
 void check_step_limits();
+void check_failures_before_the_last_boundary_are_kept();
 
 void add_driver_solve_rows()
 {
@@ -74,6 +76,8 @@ void add_driver_solve_rows()
     }
     add_test("skeleton.solve_stages.driver.drive_without_an_observer", check_drive_without_an_observer);
     add_test("skeleton.solve_stages.driver.step_limit_is_sixteen_a_node_and_sixty_four", check_step_limits);
+    add_test("skeleton.solve_stages.driver.failures_before_the_last_boundary_are_kept",
+             check_failures_before_the_last_boundary_are_kept);
 }
 
 std::vector<drive_row> make_drive_rows()
@@ -212,5 +216,18 @@ void check_step_limits()
     solver_state const holed = make_initialised_state(make_holed_boundary());
     EXPECT_EQ(skeleton_solver::detail::make_step_limit(square.graph).value, 128);
     EXPECT_EQ(skeleton_solver::detail::make_step_limit(holed.graph).value, 192);
+}
+
+// The first step fails one child and keeps another, whose step is the last: each boundary reports its own step's
+// failures, and the drive every step's.
+void check_failures_before_the_last_boundary_are_kept()
+{
+    solver_state state = make_lone_child_state();
+    driven_solve const driven = drive_and_record(state, step_limit{100});
+    ASSERT_EQ(driven.boundaries.size(), 3U);
+    EXPECT_EQ(driven.boundaries[1].inputs.value, (std::vector<std::vector<int>>{{5, 6, 9}}));
+    EXPECT_EQ(driven.boundaries[1].failures, (std::vector<step_failure_kind>{step_failure_kind::one_bisector_child}));
+    EXPECT_EQ(std::ranges::count(driven.failures, step_failure_kind::one_bisector_child), 1);
+    EXPECT_EQ(driven.failures, join_failures(driven.boundaries));
 }
 }

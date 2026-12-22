@@ -19,6 +19,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <vector>
@@ -46,6 +48,9 @@ void check_acceptance_is_never_withdrawn();
 void check_no_wall_is_accepted_before_the_first_births();
 void check_only_several_rings_is_a_refusal();
 void check_the_step_count_alone_reaches_the_limit();
+void check_a_child_of_one_bisector_fails_and_the_others_go_on();
+void check_a_layer_splits_only_its_own_segments();
+[[nodiscard]] std::size_t count_nodes_near(solver_state const& state, vector2 at);
 
 void add_driver_step_rows()
 {
@@ -63,6 +68,10 @@ void add_driver_step_rows()
     add_test("skeleton.solve_stages.driver.only_several_rings_is_a_refusal", check_only_several_rings_is_a_refusal);
     add_test("skeleton.solve_stages.driver.step_count_alone_reaches_the_limit",
              check_the_step_count_alone_reaches_the_limit);
+    add_test("skeleton.solve_stages.driver.one_bisector_child",
+             check_a_child_of_one_bisector_fails_and_the_others_go_on);
+    add_test("skeleton.solve_stages.driver.layer_splits_only_its_own_segments",
+             check_a_layer_splits_only_its_own_segments);
 }
 
 solver_state make_unclosed_pair_state()
@@ -206,5 +215,39 @@ void check_the_step_count_alone_reaches_the_limit()
     step_output finished{.child_steps = {}, .failures = {}};
     skeleton_solver::detail::apply_step_limit(state.graph, 5, step_limit{5}, finished);
     EXPECT_TRUE(finished.failures.empty());
+}
+
+void check_a_child_of_one_bisector_fails_and_the_others_go_on()
+{
+    solver_state state = make_lone_child_state();
+    std::vector<step_input> const inputs{make_step_input({4, 5, 6, 7})};
+    step_output const output = skeleton_solver::detail::advance_steps(state, inputs);
+    EXPECT_EQ(output.failures, (std::vector<step_failure_kind>{step_failure_kind::one_bisector_child}));
+    EXPECT_EQ(list_step_inputs(output.child_steps), (std::vector<std::vector<int>>{{5, 6, 9}}));
+}
+
+// Wall 6 has one segment, from bisector 13: the reflex bisector strikes it only where 13 is of the step.
+void check_a_layer_splits_only_its_own_segments()
+{
+    vector2 const struck = point(4, 0.24025307335204218);
+    solver_state whole = make_initialised_state(make_notched_boundary());
+    std::vector<step_input> const every_member{make_step_input({7, 8, 9, 10, 11, 12, 13})};
+    EXPECT_TRUE(skeleton_solver::detail::advance_steps(whole, every_member).failures.empty());
+    EXPECT_EQ(count_nodes_near(whole, struck), 1U);
+
+    solver_state outside = make_initialised_state(make_notched_boundary());
+    link_ring(outside, {7, 8, 9, 10, 11, 12});
+    std::vector<step_input> const without_the_end{make_step_input({7, 8, 9, 10, 11, 12})};
+    step_output const output = skeleton_solver::detail::advance_steps(outside, without_the_end);
+    EXPECT_EQ(count_nodes_near(outside, struck), 0U) << output.failures.size() << " failures";
+}
+
+std::size_t count_nodes_near(solver_state const& state, vector2 at)
+{
+    // The position is a ray intersection, so it carries the rounding of a few operations on coordinates below 10.
+    constexpr double tolerance = 1e-12;
+    return static_cast<std::size_t>(std::ranges::count_if(state.graph.nodes, [at](skeleton_solver::node const& node) {
+        return std::fabs(node.position.x - at.x) <= tolerance && std::fabs(node.position.y - at.y) <= tolerance;
+    }));
 }
 }

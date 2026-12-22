@@ -2,6 +2,7 @@
 
 #include "edge_queries.h"
 #include "exterior_graph.h"
+#include "finding_lines.h"
 #include "solver_state.h"
 #include "step_input.h"
 #include "stored_links.h"
@@ -28,7 +29,6 @@ namespace detail
 using skeleton_solver::edge_id;
 using skeleton_solver::exterior_id;
 using skeleton_solver::interior_edge;
-using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::find_linked_segments;
 using skeleton_solver::detail::get_interior_edge;
 using skeleton_solver::detail::is_link_to;
@@ -50,8 +50,6 @@ struct placed_member
     edge_id id;
 };
 
-[[nodiscard]] std::string spell_edge(edge_id id);
-[[nodiscard]] std::string spell_link(neighbour_link held);
 [[nodiscard]] std::optional<edge_id> find_live_neighbour(solver_state const& state, neighbour_link held);
 [[nodiscard]] std::vector<placed_member> place_members(std::span<step_input const> inputs);
 void add_neighbour_breaches(solver_state const& state, interior_edge const& bisector, std::vector<std::string>& found);
@@ -87,24 +85,6 @@ std::vector<std::string> find_wavefront_breaches(skeleton_solver::detail::solver
 
 namespace detail
 {
-std::string spell_edge(edge_id id)
-{
-    return "e" + std::to_string(id.value);
-}
-
-std::string spell_link(neighbour_link held)
-{
-    if (!held)
-    {
-        return "none";
-    }
-    if (std::holds_alternative<edge_id>(*held))
-    {
-        return spell_edge(std::get<edge_id>(*held));
-    }
-    return "t" + std::to_string(std::get<birth_token>(*held).value);
-}
-
 std::optional<edge_id> find_live_neighbour(solver_state const& state, neighbour_link held)
 {
     if (held && std::holds_alternative<edge_id>(*held) && is_live_bisector(state, std::get<edge_id>(*held)))

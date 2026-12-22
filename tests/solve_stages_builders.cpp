@@ -2,9 +2,14 @@
 
 #include "bisection.h"
 #include "boundary.h"
+#include "collision_event.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_hand_events.h"
 #include "solver_state.h"
 #include "step_input.h"
+#include "wavefront_member.h"
+
+#include <skeleton_solver/element_ids.h>
 
 #include <vector>
 
@@ -13,6 +18,7 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_input;
+using skeleton_solver::detail::wavefront_segment;
 
 step_input make_step_input(std::vector<int> const& numbers)
 {
@@ -24,5 +30,18 @@ solver_state make_initialised_state(prepared_boundary const& prepared)
     solver_state state = skeleton_solver::detail::make_solver_state(prepared);
     skeleton_solver::detail::initialise_wavefront(state);
     return state;
+}
+
+void plant_split(solver_state& state, hand_split split)
+{
+    std::vector<skeleton_solver::detail::collision_event> events = make_hand_events({split.event});
+    events.front().struck_segment = split.segment;
+    state.memo.events.insert_or_assign({split.event.instigator.value, split.event.instigator.value}, events);
+}
+
+wavefront_segment make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
+                                      skeleton_solver::detail::segment_to_id to)
+{
+    return wavefront_segment{.wall = wall, .from = from, .to = to};
 }
 }

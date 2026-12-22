@@ -5,6 +5,7 @@
 #include "solve_stages_birth_states.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_driver_states.h"
 #include "solve_stages_hand_events.h"
 #include "solve_stages_ladder_states.h"
 #include "solve_stages_link_states.h"
@@ -41,7 +42,6 @@ using skeleton_solver::node_id;
 using skeleton_solver::vector2;
 using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::bisection;
-using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::collision_type;
 using skeleton_solver::detail::segment_from_id;
 using skeleton_solver::detail::segment_to_id;
@@ -49,19 +49,11 @@ using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::step_result;
-using skeleton_solver::detail::wavefront_segment;
 
 using layer_result = step_result<std::vector<step_input>>;
 
 // The positions are ray intersections, so they carry the rounding of a few operations on coordinates below 10.
 inline constexpr double intersection_tolerance = 1e-12;
-
-// A split to be planted: the event, whose target is the struck wall, and the segment it strikes.
-struct hand_split
-{
-    hand_event event;
-    wavefront_segment segment;
-};
 
 // A step that fails with the state's graph, acceptance and diagnostics as they were.
 struct layer_failure_row
@@ -93,9 +85,6 @@ void check_layer_failure(layer_failure_row const& row);
 [[nodiscard]] solver_state make_diverging_square_state();
 [[nodiscard]] solver_state make_completion_state();
 void plant_merge(solver_state& state, hand_event event);
-// Planted as the instigator against itself, which the gathering asks as it asks every member.
-void plant_split(solver_state& state, hand_split split);
-[[nodiscard]] wavefront_segment make_square_segment(exterior_id wall, segment_from_id from, segment_to_id to);
 // The members are one ring in the order given, as the links of every state here have them.
 [[nodiscard]] layer_result handle_one_ring(solver_state& state, member_numbers const& members);
 void expect_children(layer_result const& result, id_lists const& expected);
@@ -212,14 +201,11 @@ void check_never_whole_is_resolved_pairwise()
                      .source = node_id{4}});
 }
 
-// A notch in the top of an 8 by 4 rectangle: its reflex bisector, 10, strikes the bottom wall at the offset
-// 1 / (1 + sqrt(10)). The wall is listed twice among the step's parents, so the split is priced twice and the second
-// is void.
+// The notched rectangle's reflex bisector, 10, strikes the bottom wall at the offset 1 / (1 + sqrt(10)). The wall is
+// listed twice among the step's parents, so the split is priced twice and the second is void.
 void check_split_is_resolved_once_and_divides_the_ring()
 {
-    solver_state state = make_initialised_state(
-        make_boundary({point(0, 0), point(0, 4), point(3, 4), point(4, 1), point(5, 4), point(8, 4), point(8, 0)},
-                      {{.start = exterior_id{0}, .count = 7}}));
+    solver_state state = make_initialised_state(make_notched_boundary());
 
     layer_result const result = handle_one_ring(state, member_numbers{{7, 8, 9, 10, 11, 12, 13}});
 
@@ -475,18 +461,6 @@ solver_state make_completion_state()
 void plant_merge(solver_state& state, hand_event event)
 {
     state.memo.events.insert_or_assign({event.instigator.value, event.target.value}, make_hand_events({event}));
-}
-
-void plant_split(solver_state& state, hand_split split)
-{
-    std::vector<collision_event> events = make_hand_events({split.event});
-    events.front().struck_segment = split.segment;
-    state.memo.events.insert_or_assign({split.event.instigator.value, split.event.instigator.value}, events);
-}
-
-wavefront_segment make_square_segment(exterior_id wall, segment_from_id from, segment_to_id to)
-{
-    return wavefront_segment{.wall = wall, .from = from, .to = to};
 }
 
 layer_result handle_one_ring(solver_state& state, member_numbers const& members)

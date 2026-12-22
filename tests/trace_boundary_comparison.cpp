@@ -1,6 +1,7 @@
 #include "trace_boundary_comparison.h"
 
 #include "edge_queries.h"
+#include "finding_lines.h"
 #include "solver_state.h"
 #include "step_input.h"
 #include "wavefront_link_types.h"
@@ -27,7 +28,6 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::edge_id;
 using skeleton_solver::interior_edge;
 using skeleton_solver::vector2;
-using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::wavefront_links;
@@ -39,7 +39,6 @@ using skeleton_solver_oracle::detail::difference_place;
 using skeleton_solver_oracle::detail::record_difference;
 
 [[nodiscard]] std::string describe_inputs(std::vector<std::vector<edge_id>> const& inputs);
-[[nodiscard]] std::string describe_link(std::optional<wavefront_member> link);
 template <typename Tag>
 [[nodiscard]] std::optional<wavefront_member>
 to_member(std::optional<skeleton_solver::strong_value<Tag, edge_id>> neighbour);
@@ -79,19 +78,6 @@ std::string describe_inputs(std::vector<std::vector<edge_id>> const& inputs)
         described += " ]";
     }
     return described;
-}
-
-std::string describe_link(std::optional<wavefront_member> link)
-{
-    if (!link)
-    {
-        return "none";
-    }
-    if (std::holds_alternative<birth_token>(*link))
-    {
-        return "token " + std::to_string(std::get<birth_token>(*link).value);
-    }
-    return "edge " + std::to_string(std::get<edge_id>(*link).value);
 }
 
 template <typename Tag>
@@ -166,13 +152,13 @@ void add_link_differences(std::vector<std::string>& differences, solver_state co
         if (slots.clockwise.value != clockwise)
         {
             record_difference(differences, difference_place{"link " + std::to_string(id.value) + " clockwise"},
-                              describe_link(slots.clockwise.value), describe_link(clockwise));
+                              spell_link(slots.clockwise.value), spell_link(clockwise));
         }
         std::optional<wavefront_member> const widdershins = to_member(recorded.widdershins);
         if (slots.widdershins.value != widdershins)
         {
             record_difference(differences, difference_place{"link " + std::to_string(id.value) + " widdershins"},
-                              describe_link(slots.widdershins.value), describe_link(widdershins));
+                              spell_link(slots.widdershins.value), spell_link(widdershins));
         }
     }
 }
