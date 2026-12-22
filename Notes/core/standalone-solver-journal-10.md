@@ -239,5 +239,10 @@ For the lead:
   cpp-implementer in its own worktree, unbuilt. The waiting questions are put to the user one at a time afterwards.
   - The Bevy wording is not waiting: the vision carries it (32de8c0), and §4 item 6 and §5 item 26 of this journal were
     stale on it.
+- **411. Node 9 unit 11's second revision is d1478b7 on feature/n9-unit-11 (unbuilt; format and lint PASS on the changed
+  C++), and its two interpretations are accepted.** SSC.D407's rule is
+  `should_show_window(frame_count, window_visibility)`, with strong types in place of the ruling's example signature
+  (CPS.R70, CPS.R28), and `sdl_host` gains `presented_frames`, added to the viewer spec's roster. No test drives
+  `run_frame` now, which follows from SSC.D407.
 
 ## Findings
