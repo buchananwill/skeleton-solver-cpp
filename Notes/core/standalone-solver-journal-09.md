@@ -142,6 +142,8 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
 8. **Housekeeping:** retire merged worktrees (copy out ignored notes under Saved/ first, SSC.D265); the stale fix/*
    branches of earlier sessions; the git-ignored Saved/worktrees. Update the roadmap again when wave 2 merges (it lists
    units 15 to 17 and 3+4, 6, 9, 11 as written and in review, and omits units 11+12).
+9. **Q6 is settled (the user confirmed (b), 2026-12-22, SSC.D396):** drop item 2 above ("Rule Q6 with the user") and
+   treat select_diagnostic moving the step to the result as ruled.
 
 ## 5. Open items
 
@@ -680,6 +682,8 @@ For the lead:
     `shown_outcome` alias joins session.h and the batch edits session.h and edit.h once; **the `make_edit` rename is
     declined (the spec's roster name stands)**; the test helper with the production name gets another name; the demo
     CMake source list is alphabetical.
+  - **AMENDED by the user, 2026-12-22:** Q6 is confirmed by the user, 2026-12-22: (b), select_diagnostic sets the step
+    to the result. It is no longer provisional, and the user's veto is closed.
 - **397. Rulings on node 7 units 16 and 17, cycle 1: all four reports are accepted and each unit goes to one fresh
   implementer on its own branch and worktree.**
   - **Unit 16 (36f0fe1). The invented guard goes: a split-typed event with no `struck_segment` has no failure kind, no
