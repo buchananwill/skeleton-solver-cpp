@@ -23,13 +23,30 @@ using shown_outcome = std::optional<std::reference_wrapper<skeleton_solver::step
 
 enum class shown_origin { solved, recorded };
 
-// The session functions read these as they are made: the states are never empty, and edits[i] made states[i + 1] from
-// states[i], so that undo and redo can move a selection with what it names.
-struct edit_history
+// The states of one session's input with the current one among them, and the edit that made each state after the first,
+// so that undo and redo can move a selection with what it names.
+class edit_history
 {
-    std::vector<solve_input> states; // never empty
-    std::size_t current{};
-    std::vector<edit> edits;
+public:
+    // The first and only state is the empty input.
+    edit_history() = default;
+    explicit edit_history(solve_input const& first);
+
+    // Lent to be read: only commit, undo and redo change which state is current or what the states are.
+    [[nodiscard]] solve_input const& get_current() const;
+    // Says no more than whether every edit is undone, which is when an opened case shows its record (demo 11).
+    [[nodiscard]] bool is_at_first_state() const;
+
+    // Drops the states after the current one, appends this one and stands at it.
+    void commit(solve_input state, edit made);
+    // Each moves one state and returns the edit it took back or made again, or nothing at that end of the history.
+    std::optional<edit> undo();
+    std::optional<edit> redo();
+
+private:
+    std::vector<solve_input> states_{solve_input{}}; // never empty
+    std::size_t current_{};                          // below states_.size()
+    std::vector<edit> edits_;                        // edits_[i] made states_[i + 1] from states_[i]
 };
 
 struct session

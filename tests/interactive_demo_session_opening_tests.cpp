@@ -37,7 +37,6 @@ void check_recorded_file_opens_as_a_replay();
 void check_input_file_opens_as_an_input();
 void check_reader_fault_is_shown();
 void check_unreadable_files();
-void check_stray_current_is_the_unedited_state();
 
 void add_opening_rows()
 {
@@ -55,8 +54,6 @@ void add_opening_rows()
              check_input_file_opens_as_an_input);
     add_test("skeleton.interactive_demo.session.opening_shows_a_reader_fault", check_reader_fault_is_shown);
     add_test("skeleton.interactive_demo.session.opening_shows_an_unread_file", check_unreadable_files);
-    add_test("skeleton.interactive_demo.session.opening_a_stray_current_at_the_only_state_shows_the_record",
-             check_stray_current_is_the_unedited_state);
 }
 
 void check_replay_session()
@@ -66,7 +63,7 @@ void check_replay_session()
     EXPECT_EQ(shown.origin, shown_origin::recorded);
     EXPECT_FALSE(shown.step.has_value());
     EXPECT_EQ(describe_selection(shown.selected), "none");
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
     EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{3});
 }
@@ -105,7 +102,7 @@ void check_edit_that_appends_nothing_keeps_the_record()
     session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
     skeleton_solver_demo::make_edit(
         shown, skeleton_solver_demo::set_winding{.value = skeleton_solver::winding_policy::normalise});
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
@@ -154,16 +151,6 @@ void check_reader_fault_is_shown()
     ASSERT_TRUE(skeleton_solver_demo::did_write_text(skeleton_solver_demo::file_path{path}, *text));
     std::string const message = get_failure_message(skeleton_solver_demo::open_session(path));
     EXPECT_TRUE(message.starts_with(path + ":")) << message;
-}
-
-// The record is shown where the history stands at its first state, and a current past the end of a history of one
-// stands there.
-void check_stray_current_is_the_unedited_state()
-{
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
-    shown.history.current = 4;
-    EXPECT_EQ(skeleton_solver_demo::get_shown_origin(shown), shown_origin::recorded);
-    EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
 void check_unreadable_files()

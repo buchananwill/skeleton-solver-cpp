@@ -203,11 +203,26 @@ using snapshot_index = strong_value<struct snapshot_index_tag, std::size_t>;
 using first_generation = strong_value<struct first_generation_tag, solve_generation>;             // worker §1
 using requested_generation = strong_value<struct requested_generation_tag, solve_generation>;
 enum class shown_origin { solved, recorded };
-struct edit_history { std::vector<solve_input> states; std::size_t current{}; }; // never empty
+class edit_history                                                 // never empty or inconsistent, SSC.D408
+{
+public:
+    edit_history() = default;                                      // one state, the empty input
+    explicit edit_history(solve_input const& first);
+    [[nodiscard]] solve_input const& get_current() const;          // read-only: only the three below move it
+    [[nodiscard]] bool is_at_first_state() const;                  // every edit undone, decision 11
+    void commit(solve_input state, edit made);                     // drops the states after the current one
+    std::optional<edit> undo();                                    // the edit taken back, or nothing at the first
+    std::optional<edit> redo();                                    // the edit made again, or nothing at the last
+private:
+    std::vector<solve_input> states_{solve_input{}};
+    std::size_t current_{};                                        // below states_.size()
+    std::vector<edit> edits_;                                      // edits_[i] made states_[i + 1] from states_[i]
+};
 struct session
 {
     edit_history history;
     std::optional<solve_input> preview;                            // a drag in progress
+    std::optional<edit> previewed;                                 // the edit that made the preview
     std::optional<skeleton_solver_oracle::case_record> opened;     // a replayed case, whole
     std::optional<first_generation> first;                         // this and the next two arrive with the worker
     std::optional<requested_generation> requested;                 // empty from each change of the input

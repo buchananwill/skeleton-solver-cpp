@@ -94,8 +94,8 @@ void check_preview_shows_without_committing()
     skeleton_solver_demo::preview_edit(shown, make_move(0, {.x = 5, .y = 6}));
     EXPECT_TRUE(shown.preview.has_value());
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_moved(0, {.x = 5, .y = 6})));
-    EXPECT_EQ(shown.history.states.size(), 1U);
-    EXPECT_TRUE(have_same_input(shown.history.states[0], make_square_input({})));
+    EXPECT_EQ(count_states(shown.history), 1U);
+    EXPECT_TRUE(have_same_input(get_state(shown.history, 0), make_square_input({})));
 }
 
 // Each movement is the edit applied to the committed square, so vertex 0 does not stay where the first one put it.
@@ -115,9 +115,8 @@ void check_commit_appends_one_state()
     skeleton_solver_demo::commit_preview(shown);
     EXPECT_FALSE(shown.preview.has_value());
     EXPECT_FALSE(shown.previewed.has_value());
-    ASSERT_EQ(shown.history.states.size(), 2U);
-    EXPECT_EQ(shown.history.edits.size(), 1U);
-    EXPECT_EQ(shown.history.current, 1U);
+    ASSERT_EQ(count_states(shown.history), 2U);
+    EXPECT_EQ(count_undoable_edits(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_moved(0, {.x = 7, .y = 8})));
 }
 
@@ -132,7 +131,7 @@ void check_cancel_restores_by_bits()
     skeleton_solver_demo::cancel_preview(shown);
     EXPECT_FALSE(shown.preview.has_value());
     EXPECT_FALSE(shown.previewed.has_value());
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), start));
 }
 
@@ -142,7 +141,7 @@ void check_commit_of_unchanged_text_appends_nothing()
     skeleton_solver_demo::preview_edit(shown, make_move(0, corner_a));
     skeleton_solver_demo::commit_preview(shown);
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
 }
 
 void check_no_preview_to_commit_or_cancel()
@@ -151,7 +150,7 @@ void check_no_preview_to_commit_or_cancel()
     skeleton_solver_demo::commit_preview(shown);
     skeleton_solver_demo::cancel_preview(shown);
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
 }
 
@@ -172,7 +171,7 @@ void check_edit_replaces_a_preview()
     skeleton_solver_demo::preview_edit(shown, make_move(0, {.x = 5, .y = 6}));
     skeleton_solver_demo::make_edit(shown, make_move(1, {.x = 7, .y = 8}));
     EXPECT_FALSE(shown.preview.has_value());
-    ASSERT_EQ(shown.history.states.size(), 2U);
+    ASSERT_EQ(count_states(shown.history), 2U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_moved(1, {.x = 7, .y = 8})));
 }
 
@@ -183,7 +182,7 @@ void check_edit_that_names_nothing_keeps_a_preview()
     skeleton_solver_demo::preview_edit(shown, make_move(0, {.x = 5, .y = 6}));
     skeleton_solver_demo::make_edit(shown, make_move(9, {.x = 7, .y = 8}));
     EXPECT_TRUE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_moved(0, {.x = 5, .y = 6})));
 }
 
@@ -195,7 +194,7 @@ void check_edit_of_unchanged_text_drops_a_preview()
     skeleton_solver_demo::make_edit(
         shown, skeleton_solver_demo::set_winding{.value = skeleton_solver::winding_policy::normalise});
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.states.size(), 1U);
+    EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
 }
 
@@ -206,7 +205,7 @@ void check_undo_drops_a_preview()
     skeleton_solver_demo::preview_edit(shown, make_move(1, {.x = 7, .y = 8}));
     skeleton_solver_demo::undo_edit(shown);
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.current, 0U);
+    EXPECT_EQ(count_undoable_edits(shown.history), 0U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
 }
 
@@ -217,7 +216,7 @@ void check_undo_at_the_first_state_drops_a_preview()
     skeleton_solver_demo::preview_edit(shown, make_move(1, {.x = 7, .y = 8}));
     skeleton_solver_demo::undo_edit(shown);
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.current, 0U);
+    EXPECT_EQ(count_undoable_edits(shown.history), 0U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
 }
 
@@ -227,7 +226,7 @@ void check_redo_at_the_last_state_drops_a_preview()
     skeleton_solver_demo::preview_edit(shown, make_move(1, {.x = 7, .y = 8}));
     skeleton_solver_demo::redo_edit(shown);
     EXPECT_FALSE(shown.preview.has_value());
-    EXPECT_EQ(shown.history.current, 0U);
+    EXPECT_EQ(count_undoable_edits(shown.history), 0U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
 }
 

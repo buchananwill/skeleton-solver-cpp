@@ -48,6 +48,13 @@ inline constexpr int result_mark = 99;
 // The square of the edit rows, with this vertex of its outline at the point.
 [[nodiscard]] skeleton_solver_demo::solve_input make_square_moved(int vertex, skeleton_solver::vector2 position);
 
+// Each walks its own copy of the history: the states undo can reach from the current one, all the states, and the state
+// at this place counted from the first.
+[[nodiscard]] std::size_t count_undoable_edits(skeleton_solver_demo::edit_history history);
+[[nodiscard]] std::size_t count_states(skeleton_solver_demo::edit_history history);
+[[nodiscard]] skeleton_solver_demo::solve_input get_state(skeleton_solver_demo::edit_history history,
+                                                          std::size_t place);
+
 // The number of snapshots of the outcome the session shows, or nothing where it shows none or a refusal.
 [[nodiscard]] std::optional<std::size_t> find_result_snapshot_count(skeleton_solver_demo::session const& shown);
 // The mark of the graph the session shows, or nothing where it shows none.

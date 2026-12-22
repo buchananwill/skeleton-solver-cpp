@@ -77,6 +77,41 @@ skeleton_solver_demo::solve_input make_square_moved(int vertex, skeleton_solver:
     return make_loops_input({{.vertices = std::move(corners), .weights = {}}});
 }
 
+std::size_t count_undoable_edits(skeleton_solver_demo::edit_history history)
+{
+    std::size_t count = 0;
+    while (history.undo())
+    {
+        ++count;
+    }
+    return count;
+}
+
+std::size_t count_states(skeleton_solver_demo::edit_history history)
+{
+    while (history.undo())
+    {
+    }
+    std::size_t count = 1;
+    while (history.redo())
+    {
+        ++count;
+    }
+    return count;
+}
+
+skeleton_solver_demo::solve_input get_state(skeleton_solver_demo::edit_history history, std::size_t place)
+{
+    while (history.undo())
+    {
+    }
+    for (std::size_t step = 0; step < place; ++step)
+    {
+        history.redo();
+    }
+    return history.get_current();
+}
+
 std::optional<std::size_t> find_result_snapshot_count(skeleton_solver_demo::session const& shown)
 {
     std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>> const outcome =

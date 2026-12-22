@@ -58,9 +58,12 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_by_wheel));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_canvas));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_caller));
 
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::edit_history, states, current, edits);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::session, history, preview, previewed, opened, origin, step,
                              selected);
+
+// A constructor's address cannot be taken, so its parameters are written out.
+SKELETON_SOLVER_CHECK_PARAMETERS(void(skeleton_solver_demo::solve_input const&));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(&skeleton_solver_demo::edit_history::commit));
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_session));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_replay_session));

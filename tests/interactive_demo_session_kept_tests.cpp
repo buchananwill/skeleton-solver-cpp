@@ -48,7 +48,6 @@ void check_undo_of_a_delete_gives_the_indices_back();
 void check_undo_of_a_deleted_hole_gives_the_loops_back();
 void check_undo_and_redo_of_a_reverse_map_the_indices();
 void check_redo_follows_the_edit_forward();
-void check_history_without_its_edits_clears_the_selection();
 
 void add_kept_selection_rows()
 {
@@ -84,8 +83,6 @@ void add_kept_selection_rows()
              check_undo_and_redo_of_a_reverse_map_the_indices);
     add_test("skeleton.interactive_demo.session.kept_redo_follows_the_edit_forward",
              check_redo_follows_the_edit_forward);
-    add_test("skeleton.interactive_demo.session.kept_history_without_its_edits_clears_the_selection",
-             check_history_without_its_edits_clears_the_selection);
 }
 
 session make_session_selecting(skeleton_solver_demo::solve_input const& input, skeleton_solver_demo::selection chosen)
@@ -332,16 +329,5 @@ void check_redo_follows_the_edit_forward()
     skeleton_solver_demo::select_element(shown, make_vertex(0, 3));
     skeleton_solver_demo::redo_edit(shown);
     EXPECT_EQ(describe_selection(shown.selected), "vertex 0 2");
-}
-
-// A history whose edits are not held cannot say what an undo moved, so the selection is not kept.
-void check_history_without_its_edits_clears_the_selection()
-{
-    session shown = skeleton_solver_demo::make_session(make_square_input({}));
-    skeleton_solver_demo::make_edit(shown, make_move(0, {.x = 5, .y = 6}));
-    shown.history.edits.clear();
-    skeleton_solver_demo::select_element(shown, make_vertex(0, 2));
-    skeleton_solver_demo::undo_edit(shown);
-    EXPECT_EQ(describe_selection(shown.selected), "none");
 }
 }

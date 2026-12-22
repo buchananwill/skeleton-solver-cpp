@@ -1,5 +1,3 @@
-#include "history_slot.h"
-
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/input_refusal.h>
@@ -111,7 +109,7 @@ namespace detail
 {
 bool is_unedited_case(session const& shown)
 {
-    return shown.opened.has_value() && !shown.preview.has_value() && get_current_slot(shown.history) == 0;
+    return shown.opened.has_value() && !shown.preview.has_value() && shown.history.is_at_first_state();
 }
 
 std::optional<std::size_t> get_shown_snapshot_count(session const& shown)
