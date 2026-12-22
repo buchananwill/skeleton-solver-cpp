@@ -312,5 +312,9 @@ For the lead:
 - **421. The user, 2026-12-22: Each experimental branch is run in its own worktree, so whoever drives it writes notes on
   the feature line from the main checkout without switching branches (SSC.D420).** Builds and result files stay in the
   experimental worktree. Journals and notes are written only in the checkout that is on the feature line.
+- **422. The user, 2026-12-22: A performance decision cites figures from both `windows_clang` and `windows_msvc`, with
+  the fusing variant when the floating-point guard is the subject (the benchmark spec's question 5).** A difference in
+  vectorisation between them is a prime candidate for an ISPC kernel, so that every platform vectorises alike. An ISPC
+  kernel is also held to the determinism claim: its bits are compared across targets (the lead's addition).
 
 ## Findings
