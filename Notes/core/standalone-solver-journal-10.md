@@ -231,6 +231,11 @@ For the lead:
     events decision 12 amendment took it to 500, a later edit one over) and standalone-solver-scope-decisions.md is at
     505 (parked since session 8); the next amendment to either splits it. The third schema warning, lint-decisions.md
     depending on an unfinished foundation spec, is old.
+29. **Waiting on the user, not urgent until a first ISPC kernel is proposed:** a behaviour-only description, in the
+    user's own words with no engine source, generated files or game code, of their host build tool's ISPC handling:
+    default floating-point settings and whether a module can turn off fused multiply-add and fast maths; generated
+    header names, include form and namespace; how .ispc files in a vendored folder are discovered; macros seen by both
+    C++ and ISPC; ISPC version and target instruction sets (SSC.D435).
 
 ## Decisions
 
@@ -373,5 +378,9 @@ For the lead:
   declarations for the generated headers, kernel interfaces take only pointers and sizes of built-in types, and our
   tests also build against headers that ISPC itself generates. How the host's build tool behaves is the user's to check
   downstream (clean room).
+- **436. The user, 2026-12-22: The CLAUDE.md Branches line is approved, and lands with the check that enforces it (node
+  18, question 7).** It reads: "Performance experiments run on `experiment/<slug>` branches in their own worktrees,
+  behind `SKELETON_EXPERIMENT_` macros: the feature line merges into them, they never merge back, and `check-full`
+  refuses the prefix. A winner is copied, without its directives, onto an ordinary feature branch."
 
 ## Findings
