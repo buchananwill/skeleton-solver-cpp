@@ -119,6 +119,10 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "event_precedence.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer_events.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "collision_handling.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "coincident_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "collision.cpp"

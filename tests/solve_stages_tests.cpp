@@ -30,6 +30,9 @@ void add_solve_stages_tests()
     detail::add_pricing_bound_rows();
     detail::add_memo_rows();
     detail::add_best_event_rows();
+    detail::add_layer_gather_rows();
+    detail::add_layer_window_rows();
+    detail::add_layer_handling_rows();
     detail::add_layer_link_birth_rows();
     detail::add_layer_link_split_rows();
     detail::add_layer_link_strike_rows();
