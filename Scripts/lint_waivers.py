@@ -57,6 +57,8 @@ WAIVERS: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_ladder_pun_checks.cpp", "misc-include-cleaner", "#include <skeleton_solver/graph.h>",
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_terminal_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_event_order_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_coincidence_pun_checks.cpp", "misc-include-cleaner", '#include "collision_event.h"',

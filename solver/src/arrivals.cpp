@@ -70,6 +70,17 @@ arrival make_birth_arrival(graph const& solved, edge_id bisector)
                    .weight = edge_weight{get_weight(solved, get_clockwise_parent(solved, bisector))}};
 }
 
+std::optional<arrival> find_arrival_since_birth(graph const& solved, edge_id bisector, ray_distance along)
+{
+    arrival const reached = make_arrival(solved, bisector, along);
+    simultaneity_window_length const window{held_simultaneity_window};
+    if (compare_arrivals(reached, make_birth_arrival(solved, bisector), window) == arrival_order::earlier)
+    {
+        return std::nullopt;
+    }
+    return reached;
+}
+
 std::optional<arrival> find_node_birth_arrival(graph const& solved, node_id dated)
 {
     if (dated.value < solved.num_exterior_nodes)

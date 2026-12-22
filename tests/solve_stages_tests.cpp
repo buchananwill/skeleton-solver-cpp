@@ -22,6 +22,11 @@ void add_solve_stages_tests()
     detail::add_bisector_first_rows();
     detail::add_ladder_rows();
     detail::add_ladder_apply_rows();
+    detail::add_pair_snap_rows();
+    detail::add_pair_order_rows();
+    detail::add_pair_ladder_rows();
+    detail::add_triangle_solve_rows();
+    detail::add_triangle_rows();
     detail::add_event_order_rows();
     detail::add_coincidence_rows();
     detail::add_births_rows();

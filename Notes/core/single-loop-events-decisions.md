@@ -28,8 +28,8 @@ solver/src/   wavefront_member.h, orbit.h, wavefront_links, arrival.h, arrivals,
               split_events, split_offset, split_validation, wall_queries, bisection, event_order, coincident_events, layer_links,
               vertex_event, whole_events, cross_ring_runs.h, third_fronts.h (amended by SSC.D275), terminal_ladder,
               terminal_cases, layer_events, layer_births, layer_children, layer, collision_handling,
-              parallel_closure, diagnostic_construction, event_precedence (amended by SSC.D340): each {h,cpp}
-              unless a header alone is named
+              parallel_closure, diagnostic_construction, event_precedence (amended by SSC.D340), pair_snap,
+              edge_ray_intersection, terminal_solve (amended by SSC.D404): each {h,cpp} unless a header alone is named
 ```
 
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here.

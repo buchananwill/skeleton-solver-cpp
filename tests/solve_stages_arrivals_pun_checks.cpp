@@ -15,6 +15,7 @@ inline constexpr bool is_exempt<skeleton_solver::detail::arrival, skeleton_solve
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_time));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_source_offset));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_arrival));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_arrival_since_birth));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_birth_arrival));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_node_birth_arrival));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_later_arrival));

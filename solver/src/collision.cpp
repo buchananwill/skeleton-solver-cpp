@@ -6,6 +6,7 @@
 #include "arrivals.h"
 #include "collision_event.h"
 #include "edge_queries.h"
+#include "edge_ray_intersection.h"
 #include "exterior_graph.h"
 #include "fusion_probe.h"
 #include "fusion_probe_definition.h"
@@ -77,8 +78,7 @@ SKELETON_SOLVER_DEFINE_FUSION_PROBE(collision_avoids_fusion)
 priced_events collide_interior_edges(solver_state const& state, colliding_edges pair)
 {
     ray_intersection const met =
-        intersect_rays(make_edge_ray(state.graph, pair.instigator.value), make_edge_ray(state.graph, pair.target.value),
-                       state.tolerances.lane, state.tolerances.resolution);
+        intersect_edge_rays(state, std::array<edge_id, 2>{pair.instigator.value, pair.target.value});
     std::optional<ray_intersection> const meeting = find_meeting(state, pair, met);
     if (!meeting.has_value())
     {

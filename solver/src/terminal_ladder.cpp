@@ -24,6 +24,7 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -119,9 +120,19 @@ std::optional<step_failure_kind> apply_closure(solver_state& state, std::span<ed
         }
     }
     cull_self_loops(state.graph, closing);
-    accept_edges(state, closing);
-    retire_bisectors(state, closing);
+    close_edges(state, closing);
     return std::nullopt;
+}
+
+colliding_edges make_colliding_edges(std::array<edge_id, 2> ordered)
+{
+    return colliding_edges{.instigator = instigator_id{ordered[0]}, .target = collision_target_id{ordered[1]}};
+}
+
+void close_edges(solver_state& state, std::span<edge_id const> ids)
+{
+    accept_edges(state, ids);
+    retire_bisectors(state, ids);
 }
 
 void add_parent_once(std::vector<exterior_id>& parents, exterior_id parent)
@@ -140,26 +151,19 @@ bool does_anchor_lie_on_ray(separation_vector separation, ray_basis basis, coaxi
 std::optional<arrival> find_arrival_at_anchor(solver_state const& state, edge_id bisector, edge_id anchor)
 {
     ray const bisector_ray = make_edge_ray(state.graph, bisector);
-    arrival const birth = make_birth_arrival(state.graph, bisector);
     vector2 const separation = subtract(get_source_position(state.graph, anchor), bisector_ray.source.value);
     double const distance = size_of_vector(separation);
     // Every ray source is a stored node position, so an edge sourced at the anchor has a separation of exactly 0.
     bool const is_at_anchor = bisector == anchor || distance == 0;
     if (is_at_anchor)
     {
-        return birth;
+        return make_birth_arrival(state.graph, bisector);
     }
     if (!does_anchor_lie_on_ray(separation_vector{separation}, bisector_ray.basis, state.tolerances.lane))
     {
         return std::nullopt;
     }
-    arrival const reached = make_arrival(state.graph, bisector, ray_distance{distance});
-    if (compare_arrivals(reached, birth, simultaneity_window_length{held_simultaneity_window})
-        == arrival_order::earlier)
-    {
-        return std::nullopt;
-    }
-    return reached;
+    return find_arrival_since_birth(state.graph, bisector, ray_distance{distance});
 }
 
 std::optional<std::vector<arrival>> find_arrivals_at_anchor(solver_state const& state, std::span<edge_id const> ids,
@@ -239,10 +243,9 @@ std::optional<coaxial_completion> price_coaxial_pair(solver_state const& state, 
     {
         return std::nullopt;
     }
-    return coaxial_completion{
-        .edges = colliding_edges{.instigator = instigator_id{first}, .target = collision_target_id{second}},
-        .offset = compute_symmetric_lateral_offset(separation_vector{separation}, ray_basis{first_basis},
-                                                   ray_basis{second_basis})};
+    return coaxial_completion{.edges = make_colliding_edges(std::array<edge_id, 2>{first, second}),
+                              .offset = compute_symmetric_lateral_offset(
+                                  separation_vector{separation}, ray_basis{first_basis}, ray_basis{second_basis})};
 }
 
 // The first of equal offsets stays, and a NaN offset never replaces one.
