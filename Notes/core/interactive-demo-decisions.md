@@ -203,11 +203,26 @@ using snapshot_index = strong_value<struct snapshot_index_tag, std::size_t>;
 using first_generation = strong_value<struct first_generation_tag, solve_generation>;             // worker §1
 using requested_generation = strong_value<struct requested_generation_tag, solve_generation>;
 enum class shown_origin { solved, recorded };
-struct edit_history { std::vector<solve_input> states; std::size_t current{}; }; // never empty
+class edit_history                                                 // never empty or inconsistent, SSC.D408
+{
+public:
+    edit_history() = default;                                      // one state, the empty input
+    explicit edit_history(solve_input const& first);
+    [[nodiscard]] solve_input const& get_current() const;          // read-only: only the three below move it
+    [[nodiscard]] bool is_at_first_state() const;                  // every edit undone, decision 11
+    void commit(solve_input state, edit made);                     // drops the states after the current one
+    std::optional<edit> undo();                                    // the edit taken back, or nothing at the first
+    std::optional<edit> redo();                                    // the edit made again, or nothing at the last
+private:
+    std::vector<solve_input> states_{solve_input{}};
+    std::size_t current_{};                                        // below states_.size()
+    std::vector<edit> edits_;                                      // edits_[i] made states_[i + 1] from states_[i]
+};
 struct session
 {
     edit_history history;
     std::optional<solve_input> preview;                            // a drag in progress
+    std::optional<edit> previewed;                                 // the edit that made the preview
     std::optional<skeleton_solver_oracle::case_record> opened;     // a replayed case, whole
     std::optional<first_generation> first;                         // this and the next two arrive with the worker
     std::optional<requested_generation> requested;                 // empty from each change of the input
@@ -221,6 +236,7 @@ struct session
 [[nodiscard]] session make_replay_session(skeleton_solver_oracle::case_record const& record);
 [[nodiscard]] std::variant<session, source_failure> open_session(std::string const& path);
 [[nodiscard]] solve_input const& get_input(session const& shown);
+[[nodiscard]] shown_origin get_shown_origin(session const& shown); // recorded while the record shows, SSC.D406
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>> get_shown_outcome(
     session const& shown);
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown);
@@ -240,11 +256,22 @@ void select_refusal(session& changed);
 **The canvas's headers of this target**, `canvas_view.h`, `pointer.h`, `canvas_drawing.h` and `canvas_look.h`, are in
 [canvas](./interactive-demo-canvas-decisions.md) §1.
 
+`demo/interaction/include/skeleton_solver_demo/report_line.h`
+
+```cpp
+using diagnostic_place = strong_value<struct diagnostic_place_tag, std::size_t>;
+struct refusal_place {};
+using report_target = std::variant<std::monostate, diagnostic_place, refusal_place>; // what a press selects
+struct report_line { std::string text; report_target selects; };
+```
+
 `demo/interaction/include/skeleton_solver_demo/inspection.h`
 
 ```cpp
 [[nodiscard]] std::vector<std::string> compose_inspection(session const& shown); // of what is selected
-[[nodiscard]] std::vector<std::string> compose_report(session const& shown);     // the report's lines (SSC.D380)
+// The report's lines (SSC.D380), each saying what a press on it selects (viewer 22); `listed` is the roster of the
+// case list's entry that the case was opened from, `none` otherwise, and the session holds none (SSC.D289 Q4).
+[[nodiscard]] std::vector<report_line> compose_report(session const& shown, skeleton_solver_oracle::case_roster listed);
 [[nodiscard]] skeleton_solver::removed_vertex_count count_removed_vertices(session const& shown); // of every loop
 ```
 
@@ -410,8 +437,15 @@ void select_refusal(session& changed);
     question 6, SSC.F56): Dear ImGui fills no polygon with holes, and spans also fill a crossing or half-edited input.
     An edge crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a
     square from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
+    Row r is the strip from y = r to r + 1, sampled at its centre r + 0.5, and the rows are those whose centre is on the
+    canvas. Spans are clipped to [0, width] and a span of no width after clipping is dropped. The fill is bounded: where
+    the edges cross more row centres than `max_fill_crossings`, 4,194,304 (64 MiB of crossings, which a 4K window of
+    2160 rows reaches only with 1941 edges that each cross all of them), it gives no span, a refusal and not a failed
+    allocation, as it does where the canvas is not positive and finite.
 52. **What cannot be drawn is left out and counted**, as node 4 20: a non-finite point, an element out of range, a
-    line with an unmappable end. A loop with an unmappable vertex is out of the fill, and lines are clipped in doubles.
+    line with an unmappable end. The region is filled whole or not at all, as node 4's `draw_region` does (SSC.D289,
+    Q8): a loop with an unmappable vertex leaves every loop out of the fill, as filling the rest would paint a hole as
+    region. Lines are clipped in doubles.
 53. **Ids are labels that a person switches on, off at the start, and they are in one numbering at a time** (SSC.D203,
     canvas 13 to 17): with a current result the solve's node and edge ids and an `x` on each vertex it removed, else
     the input's vertex indices. No element has two numbers and nothing dimmed has any.

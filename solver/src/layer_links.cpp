@@ -8,6 +8,7 @@
 #include "exterior_graph.h"
 #include "geometry_roles.h"
 #include "layer_link_slots.h"
+#include "merge_types.h"
 #include "orbit.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"

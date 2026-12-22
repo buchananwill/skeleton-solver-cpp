@@ -5,6 +5,7 @@
 #include "exterior_graph.h"
 #include "layer_link_slots.h"
 #include "layer_links.h"
+#include "membership.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "solver_state.h"
@@ -52,7 +53,7 @@ int measure_partition_arc(solver_state const& state, layer_links const& layer, b
         return 0;
     }
     int arc = 0;
-    exterior_id parent = to_exterior_id(layer.births[to_birth_slot(token)].born.clockwise_parent.value);
+    exterior_id parent = to_exterior_id(read_born(layer, token).clockwise_parent.value);
     for (wavefront_member const& member :
          find_layer_orbit(state, layer, wavefront_member{token}, ring_direction::clockwise))
     {
@@ -135,7 +136,7 @@ std::optional<parent_walls> find_parent_walls(solver_state const& state, layer_l
         {
             return std::nullopt;
         }
-        bisection const& born = layer.births[to_birth_slot(*held)].born;
+        bisection const& born = read_born(layer, *held);
         return parent_walls{.clockwise = born.clockwise_parent, .widdershins = born.widdershins_parent};
     }
     edge_id const id = std::get<edge_id>(*member);
@@ -175,7 +176,7 @@ bool are_born_at_one_node(layer_links const& layer, std::span<birth_token const>
     std::set<int> sources;
     for (birth_token const& member : members)
     {
-        sources.insert(layer.births[to_birth_slot(member)].born.source.value);
+        sources.insert(read_born(layer, member).source.value);
     }
     return sources.size() == 1;
 }
@@ -186,7 +187,7 @@ std::vector<birth_token> find_candidate_run(solver_state const& state, layer_lin
 {
     auto const is_candidate = [candidates](wavefront_member member) {
         std::optional<birth_token> const held = find_held_token(member);
-        return held.has_value() && std::ranges::find(candidates, *held) != candidates.end();
+        return held.has_value() && contains_value(candidates, *held);
     };
     birth_token first = token;
     for (wavefront_member const& previous :
@@ -240,7 +241,7 @@ void mark_placed(std::set<int>& placed, std::span<birth_token const> tokens)
 
 void list_once(std::vector<birth_token>& listed, birth_token token)
 {
-    if (std::ranges::find(listed, token) == listed.end())
+    if (!contains_value(listed, token))
     {
         listed.push_back(token);
     }

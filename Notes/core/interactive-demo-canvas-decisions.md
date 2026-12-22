@@ -34,6 +34,7 @@ inline constexpr element_colour ink_colour{0x222222};
 
 ```cpp
 struct canvas_point { double x{}; double y{}; };   // points from the canvas's top left, y down
+using canvas_segment = std::array<canvas_point, 2>;
 using canvas_offset = strong_value<struct canvas_offset_tag, canvas_point>;
 using canvas_width = strong_value<struct canvas_width_tag, double>;
 using canvas_height = strong_value<struct canvas_height_tag, double>;
@@ -84,6 +85,7 @@ enum class label_kind { id, removed };                   // at is an id's bottom
 enum class emphasis { none, selected, dimmed };          // dimmed: an earlier skeleton while the next solves
 using paint_opacity = strong_value<struct paint_opacity_tag, double>;
 inline constexpr paint_opacity dimmed_opacity{0.6};
+inline constexpr std::size_t max_fill_crossings = 4'194'304;   // a fill crossing more row centres gives no span
 struct fill_span { canvas_row row; span_left left; span_right right; };
 struct canvas_stroke { element_class drawn_as{}; skeleton_solver_demo::emphasis emphasis{};
                        std::array<canvas_point, 2> ends; };
@@ -112,6 +114,8 @@ using label_size = strong_value<struct label_size_tag, double>;
 inline constexpr element_colour selection_colour{0x40c057};
 inline constexpr halo_margin selection_margin{3};        // beyond the element on every side
 inline constexpr label_size label_font_size{12};
+inline constexpr stroke_width mark_ring_width{2};        // the mark's ring has the radius get_dot_radius gives
+inline constexpr double longest_dashed_line = 1'000'000; // a longer line gives no dashes
 [[nodiscard]] stroke_width get_stroke_width(element_class drawn_as);
 [[nodiscard]] dot_radius get_dot_radius(element_class drawn_as, emphasis drawn_with);
 [[nodiscard]] std::vector<std::array<canvas_point, 2>> make_dashes(std::array<canvas_point, 2> clipped);

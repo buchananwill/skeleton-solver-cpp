@@ -43,6 +43,12 @@ ARM_EMULATOR = ("/usr/bin/qemu-aarch64", "-L", "/usr/aarch64-linux-gnu")
 TESTS_TARGET = "skeleton_solver_tests"
 SMOKE_TARGET = "skeleton_solver_smoke"
 SVG_TARGET = "skeleton_svg"
+VIEWER_TARGET = "skeleton_viewer"
+FRAME_TARGET = "skeleton_solver_viewer_check"
+FRAME_SUITE = "holed"
+FRAME_DIRECTORY = f"build/{VIEWER_PRESET}/check"
+VIEWER_UNREAD_EXIT = 1  # the viewer's exit codes of a bad argument (viewer 19)
+VIEWER_USAGE_EXIT = 2
 REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
@@ -301,15 +307,76 @@ def tidy_window(session: Session) -> None:
         raise Refusal("; ".join(report.refusals))
 
 
+def frame_case() -> pictures.Case:
+    """The holed roster case the frame check opens (exit 6): the first the committed index names."""
+    holed = [case for case in pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
+             if case.suite == FRAME_SUITE]
+    if not holed:
+        raise Refusal(f"the committed index names no {FRAME_SUITE} roster case")
+    return holed[0]
+
+
+def run_frame_check(session: Session, case: pictures.Case, image: Path) -> None:
+    """One run of the frame check's program, which must write the image."""
+    done = run_built(session, find_target(session, FRAME_TARGET), str(toolchains.REPOSITORY / case.path), str(image))
+    require_success("the frame check", done)
+    if not image.is_file():
+        raise BuildFailure([f"the frame check wrote no {image.relative_to(toolchains.REPOSITORY).as_posix()}"])
+
+
 def check_frames(session: Session) -> str:
-    """No frame check exists to run, so a preset that has built and tidied cannot pass."""
-    raise Refusal(f"no frame check exists for {session.preset}")
+    """The frame check's program, run twice on a holed roster case: the two PNGs must hold the same bytes (exit 6 and
+    7)."""
+    case = frame_case()
+    directory = toolchains.REPOSITORY / FRAME_DIRECTORY
+    pictures.empty_directory(directory)
+    first = directory / f"{case.case_id}.png"
+    second = directory / f"{case.case_id}.second.png"
+    run_frame_check(session, case, first)
+    run_frame_check(session, case, second)
+    if first.read_bytes() != second.read_bytes():
+        raise BuildFailure([f"two runs of the frame check wrote different bytes: {first.name} and {second.name}"])
+    return f"frame check held, {first.relative_to(toolchains.REPOSITORY).as_posix()} written"
+
+
+def check_refusals(session: Session) -> None:
+    """A bad argument opens no window: too many exits 2, and a case file that cannot be read exits 1 (viewer 19)."""
+    viewer = find_target(session, VIEWER_TARGET)
+    unread = toolchains.REPOSITORY / FRAME_DIRECTORY / "no_such.case"
+    for arguments, code in (((str(unread),), VIEWER_UNREAD_EXIT), (("a", "b"), VIEWER_USAGE_EXIT)):
+        done = run_built(session, viewer, *arguments)
+        if done.returncode != code:
+            raise BuildFailure([f"the viewer given {' '.join(arguments)} exited with {done.returncode}, not {code}",
+                                *tail_of(done)])
 
 
 def prove_window(session: Session) -> str:
     build(session)
     tidy_window(session)
-    return check_frames(session)
+    figure = check_frames(session)
+    check_refusals(session)
+    return figure
+
+
+def show_viewer_of(case_file: Path | None) -> Goal:
+    """The goal of `viewer run`: build, then run the window on the case file given, or the starting input, until it is
+    closed, with no limit on the time (viewer 16)."""
+
+    def show(session: Session) -> str:
+        build(session)
+        arguments = [] if case_file is None else [str(case_file)]
+        code = programs.stream([find_target(session, VIEWER_TARGET), *arguments], programs.bare_environment(),
+                               toolchains.REPOSITORY)
+        if code != 0:
+            raise BuildFailure([f"the viewer exited with {code}"])
+        return "closed"
+
+    return show
+
+
+def run_viewer(toolchain: Toolchain, case_file: Path | None) -> Verdict:
+    """`viewer run`: the window, for a person."""
+    return print_report(perform(show_viewer_of(case_file), Session(VIEWER_PRESET, toolchain)))
 
 
 def check_viewer(toolchain: Toolchain) -> Verdict:
@@ -318,15 +385,18 @@ def check_viewer(toolchain: Toolchain) -> Verdict:
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:
-    """Every preset's pictures byte for byte the reference preset's. A preset that did not reach its picture check has
-    no directory and is passed over, as it has already said why."""
+    """Every preset's pictures byte for byte the reference preset's. A preset with no directory drew nothing to compare,
+    which leaves the comparison incomplete."""
     cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
+    directories = {preset: toolchains.REPOSITORY / picture_directory(preset) for preset in presets}
+    undrawn = [preset for preset, directory in directories.items() if not directory.is_dir()]
     reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
-    drawn = [toolchains.REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
-    problems = [problem for directory in drawn if reference.is_dir() and directory.is_dir()
+    drawn = [directory for preset, directory in directories.items()
+             if preset != REFERENCE_PRESET and preset not in undrawn]
+    problems = [problem for directory in drawn if reference.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
-    for problem in problems:
-        print(f"  {problem}")
-    verdict = Verdict.FAIL if problems else Verdict.PASS
+    for line in [*(f"{preset}: no pictures to compare" for preset in undrawn), *problems]:
+        print(f"  {line}")
+    verdict = worst([Verdict.FAIL if problems else Verdict.PASS, Verdict.INCOMPLETE if undrawn else Verdict.PASS])
     print(f"pictures: {verdict.name}")
     return verdict

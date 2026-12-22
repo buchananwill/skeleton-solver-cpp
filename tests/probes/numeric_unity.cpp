@@ -109,15 +109,31 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "bisection.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer_births.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_children.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "terminal_ladder.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "diagnostic_construction.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "parallel_closure.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "edge_ray_intersection.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "pair_snap.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "terminal_solve.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "terminal_cases.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "event_order.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "event_precedence.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_events.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "collision_handling.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "coincident_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
@@ -128,6 +144,10 @@
 #include "layer_link_slots.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_link_partitions.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "vertex_event.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "whole_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")

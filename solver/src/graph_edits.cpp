@@ -40,6 +40,12 @@ void add_in_edge(node& receiving, edge_id id)
     add_in_edges(receiving, added);
 }
 
+void attach_edge(graph& solved, edge_id id, node_id target)
+{
+    get_edge(solved, id).target = target;
+    add_in_edge(get_node(solved, target), id);
+}
+
 step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids, vector2 position)
 {
     // The edits below rewrite node in-edges, which `ids` may span.
@@ -64,10 +70,8 @@ void cross_wire(graph& solved, colliding_edges pair)
     edge_id const second = pair.target.value;
     node_id const first_source = get_edge(solved, first).source;
     node_id const second_source = get_edge(solved, second).source;
-    get_edge(solved, first).target = second_source;
-    get_edge(solved, second).target = first_source;
-    add_in_edge(get_node(solved, first_source), second);
-    add_in_edge(get_node(solved, second_source), first);
+    attach_edge(solved, second, first_source);
+    attach_edge(solved, first, second_source);
 }
 
 void accept_edges(solver_state& state, std::span<edge_id const> ids)

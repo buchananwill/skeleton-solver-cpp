@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 import traceback
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import NamedTuple
 
 try:
@@ -36,7 +37,9 @@ except Exception:  # a tool that cannot be loaded, hand-edited waivers among the
 
 ORACLE_MODES = ("export", "check")
 ORACLE_SECONDS = 1800
-VIEWER_MODES = ("check",)
+VIEWER_RUN = "run"
+VIEWER_CHECK = "check"
+VIEWER_MODES = (VIEWER_RUN, VIEWER_CHECK)
 
 
 def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
@@ -98,7 +101,6 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
 
 def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     import agent_context
-    from pathlib import Path
 
     return agent_context.check(REPOSITORY, Path.home())
 
@@ -186,10 +188,21 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     return verdict_of(code)
 
 
+def case_file_of(named: Sequence[str]) -> Path | None:
+    """The file of the case named, resolved before any build as `render` does, or None where none is named."""
+    if not named:
+        return None
+    return REPOSITORY / pictures.select_cases(pictures.read_cases(REPOSITORY), named[0])[0].path
+
+
 def viewer_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
-    (mode,) = targets
+    mode, *named = targets
     if mode not in VIEWER_MODES:
         raise Refusal(f"viewer does not take {mode}: {' or '.join(VIEWER_MODES)}")
+    if mode == VIEWER_RUN:
+        return builds.run_viewer(toolchain, case_file_of(named))
+    if named:
+        raise Refusal(f"viewer check takes no argument, not {' '.join(named)}")
     return builds.check_viewer(toolchain)
 
 
@@ -217,8 +230,8 @@ OPERATIONS = {
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
                         "compare tests/oracle", fewest=1, most=2),
-    "viewer": Operation(viewer_operation, "|".join(VIEWER_MODES), f"build {builds.VIEWER_PRESET}, then clang-tidy the "
-                        "window's sources and run the frame check", fewest=1, most=1),
+    "viewer": Operation(viewer_operation, f"{VIEWER_RUN} [case id]|{VIEWER_CHECK}", f"build {builds.VIEWER_PRESET}, then run the window, or "
+                        "clang-tidy its sources and run the frame check", fewest=1, most=2),
     "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills, read-only"),
     "validate-changes": Operation(validate_operation, "", "select checks for staged, unstaged and untracked changes, "
                                   "read-only"),

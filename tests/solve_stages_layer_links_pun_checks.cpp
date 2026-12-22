@@ -1,4 +1,5 @@
 #include "layer_links.h"
+#include "merge_types.h"
 #include "pun_check.h"
 #include "solver_state.h"
 

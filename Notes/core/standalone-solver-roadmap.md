@@ -135,8 +135,9 @@ A spike answers a question and ships nothing. It is not a node: no node waits on
 
 ## State of the nodes
 
-As of 2026-12-22, at the arc's journal 9. The arc branch has 6,802 passed on all fifteen presets, none red, with every
-preset's pictures byte-identical and `check`, `check-full` and `tooling` passing (SSC.F134, SSC.F135). The new-code
+As of 2026-12-22, at the arc's journal 10. The arc branch has 7,168 passed on the three closing presets, none red,
+with their pictures byte-identical and `check` and `viewer check` passing (SSC.D448). The last run of all fifteen
+presets was on wave 1: 6,802 passed (SSC.F134, SSC.F135). The new-code
 freeze is lifted (SSC.D376), and no merge to `main` comes before nodes 1 to 9 are complete (SSC.D375). Until nodes
 7 and 9 are ready to be marked complete, a unit closes on `verify`'s three presets (SSC.D427). The last Opus audit covered `d5d81f9..2715295` (SSC.D372 to
 SSC.D374), and another is due before any merge to `main`. The arc lead updates this table whenever a node changes
@@ -151,9 +152,9 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (implementing) | Merged, drawing and command included: 2,895 passed, none red, on five presets, pictures byte-identical (SSC.F100). | Node 1's gate, before the node completes. The user viewed the rendered page and approved it on 2026-12-19 (SSC.D209). The other ten presets are built and green (SSC.F135). |
 | 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (implementing) | Merged: 1,795 passed, none red, on five presets, bit for bit with upstream's vectors (SSC.F93). | Node 1's gate, before the node completes. The other ten presets are built and green (SSC.F135). |
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) (implementing) | All three units are merged: 4,541 passed, none red, on five presets (SSC.F101). | Node 1's gate, before the node completes. The other presets are built and green (SSC.F135). |
-| 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [events](./single-loop-events-decisions.md) and [proof](./single-loop-proof-decisions.md) | Units 1 to 10, 13 and 14 and the test data are merged, with unit 21's `solve_index`, its invariants (`find_unsoundness`) and the `jittered-ring-clearance` issue note (SSC.D388). The wavefront invariants are dormant until unit 19. Still to do: units 18 to 20, the rest of 21, 22 and 23, and unit 24, the demo's move to a solved source, which depends on unit 20. No solve runs end to end. The fast hypotenuse is held back (SSC.D314). Units 11, 12 and 15 to 17 are written, revised and in verification (SSC.D426). | The remaining units follow the lifted freeze (SSC.D376). |
+| 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [events](./single-loop-events-decisions.md) and [proof](./single-loop-proof-decisions.md) | Units 1 to 17 and the test data are merged, with unit 21's `solve_index`, its invariants (`find_unsoundness`) and the `jittered-ring-clearance` issue note (SSC.D388). The wavefront invariants are dormant until unit 19. Still to do: units 18 to 20, the rest of 21, 22 and 23, and unit 24, the demo's move to a solved source, which depends on unit 20. No solve runs end to end. The fast hypotenuse is held back (SSC.D314). | The remaining units follow the lifted freeze (SSC.D376). |
 | 8 | Holed solver | None | A spec is proposed and on the arc branch, its questions approved and amended (SSC.D328). No code. | Node 7. |
-| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | The drawing's move, `demo/document`, `demo/replay`, the viewer build and the interaction target with units 1 and 2 (selection, edits and canvas view) are merged, and the drawing's `index_lookup.h` is public. There is no window yet: `viewer check` builds the libraries and ends INCOMPLETE until the frame check (unit 11) lands. Units 3 and 4, 6, 9 and 11 are written, revised and in verification (SSC.D426). The worker is not written. | The worker and live solve wait on node 7. The gate takes the sixteenth preset and a ThreadSanitizer row. |
+| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | The drawing's move, `demo/document`, `demo/replay`, the viewer build and the interaction target with units 1 and 2 (selection, edits and canvas view) are merged, and the drawing's `index_lookup.h` is public. Units 3 and 4, 6, 9 and 11 are merged: the session, fill and look, inspection, and the window host, whose frame check passes. The window draws no panel content yet, and the worker is not written. | The worker and live solve wait on node 7. The gate takes the sixteenth preset and a ThreadSanitizer row. |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The rest follows the lifted freeze (SSC.D376). |
 | 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
@@ -182,13 +183,13 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 8 | Event order | ✅ |
 | 9 | Coincidence | ✅ |
 | 10 | Terminal ladder | ✅ |
-| 11 | Terminal case: the pair | ⏳ |
-| 12 | Terminal case: the triangle | ⏳ |
+| 11 | Terminal case: the pair | ✅ |
+| 12 | Terminal case: the triangle | ✅ |
 | 13 | Layer links: births and gaps | ✅ |
 | 14 | Layer links: splits and partitions | ✅ |
-| 15 | Merges: vertex and whole events | ⏳ |
-| 16 | Layer events and collision handling | ⏳ |
-| 17 | Births and children | ⏳ |
+| 15 | Merges: vertex and whole events | ✅ |
+| 16 | Layer events and collision handling | ✅ |
+| 17 | Births and children | ✅ |
 | 18 | The layer | ❌ |
 | 19 | The driver | ❌ |
 | 20 | Pipeline and public solves: the first whole solve | ❌ |
@@ -203,15 +204,15 @@ state, and the journals and each spec's `status` stay the record: where they dis
 |---|---|---|
 | 1 | Selection and edits | ✅ |
 | 2 | Camera and mapping | ✅ |
-| 3 | Session: history, preview, opening | ⏳ |
-| 4 | Session: position, origin, selecting | ⏳ |
+| 3 | Session: history, preview, opening | ✅ |
+| 4 | Session: position, origin, selecting | ✅ |
 | 5 | Pointer: picking, drag, insertion | ❌ |
-| 6 | Fill and look | ⏳ |
+| 6 | Fill and look | ✅ |
 | 7 | Canvas composition | ❌ |
 | 8 | Id labels | ❌ |
-| 9 | Inspection and report lines | ⏳ |
+| 9 | Inspection and report lines | ✅ |
 | 10 | Third-party code, preset, `viewer check` | ✅ |
-| 11 | Window host and frame check | ⏳ |
+| 11 | Window host and frame check | ✅ |
 | 12 | Canvas panel and step bar | ❌ |
 | 13 | Canvas controls | ❌ |
 | 14 | Case, file and input panels | ❌ |

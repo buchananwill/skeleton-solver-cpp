@@ -60,8 +60,10 @@ def read_flags(root: Path) -> list[str]:
 
 
 def cmake_public_includes(root: Path) -> Iterator[Path]:
-    """The include directories the demo's and the tools' targets publish, read from their own CMake lists."""
-    for lists in (root / "demo" / "CMakeLists.txt", *sorted((root / "tools").glob("*/CMakeLists.txt"))):
+    """The include directories the demo's, the viewer's and the tools' targets publish, from their own CMake lists."""
+    demo = root / "demo"
+    for lists in (demo / "CMakeLists.txt", demo / "viewer" / "CMakeLists.txt",
+                  *sorted((root / "tools").glob("*/CMakeLists.txt"))):
         if lists.is_file():
             for directory in PUBLIC_INCLUDE_DIRECTORY.findall(lists.read_text(encoding="utf-8")):
                 yield lists.parent / directory
@@ -78,7 +80,7 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
     if in_window(relative):
         flags += [flag for directory in FETCHED_HEADERS for flag in ("-isystem", str(root / directory))]
         flags += [f"-D{definition}" for definition in WINDOW_DEFINITIONS]
-    if in_tests(relative):  # what the test target alone defines
+    if in_tests(relative) or in_window(relative):  # what the test target and the viewer's executable define
         oracle = (root / "tests" / "oracle").as_posix()
         flags.append(f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{oracle}"')
     if is_header(relative):

@@ -143,6 +143,7 @@ SSC.D275)
 
 ```cpp
 void add_in_edges(node& receiving, std::span<edge_id const> ids);
+void attach_edge(graph& solved, edge_id id, node_id target); // its target and the node's in-edge (amended by SSC.D414)
 step_result<node_id> find_or_add_node(graph& solved, vector2 position);            // findOrAddNode, decision 16
 step_result<node_id> terminate_edges_at_point(solver_state& state, std::span<edge_id const> ids, vector2 position);
 void cross_wire(graph& solved, colliding_edges pair);

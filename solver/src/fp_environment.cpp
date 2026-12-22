@@ -24,7 +24,7 @@ bool is_fp_environment_supported()
         && vector_math_avoids_fusion() && weight_door_avoids_fusion() && normalisation_conversions_avoids_fusion()
         && causality_check_avoids_fusion() && arrivals_avoids_fusion() && split_validation_avoids_fusion()
         && split_offset_avoids_fusion() && event_order_avoids_fusion() && coincident_events_avoids_fusion()
-        && event_precedence_avoids_fusion() && collision_avoids_fusion();
+        && event_precedence_avoids_fusion() && terminal_solve_avoids_fusion() && collision_avoids_fusion();
     return rounds_to_nearest_even() && keeps_subnormals() && reads_subnormals() && sources_avoid_fusion;
 }
 

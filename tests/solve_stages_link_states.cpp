@@ -116,10 +116,15 @@ void add_first_bisectors(solver_state& state, std::vector<int> const& previous_w
     }
 }
 
+std::vector<int> make_square_previous_walls()
+{
+    return {3, 0, 1, 2};
+}
+
 solver_state make_unlinked_square_state()
 {
     solver_state state = make_square_state_with_bisectors(0);
-    add_first_bisectors(state, {3, 0, 1, 2});
+    add_first_bisectors(state, make_square_previous_walls());
     return state;
 }
 

@@ -7,7 +7,6 @@
 #include "test_registry.h"
 #include "wavefront_member.h"
 
-#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
@@ -64,8 +63,6 @@ void check_parents(parents_row const& row);
 void check_degenerate(degenerate_row const& row);
 void check_climb(climb_row const& row);
 
-[[nodiscard]] hand_bisector make_walled(node_id source, vector2 basis, clockwise_parent_id clockwise,
-                                        widdershins_parent_id widdershins);
 [[nodiscard]] hand_bisector make_crossed_parented(node_id source, vector2 basis);
 
 void add_ladder_rows()
@@ -80,9 +77,12 @@ void add_ladder_rows()
     double const resolution = tolerances.resolution.value;
 
     std::vector<hand_bisector> const three_parented_edges{
-        make_walled(node_id{0}, diagonal, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{3}}),
-        make_walled(node_id{0}, diagonal, clockwise_parent_id{edge_id{1}}, widdershins_parent_id{edge_id{0}}),
-        make_walled(node_id{0}, diagonal, clockwise_parent_id{edge_id{3}}, widdershins_parent_id{edge_id{2}})};
+        make_parented_bisector(node_id{0}, diagonal, clockwise_parent_id{edge_id{0}},
+                               widdershins_parent_id{edge_id{3}}),
+        make_parented_bisector(node_id{0}, diagonal, clockwise_parent_id{edge_id{1}},
+                               widdershins_parent_id{edge_id{0}}),
+        make_parented_bisector(node_id{0}, diagonal, clockwise_parent_id{edge_id{3}},
+                               widdershins_parent_id{edge_id{2}})};
     std::vector<parents_row> const parents_rows{
         {.name = "first_seen_clockwise_before_widdershins",
          .setup = {.hand_nodes = {}, .bisectors = three_parented_edges},
@@ -144,8 +144,8 @@ void add_ladder_rows()
         {.name = "arrivals_apart_are_refused",
          .setup = {.hand_nodes = {},
                    .bisectors = {make_parallel_parented(node_id{0}, right),
-                                 make_walled(node_id{3}, left, clockwise_parent_id{edge_id{2}},
-                                             widdershins_parent_id{edge_id{1}})}},
+                                 make_parented_bisector(node_id{3}, left, clockwise_parent_id{edge_id{2}},
+                                                        widdershins_parent_id{edge_id{1}})}},
          .ids = {4, 5},
          .expected = std::nullopt},
         {.name = "arrivals_within_the_window_of_the_first_are_accepted",
@@ -176,8 +176,8 @@ void add_ladder_rows()
         {.name = "anchor_square_to_a_ray_is_not_ahead_of_it",
          .setup = {.hand_nodes = {point(lane / 2, 0)},
                    .bisectors = {make_parallel_parented(node_id{0}, up),
-                                 make_walled(node_id{4}, up, clockwise_parent_id{edge_id{3}},
-                                             widdershins_parent_id{edge_id{1}})}},
+                                 make_parented_bisector(node_id{4}, up, clockwise_parent_id{edge_id{3}},
+                                                        widdershins_parent_id{edge_id{1}})}},
          .ids = {4, 5},
          .expected = std::nullopt}};
     for (degenerate_row const& row : degenerate_rows)
@@ -294,16 +294,9 @@ void add_ladder_rows()
     }
 }
 
-hand_bisector make_walled(node_id source, vector2 basis, clockwise_parent_id clockwise,
-                          widdershins_parent_id widdershins)
-{
-    return hand_bisector{
-        .source = source, .clockwise_parent = clockwise, .widdershins_parent = widdershins, .basis = basis};
-}
-
 hand_bisector make_crossed_parented(node_id source, vector2 basis)
 {
-    return make_walled(source, basis, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{1}});
+    return make_parented_bisector(source, basis, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{1}});
 }
 
 void check_parents(parents_row const& row)
@@ -349,10 +342,6 @@ void check_climb(climb_row const& row)
             completions = 1;
         }
     }
-    ASSERT_EQ(state.diagnostics.size(), completions);
-    for (skeleton_solver::diagnostic const& report : state.diagnostics)
-    {
-        EXPECT_EQ(report.kind, skeleton_solver::diagnostic_kind::coaxial_completion);
-    }
+    expect_coaxial_completions(state, completions);
 }
 }

@@ -8,8 +8,12 @@
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
+#include <algorithm>
+#include <concepts>
 #include <cstddef>
+#include <iterator>
 #include <limits>
+#include <optional>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -76,6 +80,9 @@ make_square_state_with_bisectors(std::vector<skeleton_solver::vector2> const& ba
 // Appends a node at `position` by hand and gives its id.
 skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_solver::vector2 position);
 
+// Marks an edge accepted by hand.
+void accept_hand_edge(skeleton_solver::detail::solver_state& state, skeleton_solver::edge_id id);
+
 // Gives an added edge its target, and so the target's in-edges and the source's out-edges.
 void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target);
 
@@ -91,6 +98,31 @@ template <typename Value>
     {
         fail_wrong_alternative("a failure where a value was expected");
         return Value{-1};
+    }
+    return std::get<Value>(result);
+}
+
+// The values a step result of a vector holds; where it holds a failure, the row fails and the vector is empty.
+template <typename Element>
+[[nodiscard]] std::vector<Element>
+expect_values(skeleton_solver::detail::step_result<std::vector<Element>> const& result)
+{
+    if (!std::holds_alternative<std::vector<Element>>(result))
+    {
+        fail_wrong_alternative("a failure where values were expected");
+        return {};
+    }
+    return std::get<std::vector<Element>>(result);
+}
+
+// The value a step result holds, or nothing where it holds a failure, which fails the row.
+template <typename Value>
+[[nodiscard]] std::optional<Value> expect_some(skeleton_solver::detail::step_result<Value> const& result)
+{
+    if (!std::holds_alternative<Value>(result))
+    {
+        fail_wrong_alternative("a failure where a value was expected");
+        return std::nullopt;
     }
     return std::get<Value>(result);
 }
@@ -112,6 +144,17 @@ void expect_failure(skeleton_solver::detail::step_result<Value> const& result,
 [[nodiscard]] skeleton_solver::vector2 point(double x, double y);
 [[nodiscard]] std::vector<int> list_ids(std::vector<skeleton_solver::edge_id> const& ids);
 [[nodiscard]] std::vector<skeleton_solver::edge_id> make_edge_ids(std::vector<int> const& numbers);
+
+// Each group's ids as numbers, the ids of a group being what `read_ids` gives for it.
+template <typename Group, typename ReadIds>
+    requires std::invocable<ReadIds, Group const&>
+[[nodiscard]] std::vector<std::vector<int>> list_id_groups(std::vector<Group> const& groups, ReadIds read_ids)
+{
+    std::vector<std::vector<int>> listed;
+    std::ranges::transform(groups, std::back_inserter(listed),
+                           [&read_ids](Group const& group) { return list_ids(read_ids(group)); });
+    return listed;
+}
 void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
 // Every edge's source, target and basis.

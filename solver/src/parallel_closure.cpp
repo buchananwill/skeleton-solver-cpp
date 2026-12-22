@@ -3,8 +3,8 @@
 #include "parallel_closure.h"
 
 #include "edge_queries.h"
+#include "edge_ray_intersection.h"
 #include "geometry_roles.h"
-#include "ray.h"
 #include "ray_intersection.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
@@ -13,6 +13,7 @@
 #include "terminal_ladder.h"
 #include "vector_math.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -116,10 +117,7 @@ bool is_head_on_with_later(solver_state const& state, std::span<edge_id const> i
         {
             continue;
         }
-        ray const first = make_edge_ray(state.graph, ids[index]);
-        ray const second = make_edge_ray(state.graph, ids[later]);
-        ray_intersection const priced =
-            intersect_rays(first, second, state.tolerances.lane, state.tolerances.resolution);
+        ray_intersection const priced = intersect_edge_rays(state, std::array<edge_id, 2>{ids[index], ids[later]});
         if (priced.kind == intersection_kind::head_on)
         {
             return true;

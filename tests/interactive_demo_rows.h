@@ -12,6 +12,10 @@ void add_input_saving_rows();
 void add_number_field_rows();
 void add_replay_rows();
 void add_edit_rows();
+void add_session_rows();
+void add_inspection_rows();
 void add_mapping_rows();
 void add_camera_rows();
+void add_fill_rows();
+void add_look_rows();
 }

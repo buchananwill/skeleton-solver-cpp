@@ -29,6 +29,8 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_loop));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_adjacent_exterior_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::count_exterior_steps));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_wall_loop));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_checked_loop));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::count_checked_exterior_steps));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_exterior_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_node_id));
@@ -47,6 +49,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_accepted))
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_live_bisector));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edges));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edge));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::attach_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::terminate_edges_at_point));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::cross_wire));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::accept_edges));

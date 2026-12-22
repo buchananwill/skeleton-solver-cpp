@@ -88,6 +88,12 @@ add_executable(skeleton_solver_tests
     solve_stages_arrival_comparison_tests.cpp
     solve_stages_arrival_construction_tests.cpp
     solve_stages_causality_pun_checks.cpp
+    solve_stages_birth_states.cpp
+    solve_stages_births_tests.cpp
+    solve_stages_births_partition_tests.cpp
+    solve_stages_births_refusal_tests.cpp
+    solve_stages_children_tests.cpp
+    solve_stages_births_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp
     solve_stages_split_states.cpp
     solve_stages_split_checks.cpp
@@ -98,12 +104,21 @@ add_executable(skeleton_solver_tests
     solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
+    solve_stages_layer_events_gather_rows.cpp
+    solve_stages_layer_events_window_rows.cpp
+    solve_stages_layer_events_handle_rows.cpp
+    solve_stages_layer_events_pun_checks.cpp
     solve_stages_layer_link_states.cpp
     solve_stages_layer_links_birth_tests.cpp
     solve_stages_layer_links_split_tests.cpp
     solve_stages_layer_links_strike_tests.cpp
     solve_stages_layer_links_partition_tests.cpp
     solve_stages_layer_links_pun_checks.cpp
+    solve_stages_merge_states.cpp
+    solve_stages_merges_runs_tests.cpp
+    solve_stages_merges_bear_tests.cpp
+    solve_stages_merges_whole_tests.cpp
+    solve_stages_merges_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp
@@ -114,16 +129,37 @@ add_executable(skeleton_solver_tests
     interactive_demo_accepted_tests.cpp
     interactive_demo_file_tests.cpp
     interactive_demo_saving_tests.cpp
+    scratch_directory.cpp
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp
     interactive_demo_edit_tests.cpp
     interactive_demo_edit_vertex_rows.cpp
     interactive_demo_edit_loop_rows.cpp
     interactive_demo_edit_weight_rows.cpp
+    interactive_demo_session_tests.cpp
+    interactive_demo_session_history_tests.cpp
+    interactive_demo_session_kept_tests.cpp
+    interactive_demo_session_preview_tests.cpp
+    interactive_demo_session_opening_tests.cpp
+    interactive_demo_session_position_tests.cpp
+    interactive_demo_session_origin_tests.cpp
+    interactive_demo_session_selecting_tests.cpp
+    interactive_demo_session_fixtures.cpp
+    interactive_demo_inspection_tests.cpp
+    interactive_demo_inspection_fixtures.cpp
+    interactive_demo_inspection_input_rows.cpp
+    interactive_demo_inspection_graph_rows.cpp
+    interactive_demo_inspection_report_rows.cpp
+    interactive_demo_inspection_numbering_rows.cpp
+    interactive_demo_inspection_pun_checks.cpp
     interactive_demo_mapping_tests.cpp
     interactive_demo_camera_tests.cpp
     interactive_demo_camera_rows.cpp
     interactive_demo_wheel_rows.cpp
+    interactive_demo_fill_tests.cpp
+    interactive_demo_fill_rows.cpp
+    interactive_demo_look_tests.cpp
+    interactive_demo_look_rows.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
@@ -144,6 +180,13 @@ add_executable(skeleton_solver_tests
     solve_stages_ladder_tests.cpp
     solve_stages_ladder_apply_tests.cpp
     solve_stages_ladder_pun_checks.cpp
+    solve_stages_terminal_states.cpp
+    solve_stages_pair_snap_tests.cpp
+    solve_stages_pair_order_tests.cpp
+    solve_stages_pair_ladder_tests.cpp
+    solve_stages_triangle_solve_tests.cpp
+    solve_stages_triangle_tests.cpp
+    solve_stages_terminal_pun_checks.cpp
     solve_stages_hand_events.cpp
     solve_stages_event_order_tests.cpp
     solve_stages_coincidence_tests.cpp
@@ -281,3 +324,11 @@ foreach(suite IN LISTS suites)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/run_suite.cmake")
     set_tests_properties("${suite}" PROPERTIES TIMEOUT ${suite_ctest_seconds})
 endforeach()
+
+if(SKELETON_SOLVER_VIEWER)
+    add_executable(skeleton_solver_viewer_check viewer_check/layout_checks.cpp viewer_check/main.cpp
+        viewer_check/show_checks.cpp viewer_check/viewer_pun_checks.cpp)
+    target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)
+    skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_viewer_check)
+endif()

@@ -138,6 +138,11 @@ skeleton_solver::node_id add_hand_node(skeleton_solver::graph& solved, skeleton_
     return id;
 }
 
+void accept_hand_edge(skeleton_solver::detail::solver_state& state, skeleton_solver::edge_id id)
+{
+    state.accepted[static_cast<std::size_t>(id.value)] = true;
+}
+
 void connect_hand_edge(skeleton_solver::graph& solved, skeleton_solver::edge_id id, skeleton_solver::node_id target)
 {
     auto const index = static_cast<std::size_t>(id.value);

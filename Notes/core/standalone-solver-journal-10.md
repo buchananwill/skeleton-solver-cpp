@@ -439,5 +439,10 @@ For the lead:
   `expect_retired` overload is deleted (CPS.R72), and the window files' tidy findings are fixed with narrower SDL
   includes and one extracted helper, with no new waiver. Only `viewer check` can prove the window fixes. `tooling` is
   not rerun, as no Python changed.
+- **448. Wave 2 is verified at 588dda7 and merged into the arc branch.** `check`, `verify` and `viewer check` pass:
+  7,168 passed with none red on windows_clang_sanitised, windows_msvc and linux_gcc_fma, pictures identical across the
+  three, and the frame check ran and held for the first time. `tooling` passed at 032d7a3, and no Python changed after
+  it. The fresh-clone proof ran at 9176679. Record: Saved/Reviews/wave-2-integration/record-3.md. This closes node 7
+  units 11, 12 and 15 to 17 and node 9 units 3, 4, 6, 9 and 11.
 
 ## Findings
