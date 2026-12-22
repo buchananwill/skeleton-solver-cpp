@@ -399,5 +399,14 @@ For the lead:
   `pictures: INCOMPLETE` naming any preset with no pictures, with a failing comparison outranking it (SSC.F135 closed
   once `tooling` passes). MSVC had not compiled about 38 of 364 targets when it stopped, so further failures are
   possible.
+- **441. Node 18's specs are revised to the user's answers as d22fc36 on docs/performance-node, still `proposed`, with
+  one reading to confirm before approval: whether "optimise after" (SSC.D438) means no performance change lands before
+  the first release.** The writer read it so, moving changes from after node 12 to after node 17 and letting node 14
+  publish without waiting for this node's harness.
+  - The lead accepts the writer's two additions, each following from SSC.D434 and SSC.D435: a probe in every kernel that
+    refuses the solve when a host compiled it with fusion or fast maths, and one exception to the include-form rule for
+    the macro that swaps the declarations. A winner is "copied" (SSC.D436), still as a clean change.
+  - Left to the first kernel's proposal: the scope amendments (11, 28, 62 beside 12, 18, 45), ISPC's download and
+    release, where experiments keep .ispc files, and its multi-target dispatcher against scope 15.
 
 ## Findings
