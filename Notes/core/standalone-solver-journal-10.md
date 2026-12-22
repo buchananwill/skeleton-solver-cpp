@@ -309,5 +309,8 @@ For the lead:
   experimental branch, so they reach main.** The experimental branch holds only directives, harness work and raw
   results. A finding cites its `perf/` tag, which resolves from any branch once the tag is pushed with it. This answers
   the user's question of 2026-12-22 about journals stranded on experimental branches.
+- **421. The user, 2026-12-22: Each experimental branch is run in its own worktree, so whoever drives it writes notes on
+  the feature line from the main checkout without switching branches (SSC.D420).** Builds and result files stay in the
+  experimental worktree. Journals and notes are written only in the checkout that is on the feature line.
 
 ## Findings
