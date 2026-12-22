@@ -447,5 +447,8 @@ For the lead:
 - **449. Wave 3 is dispatched, from the arc head after SSC.D448, each in a worktree ../skeleton-solver-cpp-w3-<a..g>.**
   A feature/n7-unit-18, B feature/n7-unit-19, C feature/n7-units-20-21, D feature/n9-unit-05, E feature/n9-units-07-08,
   F feature/n9-units-12-13, G feature/n9-units-14-15. Each returns unbuilt, then takes both reviewers.
+- **450. The "first failed step" button is unit 14's, and the guard against a jump beyond the snapshot count is units 12
+  and 13's `find_failed_step` in demo/viewer/step_positions.h, which unit 14 calls (SSC.D406's window duty split between
+  two wave 3 siblings).**
 
 ## Findings
