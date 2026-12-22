@@ -367,5 +367,11 @@ For the lead:
   - Switching them on must be easy for a vendoring host, because the user expects such hosts to use ISPC where it gains.
   - Both forms give identical bits, tested with the flag on and off.
   - Scope 12, 18 and 45 are reworded when the first kernel is adopted.
+- **435. The user, 2026-12-22: A host whose build system generates its own ISPC headers must be able to drop the
+  library's hand-written kernel declarations, with no conflict (node 18, amending SSC.D434).** The user expects their
+  downstream host's build tool to generate those headers itself. The lead's design for it: one macro swaps our
+  declarations for the generated headers, kernel interfaces take only pointers and sizes of built-in types, and our
+  tests also build against headers that ISPC itself generates. How the host's build tool behaves is the user's to check
+  downstream (clean room).
 
 ## Findings
