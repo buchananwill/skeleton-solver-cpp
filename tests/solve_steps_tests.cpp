@@ -3,12 +3,11 @@
 #include "case_observation.h"
 #include "case_options.h"
 #include "case_solve.h"
-#include "corpus_read.h"
 #include "finding_lines.h"
+#include "listed_trace_comparison.h"
 #include "repeated_solve.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
-#include "solve_comparison.h"
 #include "solver_state.h"
 #include "step_driver.h"
 #include "step_failure.h"
@@ -30,7 +29,6 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
-#include <skeleton_solver_oracle/trace.h>
 #include <span>
 #include <string>
 #include <utility>
@@ -126,13 +124,12 @@ void check_last_snapshot(skeleton_solver_oracle::case_input const& input, steppe
 
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input)
 {
-    std::optional<skeleton_solver_oracle::trace> const trace =
-        read_parsed(listed.trace.value, skeleton_solver_oracle::read_trace);
-    if (!trace)
+    std::optional<std::vector<std::string>> const differences = find_listed_trace_differences(listed, input);
+    if (!differences)
     {
         return;
     }
-    expect_no_findings(find_trace_differences(input, *trace), "against the trace");
+    expect_no_findings(*differences, "against the trace");
     expect_no_findings(find_boundary_breaches(input), "the wavefront");
 }
 

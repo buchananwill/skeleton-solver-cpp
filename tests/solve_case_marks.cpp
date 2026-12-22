@@ -63,8 +63,7 @@ bool has_soundness_row(listed_case const& listed)
 
 bool is_solved_single_loop(listed_case const& listed)
 {
-    bool const is_single = listed.shape == case_shape::single_loop || listed.shape == case_shape::unwound;
-    return is_single && !is_refused(listed);
+    return !is_holed(listed.shape) && !is_refused(listed);
 }
 
 bool is_refused(listed_case const& listed)

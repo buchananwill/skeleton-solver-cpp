@@ -5,6 +5,7 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
+#include <skeleton_solver_oracle/solve_index.h>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -35,7 +36,8 @@ struct listed_case
     case_origin origin{};
     case_shape shape{};
     index_mark mark{};
-    case_file_path record; // relative to tests/oracle, as is the trace
+    std::optional<skeleton_solver_oracle::deviation_name> deviation{}; // a family's alone
+    case_file_path record;                                             // relative to tests/oracle, as is the trace
     trace_file_path trace;
 };
 
@@ -43,6 +45,7 @@ struct listed_case
 [[nodiscard]] std::vector<listed_case> list_solve_cases();
 [[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed);
 [[nodiscard]] std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id);
+[[nodiscard]] bool is_holed(case_shape shape);
 // `skeleton.<suite>.<corpus or family>.<id>`
 [[nodiscard]] std::string make_row_name(std::string_view suite, listed_case const& listed);
 }

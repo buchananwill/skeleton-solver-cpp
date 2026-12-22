@@ -17,4 +17,6 @@ void add_invariant_rows(std::vector<listed_case> const& listed);
 void add_step_limit_rows(std::vector<listed_case> const& listed);
 // `diff_67.regular_27` and `diff_70`.
 void add_named_deviation_rows(std::vector<listed_case> const& listed);
+// `parity.<name>`: what the parity check makes of a case's mark and differences.
+void add_parity_verdict_rows();
 }

@@ -16,6 +16,8 @@ add_library(skeleton_solver_solve_cases STATIC
     case_solve.cpp
     corpus_read.cpp
     finding_lines.cpp
+    listed_trace_comparison.cpp
+    parity/parity_verdict.cpp
     solve_case_list.cpp
     solve_comparison.cpp
     solve_wall_count.cpp
@@ -275,7 +277,8 @@ add_executable(skeleton_solver_tests
     single_loop_several_rings_rows.cpp
     single_loop_invariant_rows.cpp
     single_loop_step_limit_rows.cpp
-    single_loop_deviation_rows.cpp)
+    single_loop_deviation_rows.cpp
+    single_loop_parity_rows.cpp)
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction)

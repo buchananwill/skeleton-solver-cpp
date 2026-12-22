@@ -37,6 +37,20 @@ std::optional<listed_case> find_listed_case(std::vector<listed_case> const& list
     return found == listed.end() ? std::nullopt : std::optional{*found};
 }
 
+bool is_holed(case_shape shape)
+{
+    switch (shape)
+    {
+    case case_shape::single_loop:
+    case case_shape::unwound:
+        return false;
+    case case_shape::holed_roster:
+    case case_shape::holed_sweep:
+        return true;
+    }
+    return false;
+}
+
 std::string make_row_name(std::string_view suite, listed_case const& listed)
 {
     std::string_view const origin = listed.origin == case_origin::corpus ? "corpus" : "family";
@@ -72,6 +86,7 @@ void add_family_cases(std::vector<listed_case>& listed)
                           .origin = case_origin::family,
                           .shape = entry.family.value == "unwound" ? case_shape::unwound : case_shape::single_loop,
                           .mark = entry.deviation ? index_mark::marked : index_mark::none,
+                          .deviation = entry.deviation,
                           .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
                           .trace = trace_file_path{skeleton_solver_oracle::make_solve_trace_path(entry)}});
     }

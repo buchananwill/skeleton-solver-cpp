@@ -735,12 +735,14 @@ class TestGoalTest(BuildsTest):
         self.assertIn("  the parity check exited with 1", lines)
         self.assertIn("  parity said no", lines)
 
-    def test_parity_runs_after_the_pictures_and_under_an_arm64_presets_emulator(self):
+    def test_parity_runs_after_the_pictures(self):
         order = []
         self.drawing.side_effect = lambda _session: order.append("pictures") or []
         with mock.patch.object(builds, "parity_problems", lambda _session: order.append("parity") or []):
             self.assertEqual(self.perform("test").verdict, Verdict.PASS)
         self.assertEqual(order, ["pictures", "parity"])
+
+    def test_parity_runs_under_an_arm64_presets_emulator(self):
         self.write_targets("linux_arm64_gcc")
         session = sessions.Session("linux_arm64_gcc", self.toolchain)
         self.fake.calls.clear()

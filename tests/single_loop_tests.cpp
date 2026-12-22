@@ -15,5 +15,6 @@ void add_single_loop_tests()
     detail::add_invariant_rows(listed);
     detail::add_step_limit_rows(listed);
     detail::add_named_deviation_rows(listed);
+    detail::add_parity_verdict_rows();
 }
 }

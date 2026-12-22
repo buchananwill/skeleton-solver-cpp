@@ -23,7 +23,7 @@ import toolchains
 from lint_files import VIEWER_PRESET
 from lint_waivers import WAIVERS
 from programs import Refusal
-from sessions import (SHOWN_LINES, STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, pinned_llvm_root,
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, last_lines, pinned_llvm_root,
                       run_stage, run_wsl, tail_of, wsl_path)
 from toolchains import Toolchain, Verdict, worst
 
@@ -220,8 +220,7 @@ def parity_problems(session: Session) -> list[str]:
     print(programs.text_of(done.stdout), end="")
     if done.returncode == 0:
         return []
-    said = programs.text_of(done.stderr).splitlines()
-    return [f"the parity check exited with {done.returncode}", *said[-SHOWN_LINES:]]
+    return [f"the parity check exited with {done.returncode}", *last_lines(done.stderr)]
 
 
 def unfiltered_problems(session: Session) -> list[str]:

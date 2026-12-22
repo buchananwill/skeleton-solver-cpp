@@ -11173,3 +11173,10 @@ skeleton.single_loop.diff_07.branches_event_order_tie_second
 skeleton.single_loop.diff_07.exhausted
 skeleton.single_loop.diff_67.regular_27
 skeleton.single_loop.diff_70
+skeleton.single_loop.parity.equal
+skeleton.single_loop.parity.differs
+skeleton.single_loop.parity.excused
+skeleton.single_loop.parity.marked_equal
+skeleton.single_loop.parity.unknown_mark
+skeleton.single_loop.parity.candidate_row
+skeleton.single_loop.parity.shorter_number
