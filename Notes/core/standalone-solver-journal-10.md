@@ -486,5 +486,8 @@ For the lead:
     `spell(case_roster)` and the manifest.
   - Owed at the merge: `replace_session` resets a pending drag and armed placement (SSC.D452), and units 12+13's
     `find_selected_loop` gives way to the one in `panel_queries.h`.
+- **460. A solved edge that vertex removal made from several input edges is labelled `e<id>` once, at the middle of its
+  first drawn input piece (units 7+8, safety F6 rebutted).** The middle of the solved edge would sit on the removed
+  vertex's `x`. Canvas 13 and 15 are silent, so the spec says it at the merge.
 
 ## Findings
