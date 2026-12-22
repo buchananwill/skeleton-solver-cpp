@@ -489,5 +489,9 @@ For the lead:
 - **460. A solved edge that vertex removal made from several input edges is labelled `e<id>` once, at the middle of its
   first drawn input piece (units 7+8, safety F6 rebutted).** The middle of the solved edge would sit on the removed
   vertex's `x`. Canvas 13 and 15 are silent, so the spec says it at the merge.
+- **461. Unit 19's revision is 82daa1c (unbuilt), with `drive_steps`, `make_step_limit` and `step_observer` unchanged,
+  and three test rows are owed at the wave 3 integration, once units 18 and 19 share a tree:** safety F1 (a row that
+  sees `step_members` during a handler), F3 (a failure before the last boundary) and F6 (`one_bisector_child`,
+  SSC.D454). Safety F9's rebuttal is upheld and the roster is amended at the merge.
 
 ## Findings
