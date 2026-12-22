@@ -501,5 +501,9 @@ For the lead:
   that `draw_columns` passes the reserved height to `draw_canvas_panel`, since the rows it reserves are its own.** The
   merge reverts 1a426ba and amends viewer §1. The six edit and view buttons stay unclicked by any test, which the user's
   run of the window covers.
+- **464. Units 20+21's revision is 3380994 (unbuilt), with all 4 safety findings fixed and 36 of 37 style findings;
+  style F20, a `spell_link` duplicated with unit 19's branch, is owed at the integration.** The DIFF-70 readings
+  (SSC.D457) cover only the doubles single-loop decision 40 lists. `value_comparison.h` moved to the oracle reader's
+  public include directory.
 
 ## Findings
