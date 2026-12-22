@@ -15,6 +15,7 @@ void add_interactive_demo_tests()
     detail::add_replay_rows();
     detail::add_edit_rows();
     detail::add_session_rows();
+    detail::add_inspection_rows();
     detail::add_mapping_rows();
     detail::add_camera_rows();
 }

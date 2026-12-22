@@ -1,0 +1,49 @@
+#include "interactive_demo_inspection_fixtures.h"
+#include "interactive_demo_inspection_rows.h"
+#include "interactive_demo_rows.h"
+#include "test_registry.h"
+
+#include <gtest/gtest.h>
+
+#include <skeleton_solver_demo/inspection.h>
+#include <skeleton_solver_demo/session.h>
+#include <vector>
+
+namespace skeleton_solver_tests::detail
+{
+void add_inspection_table(std::vector<inspection_row> const& rows);
+void check_inspection(inspection_row const& row);
+void check_report_row(report_row const& row);
+
+void add_inspection_rows()
+{
+    add_inspection_table(make_input_selection_rows());
+    add_inspection_table(make_graph_selection_rows());
+    for (report_row const& row : make_report_rows())
+    {
+        add_test("skeleton.interactive_demo.inspection.report_" + row.name, [row] { check_report_row(row); });
+    }
+    add_numbering_rows();
+}
+
+void add_inspection_table(std::vector<inspection_row> const& rows)
+{
+    for (inspection_row const& row : rows)
+    {
+        add_test("skeleton.interactive_demo.inspection." + row.name, [row] { check_inspection(row); });
+    }
+}
+
+void check_inspection(inspection_row const& row)
+{
+    skeleton_solver_demo::session shown = make_inspected_session(row.shown);
+    skeleton_solver_demo::show_step(shown, row.step);
+    skeleton_solver_demo::select_element(shown, row.chosen);
+    EXPECT_EQ(skeleton_solver_demo::compose_inspection(shown), row.expected);
+}
+
+void check_report_row(report_row const& row)
+{
+    EXPECT_EQ(skeleton_solver_demo::compose_report(make_inspected_session(row.shown), row.listed), row.expected);
+}
+}
