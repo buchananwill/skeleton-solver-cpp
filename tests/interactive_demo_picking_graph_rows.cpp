@@ -118,7 +118,7 @@ skeleton_solver_demo::session make_graph_session()
                                                                       .normalisation = {},
                                                                       .complete = false},
                                                            .first_failed_snapshot = std::nullopt};
-    return skeleton_solver_demo::make_replay_session(record);
+    return make_recorded_session(record);
 }
 
 skeleton_solver_demo::session make_solved_origin_session()

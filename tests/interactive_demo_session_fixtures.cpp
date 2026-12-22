@@ -63,6 +63,13 @@ skeleton_solver_oracle::case_record make_too_few_vertices_record()
                                 .detail = "refused"});
 }
 
+skeleton_solver_demo::session make_recorded_session(skeleton_solver_oracle::case_record const& record)
+{
+    skeleton_solver_demo::session opened = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::show_origin(opened, skeleton_solver_demo::shown_origin::recorded);
+    return opened;
+}
+
 skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position)
 {
     return skeleton_solver_demo::move_vertex{

@@ -100,7 +100,7 @@ std::vector<refusal_choice_row> make_refusal_choice_rows()
 // A node selected beforehand is replaced, so the row shows that the refusal's own choice was made.
 void check_refusal_choice(refusal_choice_row const& row)
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_refused_record(row.refusal));
+    session shown = make_recorded_session(make_refused_record(row.refusal));
     skeleton_solver_demo::select_element(shown, skeleton_solver::node_id{3});
     skeleton_solver_demo::select_refusal(shown);
     EXPECT_EQ(describe_selection(shown.selected), row.expected);
@@ -108,7 +108,7 @@ void check_refusal_choice(refusal_choice_row const& row)
 
 void check_selection_outlives_step_and_origin()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_element(shown, skeleton_solver::edge_id{5});
     skeleton_solver_demo::show_step(shown, snapshot_index{0});
     EXPECT_EQ(describe_selection(shown.selected), "graph edge 5");
@@ -120,21 +120,21 @@ void check_selection_outlives_step_and_origin()
 
 void check_diagnostic_at_a_node()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_diagnostic(shown, 0);
     EXPECT_EQ(describe_selection(shown.selected), "node 7");
 }
 
 void check_diagnostic_at_an_edge()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_diagnostic(shown, 1);
     EXPECT_EQ(describe_selection(shown.selected), "graph edge 5");
 }
 
 void check_diagnostic_without_an_element()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_element(shown, skeleton_solver::node_id{3});
     skeleton_solver_demo::select_diagnostic(shown, 2);
     EXPECT_EQ(describe_selection(shown.selected), "none");
@@ -142,7 +142,7 @@ void check_diagnostic_without_an_element()
 
 void check_diagnostic_place_beyond_the_diagnostics()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_element(shown, loop_index{0});
     skeleton_solver_demo::select_diagnostic(shown, 3);
     EXPECT_EQ(describe_selection(shown.selected), "loop 0");
@@ -157,7 +157,7 @@ void check_diagnostic_without_a_result()
     skeleton_solver_demo::select_element(plain, loop_index{0});
     skeleton_solver_demo::select_diagnostic(plain, 0);
     EXPECT_EQ(describe_selection(plain.selected), "loop 0");
-    session refused = skeleton_solver_demo::make_replay_session(make_too_few_vertices_record());
+    session refused = make_recorded_session(make_too_few_vertices_record());
     skeleton_solver_demo::select_element(refused, loop_index{0});
     skeleton_solver_demo::select_diagnostic(refused, 0);
     EXPECT_EQ(describe_selection(refused.selected), "loop 0");
@@ -167,7 +167,7 @@ void check_diagnostic_without_a_result()
 // nothing.
 void check_diagnostic_moves_the_step_to_the_result()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{1});
     skeleton_solver_demo::select_diagnostic(shown, 3);
     EXPECT_EQ(shown.step, std::optional<snapshot_index>{snapshot_index{1}});
@@ -178,7 +178,7 @@ void check_diagnostic_moves_the_step_to_the_result()
 
 void check_refusal_without_a_refusal()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::select_element(shown, loop_index{0});
     skeleton_solver_demo::select_refusal(shown);
     EXPECT_EQ(describe_selection(shown.selected), "loop 0");

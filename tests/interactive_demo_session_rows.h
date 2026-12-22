@@ -12,6 +12,11 @@
 #include <skeleton_solver_oracle/case_record.h>
 #include <string>
 
+namespace skeleton_solver_demo
+{
+struct solve_worker;
+}
+
 namespace skeleton_solver_tests::detail
 {
 // Each registers the rows of one part of `skeleton.interactive_demo.session`.
@@ -42,6 +47,12 @@ inline constexpr int result_mark = 99;
 [[nodiscard]] skeleton_solver_oracle::case_record make_refused_record(skeleton_solver::input_refusal refusal);
 // The square, refused for too few vertices of its outline.
 [[nodiscard]] skeleton_solver_oracle::case_record make_too_few_vertices_record();
+
+// The session of an opened case that the person has switched to show as recorded.
+[[nodiscard]] skeleton_solver_demo::session make_recorded_session(skeleton_solver_oracle::case_record const& record);
+
+// Updates the solve until the session shows its current outcome, and fails the row after 60 seconds (exit 20).
+void await_current_outcome(skeleton_solver_demo::session& shown, skeleton_solver_demo::solve_worker& worker);
 
 // Moving this vertex of loop 0 to the point.
 [[nodiscard]] skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position);

@@ -2,6 +2,7 @@
 #include "corpus_read.h"
 #include "headless_demo_class_counts.h"
 #include "interactive_demo_rows.h"
+#include "interactive_demo_session_rows.h"
 #include "picture_reading.h"
 #include "replay_source.h"
 #include "test_registry.h"
@@ -74,7 +75,7 @@ void check_canvas_case(skeleton_solver_oracle::index_entry const& entry)
         skeleton_solver_demo::read_replay_case(make_corpus_path(relative));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver_oracle::case_record>(read)) << relative;
     auto const& record = std::get<skeleton_solver_oracle::case_record>(read);
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     std::optional<skeleton_solver_demo::camera> const fitted = skeleton_solver_demo::fit_camera(
         skeleton_solver_demo::get_input(shown),
         {.width = skeleton_solver_demo::canvas_width{1000}, .height = skeleton_solver_demo::canvas_height{1000}});

@@ -1,6 +1,7 @@
 #include "interactive_demo_inspection_fixtures.h"
 
 #include "interactive_demo_edit_rows.h"
+#include "interactive_demo_session_rows.h"
 #include "replay_source.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -55,14 +56,14 @@ skeleton_solver_demo::session make_inspected_session(inspected_case which)
     switch (which)
     {
     case inspected_case::removals:
-        return skeleton_solver_demo::make_replay_session(
+        return make_recorded_session(
             make_inspection_record(make_solved(make_removal_maps(), make_inspection_diagnostics())));
     case inspected_case::intact:
-        return skeleton_solver_demo::make_replay_session(make_inspection_record(make_solved(make_intact_maps(), {})));
+        return make_recorded_session(make_inspection_record(make_solved(make_intact_maps(), {})));
     case inspected_case::mapless:
-        return skeleton_solver_demo::make_replay_session(make_inspection_record(make_solved({}, {})));
+        return make_recorded_session(make_inspection_record(make_solved({}, {})));
     case inspected_case::refused:
-        return skeleton_solver_demo::make_replay_session(
+        return make_recorded_session(
             make_inspection_record(skeleton_solver::input_refusal{.kind = skeleton_solver::refusal_kind::weight_count,
                                                                   .loop = skeleton_solver::loop_index{1},
                                                                   .index = skeleton_solver::input_edge_index{2},
@@ -88,8 +89,8 @@ skeleton_solver_demo::session make_inspected_session(inspected_case which)
 
 skeleton_solver_demo::session make_edited_session()
 {
-    skeleton_solver_demo::session edited = skeleton_solver_demo::make_replay_session(
-        make_inspection_record(make_solved(make_removal_maps(), make_inspection_diagnostics())));
+    skeleton_solver_demo::session edited =
+        make_recorded_session(make_inspection_record(make_solved(make_removal_maps(), make_inspection_diagnostics())));
     skeleton_solver_demo::make_edit(
         edited, skeleton_solver_demo::move_vertex{.vertex = {.loop = skeleton_solver::loop_index{0},
                                                              .vertex = skeleton_solver::input_vertex_index{0}},

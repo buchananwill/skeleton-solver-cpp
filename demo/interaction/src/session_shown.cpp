@@ -32,11 +32,15 @@ shown_origin get_shown_origin(session const& shown)
 
 shown_outcome get_shown_outcome(session const& shown)
 {
-    if (!shown.opened.has_value() || get_shown_origin(shown) != shown_origin::recorded)
+    if (shown.opened && get_shown_origin(shown) == shown_origin::recorded)
+    {
+        return std::cref(shown.opened->outcome);
+    }
+    if (!shown.solved)
     {
         return std::nullopt;
     }
-    return std::cref(shown.opened->outcome);
+    return std::cref(shown.solved->outcome);
 }
 
 std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown)
