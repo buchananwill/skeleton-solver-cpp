@@ -529,5 +529,11 @@ For the lead:
 - **470. Wave 3 is joined on integration/wave-3 at 1320499 (unbuilt; 7,463 manifest rows, nothing lost or repeated
   against either half), with six C4365 literals fixed, and goes to one verifier: `check`, `verify`, `tooling` and
   `viewer check`.** Node 9's half has never been built, so further failures are expected.
+- **471. Joined wave 3 at 1320499 is red in node 9 alone, and one repair goes to a fresh cpp-implementer.** Every test
+  outside `skeleton.interactive_demo` passes on all three presets (5,705 on windows_msvc and windows_clang_sanitised),
+  with `check` and `tooling`. The failures: an AddressSanitizer stack-buffer-overflow read in demo/document
+  `find_case_body` during `input_accepted.plain`; an access violation in the same suite on windows_msvc; one red on
+  linux_gcc_fma, `picking.exterior_node_is_not_picked`; and C4459 at canvas_panel.cpp:54, which stops `viewer check`
+  before the frame check. Record: Saved/Reviews/wave-3-integration/record-joined-1.md.
 
 ## Findings
