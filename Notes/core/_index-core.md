@@ -86,6 +86,9 @@ date: 2026-12-17
   hand where the notes tooling uses a YAML parser.
 - [Anchor pair guard unreached](./ISSUE-unreached-anchor-pair-guard.md): issue: no test reaches coincidence's guard
   against two anchors within the floor.
+- [Snap leaves a phantom in-edge](./ISSUE-snap-phantom-in-edge.md): issue: a node keeps the in-edge of a bisector that
+  was retargeted after its snap.
+- [Snap retry untestable](./ISSUE-snap-retry-untestable.md): issue: no input tells the pair's snap retry from no retry.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
   can fail on.

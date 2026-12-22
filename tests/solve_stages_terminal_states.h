@@ -6,7 +6,6 @@
 #include "step_failure.h"
 
 #include <skeleton_solver/element_ids.h>
-#include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
 #include <cstddef>
@@ -46,23 +45,19 @@ struct added_node
 struct terminal_expectation
 {
     std::optional<skeleton_solver::detail::step_failure_kind> failure;
-    std::vector<int> targets;           // of each edge from the first interior one, -1 for none
-    std::vector<added_node> added;      // the nodes the step appends, in order
-    std::vector<node_in_edges> changed; // the nodes that were there, whose in-edges differ
-    std::vector<int> culled;            // the interior edges that end culled
+    std::vector<std::optional<skeleton_solver::node_id>> targets; // of each edge from the first interior one
+    std::vector<added_node> added;                                // the nodes the step appends, in order
+    std::vector<node_in_edges> changed;                           // the nodes that were there, whose in-edges differ
+    std::vector<skeleton_solver::edge_id> culled;                 // the interior edges that end culled
     std::size_t diagnostics = 0;
     bool is_closed = true; // the step's edges are accepted and retired
-    double tolerance = 0;  // the position's, where it comes from a quotient of a normalised separation
 };
-
-enum class terminal_kind { pair, triangle };
 
 struct terminal_row
 {
     std::string name;
     skeleton_solver::detail::solver_state state;
-    terminal_kind kind;
-    std::vector<int> ids;
+    std::vector<int> ids; // two for the pair's handler, three for the triangle's
     terminal_expectation expected;
 };
 
@@ -71,8 +66,5 @@ struct terminal_row
 [[nodiscard]] skeleton_solver::detail::solver_state make_terminal_state(terminal_setup const& setup);
 // A bisector between walls 2 and 0, clockwise parent 2: the mirror of make_parallel_parented.
 [[nodiscard]] hand_bisector make_right_bisector(skeleton_solver::node_id source, skeleton_solver::vector2 basis);
-[[nodiscard]] hand_bisector make_parented_bisector(skeleton_solver::node_id source, skeleton_solver::vector2 basis,
-                                                   skeleton_solver::clockwise_parent_id clockwise,
-                                                   skeleton_solver::widdershins_parent_id widdershins);
 void check_terminal_row(terminal_row const& row);
 }

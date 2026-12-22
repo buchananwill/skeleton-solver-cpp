@@ -24,6 +24,7 @@
 namespace skeleton_solver::detail
 {
 using wall_offset = strong_value<struct wall_offset_tag, double>; // n . A
+using matrix3_rows = std::array<matrix3_row, 3>;
 
 // One supporting line, n . P - w * t = n . A.
 struct wall_line
@@ -34,20 +35,23 @@ struct wall_line
 
 using wall_lines = std::array<wall_line, 3>;
 
+[[nodiscard]] double determinant3(matrix3_row row0, matrix3_row row1, matrix3_row row2);
+// solveTerminalPoint: absent where the determinant is within its rounding bound.
+[[nodiscard]] std::optional<terminal_solution> solve_terminal_point(graph const& solved,
+                                                                    std::array<exterior_id, 3> parents);
 [[nodiscard]] wall_line make_wall_line(graph const& solved, exterior_id parent);
+[[nodiscard]] matrix3_rows read_rows(wall_lines const& lines);
 // The three equations with the column replaced by the right-hand sides, as Cramer's rule has it.
 [[nodiscard]] matrix3_rows replace_column(wall_lines const& lines, std::size_t column);
 [[nodiscard]] double solve_column(wall_lines const& lines, std::size_t column, double determinant);
-[[nodiscard]] double compute_offset_rounding_bound(matrix3_rows offset_rows, double denominator_sum,
-                                                   terminal_offset offset, double determinant);
+[[nodiscard]] terminal_offset_bound compute_offset_rounding_bound(matrix3_rows offset_rows,
+                                                                  denominator_triple_sum denominator,
+                                                                  offset_time offset, cramer_determinant determinant);
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(terminal_solve_avoids_fusion)
 
-double determinant3(matrix3_rows rows)
+double determinant3(matrix3_row row0, matrix3_row row1, matrix3_row row2)
 {
-    matrix3_row const& row0 = rows[0];
-    matrix3_row const& row1 = rows[1];
-    matrix3_row const& row2 = rows[2];
     return row0[0] * (row1[1] * row2[2] - row1[2] * row2[1]) - row0[1] * (row1[0] * row2[2] - row1[2] * row2[0])
            + row0[2] * (row1[0] * row2[1] - row1[1] * row2[0]);
 }
@@ -56,19 +60,20 @@ std::optional<terminal_solution> solve_terminal_point(graph const& solved, std::
 {
     wall_lines const lines{make_wall_line(solved, parents[0]), make_wall_line(solved, parents[1]),
                            make_wall_line(solved, parents[2])};
-    matrix3_rows const rows{lines[0].row, lines[1].row, lines[2].row};
-    double const determinant = determinant3(rows);
+    matrix3_rows const rows = read_rows(lines);
+    double const determinant = determinant3(rows[0], rows[1], rows[2]);
     double const denominator_sum = compute_determinant3_triple_sum(rows[0], rows[1], rows[2]);
     if (std::fabs(determinant) <= compute_determinant3_rounding_bound(denominator_sum))
     {
         return std::nullopt;
     }
     vector2 const position{.x = solve_column(lines, 0, determinant), .y = solve_column(lines, 1, determinant)};
-    terminal_offset const offset{solve_column(lines, 2, determinant)};
+    offset_time const offset{solve_column(lines, 2, determinant)};
     return terminal_solution{.position = position,
                              .offset = offset,
-                             .offset_rounding_bound = terminal_offset_bound{compute_offset_rounding_bound(
-                                 replace_column(lines, 2), denominator_sum, offset, determinant)}};
+                             .offset_rounding_bound = compute_offset_rounding_bound(
+                                 replace_column(lines, 2), denominator_triple_sum{denominator_sum}, offset,
+                                 cramer_determinant{determinant})};
 }
 
 std::optional<terminal_solution> solve_terminal_triangle(graph const& solved, std::span<edge_id const> ids)
@@ -101,9 +106,14 @@ wall_line make_wall_line(graph const& solved, exterior_id parent)
                      .offset = wall_offset{dot(normal, get_source_position(solved, to_edge_id(parent)))}};
 }
 
+matrix3_rows read_rows(wall_lines const& lines)
+{
+    return matrix3_rows{lines[0].row, lines[1].row, lines[2].row};
+}
+
 matrix3_rows replace_column(wall_lines const& lines, std::size_t column)
 {
-    matrix3_rows replaced{lines[0].row, lines[1].row, lines[2].row};
+    matrix3_rows replaced = read_rows(lines);
     for (std::size_t index = 0; index < replaced.size(); ++index)
     {
         replaced[index][column] = lines[index].offset.value;
@@ -113,15 +123,16 @@ matrix3_rows replace_column(wall_lines const& lines, std::size_t column)
 
 double solve_column(wall_lines const& lines, std::size_t column, double determinant)
 {
-    return determinant3(replace_column(lines, column)) / determinant;
+    matrix3_rows const replaced = replace_column(lines, column);
+    return determinant3(replaced[0], replaced[1], replaced[2]) / determinant;
 }
 
-double compute_offset_rounding_bound(matrix3_rows offset_rows, double denominator_sum, terminal_offset offset,
-                                     double determinant)
+terminal_offset_bound compute_offset_rounding_bound(matrix3_rows offset_rows, denominator_triple_sum denominator,
+                                                    offset_time offset, cramer_determinant determinant)
 {
-    return compute_cramer_quotient_rounding_bound(
+    return terminal_offset_bound{compute_cramer_quotient_rounding_bound(
         numerator_triple_sum{compute_determinant3_triple_sum(offset_rows[0], offset_rows[1], offset_rows[2])},
-        denominator_triple_sum{denominator_sum}, cramer_quotient{offset.value}, cramer_determinant{determinant});
+        denominator, cramer_quotient{offset.value}, determinant)};
 }
 }
 

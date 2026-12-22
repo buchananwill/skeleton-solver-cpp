@@ -115,6 +115,10 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "parallel_closure.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "edge_ray_intersection.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "pair_snap.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "terminal_solve.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "terminal_cases.cpp"

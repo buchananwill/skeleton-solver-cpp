@@ -2,14 +2,12 @@
 
 #include "terminal_cases.h"
 
-#include "arrival.h"
-#include "arrivals.h"
 #include "collision.h"
 #include "collision_event.h"
 #include "edge_queries.h"
-#include "geometry_roles.h"
+#include "edge_ray_intersection.h"
 #include "graph_edits.h"
-#include "ray.h"
+#include "pair_snap.h"
 #include "ray_intersection.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
@@ -18,10 +16,7 @@
 #include "step_failure.h"
 #include "terminal_ladder.h"
 #include "terminal_solve.h"
-#include "tolerance_constants.h"
 #include "vector_math.h"
-#include "wavefront_links.h"
-#include "wavefront_member.h"
 
 #include <array>
 #include <cstddef>
@@ -36,22 +31,22 @@ namespace skeleton_solver::detail
 inline constexpr std::array<std::array<std::size_t, 2>, 6> triangle_pairings{
     {{0, 1}, {1, 2}, {2, 0}, {1, 0}, {2, 1}, {0, 2}}};
 
-[[nodiscard]] colliding_edges make_colliding_edges(std::array<edge_id, 2> ordered);
-[[nodiscard]] bool is_snap_admissible(solver_state const& state, edge_id bisector, node_id candidate,
-                                      ray_distance distance);
-[[nodiscard]] std::optional<node_id> find_snap_target(solver_state const& state, edge_id bisector);
-[[nodiscard]] bool try_snap_edge(solver_state& state, edge_id bisector); // tryAttachEdgeToNode
-[[nodiscard]] bool snap_pair(solver_state& state,
-                             std::array<edge_id, 2> pair); // resolveEdgesPointingAtNodes, the retry
-void close_edges(solver_state& state, std::span<edge_id const> ids);
+enum class ordering_outcome { closed, unpriced };
+
 [[nodiscard]] std::optional<step_failure_kind> terminate_and_close(solver_state& state, std::span<edge_id const> ids,
                                                                    vector2 position);
-[[nodiscard]] step_result<std::optional<collision_event>> find_best_pair_event(solver_state const& state,
-                                                                               std::array<edge_id, 2> ordered);
+[[nodiscard]] step_result<std::optional<collision_event>> find_best_event(priced_events const& priced);
 [[nodiscard]] std::optional<step_failure_kind> handle_colliding_pair(solver_state& state, std::array<edge_id, 2> pair);
 [[nodiscard]] std::optional<step_failure_kind> handle_unpriced_pair(solver_state& state, std::array<edge_id, 2> pair);
+// Prices `ordering` and, where it has a best event, closes `pair` on it.
+[[nodiscard]] step_result<ordering_outcome> close_on_ordering(solver_state& state, std::array<edge_id, 2> pair,
+                                                              colliding_edges ordering);
 [[nodiscard]] std::optional<step_failure_kind> close_on_best_event(solver_state& state, std::array<edge_id, 2> pair,
                                                                    collision_event best);
+[[nodiscard]] edge_id find_leading_source(solver_state const& state, std::array<edge_id, 2> pair);
+// The ladder, a closure applied: what is left to do is the completion's pair, and `unmet` is what no rung gives.
+[[nodiscard]] step_result<std::optional<colliding_edges>>
+climb_to_completion(solver_state& state, std::span<edge_id const> ids, step_failure_kind unmet);
 [[nodiscard]] std::optional<step_failure_kind> climb_pair_ladder(solver_state& state, std::array<edge_id, 2> pair);
 [[nodiscard]] priced_events price_triangle_pairings(solver_state const& state, std::array<edge_id, 3> triangle);
 [[nodiscard]] std::optional<step_failure_kind> climb_triangle_ladder(solver_state& state,
@@ -59,15 +54,12 @@ void close_edges(solver_state& state, std::span<edge_id const> ids);
 
 std::optional<step_failure_kind> handle_pair(solver_state& state, std::array<edge_id, 2> pair)
 {
-    if (snap_pair(state, pair))
+    if (snap_pair(state, pair) == snap_outcome::both_snapped)
     {
         close_edges(state, pair);
         return std::nullopt;
     }
-    ray const first = make_edge_ray(state.graph, pair[0]);
-    ray const second = make_edge_ray(state.graph, pair[1]);
-    intersection_kind const kind =
-        intersect_rays(first, second, state.tolerances.lane, state.tolerances.resolution).kind;
+    intersection_kind const kind = intersect_edge_rays(state, pair).kind;
     if (kind == intersection_kind::head_on)
     {
         cross_wire(state.graph, make_colliding_edges(pair));
@@ -88,101 +80,18 @@ std::optional<step_failure_kind> handle_triangle(solver_state& state, std::array
     {
         return terminate_and_close(state, triangle, solved->position);
     }
-    priced_events const priced = price_triangle_pairings(state, triangle);
+    step_result<std::optional<collision_event>> const priced =
+        find_best_event(price_triangle_pairings(state, triangle));
     if (std::holds_alternative<step_failure_kind>(priced))
     {
         return std::get<step_failure_kind>(priced);
     }
-    std::optional<collision_event> const best = find_best_collision(std::get<std::vector<collision_event>>(priced));
+    auto const& best = std::get<std::optional<collision_event>>(priced);
     if (best.has_value())
     {
         return terminate_and_close(state, triangle, best->position);
     }
     return climb_triangle_ladder(state, triangle);
-}
-
-colliding_edges make_colliding_edges(std::array<edge_id, 2> ordered)
-{
-    return colliding_edges{.instigator = instigator_id{ordered[0]}, .target = collision_target_id{ordered[1]}};
-}
-
-// A snap is a collision at `distance` along the ray: it may not precede the bisector's birth, and a node that is
-// already dated must have the same moment.
-bool is_snap_admissible(solver_state const& state, edge_id bisector, node_id candidate, ray_distance distance)
-{
-    simultaneity_window_length const window{held_simultaneity_window};
-    arrival const snap = make_arrival(state.graph, bisector, distance);
-    if (compare_arrivals(snap, make_birth_arrival(state.graph, bisector), window) == arrival_order::earlier)
-    {
-        return false;
-    }
-    std::optional<arrival> const dated = find_node_birth_arrival(state.graph, candidate);
-    if (!dated.has_value())
-    {
-        return true;
-    }
-    return compare_arrivals(*dated, snap, window) == arrival_order::same;
-}
-
-// The nearest node but the bisector's source, which a snap may reach.
-std::optional<node_id> find_snap_target(solver_state const& state, edge_id bisector)
-{
-    graph const& solved = state.graph;
-    node_id const own_source = get_edge(solved, bisector).source;
-    vector2 const source = get_source_position(solved, bisector);
-    vector2 const basis = get_edge(solved, bisector).basis;
-    std::optional<node_id> nearest;
-    double nearest_distance = positive_infinity;
-    for (std::size_t index = 0; index < solved.nodes.size(); ++index)
-    {
-        node_id const candidate{static_cast<int>(index)};
-        vector2 const separation = subtract(solved.nodes[index].position, source);
-        double const distance = size_of_vector(separation);
-        bool const is_nearer_on_ray = candidate != own_source && distance > 0 && distance < nearest_distance
-                                      && are_directions_same(separation, basis, point_on_ray_sine_bar);
-        if (is_nearer_on_ray && is_snap_admissible(state, bisector, candidate, ray_distance{distance}))
-        {
-            nearest = candidate;
-            nearest_distance = distance;
-        }
-    }
-    return nearest;
-}
-
-bool try_snap_edge(solver_state& state, edge_id bisector)
-{
-    std::optional<node_id> const target = find_snap_target(state, bisector);
-    if (!target.has_value())
-    {
-        return false;
-    }
-    get_edge(state.graph, bisector).target = *target;
-    add_in_edge(get_node(state.graph, *target), bisector);
-    return true;
-}
-
-// True where both edges snap, the one left being tried again as upstream does.
-bool snap_pair(solver_state& state, std::array<edge_id, 2> pair)
-{
-    std::vector<edge_id> unresolved;
-    for (edge_id const bisector : pair)
-    {
-        if (!try_snap_edge(state, bisector))
-        {
-            unresolved.push_back(bisector);
-        }
-    }
-    if (unresolved.empty())
-    {
-        return true;
-    }
-    return unresolved.size() == 1 && try_snap_edge(state, unresolved.front());
-}
-
-void close_edges(solver_state& state, std::span<edge_id const> ids)
-{
-    accept_edges(state, ids);
-    retire_bisectors(state, ids);
 }
 
 std::optional<step_failure_kind> terminate_and_close(solver_state& state, std::span<edge_id const> ids,
@@ -197,10 +106,8 @@ std::optional<step_failure_kind> terminate_and_close(solver_state& state, std::s
     return std::nullopt;
 }
 
-step_result<std::optional<collision_event>> find_best_pair_event(solver_state const& state,
-                                                                 std::array<edge_id, 2> ordered)
+step_result<std::optional<collision_event>> find_best_event(priced_events const& priced)
 {
-    priced_events const priced = collide_interior_edges(state, make_colliding_edges(ordered));
     if (std::holds_alternative<step_failure_kind>(priced))
     {
         return std::get<step_failure_kind>(priced);
@@ -210,15 +117,14 @@ step_result<std::optional<collision_event>> find_best_pair_event(solver_state co
 
 std::optional<step_failure_kind> handle_colliding_pair(solver_state& state, std::array<edge_id, 2> pair)
 {
-    step_result<std::optional<collision_event>> const forward = find_best_pair_event(state, pair);
+    step_result<ordering_outcome> const forward = close_on_ordering(state, pair, make_colliding_edges(pair));
     if (std::holds_alternative<step_failure_kind>(forward))
     {
         return std::get<step_failure_kind>(forward);
     }
-    auto const& best = std::get<std::optional<collision_event>>(forward);
-    if (best.has_value())
+    if (std::get<ordering_outcome>(forward) == ordering_outcome::closed)
     {
-        return close_on_best_event(state, pair, *best);
+        return std::nullopt;
     }
     return handle_unpriced_pair(state, pair);
 }
@@ -231,21 +137,40 @@ std::optional<step_failure_kind> handle_unpriced_pair(solver_state& state, std::
     {
         return apply_closure(state, pair, *closure);
     }
-    step_result<std::optional<collision_event>> const reversed =
-        find_best_pair_event(state, std::array<edge_id, 2>{pair[1], pair[0]});
+    step_result<ordering_outcome> const reversed =
+        close_on_ordering(state, pair, make_colliding_edges(std::array<edge_id, 2>{pair[1], pair[0]}));
     if (std::holds_alternative<step_failure_kind>(reversed))
     {
         return std::get<step_failure_kind>(reversed);
     }
-    auto const& best = std::get<std::optional<collision_event>>(reversed);
-    if (best.has_value())
+    if (std::get<ordering_outcome>(reversed) == ordering_outcome::closed)
     {
-        return close_on_best_event(state, pair, *best);
+        return std::nullopt;
     }
     return climb_pair_ladder(state, pair);
 }
 
-// A co-linear same-direction pair closes on its leading source, the second's where it lies ahead of the first's.
+step_result<ordering_outcome> close_on_ordering(solver_state& state, std::array<edge_id, 2> pair,
+                                                colliding_edges ordering)
+{
+    step_result<std::optional<collision_event>> const priced = find_best_event(collide_interior_edges(state, ordering));
+    if (std::holds_alternative<step_failure_kind>(priced))
+    {
+        return std::get<step_failure_kind>(priced);
+    }
+    auto const& best = std::get<std::optional<collision_event>>(priced);
+    if (!best.has_value())
+    {
+        return ordering_outcome::unpriced;
+    }
+    std::optional<step_failure_kind> const failure = close_on_best_event(state, pair, *best);
+    if (failure.has_value())
+    {
+        return *failure;
+    }
+    return ordering_outcome::closed;
+}
+
 std::optional<step_failure_kind> close_on_best_event(solver_state& state, std::array<edge_id, 2> pair,
                                                      collision_event best)
 {
@@ -253,25 +178,52 @@ std::optional<step_failure_kind> close_on_best_event(solver_state& state, std::a
     {
         return terminate_and_close(state, pair, best.position);
     }
+    edge_id const leading = find_leading_source(state, pair);
+    return apply_closure(state, pair, closure_position{get_source_position(state.graph, leading)});
+}
+
+// The second's where it lies ahead of the first's along the first's basis.
+edge_id find_leading_source(solver_state const& state, std::array<edge_id, 2> pair)
+{
     vector2 const separation =
         subtract(get_source_position(state.graph, pair[1]), get_source_position(state.graph, pair[0]));
-    edge_id const leading = dot(separation, get_edge(state.graph, pair[0]).basis) > 0 ? pair[1] : pair[0];
-    return apply_closure(state, pair, closure_position{get_source_position(state.graph, leading)});
+    return dot(separation, get_edge(state.graph, pair[0]).basis) > 0 ? pair[1] : pair[0];
+}
+
+step_result<std::optional<colliding_edges>> climb_to_completion(solver_state& state, std::span<edge_id const> ids,
+                                                                step_failure_kind unmet)
+{
+    std::optional<terminal_rung> const rung = climb_terminal_ladder(state, ids);
+    if (!rung.has_value())
+    {
+        return unmet;
+    }
+    if (std::holds_alternative<colliding_edges>(*rung))
+    {
+        return std::optional<colliding_edges>{std::get<colliding_edges>(*rung)};
+    }
+    std::optional<step_failure_kind> const failure = apply_closure(state, ids, std::get<closure_position>(*rung));
+    if (failure.has_value())
+    {
+        return *failure;
+    }
+    return std::optional<colliding_edges>{};
 }
 
 std::optional<step_failure_kind> climb_pair_ladder(solver_state& state, std::array<edge_id, 2> pair)
 {
-    std::optional<terminal_rung> const rung = climb_terminal_ladder(state, pair);
-    if (!rung.has_value())
+    step_result<std::optional<colliding_edges>> const climbed =
+        climb_to_completion(state, pair, step_failure_kind::no_pair_event);
+    if (std::holds_alternative<step_failure_kind>(climbed))
     {
-        return step_failure_kind::no_pair_event;
+        return std::get<step_failure_kind>(climbed);
     }
-    if (std::holds_alternative<closure_position>(*rung))
+    auto const& completion = std::get<std::optional<colliding_edges>>(climbed);
+    if (completion.has_value())
     {
-        return apply_closure(state, pair, std::get<closure_position>(*rung));
+        cross_wire(state.graph, *completion);
+        close_edges(state, pair);
     }
-    cross_wire(state.graph, std::get<colliding_edges>(*rung));
-    close_edges(state, pair);
     return std::nullopt;
 }
 
@@ -292,20 +244,20 @@ priced_events price_triangle_pairings(solver_state const& state, std::array<edge
     return events;
 }
 
-// The completion is priced head-on and the whole triangle terminates at that event's point.
 std::optional<step_failure_kind> climb_triangle_ladder(solver_state& state, std::array<edge_id, 3> triangle)
 {
-    std::optional<terminal_rung> const rung = climb_terminal_ladder(state, triangle);
-    if (!rung.has_value())
+    step_result<std::optional<colliding_edges>> const climbed =
+        climb_to_completion(state, triangle, step_failure_kind::no_triangle_event);
+    if (std::holds_alternative<step_failure_kind>(climbed))
     {
-        return step_failure_kind::no_triangle_event;
+        return std::get<step_failure_kind>(climbed);
     }
-    if (std::holds_alternative<closure_position>(*rung))
+    auto const& completion = std::get<std::optional<colliding_edges>>(climbed);
+    if (!completion.has_value())
     {
-        return apply_closure(state, triangle, std::get<closure_position>(*rung));
+        return std::nullopt;
     }
-    collision_event const event = price_head_on_pair(state, std::get<colliding_edges>(*rung));
-    return terminate_and_close(state, triangle, event.position);
+    return terminate_and_close(state, triangle, price_head_on_pair(state, *completion).position);
 }
 }
 

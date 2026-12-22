@@ -3,9 +3,14 @@
 #include "solve_stages_checks.h"
 #include "solver_state.h"
 
+#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
+
+#include <gtest/gtest.h>
+
+#include <cstddef>
 
 namespace skeleton_solver_tests::detail
 {
@@ -32,9 +37,22 @@ solver_state make_ladder_state(ladder_setup const& setup)
 
 hand_bisector make_parallel_parented(node_id source, vector2 basis)
 {
-    return hand_bisector{.source = source,
-                         .clockwise_parent = clockwise_parent_id{edge_id{0}},
-                         .widdershins_parent = widdershins_parent_id{edge_id{2}},
-                         .basis = basis};
+    return make_parented_bisector(source, basis, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{2}});
+}
+
+hand_bisector make_parented_bisector(node_id source, vector2 basis, clockwise_parent_id clockwise,
+                                     widdershins_parent_id widdershins)
+{
+    return hand_bisector{
+        .source = source, .clockwise_parent = clockwise, .widdershins_parent = widdershins, .basis = basis};
+}
+
+void expect_coaxial_completions(solver_state const& state, std::size_t count)
+{
+    ASSERT_EQ(state.diagnostics.size(), count);
+    for (skeleton_solver::diagnostic const& report : state.diagnostics)
+    {
+        EXPECT_EQ(report.kind, skeleton_solver::diagnostic_kind::coaxial_completion);
+    }
 }
 }

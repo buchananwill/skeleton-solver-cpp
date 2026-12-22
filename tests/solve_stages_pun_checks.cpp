@@ -47,6 +47,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_accepted))
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_live_bisector));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edges));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::add_in_edge));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::attach_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::terminate_edges_at_point));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::cross_wire));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::accept_edges));

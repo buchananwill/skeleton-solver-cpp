@@ -44,16 +44,14 @@ terminal_row make_snap_row(std::string name, std::vector<vector2> const& nodes, 
                                                 .bisectors = {make_parallel_parented(node_id{4}, basis),
                                                               make_parallel_parented(node_id{4}, point(0, 1))}},
                                       .turned = {}}),
-        .kind = terminal_kind::pair,
         .ids = {4, 5},
         .expected = {.failure = std::nullopt,
-                     .targets = {4, 4},
+                     .targets = {node_id{4}, node_id{4}},
                      .added = {},
                      .changed = make_terminated_in_edges(std::move(snapped)),
                      .culled = {},
                      .diagnostics = 0,
-                     .is_closed = true,
-                     .tolerance = 0}};
+                     .is_closed = true}};
 }
 
 // Node 5 at (1.5, 1) is dated by a third bisector born there, which a snap must arrive with.
@@ -66,18 +64,18 @@ terminal_row make_dated_snap_row(std::string name, vector2 basis, std::vector<no
                                                               make_parallel_parented(node_id{4}, point(0, 1)),
                                                               make_parallel_parented(node_id{5}, point(0, 1))}},
                                       .turned = {}}),
-        .kind = terminal_kind::pair,
         .ids = {4, 5},
         .expected = {.failure = std::nullopt,
-                     .targets = {4, 4, -1},
+                     .targets = {node_id{4}, node_id{4}, std::nullopt},
                      .added = {},
                      .changed = make_terminated_in_edges(std::move(snapped)),
                      .culled = {},
                      .diagnostics = 0,
-                     .is_closed = true,
-                     .tolerance = 0}};
+                     .is_closed = true}};
 }
 
+// snaps_to_a_node_on_the_ray, nearest_node_wins, first_of_equal_distances_wins and
+// dated_node_at_the_same_moment_is_snapped keep upstream's phantom in-edge: ISSUE-snap-phantom-in-edge.
 void add_pair_snap_rows()
 {
     vector2 const right = point(1, 0);
