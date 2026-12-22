@@ -117,6 +117,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "split_events.cpp"
 #include "split_offset.cpp"
 #include "split_validation.cpp"
+#include "step_driver.cpp"
 #include "step_failure.cpp"
 #include "terminal_cases.cpp"
 #include "terminal_ladder.cpp"

@@ -29,6 +29,7 @@ add_library(skeleton_solver_core STATIC
     src/canonicalise_for_solve.cpp
     src/diagnostic_blocking.cpp
     src/skeleton_hole_count.cpp
+    src/step_driver.cpp
     src/step_failure.cpp
     src/exterior_graph.cpp
     src/graph_edits.cpp
