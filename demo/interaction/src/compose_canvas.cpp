@@ -15,7 +15,6 @@
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_colour.h>
-#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
 #include <vector>
 
@@ -30,7 +29,7 @@ namespace detail
 canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels)
 {
     detail::canvas_composition const composed = detail::make_composition(shown, view);
-    canvas_drawing drawing{.ground = detail::get_ground(composed.solve),
+    canvas_drawing drawing{.ground = detail::get_ground(composed.current_solve),
                            .fill = fill_even_odd(get_input(shown), view),
                            .strokes = {},
                            .dots = {},
@@ -54,9 +53,10 @@ namespace detail
 canvas_composition make_composition(session const& shown, canvas_view view)
 {
     std::optional<shown_solve> const skeleton = find_shown_solve(shown);
+    std::optional<shown_solve> const current = find_current_solve(shown);
     return {.view = view,
-            .solve = find_current_solve(shown),
-            .is_earlier = is_solving(shown),
+            .current_solve = current,
+            .is_earlier = skeleton.has_value() && !current.has_value(),
             .input_lines = make_input_lines(get_input(shown), view),
             .input_points = make_input_points(get_input(shown), view),
             .graph_edges = skeleton ? make_graph_lines(*skeleton, view) : drawn_edges{},

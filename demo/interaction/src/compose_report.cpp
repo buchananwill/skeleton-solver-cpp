@@ -68,14 +68,10 @@ void append_diagnostic_lines(std::vector<skeleton_solver::diagnostic> const& dia
 
 std::vector<report_line> compose_report(session const& shown, skeleton_solver_oracle::case_roster listed)
 {
-    if (is_solving(shown))
+    auto const outcome = get_shown_outcome(shown);
+    if (is_solving(shown) || !outcome)
     {
         return {report_line{.text = "solving", .selects = std::monostate{}}};
-    }
-    auto const outcome = get_shown_outcome(shown);
-    if (!outcome)
-    {
-        return {report_line{.text = "not solved", .selects = std::monostate{}}};
     }
     auto const result = detail::find_current_result(shown);
     bool const is_refusal = !result;

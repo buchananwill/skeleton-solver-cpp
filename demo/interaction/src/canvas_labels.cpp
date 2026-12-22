@@ -41,14 +41,14 @@ void append_id_beside(canvas_drawing& drawing, canvas_point element, std::string
 
 void append_labels(canvas_drawing& drawing, canvas_composition const& composed)
 {
-    if (!composed.solve)
+    if (!composed.current_solve)
     {
         append_index_labels(drawing, composed);
         return;
     }
-    append_vertex_labels(drawing, composed, *composed.solve);
+    append_vertex_labels(drawing, composed, *composed.current_solve);
     append_node_ids(drawing, composed);
-    append_exterior_edge_ids(drawing, composed, *composed.solve);
+    append_exterior_edge_ids(drawing, composed, *composed.current_solve);
     append_interior_edge_ids(drawing, composed);
 }
 

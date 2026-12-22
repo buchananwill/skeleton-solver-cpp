@@ -14,7 +14,6 @@
 #include <optional>
 #include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/number_field.h>
-#include <skeleton_solver_demo/session.h>
 #include <string>
 #include <variant>
 #include <vector>
@@ -36,7 +35,7 @@ void append_interior_lines(skeleton_solver::graph const& stepped, skeleton_solve
 inspection_lines inspect(session const& shown, std::monostate)
 {
     auto const result = find_current_result(shown);
-    auto const stepped = get_shown_graph(shown);
+    auto const stepped = find_current_graph(shown);
     if (!result || !stepped)
     {
         return {};
@@ -54,7 +53,7 @@ inspection_lines inspect(session const& shown, std::monostate)
 inspection_lines inspect(session const& shown, skeleton_solver::node_id selected)
 {
     std::string const name = "node " + std::to_string(selected.value);
-    auto const stepped = get_shown_graph(shown);
+    auto const stepped = find_current_graph(shown);
     auto const held = stepped ? find_stepped_element(stepped->get().nodes, selected.value) : std::nullopt;
     if (!held)
     {
@@ -68,7 +67,7 @@ inspection_lines inspect(session const& shown, skeleton_solver::node_id selected
 inspection_lines inspect(session const& shown, skeleton_solver::edge_id selected)
 {
     std::string const name = "edge " + std::to_string(selected.value);
-    auto const stepped = get_shown_graph(shown);
+    auto const stepped = find_current_graph(shown);
     auto const held = stepped ? find_stepped_element(stepped->get().edges, selected.value) : std::nullopt;
     if (!stepped || !held)
     {

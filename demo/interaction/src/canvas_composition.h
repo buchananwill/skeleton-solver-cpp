@@ -16,8 +16,8 @@ namespace skeleton_solver_demo::detail
 struct canvas_composition
 {
     canvas_view view;
-    std::optional<shown_solve> solve; // the current one, nothing while solving
-    bool is_earlier{};                // the graph's parts below are an earlier outcome's, drawn dimmed
+    std::optional<shown_solve> current_solve;
+    bool is_earlier{}; // the graph's parts below are an earlier outcome's, drawn dimmed
     std::vector<input_line> input_lines;
     std::vector<input_point> input_points;
     drawn_edges graph_edges;

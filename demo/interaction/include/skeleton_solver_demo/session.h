@@ -94,8 +94,8 @@ void show_step(session& changed, std::optional<snapshot_index> step);
 void show_origin(session& changed, shown_origin origin);
 void select_element(session& changed, selection element);
 // The element of the shown result's diagnostic at this place, selected at the result, or nothing where it names none.
-// A place the shown result does not hold changes nothing.
+// A place the shown result does not hold changes nothing, as does every place while solving.
 void select_diagnostic(session& changed, std::size_t place);
-// The vertex or edge a shown refusal names, else its loop, else nothing.
+// The vertex or edge a shown refusal names, else its loop, else nothing; while solving it changes nothing.
 void select_refusal(session& changed);
 }
