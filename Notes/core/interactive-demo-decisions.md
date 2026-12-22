@@ -411,7 +411,9 @@ void select_refusal(session& changed);
     An edge crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a
     square from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
 52. **What cannot be drawn is left out and counted**, as node 4 20: a non-finite point, an element out of range, a
-    line with an unmappable end. A loop with an unmappable vertex is out of the fill, and lines are clipped in doubles.
+    line with an unmappable end. The region is filled whole or not at all, as node 4's `draw_region` does (SSC.D289,
+    Q8): a loop with an unmappable vertex leaves every loop out of the fill, as filling the rest would paint a hole as
+    region. Lines are clipped in doubles.
 53. **Ids are labels that a person switches on, off at the start, and they are in one numbering at a time** (SSC.D203,
     canvas 13 to 17): with a current result the solve's node and edge ids and an `x` on each vertex it removed, else
     the input's vertex indices. No element has two numbers and nothing dimmed has any.
