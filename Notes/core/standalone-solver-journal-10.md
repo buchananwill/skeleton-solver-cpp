@@ -360,5 +360,12 @@ For the lead:
 - **433. The user, 2026-12-22: libpfm is installed in WSL for hardware counters, and counters are recorded on Windows
   only for a gap nothing else explains, run by the user (node 18, question 5).** Decisions still cite the Windows
   presets' times. That WSL's counters count is still unproved.
+- **434. The user, 2026-12-22: ISPC kernels may ship inside `solver/`, switched on by one flag and off by default (node
+  18, question 6).**
+  - Plain C++ for every kernel always stays. Kernels sit in a folder of their own that can be deleted.
+  - By default `solver/` compiles out of the box as standard C++: nobody has to find an off switch or download ISPC.
+  - Switching them on must be easy for a vendoring host, because the user expects such hosts to use ISPC where it gains.
+  - Both forms give identical bits, tested with the flag on and off.
+  - Scope 12, 18 and 45 are reworded when the first kernel is adopted.
 
 ## Findings
