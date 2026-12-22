@@ -526,5 +526,8 @@ For the lead:
   Saved/Reviews/wave-3-integration/record-node7-1.md.
   - C4365 on an int literal initialising an `optional<size_t>` has now broken a first MSVC build in three waves
     (SSC.F134): a lint text rule for it is owed.
+- **470. Wave 3 is joined on integration/wave-3 at 1320499 (unbuilt; 7,463 manifest rows, nothing lost or repeated
+  against either half), with six C4365 literals fixed, and goes to one verifier: `check`, `verify`, `tooling` and
+  `viewer check`.** Node 9's half has never been built, so further failures are expected.
 
 ## Findings
