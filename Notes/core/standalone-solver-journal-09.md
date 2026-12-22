@@ -153,9 +153,10 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
 11. **Units 3 and 4's third revision (SSC.D408):** make an empty edit history unrepresentable (`edit_history` as `first`
     plus `later`, `edits` paralleling `later`); check first that `solve_input` has a sensible default for `first`. It is
     small, and runs beside the wave 2 integration.
-12. **A one-time sweep of the specs' rosters for types whose members must agree (CPS.R68)**, proposed by the lead and
-    not yet ruled on by the user: where one exists, the same class-with-constructor design applies; candidates are for
-    the next session to list, not to change.
+12. **A one-time sweep of the specs' rosters for types whose members must agree (CPS.R68), ordered by the user
+    (SSC.D409):** list each candidate with the invariant it would protect, or the absence of one, judged case by case
+    in both directions (a struct whose members must agree; a class that guards nothing); it changes nothing by itself,
+    and each change is ruled before it is dispatched. Start with the node 7 and node 9 rosters.
 
 ## 5. Open items
 
@@ -911,6 +912,17 @@ For the lead:
     constructor), the pun checks cover the constructor's parameters, the roster section states a class interface, and
     the same default-state check on solve_input applies. session stays a struct; a bare session{} is safe because
     history default-constructs valid.
+- **409. The user, 2026-12-22: The one-time sweep of the rosters for types whose members must agree is ordered, and its
+  principle is stated so it is not applied as dogma.** The user, 2026-12-22: agreed; a best practice turns into a cargo
+  cult if the principle is forgotten and replaced by dogma.
+  - **The principle (@CPS.R67, CPS.R68):** a type becomes a class with a constructor only to protect a named invariant
+    that outside code could otherwise break, such as the agreement of two members; every other type stays an open struct
+    with free functions. Each candidate is judged against its named invariant, in both directions: a struct whose
+    members must agree is a candidate for a class, and a class or accessor pair that guards nothing is a candidate for
+    becoming a struct (CPS.R68, CPS.R69).
+  - The sweep lists candidates with the invariant each would protect, or the absence of one; it changes nothing by
+    itself, and each change is ruled before it is dispatched. It starts with the node 7 and node 9 rosters, whose public
+    types are still unmerged or newest.
 
 ## Findings
 
