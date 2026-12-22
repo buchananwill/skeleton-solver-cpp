@@ -75,11 +75,6 @@ step_result<std::vector<birth_token>> handle_collision_event(solver_state& state
     return sides.has_value() ? bear_collapse(state, layer, site, *sides) : bear_vertex_meeting(state, layer, site);
 }
 
-bool is_split_event(collision_event event)
-{
-    return event.type == collision_type::interior_against_exterior;
-}
-
 step_result<node_id> end_edge_at_position(solver_state& state, edge_id ending, vector2 position)
 {
     return terminate_edges_at_point(state, std::array<edge_id, 1>{ending}, position);

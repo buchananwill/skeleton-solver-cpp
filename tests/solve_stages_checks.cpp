@@ -204,6 +204,13 @@ void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector
     expect_bits(actual.y, expected.y, name + ".y");
 }
 
+void expect_vector_near(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, double tolerance,
+                        std::string_view what)
+{
+    EXPECT_NEAR(actual.x, expected.x, tolerance) << what << ".x";
+    EXPECT_NEAR(actual.y, expected.y, tolerance) << what << ".y";
+}
+
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)
 {
     ASSERT_EQ(actual.edges.size(), expected.edges.size());

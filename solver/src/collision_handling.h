@@ -20,6 +20,4 @@ struct solver_state;
 // guarded. A target that is no bisector must be the wall of a split-typed event.
 [[nodiscard]] step_result<std::vector<birth_token>> handle_collision_event(solver_state& state, layer_links& layer,
                                                                            collision_event event);
-// An event of an instigator against a wall (`interior_against_exterior`).
-[[nodiscard]] bool is_split_event(collision_event event);
 }

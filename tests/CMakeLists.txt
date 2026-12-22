@@ -119,6 +119,7 @@ add_executable(skeleton_solver_tests
     solve_stages_merges_bear_tests.cpp
     solve_stages_merges_whole_tests.cpp
     solve_stages_merges_pun_checks.cpp
+    solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
     solve_stages_layer_pun_checks.cpp
     solve_input_bits.cpp

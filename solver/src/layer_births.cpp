@@ -13,6 +13,7 @@
 #include "solver_state.h"
 #include "stable_sort.h"
 #include "step_failure.h"
+#include "unaccepted_edges.h"
 #include "wavefront_member.h"
 
 #include <algorithm>
@@ -177,14 +178,6 @@ std::vector<birth_token> select_partition_births(solver_state const& state, laye
     std::vector<birth_token> const droppable = find_droppable_births(state, layer, find_repeated_births(layer, sorted));
     std::erase_if(sorted, [&droppable](birth_token token) { return contains_value(droppable, token); });
     return sorted;
-}
-
-std::vector<edge_id> find_unaccepted(solver_state const& state, std::span<edge_id const> members)
-{
-    std::vector<edge_id> unaccepted;
-    std::ranges::copy_if(members, std::back_inserter(unaccepted),
-                         [&state](edge_id member) { return !is_accepted(state, member); });
-    return unaccepted;
 }
 
 // Each birth is linked where its event left it, the moment it has an id, and its id is appended to `ids`.

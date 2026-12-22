@@ -1,3 +1,4 @@
+#include "collision.h"
 #include "collision_event.h"
 #include "collision_handling.h"
 #include "layer_events.h"

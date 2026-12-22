@@ -157,6 +157,8 @@ template <typename Group, typename ReadIds>
 }
 void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
+void expect_vector_near(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, double tolerance,
+                        std::string_view what);
 // Every edge's source, target and basis.
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 // Every field of every interior edge but the max offset, which denormalisation moves.

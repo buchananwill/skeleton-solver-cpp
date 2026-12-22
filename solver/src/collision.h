@@ -26,6 +26,8 @@ using priced_events = step_result<std::vector<collision_event>>;
 [[nodiscard]] bool is_either_accepted(solver_state const& state, colliding_edges pair);
 // An event that is neither phantom nor out of bounds.
 [[nodiscard]] bool is_priced_event(collision_event event);
+// An event of an instigator against a wall (`interior_against_exterior`).
+[[nodiscard]] bool is_split_event(collision_event event);
 // The order a stable sort of events by arrival takes: `first` is exactly earlier than `second`.
 [[nodiscard]] bool precedes_by_arrival(collision_event first, collision_event second);
 // A reflex bisector of primary rank: the instigators that can split.

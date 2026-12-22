@@ -8,6 +8,7 @@
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "step_failure.h"
+#include "step_input.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -27,6 +28,7 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::layer_births;
 using skeleton_solver::detail::layer_links;
 using skeleton_solver::detail::solver_state;
+using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::step_result;
 
 void link_ring_of_two(solver_state& state, beside_member_number member, birth_token token);
@@ -134,5 +136,10 @@ void link_ring_of_two(solver_state& state, beside_member_number member, birth_to
 {
     set_links(state, edge_id{member.value}, clockwise_number{to_token_number(token.value)},
               widdershins_number{to_token_number(token.value)});
+}
+
+id_lists list_children(std::vector<step_input> const& children)
+{
+    return list_id_groups(children, [](step_input const& child) { return child.members; });
 }
 }

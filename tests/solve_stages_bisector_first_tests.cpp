@@ -1,6 +1,7 @@
 #include "bisection.h"
 #include "edge_queries.h"
 #include "solve_stages_bisector_scenes.h"
+#include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_rows.h"
@@ -178,8 +179,7 @@ std::vector<bisector_hole_row> make_hole_bisector_rows()
 
 void check_hole_bisector(bisector_hole_row const& row)
 {
-    solver_state state = make_solver_state(make_wide_holed_boundary());
-    skeleton_solver::detail::initialise_wavefront(state);
+    solver_state state = make_initialised_state(make_wide_holed_boundary());
     expect_basis_near(get_edge(state.graph, row.id).basis, row.basis);
     EXPECT_EQ(skeleton_solver::detail::is_reflex(state, row.id), row.is_reflex);
     expect_max_offset_near(get_interior_edge(state.graph, row.id).max_offset, row.max_offset);

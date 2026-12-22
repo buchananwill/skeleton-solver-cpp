@@ -82,7 +82,6 @@ void add_triangle_rows()
     wall_pair const walls_1_0{.clockwise = clockwise_1, .widdershins = widdershins_0};
     wall_pair const walls_2_1{.clockwise = clockwise_2, .widdershins = widdershins_1};
     wall_pair const walls_0_1{.clockwise = clockwise_0, .widdershins = widdershins_1};
-    wall_pair const walls_3_1{.clockwise = clockwise_3, .widdershins = widdershins_1};
     wall_pair const walls_1_3{.clockwise = clockwise_1, .widdershins = widdershins_3};
     wall_pair const walls_3_0{.clockwise = clockwise_3, .widdershins = widdershins_0};
     std::array<wall_pair, 3> const three_parents{walls_0_2, walls_1_0, walls_2_1};
@@ -132,15 +131,7 @@ void add_triangle_rows()
         // along 4's ray, sqrt(4.25) / 2 from (0.5, 0), where the rates cancel. The bits are the TypeScript's at
         // 6ae0121.
         {.name = "completion_is_priced_head_on_and_all_three_terminate_at_the_midpoint",
-         .state = make_terminal_state(
-             {.scene = {.hand_nodes = {point(0.5, 0), point(1, 2), point(3, 3)},
-                        .bisectors = {make_parented_bisector(node_id{4}, up, walls_0_2.clockwise,
-                                                             walls_0_2.widdershins),
-                                      make_parented_bisector(node_id{5}, point(0, -1), walls_0_1.clockwise,
-                                                             walls_0_1.widdershins),
-                                      make_parented_bisector(node_id{6}, point(1, 0), walls_3_1.clockwise,
-                                                             walls_3_1.widdershins)}},
-              .turned = {}}),
+         .state = make_terminal_state(make_completion_setup()),
          .ids = {4, 5, 6},
          .expected = {.failure = std::nullopt,
                       .targets = {node_id{7}, node_id{7}, node_id{7}},

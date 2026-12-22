@@ -75,6 +75,18 @@ terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vecto
         .turned = std::move(turned)};
 }
 
+terminal_setup make_completion_setup()
+{
+    return terminal_setup{
+        .scene = {.hand_nodes = {point(0.5, 0), point(1, 2), point(3, 3)},
+                  .bisectors = {make_parallel_parented(node_id{4}, point(0, 1)),
+                                make_parented_bisector(node_id{5}, point(0, -1), clockwise_parent_id{edge_id{0}},
+                                                       widdershins_parent_id{edge_id{1}}),
+                                make_parented_bisector(node_id{6}, point(1, 0), clockwise_parent_id{edge_id{3}},
+                                                       widdershins_parent_id{edge_id{1}})}},
+        .turned = {}};
+}
+
 hand_bisector make_right_bisector(node_id source, vector2 basis)
 {
     return make_parented_bisector(source, basis, clockwise_parent_id{edge_id{2}}, widdershins_parent_id{edge_id{0}});

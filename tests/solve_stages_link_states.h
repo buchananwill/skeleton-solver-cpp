@@ -33,6 +33,8 @@ void expect_links(skeleton_solver::detail::solver_state const& state, skeleton_s
 // Sets only a clockwise link, to an edge id that need not be a stored bisector's.
 void set_clockwise_edge(skeleton_solver::detail::solver_state& state, skeleton_solver::edge_id id,
                         skeleton_solver::edge_id target);
+void expect_same_graph_and_acceptance(skeleton_solver::detail::solver_state const& actual,
+                                      skeleton_solver::detail::solver_state const& expected);
 // Links `ring` as one ring: each member's clockwise neighbour is the next, its widdershins one the one before.
 void link_ring(skeleton_solver::detail::solver_state& state, std::vector<int> const& ring);
 
