@@ -1,6 +1,7 @@
 #include "boundary.h"
 #include "boundary_checks.h"
 #include "boundary_rows.h"
+#include "case_options.h"
 #include "corpus_read.h"
 #include "deviation.h"
 #include "same_bits.h"

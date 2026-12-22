@@ -79,6 +79,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "step_failure.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "step_driver.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "exterior_graph.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_edits.cpp"
@@ -110,6 +112,12 @@
 #include "bisection.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_births.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_resolution.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "unaccepted_edges.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_children.cpp"
 #pragma GCC optimize("fp-contract=fast")
@@ -144,6 +152,16 @@
 #include "layer_link_slots.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_link_partitions.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "public_doubles.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_summary.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_pipeline.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_skeleton.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_skeleton_stepped.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "vertex_event.cpp"
 #pragma GCC optimize("fp-contract=fast")

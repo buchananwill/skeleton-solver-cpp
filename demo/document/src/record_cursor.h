@@ -1,7 +1,7 @@
 #pragma once
 
 #include "input_failure.h"
-#include "input_line.h"
+#include "numbered_line.h"
 
 #include <skeleton_solver/strong_value.h>
 
@@ -20,7 +20,7 @@ using token_index = skeleton_solver::strong_value<struct token_index_tag, std::s
 class record_cursor
 {
 public:
-    explicit record_cursor(std::vector<input_line> records);
+    explicit record_cursor(std::vector<numbered_line> records);
 
     [[nodiscard]] bool has_failed() const;
     [[nodiscard]] bool next_word_is(std::string_view word) const;
@@ -34,7 +34,7 @@ private:
     [[nodiscard]] int get_line() const;
     void require_consumed();
 
-    std::vector<input_line> records_;
+    std::vector<numbered_line> records_;
     std::vector<std::string_view> tokens_; // of the record last taken
     record_index next_record_{};
     token_index next_token_{};

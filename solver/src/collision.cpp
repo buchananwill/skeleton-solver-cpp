@@ -325,6 +325,11 @@ bool is_priced_event(collision_event event)
     return event.type != collision_type::phantom_divergent_offset && event.type != collision_type::out_of_bounds;
 }
 
+bool is_split_event(collision_event event)
+{
+    return event.type == collision_type::interior_against_exterior;
+}
+
 bool precedes_by_arrival(collision_event first, collision_event second)
 {
     return compare_by_arrival(first.arrival, second.arrival) == arrival_order::earlier;

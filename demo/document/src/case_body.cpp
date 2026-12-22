@@ -1,7 +1,7 @@
 #include "case_body.h"
 
 #include "input_failure.h"
-#include "input_line.h"
+#include "numbered_line.h"
 #include "record_text.h"
 #include "record_words.h"
 
@@ -16,7 +16,7 @@
 namespace skeleton_solver_demo::detail
 {
 [[nodiscard]] std::variant<case_body, input_failure> end_body(std::vector<std::string_view> const& lines,
-                                                              std::size_t at, std::vector<input_line> records);
+                                                              std::size_t at, std::vector<numbered_line> records);
 
 std::variant<case_body, input_failure> find_case_body(std::string_view text)
 {
@@ -31,7 +31,7 @@ std::variant<case_body, input_failure> find_case_body(std::string_view text)
     {
         return input_failure{.fault = input_fault::wrong_format, .line = 1};
     }
-    std::vector<input_line> records;
+    std::vector<numbered_line> records;
     for (std::size_t at = 1; at < lines.size(); ++at)
     {
         std::string_view const word = get_first_word(lines[at]);
@@ -43,13 +43,13 @@ std::variant<case_body, input_failure> find_case_body(std::string_view text)
         {
             return end_body(lines, at, std::move(records));
         }
-        records.push_back(input_line{.number = static_cast<int>(at) + 1, .text = lines[at]});
+        records.push_back(numbered_line{.number = static_cast<int>(at) + 1, .text = lines[at]});
     }
     return input_failure{.fault = input_fault::missing_end, .line = 0};
 }
 
 std::variant<case_body, input_failure> end_body(std::vector<std::string_view> const& lines, std::size_t at,
-                                                std::vector<input_line> records)
+                                                std::vector<numbered_line> records)
 {
     int const line = static_cast<int>(at) + 1;
     if (lines[at] != end_word)

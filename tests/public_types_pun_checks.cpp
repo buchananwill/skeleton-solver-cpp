@@ -16,6 +16,8 @@
 #include <skeleton_solver/skeleton_hole_count.h>
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/solve_skeleton.h>
+#include <skeleton_solver/solve_skeleton_stepped.h>
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/strip.h>
 #include <skeleton_solver/strip_options.h>
@@ -29,6 +31,7 @@
 #include <skeleton_solver_oracle/index_entry.h>
 #include <skeleton_solver_oracle/number_vector.h>
 #include <skeleton_solver_oracle/read_result.h>
+#include <skeleton_solver_oracle/solve_index.h>
 #include <skeleton_solver_oracle/text_record.h>
 #include <skeleton_solver_oracle/trace.h>
 #include <tuple>
@@ -126,10 +129,11 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::read_boundary_
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::read_boundary_case));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::make_boundary_case_path));
 
-#include <skeleton_solver_oracle/solve_index.h>
-
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::solve_case_entry, family, name, deviation);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::read_solve_index));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::make_solve_case_path));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::make_solve_trace_path));
+
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::solve_skeleton));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::solve_skeleton_stepped));

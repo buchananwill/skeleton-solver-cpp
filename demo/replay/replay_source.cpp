@@ -54,6 +54,11 @@ read_replay_list(std::string const& oracle_directory)
                                                                                skeleton_solver_oracle::read_index);
 }
 
+std::string make_replay_case_path(std::string const& oracle_directory, skeleton_solver_oracle::index_entry const& entry)
+{
+    return oracle_directory + "/" + skeleton_solver_oracle::make_case_path(entry);
+}
+
 solve_input make_solve_input(skeleton_solver_oracle::case_input const& recorded)
 {
     std::vector<input_loop> loops;

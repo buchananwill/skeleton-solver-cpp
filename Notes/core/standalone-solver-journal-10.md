@@ -602,6 +602,11 @@ For the lead:
   session's list (the lead's reading of the user's agreement, stated to them).
 - **487. Both look rows are removed (0fa6802, 6e3e5d8), and the deciding `viewer check` runs on 6e3e5d8 under
   SSC.D486.**
+- **488. Wave 3 is verified at 6e3e5d8 and merged into the arc branch.** `check` and `viewer check` pass on 6e3e5d8, the
+  frame check for the first time with every row; `verify` passed 7,463 on each of the three closing presets with none
+  red and identical pictures at 26278d9, after which only window code, the frame check, their tooling and notes changed;
+  `tooling` passed 590 at 50ce402, after which no Python changed. Records: Saved/Reviews/wave-3-integration/. This
+  closes node 7 units 18 to 21 and node 9 units 5, 7, 8 and 12 to 15.
 
 ## Findings
 

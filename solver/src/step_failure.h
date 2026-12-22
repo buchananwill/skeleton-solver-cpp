@@ -1,10 +1,15 @@
 #pragma once
 
+#include <optional>
 #include <string_view>
 #include <variant>
 
 // The throws that stepAlgorithm catches.
-namespace skeleton_solver::detail
+namespace skeleton_solver
+{
+enum class diagnostic_kind;
+
+namespace detail
 {
 enum class step_failure_kind {
     several_rings,
@@ -25,4 +30,7 @@ template <typename Value>
 using step_result = std::variant<Value, step_failure_kind>;
 
 [[nodiscard]] std::string_view describe_step_failure(step_failure_kind kind); // the diagnostic's detail
+// The diagnostic a refusal adds to the result, and nothing for a failure that is no refusal.
+[[nodiscard]] std::optional<diagnostic_kind> find_refusal_diagnostic(step_failure_kind kind);
+}
 }

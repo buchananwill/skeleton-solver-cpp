@@ -1,6 +1,6 @@
 #include "graph_comparison.h"
 #include "record_values.h"
-#include "value_comparison.h"
+#include "recorded_reading.h"
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
@@ -12,6 +12,7 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
+#include <skeleton_solver_oracle/value_comparison.h>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -57,8 +58,9 @@ std::vector<std::string> find_outcome_differences(skeleton_solver::stepped_solve
     bool const is_expected_solved = std::holds_alternative<skeleton_solver::stepped_solve_result>(expected.outcome);
     if (is_actual_solved && is_expected_solved)
     {
-        detail::compare_results(differences, std::get<skeleton_solver::stepped_solve_result>(actual),
-                                std::get<skeleton_solver::stepped_solve_result>(expected.outcome));
+        detail::compare_results(
+            differences, std::get<skeleton_solver::stepped_solve_result>(actual),
+            detail::read_recorded_result(std::get<skeleton_solver::stepped_solve_result>(expected.outcome)));
     }
     else if (!is_actual_solved && !is_expected_solved)
     {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "default_floor.h"
 #include "solve_stages_causality_checks.h"
 
 #include <skeleton_solver/floor_lengths.h>
@@ -11,7 +12,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-inline constexpr skeleton_solver::perceptual_floor_length default_floor{1e-6};
 inline constexpr skeleton_solver::to_unit_factor caller_units{1};
 
 struct causality_row

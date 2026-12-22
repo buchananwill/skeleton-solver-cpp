@@ -45,6 +45,16 @@ std::vector<skeleton_solver::vector2> make_quadrilateral_outline()
     return {point(0, 0), point(0, 2), point(4, 2), point(4, -3)};
 }
 
+std::vector<skeleton_solver::vector2> make_holed_square_outline()
+{
+    return {point(0, 0), point(0, 6), point(6, 6), point(6, 0)};
+}
+
+std::vector<skeleton_solver::vector2> make_square_hole()
+{
+    return {point(2, 2), point(4, 2), point(4, 4), point(2, 4)};
+}
+
 prepared_boundary make_square_boundary()
 {
     return make_boundary(make_square_outline(), {{.start = skeleton_solver::exterior_id{0}, .count = 4}});
@@ -63,8 +73,9 @@ prepared_boundary make_weighted_boundary()
 
 prepared_boundary make_holed_boundary()
 {
-    return make_holed_quad_boundary(
-        {point(0, 0), point(0, 6), point(6, 6), point(6, 0), point(2, 2), point(4, 2), point(4, 4), point(2, 4)});
+    std::vector<skeleton_solver::vector2> vertices = make_holed_square_outline();
+    std::ranges::copy(make_square_hole(), std::back_inserter(vertices));
+    return make_holed_quad_boundary(std::move(vertices));
 }
 
 prepared_boundary make_holed_quad_boundary(std::vector<skeleton_solver::vector2> vertices)
@@ -202,6 +213,13 @@ void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector
     std::string const name{what};
     expect_bits(actual.x, expected.x, name + ".x");
     expect_bits(actual.y, expected.y, name + ".y");
+}
+
+void expect_vector_near(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, double tolerance,
+                        std::string_view what)
+{
+    EXPECT_NEAR(actual.x, expected.x, tolerance) << what << ".x";
+    EXPECT_NEAR(actual.y, expected.y, tolerance) << what << ".y";
 }
 
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected)

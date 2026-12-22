@@ -1,3 +1,4 @@
+#include "graph_fixtures.h"
 #include "suites.h"
 #include "test_registry.h"
 
@@ -20,8 +21,6 @@ namespace detail
 {
 using skeleton_solver_demo::shown_moment;
 
-enum class culling { live, culled };
-
 struct classify_row
 {
     std::string name;
@@ -36,7 +35,6 @@ void check_culled();
 void check_targeted();
 void check_invalid_id();
 [[nodiscard]] skeleton_solver::edge make_shown(std::optional<int> target);
-[[nodiscard]] skeleton_solver::interior_edge make_record(int id, culling state);
 [[nodiscard]] std::string describe(std::optional<skeleton_solver_demo::element_class> drawn_as);
 void check_rows(std::vector<classify_row> const& rows, skeleton_solver_demo::previous_edges before);
 }
@@ -186,16 +184,6 @@ skeleton_solver::edge make_shown(std::optional<int> target)
         .target = target ? std::optional{skeleton_solver::node_id{*target}} : std::nullopt,
         .basis = {},
     };
-}
-
-skeleton_solver::interior_edge make_record(int id, culling state)
-{
-    return skeleton_solver::interior_edge{.edge_id = skeleton_solver::edge_id{id},
-                                          .clockwise_parent = {},
-                                          .widdershins_parent = {},
-                                          .length = {},
-                                          .max_offset = std::nullopt,
-                                          .culled = state == culling::culled};
 }
 
 std::string describe(std::optional<skeleton_solver_demo::element_class> drawn_as)

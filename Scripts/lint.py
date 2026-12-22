@@ -246,6 +246,13 @@ def window_files(root: Path) -> list[str]:
     return [name for name in listed if lint_files.in_window(name) and lint_files.has_house_suffix(name)]
 
 
+def naming_unit(name: str, report: Report) -> Report:
+    """The file's report with each finding that lies in another file naming the one that was analysed."""
+    found = [finding if finding.path == name else finding._replace(message=f"{finding.message} (analysing {name})")
+             for finding in report.findings]
+    return Report(found, report.refusals)
+
+
 def window_report(toolchain: Toolchain, root: Path, waivers: Sequence[Waiver]) -> Report:
     """What the compiled analysis says of every window file, against the fetched headers, waivers applied. It takes its
     turn at clang as `lint_paths` does."""
@@ -256,7 +263,7 @@ def window_report(toolchain: Toolchain, root: Path, waivers: Sequence[Waiver]) -
         targets = lint_targets.Targets(toolchain, lint_targets.Scope.EVERY_FILE)
         stages = [compiled_passes(toolchain, root, name, lint_files.read_source(root / name), targets)
                   for name in names]
-        reports = programs.parallel_map(run_passes, stages)
+        reports = list(map(naming_unit, names, programs.parallel_map(run_passes, stages)))
     return report_of(root, names, reports, [waiver for waiver in waivers if is_left_to_viewer_check(waiver)])
 
 

@@ -11,6 +11,7 @@
 #include <optional>
 #include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/index_lookup.h>
+#include <skeleton_solver_demo/loop_class.h>
 #include <skeleton_solver_demo/panel_view.h>
 #include <string>
 #include <vector>
@@ -30,7 +31,7 @@ void draw_input_edges(panel_canvas& canvas, input_loops const& loops)
     for (std::size_t place = 0; place < loops.size(); ++place)
     {
         std::vector<skeleton_solver::vector2> const& loop = loops[place];
-        element_class const drawn_as = place == 0 ? element_class::outline : element_class::hole;
+        element_class const drawn_as = get_loop_class(place);
         for (std::size_t at = 0; at < loop.size(); ++at)
         {
             draw_line(canvas, drawn_as,

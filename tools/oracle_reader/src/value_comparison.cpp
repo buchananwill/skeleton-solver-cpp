@@ -1,5 +1,3 @@
-#include "value_comparison.h"
-
 #include "result_names.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -11,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <skeleton_solver_oracle/diagnostic_names.h>
+#include <skeleton_solver_oracle/value_comparison.h>
 #include <string>
 #include <string_view>
 #include <vector>

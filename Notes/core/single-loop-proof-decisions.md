@@ -27,6 +27,8 @@ tests/                        solve_steps_tests, solve_sound_tests, single_loop_
                               skeleton.solve_stages its rows' solve_stages_<feature>_tests.cpp and its pun checks'
                               solve_stages_<feature>_pun_checks.cpp (amended by SSC.D228, SSC.D231, SSC.D262)
                               solve_comparison, solve_invariants, wavefront_invariants, case_solve: each {h,cpp}
+                              trace_boundary_comparison and case_options, each {h,cpp}: one boundary's differences, and
+                              an oracle case's input as a call takes it (amended by SSC.D464)
 tests/parity/main.cpp         skeleton_solver_parity, outside CTest
 tests/oracle/solve/           index.txt, <family>/<name>.case, <family>/<name>.trace
 tools/oracle/                 solve_corpus.mjs, solve_format.mjs, solve_proof.mjs

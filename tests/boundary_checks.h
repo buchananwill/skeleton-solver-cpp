@@ -6,6 +6,7 @@
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
+#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
@@ -13,12 +14,19 @@
 #include <optional>
 #include <span>
 #include <variant>
+#include <vector>
+
+namespace skeleton_solver
+{
+enum class diagnostic_kind;
+struct diagnostic;
+struct hole;
+}
 
 namespace skeleton_solver_oracle
 {
 struct boundary_result;
 struct case_input;
-struct case_loop;
 }
 
 namespace skeleton_solver_tests::detail
@@ -26,7 +34,10 @@ namespace skeleton_solver_tests::detail
 // The case's input, prepared twice: the two answers are asserted identical, and a prepared one to hold the boundary's
 // invariants and the floor it was given.
 [[nodiscard]] skeleton_solver::detail::boundary_outcome prepare_case(skeleton_solver_oracle::case_input const& input);
-[[nodiscard]] std::span<double const> view_weights(skeleton_solver_oracle::case_loop const& given);
+[[nodiscard]] std::vector<skeleton_solver::diagnostic_kind>
+list_kinds(std::span<skeleton_solver::diagnostic const> reports);
+// The options of an outline with `holes`, which outlive them, and every other setting the default.
+[[nodiscard]] skeleton_solver::solve_options make_holed_options(std::span<skeleton_solver::hole const> holes);
 // A refusal as a comparison reads it: by kind, loop and no index.
 [[nodiscard]] skeleton_solver::input_refusal
 make_expected_refusal(skeleton_solver::refusal_kind kind,

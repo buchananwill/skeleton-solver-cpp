@@ -1,7 +1,7 @@
 #include "record_cursor.h"
 
 #include "input_failure.h"
-#include "input_line.h"
+#include "numbered_line.h"
 #include "record_text.h"
 
 #include <optional>
@@ -11,7 +11,7 @@
 
 namespace skeleton_solver_demo::detail
 {
-record_cursor::record_cursor(std::vector<input_line> records) : records_(std::move(records)) {}
+record_cursor::record_cursor(std::vector<numbered_line> records) : records_(std::move(records)) {}
 
 bool record_cursor::has_failed() const
 {

@@ -38,7 +38,6 @@ struct far_walls
     widdershins_parent_id widdershins;
 };
 
-[[nodiscard]] bool is_split_event(collision_event event);
 [[nodiscard]] step_result<node_id> end_edge_at_position(solver_state& state, edge_id ending, vector2 position);
 [[nodiscard]] std::array<bisection, 2> make_instigator_bisections(graph const& solved, resolution_site site,
                                                                   far_walls beyond);
@@ -74,11 +73,6 @@ step_result<std::vector<birth_token>> handle_collision_event(solver_state& state
     }
     std::optional<collapse_sides> const sides = find_collapse_sides(state, event.edges);
     return sides.has_value() ? bear_collapse(state, layer, site, *sides) : bear_vertex_meeting(state, layer, site);
-}
-
-bool is_split_event(collision_event event)
-{
-    return event.type == collision_type::interior_against_exterior;
 }
 
 step_result<node_id> end_edge_at_position(solver_state& state, edge_id ending, vector2 position)

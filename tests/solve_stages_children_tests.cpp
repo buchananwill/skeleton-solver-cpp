@@ -5,7 +5,6 @@
 #include "solve_stages_link_states.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
-#include "step_input.h"
 #include "test_registry.h"
 
 #include <gtest/gtest.h>
@@ -21,9 +20,6 @@ using skeleton_solver::detail::child_group;
 using skeleton_solver::detail::layer_births;
 using skeleton_solver::detail::partition_birth_ids;
 using skeleton_solver::detail::solver_state;
-using skeleton_solver::detail::step_input;
-
-using id_lists = std::vector<std::vector<int>>;
 
 // Groups of ids, the outgoing list and the partition births, with the children that should result as lists of members.
 struct child_row
@@ -39,8 +35,6 @@ void check_child_order(child_row const& row);
 void check_one_child_where_no_partition_was_born();
 void check_children_are_the_rings_ordered_by_claim();
 void check_children_list_members_in_outgoing_order();
-
-[[nodiscard]] id_lists list_children(std::vector<step_input> const& children);
 
 void add_children_rows()
 {
@@ -99,11 +93,6 @@ void add_children_rows()
              check_children_are_the_rings_ordered_by_claim);
     add_test("skeleton.solve_stages.births.children.one_ring.members_in_outgoing_order",
              check_children_list_members_in_outgoing_order);
-}
-
-id_lists list_children(std::vector<step_input> const& children)
-{
-    return list_id_groups(children, [](step_input const& child) { return child.members; });
 }
 
 void check_child_order(child_row const& row)

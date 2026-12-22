@@ -1,5 +1,6 @@
 #include "solve_invariants_rows.h"
 
+#include "diagnostic_construction.h"
 #include "edge_queries.h"
 #include "oracle_reader_outcome_rows.h"
 #include "vector_math.h"
@@ -19,7 +20,6 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::clockwise_parent_id;
-using skeleton_solver::diagnostic;
 using skeleton_solver::diagnostic_kind;
 using skeleton_solver::edge;
 using skeleton_solver::edge_id;
@@ -205,7 +205,7 @@ std::optional<node_id> find_farthest_wall_node(graph const& solved, exterior_id 
 
 void add_diagnostic(solve_result& result, diagnostic_kind kind)
 {
-    result.diagnostics.push_back(diagnostic{.kind = kind, .detail = {}, .causality = std::nullopt});
+    result.diagnostics.push_back(skeleton_solver::detail::make_diagnostic(kind, {}));
 }
 
 void change_incomplete(solve_result& result)

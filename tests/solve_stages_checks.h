@@ -34,6 +34,8 @@ inline constexpr double diagonal_unit = 0.7071067811865476;
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_square_outline(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_l_outline(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_quadrilateral_outline(); // (0, 0), (0, 2), (4, 2), (4, -3)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_holed_square_outline();  // (0, 0), (0, 6), (6, 6), (6, 0)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_square_hole();           // (2, 2), (4, 2), (4, 4), (2, 4)
 
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary();
@@ -157,6 +159,8 @@ template <typename Group, typename ReadIds>
 }
 void expect_bits(double actual, double expected, std::string_view what);
 void expect_same_vector(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, std::string_view what);
+void expect_vector_near(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected, double tolerance,
+                        std::string_view what);
 // Every edge's source, target and basis.
 void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 // Every field of every interior edge but the max offset, which denormalisation moves.

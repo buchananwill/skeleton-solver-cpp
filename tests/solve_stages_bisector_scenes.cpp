@@ -41,8 +41,7 @@ skeleton_solver::detail::solver_state make_state_with_parent_bases(
 
 void expect_basis_near(skeleton_solver::vector2 actual, skeleton_solver::vector2 expected)
 {
-    EXPECT_NEAR(actual.x, expected.x, decimal_tolerance) << "basis.x";
-    EXPECT_NEAR(actual.y, expected.y, decimal_tolerance) << "basis.y";
+    expect_vector_near(actual, expected, decimal_tolerance, "basis");
 }
 
 void expect_max_offset_near(std::optional<skeleton_solver::offset_time> actual, std::optional<double> expected)
