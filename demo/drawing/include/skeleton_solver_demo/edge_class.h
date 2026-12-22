@@ -15,6 +15,9 @@ enum class element_class;
 
 enum class shown_moment { step, result };
 
+// The largest component of a basis that gives the stub of an edge without a target its direction.
+inline constexpr double farthest_basis = 2.0;
+
 // The edges of the step before, from step 1.
 using previous_edges = std::optional<std::span<skeleton_solver::edge const>>;
 

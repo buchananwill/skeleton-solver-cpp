@@ -1,6 +1,7 @@
 #include "corpus_path.h"
 #include "corpus_read.h"
 #include "expect_read.h"
+#include "headless_demo_class_counts.h"
 #include "picture_reading.h"
 #include "replay_source.h"
 #include "suites.h"
@@ -44,9 +45,6 @@ void check_solved_panels(skeleton_solver_oracle::case_record const& record,
                          skeleton_solver::stepped_solve_result const& stepped, drawn_page const& page);
 void check_step_panels(class_counts const& inputs, skeleton_solver::stepped_solve_result const& stepped,
                        drawn_page const& page);
-[[nodiscard]] class_counts count_input_edges(skeleton_solver_oracle::case_input const& input);
-void add_interior_edges(class_counts& counts, skeleton_solver::graph const& graph, std::string const& stub,
-                        std::optional<std::span<skeleton_solver::edge const>> before);
 [[nodiscard]] std::string expect_live_class(skeleton_solver::graph const& graph, std::size_t at,
                                             std::optional<std::span<skeleton_solver::edge const>> before);
 void check_report(std::string_view case_text, drawn_page const& page);

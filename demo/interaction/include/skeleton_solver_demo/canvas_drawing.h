@@ -11,6 +11,7 @@
 
 namespace skeleton_solver_demo
 {
+struct session;
 struct solve_input;
 
 using canvas_row = skeleton_solver::strong_value<struct canvas_row_tag, int>;
@@ -73,4 +74,7 @@ inline constexpr std::size_t max_fill_crossings = 4'194'304;
 // edges cross more row centres than max_fill_crossings: a refusal, never a failed allocation. Spans are by row and
 // then by left.
 [[nodiscard]] std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view);
+// Strokes come as input edges, graph edges and then marks, and dots as zero-length edges, graph nodes, input handles
+// and then marks, the order they are painted in; a selected element keeps its class and takes emphasis::selected.
+[[nodiscard]] canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels);
 }

@@ -31,7 +31,6 @@ map_element(panel_view view, skeleton_solver::graph const& graph,
             std::variant<skeleton_solver::edge_id, skeleton_solver::node_id> element);
 
 inline constexpr double stub_length = 400.0;
-inline constexpr double farthest_basis = 2.0; // the largest component of a basis that gives a stub its direction
 
 void draw_interior_edges(panel_canvas& canvas, skeleton_solver::graph const& graph, previous_edges before)
 {

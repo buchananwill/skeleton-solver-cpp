@@ -1,3 +1,5 @@
+#include "shown_result.h"
+
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/input_refusal.h>
@@ -58,8 +60,8 @@ std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_gr
         return std::nullopt;
     }
     skeleton_solver::stepped_solve_result const& outcome = stepped->get();
-    bool const is_snapshot = shown.step.has_value() && shown.step->value < outcome.snapshots.size();
-    return std::cref(is_snapshot ? outcome.snapshots[shown.step->value] : outcome.result.graph);
+    std::optional<std::size_t> const snapshot = detail::find_shown_snapshot(shown);
+    return std::cref(snapshot ? outcome.snapshots[*snapshot] : outcome.result.graph);
 }
 
 void show_step(session& changed, std::optional<snapshot_index> step)

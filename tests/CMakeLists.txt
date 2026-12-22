@@ -160,6 +160,10 @@ add_executable(skeleton_solver_tests
     interactive_demo_fill_rows.cpp
     interactive_demo_look_tests.cpp
     interactive_demo_look_rows.cpp
+    interactive_demo_canvas_fixtures.cpp
+    interactive_demo_canvas_tests.cpp
+    interactive_demo_canvas_selection_tests.cpp
+    interactive_demo_numbering_tests.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
