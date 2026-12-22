@@ -9,10 +9,8 @@
 #include <skeleton_solver/canonicalise_for_solve.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
-#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
-#include <skeleton_solver/winding_policy.h>
 
 #include <gtest/gtest.h>
 
@@ -43,7 +41,6 @@ void check_vertex_sum(outline_size outer, hole_size inner, input_refusal const& 
 void check_loop_count(std::size_t hole_count, input_refusal const& expected);
 void check_for_solve_size(std::size_t vertex_count, input_refusal const& expected);
 void check_refused_environment(refused_change const& row);
-[[nodiscard]] skeleton_solver::solve_options make_holed_options(std::span<skeleton_solver::hole const> holes);
 
 inline constexpr std::array<vector2, 4> environment_square{
     {{.x = 0, .y = 0}, {.x = 0, .y = 1}, {.x = 1, .y = 1}, {.x = 1, .y = 0}}};
@@ -111,15 +108,6 @@ void check_for_solve_size(std::size_t vertex_count, input_refusal const& expecte
     std::vector<vector2> const vertices(vertex_count);
     std::array<double, 1> const weights{1};
     expect_refused_as(skeleton_solver::canonicalise_for_solve(vertices, weights), expected);
-}
-
-skeleton_solver::solve_options make_holed_options(std::span<skeleton_solver::hole const> holes)
-{
-    return skeleton_solver::solve_options{.weights = {},
-                                          .holes = holes,
-                                          .perceptual_floor = std::nullopt,
-                                          .noise_floor = std::nullopt,
-                                          .winding = skeleton_solver::winding_policy::normalise};
 }
 
 void add_refused_environment_row(refused_change const& row)
