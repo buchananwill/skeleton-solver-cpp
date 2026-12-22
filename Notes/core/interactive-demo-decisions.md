@@ -240,11 +240,22 @@ void select_refusal(session& changed);
 **The canvas's headers of this target**, `canvas_view.h`, `pointer.h`, `canvas_drawing.h` and `canvas_look.h`, are in
 [canvas](./interactive-demo-canvas-decisions.md) §1.
 
+`demo/interaction/include/skeleton_solver_demo/report_line.h`
+
+```cpp
+using diagnostic_place = strong_value<struct diagnostic_place_tag, std::size_t>;
+struct refusal_place {};
+using report_target = std::variant<std::monostate, diagnostic_place, refusal_place>; // what a press selects
+struct report_line { std::string text; report_target selects; };
+```
+
 `demo/interaction/include/skeleton_solver_demo/inspection.h`
 
 ```cpp
 [[nodiscard]] std::vector<std::string> compose_inspection(session const& shown); // of what is selected
-[[nodiscard]] std::vector<std::string> compose_report(session const& shown);     // the report's lines (SSC.D380)
+// The report's lines (SSC.D380), each saying what a press on it selects (viewer 22); `listed` is the roster of the
+// case list's entry that the case was opened from, `none` otherwise, and the session holds none (SSC.D289 Q4).
+[[nodiscard]] std::vector<report_line> compose_report(session const& shown, skeleton_solver_oracle::case_roster listed);
 [[nodiscard]] skeleton_solver::removed_vertex_count count_removed_vertices(session const& shown); // of every loop
 ```
 
