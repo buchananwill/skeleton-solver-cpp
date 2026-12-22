@@ -18,7 +18,7 @@
 namespace skeleton_solver_demo::detail
 {
 void frame_camera(viewer_state& state);
-[[nodiscard]] ImVec2 get_item_extent(ImVec2 canvas_extent);
+[[nodiscard]] ImVec2 get_item_extent(ImVec2 extent);
 
 void draw_canvas_panel(viewer_state& state, pixel_length height_below)
 {
@@ -51,8 +51,8 @@ void frame_camera(viewer_state& state)
 }
 
 // Dear ImGui takes no item of no size.
-ImVec2 get_item_extent(ImVec2 canvas_extent)
+ImVec2 get_item_extent(ImVec2 extent)
 {
-    return ImVec2{(std::max)(canvas_extent.x, 1.0F), (std::max)(canvas_extent.y, 1.0F)};
+    return ImVec2{(std::max)(extent.x, 1.0F), (std::max)(extent.y, 1.0F)};
 }
 }

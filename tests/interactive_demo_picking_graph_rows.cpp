@@ -39,7 +39,11 @@ std::vector<picking_row> make_graph_picking_rows()
          .shown = solved,
          .pointer = {.x = 0.04, .y = 0},
          .expected = skeleton_solver::node_id{7}},
-        {.name = "exterior_node_is_not_picked", .shown = solved, .pointer = {.x = 1, .y = 2}, .expected = {}},
+        // Node 1 would win as a point, so the pick falls to the dot that edge 9's stub from it makes.
+        {.name = "exterior_node_is_not_picked",
+         .shown = solved,
+         .pointer = {.x = 1, .y = 2},
+         .expected = skeleton_solver::edge_id{9}},
         {.name = "graph_edge",
          .shown = solved,
          .pointer = {.x = 1, .y = 1.03},

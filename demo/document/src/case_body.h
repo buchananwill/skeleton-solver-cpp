@@ -1,7 +1,7 @@
 #pragma once
 
 #include "input_failure.h"
-#include "input_line.h"
+#include "numbered_line.h"
 
 #include <skeleton_solver_demo/input_file.h>
 #include <string_view>
@@ -13,7 +13,7 @@ namespace skeleton_solver_demo::detail
 // The records that open a case, from after its first line to its `end` or its `outcome`.
 struct case_body
 {
-    std::vector<input_line> records;
+    std::vector<numbered_line> records;
     case_ending ending{};
 };
 
