@@ -23,6 +23,10 @@ All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that retu
 ```cpp
 using closure_position = strong_value<struct closure_position_tag, vector2>;
 using terminal_rung = std::variant<closure_position, colliding_edges>; // a closure, or the completion's pair
+// terminal_ladder.h (amended by SSC.D414): the pair in the order given, the first instigating; acceptAll with
+// retireBisectors
+colliding_edges make_colliding_edges(std::array<edge_id, 2> ordered);
+void close_edges(solver_state& state, std::span<edge_id const> ids);
 std::vector<exterior_id> find_distinct_parents(graph const& solved, std::span<edge_id const> ids);
 std::optional<closure_position> find_degenerate_closure(solver_state const& state, std::span<edge_id const> ids);
 std::optional<terminal_rung> climb_terminal_ladder(solver_state& state, std::span<edge_id const> ids);

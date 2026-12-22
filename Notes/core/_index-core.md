@@ -48,6 +48,8 @@ date: 2026-12-17
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
   and their order and the layer.
+- [Single-loop layer](./single-loop-layer-decisions.md): node 7's component spec, split from events: the links of a
+  layer and the generic layer.
 - [Single-loop terminal cases](./single-loop-terminal-decisions.md): node 7's component spec, split from events: the
   pair, the triangle and their ladder.
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
@@ -89,6 +91,8 @@ date: 2026-12-17
 - [Snap leaves a phantom in-edge](./ISSUE-snap-phantom-in-edge.md): issue: a node keeps the in-edge of a bisector that
   was retargeted after its snap.
 - [Snap retry untestable](./ISSUE-snap-retry-untestable.md): issue: no input tells the pair's snap retry from no retry.
+- [Known-defect label on an edited case untested](./ISSUE-known-defect-label-edited-case-untested.md): issue: no
+  row can fail on the label's edited-case condition before node 7.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
   can fail on.

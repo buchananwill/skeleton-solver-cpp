@@ -51,7 +51,7 @@ std::vector<report_row> make_report_rows()
          .listed = skeleton_solver_oracle::case_roster::known_defect,
          .expected = {{.text = "refused weight_count, loop 1, edge 2", .selects = refusal_place{}},
                       known_defect_label}},
-        // Before node 7 an edited case has no outcome, so these rows stop at `not solved` and never reach the label.
+        // These rows stop before the label: Notes/core/ISSUE-known-defect-label-edited-case-untested.md (CT.R15).
         {.name = "known_defect_edited_case_shows_no_record_and_no_label",
          .shown = inspected_case::edited,
          .listed = skeleton_solver_oracle::case_roster::known_defect,

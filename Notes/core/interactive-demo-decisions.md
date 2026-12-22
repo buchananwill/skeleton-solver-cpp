@@ -236,6 +236,7 @@ struct session
 [[nodiscard]] session make_replay_session(skeleton_solver_oracle::case_record const& record);
 [[nodiscard]] std::variant<session, source_failure> open_session(std::string const& path);
 [[nodiscard]] solve_input const& get_input(session const& shown);
+[[nodiscard]] shown_origin get_shown_origin(session const& shown); // recorded while the record shows, SSC.D406
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>> get_shown_outcome(
     session const& shown);
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown);
