@@ -206,6 +206,16 @@ class WholeTreeTest(ScratchRepository):
             report = lint.window_report(TOOLCHAIN, self.root, [])
         self.assertEqual(report, lint.Report([found], ["clang-tidy failed on a.cpp"]))
 
+    def test_a_window_finding_in_another_file_names_each_file_whose_analysis_said_it(self):
+        self.write("demo/viewer/a.cpp", "int f();\n")
+        self.write("demo/viewer/b.cpp", "int g();\n")
+        header = Finding("C:/sdk/include/exception", 108, "clang-analyzer-cplusplus.InnerPointer", "used after")
+        with mock.patch.object(lint_tidy, "tidy_findings", return_value=[header]), \
+                mock.patch.object(lint_tidy, "unreached_findings", return_value=[]):
+            report = lint.window_report(TOOLCHAIN, self.root, [])
+        self.assertEqual(report.findings, [header._replace(message="used after (analysing demo/viewer/a.cpp)"),
+                                           header._replace(message="used after (analysing demo/viewer/b.cpp)")])
+
     def test_a_waiver_is_not_called_stale_where_its_pass_could_not_run(self):
         self.write("solver/src/a.cpp", "long f();\n")
         waivers = [Waiver("solver/src/a.cpp", "google-runtime-int", "long f();", "the host's type")]

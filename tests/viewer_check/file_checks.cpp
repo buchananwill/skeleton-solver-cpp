@@ -119,7 +119,7 @@ std::optional<source_failure> find_failed_named_save_row(std::string const& png_
     viewer_state state = make_starting_state();
     state.fields.save.value = directory.string() + "saved-\xC3\xA9.case";
     save_input(state);
-    if (!std::filesystem::exists(expected))
+    if (!std::filesystem::exists(expected, ignored))
     {
         return source_failure{.message = "a non-ASCII save path made no file of that name: " + state.message.value};
     }
