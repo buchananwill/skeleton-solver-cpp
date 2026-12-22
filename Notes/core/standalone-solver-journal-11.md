@@ -161,4 +161,13 @@ spent worktrees (SSC.D265).
 
 ## Decisions
 
+- **490. The user, 2026-12-22: Wave 4 is dispatched as six drafts written side by side, ahead of every build.**
+  - A: node 7 unit 22. B: node 9 unit 16, with `solve_stepped`. C: node 9 units 17 and 19. D: node 9 unit 18. E: node 9
+    unit 20. F: the two lint rules of SSC.D473.
+  - C, D and E are written against the specs' rosters before unit 16 is built, as wave 3 was (SSC.D445); the user
+    accepts the repair risk.
+  - Node 7 unit 23 is written after unit 22, and unit 24 after unit 16, which owns `solve_stepped`.
+  - Each branch is cut from the arc head into Saved/worktrees, gets both reviews, and merges in dependency order: 22;
+    16, 17 and 19, 18, 20.
+
 ## Findings
