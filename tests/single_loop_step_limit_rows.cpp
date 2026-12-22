@@ -1,24 +1,18 @@
 #include "bisection.h"
 #include "boundary.h"
 #include "boundary_checks.h"
-#include "case_options.h"
-#include "case_solve.h"
-#include "finding_lines.h"
+#include "case_observation.h"
 #include "single_loop_rows.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
-#include "solve_pipeline.h"
 #include "solver_state.h"
 #include "step_driver.h"
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
-#include "unsettled_doubles.h"
 
-#include <skeleton_solver/solve_options.h>
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_result.h>
-#include <skeleton_solver/stepped_solve_result.h>
-#include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
 
@@ -32,17 +26,8 @@
 
 namespace skeleton_solver_tests::detail
 {
-void check_invariant_row(listed_case const& listed);
 void check_step_limit_row(listed_case const& listed);
 void check_exhausted_solve(listed_case const& listed);
-
-void add_invariant_rows(std::vector<listed_case> const& listed)
-{
-    for (listed_case const& each : listed)
-    {
-        add_test("skeleton.single_loop.invariants." + each.id.value, [each] { check_invariant_row(each); });
-    }
-}
 
 void add_step_limit_rows(std::vector<listed_case> const& listed)
 {
@@ -62,23 +47,6 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
     }
 }
 
-void check_invariant_row(listed_case const& listed)
-{
-    std::optional<skeleton_solver_oracle::case_record> const record = read_listed_case(listed);
-    if (!record)
-    {
-        return;
-    }
-    skeleton_solver::stepped_solve_outcome const outcome = solve_case(record->input);
-    // A refusal holds no double.
-    if (std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome))
-    {
-        std::vector<std::string> const found =
-            find_unsettled_doubles(std::get<skeleton_solver::stepped_solve_result>(outcome));
-        EXPECT_TRUE(found.empty()) << join_findings(found);
-    }
-}
-
 void check_step_limit_row(listed_case const& listed)
 {
     std::optional<skeleton_solver_oracle::case_record> const record = read_listed_case(listed);
@@ -91,13 +59,9 @@ void check_step_limit_row(listed_case const& listed)
         [&boundaries](skeleton_solver::detail::solver_state const& /*state*/,
                       std::span<skeleton_solver::detail::step_input const> /*inputs*/,
                       std::span<skeleton_solver::detail::step_failure_kind const> /*failures*/) { ++boundaries; };
-    skeleton_solver::solve_outcome const outcome =
-        call_with_case_input(record->input, [&observer](std::span<skeleton_solver::vector2 const> outline,
-                                                        skeleton_solver::solve_options const& options) {
-            return skeleton_solver::detail::solve_observed(outline, options, observer);
-        });
+    skeleton_solver::solve_outcome const outcome = observe_case(record->input, observer);
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::solve_result>(outcome));
-    auto const& solved = std::get<skeleton_solver::solve_result>(outcome).graph;
+    skeleton_solver::graph const& solved = std::get<skeleton_solver::solve_result>(outcome).graph;
     ASSERT_GT(boundaries, std::size_t{0});
     int const limit = skeleton_solver::detail::make_step_limit(solved).value;
     // The first boundary precedes the first step.

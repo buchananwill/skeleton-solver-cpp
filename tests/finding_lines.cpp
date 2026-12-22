@@ -4,8 +4,12 @@
 
 #include <skeleton_solver/element_ids.h>
 
+#include <gtest/gtest.h>
+
+#include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -19,6 +23,16 @@ std::string join_findings(std::vector<std::string> const& found)
         joined += "\n  " + finding;
     }
     return joined;
+}
+
+void expect_no_findings(std::vector<std::string> const& found, std::string_view what)
+{
+    EXPECT_TRUE(found.empty()) << what << ":\n" << join_findings(found);
+}
+
+void append_findings(std::vector<std::string>& found, std::vector<std::string> more)
+{
+    found.insert(found.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
 }
 
 std::string spell_edge(skeleton_solver::edge_id id)

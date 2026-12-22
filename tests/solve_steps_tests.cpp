@@ -1,13 +1,14 @@
 // skeleton.solve_steps: a case whose bits are expectations solves to them, at every step (single-loop proof
 // decisions 7, 11, 12 and 13).
+#include "case_observation.h"
 #include "case_options.h"
 #include "case_solve.h"
 #include "corpus_read.h"
 #include "finding_lines.h"
+#include "repeated_solve.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
 #include "solve_comparison.h"
-#include "solve_pipeline.h"
 #include "solver_state.h"
 #include "step_driver.h"
 #include "step_failure.h"
@@ -49,20 +50,18 @@ void check_repeated_solves(skeleton_solver_oracle::case_input const& input, step
 void check_last_snapshot(skeleton_solver_oracle::case_input const& input, stepped_solve_result const& solved);
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input);
 [[nodiscard]] std::vector<std::string> find_boundary_breaches(skeleton_solver_oracle::case_input const& input);
-void expect_no_findings(std::vector<std::string> const& found, std::string const& what);
 }
 
 namespace skeleton_solver_tests
 {
 void add_solve_steps_tests()
 {
+    std::vector<std::string> const known_reds = detail::list_known_red_rows();
     for (detail::listed_case const& listed : detail::list_solve_cases())
     {
-        if (detail::has_step_row(listed))
+        if (detail::has_step_row(listed, known_reds))
         {
-            std::string const name =
-                "skeleton.solve_steps." + std::string{detail::spell(listed.origin)} + "." + listed.id.value;
-            add_test(name, [listed] { detail::check_step_row(listed); });
+            add_test(detail::make_row_name("solve_steps", listed), [listed] { detail::check_step_row(listed); });
         }
     }
 }
@@ -90,8 +89,8 @@ void check_step_row(listed_case const& listed)
 
 void check_repeated_solves(skeleton_solver_oracle::case_input const& input, stepped_solve_outcome const& outcome)
 {
+    expect_identical_second_solve(input, outcome);
     skeleton_solver_oracle::case_record const first{.input = input, .outcome = outcome};
-    expect_no_findings(skeleton_solver_oracle::find_outcome_differences(solve_case(input), first), "a second solve");
     skeleton_solver::solve_outcome plain = call_with_case_input(
         input, [](std::span<skeleton_solver::vector2 const> outline, skeleton_solver::solve_options const& options) {
             return skeleton_solver::solve_skeleton(outline, options);
@@ -152,15 +151,7 @@ std::vector<std::string> find_boundary_breaches(skeleton_solver_oracle::case_inp
             ++boundary;
         };
     // The outcome is the stepped solve's, which the record is compared with.
-    static_cast<void>(call_with_case_input(input, [&observer](std::span<skeleton_solver::vector2 const> outline,
-                                                              skeleton_solver::solve_options const& options) {
-        return skeleton_solver::detail::solve_observed(outline, options, observer);
-    }));
+    static_cast<void>(observe_case(input, observer));
     return breaches;
-}
-
-void expect_no_findings(std::vector<std::string> const& found, std::string const& what)
-{
-    EXPECT_TRUE(found.empty()) << what << ":\n" << join_findings(found);
 }
 }

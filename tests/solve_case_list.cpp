@@ -37,9 +37,10 @@ std::optional<listed_case> find_listed_case(std::vector<listed_case> const& list
     return found == listed.end() ? std::nullopt : std::optional{*found};
 }
 
-std::string_view spell(case_origin origin)
+std::string make_row_name(std::string_view suite, listed_case const& listed)
 {
-    return origin == case_origin::corpus ? "corpus" : "family";
+    std::string_view const origin = listed.origin == case_origin::corpus ? "corpus" : "family";
+    return "skeleton." + std::string{suite} + "." + std::string{origin} + "." + listed.id.value;
 }
 
 void add_corpus_cases(std::vector<listed_case>& listed)
@@ -47,6 +48,7 @@ void add_corpus_cases(std::vector<listed_case>& listed)
     for (skeleton_solver_oracle::index_entry const& entry : read_committed_index())
     {
         listed.push_back({.id = solve_case_id{skeleton_solver_oracle::make_case_id(entry)},
+                          .name = entry.name,
                           .origin = case_origin::corpus,
                           .shape = find_corpus_shape(entry.suite),
                           .mark = find_corpus_mark(entry.roster),
@@ -66,9 +68,10 @@ void add_family_cases(std::vector<listed_case>& listed)
     for (skeleton_solver_oracle::solve_case_entry const& entry : *entries)
     {
         listed.push_back({.id = solve_case_id{entry.family.value + "_" + entry.name.value},
+                          .name = entry.name,
                           .origin = case_origin::family,
                           .shape = entry.family.value == "unwound" ? case_shape::unwound : case_shape::single_loop,
-                          .mark = entry.deviation ? index_mark::deviation : index_mark::none,
+                          .mark = entry.deviation ? index_mark::marked : index_mark::none,
                           .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
                           .trace = trace_file_path{skeleton_solver_oracle::make_solve_trace_path(entry)}});
     }
@@ -85,6 +88,6 @@ case_shape find_corpus_shape(skeleton_solver_oracle::suite_name const& suite)
 
 index_mark find_corpus_mark(skeleton_solver_oracle::case_roster roster)
 {
-    return roster == skeleton_solver_oracle::case_roster::known_defect ? index_mark::known_defect : index_mark::none;
+    return roster == skeleton_solver_oracle::case_roster::known_defect ? index_mark::marked : index_mark::none;
 }
 }

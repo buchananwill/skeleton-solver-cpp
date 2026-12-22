@@ -2,6 +2,7 @@
 
 #include "solve_arcs.h"
 
+#include "edge_queries.h"
 #include "segment.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -10,7 +11,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <set>
 #include <skeleton_solver_oracle/case_record.h>
 #include <string>
@@ -19,6 +19,9 @@
 
 namespace skeleton_solver_tests::detail
 {
+using skeleton_solver::detail::get_edge;
+using skeleton_solver::detail::get_node;
+
 inline constexpr double relative_rounding = 1e-9;
 
 rounding_bar make_rounding_bar(skeleton_solver_oracle::case_input const& input)
@@ -40,17 +43,15 @@ std::vector<solve_arc> list_solve_arcs(skeleton_solver::graph const& solved)
     std::set<std::pair<int, int>> seen;
     for (skeleton_solver::interior_edge const& interior : solved.interior_edges)
     {
-        skeleton_solver::edge const& travelled = solved.edges[static_cast<std::size_t>(interior.edge_id.value)];
-        bool const is_arc = !interior.culled && travelled.target && travelled.target->value != travelled.source.value;
+        skeleton_solver::edge const& travelled = get_edge(solved, interior.edge_id);
+        bool const is_arc = !interior.culled && travelled.target;
         if (is_arc && seen.insert(std::minmax(travelled.source.value, travelled.target->value)).second)
         {
-            arcs.push_back({.source = travelled.source,
-                            .target = *travelled.target,
-                            .line = {.start =
-                                         skeleton_solver::detail::segment_start{
-                                             solved.nodes[static_cast<std::size_t>(travelled.source.value)].position},
-                                     .end = skeleton_solver::detail::segment_end{
-                                         solved.nodes[static_cast<std::size_t>(travelled.target->value)].position}}});
+            arcs.push_back(
+                {.source = travelled.source,
+                 .target = *travelled.target,
+                 .line = {.start = skeleton_solver::detail::segment_start{get_node(solved, travelled.source).position},
+                          .end = skeleton_solver::detail::segment_end{get_node(solved, *travelled.target).position}}});
         }
     }
     return arcs;

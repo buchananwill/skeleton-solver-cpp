@@ -34,7 +34,7 @@ struct solve_arc
 // 1e-9 of the input's largest absolute coordinate, or 1e-9 where that is less than 1: the rounding upstream's
 // weighted-time-order test allows.
 [[nodiscard]] rounding_bar make_rounding_bar(skeleton_solver_oracle::case_input const& input);
-// The arcs, one per node pair, culled edges left out; an edge with no target or ending at its source is no arc.
+// The arcs, one per node pair, culled edges and edges with no target left out.
 [[nodiscard]] std::vector<solve_arc> list_solve_arcs(skeleton_solver::graph const& solved);
 [[nodiscard]] std::string spell(solve_arc arc);
 }

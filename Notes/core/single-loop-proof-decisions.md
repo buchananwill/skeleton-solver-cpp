@@ -176,8 +176,8 @@ tests/oracle/solve/index.txt
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
    - the test's own copy of the four causality oracles finds nothing at the solve's floor.
 10. **A case that fails soundness with no issue note naming it stops the work and goes to the lead** (CT.R12): it is
-    given no waiver, exclusion or pinned count. Only the rule on diagnostics was measured over the corpus, and whether
-    the structural rules find more there is *(unmeasured)*.
+    given no waiver, exclusion or pinned count. The rule on diagnostics is not the only one that finds cases in the
+    corpus: decision 8 counts 20 that upstream records as clean and that fail soundness (amended by SSC.D491).
 
 ### Tests
 
@@ -250,9 +250,10 @@ tests/oracle/solve/index.txt
 
 18. **`ladder_10x_s4` gets a note of its own**: a jittered 32-gon at its own place completes with node 49 past its
     clearance by 1.73e-6 in unit space *(measured)*, which is neither the far-translation defect nor samples off an
-    edge. That the other cells above share their note's cause is *(inferred)* from their family and oracle.
-19. **An exhibit's row also asserts its note's "Correct result"**: for the weighted two
-    `T(target) >= T(source) - 1e-9 * extent`, for seed 795 no two arcs crossing or overlapping, and for the collinear
+    edge. That the cells of `far-translation-causality` and `near-floor-jitter-backwards` share their note's cause is
+    *(inferred)* from their family and oracle; no cause is inferred for the notes that decision 17 marks new.
+19. **An exhibit's row also asserts its note's "Correct result"**: for the weighted two, and the five
+    `weighted_rosters` rows under the same note (amended by SSC.D491), `T(target) >= T(source) - 1e-9 * extent`, for seed 795 no two arcs crossing or overlapping, and for the collinear
     samples the bare shape's eight arcs, divided only where a sample's arc meets one, with one arc from each sample.
 20. **The six other cases of the known-defect roster keep a green soundness row and no step row**: their root solves
     signal nothing *(measured)*, their recorded defects are recursion's, node 11's, and translation's, which the

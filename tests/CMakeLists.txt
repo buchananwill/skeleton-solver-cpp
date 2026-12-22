@@ -254,9 +254,17 @@ add_executable(skeleton_solver_tests
     solve_exhibit_checks.cpp
     solve_sound_tests.cpp
     unsettled_doubles.cpp
+    case_observation.cpp
+    diagnostic_queries.cpp
+    repeated_solve.cpp
+    solved_listed_case.cpp
+    solve_exhibit_plants.cpp
+    solve_exhibit_tests.cpp
     single_loop_tests.cpp
-    single_loop_refusal_rows.cpp
-    single_loop_every_case_rows.cpp
+    single_loop_unwound_rows.cpp
+    single_loop_several_rings_rows.cpp
+    single_loop_invariant_rows.cpp
+    single_loop_step_limit_rows.cpp
     single_loop_deviation_rows.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -266,7 +274,8 @@ target_link_libraries(skeleton_solver_tests
         skeleton_solver_demo_document skeleton_solver_demo_interaction
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
-    PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
+    PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\""
+        "SKELETON_SOLVER_TEST_MANIFEST=\"${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.

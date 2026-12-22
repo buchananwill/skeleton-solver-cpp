@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
+#include <skeleton_solver_oracle/index_entry.h>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,11 +26,12 @@ enum class case_shape {
 };
 
 // What the case's index says against its recorded bits.
-enum class index_mark { none, known_defect, deviation };
+enum class index_mark { none, marked };
 
 struct listed_case
 {
     solve_case_id id; // `<suite>_<name>` or `<family>_<name>`
+    skeleton_solver_oracle::case_name name;
     case_origin origin{};
     case_shape shape{};
     index_mark mark{};
@@ -41,6 +43,6 @@ struct listed_case
 [[nodiscard]] std::vector<listed_case> list_solve_cases();
 [[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed);
 [[nodiscard]] std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id);
-// `corpus` or `family`, as a row's name has it.
-[[nodiscard]] std::string_view spell(case_origin origin);
+// `skeleton.<suite>.<corpus or family>.<id>`
+[[nodiscard]] std::string make_row_name(std::string_view suite, listed_case const& listed);
 }
