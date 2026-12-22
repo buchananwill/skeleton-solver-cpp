@@ -2,6 +2,7 @@
 
 #include <skeleton_solver/strong_value.h>
 
+#include <cstddef>
 #include <string_view>
 
 namespace skeleton_solver_demo::detail
@@ -20,10 +21,12 @@ inline constexpr point_length canvas_extent{840};
 inline constexpr point_length widest_side_column{300};
 inline constexpr point_length narrowest_side_column{200};
 
-// Guesses: the spec gives no figure for these three, and none is measured.
+// Guesses: the spec gives no figure for these, and none is measured.
 inline constexpr point_length guessed_below_canvas_height{80};
 inline constexpr point_length guessed_margin_width{40};
 inline constexpr point_length guessed_margin_height{40};
+inline constexpr float guessed_case_list_rows = 12;
+inline constexpr std::size_t guessed_field_capacity = 1024; // the characters a field takes, its terminator included
 
 inline constexpr point_length opening_width{(2 * widest_side_column.value) + canvas_extent.value
                                             + guessed_margin_width.value};

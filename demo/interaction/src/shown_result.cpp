@@ -1,5 +1,7 @@
 #include "shown_result.h"
 
+#include "find_shown.h"
+
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>

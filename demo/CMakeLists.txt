@@ -72,6 +72,8 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/inspection.cpp
     interaction/src/kept_selection.cpp
     interaction/src/loop_site.cpp
+    interaction/src/opened_input.cpp
+    interaction/src/panel_queries.cpp
     interaction/src/point_text.cpp
     interaction/src/pointer.cpp
     interaction/src/pointer_edits.cpp

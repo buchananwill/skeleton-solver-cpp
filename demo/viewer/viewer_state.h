@@ -12,6 +12,8 @@
 
 namespace skeleton_solver_demo
 {
+struct opened_input;
+
 using screen_origin = skeleton_solver::strong_value<struct screen_origin_tag, canvas_point>;
 using case_filter_text = skeleton_solver::strong_value<struct case_filter_text_tag, std::string>;
 using open_path_text = skeleton_solver::strong_value<struct open_path_text_tag, std::string>;
@@ -35,7 +37,9 @@ struct viewer_state
     case_list cases;
     field_texts fields;
     viewer_message message;
+    skeleton_solver_oracle::case_roster listed{}; // of the list entry the case was opened from
 };
 
 [[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
+void replace_session(viewer_state& state, opened_input const& opened);
 }

@@ -9,6 +9,8 @@
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
 #include <skeleton_solver_demo/pointer.h>
+#include <skeleton_solver_demo/opened_input.h>
+#include <skeleton_solver_demo/panel_queries.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
@@ -92,3 +94,11 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_step));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_origin));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_element));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_diagnostic));
+
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::opened_input, shown, kind, listed);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::entered_floor, value);
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::open_input));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::find_vertex_position));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::holds_edge));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::find_weight));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_replay_case_path));

@@ -2,6 +2,7 @@
 
 #include "canvas_composition.h"
 #include "canvas_lines.h"
+#include "find_shown.h"
 #include "input_lines.h"
 #include "input_points.h"
 #include "shown_result.h"
