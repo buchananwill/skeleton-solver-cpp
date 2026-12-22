@@ -553,5 +553,7 @@ For the lead:
   touches only demo/viewer and tests/viewer_check, which no preset compiles.** `window_position`'s (x, y) takes the
   point exemption from the pun check (CPS.R70), which is accepted. The `replace_session` pun check is partly empty,
   `opened_input` being only forward-declared there: an open item.
+- **476. Wave 3's viewer check is running on 649c768.** The window's frame check is the last gate before wave 3 merges
+  into the arc branch.
 
 ## Findings
