@@ -312,8 +312,8 @@ option(SKELETON_SOLVER_ISPC "Build the ISPC kernels in place of their plain C++"
     (SSC.D435), because a struct, enum or library type would be declared again by a generated header.
 63. **Every exported name begins `skeleton_solver_`**, because C linkage ignores namespaces, so any other name could
     clash with one of the host's.
-64. **The hand-written declarations sit in namespace `ispc`**, as a generated header's do *(documented)*, so that no
-    call changes when a host swaps one for the other.
+64. **The hand-written declarations sit in namespace `ispc`**, which ISPC's example opens after including its
+    generated header *(documented)*, so that no call changes when a host swaps one for the other.
 65. **With the switch on, the hand-written declarations are the default**, so a host needs no generated header to use
     the kernels.
 66. **`SKELETON_SOLVER_ISPC_DECLARATIONS` drops the hand-written declarations** (SSC.D435): it names one header of the
@@ -338,9 +338,9 @@ option(SKELETON_SOLVER_ISPC "Build the ISPC kernels in place of their plain C++"
     each platform's baseline**, because ISPC otherwise targets the most capable instruction set of the building machine
     *(documented)*.
 71. **Each kernel source exports a probe of fusion, reassociation and approximated division**, which the environment
-    check of its layer runs when the switch is on, refusing as for an unsupported environment. ISPC sets these only by
-    options *(documented)*, and a host that generates its own headers compiles with options of its own. Tests show each
-    probe failing under each option it guards against.
+    check of its layer runs when the switch is on, refusing as for an unsupported environment. ISPC's guide gives
+    options for these and no pragma *(documented)*, and a host may compile a kernel with options of its own. Tests show
+    each probe failing under each option it guards against.
 72. **A kernel needs no runtime from the host**: it launches no task, prints and asserts nothing, calls nothing back
     and has no mutable global state (scope 15). The first kernel's spec checks ISPC's dispatcher against the same rule
     before a build has several targets.
