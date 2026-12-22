@@ -748,6 +748,14 @@ For the lead:
     spans) for time under the sanitiser. The canvas §1 roster gains `mark_ring_width`, `longest_dashed_line`,
     `max_fill_crossings` and `canvas_segment`; `canvas_segment` is in canvas_view.h because neither canvas_drawing.h nor
     canvas_look.h may include the other.
+- **402. The user, 2026-12-22: The vision's engine line is reworded by the lead on the user's instruction, 2026-12-22,
+  and the Bevy follow-up is closed.** standalone-solver-vision.md now reads: "It is packaged for engines (SSC.D29,
+  SSC.D389). The project releases with Godot and Bevy bindings. Both engines are open source, and between them they
+  prove the library's compatibility with C++ and Rust environments." The words "Godot is probably the higher priority"
+  are gone: the release carries both bindings.
+  - This supersedes the earlier plan that the user applies the vision edit themselves (SSC.D400); the user asked the
+    lead to reword it, so the lead made the edit.
+  - Drop the vision item from the next session's list of items waiting on the user.
 
 ## Findings
 

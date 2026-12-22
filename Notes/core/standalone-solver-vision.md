@@ -28,7 +28,8 @@ the Manifold geometry library can.
   from licensing ones.
 - **It becomes the frontier** (SSC.D29). Once it reaches parity with the TypeScript, this repository leads the solver's
   design.
-- **It is packaged for engines** (SSC.D29). Godot is probably the higher priority, being open source too.
+- **It is packaged for engines** (SSC.D29, SSC.D389). The project releases with Godot and Bevy bindings. Both engines
+  are open source, and between them they prove the library's compatibility with C++ and Rust environments.
 - **It is made to be vendored** (SSC.D31). It is intended to replace the UE C++ port through a drop-in Plugin that the
   user wraps separately, to avoid licensing issues. This repository concerns itself only with the code that will be
   vendored, under a clear versioning policy, so that any future update is trackable downstream.
