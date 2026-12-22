@@ -244,5 +244,13 @@ For the lead:
   `should_show_window(frame_count, window_visibility)`, with strong types in place of the ruling's example signature
   (CPS.R70, CPS.R28), and `sdl_host` gains `presented_frames`, added to the viewer spec's roster. No test drives
   `run_frame` now, which follows from SSC.D407.
+- **412. Node 9 units 3 and 4's third revision is caca01d on feature/n9-units-03-04 (unbuilt; format and lint PASS), and
+  `edit_history`'s default state is `solve_input{}`, the empty input.** SSC.D408's first check is answered: every member
+  has an initialiser and no invariant of the type is broken. The empty input has no loops, which the case parser refuses
+  on reload, but no production path builds a default session and editing a real input cannot reach it, so it is accepted
+  over `make_starting_input()`.
+  - Accepted: `tests/pun_check.h` gains a member-function-pointer overload (a shared test header, to watch at the
+    merge); three rows that pinned states no longer constructible are removed and one added (75 `session.` names).
+  - For SSC.D409's sweep: `session::preview` and `session::previewed` can still disagree.
 
 ## Findings
