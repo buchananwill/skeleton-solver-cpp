@@ -12,14 +12,13 @@
 #include <skeleton_solver_demo/panel_queries.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/shown_snapshot_count.h>
 #include <variant>
 
 namespace skeleton_solver_demo
 {
 namespace detail
 {
-// Nothing where no outcome is shown; a refusal has no snapshots.
-[[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(session const& shown);
 [[nodiscard]] selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported);
 // Writes in place, as GCC's -Wmaybe-uninitialized rejects the copy of a returned selection that holds only a loop.
 void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused);

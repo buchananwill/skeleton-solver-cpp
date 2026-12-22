@@ -35,13 +35,13 @@ void draw_origin_switch(session& changed)
 
 void draw_failed_step_button(session& changed)
 {
-    std::optional<snapshot_index> const step =
+    std::optional<failed_step> const jump =
         find_failed_step(find_first_failed_snapshot(changed), get_snapshot_count(changed));
-    ImGui::BeginDisabled(!step.has_value());
+    ImGui::BeginDisabled(!jump.has_value());
     bool const is_pressed = ImGui::Button("first failed step");
-    if (is_pressed && step)
+    if (is_pressed && jump)
     {
-        show_step(changed, *step);
+        show_step(changed, jump->value);
     }
     ImGui::EndDisabled();
 }

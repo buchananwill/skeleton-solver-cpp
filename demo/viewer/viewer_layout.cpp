@@ -20,9 +20,10 @@ int get_window_extent(point_length points, display_scale scale, usable_pixels us
 }
 
 // The side columns narrow to their least before the canvas gives up any of its extent (viewer 34).
-column_widths split_columns(pixel_length available, display_scale scale)
+column_widths split_columns(pixel_length available, canvas_padding padding, display_scale scale)
 {
-    float const side = std::clamp((available.value - (canvas_extent.value * scale.value)) / 2,
+    float const contents = available.value - padding.value;
+    float const side = std::clamp((contents - (canvas_extent.value * scale.value)) / 2,
                                   narrowest_side_column.value * scale.value, widest_side_column.value * scale.value);
     return column_widths{.side = side_column_width{side}, .canvas = canvas_column_width{available.value - (2 * side)}};
 }

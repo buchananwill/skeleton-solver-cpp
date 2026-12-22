@@ -36,6 +36,8 @@ public:
     [[nodiscard]] solve_input const& get_current() const;
     // Says no more than whether every edit is undone, which is when an opened case shows its record (demo 11).
     [[nodiscard]] bool is_at_first_state() const;
+    // Says no more than whether a redo would change nothing, which disables its button (viewer 36).
+    [[nodiscard]] bool is_at_last_state() const;
 
     // Drops the states after the current one, appends this one and stands at it.
     void commit(solve_input state, edit made);

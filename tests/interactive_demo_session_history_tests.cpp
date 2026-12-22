@@ -23,6 +23,7 @@ void check_undo_and_redo_move_along_the_history();
 void check_edit_that_names_nothing_appends_nothing();
 void check_edit_of_unchanged_text_appends_nothing();
 void check_default_session_holds_the_empty_input();
+void check_history_knows_its_last_state();
 
 void add_history_rows()
 {
@@ -38,6 +39,7 @@ void add_history_rows()
              check_edit_of_unchanged_text_appends_nothing);
     add_test("skeleton.interactive_demo.session.history_of_a_default_session_is_the_empty_input",
              check_default_session_holds_the_empty_input);
+    add_test("skeleton.interactive_demo.session.history_knows_its_last_state", check_history_knows_its_last_state);
 }
 
 void check_new_history()
@@ -50,6 +52,18 @@ void check_new_history()
     EXPECT_FALSE(shown.opened.has_value());
     EXPECT_FALSE(shown.step.has_value());
     EXPECT_EQ(describe_selection(shown.selected), "none");
+}
+
+void check_history_knows_its_last_state()
+{
+    session shown = skeleton_solver_demo::make_session(make_square_input({}));
+    EXPECT_TRUE(shown.history.is_at_last_state());
+    skeleton_solver_demo::make_edit(shown, make_move(0, {.x = 5, .y = 6}));
+    EXPECT_TRUE(shown.history.is_at_last_state());
+    skeleton_solver_demo::undo_edit(shown);
+    EXPECT_FALSE(shown.history.is_at_last_state());
+    skeleton_solver_demo::redo_edit(shown);
+    EXPECT_TRUE(shown.history.is_at_last_state());
 }
 
 void check_edit_appends_a_state()
