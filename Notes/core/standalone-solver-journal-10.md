@@ -355,5 +355,7 @@ For the lead:
 - **431. The user, 2026-12-22: numpy 2.5.4 and scipy 1.18.1 may be installed for Google Benchmark's `compare.py`, in a
   Python environment of their own under `build/` (node 18, question 3).** The system Python holds numpy 1.26.4 and scipy
   1.12.0, which the pinned environment leaves alone.
+- **432. The user, 2026-12-22: The harness also times a unity build of the unmodified sources, beside the directive
+  experiments, and its output digests must equal the baseline's (node 18, question 4).**
 
 ## Findings
