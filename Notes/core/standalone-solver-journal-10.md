@@ -435,5 +435,9 @@ For the lead:
     calling the production classifier.
   - **SSC.F126 changes nothing in wave 3:** the port keeps upstream's `arrivalsShareMoment` bit for bit until parity
     (SSC.D29). The implementers of units 18 to 20 report whether an infinite arrival can reach it from their callers.
+- **447. Wave 2's second repair is 588dda7 on integration/wave-2 (unbuilt), and goes to the verifier.** The redundant
+  `expect_retired` overload is deleted (CPS.R72), and the window files' tidy findings are fixed with narrower SDL
+  includes and one extracted helper, with no new waiver. Only `viewer check` can prove the window fixes. `tooling` is
+  not rerun, as no Python changed.
 
 ## Findings
