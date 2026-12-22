@@ -30,7 +30,8 @@ template <typename Alternative>
 // Nothing where no outcome is shown; a refusal has no snapshots.
 [[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(session const& shown);
 [[nodiscard]] selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported);
-[[nodiscard]] selection get_refusal_selection(skeleton_solver::input_refusal const& refused);
+// Writes in place, as GCC's -Wmaybe-uninitialized rejects the copy of a returned selection that holds only a loop.
+void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused);
 }
 
 shown_origin get_shown_origin(session const& shown)
@@ -102,7 +103,7 @@ void select_refusal(session& changed)
     {
         return;
     }
-    changed.selected = detail::get_refusal_selection(refused->get());
+    detail::select_refused_element(changed.selected, refused->get());
 }
 
 namespace detail
@@ -135,22 +136,26 @@ selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported)
     return std::visit([](auto element) { return selection{element}; }, reported.causality->element_id);
 }
 
-selection get_refusal_selection(skeleton_solver::input_refusal const& refused)
+void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused)
 {
     if (!refused.loop)
     {
-        return selection{};
+        selected = std::monostate{};
     }
-    if (!refused.index)
+    else if (!refused.index)
     {
-        return *refused.loop;
+        selected = *refused.loop;
     }
-    if (std::holds_alternative<skeleton_solver::input_vertex_index>(*refused.index))
+    else if (std::holds_alternative<skeleton_solver::input_vertex_index>(*refused.index))
     {
-        return loop_vertex{.loop = *refused.loop,
-                           .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)};
+        selected =
+            loop_vertex{.loop = *refused.loop, .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)};
     }
-    return loop_edge{.loop = *refused.loop, .edge = std::get<skeleton_solver::input_edge_index>(*refused.index)};
+    else
+    {
+        selected =
+            loop_edge{.loop = *refused.loop, .edge = std::get<skeleton_solver::input_edge_index>(*refused.index)};
+    }
 }
 }
 }

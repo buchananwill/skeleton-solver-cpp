@@ -776,16 +776,33 @@ class PictureOperationsTest(ScratchDirectory):
         self.svg.exits[CASES[0].path] = pictures.UNREAD
         self.assertEqual(builds.picture_problems(self.session), ["single_case_0: exit 1, not 0"])
 
-    def test_the_comparison_passes_over_a_preset_that_did_not_draw_and_fails_a_changed_byte(self):
-        for preset in ("windows_msvc", "linux_gcc"):
+    def test_the_comparison_passes_equal_pictures_and_fails_a_changed_byte(self):
+        presets = ("windows_msvc", "linux_gcc")
+        for preset in presets:
             builds.picture_problems(sessions.Session(preset, None))
-        presets = ("windows_msvc", "linux_gcc", "linux_clang")
         self.assertEqual(self.compare(*presets), (Verdict.PASS, "pictures: PASS\n"))
         changed = self.root / builds.picture_directory("linux_gcc") / CASES[3].picture
         changed.write_bytes(changed.read_bytes() + b" ")
         verdict, printed = self.compare(*presets)
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertIn("single_case_3: ", printed)
+
+    def test_the_comparison_is_incomplete_for_a_preset_with_no_pictures(self):
+        for drawn, undrawn in (("windows_msvc", "linux_gcc"), ("linux_gcc", "windows_msvc")):
+            with self.subTest(undrawn=undrawn):
+                pictures.remove_directory(self.root / builds.picture_directory(undrawn))
+                builds.picture_problems(sessions.Session(drawn, None))
+                self.assertEqual(self.compare("windows_msvc", "linux_gcc"),
+                                 (Verdict.INCOMPLETE, f"  {undrawn}: no pictures to compare\npictures: INCOMPLETE\n"))
+
+    def test_a_changed_byte_outranks_a_preset_with_no_pictures(self):
+        for preset in ("windows_msvc", "linux_gcc"):
+            builds.picture_problems(sessions.Session(preset, None))
+        changed = self.root / builds.picture_directory("linux_gcc") / CASES[3].picture
+        changed.write_bytes(changed.read_bytes() + b" ")
+        verdict, printed = self.compare("windows_msvc", "linux_gcc", "linux_clang")
+        self.assertEqual(verdict, Verdict.FAIL)
+        self.assertIn("linux_clang: no pictures to compare", printed)
 
     def test_render_shows_what_it_drew_and_says_what_it_did_not(self):
         directory = self.root / builds.RENDER_DIRECTORY

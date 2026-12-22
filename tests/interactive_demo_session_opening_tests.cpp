@@ -65,7 +65,7 @@ void check_replay_session()
     EXPECT_EQ(describe_selection(shown.selected), "none");
     EXPECT_EQ(count_states(shown.history), 1U);
     EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
-    EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{3});
+    EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{3U});
 }
 
 void check_plain_session_shows_nothing()
@@ -118,7 +118,7 @@ void check_recorded_file_opens_as_a_replay()
     EXPECT_EQ(opened->origin, shown_origin::recorded);
     EXPECT_EQ(skeleton_solver_demo::get_input(*opened).loops.size(), 1U);
     EXPECT_EQ(skeleton_solver_demo::get_input(*opened).loops[0].vertices.size(), 3U);
-    EXPECT_EQ(find_result_snapshot_count(*opened), std::optional<std::size_t>{2});
+    EXPECT_EQ(find_result_snapshot_count(*opened), std::optional<std::size_t>{2U});
 }
 
 void check_input_file_opens_as_an_input()

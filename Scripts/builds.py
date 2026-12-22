@@ -385,15 +385,18 @@ def check_viewer(toolchain: Toolchain) -> Verdict:
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:
-    """Every preset's pictures byte for byte the reference preset's. A preset that did not reach its picture check has
-    no directory and is passed over, as it has already said why."""
+    """Every preset's pictures byte for byte the reference preset's. A preset with no directory drew nothing to compare,
+    which leaves the comparison incomplete."""
     cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
+    directories = {preset: toolchains.REPOSITORY / picture_directory(preset) for preset in presets}
+    undrawn = [preset for preset, directory in directories.items() if not directory.is_dir()]
     reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
-    drawn = [toolchains.REPOSITORY / picture_directory(preset) for preset in presets if preset != REFERENCE_PRESET]
-    problems = [problem for directory in drawn if reference.is_dir() and directory.is_dir()
+    drawn = [directory for preset, directory in directories.items()
+             if preset != REFERENCE_PRESET and preset not in undrawn]
+    problems = [problem for directory in drawn if reference.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
-    for problem in problems:
-        print(f"  {problem}")
-    verdict = Verdict.FAIL if problems else Verdict.PASS
+    for line in [*(f"{preset}: no pictures to compare" for preset in undrawn), *problems]:
+        print(f"  {line}")
+    verdict = worst([Verdict.FAIL if problems else Verdict.PASS, Verdict.INCOMPLETE if undrawn else Verdict.PASS])
     print(f"pictures: {verdict.name}")
     return verdict
