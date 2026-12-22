@@ -535,5 +535,11 @@ For the lead:
   `find_case_body` during `input_accepted.plain`; an access violation in the same suite on windows_msvc; one red on
   linux_gcc_fma, `picking.exterior_node_is_not_picked`; and C4459 at canvas_panel.cpp:54, which stops `viewer check`
   before the frame check. Record: Saved/Reviews/wave-3-integration/record-joined-1.md.
+- **472. Wave 3's repair is 26278d9 on integration/wave-3 (unbuilt), and goes to the verifier.** Both crashes came from
+  one ODR violation: `detail::input_line` defined in demo/document (24 bytes) and in demo/interaction (56 bytes); the
+  document's is now `numbered_line`. The red picking row was wrong against demo 49 and 50 and is corrected. The C4459 is
+  a renamed parameter. That the msvc access violation shares the cause is inferred, not shown.
+  - Nothing in the gates catches one name defined twice in a namespace across libraries: a lint or link check is a
+    candidate.
 
 ## Findings
