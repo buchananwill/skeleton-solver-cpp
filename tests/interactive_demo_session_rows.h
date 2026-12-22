@@ -25,7 +25,13 @@ void add_selecting_rows();
 
 // Recorded graphs are told apart by their number of exterior nodes, which a row reads back as the shown graph's mark.
 inline constexpr int result_mark = 99;
-inline constexpr int first_snapshot_mark = 10;
+
+// The mark of the snapshot at this place of a recorded outcome.
+[[nodiscard]] constexpr int get_snapshot_mark(int place)
+{
+    constexpr int first_snapshot_mark = 10;
+    return first_snapshot_mark + place;
+}
 
 // The square, solved in three snapshots marked 10, 11 and 12 and a result marked 99, whose diagnostics are, in order,
 // one at node 7, one at edge 5 and one with no element, and whose first failed snapshot lies beyond the snapshots.
@@ -34,6 +40,8 @@ inline constexpr int first_snapshot_mark = 10;
 [[nodiscard]] skeleton_solver_oracle::case_record make_solved_record_of(std::size_t snapshot_count);
 // The square, refused as this.
 [[nodiscard]] skeleton_solver_oracle::case_record make_refused_record(skeleton_solver::input_refusal refusal);
+// The square, refused for too few vertices of its outline.
+[[nodiscard]] skeleton_solver_oracle::case_record make_too_few_vertices_record();
 
 // Moving this vertex of loop 0 to the point.
 [[nodiscard]] skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position);
@@ -41,7 +49,7 @@ inline constexpr int first_snapshot_mark = 10;
 [[nodiscard]] skeleton_solver_demo::solve_input make_square_moved(int vertex, skeleton_solver::vector2 position);
 
 // The number of snapshots of the outcome the session shows, or nothing where it shows none or a refusal.
-[[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(skeleton_solver_demo::session const& shown);
+[[nodiscard]] std::optional<std::size_t> find_result_snapshot_count(skeleton_solver_demo::session const& shown);
 // The mark of the graph the session shows, or nothing where it shows none.
 [[nodiscard]] std::optional<int> get_shown_mark(skeleton_solver_demo::session const& shown);
 // The selection as `none`, `loop 0`, `vertex 0 2`, `edge 0 1`, `node 7` or `graph edge 5`.

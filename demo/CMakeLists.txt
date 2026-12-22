@@ -49,12 +49,12 @@ target_link_libraries(skeleton_solver_demo_replay
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_oracle_reader)
 
 add_library(skeleton_solver_demo_interaction STATIC
-    interaction/src/kept_selection.cpp
-    interaction/src/session.cpp
-    interaction/src/session_view.cpp
-    interaction/src/unedited_case.cpp
     interaction/src/canvas_view.cpp
-    interaction/src/edit.cpp)
+    interaction/src/edit.cpp
+    interaction/src/kept_selection.cpp
+    interaction/src/loop_site.cpp
+    interaction/src/session.cpp
+    interaction/src/session_shown.cpp)
 target_include_directories(skeleton_solver_demo_interaction PUBLIC interaction/include)
 target_link_libraries(skeleton_solver_demo_interaction
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_demo_replay)

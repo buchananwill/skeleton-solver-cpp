@@ -26,7 +26,7 @@ namespace skeleton_solver_tests::detail
 {
 [[nodiscard]] skeleton_solver::graph make_marked_graph(int mark);
 [[nodiscard]] skeleton_solver_oracle::case_input make_square_case_input();
-[[nodiscard]] std::vector<skeleton_solver::diagnostic> make_diagnostics();
+[[nodiscard]] std::vector<skeleton_solver::diagnostic> make_session_diagnostics();
 
 skeleton_solver_oracle::case_record make_solved_record()
 {
@@ -38,12 +38,12 @@ skeleton_solver_oracle::case_record make_solved_record_of(std::size_t snapshot_c
     std::vector<skeleton_solver::graph> snapshots;
     for (std::size_t place = 0; place < snapshot_count; ++place)
     {
-        snapshots.push_back(make_marked_graph(first_snapshot_mark + static_cast<int>(place)));
+        snapshots.push_back(make_marked_graph(get_snapshot_mark(static_cast<int>(place))));
     }
     return {.input = make_square_case_input(),
             .outcome = skeleton_solver::stepped_solve_result{.snapshots = std::move(snapshots),
                                                              .result = {.graph = make_marked_graph(result_mark),
-                                                                        .diagnostics = make_diagnostics(),
+                                                                        .diagnostics = make_session_diagnostics(),
                                                                         .loop_maps = {},
                                                                         .normalisation = {},
                                                                         .complete = true},
@@ -53,6 +53,14 @@ skeleton_solver_oracle::case_record make_solved_record_of(std::size_t snapshot_c
 skeleton_solver_oracle::case_record make_refused_record(skeleton_solver::input_refusal refusal)
 {
     return {.input = make_square_case_input(), .outcome = std::move(refusal)};
+}
+
+skeleton_solver_oracle::case_record make_too_few_vertices_record()
+{
+    return make_refused_record({.kind = skeleton_solver::refusal_kind::too_few_vertices,
+                                .loop = skeleton_solver::loop_index{0},
+                                .index = std::nullopt,
+                                .detail = "refused"});
 }
 
 skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position)
@@ -69,7 +77,7 @@ skeleton_solver_demo::solve_input make_square_moved(int vertex, skeleton_solver:
     return make_loops_input({{.vertices = std::move(corners), .weights = {}}});
 }
 
-std::optional<std::size_t> get_shown_snapshot_count(skeleton_solver_demo::session const& shown)
+std::optional<std::size_t> find_result_snapshot_count(skeleton_solver_demo::session const& shown)
 {
     std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>> const outcome =
         skeleton_solver_demo::get_shown_outcome(shown);
@@ -136,7 +144,7 @@ skeleton_solver_oracle::case_input make_square_case_input()
             .winding = skeleton_solver::winding_policy::normalise};
 }
 
-std::vector<skeleton_solver::diagnostic> make_diagnostics()
+std::vector<skeleton_solver::diagnostic> make_session_diagnostics()
 {
     return {
         {.kind = skeleton_solver::diagnostic_kind::causality_violation,

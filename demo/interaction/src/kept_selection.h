@@ -2,17 +2,16 @@
 
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/selection.h>
+#include <skeleton_solver_demo/solve_input.h>
 
-namespace skeleton_solver_demo
+namespace skeleton_solver_demo::detail
 {
-struct solve_input;
-
-namespace detail
-{
-// The selection once the shown input has changed: a graph element's is cleared, and an input element's stays where
-// the input still holds what it names (demo 41).
-[[nodiscard]] selection keep_selection_after_change(selection previous, solve_input const& changed);
-// As above, where this edit made the change: an inserted vertex is selected, and a deleted one is not.
-[[nodiscard]] selection keep_selection_after_edit(selection previous, solve_input const& edited, edit change);
-}
+// A selection follows what it names through an edit (demo 41): an input vertex, edge or loop takes the index the edit
+// gives it, one the edit removes is cleared, an inserted vertex is selected, and one the input does not hold is
+// cleared. A graph element's selection passes through, for drop_graph_selection to decide.
+[[nodiscard]] selection follow_edit(selection previous, edit change, solve_input const& edited);
+// The same where the edit is taken back, and `original` is the input it was made on.
+[[nodiscard]] selection follow_edit_back(selection previous, edit change, solve_input const& original);
+// A graph element's selection does not outlive a change of the input, whose ids belong to another solve.
+[[nodiscard]] selection drop_graph_selection(selection previous);
 }

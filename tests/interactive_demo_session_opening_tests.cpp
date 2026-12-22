@@ -25,10 +25,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-using skeleton_solver_demo::make_edit;
-using skeleton_solver_demo::make_replay_session;
-using skeleton_solver_demo::make_session;
-using skeleton_solver_demo::open_session;
 using skeleton_solver_demo::session;
 using skeleton_solver_demo::shown_origin;
 
@@ -41,6 +37,7 @@ void check_recorded_file_opens_as_a_replay();
 void check_input_file_opens_as_an_input();
 void check_reader_fault_is_shown();
 void check_unreadable_files();
+void check_stray_current_is_the_unedited_state();
 
 void add_opening_rows()
 {
@@ -58,69 +55,73 @@ void add_opening_rows()
              check_input_file_opens_as_an_input);
     add_test("skeleton.interactive_demo.session.opening_shows_a_reader_fault", check_reader_fault_is_shown);
     add_test("skeleton.interactive_demo.session.opening_shows_an_unread_file", check_unreadable_files);
+    add_test("skeleton.interactive_demo.session.opening_a_stray_current_at_the_only_state_shows_the_record",
+             check_stray_current_is_the_unedited_state);
 }
 
 void check_replay_session()
 {
-    session const shown = make_replay_session(make_solved_record());
+    session const shown = skeleton_solver_demo::make_replay_session(make_solved_record());
     EXPECT_TRUE(shown.opened.has_value());
     EXPECT_EQ(shown.origin, shown_origin::recorded);
     EXPECT_FALSE(shown.step.has_value());
     EXPECT_EQ(describe_selection(shown.selected), "none");
     EXPECT_EQ(shown.history.states.size(), 1U);
-    EXPECT_TRUE(have_same_input(get_input(shown), make_square_input({})));
-    EXPECT_EQ(get_shown_snapshot_count(shown), std::optional<std::size_t>{3});
+    EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(shown), make_square_input({})));
+    EXPECT_EQ(find_result_snapshot_count(shown), std::optional<std::size_t>{3});
 }
 
 void check_plain_session_shows_nothing()
 {
-    session const shown = make_session(make_square_input({}));
+    session const shown = skeleton_solver_demo::make_session(make_square_input({}));
     EXPECT_EQ(shown.origin, shown_origin::solved);
-    EXPECT_FALSE(get_shown_outcome(shown).has_value());
+    EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
     EXPECT_FALSE(get_shown_mark(shown).has_value());
 }
 
 // Demo 11: the record is shown exactly while the history stands at its first state.
 void check_edited_case_shows_nothing_until_undone()
 {
-    session shown = make_replay_session(make_solved_record());
-    make_edit(shown, make_move(0, {.x = 5, .y = 6}));
-    EXPECT_FALSE(get_shown_outcome(shown).has_value());
+    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    skeleton_solver_demo::make_edit(shown, make_move(0, {.x = 5, .y = 6}));
+    EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
     skeleton_solver_demo::undo_edit(shown);
-    EXPECT_TRUE(get_shown_outcome(shown).has_value());
+    EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
     skeleton_solver_demo::redo_edit(shown);
-    EXPECT_FALSE(get_shown_outcome(shown).has_value());
+    EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
 void check_preview_hides_the_record_until_cancelled()
 {
-    session shown = make_replay_session(make_solved_record());
+    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
     skeleton_solver_demo::preview_edit(shown, make_move(0, {.x = 5, .y = 6}));
-    EXPECT_FALSE(get_shown_outcome(shown).has_value());
+    EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
     skeleton_solver_demo::cancel_preview(shown);
-    EXPECT_TRUE(get_shown_outcome(shown).has_value());
+    EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
 void check_edit_that_appends_nothing_keeps_the_record()
 {
-    session shown = make_replay_session(make_solved_record());
-    make_edit(shown, skeleton_solver_demo::set_winding{.value = skeleton_solver::winding_policy::normalise});
+    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    skeleton_solver_demo::make_edit(
+        shown, skeleton_solver_demo::set_winding{.value = skeleton_solver::winding_policy::normalise});
     EXPECT_EQ(shown.history.states.size(), 1U);
-    EXPECT_TRUE(get_shown_outcome(shown).has_value());
+    EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
 void check_recorded_file_opens_as_a_replay()
 {
-    std::optional<session> const opened = expect_read(open_session(make_corpus_path("cases/single/triangle.case")));
+    std::optional<session> const opened =
+        expect_read(skeleton_solver_demo::open_session(make_corpus_path("cases/single/triangle.case")));
     if (!opened)
     {
         return;
     }
     ASSERT_TRUE(opened->opened.has_value());
     EXPECT_EQ(opened->origin, shown_origin::recorded);
-    EXPECT_EQ(get_input(*opened).loops.size(), 1U);
-    EXPECT_EQ(get_input(*opened).loops[0].vertices.size(), 3U);
-    EXPECT_EQ(get_shown_snapshot_count(*opened), std::optional<std::size_t>{2});
+    EXPECT_EQ(skeleton_solver_demo::get_input(*opened).loops.size(), 1U);
+    EXPECT_EQ(skeleton_solver_demo::get_input(*opened).loops[0].vertices.size(), 3U);
+    EXPECT_EQ(find_result_snapshot_count(*opened), std::optional<std::size_t>{2});
 }
 
 void check_input_file_opens_as_an_input()
@@ -129,15 +130,15 @@ void check_input_file_opens_as_an_input()
     ASSERT_FALSE(scratch.path.empty());
     std::string const path = (scratch.path / "given.case").string();
     ASSERT_FALSE(skeleton_solver_demo::write_solve_input(path, make_given_input()).has_value());
-    std::optional<session> const opened = expect_read(open_session(path));
+    std::optional<session> const opened = expect_read(skeleton_solver_demo::open_session(path));
     if (!opened)
     {
         return;
     }
     EXPECT_FALSE(opened->opened.has_value());
     EXPECT_EQ(opened->origin, shown_origin::solved);
-    EXPECT_TRUE(have_same_input(get_input(*opened), make_given_input()));
-    EXPECT_FALSE(get_shown_outcome(*opened).has_value());
+    EXPECT_TRUE(have_same_input(skeleton_solver_demo::get_input(*opened), make_given_input()));
+    EXPECT_FALSE(skeleton_solver_demo::get_shown_outcome(*opened).has_value());
 }
 
 // The input records read and the outcome after them does not, so the file is a record that the reader refuses.
@@ -151,13 +152,23 @@ void check_reader_fault_is_shown()
                       replacing_text{"outcome solved\ncomplete 1\nend"});
     ASSERT_TRUE(text.has_value());
     ASSERT_TRUE(skeleton_solver_demo::did_write_text(skeleton_solver_demo::file_path{path}, *text));
-    std::string const message = get_failure_message(open_session(path));
+    std::string const message = get_failure_message(skeleton_solver_demo::open_session(path));
     EXPECT_TRUE(message.starts_with(path + ":")) << message;
+}
+
+// The record is shown where the history stands at its first state, and a current past the end of a history of one
+// stands there.
+void check_stray_current_is_the_unedited_state()
+{
+    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    shown.history.current = 4;
+    EXPECT_EQ(skeleton_solver_demo::get_shown_origin(shown), shown_origin::recorded);
+    EXPECT_TRUE(skeleton_solver_demo::get_shown_outcome(shown).has_value());
 }
 
 void check_unreadable_files()
 {
-    check_unread_path(open_session);
-    check_other_format(open_session);
+    check_unread_path(skeleton_solver_demo::open_session);
+    check_other_format(skeleton_solver_demo::open_session);
 }
 }

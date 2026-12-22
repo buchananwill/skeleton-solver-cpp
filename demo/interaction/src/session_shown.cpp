@@ -1,4 +1,4 @@
-#include "unedited_case.h"
+#include "history_slot.h"
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
@@ -16,8 +16,6 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
-using shown_outcome = std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>>;
-
 template <typename Alternative>
 [[nodiscard]] std::optional<std::reference_wrapper<Alternative const>> find_shown(session const& shown)
 {
@@ -29,10 +27,27 @@ template <typename Alternative>
     return std::cref(std::get<Alternative>(outcome->get()));
 }
 
+// An opened case is unedited exactly when its history stands at its first state with no preview (demo 11).
+[[nodiscard]] bool is_unedited_case(session const& shown);
 // Nothing where no outcome is shown; a refusal has no snapshots.
 [[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(session const& shown);
 [[nodiscard]] selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported);
 [[nodiscard]] selection get_refusal_selection(skeleton_solver::input_refusal const& refused);
+}
+
+shown_origin get_shown_origin(session const& shown)
+{
+    bool const is_record_shown = shown.origin == shown_origin::recorded && detail::is_unedited_case(shown);
+    return is_record_shown ? shown_origin::recorded : shown_origin::solved;
+}
+
+shown_outcome get_shown_outcome(session const& shown)
+{
+    if (!shown.opened.has_value() || get_shown_origin(shown) != shown_origin::recorded)
+    {
+        return std::nullopt;
+    }
+    return std::cref(shown.opened->outcome);
 }
 
 std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown)
@@ -78,6 +93,7 @@ void select_diagnostic(session& changed, std::size_t place)
         return;
     }
     changed.selected = detail::get_diagnostic_selection(stepped->get().result.diagnostics[place]);
+    changed.step = std::nullopt;
 }
 
 void select_refusal(session& changed)
@@ -93,6 +109,11 @@ void select_refusal(session& changed)
 
 namespace detail
 {
+bool is_unedited_case(session const& shown)
+{
+    return shown.opened.has_value() && !shown.preview.has_value() && get_current_slot(shown.history) == 0;
+}
+
 std::optional<std::size_t> get_shown_snapshot_count(session const& shown)
 {
     shown_outcome const outcome = get_shown_outcome(shown);

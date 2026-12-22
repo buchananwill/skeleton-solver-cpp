@@ -114,6 +114,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_accepted_tests.cpp
     interactive_demo_file_tests.cpp
     interactive_demo_saving_tests.cpp
+    scratch_directory.cpp
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp
     interactive_demo_edit_tests.cpp
@@ -126,8 +127,9 @@ add_executable(skeleton_solver_tests
     interactive_demo_session_preview_tests.cpp
     interactive_demo_session_opening_tests.cpp
     interactive_demo_session_position_tests.cpp
+    interactive_demo_session_origin_tests.cpp
     interactive_demo_session_selecting_tests.cpp
-    interactive_demo_session_records.cpp
+    interactive_demo_session_fixtures.cpp
     interactive_demo_mapping_tests.cpp
     interactive_demo_camera_tests.cpp
     interactive_demo_camera_rows.cpp
