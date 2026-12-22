@@ -39,6 +39,8 @@ void link_ring(skeleton_solver::detail::solver_state& state, std::vector<int> co
 // One bisector at each exterior node e, with clockwise parent wall e and widdershins parent previous_wall[e], and no
 // link written.
 void add_first_bisectors(skeleton_solver::detail::solver_state& state, std::vector<int> const& previous_wall);
+// The wall before each of the square's walls, by wall number.
+[[nodiscard]] std::vector<int> make_square_previous_walls();
 // The square's bisectors 4 to 7, unlinked.
 [[nodiscard]] skeleton_solver::detail::solver_state make_unlinked_square_state();
 // The square's bisectors 4 to 7, linked as one ring of four: 4's clockwise neighbour is 5 and its widdershins one is 7.

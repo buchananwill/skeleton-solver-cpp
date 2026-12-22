@@ -109,6 +109,10 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "bisection.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer_births.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_children.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "terminal_ladder.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "diagnostic_construction.cpp"
