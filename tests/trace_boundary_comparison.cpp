@@ -20,7 +20,6 @@
 #include <skeleton_solver_oracle/value_comparison.h>
 #include <span>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "collision_event.h"
 #include "solve_stages_hand_events.h"
 #include "wavefront_member.h"
 
