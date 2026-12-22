@@ -9,7 +9,6 @@
 
 namespace skeleton_solver_demo
 {
-// A session to put in the window, how the camera frames it, and the roster its case list entry gave it.
 struct opened_input
 {
     session shown;

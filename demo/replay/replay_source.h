@@ -19,7 +19,6 @@ read_replay_case(std::string const& path);
 // The cases of `<oracle directory>/index.txt`, in its order.
 [[nodiscard]] std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure>
 read_replay_list(std::string const& oracle_directory);
-// Where this list entry's case file lies.
 [[nodiscard]] std::string make_replay_case_path(std::string const& oracle_directory,
                                                 skeleton_solver_oracle::index_entry const& entry);
 [[nodiscard]] solve_input make_solve_input(skeleton_solver_oracle::case_input const& recorded);

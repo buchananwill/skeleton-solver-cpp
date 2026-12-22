@@ -26,7 +26,6 @@ struct entered_floor
 [[nodiscard]] bool holds_edge(solve_input const& input, loop_edge chosen);
 // Nothing where the input has no such edge, or its loop does not give each of its edges a weight.
 [[nodiscard]] std::optional<edge_weight> find_weight(solve_input const& input, loop_edge chosen);
-// The loop selected, or the one that holds the selected vertex or edge.
 [[nodiscard]] std::optional<skeleton_solver::loop_index> find_selected_loop(selection chosen);
 // Nothing for a refusal, no shown outcome or a solve in which no snapshot failed; the index may name no snapshot.
 [[nodiscard]] std::optional<std::size_t> find_first_failed_snapshot(session const& shown);

@@ -95,7 +95,6 @@ void draw_loop_buttons(session& changed)
     draw_loop_button<delete_hole>(changed, field_label{"delete hole"}, loop);
 }
 
-// Disabled with no selected loop, and where the input cannot take the edit.
 template <typename Change>
 void draw_loop_button(session& changed, field_label const& label, std::optional<skeleton_solver::loop_index> loop)
 {

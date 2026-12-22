@@ -42,7 +42,6 @@ std::string make_case_row(skeleton_solver_oracle::index_entry const& entry)
     return id + "  " + std::string{skeleton_solver_oracle::spell(entry.roster)};
 }
 
-// The entry whose row is pressed, among the rows that hold the filter's text.
 std::optional<skeleton_solver_oracle::index_entry>
 draw_case_rows(std::vector<skeleton_solver_oracle::index_entry> const& entries, case_filter_text const& filter)
 {

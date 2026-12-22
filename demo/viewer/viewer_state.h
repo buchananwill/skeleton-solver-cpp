@@ -41,6 +41,5 @@ struct viewer_state
 };
 
 [[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
-// Puts the opened session in the window and clears the message.
 void replace_session(viewer_state& state, opened_input const& opened);
 }

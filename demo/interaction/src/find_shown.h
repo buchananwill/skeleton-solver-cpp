@@ -7,7 +7,6 @@
 
 namespace skeleton_solver_demo::detail
 {
-// The shown outcome where it is this alternative.
 template <typename Alternative>
 [[nodiscard]] std::optional<std::reference_wrapper<Alternative const>> find_shown(session const& shown)
 {
