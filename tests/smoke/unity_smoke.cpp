@@ -90,6 +90,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "hypotenuse.cpp"
 #include "index_checks.cpp"
 #include "input_checks.cpp"
+#include "layer.cpp"
 #include "layer_births.cpp"
 #include "layer_children.cpp"
 #include "layer_events.cpp"

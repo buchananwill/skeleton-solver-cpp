@@ -111,6 +111,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_births.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "layer.cpp"
 #include "layer_children.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "terminal_ladder.cpp"

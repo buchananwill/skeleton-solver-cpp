@@ -6,8 +6,10 @@
 #include "step_failure.h"
 
 #include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -27,6 +29,12 @@ struct terminal_setup
 {
     ladder_setup scene;
     std::vector<turned_wall> turned;
+};
+
+struct wall_pair
+{
+    skeleton_solver::clockwise_parent_id clockwise;
+    skeleton_solver::widdershins_parent_id widdershins;
 };
 
 struct node_in_edges
@@ -64,6 +72,8 @@ struct terminal_row
 // The ladder state with each bisector listed as an out-edge of its source, so that it dates the node, and linked to
 // wall 0, so that its retirement shows.
 [[nodiscard]] skeleton_solver::detail::solver_state make_terminal_state(terminal_setup const& setup);
+// Three rays leaving one centre, (1, 1), from beyond it: every pairing diverges and no closure or completion exists.
+[[nodiscard]] terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vector<turned_wall> turned);
 // A bisector between walls 2 and 0, clockwise parent 2: the mirror of make_parallel_parented.
 [[nodiscard]] hand_bisector make_right_bisector(skeleton_solver::node_id source, skeleton_solver::vector2 basis);
 void check_terminal_row(terminal_row const& row);

@@ -11,7 +11,6 @@
 #include <skeleton_solver/vector2.h>
 
 #include <array>
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <utility>
@@ -28,30 +27,8 @@ using skeleton_solver::vector2;
 using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::step_failure_kind;
 
-struct wall_pair
-{
-    clockwise_parent_id clockwise;
-    widdershins_parent_id widdershins;
-};
-
-[[nodiscard]] terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vector<turned_wall> turned);
 [[nodiscard]] terminal_row make_failed_row(std::string name, terminal_setup setup, step_failure_kind failure);
 [[nodiscard]] terminal_row make_tie_row(std::string name, std::vector<int> ids);
-
-// Three rays leaving one centre, (1, 1), from beyond it: every pairing diverges and no closure or completion exists.
-terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vector<turned_wall> turned)
-{
-    std::array<vector2, 3> const bases{point(1, 0), point(0, 1), point(-1, -1)};
-    std::vector<hand_bisector> bisectors;
-    for (std::size_t index = 0; index < bases.size(); ++index)
-    {
-        bisectors.push_back(make_parented_bisector(node_id{static_cast<int>(index) + 4}, bases[index],
-                                                   parents[index].clockwise, parents[index].widdershins));
-    }
-    return terminal_setup{
-        .scene = {.hand_nodes = {point(1.2, 1), point(1, 1.2), point(0.8, 0.8)}, .bisectors = std::move(bisectors)},
-        .turned = std::move(turned)};
-}
 
 // The step fails with nothing changed.
 terminal_row make_failed_row(std::string name, terminal_setup setup, step_failure_kind failure)

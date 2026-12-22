@@ -51,7 +51,6 @@ using arc_by_token = std::map<int, int>;
                                                             std::span<birth_token const> sorted);
 [[nodiscard]] std::vector<birth_token> select_partition_births(solver_state const& state, layer_links const& layer,
                                                                std::span<birth_token const> tokens);
-[[nodiscard]] std::vector<edge_id> find_unaccepted(solver_state const& state, std::span<edge_id const> members);
 [[nodiscard]] std::optional<step_failure_kind>
 bear_listed(solver_state& state, layer_links& layer, std::span<birth_token const> tokens, std::vector<edge_id>& ids);
 

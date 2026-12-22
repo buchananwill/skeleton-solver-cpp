@@ -31,4 +31,6 @@ struct layer_births
 [[nodiscard]] step_result<layer_births> bear_births(solver_state& state, layer_links& layer,
                                                     std::span<edge_id const> members,
                                                     std::span<std::vector<birth_token> const> borne);
+// The ids of `members` that are not accepted, in the order given.
+[[nodiscard]] std::vector<edge_id> find_unaccepted(solver_state const& state, std::span<edge_id const> members);
 }
