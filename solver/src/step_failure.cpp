@@ -2,9 +2,12 @@
 
 #include "step_failure.h"
 
+#include "skeleton_solver/diagnostic.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <ranges>
 #include <string_view>
 
@@ -14,13 +17,15 @@ struct step_failure_row
 {
     step_failure_kind kind;
     std::string_view description;
+    std::optional<diagnostic_kind> refusal{};
 };
 
 inline constexpr std::string_view unnamed_step_failure{"The step failed for a reason that has no name."};
 
 inline constexpr std::array<step_failure_row, 11> step_failure_rows{{
     {.kind = step_failure_kind::several_rings,
-     .description = "The step spans several rings, which the solver does not yet take."},
+     .description = "The step spans several rings, which the solver does not yet take.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
     {.kind = step_failure_kind::broken_wavefront_link,
      .description = "A wall's segment ends on a bisector that is not live: the wavefront's links are broken."},
     {.kind = step_failure_kind::accepted_parent,
@@ -53,6 +58,12 @@ std::string_view describe_step_failure(step_failure_kind kind)
 {
     auto const index = static_cast<std::size_t>(kind);
     return index < step_failure_rows.size() ? step_failure_rows[index].description : unnamed_step_failure;
+}
+
+std::optional<diagnostic_kind> find_refusal_diagnostic(step_failure_kind kind)
+{
+    auto const index = static_cast<std::size_t>(kind);
+    return index < step_failure_rows.size() ? step_failure_rows[index].refusal : std::nullopt;
 }
 }
 

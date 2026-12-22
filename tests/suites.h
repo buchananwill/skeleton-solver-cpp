@@ -21,6 +21,7 @@ void add_numeric_reader_tests();
 void add_boundary_tests();
 void add_solve_stages_tests();
 void add_solve_invariants_tests();
+void add_wavefront_invariants_tests();
 void add_geometry_tests();
 void add_headless_demo_tests();
 void add_headless_demo_scene_tests();

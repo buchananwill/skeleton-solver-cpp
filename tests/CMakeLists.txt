@@ -200,6 +200,12 @@ add_executable(skeleton_solver_tests
     solve_stages_pricing_bound_rows.cpp
     solve_stages_memo_rows.cpp
     solve_stages_best_event_rows.cpp
+    solve_stages_driver_tests.cpp
+    solve_stages_driver_step_tests.cpp
+    solve_stages_driver_states.cpp
+    solve_stages_driver_pun_checks.cpp
+    wavefront_invariants.cpp
+    wavefront_invariants_tests.cpp
     solve_stages_pricing_pun_checks.cpp
     geometry_tests.cpp
     geometry_scenes.cpp

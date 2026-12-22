@@ -49,5 +49,7 @@ void add_solve_stages_tests()
     detail::add_merge_run_rows();
     detail::add_merge_bear_rows();
     detail::add_whole_event_rows();
+    detail::add_driver_solve_rows();
+    detail::add_driver_step_rows();
 }
 }

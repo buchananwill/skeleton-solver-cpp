@@ -47,4 +47,6 @@ void add_layer_link_partition_rows();
 void add_merge_run_rows();
 void add_merge_bear_rows();
 void add_whole_event_rows();
+void add_driver_solve_rows();
+void add_driver_step_rows();
 }
