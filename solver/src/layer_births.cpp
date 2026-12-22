@@ -7,6 +7,7 @@
 #include "exterior_graph.h"
 #include "layer_link_slots.h"
 #include "layer_links.h"
+#include "membership.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/strong_value.h"
 #include "solver_state.h"
@@ -100,7 +101,7 @@ std::vector<birth_token> find_unborn(std::span<birth_token const> tokens, closed
 {
     std::vector<birth_token> unborn;
     std::ranges::copy_if(tokens, std::back_inserter(unborn),
-                         [&closed](birth_token token) { return !is_listed(closed.value, token); });
+                         [&closed](birth_token token) { return !contains_value(closed.value, token); });
     return unborn;
 }
 
@@ -175,7 +176,7 @@ std::vector<birth_token> select_partition_births(solver_state const& state, laye
         return precedes_by_arc(layer, arcs, first, second);
     });
     std::vector<birth_token> const droppable = find_droppable_births(state, layer, find_repeated_births(layer, sorted));
-    std::erase_if(sorted, [&droppable](birth_token token) { return is_listed(droppable, token); });
+    std::erase_if(sorted, [&droppable](birth_token token) { return contains_value(droppable, token); });
     return sorted;
 }
 

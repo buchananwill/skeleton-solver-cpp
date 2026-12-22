@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <optional>
 #include <set>
-#include <span>
 #include <vector>
 
 // layer-links.ts: the reads and writes of one link, shared by the sources that link, cut, settle and partition a layer.
@@ -31,7 +30,6 @@ struct neighbour_slot
 [[nodiscard]] bool is_pending_token(layer_links const& layer, birth_token token);
 // The bisection a birth of this layer will bear; the token must be known.
 [[nodiscard]] bisection const& read_born(layer_links const& layer, birth_token token);
-[[nodiscard]] bool is_listed(std::span<birth_token const> listed, birth_token token);
 // The token a member holds, whether or not it is pending.
 [[nodiscard]] std::optional<birth_token> find_held_token(wavefront_member member);
 // LayerLinks.clockwiseOf and widdershinsOf: the stored link of a bisector, the pending link of a pending birth.

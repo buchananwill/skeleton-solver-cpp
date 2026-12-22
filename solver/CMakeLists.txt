@@ -55,6 +55,8 @@ add_library(skeleton_solver_core STATIC
     src/coincident_events.cpp
     src/layer_births.cpp
     src/layer_children.cpp
+    src/vertex_event.cpp
+    src/whole_events.cpp
     src/collision.cpp
     src/layer_links.cpp
     src/layer_link_slots.cpp

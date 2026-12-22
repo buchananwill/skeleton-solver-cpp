@@ -12,11 +12,9 @@
 #include "wavefront_link_types.h"
 #include "wavefront_member.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <set>
-#include <span>
 #include <variant>
 #include <vector>
 
@@ -47,11 +45,6 @@ bool is_pending_token(layer_links const& layer, birth_token token)
 bisection const& read_born(layer_links const& layer, birth_token token)
 {
     return layer.births[to_birth_slot(token)].born;
-}
-
-bool is_listed(std::span<birth_token const> listed, birth_token token)
-{
-    return std::ranges::find(listed, token) != listed.end();
 }
 
 std::optional<birth_token> find_held_token(wavefront_member member)

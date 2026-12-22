@@ -9,6 +9,7 @@
 #include "edge_queries.h"
 #include "geometry_roles.h"
 #include "graph_edits.h"
+#include "membership.h"
 #include "parallel_closure.h"
 #include "ray.h"
 #include "ray_intersection.h"
@@ -23,7 +24,6 @@
 #include "wavefront_links.h"
 #include "wavefront_member.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -126,7 +126,7 @@ std::optional<step_failure_kind> apply_closure(solver_state& state, std::span<ed
 
 void add_parent_once(std::vector<exterior_id>& parents, exterior_id parent)
 {
-    if (std::ranges::find(parents, parent) == parents.end())
+    if (!contains_value(parents, parent))
     {
         parents.push_back(parent);
     }
