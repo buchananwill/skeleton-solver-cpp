@@ -112,17 +112,10 @@ std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 
 std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row)
 {
-    case_window_result opened = open_case_window(case_file);
-    if (std::holds_alternative<source_failure>(opened))
-    {
-        return std::get<source_failure>(opened);
-    }
-    auto& window = std::get<case_window>(opened);
-    std::optional<source_failure> failed = draw_solved_frames(window);
-    if (!failed)
-    {
-        failed = row.driven(window);
-    }
+    case_window_result opened = open_solved_window(case_file);
+    std::optional<source_failure> const failed = std::holds_alternative<source_failure>(opened)
+                                                     ? std::optional{std::get<source_failure>(opened)}
+                                                     : row.driven(std::get<case_window>(opened));
     if (!failed)
     {
         return std::nullopt;

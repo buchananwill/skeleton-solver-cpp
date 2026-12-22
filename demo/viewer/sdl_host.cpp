@@ -17,6 +17,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 #include <memory>
 #include <optional>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/page_colour.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
@@ -214,6 +215,7 @@ void render_frame(sdl_host& host, viewer_state& state)
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
     detail::draw_viewer(state);
+    update_solve(state.current, state.worker);
     ImGui::Render();
     ImVec2 const framebuffer_scale = ImGui::GetIO().DisplayFramebufferScale;
     SDL_SetRenderScale(host.renderer.get(), framebuffer_scale.x, framebuffer_scale.y);

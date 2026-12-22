@@ -72,24 +72,19 @@ inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton
 [[nodiscard]] std::optional<source_failure> push_right_pan(case_window& window, drag_path path);
 [[nodiscard]] bool is_held_in_view(viewer_state const& state, camera held);
 
-std::optional<source_failure> find_wrong_first_drag(case_window& window)
+std::optional<source_failure> find_wrong_drag_of_first_vertex(case_window& window)
 {
     return drive_first_vertex(window, find_wrong_drag);
 }
 
-std::optional<source_failure> find_failed_interrupted_drag(std::string const& case_file)
+std::optional<source_failure> find_interrupted_drag_in_new_window(std::string const& case_file)
 {
-    case_window_result opened = open_case_window(case_file);
+    case_window_result opened = open_solved_window(case_file);
     if (std::holds_alternative<source_failure>(opened))
     {
         return std::get<source_failure>(opened);
     }
-    auto& window = std::get<case_window>(opened);
-    if (std::optional<source_failure> failed = draw_solved_frames(window))
-    {
-        return failed;
-    }
-    return drive_first_vertex(window, find_interrupted_drag);
+    return drive_first_vertex(std::get<case_window>(opened), find_interrupted_drag);
 }
 
 std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven)

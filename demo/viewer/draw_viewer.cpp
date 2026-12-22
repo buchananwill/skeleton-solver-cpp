@@ -4,7 +4,6 @@
 #include "viewer_state.h"
 
 #include <imgui.h>
-#include <skeleton_solver_demo/live_solve.h>
 
 namespace skeleton_solver_demo::detail
 {
@@ -75,6 +74,5 @@ void draw_viewer(viewer_state& state)
         draw_columns(state);
     }
     ImGui::End();
-    update_solve(state.current, state.worker);
 }
 }

@@ -31,7 +31,7 @@ using skeleton_solver_demo::detail::window_position;
 
 inline constexpr std::chrono::seconds solve_deadline{60};
 
-[[nodiscard]] std::optional<source_failure> find_refused_environment(session const& solved);
+[[nodiscard]] std::optional<source_failure> find_unusable_outcome(session const& solved);
 [[nodiscard]] std::optional<source_failure> push_event(case_window& window, SDL_Event event);
 [[nodiscard]] std::optional<source_failure> push_key_event(case_window& window, key_press pressed,
                                                            button_change change);
@@ -58,6 +58,20 @@ case_window_result open_case_window(std::string const& case_file)
     };
 }
 
+case_window_result open_solved_window(std::string const& case_file)
+{
+    case_window_result opened = open_case_window(case_file);
+    if (std::holds_alternative<source_failure>(opened))
+    {
+        return opened;
+    }
+    if (std::optional<source_failure> failed = draw_solved_frames(std::get<case_window>(opened)))
+    {
+        return *failed;
+    }
+    return opened;
+}
+
 std::optional<source_failure> draw_frame(case_window& window)
 {
     if (skeleton_solver_demo::poll_events(window.host) != skeleton_solver_demo::window_status::open)
@@ -82,13 +96,19 @@ std::optional<source_failure> draw_settled_frames(case_window& window)
 
 std::optional<source_failure> draw_solved_frames(case_window& window)
 {
-    auto const deadline = std::chrono::steady_clock::now() + solve_deadline;
+    // A record shown in the solve's place is never solving, so the wait below would pass with no live solve.
+    if (skeleton_solver_demo::get_shown_origin(window.state.current) != skeleton_solver_demo::shown_origin::solved)
+    {
+        return source_failure{.message = "the window does not show the solved origin"};
+    }
+    std::chrono::steady_clock::time_point const deadline = std::chrono::steady_clock::now() + solve_deadline;
     // A frame comes first, as only a drawn frame requests a solve, and each is presented so that none stays queued.
     do
     {
         if (std::chrono::steady_clock::now() >= deadline)
         {
-            return source_failure{.message = "the shown input's solve was not current after 60 s"};
+            return source_failure{.message = "the shown input's solve was not current after "
+                                             + std::to_string(solve_deadline.count()) + " s"};
         }
         if (std::optional<source_failure> failed = draw_frame(window))
         {
@@ -97,14 +117,14 @@ std::optional<source_failure> draw_solved_frames(case_window& window)
         skeleton_solver_demo::present_frame(window.host);
     }
     while (skeleton_solver_demo::is_solving(window.state.current));
-    if (std::optional<source_failure> refused = find_refused_environment(window.state.current))
+    if (std::optional<source_failure> unusable = find_unusable_outcome(window.state.current))
     {
-        return refused;
+        return unusable;
     }
     return draw_settled_frames(window);
 }
 
-std::optional<source_failure> find_refused_environment(session const& solved)
+std::optional<source_failure> find_unusable_outcome(session const& solved)
 {
     skeleton_solver_demo::shown_outcome const outcome = skeleton_solver_demo::get_shown_outcome(solved);
     if (!outcome)
