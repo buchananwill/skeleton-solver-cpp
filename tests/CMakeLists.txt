@@ -251,8 +251,7 @@ add_executable(skeleton_solver_tests
     geometry_measure_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${core_private_directory}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../demo/interaction/src")
+    "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction

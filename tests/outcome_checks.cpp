@@ -31,11 +31,13 @@ void expect_sound(skeleton_solver::solve_result const& result)
 
 void expect_sound_where_complete(skeleton_solver::stepped_solve_outcome const& outcome)
 {
-    auto const* const solved = std::get_if<skeleton_solver::stepped_solve_result>(&outcome);
-    bool const is_complete = solved != nullptr && solved->result.complete;
-    if (is_complete)
+    if (std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome))
     {
-        expect_sound(solved->result);
+        skeleton_solver::solve_result const& result = std::get<skeleton_solver::stepped_solve_result>(outcome).result;
+        if (result.complete)
+        {
+            expect_sound(result);
+        }
     }
 }
 }

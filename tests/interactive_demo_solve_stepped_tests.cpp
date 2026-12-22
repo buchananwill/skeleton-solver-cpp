@@ -8,7 +8,6 @@
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
-#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_skeleton_stepped.h>
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/vector2.h>
