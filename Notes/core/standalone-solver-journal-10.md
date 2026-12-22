@@ -424,5 +424,9 @@ For the lead:
   Saved/Reviews/wave-2-integration/record-2.md.
   - Both verifiers of this wave started a `check` in the main checkout by mistake: a verifier brief for a worktree says
     to `cd` there first.
+- **445. The user, 2026-12-22: Wave 3 is all seven dispatches, once wave 2 passes verification.** A: node 7 unit 18. B:
+  unit 19, with the dormant wavefront pair. C: unit 20 and the rest of unit 21. D: node 9 unit 5. E: units 7 and 8. F:
+  units 12 and 13. G: units 14 and 15. Each is reviewed by both reviewers; they are written against the specs' rosters
+  and merge in dependency order. Unit 20 is written before 18 and 19 are built, a repair risk the user accepts.
 
 ## Findings
