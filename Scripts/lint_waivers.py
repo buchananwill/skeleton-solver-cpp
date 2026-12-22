@@ -67,4 +67,6 @@ WAIVERS: tuple[Waiver, ...] = (
            PREDICATE_ON_DOUBLE_REASON),
     Waiver("tests/solve_stages_layer_links_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_merges_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
 )

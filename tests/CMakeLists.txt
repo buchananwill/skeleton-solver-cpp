@@ -104,6 +104,10 @@ add_executable(skeleton_solver_tests
     solve_stages_layer_links_strike_tests.cpp
     solve_stages_layer_links_partition_tests.cpp
     solve_stages_layer_links_pun_checks.cpp
+    solve_stages_merges_runs_tests.cpp
+    solve_stages_merges_bear_tests.cpp
+    solve_stages_merges_whole_tests.cpp
+    solve_stages_merges_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp

@@ -129,6 +129,10 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_link_partitions.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "vertex_event.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "whole_events.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"

@@ -34,5 +34,8 @@ void add_solve_stages_tests()
     detail::add_layer_link_split_rows();
     detail::add_layer_link_strike_rows();
     detail::add_layer_link_partition_rows();
+    detail::add_merge_run_rows();
+    detail::add_merge_bear_rows();
+    detail::add_whole_event_rows();
 }
 }
