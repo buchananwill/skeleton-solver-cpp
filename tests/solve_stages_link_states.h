@@ -1,12 +1,14 @@
 #pragma once
 
 #include "solver_state.h"
+#include "wavefront_link_types.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/strong_value.h>
 
 #include <optional>
+#include <string>
 #include <vector>
 
 // The hand-written wavefront states of the link rows of skeleton.solve_stages.
@@ -16,9 +18,14 @@ using clockwise_number = skeleton_solver::strong_value<struct clockwise_number_t
 using widdershins_number = skeleton_solver::strong_value<struct widdershins_number_tag, int>;
 
 // A link as upstream numbers it: an id, -1 for none, and -2 - n for the n-th pending birth.
+[[nodiscard]] int to_token_number(int index); // the birth's number from its index, and its index from its number
 [[nodiscard]] skeleton_solver::detail::wavefront_member make_member(int number); // not -1
 [[nodiscard]] std::optional<skeleton_solver::detail::wavefront_member> make_link(int number);
 [[nodiscard]] int number_link(std::optional<skeleton_solver::detail::wavefront_member> link);
+[[nodiscard]] skeleton_solver::detail::wavefront_links make_wavefront_links(clockwise_number clockwise,
+                                                                            widdershins_number widdershins);
+void expect_link_numbers(skeleton_solver::detail::wavefront_links const& links, clockwise_number clockwise,
+                         widdershins_number widdershins, std::string const& holder);
 void set_links(skeleton_solver::detail::solver_state& state, skeleton_solver::edge_id id, clockwise_number clockwise,
                widdershins_number widdershins);
 void expect_links(skeleton_solver::detail::solver_state const& state, skeleton_solver::edge_id id,

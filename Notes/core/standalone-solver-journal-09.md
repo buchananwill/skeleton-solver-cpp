@@ -460,6 +460,186 @@ For the lead:
     solve_index, invariants, node 9, ARM64 scope, unit 7, units 13 and 14. Unit 7 and units 13 and 14 will conflict
     textually where both append, and keeping both sides resolves it. The register lists, manifest sets and source lists
     are compared with every parent after each merge (SSC.F123).
+- **388. Wave 1 is integrated on integration/wave-1 (5b0016e) from the arc head 917f377, and one verifier runs the whole
+  tree.** Merged in order: solve_index, invariants, node 9's units 1 and 2, the ARM64 scope, unit 7, units 13 and 14.
+  Textual conflicts, all pure insertions kept on both sides: tests/CMakeLists.txt (invariants), tests/test_manifest.txt
+  (invariants, node 9, unit 7, units 13 and 14), and for units 13 and 14 also solver/CMakeLists.txt, numeric_unity.cpp,
+  solve_stages_rows.h and solve_stages_tests.cpp.
+  - Registrations compared with every parent (SSC.F123): the manifest holds 6,803 lines, the arc head's 6,378 plus 151 +
+    29 + 123 + 59 + 63; solver/CMakeLists.txt lists collision and the three layer_link sources; unity_smoke.cpp and
+    numeric_unity.cpp include all four; solve_stages_rows.h and solve_stages_tests.cpp each declare and call the six
+    pricing and four layer-link row functions. The dormant wavefront branch is not merged.
+  - The verifier runs `check`, `check-full` (the ARM64 scope's proof that the narrowed rule hides nothing the old run
+    reported, SSC.D382), `verify all` (fp_environment.cpp and fusion_probe.h changed, so the sweep is on all fifteen
+    presets, SSC.D208; it also proves node 9's drawing change moved no picture byte) and `tooling` (Scripts changed).
+    Expected figure per preset: 6,802 passed, no named reds.
+- **389. The user, 2026-12-22: The Bevy spike's findings are accepted (commit 597a16d on feature/bevy-spike, copied to
+  Saved/Reviews/bevy-spike/findings-597a16d.txt), and the user rules on its three questions.** The spike found that a
+  wrapper over solver/ works and a Rust port is not needed: 20,261 numeric rows and 190 boundary cases match the oracle
+  bit for bit on MSVC, the pinned clang, and gcc and clang under WSL including aarch64 under qemu; the C interface beats
+  cxx for the surface; wasm32-unknown-unknown fails as it stands and builds with a borrowed wasi-sdk libc++.
+  - **The vision and CLAUDE.md are amended to allow a Bevy engine package** (the user: "Yes"). CLAUDE.md's "Godot is the
+    only engine package here" line is edited by a delegate in a scheduled change; the vision is the user's own document,
+    so the lead drafts the wording and the user applies it.
+  - **For the web, the TypeScript solver with three.js is enough for now** (the user): the borrowed-libc++ wasm route is
+    not taken further.
+  - **The package keeps the hand-written C interface only, if it proves simple and workable** (the user's inclination,
+    with the lead's recommendation): cxx buys fewer lines and fewer places to touch per new field on flat structs, but
+    costs 29 crates against 3, cannot carry std::span, optional, variant, strong_value or std::function, builds a
+    `-std=c++11` runtime that clang with the MSVC headers refuses, and is harder for wasm. Untried: generating the Rust
+    declarations from the C header (bindgen or cbindgen) to cut the keep-in-step cost.
+  - Adoption of the crate waits on node 7 (to widen the interface and run the solve goldens), a lint scope (71 findings
+    on the shims, mostly raw pointers inherent to a C ABI, to waive), a dev.py operation, a pinned Rust version and
+    vendorable paths in build.rs.
+- **390. The user, 2026-12-22: The user's answers on node 9's open questions, 2026-12-22.**
+  - **Q4 (SSC.D289): the known-defect label (demo 13) is shown only for a case opened from the list,** so the session
+    holds no roster. Units 3 and 4, 9 and 14 follow it.
+  - **Q10: a replayed record counts as a current result for the labels before node 7,** so node and edge ids show on
+    records.
+  - **Q11: if SDL 3.4.22's public API cannot write a PNG, BMP is acceptable for exit 7.** The measurement still comes
+    first, by unit 11's implementer.
+  - **S21: left until node 8's implementing change,** and unit 12's spec states that holed records replay as recorded,
+    as the lead recommended.
+  - **Q9 (which is "node 4's test table" that `canvas.<id>` counts against) the user does not know:** the lead settles
+    it before unit 7 is dispatched, by finding the intended source in node 4's spec and tests, and records it.
+  - Sent to the wave 2 implementers it affects (node 9 units 3+4, 9 and 11) the same day.
+- **391. Node 7 unit 17's placement rulings (f849341 on feature/n7-unit-17).**
+  - **`step_input` lives in its own header, solver/src/step_input.h, and unit 19's step_driver.h includes it rather than
+    redeclaring it.** Unit 17's two child functions return it, and a second home for the type is the duplicate SSC.D379
+    avoided. SSC.D379 is amended in effect: the dormant wavefront pair (feature/n7-unit-21-wavefront-dormant) now needs
+    only step_input.h, so unit 19's enabling edits are the same three plus the include change.
+  - Unit 17's working note was committed with `git add -f` under Saved/; it is dropped from the merge, since Saved/ is
+    not tracked.
+  - Wave 2 so far: node 7 units 15 (dc9a05e), 16 (36f0fe1) and 17 (f849341) and node 9 units 6 (09f8038), 9 (621dcd8),
+    11 (a7a5cff) and 3+4 (4b283fc) are written and in review; node 7 units 11+12 are not yet reported.
+- **392. Rulings on node 9 unit 6 (09f8038), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.**
+  - Safety F1 (a tall canvas allocates one crossing per row per edge: 1e9 rows is about 32 GB): `fill_even_odd` is
+    bounded. A canvas or shape that would need more output than a stated bound fills nothing and the bound is named in
+    canvas_drawing.h and demo 51, so a refusal is a documented outcome and not a bad_alloc. F2 (an overflowing y
+    difference makes `share` 0 and x wrong for a diagonal from (-1.5e308,-1.5e308) to (1.5e308,1.5e308) at y=15): the
+    interpolation is computed so that the result is finite and right whenever the ends are finite, with the row that
+    exposes it. F3 to F5: rows fixed or added (the too-far-apart row needs a non-vertical edge; fractional heights; NaN,
+    infinite and beyond-int heights; infinite width; scale NaN, infinity and negative; dash rows at exactly 1e6 and just
+    over).
+  - Safety F6 and F7: the canvas §1 roster gains `mark_ring_width`, and demo 51 states the sampling at row centres (r +
+    0.5), the clipping to [0, width] and the dropping of zero-width spans, as the implementer built and the review
+    accepted. F8: a line over the cap returns nothing, documented as the refusal, with a named cap and a row for it.
+  - Style F1 to F20 are accepted except **F14, declined**: the all-or-none rule exists once in the fill and once in node
+    4's draw_region, and merging them crosses targets and outputs for a rule of one line (LE.R7). Style F4:
+    `compose_canvas`, declared and defined nowhere, is removed from canvas_drawing.h; unit 7 declares and defines it.
+    Style F5: opaque enum declarations in canvas_look.h as element_colour.h does, so the header stops pulling in
+    canvas_drawing.h. Style F1, `is_positive_finite` is shared with canvas_view.cpp instead of rewritten.
+- **393. Rulings on node 7 unit 15 (dc9a05e), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.**
+  - **The retire moves out of `bear_merge`.** `bear_whole_merge` retires `at.arrivals` once, after its dispatch, for
+    every placement alternative, and `bear_merge` stays a faithful `bisectionsForMerge` that links every gap and retires
+    nothing, as upstream's does (upstream's `resolveWholeMerge` retires once, whichever placement was used). This
+    departs from unit 13's wording ("where `bear_merge` writes") and the implementer's reading of events 59; events 59
+    stays true (every gap is linked before the retire). Node 8's cross-ring and on-wall alternatives then need no retire
+    of their own. The link-before-retire row moves to `bear_whole_merge`, and the events and unit-list wording is
+    amended in the same change (safety F1).
+  - Safety F2: `bear_whole_merge` handles every alternative of `merge_placement`; the cross-ring alternative, which only
+    node 8 can build, returns an existing failure kind whose meaning fits (stated in the note), never a throw or an
+    abort. Safety F3: the precondition that unit 18 applies the `arrivals.size() < 2` guard and guarantees a single ring
+    before `bear_whole_merge` is written in the header. Safety F4: a row for `bear_merge` when no arrival lies in the
+    ring. Safety F5: an empty ring is guarded before `make_merge_gaps` calls `back()`, with a row.
+  - Style F1 and F2: the types the two types-only headers need move to a types-only header (as `wavefront_link_types.h`
+    does) and `layer_links` is forward-declared where it is only taken by reference. The rest is accepted: the
+    edge-membership test shared across the six sites in solver/src, the shared test helpers, the CPS.R70 puns in the row
+    structs, and the smaller findings. Style F3 (`merge_placement` serves only `whole_merge`) and F4 (the plural header
+    name) are declined: the specs fix both placement and name as node 8's.
+- **394. Rulings on node 9 unit 11 (a7a5cff), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.** The Q11 measurement stands (PNG is available, SSC.D390).
+  - **Safety F1: `viewer_state` omits `worker`, `drag` and `labels` in this unit, and the unit entry is amended to say
+    so.** The spec §1 includes all three, but their types belong to units 5, 8 and 16, which unit 11 does not depend on;
+    each of those units adds its own member and its own pun-check row, so exit 2's "every §1 struct" is met when the
+    last arrives, not by this unit alone. The seven members present are covered now.
+  - Safety F2: the show-after-first-frame logic leaves `main.cpp`'s `run_frames` and moves into the host, so `main` and
+    the frame check call the same function and viewer 28's "hidden until the first frame" is tested. F3: "two runs give
+    the same bytes" is as the spec says: the `viewer check` script runs the program twice and compares the two PNGs byte
+    for byte, as the spike hashed; the in-process two-host-lifetimes check stays as an addition. F4: tests for
+    `split_columns` and the window-size clamp. F5 is the expected missing `session.h`, closed by merging units 3 and 4
+    beneath this unit. F6 to F8: the SDL_ReadSurfacePixel result and vsync result are handled, the float-to-int
+    conversion in the clamp is checked, and the surfaces are destroyed before `SDL_Quit`.
+  - Style F1 to F35 are accepted: one oracle-directory macro for the viewer and the tests, with `lint_tidy` defining it
+    where the viewer is tidied; `frame_allowance` split by direction and the guessed constants named and commented as
+    guesses; the raw `SDL_ShowWindow` in main.cpp moved into the host; the layout helpers take role types as
+    `canvas_view.h` does; `SDL_Quit` ownership stated once. **`make_viewer_state` takes the case list under an amended
+    spec §1 signature** so the caller sets nothing after building it (style F15). The `viewer run` case lookup runs in
+    dev.py before the build goal as `render` does, the unreachable "at most one case id" check goes, `check_frames` uses
+    `require_success`, and the README's version pins stay only where viewer 8 lists them.
+- **395. Rulings on node 9 unit 9 (621dcd8), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.** The `report_line` signature change, the invented line texts, refusal detail left unshown
+  and the exterior-edge rule are accepted as built.
+  - **Safety F1 and style F1: `make_diagnostics()` collides with units 3 and 4's
+    `interactive_demo_session_records.cpp:139` at link time.** Unit 9 gives its fixture helper a name local to its own
+    file; when both branches are merged the lead lifts one shared helper. Safety F2, F3 and F5: the known-defect label's
+    condition is the session's own "shows its opened record", derived from the session and not restated as `opened` and
+    `origin == recorded`; if session.h exports no such accessor the implementer names the one-line addition for units 3
+    and 4's branch, and rows are added in which the label code actually runs and fails on an edited case. A `listed`
+    roster that does not belong to the opened case is documented as the window's duty.
+  - Safety F4 and F7: a loop whose weights are given but the wrong length shows its own line (the spec gives no text;
+    the note states it), not `weight not given`, with rows for fewer and more weights than vertices. Safety F6 and style
+    F2 and F3: `find_input_place` and `is_weighted_loop` are `edit.cpp`'s `find_site` and `is_weighted`; they move to
+    one internal header under demo/interaction/src, included by edit.cpp, inspection.cpp and inspection_lines.h, keeping
+    unit 1's names (about 30 lines leave edit.cpp; unit 1 is merged, so this is an edit to merged code and is traced).
+  - Style F1 to F21 are accepted, including `find_shown_result` joining units 3 and 4's `find_shown<Alternative>` at the
+    merge, `case_roster` opaque-declared in inspection.h, the fixtures using `corner_a` to `corner_d`, the numbering
+    table moving to its own row file, and `step` typed `snapshot_index`. **F13 (the drawing's old `compose_report`) is
+    left alone:** its retirement waits until the window calls the interaction's version, so no drawing source changes
+    and no picture byte can move here.
+- **396. Rulings on node 9 units 3 and 4 (4b283fc), cycle 1: both reports are accepted and go to one fresh implementer
+  on the same branch and worktree, with Q6 decided provisionally.**
+  - **Q6 (does choosing a diagnostic also move the position to the result): the lead decides (b), `select_diagnostic`
+    sets the step to the result, subject to the user's veto.** Diagnostic ids belong to the result graph and demo 38
+    says "at the result"; under (a) a click at step k selects an id the shown graph may lack and reports "not in this
+    step". Flipping it is one line and one row. The user was asked on 2026-12-22 and has not yet answered.
+  - **Safety F2 to F4 (demo 41): a selection follows what it names through an edit.** A vertex delete renumbers the
+    vertices above it, `reverse_loop` maps each index to its new place, a hole delete shifts the holes above it, and
+    undo or cancel of an insert is handled; a selection whose element no longer exists is cleared. The row that asserts
+    the wrong-element behaviour (`kept_vertex_beyond_the_shorter_loop_cleared`) is replaced. Safety F5 and F6: one rule,
+    stated once in session.h: an accepted operation (even a no-op, and undo or redo at the ends) drops a preview, a
+    refused one keeps it. F1: the stray manifest name is removed (59 real rows, plus the new ones). F7 and F8: the
+    implementer reads demos 32, 33 and 35 and follows them literally, including stepping before snapshot 0 staying there
+    and the jump beyond the count; what the spec leaves unsaid is declared in the note. F9: the history invariants
+    (never empty, current in range) are enforced by the accessors, and `is_unedited_case` and `get_committed` read the
+    same range-checked slot. F10: a shown-origin accessor joins session.h. F11 and F12 are accepted as costs and noted,
+    not changed.
+  - Style F1 to F21 accepted, with these rulings: `get_shown_outcome` moves to session_view.cpp so unedited_case folds
+    into it; `is_held_element` and the insertion slot reuse edit's `find_site` and edit.h's rule through one internal
+    header (shared with unit 9's `find_input_place`, SSC.D395: whoever merges second takes the first's header); the
+    `shown_outcome` alias joins session.h and the batch edits session.h and edit.h once; **the `make_edit` rename is
+    declined (the spec's roster name stands)**; the test helper with the production name gets another name; the demo
+    CMake source list is alphabetical.
+- **397. Rulings on node 7 units 16 and 17, cycle 1: all four reports are accepted and each unit goes to one fresh
+  implementer on its own branch and worktree.**
+  - **Unit 16 (36f0fe1). The invented guard goes: a split-typed event with no `struck_segment` has no failure kind, no
+    row and no branch** (safety F2): `broken_wavefront_link` means a wall's segment ends on a bisector that is not live
+    (spec decision 22), no node 8 kind fits, no state can reach it (the only producer of an `interior_against_exterior`
+    event, `make_split_event`, always sets the segment), and decision 23 gives an unreachable throw no branch. The
+    header states the precondition that a split-typed event carries its segment. Safety F1: the two "at no finite
+    position" rows use a position that is actually non-finite (as written they fail on a success). F3: a row reaches
+    `non_adjacent_collapse` through `handle_collision_event`. F4: the gather row
+    `a_secondary_reflex_instigator_meets_no_wall` is made non-vacuous. F5 and F6: the preconditions (ids are interior
+    bisectors; members non-empty, with the guard that prevents UB kept and documented) are stated in the headers. F7:
+    vertex-meeting rows of phantom and out-of-bounds types. Style F1 to F28 are accepted, above all reusing
+    collision.cpp's `is_priced_event`, `precedes_by_arrival`, the primary-reflex test and `is_either_accepted` through
+    collision.h (10 includers; edge_queries.h has 43 and is touched only if it must be), dropping the parent-id round
+    trip, and sharing the test helpers. The `select_layer_window` best-replacement check stays: decision 44 requires
+    "replaced only by an exactly earlier one"; the note says when it can fire.
+  - **Unit 17 (f849341). The hazard guard is this unit's, and a shared checked form is added** (safety F1 and F2):
+    `bear_births` validates each birth's two parents as exterior walls inside some loop before
+    `select_partition_births`, failing with `broken_wavefront_link`; `count_exterior_steps` and `find_wall_loop`
+    (exterior_graph.cpp, 13 includers on exterior_graph.h) gain a checked form that restores upstream's refusal for a
+    non-exterior id as a returned failure, never a throw, and out-of-range ids no longer read `loops[loops.size()]`.
+    Safety F3: every `layer.births[token]` is bounds-checked. F4 to F7: rows strengthened (the links and unsettled layer
+    left by `accepted_parent_partway`, a partition-bearing failure, the claim from the first or last member, the
+    absent-from-outgoing order, an id listed twice). Style F1 to F21 accepted: the three token-membership helpers and
+    the seven `layer.births[...].born` reads move into `layer_link_slots.h`; the dead early return and redundant erase
+    half of `select_partition_births` go; the same-type parameters get role types. The row count is 20, not 17.
+  - Units 9, 3 and 4 revise on SSC.D395 and SSC.D396; unit 6, 11 and 15 are already revising (SSC.D392, SSC.D394,
+    SSC.D393).
 
 ## Findings
 
@@ -538,3 +718,37 @@ For the lead:
     under build/ is four configure-time `lld-link: ignoring unknown argument` lines on the windows_clang presets.
   - The log stayed empty for about 30 minutes before output (buffering). The tree was clean at the start; the journal
     was edited during the run (SSC.D375), which touched no build input.
+- **F134. Wave 1's first full run on 3ca500a is red on three presets of fifteen and green on the other twelve: `check`
+  PASS, `check-full` PASS, `tooling` PASS (573 tests), `verify all` FAIL.** (the wave 1 verifier on integration/wave-1
+  at 3ca500a (record Saved/Reviews/standalone-solver-s9/wave1-record.txt), 2026-12-22) The twelve non-MSVC presets built
+  and passed 6,802 each with no red tests (6,377 plus the 425 rows added); windows_msvc, windows_msvc_fma and
+  windows_msvc_exceptions_rtti did not compile.
+  - **The failure:** C4365 promoted to an error by /W4 /WX with /w14365, in tests/solve_stages_memo_rows.cpp (unit 7's
+    memo rows) at line 90 inside `check_keys_follow_the_call_order`, and line 178: a signed int initialising
+    `std::optional<size_t>`,
+    `optional(82): warning C4365: conversion from '_Ty' to 'unsigned __int64', signed/unsigned mismatch`. No link or
+    test stage ran on any MSVC preset. It is the first-build MSVC failure @manual item 18 warned of.
+  - **The narrowed ARM64 scope is proved on the real tree** (SSC.D382): `check` read 2 of 531 files on ARM64 and
+    `check-full` read 531 of 531, both with findings 0 and the same 21 waivers; the two logs differ only in the scope
+    line and the verdict word.
+  - **dev.py's picture stage is unsound:** it printed `pictures: PASS` although build/windows_msvc, windows_msvc_fma and
+    windows_msvc_exceptions_rtti hold no pictures folder, so the identity check against windows_msvc could not have been
+    made. The verifier's own hashes show the twelve other presets 93 of 93 identical to windows_clang. To be fixed as a
+    tooling defect.
+  - The verifier ran its own hash scripts (hash_pictures.py, compare_against_clang.py) because the last sweep's
+    compare_pictures.py only reads an earlier hash file.
+- **F135. Wave 1 is green on all fifteen presets: 6,802 passed on each with no red tests, and every preset's 93 pictures
+  are byte-identical to windows_msvc's.** (the MSVC verifier on integration/wave-1 at 38979e0 (record
+  Saved/Reviews/standalone-solver-s9/msvc-record.txt), 2026-12-22) The twelve non-MSVC presets passed on 3ca500a
+  (SSC.F134) and the three MSVC presets on 38979e0 after the C4365 repair; the only change between the two commits is
+  that repair and journal text (`git diff --stat` shows the journal alone beyond it). The MSVC presets built with no
+  error and no compile warning text. `check` PASS (2 of 531 files on ARM64), `check-full` PASS and `tooling` PASS stand
+  from SSC.F134.
+  - The picture comparison is the verifier's own: SHA-256 of each preset's 93 SVGs by file name; the twelve recorded
+    presets were not re-run, and are compared by their recorded hashes.
+  - **The picture stage's defect is diagnosed:** `compare_pictures` (Scripts/builds.py lines 320-332, called from
+    dev.py:158) compares a pair of folders only when both exist (`reference.is_dir() and directory.is_dir()`, line 326),
+    so a preset with no pictures folder is skipped and `pictures: PASS` means only "no differences among the folders
+    that exist"; the overall FAIL came from the test verdicts. To be fixed: a preset whose test passed but whose
+    pictures folder is missing makes the stage fail or end INCOMPLETE. The fix is held until node 9's unit 11 merges,
+    since its revision edits Scripts/builds.py.

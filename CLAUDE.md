@@ -76,8 +76,9 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | Operation | What it does |
 |---|---|
 | `python Scripts/dev.py format [path ...]` | applies the formatter |
-| `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only |
-| `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean |
+| `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only; the ARM64 scope of `check` (SSC.D360) |
+| `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean; the ARM64 target reads only the files that branch on the architecture (SSC.D360) |
+| `python Scripts/dev.py check-full` | `check` with both targets reading every file and no cache: the gate before a merge to `main` (SSC.D359) |
 | `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
 | `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits |

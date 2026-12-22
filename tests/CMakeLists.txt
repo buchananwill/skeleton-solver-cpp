@@ -98,6 +98,12 @@ add_executable(skeleton_solver_tests
     solve_stages_splits_pun_checks.cpp
     solve_stages_links_pun_checks.cpp
     solve_stages_arrivals_pun_checks.cpp
+    solve_stages_layer_link_states.cpp
+    solve_stages_layer_links_birth_tests.cpp
+    solve_stages_layer_links_split_tests.cpp
+    solve_stages_layer_links_strike_tests.cpp
+    solve_stages_layer_links_partition_tests.cpp
+    solve_stages_layer_links_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp
@@ -110,9 +116,25 @@ add_executable(skeleton_solver_tests
     interactive_demo_saving_tests.cpp
     interactive_demo_number_tests.cpp
     interactive_demo_replay_tests.cpp
+    interactive_demo_edit_tests.cpp
+    interactive_demo_edit_vertex_rows.cpp
+    interactive_demo_edit_loop_rows.cpp
+    interactive_demo_edit_weight_rows.cpp
+    interactive_demo_mapping_tests.cpp
+    interactive_demo_camera_tests.cpp
+    interactive_demo_camera_rows.cpp
+    interactive_demo_wheel_rows.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
+    oracle_reader_solve_index_tests.cpp
+    solve_index_invariants.cpp
+    solve_topology_invariants.cpp
+    solve_causality_oracles.cpp
+    solve_invariants.cpp
+    solve_invariants_rows.cpp
+    solve_invariants_tests.cpp
+    solve_wall_count.cpp
     solve_stages_bisector_scenes.cpp
     solve_stages_bisector_birth_tests.cpp
     solve_stages_bisector_bound_tests.cpp
@@ -127,6 +149,15 @@ add_executable(skeleton_solver_tests
     solve_stages_coincidence_tests.cpp
     solve_stages_event_order_pun_checks.cpp
     solve_stages_coincidence_pun_checks.cpp
+    solve_stages_pricing_checks.cpp
+    solve_stages_pricing_states.cpp
+    solve_stages_pricing_kind_rows.cpp
+    solve_stages_pricing_head_on_rows.cpp
+    solve_stages_pricing_event_rows.cpp
+    solve_stages_pricing_bound_rows.cpp
+    solve_stages_memo_rows.cpp
+    solve_stages_best_event_rows.cpp
+    solve_stages_pricing_pun_checks.cpp
     geometry_tests.cpp
     geometry_scenes.cpp
     geometry_check_tests.cpp
@@ -143,7 +174,7 @@ target_include_directories(skeleton_solver_tests PRIVATE
     "${core_private_directory}")
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
-        skeleton_solver_demo_document
+        skeleton_solver_demo_document skeleton_solver_demo_interaction
         skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")

@@ -4,10 +4,10 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 #include <optional>
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
+#include <skeleton_solver_demo/vertex_box.h>
 #include <vector>
 
 namespace skeleton_solver_demo
@@ -25,17 +25,15 @@ inline constexpr double farthest_mapped = 1000000.0;
 
 std::optional<panel_view> fit_view(scene const& drawn)
 {
-    std::vector<skeleton_solver::vector2> const vertices = detail::collect_finite_vertices(drawn);
-    if (vertices.empty())
+    std::optional<vertex_box> const box = find_vertex_box(detail::collect_finite_vertices(drawn));
+    if (!box)
     {
         return std::nullopt;
     }
-    double const least_x = std::ranges::min_element(vertices, {}, &skeleton_solver::vector2::x)->x;
-    double const greatest_x = std::ranges::max_element(vertices, {}, &skeleton_solver::vector2::x)->x;
-    double const least_y = std::ranges::min_element(vertices, {}, &skeleton_solver::vector2::y)->y;
-    double const greatest_y = std::ranges::max_element(vertices, {}, &skeleton_solver::vector2::y)->y;
-    double const width = greatest_x - least_x;
-    double const height = greatest_y - least_y;
+    double const least_x = box->least.x;
+    double const greatest_y = box->greatest.y;
+    double const width = box->greatest.x - least_x;
+    double const height = greatest_y - box->least.y;
     bool const is_unbounded = !std::isfinite(width) || !std::isfinite(height);
     if (is_unbounded)
     {
@@ -67,9 +65,7 @@ std::vector<skeleton_solver::vector2> collect_finite_vertices(scene const& drawn
     std::vector<skeleton_solver::vector2> vertices;
     for (auto const& loop : drawn.loops)
     {
-        std::ranges::copy_if(loop, std::back_inserter(vertices), [](skeleton_solver::vector2 vertex) {
-            return std::isfinite(vertex.x) && std::isfinite(vertex.y);
-        });
+        append_finite_vertices(loop, vertices);
     }
     return vertices;
 }

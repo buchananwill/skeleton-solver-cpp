@@ -22,6 +22,7 @@ try:
     import programs
     import toolchains
     from lint_files import Finding
+    from lint_targets import Scope, Targets
     from lint_waivers import WAIVERS
     from programs import Refusal
     from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
@@ -45,7 +46,8 @@ def format_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 
 def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callable[[], None] = lambda: None,
-                    unwaivable: Callable[[], Sequence[Finding]] = tuple) -> Verdict:
+                    unwaivable: Callable[[], Sequence[Finding]] = tuple,
+                    scope: Scope = Scope.ARCHITECTURE_BRANCHES) -> Verdict:
     """Lint and report. `opening` runs once the run has its turn at clang, and `unwaivable` after lint, so that neither
     reads the tree as it stood before a wait."""
 
@@ -53,7 +55,10 @@ def lint_and_report(toolchain: Toolchain, paths: Sequence[str], opening: Callabl
         opening()
         lint.report_waivers(WAIVERS)
 
-    return reported_with(lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened), unwaivable)
+    targets = Targets(toolchain, scope)
+    linted = lint.lint_paths(toolchain, REPOSITORY, paths, WAIVERS, opened, targets=targets)
+    print(targets.summary())
+    return reported_with(linted, unwaivable)
 
 
 def reported_with(linted: lint.Report, unwaivable: Callable[[], Sequence[Finding]]) -> Verdict:
@@ -68,12 +73,20 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
     return lint_and_report(toolchain, paths)
 
 
-def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
+def check_with(toolchain: Toolchain, scope: Scope) -> Verdict:
     def opening() -> None:
         programs.report_tree(REPOSITORY)
         print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
 
-    return lint_and_report(toolchain, [], opening, source_findings)
+    return lint_and_report(toolchain, [], opening, source_findings, scope=scope)
+
+
+def check_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
+    return check_with(toolchain, Scope.ARCHITECTURE_BRANCHES)
+
+
+def check_full_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
+    return check_with(toolchain, Scope.EVERY_FILE)
 
 
 def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
@@ -192,6 +205,8 @@ OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
     "check": Operation(check_operation, "", "lint everything and run source checks before each build"),
+    "check-full": Operation(check_full_operation, "", "check with both targets reading every file, the gate before a "
+                            "merge to main"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "

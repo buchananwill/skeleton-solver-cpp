@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -24,13 +25,18 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::wavefront_member;
 
+int to_token_number(int index)
+{
+    return -2 - index;
+}
+
 wavefront_member make_member(int number)
 {
     if (number >= 0)
     {
         return wavefront_member{edge_id{number}};
     }
-    return wavefront_member{birth_token{-2 - number}};
+    return wavefront_member{birth_token{to_token_number(number)}};
 }
 
 std::optional<wavefront_member> make_link(int number)
@@ -52,21 +58,33 @@ int number_link(std::optional<wavefront_member> link)
     {
         return std::get<edge_id>(*link).value;
     }
-    return -2 - std::get<birth_token>(*link).value;
+    return to_token_number(std::get<birth_token>(*link).value);
 }
 
-void set_links(solver_state& state, edge_id id, clockwise_number clockwise, widdershins_number widdershins)
+skeleton_solver::detail::wavefront_links make_wavefront_links(clockwise_number clockwise,
+                                                              widdershins_number widdershins)
 {
-    state.wavefront[skeleton_solver::detail::to_slot(id)] = skeleton_solver::detail::wavefront_links{
+    return skeleton_solver::detail::wavefront_links{
         .clockwise = skeleton_solver::detail::clockwise_link{make_link(clockwise.value)},
         .widdershins = skeleton_solver::detail::widdershins_link{make_link(widdershins.value)}};
 }
 
+void expect_link_numbers(skeleton_solver::detail::wavefront_links const& links, clockwise_number clockwise,
+                         widdershins_number widdershins, std::string const& holder)
+{
+    EXPECT_EQ(number_link(links.clockwise.value), clockwise.value) << "clockwise link of " << holder;
+    EXPECT_EQ(number_link(links.widdershins.value), widdershins.value) << "widdershins link of " << holder;
+}
+
+void set_links(solver_state& state, edge_id id, clockwise_number clockwise, widdershins_number widdershins)
+{
+    state.wavefront[skeleton_solver::detail::to_slot(id)] = make_wavefront_links(clockwise, widdershins);
+}
+
 void expect_links(solver_state const& state, edge_id id, clockwise_number clockwise, widdershins_number widdershins)
 {
-    skeleton_solver::detail::wavefront_links const& slot = state.wavefront[skeleton_solver::detail::to_slot(id)];
-    EXPECT_EQ(number_link(slot.clockwise.value), clockwise.value) << "clockwise link of " << id.value;
-    EXPECT_EQ(number_link(slot.widdershins.value), widdershins.value) << "widdershins link of " << id.value;
+    expect_link_numbers(state.wavefront[skeleton_solver::detail::to_slot(id)], clockwise, widdershins,
+                        std::to_string(id.value));
 }
 
 void set_clockwise_edge(solver_state& state, edge_id id, edge_id target)

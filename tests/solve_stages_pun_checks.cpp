@@ -27,6 +27,8 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_solver_s
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_exterior_graph));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_loop));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::get_adjacent_exterior_edge));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::count_exterior_steps));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_wall_loop));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_edge_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_exterior_id));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::to_node_id));

@@ -50,7 +50,11 @@ add_library(skeleton_solver_core STATIC
     src/parallel_closure.cpp
     src/event_order.cpp
     src/event_precedence.cpp
-    src/coincident_events.cpp)
+    src/coincident_events.cpp
+    src/collision.cpp
+    src/layer_links.cpp
+    src/layer_link_slots.cpp
+    src/layer_link_partitions.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)

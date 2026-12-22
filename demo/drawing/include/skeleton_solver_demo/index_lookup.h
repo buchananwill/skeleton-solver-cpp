@@ -4,7 +4,7 @@
 #include <optional>
 #include <variant>
 
-namespace skeleton_solver_demo::detail
+namespace skeleton_solver_demo
 {
 // The index an id names among `count` elements, or nothing where it names none.
 [[nodiscard]] std::optional<std::size_t> find_index(int id, std::size_t count);

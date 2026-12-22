@@ -27,6 +27,7 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/record_values.cpp
     src/result_records.cpp
     src/snapshot_records.cpp
+    src/solve_index.cpp
     src/text_record.cpp
     src/trace.cpp
     src/value_comparison.cpp)

@@ -1,6 +1,6 @@
-"""The analysis that reads each file compiled: clang-tidy, and which branches either lint target compiles.
+"""The analysis that reads each file compiled: clang-tidy, and which branches the targets that read it compile.
 
-Lint decisions 49 and 50, and the LLVM 22 toolchain decisions 38 to 42.
+Lint decisions 49, 50 and 98, and the LLVM 22 toolchain decisions 38 to 42.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TID
                         Finding, in_solver, in_tests, in_window, is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
-from toolchains import TARGETS, Toolchain
+from toolchains import Toolchain
 
 UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
@@ -88,6 +88,15 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
     return flags
 
 
+class Job(NamedTuple):
+    """One file's compiled analysis: where it runs, the file, and the lint targets that read it (decision 98)."""
+
+    toolchain: Toolchain
+    root: Path
+    relative: str
+    targets: Sequence[str]
+
+
 class Branch(NamedTuple):
     line: int  # the line of its directive
     index: int  # its place among the branches opened
@@ -130,41 +139,42 @@ def mark_branches(uncommented: str) -> tuple[str, list[Branch]]:
     return "\n".join(marked), [Branch(directive_lines[index], index) for index in sorted(holds_code)]
 
 
-def preprocessed(toolchain: Toolchain, root: Path, relative: str,
-                 marked: str) -> list[subprocess.CompletedProcess[bytes]]:
-    """The marked text, standing in for the file, as each target's preprocessor leaves it."""
-    development = read_flags(root)
+def preprocessed(job: Job, marked: str) -> list[subprocess.CompletedProcess[bytes]]:
+    """The marked text, standing in for the file, as each of the job's targets' preprocessor leaves it."""
+    development = read_flags(job.root)
     with tempfile.TemporaryDirectory() as folder:
-        copy = Path(folder) / Path(relative).name
+        copy = Path(folder) / Path(job.relative).name
         copy.write_text(marked, encoding="utf-8")
-        return [programs.run([toolchain.clang, *compile_flags(root, relative, target, development), "-iquote",
-                                (root / relative).parent, "-Wno-everything", "-E", copy], toolchain.environment,
-                             kill_on_close=True)
-                for target in TARGETS]
+        return [programs.run([job.toolchain.clang, *compile_flags(job.root, job.relative, target, development),
+                              "-iquote", (job.root / job.relative).parent, "-Wno-everything", "-E", copy],
+                             job.toolchain.environment, kill_on_close=True)
+                for target in job.targets]
 
 
-def unreached_findings(toolchain: Toolchain, root: Path, relative: str, source: Source) -> list[Finding]:
-    """A branch holding code that neither target compiles, which clang-tidy therefore never reads."""
+def unreached_findings(job: Job, source: Source) -> list[Finding]:
+    """A branch holding code that none of the job's targets compiles, which clang-tidy therefore never reads."""
     marked, branches = mark_branches(source.uncommented)
     if not branches:
         return []
     reached: set[int] = set()
-    for done in preprocessed(toolchain, root, relative, marked):
+    for done in preprocessed(job, marked):
         if done.returncode != 0:
-            return [Finding(relative, 1, "clang-diagnostic-error", programs.text_of(done.stderr).strip())]
+            return [Finding(job.relative, 1, "clang-diagnostic-error", programs.text_of(done.stderr).strip())]
         output = programs.text_of(done.stdout)
         reached |= {int(index) for index in re.findall(rf"{BRANCH_MARKER} (\d+)", output)}
-    return [Finding(relative, branch.line, UNREACHED_BRANCH_CHECK, "neither lint target compiles this branch")
+    message = "no target that read this file compiles this branch"
+    return [Finding(job.relative, branch.line, UNREACHED_BRANCH_CHECK, message)
             for branch in branches if branch.index not in reached]
 
 
-def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Finding]:
+def tidy_findings(job: Job) -> list[Finding]:
     found: set[Finding] = set()
-    development = read_flags(root)
-    for target in TARGETS:
-        command = [toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={root / TIDY_CONFIG}",
-                   root / relative, "--", *compile_flags(root, relative, target, development)]
-        done = programs.run(command, toolchain.environment, kill_on_close=True)
+    development = read_flags(job.root)
+    relative = job.relative
+    for target in job.targets:
+        command = [job.toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={job.root / TIDY_CONFIG}",
+                   job.root / relative, "--", *compile_flags(job.root, relative, target, development)]
+        done = programs.run(command, job.toolchain.environment, kill_on_close=True)
         output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
         if CONFIGURATION_ERROR_LINE.search(output):
             raise Refusal(f"clang-tidy refused its configuration on {relative} for {target}: {output.strip()}")
@@ -173,7 +183,7 @@ def tidy_findings(toolchain: Toolchain, root: Path, relative: str) -> list[Findi
         if not finished:
             raise Refusal(f"clang-tidy failed on {relative} for {target}, exit {done.returncode}: {output.strip()}")
         for diagnostic in diagnostics:
-            path = relative_to_root(root, diagnostic["path"]) or diagnostic["path"]
+            path = relative_to_root(job.root, diagnostic["path"]) or diagnostic["path"]
             check = diagnostic["checks"].split(",")[0]
             found.add(Finding(path, int(diagnostic["line"]), check, diagnostic["message"]))
     return sorted(found)

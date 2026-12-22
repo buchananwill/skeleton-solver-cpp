@@ -32,6 +32,7 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_numeric_reader_tests();
     skeleton_solver_tests::add_boundary_tests();
     skeleton_solver_tests::add_solve_stages_tests();
+    skeleton_solver_tests::add_solve_invariants_tests();
     skeleton_solver_tests::add_geometry_tests();
     skeleton_solver_tests::add_headless_demo_tests();
     skeleton_solver_tests::add_headless_demo_scene_tests();
@@ -43,5 +44,6 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_headless_demo_look_tests();
     skeleton_solver_tests::add_interactive_demo_tests();
     skeleton_solver_tests::add_oracle_reader_outcome_tests();
+    skeleton_solver_tests::add_oracle_reader_solve_index_tests();
     return RUN_ALL_TESTS();
 }
