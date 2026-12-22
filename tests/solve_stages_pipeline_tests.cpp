@@ -195,7 +195,7 @@ void check_holed_input()
               (std::vector<diagnostic_kind>{diagnostic_kind::step_failure, diagnostic_kind::multi_ring_step_refused,
                                             diagnostic_kind::unresolved_edges}));
     EXPECT_FALSE(solved->result.complete);
-    EXPECT_EQ(solved->first_failed_snapshot, std::optional<std::size_t>{1});
+    EXPECT_EQ(solved->first_failed_snapshot, std::optional<std::size_t>{1U});
     ASSERT_EQ(solved->snapshots.size(), 2U);
     EXPECT_EQ(solved->snapshots.front().interior_edges.size(), 8U);
     expect_same_graph(solved->snapshots.back(), solved->result.graph);

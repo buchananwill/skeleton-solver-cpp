@@ -126,14 +126,14 @@ inline constexpr std::array<jump_row, 6> jump_rows{{
      .first_failed = std::nullopt,
      .count = fifteen,
      .expected = expected_step{std::nullopt}},
-    {.name = "the first snapshot", .first_failed = 0, .count = fifteen, .expected = expected_step{snapshot_index{0}}},
-    {.name = "the last snapshot", .first_failed = 14, .count = fifteen, .expected = expected_step{snapshot_index{14}}},
+    {.name = "the first snapshot", .first_failed = 0U, .count = fifteen, .expected = expected_step{snapshot_index{0}}},
+    {.name = "the last snapshot", .first_failed = 14U, .count = fifteen, .expected = expected_step{snapshot_index{14}}},
     {.name = "the count is beyond the snapshots",
-     .first_failed = 15,
+     .first_failed = 15U,
      .count = fifteen,
      .expected = expected_step{std::nullopt}},
-    {.name = "far beyond the count", .first_failed = 99, .count = fifteen, .expected = expected_step{std::nullopt}},
-    {.name = "without a snapshot", .first_failed = 0, .count = none, .expected = expected_step{std::nullopt}},
+    {.name = "far beyond the count", .first_failed = 99U, .count = fifteen, .expected = expected_step{std::nullopt}},
+    {.name = "without a snapshot", .first_failed = 0U, .count = none, .expected = expected_step{std::nullopt}},
 }};
 
 inline constexpr std::array<text_row, 4> text_rows{{
