@@ -827,6 +827,31 @@ For the lead:
     risks:** exterior_graph.h now has 18 includers; `solve_stages_checks.h` (about 49) gained `expect_some` and
     `list_id_groups`, `solve_stages_link_states.{h,cpp}` gained `make_square_previous_walls`, and unit 16 adds its own
     helpers to checks.h and link_states: expect textual conflicts at the wave 2 merge, kept both sides.
+- **406. Node 9 units 3 and 4's revision is done as 96911b4 on feature/n9-units-03-04 (unbuilt; format PASS; lint PASS
+  on every file changed in either round, after fixing 8 findings), and the lead rules on its three items.**
+  - **Two additive fields on roster types are accepted: `edit_history::edits` and `session::previewed`.** Following a
+    selection's identity through undo, redo and cancel needs the edit that made each state (two whole inputs do not give
+    an insert's slot, a delete's slot, a reversal or a hole's number); the alternative, clearing an input selection on
+    every undo, redo and cancel, breaks demo 41's "stays while what it names exists" even for a move. Units 9 and 11
+    build sessions only through `make_*` (grepped on their branches), so they are unaffected; the roster in
+    interactive-demo-decisions.md §1 is amended at the merge to name both fields.
+  - **Safety F7 (stepping before snapshot 0 stays there; the jump beyond the count; demo 32 and 35) is the window's
+    duty,** because `show_step` takes an absolute unsigned `snapshot_index` and those cases never reach the session;
+    session.h states the duty and keeps the clamp. A relative-step function would be a roster addition nobody has ruled:
+    the units that write the step bar (node 9 unit 12) carry the duty in their brief and rows. **Empty history stays a
+    precondition,** with the stray-`current` half enforced: a safe `get_input` return would need a static `solve_input`,
+    which lint rejects (`skeleton-mutable-static`).
+  - **Q6 is the single line `changed.step = std::nullopt;` in `select_diagnostic` plus one row**
+    (`selecting_a_diagnostic_moves_the_step_to_the_result`), as SSC.D396 and the user's confirmation rule; it moves the
+    step for any accepted place, including a diagnostic with no element.
+  - **Merge collision to resolve at wave 2:** units 3 and 4 and unit 9 both create
+    `demo/interaction/src/loop_site.{h,cpp}` (add/add): units 3 and 4's has an extra `get_insertion_slot`, so it wins
+    and unit 9's copy is dropped. The reconciliation of unit 9's `is_record_shown` with this branch's `get_shown_origin`
+    stands open (SSC.F137). The link collisions this branch had with `headless_demo_refusal_tests.cpp` are fixed
+    (`refusal_choice_row`, `make_refusal_choice_rows`, `check_refusal_choice`, `make_session_diagnostics`). The manifest
+    holds 77 `session.` names (72 registered literals plus 5 generated refusal rows). Public changes to session.h: the
+    `shown_outcome` alias, `get_shown_origin`, the two fields, and the preview-rule comments (accepted `make_edit`,
+    `undo_edit` and `redo_edit` drop a preview even as a no-op; a refused `make_edit` keeps it). edit.h is unchanged.
 
 ## Findings
 
