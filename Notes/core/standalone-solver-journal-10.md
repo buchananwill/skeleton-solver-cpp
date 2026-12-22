@@ -452,5 +452,9 @@ For the lead:
   two wave 3 siblings).**
 - **451. The user, 2026-12-22: Wave 4 is launched in the next session, not this one, even if this session does not
   otherwise need to wrap.** This session aims to see wave 3 reviewed, revised, verified, integrated and merged.
+- **452. Units 14+15, safety review (6 findings): the unconfirmed one, F2, is upheld. The open and save fields give
+  UTF-8, and a non-ASCII path must reach the filesystem as that path on every platform. Opening or starting a session
+  also resets a pending drag and an armed hole placement, which is done when units 14+15 and 12+13 are merged.** Report:
+  Saved/Reviews/n9-units-14-15/n9-units-14-15-cycle1-safety.md. The revision waits for the style report.
 
 ## Findings
