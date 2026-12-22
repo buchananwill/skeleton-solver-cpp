@@ -349,5 +349,8 @@ For the lead:
   change" when planned work names it (node 18, question 1). Single-loop whole solves are also timed once node 7 is
   complete, provisionally, and retimed after node 8.** The user: the figure should not shift dramatically, and if it
   does the node asks why.
+- **430. The user, 2026-12-22: Google Benchmark v1.10.0 and Tracy v0.15.1, with Tracy's matching viewer binary, may be
+  downloaded, pinned by SHA-256 and for development only (node 18, question 2).** ISPC waits until the vectorisation
+  study names a first kernel.
 
 ## Findings
