@@ -1,5 +1,6 @@
+#include "positive_finite.h"
+
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -16,7 +17,6 @@ namespace skeleton_solver_demo
 namespace detail
 {
 using canvas_loop = std::vector<canvas_point>;
-using canvas_edge = std::array<canvas_point, 2>;
 
 struct crossing
 {
@@ -24,34 +24,46 @@ struct crossing
     double x{};
 };
 
-[[nodiscard]] bool is_fillable_canvas(canvas_size size);
+struct crossed_rows
+{
+    canvas_row first;
+    int count{};
+};
+
 [[nodiscard]] int get_row_count(canvas_height height);
 [[nodiscard]] std::optional<std::vector<canvas_loop>> map_loops(solve_input const& input, canvas_view view);
 [[nodiscard]] std::optional<canvas_loop> map_loop(input_loop const& loop, canvas_view view);
-void append_loop_crossings(canvas_loop const& loop, int row_count, std::vector<crossing>& crossings);
-void append_edge_crossings(canvas_edge const& edge, int row_count, std::vector<crossing>& crossings);
-[[nodiscard]] double get_crossing_x(canvas_edge const& edge, double y);
+[[nodiscard]] std::vector<canvas_segment> make_edges(std::vector<canvas_loop> const& loops);
+[[nodiscard]] crossed_rows find_crossed_rows(canvas_segment const& edge, int row_count);
+[[nodiscard]] std::size_t count_crossings(std::vector<canvas_segment> const& edges, int row_count);
+void append_edge_crossings(canvas_segment const& edge, int row_count, std::vector<crossing>& crossings);
+[[nodiscard]] double get_crossing_x(canvas_segment const& edge, double y);
 [[nodiscard]] bool is_crossing_before(crossing const& first, crossing const& second);
 void append_spans(std::span<crossing const> sorted, canvas_width width, std::vector<fill_span>& spans);
-void append_row_spans(std::span<crossing const> in_row, canvas_width width, std::vector<fill_span>& spans);
+void append_clipped_pairs(std::span<crossing const> in_row, canvas_width width, std::vector<fill_span>& spans);
 }
 
 std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view)
 {
-    if (!detail::is_fillable_canvas(view.size))
+    int const row_count = detail::get_row_count(view.size.height);
+    bool const has_canvas = row_count > 0 && detail::is_positive_finite(view.size.width.value);
+    std::optional<std::vector<detail::canvas_loop>> const loops =
+        has_canvas ? detail::map_loops(input, view) : std::nullopt;
+    if (!loops)
     {
         return {};
     }
-    int const row_count = detail::get_row_count(view.size.height);
-    std::optional<std::vector<detail::canvas_loop>> const loops = detail::map_loops(input, view);
-    if (row_count == 0 || !loops)
+    std::vector<canvas_segment> const edges = detail::make_edges(*loops);
+    std::size_t const needed = detail::count_crossings(edges, row_count);
+    if (needed > max_fill_crossings)
     {
         return {};
     }
     std::vector<detail::crossing> crossings;
-    for (detail::canvas_loop const& loop : *loops)
+    crossings.reserve(needed);
+    for (canvas_segment const& edge : edges)
     {
-        detail::append_loop_crossings(loop, row_count, crossings);
+        detail::append_edge_crossings(edge, row_count, crossings);
     }
     std::ranges::sort(crossings, detail::is_crossing_before);
     std::vector<fill_span> spans;
@@ -61,13 +73,6 @@ std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view)
 
 namespace detail
 {
-bool is_fillable_canvas(canvas_size size)
-{
-    bool const has_width = size.width.value > 0 && std::isfinite(size.width.value);
-    bool const has_height = size.height.value > 0 && std::isfinite(size.height.value);
-    return has_width && has_height;
-}
-
 // The rows whose centre lies on the canvas, none where their number would not be an int.
 int get_row_count(canvas_height height)
 {
@@ -109,39 +114,59 @@ std::optional<canvas_loop> map_loop(input_loop const& loop, canvas_view view)
     return points;
 }
 
-void append_loop_crossings(canvas_loop const& loop, int row_count, std::vector<crossing>& crossings)
+std::vector<canvas_segment> make_edges(std::vector<canvas_loop> const& loops)
 {
-    for (std::size_t at = 0; at < loop.size(); ++at)
+    std::vector<canvas_segment> edges;
+    for (canvas_loop const& loop : loops)
     {
-        append_edge_crossings({loop[at], loop[(at + 1) % loop.size()]}, row_count, crossings);
-    }
-}
-
-// An edge crosses a row's centre where exactly one end is at or above it, so a vertex on a row is counted once.
-void append_edge_crossings(canvas_edge const& edge, int row_count, std::vector<crossing>& crossings)
-{
-    double const first = (std::max)(std::floor((std::min)(edge[0].y, edge[1].y) - 0.5), 0.0);
-    double const last = (std::min)(std::ceil((std::max)(edge[0].y, edge[1].y)), static_cast<double>(row_count - 1));
-    if (first > last)
-    {
-        return;
-    }
-    for (auto row = static_cast<int>(first); row <= static_cast<int>(last); ++row)
-    {
-        double const y = row + 0.5;
-        bool const is_crossed = (edge[0].y <= y) != (edge[1].y <= y);
-        if (is_crossed)
+        for (std::size_t at = 0; at < loop.size(); ++at)
         {
-            crossings.push_back({.row = canvas_row{row}, .x = get_crossing_x(edge, y)});
+            edges.push_back({loop[at], loop[(at + 1) % loop.size()]});
         }
     }
+    return edges;
 }
 
-// A weighted mean of the ends, so that ends too far apart to subtract still give a finite x between them.
-// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
-double get_crossing_x(canvas_edge const& edge, double y)
+// An edge crosses a row's centre where exactly one end is at or above it, so a vertex on a row is counted once:
+// the rows whose centre y has the edge's lesser end <= y < its greater end.
+crossed_rows find_crossed_rows(canvas_segment const& edge, int row_count)
 {
-    double const share = (y - edge[0].y) / (edge[1].y - edge[0].y);
+    double const first = (std::max)(std::ceil((std::min)(edge[0].y, edge[1].y) - 0.5), 0.0);
+    double const after = (std::min)(std::ceil((std::max)(edge[0].y, edge[1].y) - 0.5), static_cast<double>(row_count));
+    if (!(first < after))
+    {
+        return {.first = canvas_row{0}, .count = 0};
+    }
+    return {.first = canvas_row{static_cast<int>(first)}, .count = static_cast<int>(after - first)};
+}
+
+std::size_t count_crossings(std::vector<canvas_segment> const& edges, int row_count)
+{
+    std::size_t total = 0;
+    for (canvas_segment const& edge : edges)
+    {
+        total += static_cast<std::size_t>(find_crossed_rows(edge, row_count).count);
+    }
+    return total;
+}
+
+void append_edge_crossings(canvas_segment const& edge, int row_count, std::vector<crossing>& crossings)
+{
+    crossed_rows const rows = find_crossed_rows(edge, row_count);
+    for (int at = 0; at < rows.count; ++at)
+    {
+        int const row = rows.first.value + at;
+        crossings.push_back({.row = canvas_row{row}, .x = get_crossing_x(edge, row + 0.5)});
+    }
+}
+
+// Halving the ends keeps their y difference finite, and the weighted mean keeps x between the ends, so ends too far
+// apart to subtract still give a finite x that is right.
+// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
+double get_crossing_x(canvas_segment const& edge, double y)
+{
+    double const first_half = edge[0].y / 2;
+    double const share = (y / 2 - first_half) / (edge[1].y / 2 - first_half);
     return std::fma(share, edge[1].x, (1 - share) * edge[0].x);
 }
 
@@ -161,13 +186,12 @@ void append_spans(std::span<crossing const> sorted, canvas_width width, std::vec
         canvas_row const row = sorted.front().row;
         auto const next_row = std::ranges::find_if(sorted, [row](crossing const& other) { return other.row != row; });
         auto const in_row = static_cast<std::size_t>(next_row - sorted.begin());
-        append_row_spans(sorted.first(in_row), width, spans);
+        append_clipped_pairs(sorted.first(in_row), width, spans);
         sorted = sorted.subspan(in_row);
     }
 }
 
-// Crossings pair up from the left, and what the canvas does not show is clipped away.
-void append_row_spans(std::span<crossing const> in_row, canvas_width width, std::vector<fill_span>& spans)
+void append_clipped_pairs(std::span<crossing const> in_row, canvas_width width, std::vector<fill_span>& spans)
 {
     for (std::size_t at = 0; at + 1 < in_row.size(); at += 2)
     {

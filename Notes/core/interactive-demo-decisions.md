@@ -410,6 +410,11 @@ void select_refusal(session& changed);
     question 6, SSC.F56): Dear ImGui fills no polygon with holes, and spans also fill a crossing or half-edited input.
     An edge crosses a row's centre y where exactly one end has `end.y <= y`, crossings sort by x and pair up. Worked: a
     square from 10 to 20 with a hole from 13 to 17 gives, in row 15, 10 to 13 and 17 to 20, and in row 10, 10 to 20.
+    Row r is the strip from y = r to r + 1, sampled at its centre r + 0.5, and the rows are those whose centre is on the
+    canvas. Spans are clipped to [0, width] and a span of no width after clipping is dropped. The fill is bounded: where
+    the edges cross more row centres than `max_fill_crossings`, 4,194,304 (64 MiB of crossings, which a 4K window of
+    2160 rows reaches only with 1941 edges that each cross all of them), it gives no span, a refusal and not a failed
+    allocation, as it does where the canvas is not positive and finite.
 52. **What cannot be drawn is left out and counted**, as node 4 20: a non-finite point, an element out of range, a
     line with an unmappable end. The region is filled whole or not at all, as node 4's `draw_region` does (SSC.D289,
     Q8): a loop with an unmappable vertex leaves every loop out of the fill, as filling the rest would paint a hole as

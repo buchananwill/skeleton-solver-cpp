@@ -2,7 +2,7 @@
 
 #include <skeleton_solver/strong_value.h>
 
-#include <array>
+#include <cstddef>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/element_colour.h>
@@ -11,7 +11,6 @@
 
 namespace skeleton_solver_demo
 {
-struct session;
 struct solve_input;
 
 using canvas_row = skeleton_solver::strong_value<struct canvas_row_tag, int>;
@@ -37,7 +36,7 @@ struct canvas_stroke
 {
     element_class drawn_as{};
     skeleton_solver_demo::emphasis emphasis{};
-    std::array<canvas_point, 2> ends;
+    canvas_segment ends;
 };
 
 struct canvas_dot
@@ -64,9 +63,14 @@ struct canvas_drawing
     not_drawn_count not_drawn;
 };
 
-// Rows are the canvas's own, row r being the strip from y = r to r + 1 and sampled at its centre. Nothing is
-// filled where the canvas is not positive and finite or where any vertex of any loop cannot be mapped, the region
-// being filled whole or not at all. Spans are in the canvas, by row and then by left.
+// The most crossings of a row's centre by edges that a fill takes: 64 MiB of them, which no real window and shape
+// reach, as a 4K window has 2160 rows and would need 1941 edges that each cross all of them.
+inline constexpr std::size_t max_fill_crossings = 4'194'304;
+
+// Rows are the canvas's own, row r being the strip from y = r to r + 1 and sampled at its centre r + 0.5, and spans
+// are clipped to [0, width] with those of no width dropped. Nothing is filled where the canvas is not positive and
+// finite, where any vertex of any loop cannot be mapped (the region being filled whole or not at all), or where the
+// edges cross more row centres than max_fill_crossings: a refusal, never a failed allocation. Spans are by row and
+// then by left.
 [[nodiscard]] std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view);
-[[nodiscard]] canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels);
 }
