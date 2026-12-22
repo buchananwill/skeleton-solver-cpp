@@ -37,9 +37,8 @@ void append_removed_line(session const& shown, std::vector<report_line>& lines)
 void append_known_defect_line(session const& shown, skeleton_solver_oracle::case_roster listed,
                               std::vector<report_line>& lines)
 {
-    bool const is_known_defect_record =
-        listed == skeleton_solver_oracle::case_roster::known_defect
-        && get_shown_origin(shown) == shown_origin::recorded;
+    bool const is_known_defect_record = listed == skeleton_solver_oracle::case_roster::known_defect
+                                        && get_shown_origin(shown) == shown_origin::recorded;
     if (is_known_defect_record)
     {
         lines.push_back({.text = "known defect case, shown as recorded", .selects = std::monostate{}});

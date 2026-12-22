@@ -32,14 +32,14 @@ using skeleton_solver::detail::create_collisions;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 
-struct order_row
+struct gather_order_row
 {
     std::string name;
     std::vector<int> members;
     std::vector<edge_pair> expected; // each event's instigator and target
 };
 
-void check_order(order_row const& row);
+void check_gather_order(gather_order_row const& row);
 void check_out_of_bounds_event_is_dropped();
 void check_phantom_event_is_dropped();
 void check_primary_reflex_instigator_meets_the_exterior_parents();
@@ -55,12 +55,12 @@ void add_accepted_wall_one_bisector(solver_state& state);
 // Events 42: the events are gathered instigator by instigator in the order the members are given.
 void add_layer_gather_rows()
 {
-    std::vector<order_row> const rows{
+    std::vector<gather_order_row> const rows{
         {.name = "in_the_given_order", .members = {4, 5}, .expected = {{4, 5}, {5, 4}}},
         {.name = "in_the_given_order_reversed", .members = {5, 4}, .expected = {{5, 4}, {4, 5}}}};
-    for (order_row const& row : rows)
+    for (gather_order_row const& row : rows)
     {
-        add_test("skeleton.solve_stages.layer_events.gather." + row.name, [row] { check_order(row); });
+        add_test("skeleton.solve_stages.layer_events.gather." + row.name, [row] { check_gather_order(row); });
     }
     add_test("skeleton.solve_stages.layer_events.gather.an_out_of_bounds_event_is_dropped",
              check_out_of_bounds_event_is_dropped);
@@ -91,7 +91,7 @@ void add_accepted_wall_one_bisector(solver_state& state)
 }
 
 // The crossing state's 4 and 5 each have one event against the other, neither of them reflex.
-void check_order(order_row const& row)
+void check_gather_order(gather_order_row const& row)
 {
     solver_state state = make_crossing_state();
     EXPECT_EQ(list_edge_pairs(gather(state, row.members)), row.expected);

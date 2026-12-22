@@ -49,7 +49,7 @@ struct pair_row
     std::vector<hand_birth> births;
 };
 
-struct accepted_row
+struct accepted_participant_row
 {
     std::string name;
     int accepted_edge;
@@ -65,7 +65,7 @@ struct unchanged_row
 
 void check_pair(pair_row const& row);
 void check_strike();
-void check_accepted_participant_bears_nothing(accepted_row const& row);
+void check_accepted_participant_bears_nothing(accepted_participant_row const& row);
 void check_failure_changes_nothing(unchanged_row const& row);
 
 // Where the square's ring of four has the new node 4 of a pair's meeting.
@@ -148,7 +148,7 @@ void add_layer_handling_rows()
         add_test("skeleton.solve_stages.layer_events.handle." + row.name, [row] { check_pair(row); });
     }
     add_test("skeleton.solve_stages.layer_events.handle.a_split_bears_its_two_births_and_cuts_the_wall", check_strike);
-    std::vector<accepted_row> const accepted{
+    std::vector<accepted_participant_row> const accepted{
         {.name = "an_accepted_instigator",
          .accepted_edge = 4,
          .event = make_pair_resolution(hand_instigator{4}, hand_target{5}, collision_type::interior_pair,
@@ -160,7 +160,7 @@ void add_layer_handling_rows()
         {.name = "an_accepted_instigator_of_a_split",
          .accepted_edge = 5,
          .event = make_strike_resolution(make_cut_position(), make_struck_segment())}};
-    for (accepted_row const& row : accepted)
+    for (accepted_participant_row const& row : accepted)
     {
         add_test("skeleton.solve_stages.layer_events.handle.bears_nothing_for_" + row.name,
                  [row] { check_accepted_participant_bears_nothing(row); });
@@ -284,7 +284,7 @@ void check_strike()
 }
 
 // Events 66: an event with an accepted participant bears nothing and changes nothing, and that is no failure.
-void check_accepted_participant_bears_nothing(accepted_row const& row)
+void check_accepted_participant_bears_nothing(accepted_participant_row const& row)
 {
     solver_state state = make_linked_square_state();
     accept_hand_edge(state, edge_id{row.accepted_edge});

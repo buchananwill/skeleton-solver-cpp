@@ -36,7 +36,7 @@ void check_edit_that_appends_nothing_keeps_the_record();
 void check_recorded_file_opens_as_a_replay();
 void check_input_file_opens_as_an_input();
 void check_reader_fault_is_shown();
-void check_unreadable_files();
+void check_unreadable_session_files();
 
 void add_opening_rows()
 {
@@ -53,7 +53,7 @@ void add_opening_rows()
     add_test("skeleton.interactive_demo.session.opening_an_input_file_gives_an_input",
              check_input_file_opens_as_an_input);
     add_test("skeleton.interactive_demo.session.opening_shows_a_reader_fault", check_reader_fault_is_shown);
-    add_test("skeleton.interactive_demo.session.opening_shows_an_unread_file", check_unreadable_files);
+    add_test("skeleton.interactive_demo.session.opening_shows_an_unread_file", check_unreadable_session_files);
 }
 
 void check_replay_session()
@@ -153,7 +153,7 @@ void check_reader_fault_is_shown()
     EXPECT_TRUE(message.starts_with(path + ":")) << message;
 }
 
-void check_unreadable_files()
+void check_unreadable_session_files()
 {
     check_unread_path(skeleton_solver_demo::open_session);
     check_other_format(skeleton_solver_demo::open_session);
