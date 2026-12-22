@@ -4,11 +4,13 @@
 
 #include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
-#include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/selection.h>
 
 namespace skeleton_solver_demo
 {
+struct add_hole;
+struct insert_vertex;
+struct move_vertex;
 struct session;
 struct solve_input;
 

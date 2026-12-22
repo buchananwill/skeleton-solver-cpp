@@ -1,5 +1,6 @@
 #include "interactive_demo_canvas_fixtures.h"
 
+#include "graph_fixtures.h"
 #include "interactive_demo_edit_rows.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -25,8 +26,6 @@ namespace skeleton_solver_tests::detail
 {
 [[nodiscard]] skeleton_solver::graph make_canvas_graph();
 [[nodiscard]] skeleton_solver::graph make_holed_graph();
-[[nodiscard]] skeleton_solver::node make_node(skeleton_solver::vector2 position);
-[[nodiscard]] skeleton_solver::interior_edge make_interior_edge(skeleton_solver::edge_id edge);
 void append_loop_edges(skeleton_solver::graph& graph, std::vector<skeleton_solver::vector2> const& corners);
 [[nodiscard]] skeleton_solver_oracle::case_record make_record_of(std::vector<skeleton_solver::vector2> outline,
                                                                  skeleton_solver::loop_map map);
@@ -181,7 +180,7 @@ skeleton_solver::graph make_canvas_graph()
         graph.edges.push_back({.source = skeleton_solver::node_id{corner},
                                .target = skeleton_solver::node_id{4},
                                .basis = {.x = 0.6, .y = 0.8}});
-        graph.interior_edges.push_back(make_interior_edge(skeleton_solver::edge_id{4 + corner}));
+        graph.interior_edges.push_back(make_record(4 + corner, culling::live));
     }
     return graph;
 }
@@ -201,23 +200,8 @@ skeleton_solver::graph make_holed_graph()
     append_loop_edges(graph, {{.x = 1, .y = 1}, {.x = 2, .y = 1}, {.x = 2, .y = 2}});
     graph.edges.push_back(
         {.source = skeleton_solver::node_id{4}, .target = skeleton_solver::node_id{7}, .basis = {.x = 0.6, .y = 0.8}});
-    graph.interior_edges.push_back(make_interior_edge(skeleton_solver::edge_id{7}));
+    graph.interior_edges.push_back(make_record(7, culling::live));
     return graph;
-}
-
-skeleton_solver::node make_node(skeleton_solver::vector2 position)
-{
-    return {.position = position, .in_edges = {}, .out_edges = {}};
-}
-
-skeleton_solver::interior_edge make_interior_edge(skeleton_solver::edge_id edge)
-{
-    return {.edge_id = edge,
-            .clockwise_parent = {},
-            .widdershins_parent = {},
-            .length = {},
-            .max_offset = std::nullopt,
-            .culled = false};
 }
 
 // Each runs from its corner to the next one round, whose node follows it.

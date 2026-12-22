@@ -20,6 +20,12 @@ double get_weighted_mean(std::array<double, 2> ends, line_share share)
 }
 
 // std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
+double get_dot_product(canvas_point first, canvas_point second)
+{
+    return std::fma(first.x, second.x, first.y * second.y);
+}
+
+// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
 canvas_point get_point_along(canvas_point from, canvas_direction direction, double distance)
 {
     return {.x = std::fma(direction.value.x, distance, from.x), .y = std::fma(direction.value.y, distance, from.y)};

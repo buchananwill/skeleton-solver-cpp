@@ -2,6 +2,7 @@
 
 #include "canvas_arithmetic.h"
 #include "positive_finite.h"
+#include "same_point.h"
 
 #include <skeleton_solver/vector2.h>
 
@@ -16,10 +17,6 @@
 
 namespace skeleton_solver_demo::detail
 {
-using drawn_part = std::variant<canvas_point, canvas_segment>;
-
-[[nodiscard]] std::optional<drawn_part> find_drawn_part(canvas_segment line, canvas_size size);
-[[nodiscard]] bool is_zero_length(canvas_segment line);
 [[nodiscard]] std::optional<canvas_segment> clip_to_canvas(canvas_segment line, canvas_size size);
 [[nodiscard]] std::optional<canvas_segment> clip_across(canvas_segment line, double limit);
 [[nodiscard]] canvas_point move_first_within(canvas_segment line, double limit);
@@ -84,7 +81,7 @@ std::optional<canvas_point> find_line_middle(std::optional<canvas_segment> ends,
 
 std::optional<drawn_part> find_drawn_part(canvas_segment line, canvas_size size)
 {
-    if (is_zero_length(line))
+    if (is_same_point(line[0], line[1]))
     {
         return drawn_part{line[0]};
     }
@@ -94,11 +91,6 @@ std::optional<drawn_part> find_drawn_part(canvas_segment line, canvas_size size)
         return std::nullopt;
     }
     return drawn_part{*clipped};
-}
-
-bool is_zero_length(canvas_segment line)
-{
-    return line[0].x == line[1].x && line[0].y == line[1].y;
 }
 
 std::optional<canvas_segment> clip_to_canvas(canvas_segment line, canvas_size size)
@@ -113,7 +105,7 @@ std::optional<canvas_segment> clip_to_canvas(canvas_segment line, canvas_size si
         return std::nullopt;
     }
     std::optional<canvas_segment> const down = clip_across(transpose(*across), size.height.value);
-    bool const is_nothing_left = !down || is_zero_length(*down);
+    bool const is_nothing_left = !down || is_same_point((*down)[0], (*down)[1]);
     if (is_nothing_left)
     {
         return std::nullopt;

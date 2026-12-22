@@ -77,6 +77,7 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/pointer_edits.cpp
     interaction/src/pointer_reach.cpp
     interaction/src/removed_vertices.cpp
+    interaction/src/segment_foot.cpp
     interaction/src/session.cpp
     interaction/src/session_shown.cpp
     interaction/src/shown_result.cpp

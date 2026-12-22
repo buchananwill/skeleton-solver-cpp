@@ -4,44 +4,44 @@
 #include "interactive_demo_session_rows.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/vector2.h>
+#include <skeleton_solver/input_refusal.h>
 
 #include <gtest/gtest.h>
 
-#include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/selection.h>
+#include <vector>
 
 namespace skeleton_solver_tests::detail
 {
+void add_picking_table(std::vector<picking_row> const& rows);
 void check_pick(picking_row const& row);
 
 void add_picking_rows()
 {
-    for (picking_row const& row : make_input_picking_rows())
-    {
-        add_test("skeleton.interactive_demo.picking." + row.name, [row] { check_pick(row); });
-    }
-    for (picking_row const& row : make_graph_picking_rows())
+    add_picking_table(make_input_picking_rows());
+    add_picking_table(make_graph_picking_rows());
+}
+
+void add_picking_table(std::vector<picking_row> const& rows)
+{
+    for (picking_row const& row : rows)
     {
         add_test("skeleton.interactive_demo.picking." + row.name, [row] { check_pick(row); });
     }
 }
 
-skeleton_solver_demo::canvas_view make_pointer_view(skeleton_solver_demo::points_per_length scale,
-                                                    skeleton_solver::vector2 centre)
+skeleton_solver_demo::selection select_vertex(int vertex)
 {
-    return {
-        .size = {.width = skeleton_solver_demo::canvas_width{880}, .height = skeleton_solver_demo::canvas_height{880}},
-        .camera = {.scale = scale, .centre = centre}};
+    return skeleton_solver_demo::loop_vertex{.loop = skeleton_solver::loop_index{0},
+                                             .vertex = skeleton_solver::input_vertex_index{vertex}};
 }
 
-skeleton_solver_demo::canvas_point to_canvas(skeleton_solver_demo::canvas_view view, skeleton_solver::vector2 point)
+skeleton_solver_demo::selection select_edge(int edge)
 {
-    std::optional<skeleton_solver_demo::canvas_point> const mapped = skeleton_solver_demo::map_to_canvas(view, point);
-    EXPECT_TRUE(mapped.has_value());
-    return mapped.value_or(skeleton_solver_demo::canvas_point{});
+    return skeleton_solver_demo::loop_edge{.loop = skeleton_solver::loop_index{0},
+                                           .edge = skeleton_solver::input_edge_index{edge}};
 }
 
 void check_pick(picking_row const& row)
@@ -51,6 +51,7 @@ void check_pick(picking_row const& row)
         make_pointer_view(skeleton_solver_demo::points_per_length{100}, {.x = 2, .y = 2});
     skeleton_solver_demo::selection const chosen =
         skeleton_solver_demo::pick_element(row.shown, view, to_canvas(view, row.pointer));
-    EXPECT_EQ(describe_selection(chosen), row.expected);
+    EXPECT_TRUE(chosen == row.expected) << "picked " << describe_selection(chosen) << ", expected "
+                                        << describe_selection(row.expected);
 }
 }

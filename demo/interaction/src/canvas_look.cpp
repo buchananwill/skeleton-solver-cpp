@@ -47,7 +47,8 @@ std::vector<canvas_segment> make_dashes(canvas_segment clipped)
     canvas_point const to = clipped[1];
     double const across = to.x - from.x;
     double const down = to.y - from.y;
-    double const length = std::sqrt(std::fma(across, across, down * down));
+    canvas_point const span{.x = across, .y = down};
+    double const length = std::sqrt(detail::get_dot_product(span, span));
     bool const is_dashable = std::isfinite(length) && length > 0 && length <= longest_dashed_line;
     if (!is_dashable)
     {

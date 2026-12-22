@@ -1,3 +1,4 @@
+#include "caller_offset.h"
 #include "finite_point.h"
 #include "positive_finite.h"
 
@@ -78,9 +79,9 @@ std::optional<camera> pan_camera(canvas_view view, canvas_offset moved)
     {
         return std::nullopt;
     }
-    double const scale = view.camera.scale.value;
-    return detail::make_checked_camera(view.camera.scale, {.x = view.camera.centre.x - moved.value.x / scale,
-                                                           .y = view.camera.centre.y + moved.value.y / scale});
+    canvas_offset const against{canvas_point{.x = -moved.value.x, .y = -moved.value.y}};
+    return detail::make_checked_camera(view.camera.scale,
+                                       detail::move_by_offset(view.camera.centre, against, view.camera.scale));
 }
 
 std::optional<camera> zoom_camera(canvas_view view, canvas_point fixed, zoom_factor factor)
@@ -137,8 +138,8 @@ std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_p
         return std::nullopt;
     }
     canvas_point const middle = detail::get_middle(view.size);
-    skeleton_solver::vector2 const mapped{.x = view.camera.centre.x + (point.x - middle.x) / scale,
-                                          .y = view.camera.centre.y - (point.y - middle.y) / scale};
+    canvas_offset const from_middle{canvas_point{.x = point.x - middle.x, .y = point.y - middle.y}};
+    skeleton_solver::vector2 const mapped = detail::move_by_offset(view.camera.centre, from_middle, view.camera.scale);
     if (!detail::is_finite_point(mapped))
     {
         return std::nullopt;
@@ -148,6 +149,11 @@ std::optional<skeleton_solver::vector2> map_to_caller(canvas_view view, canvas_p
 
 namespace detail
 {
+skeleton_solver::vector2 move_by_offset(skeleton_solver::vector2 from, canvas_offset moved, points_per_length scale)
+{
+    return {.x = from.x + moved.value.x / scale.value, .y = from.y - moved.value.y / scale.value};
+}
+
 bool is_positive_finite(double value)
 {
     return value > 0 && std::isfinite(value);
@@ -236,9 +242,8 @@ std::optional<camera> rescale_camera(canvas_view view, canvas_point fixed, point
         return std::nullopt;
     }
     canvas_point const middle = get_middle(view.size);
-    double const across = fixed.x - middle.x;
-    double const down = fixed.y - middle.y;
-    return make_checked_camera(scale, {.x = under->x - across / scale.value, .y = under->y + down / scale.value});
+    canvas_offset const to_middle{canvas_point{.x = -(fixed.x - middle.x), .y = -(fixed.y - middle.y)}};
+    return make_checked_camera(scale, move_by_offset(*under, to_middle, scale));
 }
 
 double get_zoomed_in(double scale, double step, double highest)

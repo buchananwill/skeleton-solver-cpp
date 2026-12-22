@@ -1,6 +1,7 @@
 #include "input_lines.h"
 
 #include "canvas_lines.h"
+#include "edge_ends.h"
 #include "id_count.h"
 
 #include <skeleton_solver/input_refusal.h>
@@ -24,11 +25,10 @@ std::vector<input_line> make_input_lines(solve_input const& input, canvas_view v
         element_class const drawn_as = get_loop_class(static_cast<std::size_t>(place));
         for (int at = 0; at < get_id_count(vertices.size()); ++at)
         {
-            auto const from = static_cast<std::size_t>(at);
             lines.push_back(
                 {.edge = {.loop = skeleton_solver::loop_index{place}, .edge = skeleton_solver::input_edge_index{at}},
                  .drawn_as = drawn_as,
-                 .ends = map_ends(view, {vertices[from], vertices[(from + 1) % vertices.size()]})});
+                 .ends = map_ends(view, get_edge_ends(vertices, static_cast<std::size_t>(at)))});
         }
     }
     return lines;

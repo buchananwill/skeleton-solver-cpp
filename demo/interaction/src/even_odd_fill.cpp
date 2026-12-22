@@ -1,3 +1,4 @@
+#include "edge_crossing.h"
 #include "edge_ends.h"
 #include "positive_finite.h"
 

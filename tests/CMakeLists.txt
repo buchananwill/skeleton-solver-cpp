@@ -57,6 +57,7 @@ add_executable(skeleton_solver_tests
     corpus_read.cpp
     demo_scenes.cpp
     picture_reading.cpp
+    graph_fixtures.cpp
     headless_demo_class_counts.cpp
     headless_demo_tests.cpp
     headless_demo_scene_tests.cpp
@@ -161,6 +162,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_fill_rows.cpp
     interactive_demo_look_tests.cpp
     interactive_demo_look_rows.cpp
+    interactive_demo_pointer_rows.cpp
     interactive_demo_picking_tests.cpp
     interactive_demo_picking_input_rows.cpp
     interactive_demo_picking_graph_rows.cpp

@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/solve_input.h>
-#include <vector>
 
 namespace skeleton_solver_demo::detail
 {
@@ -22,8 +21,6 @@ struct loop_site
 // A loop has as many edges as vertices, so one count ranges the id of either.
 [[nodiscard]] std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop,
                                                  int element);
-// Every vertex's place, by loop and then by vertex, which is also the place of the edge leaving it.
-[[nodiscard]] std::vector<loop_site> list_sites(solve_input const& input);
 // Whether the loop gives each of its edges a weight; an unweighted loop and one of the wrong length do not.
 [[nodiscard]] bool is_weighted(input_loop const& loop);
 // A vertex inserted on an edge goes directly after the edge's first vertex.

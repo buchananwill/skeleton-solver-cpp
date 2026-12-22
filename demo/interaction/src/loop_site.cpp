@@ -6,7 +6,6 @@
 #include <optional>
 #include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/solve_input.h>
-#include <vector>
 
 namespace skeleton_solver_demo::detail
 {
@@ -23,19 +22,6 @@ std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::lo
         return std::nullopt;
     }
     return loop_site{.loop = loop_slot{*loop_at}, .element = element_slot{*element_at}};
-}
-
-std::vector<loop_site> list_sites(solve_input const& input)
-{
-    std::vector<loop_site> sites;
-    for (std::size_t loop = 0; loop < input.loops.size(); ++loop)
-    {
-        for (std::size_t element = 0; element < input.loops[loop].vertices.size(); ++element)
-        {
-            sites.push_back({.loop = loop_slot{loop}, .element = element_slot{element}});
-        }
-    }
-    return sites;
 }
 
 bool is_weighted(input_loop const& loop)

@@ -37,6 +37,7 @@ inline constexpr double half_side_tolerance = 1e-12;
 void add_placement_table(std::vector<placement_row> const& rows);
 void check_placement(placement_row const& row);
 void check_half_side_of_an_oblong_canvas();
+void check_corner_on_a_slant_whose_products_round();
 void check_placement_on_no_canvas();
 
 void add_placement_rows()
@@ -46,6 +47,8 @@ void add_placement_rows()
     add_test("skeleton.interactive_demo.edit.place_hole_of_a_twentieth_of_the_smaller_visible_extent",
              check_half_side_of_an_oblong_canvas);
     add_test("skeleton.interactive_demo.edit.place_hole_on_no_canvas_adds_nothing", check_placement_on_no_canvas);
+    add_test("skeleton.interactive_demo.edit.place_hole_with_a_corner_on_a_slant_whose_products_round",
+             check_corner_on_a_slant_whose_products_round);
 }
 
 void add_placement_table(std::vector<placement_row> const& rows)
@@ -126,8 +129,7 @@ std::vector<placement_row> make_hole_placement_rows()
 
 void check_placement(placement_row const& row)
 {
-    skeleton_solver_demo::canvas_view const view =
-        make_pointer_view(skeleton_solver_demo::points_per_length{1}, {.x = 400, .y = 400});
+    skeleton_solver_demo::canvas_view const view = make_starting_view();
     std::optional<skeleton_solver_demo::add_hole> const made =
         skeleton_solver_demo::make_hole_edit(row.input, view, to_canvas(view, row.centre));
     ASSERT_EQ(made.has_value(), row.is_added);
@@ -149,6 +151,20 @@ void check_half_side_of_an_oblong_canvas()
     ASSERT_TRUE(made.has_value());
     skeleton_solver_demo::add_hole const& hole = *made;
     EXPECT_NEAR(hole.half_side.value, 50, half_side_tolerance);
+}
+
+// The box's corner (side, side) lies on the edge from (0, 0) to (slant_end, slant_end), and slant_end times side is no
+// double.
+void check_corner_on_a_slant_whose_products_round()
+{
+    double const side = 134217729;      // 2^27 + 1
+    double const slant_end = 268435457; // 2^28 + 1
+    skeleton_solver_demo::solve_input const triangle = make_loops_input(
+        {{.vertices = {{.x = 0, .y = 0}, {.x = slant_end, .y = slant_end}, {.x = 0, .y = slant_end}}, .weights = {}}});
+    skeleton_solver_demo::canvas_view const view =
+        make_pointer_view(skeleton_solver_demo::points_per_length{1}, {.x = side, .y = side});
+    skeleton_solver::vector2 const centre{.x = side - 44, .y = side + 44};
+    EXPECT_FALSE(skeleton_solver_demo::make_hole_edit(triangle, view, to_canvas(view, centre)).has_value());
 }
 
 void check_placement_on_no_canvas()
