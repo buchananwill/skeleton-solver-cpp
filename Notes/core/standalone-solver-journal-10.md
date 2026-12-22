@@ -232,4 +232,10 @@ For the lead:
 
 ## Decisions
 
+- **410. The user, 2026-12-22: Session 9's embargo (SSC.D398) is over: the three outstanding revisions are dispatched.**
+  Node 7 units 11+12 (SSC.D404), node 9 unit 11 (SSC.D407) and node 9 units 3+4 (SSC.D408 as amended), each to a fresh
+  cpp-implementer in its own worktree, unbuilt. The waiting questions are put to the user one at a time afterwards.
+  - The Bevy wording is not waiting: the vision carries it (32de8c0), and §4 item 6 and §5 item 26 of this journal were
+    stale on it.
+
 ## Findings
