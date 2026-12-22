@@ -56,10 +56,14 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/edit_history.cpp
     interaction/src/even_odd_fill.cpp
     interaction/src/graph_inspection.cpp
+    interaction/src/hole_placement.cpp
     interaction/src/inspection.cpp
     interaction/src/kept_selection.cpp
     interaction/src/loop_site.cpp
     interaction/src/point_text.cpp
+    interaction/src/pointer.cpp
+    interaction/src/pointer_edits.cpp
+    interaction/src/pointer_reach.cpp
     interaction/src/removed_vertices.cpp
     interaction/src/session.cpp
     interaction/src/session_shown.cpp

@@ -8,6 +8,7 @@
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
+#include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
@@ -57,6 +58,12 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_drawing, ground, fill,
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::fill_even_odd));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::get_dot_radius));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_dashes));
+
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::vertex_drag, vertex, from, pressed);
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::pick_element));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_drag_edit));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_insert_edit));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_hole_edit));
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::apply_edit));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_opening_camera));

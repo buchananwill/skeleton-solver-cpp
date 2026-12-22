@@ -20,5 +20,9 @@ void add_interactive_demo_tests()
     detail::add_camera_rows();
     detail::add_fill_rows();
     detail::add_look_rows();
+    detail::add_picking_rows();
+    detail::add_drag_rows();
+    detail::add_click_rows();
+    detail::add_placement_rows();
 }
 }

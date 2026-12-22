@@ -1,3 +1,4 @@
+#include "finite_point.h"
 #include "positive_finite.h"
 
 #include <skeleton_solver/strong_value.h>
@@ -28,12 +29,6 @@ inline constexpr double unit_size_clearance = 20;
 inline constexpr double wheel_low_fraction = 0.01;
 inline constexpr double wheel_high_multiple = 100;
 inline constexpr double wheel_step_per_notch = 0.1;
-
-template <typename Point>
-[[nodiscard]] bool is_finite_point(Point point)
-{
-    return std::isfinite(point.x) && std::isfinite(point.y);
-}
 
 [[nodiscard]] bool is_usable_view(canvas_view view);
 [[nodiscard]] canvas_point get_middle(canvas_size size);
