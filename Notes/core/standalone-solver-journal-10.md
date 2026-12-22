@@ -279,5 +279,9 @@ For the lead:
     they are amended at the merge, splitting single-loop-events-decisions.md (501 lines) if the amendment lands there.
   - Watch at the merge: `Scripts/lint_waivers.py` changed, so `tooling` covers it; the implementer started
     `dev.py tooling` against its role and stopped it, and no result of that run counts.
+- **415. The user, 2026-12-22: The performance node's measuring may start before the parity milestone, in parallel with
+  other work, on any section of code that is production-ready and that no downstream node will change.** This corrects
+  the lead's reading in SSC.D413: it is the node's changes that depend on leaving TypeScript parity, not its
+  measurements.
 
 ## Findings
