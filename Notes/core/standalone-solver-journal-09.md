@@ -153,6 +153,9 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
 11. **Units 3 and 4's third revision (SSC.D408):** make an empty edit history unrepresentable (`edit_history` as `first`
     plus `later`, `edits` paralleling `later`); check first that `solve_input` has a sensible default for `first`. It is
     small, and runs beside the wave 2 integration.
+12. **A one-time sweep of the specs' rosters for types whose members must agree (CPS.R68)**, proposed by the lead and
+    not yet ruled on by the user: where one exists, the same class-with-constructor design applies; candidates are for
+    the next session to list, not to change.
 
 ## 5. Open items
 
@@ -897,6 +900,17 @@ For the lead:
     ruling.
   - Queued for the next session as a third, small revision of units 3 and 4 beside the integration; the user was told
     the design and the roster cost on 2026-12-22 and may veto it.
+  - **AMENDED by the user, 2026-12-22:** The user, 2026-12-22, asked why edit_history needs first and later: bare
+    structs reach their limit where members must agree, and an object should begin life in a state that breaches no
+    invariant. The lead agrees and replaces the first-plus-later representation: edit_history becomes a class with
+    private states_, current_ and edits_, a constructor taking the first state and a default constructor that makes a
+    valid default first state, mutations (commit, undo, redo) as member operations that keep the three in step, and
+    reads as accessors that justify themselves (CPS.R69, CPS.R68: a private member protects a named invariant such as
+    the agreement of two members). first-plus-later guarded only never-empty and left current in range and edits
+    matching states to convention. Costs: aggregate initialisation of edit_history goes (CPS.R35: tests and rows use the
+    constructor), the pun checks cover the constructor's parameters, the roster section states a class interface, and
+    the same default-state check on solve_input applies. session stays a struct; a bare session{} is safe because
+    history default-constructs valid.
 
 ## Findings
 
