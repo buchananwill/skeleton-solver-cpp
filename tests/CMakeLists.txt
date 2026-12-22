@@ -136,6 +136,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_edit_vertex_rows.cpp
     interactive_demo_edit_loop_rows.cpp
     interactive_demo_edit_weight_rows.cpp
+    interactive_demo_panel_query_tests.cpp
     interactive_demo_session_tests.cpp
     interactive_demo_session_history_tests.cpp
     interactive_demo_session_kept_tests.cpp
@@ -326,7 +327,8 @@ foreach(suite IN LISTS suites)
 endforeach()
 
 if(SKELETON_SOLVER_VIEWER)
-    add_executable(skeleton_solver_viewer_check viewer_check/layout_checks.cpp viewer_check/main.cpp
+    add_executable(skeleton_solver_viewer_check viewer_check/file_checks.cpp
+        viewer_check/layout_checks.cpp viewer_check/main.cpp
         viewer_check/show_checks.cpp viewer_check/viewer_pun_checks.cpp)
     target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)

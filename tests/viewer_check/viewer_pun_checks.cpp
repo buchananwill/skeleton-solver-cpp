@@ -1,3 +1,4 @@
+#include "case_files.h"
 #include "panel_widgets.h"
 #include "pun_check.h"
 #include "sdl_host.h"
@@ -19,5 +20,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::run_frame));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::should_show_window));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_window_extent));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::split_columns));
-SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_live_field));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_bound_field));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::replace_session));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::open_file));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_entered_field));

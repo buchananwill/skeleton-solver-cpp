@@ -1,14 +1,19 @@
 add_library(skeleton_solver_demo_viewer STATIC # the window: the interaction, SDL3 and Dear ImGui
+    case_files.cpp
     case_panel.cpp
     draw_viewer.cpp
     input_panel.cpp
     inspection_panel.cpp
+    option_fields.cpp
+    outcome_switches.cpp
     panel_widgets.cpp
     report_panel.cpp
     sdl_host.cpp
     viewer_layout.cpp
     viewer_state.cpp)
 target_include_directories(skeleton_solver_demo_viewer PUBLIC .)
+# The fields give UTF-8, and Windows reads a narrow path as UTF-8 only in a program whose manifest says so.
+target_sources(skeleton_solver_demo_viewer INTERFACE utf8_paths.manifest)
 target_link_libraries(skeleton_solver_demo_viewer PUBLIC skeleton_solver_demo_interaction skeleton_solver_imgui)
 target_compile_definitions(skeleton_solver_demo_viewer PUBLIC
     "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_SOURCE_DIR}/tests/oracle\"")

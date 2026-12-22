@@ -1,3 +1,4 @@
+#include "file_checks.h"
 #include "layout_checks.h"
 #include "sdl_host.h"
 #include "show_checks.h"
@@ -204,6 +205,10 @@ std::optional<source_failure> find_failed_assertion(std::vector<std::string> con
     {
         return failed;
     }
+    if (std::optional<source_failure> failed = find_failed_file_row(arguments[1], arguments[2]))
+    {
+        return failed;
+    }
     frame_result const first = draw_frames(arguments[1], arguments[2]);
     if (std::holds_alternative<source_failure>(first))
     {
@@ -237,9 +242,10 @@ exit_code run_command(std::vector<std::string> const& arguments)
         std::cerr << "assertion failed: " << failed->message << '\n';
         return exit_code::failed;
     }
-    std::cout << "frame check: the layout and show rules hold, the window stayed hidden, a frame was drawn, two runs "
-                 "agree, "
-              << arguments[2] << " written\n";
+    std::cout
+        << "frame check: the layout, show and file rules hold, the window stayed hidden, a frame was drawn, two runs "
+           "agree, "
+        << arguments[2] << " written\n";
     return exit_code::held;
 }
 }

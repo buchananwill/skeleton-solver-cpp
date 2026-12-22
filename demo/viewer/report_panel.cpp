@@ -17,6 +17,7 @@ void press_line(session& changed, refusal_place);
 
 void draw_report_panel(viewer_state& state)
 {
+    ImGui::SeparatorText("report");
     std::vector<report_line> const lines = compose_report(state.current, state.listed);
     for (report_line const& line : lines)
     {

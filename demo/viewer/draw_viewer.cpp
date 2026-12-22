@@ -9,8 +9,7 @@ namespace skeleton_solver_demo::detail
 enum class column : ImGuiID { cases = 1, canvas, report };
 
 [[nodiscard]] display_scale get_style_scale();
-void draw_column(column which, float width);
-void draw_panel_column(viewer_state& state, column which, float width);
+void begin_column(column which, float width);
 void draw_columns(viewer_state& state);
 
 display_scale get_style_scale()
@@ -18,30 +17,10 @@ display_scale get_style_scale()
     return display_scale{ImGui::GetStyle().FontScaleDpi};
 }
 
-void draw_column(column which, float width)
+// Every column is ended with ImGui::EndChild, whatever it draws.
+void begin_column(column which, float width)
 {
     ImGui::BeginChild(static_cast<ImGuiID>(which), ImVec2{width, 0}, ImGuiChildFlags_Borders);
-    ImGui::EndChild();
-}
-
-void draw_panel_column(viewer_state& state, column which, float width)
-{
-    ImGui::BeginChild(static_cast<ImGuiID>(which), ImVec2{width, 0}, ImGuiChildFlags_Borders);
-    switch (which)
-    {
-    case column::cases:
-        draw_case_panel(state);
-        draw_input_panel(state);
-        break;
-    case column::report:
-        draw_report_panel(state);
-        ImGui::Separator();
-        draw_inspection_panel(state);
-        break;
-    case column::canvas:
-        break;
-    }
-    ImGui::EndChild();
 }
 
 void draw_columns(viewer_state& state)
@@ -49,11 +28,18 @@ void draw_columns(viewer_state& state)
     float const spacing = ImGui::GetStyle().ItemSpacing.x;
     column_widths const widths =
         split_columns(pixel_length{ImGui::GetContentRegionAvail().x - (2 * spacing)}, get_style_scale());
-    draw_panel_column(state, column::cases, widths.side.value);
+    begin_column(column::cases, widths.side.value);
+    draw_case_panel(state);
+    draw_input_panel(state);
+    ImGui::EndChild();
     ImGui::SameLine();
-    draw_column(column::canvas, widths.canvas.value);
+    begin_column(column::canvas, widths.canvas.value);
+    ImGui::EndChild();
     ImGui::SameLine();
-    draw_panel_column(state, column::report, widths.side.value);
+    begin_column(column::report, widths.side.value);
+    draw_report_panel(state);
+    draw_inspection_panel(state);
+    ImGui::EndChild();
 }
 
 void draw_viewer(viewer_state& state)

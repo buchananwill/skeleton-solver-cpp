@@ -12,6 +12,8 @@
 
 namespace skeleton_solver_demo
 {
+struct opened_input;
+
 using screen_origin = skeleton_solver::strong_value<struct screen_origin_tag, canvas_point>;
 using case_filter_text = skeleton_solver::strong_value<struct case_filter_text_tag, std::string>;
 using open_path_text = skeleton_solver::strong_value<struct open_path_text_tag, std::string>;
@@ -39,4 +41,6 @@ struct viewer_state
 };
 
 [[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases);
+// Puts the opened session in the window and clears the message.
+void replace_session(viewer_state& state, opened_input const& opened);
 }

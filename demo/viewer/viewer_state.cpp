@@ -1,6 +1,7 @@
 #include "viewer_state.h"
 
 #include <skeleton_solver_demo/canvas_view.h>
+#include <skeleton_solver_demo/opened_input.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <utility>
@@ -19,5 +20,13 @@ viewer_state make_viewer_state(session const& opened, opening_kind opened_as, ca
         .message = viewer_message{},
         .listed = skeleton_solver_oracle::case_roster::none,
     };
+}
+
+void replace_session(viewer_state& state, opened_input const& opened)
+{
+    state.current = opened.shown;
+    state.camera = opened.kind;
+    state.listed = opened.listed;
+    state.message = viewer_message{};
 }
 }

@@ -1,15 +1,13 @@
 #include "panel_widgets.h"
 
-#include <cstddef>
+#include "viewer_layout.h"
+
 #include <imgui.h>
 #include <optional>
 #include <string>
 
 namespace skeleton_solver_demo::detail
 {
-// The most characters a field takes, its terminator included.
-inline constexpr std::size_t field_capacity = 1024;
-
 [[nodiscard]] std::optional<std::string> draw_field(field_label const& label, field_text const& shown,
                                                     ImGuiInputTextFlags flags);
 
@@ -20,9 +18,12 @@ void draw_wrapped_text(std::string const& text)
     ImGui::PopTextWrapPos();
 }
 
-std::optional<std::string> draw_live_field(field_label const& label, field_text const& shown)
+void draw_bound_field(field_label const& label, std::string& bound)
 {
-    return draw_field(label, shown, ImGuiInputTextFlags_None);
+    if (std::optional<std::string> const typed = draw_field(label, field_text{bound}, ImGuiInputTextFlags_None))
+    {
+        bound = *typed;
+    }
 }
 
 std::optional<std::string> draw_entered_field(field_label const& label, field_text const& shown)
@@ -32,9 +33,8 @@ std::optional<std::string> draw_entered_field(field_label const& label, field_te
 
 std::optional<std::string> draw_field(field_label const& label, field_text const& shown, ImGuiInputTextFlags flags)
 {
-    std::string buffer = shown.value;
-    buffer.resize(field_capacity);
-    buffer.back() = '\0';
+    std::string buffer = shown.value.substr(0, guessed_field_capacity - 1);
+    buffer.resize(guessed_field_capacity);
     if (!ImGui::InputText(label.value.c_str(), buffer.data(), buffer.size(), flags))
     {
         return std::nullopt;
