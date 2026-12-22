@@ -5,7 +5,6 @@
 
 #include <optional>
 #include <skeleton_solver_demo/selection.h>
-#include <string>
 #include <vector>
 
 namespace skeleton_solver_tests::detail

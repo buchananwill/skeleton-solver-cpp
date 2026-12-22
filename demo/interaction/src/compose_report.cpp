@@ -3,7 +3,6 @@
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/diagnostic_blocking.h>
 #include <skeleton_solver/solve_result.h>
-#include <skeleton_solver/stepped_solve_result.h>
 
 #include <cstddef>
 #include <skeleton_solver_demo/inspection.h>

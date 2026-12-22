@@ -99,6 +99,8 @@ WAIVERS: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_births_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/interactive_demo_inspection_pun_checks.cpp", "misc-include-cleaner",
+           "#include <skeleton_solver_demo/session.h>", PUN_CHECK_INCLUDE_REASON),
     Waiver("solver/src/event_precedence.cpp","readability-use-anyofallof",
            "for (bisector_distance const& held : first)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/coincident_events.cpp", "readability-use-anyofallof", "for (vector2 const member : members)",

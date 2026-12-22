@@ -7,7 +7,6 @@
 #include <gtest/gtest.h>
 
 #include <skeleton_solver_demo/inspection.h>
-#include <skeleton_solver_demo/session.h>
 #include <string>
 #include <vector>
 

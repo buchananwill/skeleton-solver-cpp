@@ -4,7 +4,6 @@
 #include <skeleton_solver/element_ids.h>
 
 #include <optional>
-#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <string>
 #include <utility>
