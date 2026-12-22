@@ -144,6 +144,13 @@ add_executable(skeleton_solver_tests
     solve_stages_ladder_tests.cpp
     solve_stages_ladder_apply_tests.cpp
     solve_stages_ladder_pun_checks.cpp
+    solve_stages_terminal_states.cpp
+    solve_stages_pair_snap_tests.cpp
+    solve_stages_pair_order_tests.cpp
+    solve_stages_pair_ladder_tests.cpp
+    solve_stages_triangle_solve_tests.cpp
+    solve_stages_triangle_tests.cpp
+    solve_stages_terminal_pun_checks.cpp
     solve_stages_hand_events.cpp
     solve_stages_event_order_tests.cpp
     solve_stages_coincidence_tests.cpp

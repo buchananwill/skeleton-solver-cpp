@@ -48,6 +48,8 @@ add_library(skeleton_solver_core STATIC
     src/diagnostic_construction.cpp
     src/terminal_ladder.cpp
     src/parallel_closure.cpp
+    src/terminal_solve.cpp
+    src/terminal_cases.cpp
     src/event_order.cpp
     src/event_precedence.cpp
     src/coincident_events.cpp
