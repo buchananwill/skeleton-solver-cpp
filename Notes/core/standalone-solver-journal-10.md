@@ -297,5 +297,10 @@ For the lead:
   - `check-full` fails when the prefix appears in the code; `check` allows it.
   - The CLAUDE.md Branches section gains one line for it. The line and the `check-full` rule land with the performance
     node's first change.
+- **418. The user, 2026-12-22: The performance node uses proven tools in place of a harness's own timer: Google
+  Benchmark for outside-in timing and comparisons, and Tracy for zones inside a solve, including while the GUI is driven
+  (the benchmark spec's question 3), subject to a check of their features and licences.** Tracy zones that sit in
+  `solver/` live behind `SKELETON_EXPERIMENT_` directives on experimental branches (SSC.D417). Downloading either still
+  needs the user's approval. This replaces the lead's recommendation of a timer of its own.
 
 ## Findings
