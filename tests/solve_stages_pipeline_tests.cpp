@@ -1,6 +1,5 @@
 #include "boundary_checks.h"
-#include "default_floor.h"
-#include "solve_invariants.h"
+#include "outcome_checks.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
 #include "test_registry.h"
@@ -22,10 +21,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
-#include <skeleton_solver_oracle/case_record.h>
-#include <skeleton_solver_oracle/outcome_comparison.h>
 #include <span>
-#include <string>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -52,8 +48,6 @@ void check_boundary_diagnostics_come_first();
 [[nodiscard]] std::optional<stepped_solve_result> solve_stepped_outline(std::vector<vector2> const& outline,
                                                                         std::span<skeleton_solver::hole const> holes);
 [[nodiscard]] std::optional<stepped_solve_result> solve_holed_square(std::vector<vector2> const& inner);
-void expect_sound(solve_result const& result);
-void expect_identical(stepped_solve_outcome const& actual, stepped_solve_outcome const& expected);
 
 void add_pipeline_rows()
 {
@@ -82,18 +76,6 @@ std::optional<stepped_solve_result> solve_holed_square(std::vector<vector2> cons
 {
     std::array<skeleton_solver::hole, 1> const holes{{{.vertices = inner, .weights = {}}}};
     return solve_stepped_outline(make_holed_square_outline(), holes);
-}
-
-void expect_sound(solve_result const& result)
-{
-    EXPECT_EQ(find_unsoundness(result, default_floor), std::vector<std::string>{});
-}
-
-void expect_identical(stepped_solve_outcome const& actual, stepped_solve_outcome const& expected)
-{
-    EXPECT_EQ(skeleton_solver_oracle::find_outcome_differences(
-                  actual, skeleton_solver_oracle::case_record{.input = {}, .outcome = expected}),
-              std::vector<std::string>{});
 }
 
 void check_stepped_result_is_the_solve()

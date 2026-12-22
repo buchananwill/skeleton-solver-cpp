@@ -73,7 +73,7 @@ date: 2026-12-17
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
   unculled, a ring that cannot close or a misplaced node.
 - [Discarded request unobservable](./ISSUE-worker-discarded-request-unobservable.md): issue: no public path
-  shows that the worker never solves an overwritten or stopped request (CT.R15).
+  shows what the worker discards, an overwritten or stopped request or an overwritten outcome (CT.R15).
 - [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is
   declined by name.
 - [Coaxial completion dead end](./ISSUE-coaxial-completion-dead-end.md): issue: `Offset Cross Junction` fails a step at

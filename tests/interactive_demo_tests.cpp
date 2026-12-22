@@ -29,6 +29,7 @@ void add_interactive_demo_tests()
     detail::add_canvas_rows();
     detail::add_canvas_selection_rows();
     detail::add_numbering_label_rows();
+    detail::add_solve_stepped_rows();
     detail::add_worker_rows();
 }
 }

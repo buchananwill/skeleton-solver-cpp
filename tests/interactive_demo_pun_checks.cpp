@@ -1,6 +1,6 @@
-#include "../demo/interaction/src/solve_boxes.h"
 #include "pun_check.h"
 #include "replay_source.h"
+#include "solve_boxes.h"
 
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_look.h>

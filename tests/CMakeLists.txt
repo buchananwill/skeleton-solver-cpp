@@ -187,7 +187,9 @@ add_executable(skeleton_solver_tests
     interactive_demo_canvas_tests.cpp
     interactive_demo_canvas_selection_tests.cpp
     interactive_demo_numbering_tests.cpp
+    interactive_demo_solve_stepped_tests.cpp
     interactive_demo_worker_tests.cpp
+    outcome_checks.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
@@ -249,7 +251,8 @@ add_executable(skeleton_solver_tests
     geometry_measure_tests.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${core_private_directory}")
+    "${core_private_directory}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../demo/interaction/src")
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver::geometry skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction

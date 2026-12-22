@@ -17,8 +17,10 @@ namespace detail
 {
 void run_solve_worker(std::stop_token stop, std::shared_ptr<solve_boxes> boxes);
 // The waiting request, once there is one; nothing once a stop is requested.
-[[nodiscard]] std::optional<solve_request> take_request(std::stop_token const& stop, solve_boxes& boxes);
-void publish_outcome(solve_boxes& boxes, solved_outcome arrived);
+[[nodiscard]] std::optional<solve_request> take_request(std::stop_token stop, solve_boxes& boxes);
+// Puts the value in the slot that the guard is of, over whatever waits there.
+template <typename Value>
+void overwrite_slot(std::mutex& guard, std::optional<Value>& slot, Value value);
 }
 
 solve_worker start_solve_worker()
@@ -30,13 +32,8 @@ solve_worker start_solve_worker()
 solve_generation request_solve(solve_worker& worker, solve_input input)
 {
     worker.newest = solve_generation{worker.newest.value + 1};
-    // After the swap this holds what was overwritten, which is destroyed outside the lock.
-    std::optional<detail::solve_request> waiting{
-        detail::solve_request{.generation = worker.newest, .input = std::move(input)}};
-    {
-        std::lock_guard const lock{worker.boxes->guard};
-        worker.boxes->request.swap(waiting);
-    }
+    detail::overwrite_slot(worker.boxes->guard, worker.boxes->request,
+                           detail::solve_request{.generation = worker.newest, .input = std::move(input)});
     worker.boxes->requested.notify_one();
     return worker.newest;
 }
@@ -57,11 +54,12 @@ void run_solve_worker(std::stop_token stop, std::shared_ptr<solve_boxes> boxes)
 {
     while (std::optional<solve_request> const taken = take_request(stop, *boxes))
     {
-        publish_outcome(*boxes, {.generation = taken->generation, .outcome = solve_stepped(taken->input)});
+        overwrite_slot(boxes->guard, boxes->result,
+                       solved_outcome{.generation = taken->generation, .outcome = solve_stepped(taken->input)});
     }
 }
 
-std::optional<solve_request> take_request(std::stop_token const& stop, solve_boxes& boxes)
+std::optional<solve_request> take_request(std::stop_token stop, solve_boxes& boxes)
 {
     std::unique_lock lock{boxes.guard};
     boxes.requested.wait(lock, stop, [&boxes] { return boxes.request.has_value(); });
@@ -72,12 +70,13 @@ std::optional<solve_request> take_request(std::stop_token const& stop, solve_box
     return std::exchange(boxes.request, std::nullopt);
 }
 
-void publish_outcome(solve_boxes& boxes, solved_outcome arrived)
+template <typename Value>
+void overwrite_slot(std::mutex& guard, std::optional<Value>& slot, Value value)
 {
     // Declared before the lock, so that what it takes back is destroyed after the lock is released.
-    std::optional<solved_outcome> overwritten{std::move(arrived)};
-    std::lock_guard const lock{boxes.guard};
-    boxes.result.swap(overwritten);
+    std::optional<Value> overwritten{std::move(value)};
+    std::lock_guard const lock{guard};
+    slot.swap(overwritten);
 }
 }
 }
