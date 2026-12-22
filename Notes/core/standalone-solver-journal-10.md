@@ -478,5 +478,13 @@ For the lead:
   basis, not normalised, and a basis with a component that is non-finite or beyond 2 gives a dot (demo 50; the drawing's
   `farthest_basis`).** Units 7+8 implemented this. Unit 5 adopts it from one shared helper, so its revision waits for
   units 7+8's and starts by merging that branch. Demo 50's wording is amended at the merge.
+- **459. Units 14+15's revision is 31a2407 (unbuilt), and its rebuttals of style F6, F18 and F29 are upheld; the spec
+  amendments they leave to the lead are made at the merge.**
+  - Accepted: non-ASCII paths are handled by a UTF-8 process code page, set by a manifest on every program that links
+    the window. It needs Windows 10 1903 or later, a floor for the demo only.
+  - Accepted additions: `panel_queries.h`, `opened_input.h`, `replace_session`, `make_replay_case_path`,
+    `spell(case_roster)` and the manifest.
+  - Owed at the merge: `replace_session` resets a pending drag and armed placement (SSC.D452), and units 12+13's
+    `find_selected_loop` gives way to the one in `panel_queries.h`.
 
 ## Findings
