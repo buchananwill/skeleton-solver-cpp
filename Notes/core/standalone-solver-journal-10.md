@@ -549,5 +549,9 @@ For the lead:
   passing), and only `viewer check` fails: an accidental-type-pun static_assert at viewer_pun_checks.cpp:20.** It goes
   to a small repair. Nothing merges until the frame check has run. Record:
   Saved/Reviews/wave-3-integration/record-joined-2.md.
+- **475. Wave 3's viewer repair is 649c768 (unbuilt), and is verified by `check` and `viewer check` alone, since it
+  touches only demo/viewer and tests/viewer_check, which no preset compiles.** `window_position`'s (x, y) takes the
+  point exemption from the pun check (CPS.R70), which is accepted. The `replace_session` pun check is partly empty,
+  `opened_input` being only forward-declared there: an open item.
 
 ## Findings
