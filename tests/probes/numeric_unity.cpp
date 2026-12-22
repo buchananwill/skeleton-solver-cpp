@@ -145,6 +145,16 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "layer_link_partitions.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "public_doubles.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_summary.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_pipeline.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_skeleton.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "solve_skeleton_stepped.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "vertex_event.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "whole_events.cpp"

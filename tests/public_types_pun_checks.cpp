@@ -133,3 +133,9 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::solve_case_entry, family, n
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::read_solve_index));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::make_solve_case_path));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_oracle::make_solve_trace_path));
+
+#include <skeleton_solver/solve_skeleton.h>
+#include <skeleton_solver/solve_skeleton_stepped.h>
+
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::solve_skeleton));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::solve_skeleton_stepped));

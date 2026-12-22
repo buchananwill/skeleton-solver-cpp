@@ -18,6 +18,8 @@
 #include <skeleton_solver/skeleton_hole_count.h>
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/solve_skeleton.h>
+#include <skeleton_solver/solve_skeleton_stepped.h>
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/strip.h>
 #include <skeleton_solver/strip_options.h>
@@ -111,6 +113,11 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "ring.cpp"
 #include "skeleton_hole_count.cpp"
 #include "skeleton_normalisation.cpp"
+#include "public_doubles.cpp"
+#include "solve_pipeline.cpp"
+#include "solve_skeleton.cpp"
+#include "solve_skeleton_stepped.cpp"
+#include "solve_summary.cpp"
 #include "solver_state.cpp"
 #include "split_events.cpp"
 #include "split_offset.cpp"

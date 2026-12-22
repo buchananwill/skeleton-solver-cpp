@@ -64,7 +64,12 @@ add_library(skeleton_solver_core STATIC
     src/collision.cpp
     src/layer_links.cpp
     src/layer_link_slots.cpp
-    src/layer_link_partitions.cpp)
+    src/layer_link_partitions.cpp
+    src/public_doubles.cpp
+    src/solve_summary.cpp
+    src/solve_pipeline.cpp
+    src/solve_skeleton.cpp
+    src/solve_skeleton_stepped.cpp)
 add_library(skeleton_solver::core ALIAS skeleton_solver_core)
 
 target_compile_features(skeleton_solver_core PUBLIC cxx_std_20)

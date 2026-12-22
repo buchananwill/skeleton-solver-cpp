@@ -1,6 +1,7 @@
 #include "boundary_checks.h"
 
 #include "boundary.h"
+#include "case_solve.h"
 #include "same_bits.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -9,7 +10,6 @@
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
-#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
@@ -59,17 +59,8 @@ boundary_outcome prepare_case(skeleton_solver_oracle::case_input const& input)
 
 boundary_outcome prepare_once(skeleton_solver_oracle::case_input const& input)
 {
-    std::vector<skeleton_solver::hole> holes;
-    for (std::size_t at = 1; at < input.loops.size(); ++at)
-    {
-        holes.push_back({.vertices = input.loops[at].vertices, .weights = view_weights(input.loops[at])});
-    }
-    skeleton_solver::solve_options const options{.weights = view_weights(input.loops.front()),
-                                                 .holes = holes,
-                                                 .perceptual_floor = input.perceptual_floor,
-                                                 .noise_floor = input.noise_floor,
-                                                 .winding = input.winding};
-    return skeleton_solver::detail::prepare_boundary(input.loops.front().vertices, options);
+    std::vector<skeleton_solver::hole> const holes = list_case_holes(input);
+    return skeleton_solver::detail::prepare_boundary(input.loops.front().vertices, make_case_options(input, holes));
 }
 
 std::span<double const> view_weights(skeleton_solver_oracle::case_loop const& given)
