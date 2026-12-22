@@ -125,6 +125,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_inspection_input_rows.cpp
     interactive_demo_inspection_graph_rows.cpp
     interactive_demo_inspection_report_rows.cpp
+    interactive_demo_inspection_numbering_rows.cpp
     interactive_demo_inspection_pun_checks.cpp
     interactive_demo_mapping_tests.cpp
     interactive_demo_camera_tests.cpp

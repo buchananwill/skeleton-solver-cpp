@@ -1,0 +1,31 @@
+#pragma once
+
+#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/strong_value.h>
+
+#include <cstddef>
+#include <optional>
+
+namespace skeleton_solver_demo
+{
+struct input_loop;
+struct solve_input;
+}
+
+namespace skeleton_solver_demo::detail
+{
+using loop_slot = skeleton_solver::strong_value<struct loop_slot_tag, std::size_t>;
+using element_slot = skeleton_solver::strong_value<struct element_slot_tag, std::size_t>;
+
+struct loop_site
+{
+    loop_slot loop;
+    element_slot element;
+};
+
+// A loop has as many edges as vertices, so one count ranges the id of either.
+[[nodiscard]] std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop,
+                                                 int element);
+// Whether the loop gives each of its edges a weight; an unweighted loop and one of the wrong length do not.
+[[nodiscard]] bool is_weighted(input_loop const& loop);
+}

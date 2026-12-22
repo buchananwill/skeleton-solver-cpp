@@ -1,4 +1,8 @@
 #include "inspection_lines.h"
+#include "loop_site.h"
+#include "point_text.h"
+#include "shown_result.h"
+#include "vector_element.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -23,14 +27,10 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
-[[nodiscard]] std::optional<input_place> find_input_place(solve_input const& input, skeleton_solver::loop_index loop,
-                                                          int element);
-// Whether the loop gives each of its edges a weight; an unweighted loop and one of the wrong length do not.
-[[nodiscard]] bool is_weighted_loop(input_loop const& held);
-[[nodiscard]] std::string make_vertex_node_text(skeleton_solver::loop_map const& map, element_place vertex);
-[[nodiscard]] std::string make_weight_text(input_loop const& held, element_place edge);
-void append_vertex_node_line(session const& shown, input_place site, inspection_lines& lines);
-void append_solved_edge_lines(session const& shown, input_place site, inspection_lines& lines);
+[[nodiscard]] std::string make_node_text(std::optional<skeleton_solver::node_id> const& mapped);
+[[nodiscard]] std::string make_weight_text(input_loop const& held, element_slot edge);
+void append_vertex_node_line(session const& shown, loop_site site, inspection_lines& lines);
+void append_solved_edge_lines(session const& shown, loop_site site, inspection_lines& lines);
 
 inspection_lines inspect(session const& shown, skeleton_solver::loop_index selected)
 {
@@ -43,7 +43,8 @@ inspection_lines inspect(session const& shown, skeleton_solver::loop_index selec
     input_loop const& held = input.loops[*at];
     inspection_lines lines{"loop " + std::to_string(selected.value), "vertices " + std::to_string(held.vertices.size()),
                            "weights " + std::to_string(held.weights.size())};
-    auto const map = find_shown_loop_map(shown, loop_place{*at});
+    auto const result = find_shown_result(shown);
+    auto const map = result ? find_element(result->get().loop_maps, *at) : std::nullopt;
     if (map)
     {
         lines.emplace_back(map->get().reversed ? "reversed yes" : "reversed no");
@@ -56,7 +57,7 @@ inspection_lines inspect(session const& shown, loop_vertex selected)
     solve_input const& input = get_input(shown);
     std::string const name =
         "vertex " + std::to_string(selected.vertex.value) + " of loop " + std::to_string(selected.loop.value);
-    std::optional<input_place> const site = find_input_place(input, selected.loop, selected.vertex.value);
+    std::optional<loop_site> const site = find_site(input, selected.loop, selected.vertex.value);
     if (!site)
     {
         return {name + " not in the input"};
@@ -72,7 +73,7 @@ inspection_lines inspect(session const& shown, loop_edge selected)
     solve_input const& input = get_input(shown);
     std::string const name =
         "edge " + std::to_string(selected.edge.value) + " of loop " + std::to_string(selected.loop.value);
-    std::optional<input_place> const site = find_input_place(input, selected.loop, selected.edge.value);
+    std::optional<loop_site> const site = find_site(input, selected.loop, selected.edge.value);
     if (!site)
     {
         return {name + " not in the input"};
@@ -82,71 +83,56 @@ inspection_lines inspect(session const& shown, loop_edge selected)
     return lines;
 }
 
-std::optional<input_place> find_input_place(solve_input const& input, skeleton_solver::loop_index loop, int element)
-{
-    std::optional<std::size_t> const loop_at = find_index(loop.value, input.loops.size());
-    if (!loop_at)
-    {
-        return std::nullopt;
-    }
-    std::optional<std::size_t> const element_at = find_index(element, input.loops[*loop_at].vertices.size());
-    if (!element_at)
-    {
-        return std::nullopt;
-    }
-    return input_place{.loop = loop_place{*loop_at}, .element = element_place{*element_at}};
-}
-
-bool is_weighted_loop(input_loop const& held)
-{
-    return !held.weights.empty() && held.weights.size() == held.vertices.size();
-}
-
-void append_vertex_node_line(session const& shown, input_place site, inspection_lines& lines)
-{
-    if (!find_shown_result(shown))
-    {
-        return;
-    }
-    auto const map = find_shown_loop_map(shown, site.loop);
-    lines.push_back(map ? make_vertex_node_text(map->get(), site.element) : "node not in the result");
-}
-
-std::string make_vertex_node_text(skeleton_solver::loop_map const& map, element_place vertex)
-{
-    if (vertex.value >= map.vertex_to_node.size())
-    {
-        return "node not in the result";
-    }
-    std::optional<skeleton_solver::node_id> const& mapped = map.vertex_to_node[vertex.value];
-    return mapped ? "node " + std::to_string(mapped->value) : "removed";
-}
-
-std::string make_weight_text(input_loop const& held, element_place edge)
-{
-    return is_weighted_loop(held) ? "weight " + format_number(held.weights[edge.value]) : "weight not given";
-}
-
-void append_solved_edge_lines(session const& shown, input_place site, inspection_lines& lines)
+void append_vertex_node_line(session const& shown, loop_site site, inspection_lines& lines)
 {
     auto const result = find_shown_result(shown);
     if (!result)
     {
         return;
     }
-    auto const map = find_shown_loop_map(shown, site.loop);
-    if (!map || site.element.value >= map->get().edge_to_edge.size())
+    auto const map = find_element(result->get().loop_maps, site.loop.value);
+    auto const mapped = map ? find_element(map->get().vertex_to_node, site.element.value) : std::nullopt;
+    lines.push_back(mapped ? make_node_text(mapped->get()) : "node not in the result");
+}
+
+std::string make_node_text(std::optional<skeleton_solver::node_id> const& mapped)
+{
+    return mapped ? "node " + std::to_string(mapped->value) : "removed";
+}
+
+std::string make_weight_text(input_loop const& held, element_slot edge)
+{
+    if (is_weighted(held))
+    {
+        return "weight " + format_number(held.weights[edge.value]);
+    }
+    if (held.weights.empty())
+    {
+        return "weight not given";
+    }
+    return "weight not usable, " + std::to_string(held.weights.size()) + " weights for "
+           + std::to_string(held.vertices.size()) + " vertices";
+}
+
+void append_solved_edge_lines(session const& shown, loop_site site, inspection_lines& lines)
+{
+    auto const result = find_shown_result(shown);
+    if (!result)
+    {
+        return;
+    }
+    auto const map = find_element(result->get().loop_maps, site.loop.value);
+    auto const solved = map ? find_element(map->get().edge_to_edge, site.element.value) : std::nullopt;
+    if (!solved)
     {
         lines.emplace_back("solved edge not in the result");
         return;
     }
-    skeleton_solver::edge_id const solved = map->get().edge_to_edge[site.element.value];
-    lines.push_back("solved edge " + std::to_string(solved.value));
-    std::vector<double> const& weights = result->get().graph.exterior_weights;
-    std::optional<std::size_t> const weight_at = find_index(solved.value, weights.size());
-    if (weight_at)
+    lines.push_back("solved edge " + std::to_string(solved->get().value));
+    std::optional<double> const weight = find_exterior_weight(result->get().graph, solved->get());
+    if (weight)
     {
-        lines.push_back("exterior weight " + format_number(weights[*weight_at]));
+        lines.push_back("exterior weight " + format_number(*weight));
     }
 }
 }

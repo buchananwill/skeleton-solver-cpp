@@ -53,6 +53,8 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/compose_report.cpp
     interaction/src/graph_inspection.cpp
     interaction/src/inspection.cpp
+    interaction/src/loop_site.cpp
+    interaction/src/point_text.cpp
     interaction/src/removed_vertices.cpp
     interaction/src/shown_result.cpp
     interaction/src/edit.cpp)

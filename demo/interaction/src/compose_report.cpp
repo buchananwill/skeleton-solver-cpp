@@ -1,6 +1,8 @@
+#include "shown_result.h"
+
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/diagnostic_blocking.h>
-#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <cstddef>
@@ -35,8 +37,9 @@ void append_removed_line(session const& shown, std::vector<report_line>& lines)
 void append_known_defect_line(session const& shown, skeleton_solver_oracle::case_roster listed,
                               std::vector<report_line>& lines)
 {
-    bool const is_record_shown = shown.opened.has_value() && shown.origin == shown_origin::recorded;
-    if (listed == skeleton_solver_oracle::case_roster::known_defect && is_record_shown)
+    bool const is_known_defect_record =
+        listed == skeleton_solver_oracle::case_roster::known_defect && is_record_shown(shown);
+    if (is_known_defect_record)
     {
         lines.push_back({.text = "known defect case, shown as recorded", .selects = std::monostate{}});
     }
@@ -70,19 +73,15 @@ std::vector<report_line> compose_report(session const& shown, skeleton_solver_or
     {
         return {report_line{.text = "not solved", .selects = std::monostate{}}};
     }
-    skeleton_solver::stepped_solve_outcome const& reported = outcome->get();
-    bool const is_refusal = std::holds_alternative<skeleton_solver::input_refusal>(reported);
+    auto const result = detail::find_shown_result(shown);
+    bool const is_refusal = !result;
     report_target const outcome_press = is_refusal ? report_target{refusal_place{}} : report_target{std::monostate{}};
-    std::vector<report_line> lines{report_line{.text = make_outcome_line(reported), .selects = outcome_press}};
-    if (!is_refusal)
-    {
-        detail::append_removed_line(shown, lines);
-    }
+    std::vector<report_line> lines{report_line{.text = make_outcome_line(outcome->get()), .selects = outcome_press}};
+    detail::append_removed_line(shown, lines);
     detail::append_known_defect_line(shown, listed, lines);
-    if (!is_refusal)
+    if (result)
     {
-        detail::append_diagnostic_lines(std::get<skeleton_solver::stepped_solve_result>(reported).result.diagnostics,
-                                        lines);
+        detail::append_diagnostic_lines(result->get().diagnostics, lines);
     }
     return lines;
 }

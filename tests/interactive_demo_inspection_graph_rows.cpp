@@ -5,7 +5,9 @@
 
 #include <optional>
 #include <skeleton_solver_demo/selection.h>
+#include <skeleton_solver_demo/session.h>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -14,6 +16,10 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::edge_id;
 using skeleton_solver::node_id;
 
+// What nothing selected shows of the fixtures' normalisation, then these three lines.
+[[nodiscard]] std::vector<std::string> make_nothing_selected_lines(std::string complete, std::string nodes,
+                                                                   std::string edges);
+
 std::vector<inspection_row> make_graph_selection_rows()
 {
     return {
@@ -21,20 +27,17 @@ std::vector<inspection_row> make_graph_selection_rows()
          .shown = inspected_case::removals,
          .step = std::nullopt,
          .chosen = std::monostate{},
-         .expected = {"normalisation centre (2, 2)", "normalisation to unit 0.25", "normalisation from unit 4",
-                      "normalisation degenerate extent no", "complete no", "nodes 7", "edges 8"}},
+         .expected = make_nothing_selected_lines("complete no", "nodes 7", "edges 8")},
         {.name = "nothing_at_the_first_step_counts_that_step",
          .shown = inspected_case::removals,
-         .step = 0,
+         .step = skeleton_solver_demo::snapshot_index{0},
          .chosen = std::monostate{},
-         .expected = {"normalisation centre (2, 2)", "normalisation to unit 0.25", "normalisation from unit 4",
-                      "normalisation degenerate extent no", "complete no", "nodes 6", "edges 6"}},
+         .expected = make_nothing_selected_lines("complete no", "nodes 6", "edges 6")},
         {.name = "nothing_of_a_complete_result",
          .shown = inspected_case::intact,
          .step = std::nullopt,
          .chosen = std::monostate{},
-         .expected = {"normalisation centre (2, 2)", "normalisation to unit 0.25", "normalisation from unit 4",
-                      "normalisation degenerate extent no", "complete yes", "nodes 7", "edges 8"}},
+         .expected = make_nothing_selected_lines("complete yes", "nodes 7", "edges 8")},
         {.name = "nothing_of_a_refusal",
          .shown = inspected_case::refused,
          .step = std::nullopt,
@@ -67,12 +70,12 @@ std::vector<inspection_row> make_graph_selection_rows()
          .expected = {"node -1 not in this step"}},
         {.name = "node_not_yet_born_at_the_first_step",
          .shown = inspected_case::removals,
-         .step = 0,
+         .step = skeleton_solver_demo::snapshot_index{0},
          .chosen = node_id{6},
          .expected = {"node 6 not in this step"}},
         {.name = "node_held_at_the_first_step",
          .shown = inspected_case::removals,
-         .step = 0,
+         .step = skeleton_solver_demo::snapshot_index{0},
          .chosen = node_id{5},
          .expected = {"node 5", "position (1, 2)", "in edges 4", "out edges 5"}},
         {.name = "node_of_a_refusal_is_not_in_the_step",
@@ -109,7 +112,7 @@ std::vector<inspection_row> make_graph_selection_rows()
          .expected = {"edge 8 not in this step"}},
         {.name = "edge_not_yet_born_at_the_first_step",
          .shown = inspected_case::removals,
-         .step = 0,
+         .step = skeleton_solver_demo::snapshot_index{0},
          .chosen = edge_id{6},
          .expected = {"edge 6 not in this step"}},
         {.name = "edge_of_a_refusal_is_not_in_the_step",
@@ -118,5 +121,16 @@ std::vector<inspection_row> make_graph_selection_rows()
          .chosen = edge_id{0},
          .expected = {"edge 0 not in this step"}},
     };
+}
+
+std::vector<std::string> make_nothing_selected_lines(std::string complete, std::string nodes, std::string edges)
+{
+    return {"normalisation centre (2, 2)",
+            "normalisation to unit 0.25",
+            "normalisation from unit 4",
+            "normalisation degenerate extent no",
+            std::move(complete),
+            std::move(nodes),
+            std::move(edges)};
 }
 }

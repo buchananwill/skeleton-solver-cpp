@@ -1,5 +1,6 @@
+#include "loop_site.h"
+
 #include <skeleton_solver/input_refusal.h>
-#include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>
@@ -16,15 +17,6 @@ namespace skeleton_solver_demo
 {
 namespace detail
 {
-using loop_slot = skeleton_solver::strong_value<struct loop_slot_tag, std::size_t>;
-using element_slot = skeleton_solver::strong_value<struct element_slot_tag, std::size_t>;
-
-struct loop_site
-{
-    loop_slot loop;
-    element_slot element;
-};
-
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, move_vertex change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, insert_vertex change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, delete_vertex change);
@@ -37,11 +29,6 @@ struct loop_site
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, set_noise_floor change);
 [[nodiscard]] std::optional<solve_input> apply_change(solve_input const& input, set_winding change);
 
-// A loop has as many edges as vertices, so one count ranges the id of either.
-[[nodiscard]] std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop,
-                                                 int element);
-// Whether the loop gives each of its edges a weight; an unweighted loop and one of the wrong length do not.
-[[nodiscard]] bool is_weighted(input_loop const& loop);
 // Reversing the vertices moves each edge to a new place, so each weight follows its edge.
 void reorder_weights_for_reversed_vertices(std::vector<double>& weights);
 
@@ -65,26 +52,6 @@ std::optional<solve_input> apply_edit(solve_input const& input, edit change)
 
 namespace detail
 {
-std::optional<loop_site> find_site(solve_input const& input, skeleton_solver::loop_index loop, int element)
-{
-    std::optional<std::size_t> const loop_at = find_index(loop.value, input.loops.size());
-    if (!loop_at)
-    {
-        return std::nullopt;
-    }
-    std::optional<std::size_t> const element_at = find_index(element, input.loops[*loop_at].vertices.size());
-    if (!element_at)
-    {
-        return std::nullopt;
-    }
-    return loop_site{.loop = loop_slot{*loop_at}, .element = element_slot{*element_at}};
-}
-
-bool is_weighted(input_loop const& loop)
-{
-    return !loop.weights.empty() && loop.weights.size() == loop.vertices.size();
-}
-
 void reorder_weights_for_reversed_vertices(std::vector<double>& weights)
 {
     std::ranges::reverse(weights);

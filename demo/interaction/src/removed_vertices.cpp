@@ -1,4 +1,4 @@
-#include "inspection_lines.h"
+#include "shown_result.h"
 
 #include <skeleton_solver/canonical_polygon.h>
 #include <skeleton_solver/element_ids.h>
@@ -28,7 +28,8 @@ skeleton_solver::removed_vertex_count count_removed_vertices(session const& show
             return !mapped.has_value();
         });
     }
-    std::ptrdiff_t const most = (std::numeric_limits<int>::max)();
-    return skeleton_solver::removed_vertex_count{static_cast<int>((std::min)(removed, most))};
+    // A result can hold more removed vertices than the count's int does, so the count saturates instead of wrapping.
+    std::ptrdiff_t const largest_count = (std::numeric_limits<int>::max)();
+    return skeleton_solver::removed_vertex_count{static_cast<int>((std::min)(removed, largest_count))};
 }
 }
