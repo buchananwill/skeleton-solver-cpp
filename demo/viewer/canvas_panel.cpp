@@ -1,5 +1,9 @@
-#include "canvas_parts.h"
+#include "canvas_commands.h"
+#include "canvas_input.h"
+#include "canvas_mapping.h"
+#include "canvas_paint.h"
 #include "panels.h"
+#include "style_scale.h"
 #include "viewer_layout.h"
 #include "viewer_state.h"
 
@@ -13,24 +17,20 @@
 
 namespace skeleton_solver_demo::detail
 {
-// The step bar and the view buttons beneath the canvas.
-inline constexpr float rows_below_canvas = 2;
-
 void frame_camera(viewer_state& state);
+[[nodiscard]] ImVec2 get_item_extent(ImVec2 canvas_extent);
 
-void draw_canvas_panel(viewer_state& state)
+void draw_canvas_panel(viewer_state& state, pixel_length height_below)
 {
     display_scale const scale = get_style_scale();
     ImVec2 const available = ImGui::GetContentRegionAvail();
-    ImVec2 const extent{available.x, available.y - (rows_below_canvas * ImGui::GetFrameHeightWithSpacing())};
+    ImVec2 const extent{available.x, available.y - height_below.value};
     ImVec2 const corner = ImGui::GetCursorScreenPos();
-    state.origin = screen_origin{
-        get_canvas_point(window_position{canvas_point{.x = corner.x, .y = corner.y}}, screen_origin{}, scale)};
-    state.canvas = canvas_size{.width = canvas_width{extent.x / static_cast<double>(scale.value)},
-                               .height = canvas_height{extent.y / static_cast<double>(scale.value)}};
+    state.origin = get_screen_origin(window_position{.x = corner.x, .y = corner.y}, scale);
+    state.canvas = canvas_size{.width = canvas_width{get_points(extent.x, scale)},
+                               .height = canvas_height{get_points(extent.y, scale)}};
     frame_camera(state);
-    // Dear ImGui takes no item of no size, and the canvas keeps its own size, which frames nothing where not positive.
-    ImGui::InvisibleButton("canvas", ImVec2{(std::max)(extent.x, 1.0F), (std::max)(extent.y, 1.0F)},
+    ImGui::InvisibleButton("canvas", get_item_extent(extent),
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight
                                | ImGuiButtonFlags_MouseButtonMiddle);
     handle_canvas_input(state);
@@ -39,25 +39,20 @@ void draw_canvas_panel(viewer_state& state)
     paint_canvas(drawing, state.origin, state.canvas, scale);
 }
 
-canvas_point get_canvas_point(window_position at, screen_origin origin, display_scale scale)
-{
-    double const per_point = scale.value;
-    return canvas_point{.x = (at.value.x / per_point) - origin.value.x, .y = (at.value.y / per_point) - origin.value.y};
-}
-
 // An input is framed when it is opened, or at the first frame that knows the canvas's size, and at no edit or resize
 // (viewer 24).
 void frame_camera(viewer_state& state)
 {
-    if (!std::holds_alternative<opening_kind>(state.camera))
+    if (std::holds_alternative<opening_kind>(state.camera))
     {
-        return;
+        adopt_camera(state,
+                     make_opening_camera(get_input(state.current), state.canvas, std::get<opening_kind>(state.camera)));
     }
-    std::optional<camera> const framed =
-        make_opening_camera(get_input(state.current), state.canvas, std::get<opening_kind>(state.camera));
-    if (framed)
-    {
-        state.camera = *framed;
-    }
+}
+
+// Dear ImGui takes no item of no size.
+ImVec2 get_item_extent(ImVec2 canvas_extent)
+{
+    return ImVec2{(std::max)(canvas_extent.x, 1.0F), (std::max)(canvas_extent.y, 1.0F)};
 }
 }

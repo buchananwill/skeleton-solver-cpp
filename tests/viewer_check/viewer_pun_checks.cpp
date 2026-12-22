@@ -1,4 +1,9 @@
-#include "canvas_parts.h"
+#include "canvas_commands.h"
+#include "canvas_mapping.h"
+#include "canvas_paint.h"
+#include "disableable_button.h"
+#include "frame_driver.h"
+#include "panels.h"
 #include "pun_check.h"
 #include "sdl_host.h"
 #include "step_positions.h"
@@ -10,6 +15,9 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::viewer_state, current, camera
                              labels, cases, fields, message);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::sdl_host, window, renderer, imgui, presented_frames);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::column_widths, side, canvas);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::window_position, x, y);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::detail::case_window, state, host);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::detail::key_press, key, held);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_viewer_state));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::open_host));
@@ -26,4 +34,11 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::move_ste
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::find_failed_step));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::make_position_text));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_canvas_point));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_window_position));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_screen_origin));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_points));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_window_length));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::place_hole));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_canvas_panel));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_disableable_button));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::paint_canvas));

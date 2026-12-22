@@ -8,6 +8,7 @@
 #include <optional>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/shown_snapshot_count.h>
 #include <variant>
 
 namespace skeleton_solver_demo
@@ -27,8 +28,6 @@ template <typename Alternative>
 
 // An opened case is unedited exactly when its history stands at its first state with no preview (demo 11).
 [[nodiscard]] bool is_unedited_case(session const& shown);
-// Nothing where no outcome is shown; a refusal has no snapshots.
-[[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(session const& shown);
 [[nodiscard]] selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported);
 // Writes in place, as GCC's -Wmaybe-uninitialized rejects the copy of a returned selection that holds only a loop.
 void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused);

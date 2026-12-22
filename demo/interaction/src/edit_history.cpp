@@ -47,7 +47,7 @@ std::optional<edit> edit_history::undo()
 
 std::optional<edit> edit_history::redo()
 {
-    if (current_ == edits_.size())
+    if (is_at_last_state())
     {
         return std::nullopt;
     }

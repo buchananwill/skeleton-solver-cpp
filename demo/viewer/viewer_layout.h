@@ -12,6 +12,8 @@ using display_scale = skeleton_solver::strong_value<struct display_scale_tag, fl
 using usable_pixels = skeleton_solver::strong_value<struct usable_pixels_tag, int>;
 using side_column_width = skeleton_solver::strong_value<struct side_column_width_tag, float>;
 using canvas_column_width = skeleton_solver::strong_value<struct canvas_column_width_tag, float>;
+// Of both sides of the canvas's column together, in pixels.
+using canvas_padding = skeleton_solver::strong_value<struct canvas_padding_tag, float>;
 
 inline constexpr std::string_view viewer_title = "skeleton viewer"; // the window's title and its Dear ImGui window's id
 
@@ -38,5 +40,6 @@ struct column_widths
 
 [[nodiscard]] display_scale get_usable_scale(float reported);
 [[nodiscard]] int get_window_extent(point_length points, display_scale scale, usable_pixels usable);
-[[nodiscard]] column_widths split_columns(pixel_length available, display_scale scale);
+// The canvas column's width holds its padding beside the canvas.
+[[nodiscard]] column_widths split_columns(pixel_length available, canvas_padding padding, display_scale scale);
 }

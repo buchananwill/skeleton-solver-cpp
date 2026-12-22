@@ -16,11 +16,13 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver_demo::snapshot_index;
 using skeleton_solver_demo::source_failure;
+using skeleton_solver_demo::detail::failed_step;
 using skeleton_solver_demo::detail::snapshot_count;
 using skeleton_solver_demo::detail::step_move;
 
 // A role of its own, so that a row's expectation cannot be written where its input belongs.
 using expected_step = skeleton_solver::strong_value<struct expected_step_tag, std::optional<snapshot_index>>;
+using expected_text = skeleton_solver::strong_value<struct expected_text_tag, std::string_view>;
 
 struct move_row
 {
@@ -44,7 +46,7 @@ struct text_row
     std::string_view name;
     std::optional<snapshot_index> step;
     snapshot_count count;
-    std::string_view expected;
+    expected_text expected;
 };
 
 // Of fifteen snapshots the positions are 0 to 14 and then the result, which has no index.
@@ -135,14 +137,16 @@ inline constexpr std::array<jump_row, 6> jump_rows{{
 }};
 
 inline constexpr std::array<text_row, 4> text_rows{{
-    {.name = "a snapshot", .step = snapshot_index{14}, .count = fifteen, .expected = "step 14 / 14"},
-    {.name = "the first snapshot", .step = snapshot_index{0}, .count = fifteen, .expected = "step 0 / 14"},
-    {.name = "the result", .step = std::nullopt, .count = fifteen, .expected = "result"},
-    {.name = "no snapshot", .step = std::nullopt, .count = none, .expected = "result"},
+    {.name = "a snapshot", .step = snapshot_index{14}, .count = fifteen, .expected = expected_text{"step 14 / 14"}},
+    {.name = "the first snapshot",
+     .step = snapshot_index{0},
+     .count = fifteen,
+     .expected = expected_text{"step 0 / 14"}},
+    {.name = "the result", .step = std::nullopt, .count = fifteen, .expected = expected_text{"result"}},
+    {.name = "no snapshot", .step = std::nullopt, .count = none, .expected = expected_text{"result"}},
 }};
 
 [[nodiscard]] source_failure make_step_failure(std::string_view row);
-[[nodiscard]] bool has_same_step(std::optional<snapshot_index> left, std::optional<snapshot_index> right);
 [[nodiscard]] std::optional<source_failure> find_failed_move_row();
 [[nodiscard]] std::optional<source_failure> find_failed_jump_row();
 [[nodiscard]] std::optional<source_failure> find_failed_text_row();
@@ -152,20 +156,11 @@ source_failure make_step_failure(std::string_view row)
     return source_failure{.message = "step row \"" + std::string{row} + "\" gave another answer"};
 }
 
-bool has_same_step(std::optional<snapshot_index> left, std::optional<snapshot_index> right)
-{
-    if (left.has_value() != right.has_value())
-    {
-        return false;
-    }
-    return !left || left->value == right->value;
-}
-
 std::optional<source_failure> find_failed_move_row()
 {
     for (move_row const& row : move_rows)
     {
-        if (!has_same_step(skeleton_solver_demo::detail::move_step(row.step, row.move, row.count), row.expected.value))
+        if (skeleton_solver_demo::detail::move_step(row.step, row.move, row.count) != row.expected.value)
         {
             return make_step_failure(row.name);
         }
@@ -177,8 +172,10 @@ std::optional<source_failure> find_failed_jump_row()
 {
     for (jump_row const& row : jump_rows)
     {
-        if (!has_same_step(skeleton_solver_demo::detail::find_failed_step(row.first_failed, row.count),
-                           row.expected.value))
+        std::optional<failed_step> const jump =
+            skeleton_solver_demo::detail::find_failed_step(row.first_failed, row.count);
+        std::optional<snapshot_index> const found = jump ? std::optional{jump->value} : std::nullopt;
+        if (found != row.expected.value)
         {
             return make_step_failure(row.name);
         }
@@ -190,7 +187,7 @@ std::optional<source_failure> find_failed_text_row()
 {
     for (text_row const& row : text_rows)
     {
-        if (skeleton_solver_demo::detail::make_position_text(row.step, row.count) != row.expected)
+        if (skeleton_solver_demo::detail::make_position_text(row.step, row.count) != row.expected.value)
         {
             return make_step_failure(row.name);
         }
