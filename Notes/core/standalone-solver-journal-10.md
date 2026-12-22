@@ -283,5 +283,9 @@ For the lead:
   other work, on any section of code that is production-ready and that no downstream node will change.** This corrects
   the lead's reading in SSC.D413: it is the node's changes that depend on leaving TypeScript parity, not its
   measurements.
+- **416. The user, 2026-12-22: Performance comparisons are built with preprocessor directives on experimental branches,
+  and the harness makes no swapped copies of solver sources (the benchmark spec's question 2).** The loser is deleted in
+  place and the directives never reach main. Branch naming, the merge-down routine and how the rule is enforced are
+  under discussion.
 
 ## Findings
