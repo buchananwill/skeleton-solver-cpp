@@ -562,3 +562,10 @@ For the lead:
   Saved/Reviews/wave-3-integration/record-joined-3.md.
 
 ## Findings
+
+- **F139. In a build with exceptions off, MSVC's throwing `std::filesystem` overloads read freed memory when they fail:
+  `_System_error` passes `runtime_error` a temporary string whose `c_str()` alone is stored.** (the wave 3 window repair
+  implementer, 2026-12-22, by reading MSVC 14.44.35207 headers; not confirmed by a run) clang-analyzer's InnerPointer
+  reports it at `<exception>`:108. The demo's one such call, in tests/viewer_check/file_checks.cpp, now takes an
+  `error_code`. Use the `error_code` forms in any no-exceptions code; `solver/` uses neither `std::filesystem` nor those
+  exception types.
