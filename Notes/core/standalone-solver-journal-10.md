@@ -411,5 +411,10 @@ For the lead:
 - **442. The user, 2026-12-22: No performance change lands before the first release (node 17); measuring and studying
   may run ahead of it.** The user leant yes on the lead's question, as it makes a simple milestone to plan around. This
   confirms SSC.D441's reading of SSC.D438.
+- **443. Node 18's two specs are approved by the lead and merged into the arc branch from docs/performance-node.**
+  performance-decisions.md and performance-measurement-decisions.md traverse node 18, which the user added (SSC.D413),
+  and hold the user's answers (SSC.D429 to SSC.D438, SSC.D442). The lead checked the ISPC vendoring rules, decisions 55
+  to 77 of the performance spec, against SSC.D434 and SSC.D435. The harness is node 18's first change and is not yet
+  dispatched.
 
 ## Findings

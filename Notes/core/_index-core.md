@@ -11,8 +11,8 @@ date: 2026-12-17
 - [Standalone skeleton solver](./standalone-solver-vision.md): the vision, drafted from the user's charter.
 - [Standalone solver scope](./standalone-solver-scope-decisions.md): the targets, the public API and the project-wide
   decisions.
-- [Standalone solver roadmap](./standalone-solver-roadmap.md): the seventeen approved nodes from foundation, through
-  parity, to the first release.
+- [Standalone solver roadmap](./standalone-solver-roadmap.md): the eighteen nodes: foundation to parity, then
+  hardening, packaging, the first release and performance.
 - [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
   the one command and the local gate.
 - [Lint](./lint-decisions.md): node 1's lint spec, split from foundation: formatting, lint and when each runs, the text
@@ -60,6 +60,10 @@ date: 2026-12-17
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
+- [Performance](./performance-decisions.md): node 18's spec, proposed: the baseline audit, the lower bounds, the four
+  studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
+- [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, proposed: the fixed
+  inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
