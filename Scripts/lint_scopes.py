@@ -72,11 +72,15 @@ class Scope(NamedTuple):
 
     kind: Kind
     within_function: bool
-    within_detail: bool  # a namespace whose qualified name has the component `detail`
+    names: tuple[str, ...]  # the components of the enclosing namespaces' qualified names
     namespaces_only: bool  # every brace open is a namespace's
 
+    @property
+    def within_detail(self) -> bool:
+        return DETAIL in self.names
 
-FILE_SCOPE = Scope(Kind.NAMESPACE, False, False, True)
+
+FILE_SCOPE = Scope(Kind.NAMESPACE, False, (), True)
 
 
 class Declarations(NamedTuple):
@@ -226,8 +230,9 @@ def declares_object(declaration: str, terminator: str) -> bool:
 
 def entered(head: str, enclosing: Scope) -> Scope:
     kind = head_kind(head)
+    names = namespace_components(head) if kind == Kind.NAMESPACE else []
     return Scope(kind, enclosing.within_function or kind == Kind.FUNCTION,
-                 enclosing.within_detail or (kind == Kind.NAMESPACE and DETAIL in namespace_components(head)),
+                 (*enclosing.names, *names),
                  enclosing.namespaces_only and kind == Kind.NAMESPACE)
 
 
