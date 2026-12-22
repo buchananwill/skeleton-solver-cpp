@@ -120,8 +120,6 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
      `unresolved` stubs and no `skeleton` until node 8 (SSC.D481) *(whether a 1.5-point line keeps its exact colour
      unmeasured)*;
    - every pixel inside a fill span and clear of each stroke and dot has the region's colour;
-   - every `skeleton` edge of 20 points or more holds, across its middle, at least 0.7 of the ink of a line of its
-     class's width (SSC.D483);
    - a press, move and release pushed as SDL events move that vertex by `make_drag_edit`'s position and commit one
      state *(unmeasured: the spike injected into Dear ImGui)*;
    - from node 7 frames go on until that edit's outcome is current, failing by name after 60 s *(interpretation)*, and

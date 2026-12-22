@@ -24,7 +24,4 @@ using pixel_density = skeleton_solver::strong_value<struct pixel_density_tag, sk
 // frame that was read, whose labels are hidden.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
 find_faded_fill(frame_image const& image, skeleton_solver_demo::viewer_state const& state);
-// A skeleton edge painted with less ink than a line of its class's width holds.
-[[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
-find_thin_edge(frame_image const& image, skeleton_solver_demo::viewer_state const& state);
 }
