@@ -570,6 +570,12 @@ For the lead:
 - **480. Wave 3's frame check fix is 239ead3 (unbuilt), and goes to the verifier: the check was wrong and the program
   right.** No MSVC build passes `/utf-8`, so cl read the check's `é` literal in code page 1252; the literal is now an
   escape. Adding `/utf-8` to the MSVC builds is an open item for the all-presets milestone (SSC.D427).
+- **481. The frame check's `unresolved` assertion is wrong until the window solves live, and the run at 239ead3 shows
+  the window drawing a holed record complete.** Exit 6's "`unresolved` stubs and no `skeleton`" is for the solved
+  outcome from node 9 unit 20; until then the recorded frame must hold the `skeleton` class's colour. The lead's reading
+  of the written PNG also finds two faults no row catches: one interior edge, from the outline's top-right corner, drawn
+  thin and dark where its like are blue, and a lighter horizontal band in the region fill spanning the hole's height.
+  All three go to one implementer.
 
 ## Findings
 
