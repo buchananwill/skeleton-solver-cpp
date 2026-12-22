@@ -8,7 +8,6 @@
 #include "graph_denormalisation.h"
 #include "public_doubles.h"
 #include "skeleton_solver/diagnostic.h"
-#include "skeleton_solver/graph.h"
 #include "skeleton_solver/input_refusal.h"
 #include "skeleton_solver/solve_options.h"
 #include "skeleton_solver/solve_result.h"
@@ -47,11 +46,11 @@ solve_result solve_prepared(prepared_boundary prepared, step_observer const& obs
     std::vector<diagnostic> causality =
         find_causality_violations(state.graph, prepared.perceptual_floor, prepared.normalisation.to_unit_scale);
     settle_public_doubles(state.graph);
-    settle_public_doubles(std::span<diagnostic>{causality});
+    settle_public_doubles(causality);
     std::vector<diagnostic> diagnostics =
         gather_diagnostics({.boundary = boundary_reports{std::move(prepared.diagnostics)},
                             .failures = std::move(failures),
-                            .own = own_reports{std::move(state.diagnostics)},
+                            .solver = solver_reports{std::move(state.diagnostics)},
                             .causality = causality_reports{std::move(causality)}},
                            state.graph);
     bool const complete = is_complete(diagnostics, state.graph);

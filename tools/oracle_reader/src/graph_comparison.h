@@ -1,7 +1,6 @@
 #pragma once
 
-#include "value_comparison.h"
-
+#include <skeleton_solver_oracle/value_comparison.h>
 #include <string>
 #include <vector>
 

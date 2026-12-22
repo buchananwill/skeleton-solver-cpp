@@ -1,7 +1,6 @@
 #include "trace_boundary_comparison.h"
 
 #include "edge_queries.h"
-#include "same_bits.h"
 #include "solver_state.h"
 #include "step_input.h"
 #include "wavefront_link_types.h"
@@ -9,17 +8,17 @@
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
-
-#include <gtest/gtest.h>
+#include <skeleton_solver/strong_value.h>
+#include <skeleton_solver/vector2.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
 #include <optional>
 #include <skeleton_solver_oracle/trace.h>
+#include <skeleton_solver_oracle/value_comparison.h>
 #include <span>
 #include <string>
-#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -27,19 +26,23 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::edge_id;
 using skeleton_solver::interior_edge;
-using skeleton_solver::offset_time;
+using skeleton_solver::vector2;
 using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::wavefront_links;
 using skeleton_solver::detail::wavefront_member;
+using skeleton_solver_oracle::detail::compare_each;
+using skeleton_solver_oracle::detail::compare_points;
+using skeleton_solver_oracle::detail::compare_value;
+using skeleton_solver_oracle::detail::difference_place;
+using skeleton_solver_oracle::detail::record_difference;
 
-void compare_text(std::vector<std::string>& differences, std::string_view place, std::string const& actual,
-                  std::string const& expected);
-void compare_number(std::vector<std::string>& differences, std::string_view place, double actual, double expected);
 [[nodiscard]] std::string describe_inputs(std::vector<std::vector<edge_id>> const& inputs);
-[[nodiscard]] std::string describe_link(std::optional<wavefront_member> const& link);
-[[nodiscard]] std::optional<wavefront_member> find_expected_member(std::optional<edge_id> neighbour);
+[[nodiscard]] std::string describe_link(std::optional<wavefront_member> link);
+template <typename Tag>
+[[nodiscard]] std::optional<wavefront_member>
+to_member(std::optional<skeleton_solver::strong_value<Tag, edge_id>> neighbour);
 void add_input_differences(std::vector<std::string>& differences, std::span<step_input const> inputs,
                            std::vector<std::vector<edge_id>> const& expected);
 void add_position_differences(std::vector<std::string>& differences, solver_state const& state,
@@ -63,24 +66,6 @@ std::vector<std::string> find_boundary_differences(solver_state const& state, st
     return differences;
 }
 
-void compare_text(std::vector<std::string>& differences, std::string_view place, std::string const& actual,
-                  std::string const& expected)
-{
-    if (actual != expected)
-    {
-        differences.push_back(std::string{place} + ": " + actual + ", not " + expected);
-    }
-}
-
-void compare_number(std::vector<std::string>& differences, std::string_view place, double actual, double expected)
-{
-    testing::AssertionResult const same = have_same_number("actual", "expected", actual, expected);
-    if (!same)
-    {
-        differences.push_back(std::string{place} + ": " + same.message());
-    }
-}
-
 std::string describe_inputs(std::vector<std::vector<edge_id>> const& inputs)
 {
     std::string described;
@@ -96,7 +81,7 @@ std::string describe_inputs(std::vector<std::vector<edge_id>> const& inputs)
     return described;
 }
 
-std::string describe_link(std::optional<wavefront_member> const& link)
+std::string describe_link(std::optional<wavefront_member> link)
 {
     if (!link)
     {
@@ -109,9 +94,10 @@ std::string describe_link(std::optional<wavefront_member> const& link)
     return "edge " + std::to_string(std::get<edge_id>(*link).value);
 }
 
-std::optional<wavefront_member> find_expected_member(std::optional<edge_id> neighbour)
+template <typename Tag>
+std::optional<wavefront_member> to_member(std::optional<skeleton_solver::strong_value<Tag, edge_id>> neighbour)
 {
-    return neighbour ? std::optional<wavefront_member>{*neighbour} : std::nullopt;
+    return neighbour ? std::optional<wavefront_member>{neighbour->value} : std::nullopt;
 }
 
 void add_input_differences(std::vector<std::string>& differences, std::span<step_input const> inputs,
@@ -119,38 +105,29 @@ void add_input_differences(std::vector<std::string>& differences, std::span<step
 {
     std::vector<std::vector<edge_id>> actual;
     std::ranges::transform(inputs, std::back_inserter(actual), &step_input::members);
-    compare_text(differences, "inputs", describe_inputs(actual), describe_inputs(expected));
+    if (actual != expected)
+    {
+        record_difference(differences, difference_place{"inputs"}, describe_inputs(actual), describe_inputs(expected));
+    }
 }
 
 void add_position_differences(std::vector<std::string>& differences, solver_state const& state,
                               skeleton_solver_oracle::boundary const& expected)
 {
-    std::size_t const count = state.graph.nodes.size();
-    compare_text(differences, "position count", std::to_string(count), std::to_string(expected.positions.size()));
-    for (std::size_t at = 0; at < (std::min)(count, expected.positions.size()); ++at)
-    {
-        std::string const place = "position " + std::to_string(at);
-        compare_number(differences, place + " x", state.graph.nodes[at].position.x, expected.positions[at].x);
-        compare_number(differences, place + " y", state.graph.nodes[at].position.y, expected.positions[at].y);
-    }
+    std::vector<vector2> actual;
+    std::ranges::transform(state.graph.nodes, std::back_inserter(actual), &skeleton_solver::node::position);
+    compare_each<compare_points>(differences, difference_place{"position"}, actual, expected.positions);
 }
 
 void add_max_offset_differences(std::vector<std::string>& differences, solver_state const& state,
                                 skeleton_solver_oracle::boundary const& expected)
 {
     std::vector<interior_edge> const& interiors = state.graph.interior_edges;
-    compare_text(differences, "max_offset count", std::to_string(interiors.size()),
-                 std::to_string(expected.max_offsets.size()));
+    compare_value(differences, difference_place{"max_offset count"}, interiors.size(), expected.max_offsets.size());
     for (std::size_t at = 0; at < (std::min)(interiors.size(), expected.max_offsets.size()); ++at)
     {
-        std::string const place = "max_offset " + std::to_string(interiors[at].edge_id.value);
-        std::optional<offset_time> const actual = interiors[at].max_offset;
-        std::optional<offset_time> const recorded = expected.max_offsets[at];
-        compare_text(differences, place, actual ? "present" : "absent", recorded ? "present" : "absent");
-        if (actual && recorded)
-        {
-            compare_number(differences, place, actual->value, recorded->value);
-        }
+        compare_value(differences, difference_place{"max_offset " + std::to_string(interiors[at].edge_id.value)},
+                      interiors[at].max_offset, expected.max_offsets[at]);
     }
 }
 
@@ -160,14 +137,18 @@ void add_accepted_differences(std::vector<std::string>& differences, solver_stat
 {
     if (expected.size() > state.accepted.size())
     {
-        compare_text(differences, "accepted count", std::to_string(state.accepted.size()),
-                     std::to_string(expected.size()));
+        record_difference(differences, difference_place{"accepted count"}, std::to_string(state.accepted.size()),
+                          std::to_string(expected.size()));
     }
     for (std::size_t at = 0; at < state.accepted.size(); ++at)
     {
+        bool const is_accepted = state.accepted[at];
         bool const is_recorded = at < expected.size() && expected[at];
-        compare_text(differences, "accepted " + std::to_string(at), state.accepted[at] ? "yes" : "no",
-                     is_recorded ? "yes" : "no");
+        if (is_accepted != is_recorded)
+        {
+            record_difference(differences, difference_place{"accepted " + std::to_string(at)},
+                              is_accepted ? "yes" : "no", is_recorded ? "yes" : "no");
+        }
     }
 }
 
@@ -175,21 +156,24 @@ void add_link_differences(std::vector<std::string>& differences, solver_state co
                           skeleton_solver_oracle::boundary const& expected)
 {
     std::vector<interior_edge> const& interiors = state.graph.interior_edges;
-    compare_text(differences, "link count", std::to_string(interiors.size()), std::to_string(expected.links.size()));
+    compare_value(differences, difference_place{"link count"}, interiors.size(), expected.links.size());
     for (std::size_t at = 0; at < (std::min)(interiors.size(), expected.links.size()); ++at)
     {
         edge_id const id = interiors[at].edge_id;
         wavefront_links const& slots = state.wavefront[skeleton_solver::detail::to_slot(id)];
-        auto const& recorded = expected.links[at];
-        std::optional<edge_id> const clockwise =
-            recorded.clockwise ? std::optional<edge_id>{recorded.clockwise->value} : std::nullopt;
-        std::optional<edge_id> const widdershins =
-            recorded.widdershins ? std::optional<edge_id>{recorded.widdershins->value} : std::nullopt;
-        std::string const place = "link " + std::to_string(id.value);
-        compare_text(differences, place + " clockwise", describe_link(slots.clockwise.value),
-                     describe_link(find_expected_member(clockwise)));
-        compare_text(differences, place + " widdershins", describe_link(slots.widdershins.value),
-                     describe_link(find_expected_member(widdershins)));
+        skeleton_solver_oracle::wavefront_link const& recorded = expected.links[at];
+        std::optional<wavefront_member> const clockwise = to_member(recorded.clockwise);
+        if (slots.clockwise.value != clockwise)
+        {
+            record_difference(differences, difference_place{"link " + std::to_string(id.value) + " clockwise"},
+                              describe_link(slots.clockwise.value), describe_link(clockwise));
+        }
+        std::optional<wavefront_member> const widdershins = to_member(recorded.widdershins);
+        if (slots.widdershins.value != widdershins)
+        {
+            record_difference(differences, difference_place{"link " + std::to_string(id.value) + " widdershins"},
+                              describe_link(slots.widdershins.value), describe_link(widdershins));
+        }
     }
 }
 }

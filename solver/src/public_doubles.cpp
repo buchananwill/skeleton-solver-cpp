@@ -13,7 +13,7 @@ namespace skeleton_solver::detail
 {
 void clear_negative_zero(double& value);
 void clear_negative_zeros(vector2& value);
-void settle_max_offset(interior_edge& bounded);
+void settle_max_offset(interior_edge& settled);
 
 void settle_public_doubles(graph& solved)
 {
@@ -58,18 +58,18 @@ void clear_negative_zeros(vector2& value)
     clear_negative_zero(value.y);
 }
 
-void settle_max_offset(interior_edge& bounded)
+void settle_max_offset(interior_edge& settled)
 {
-    if (!bounded.max_offset)
+    if (!settled.max_offset)
     {
         return;
     }
-    if (bounded.max_offset->value == positive_infinity)
+    if (settled.max_offset->value == positive_infinity)
     {
-        bounded.max_offset.reset();
+        settled.max_offset.reset();
         return;
     }
-    clear_negative_zero(bounded.max_offset->value);
+    clear_negative_zero(settled.max_offset->value);
 }
 }
 

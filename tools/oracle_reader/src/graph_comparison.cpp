@@ -1,9 +1,8 @@
 #include "graph_comparison.h"
 
-#include "value_comparison.h"
-
 #include <skeleton_solver/graph.h>
 
+#include <skeleton_solver_oracle/value_comparison.h>
 #include <string>
 #include <vector>
 

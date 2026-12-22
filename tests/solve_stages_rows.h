@@ -48,4 +48,6 @@ void add_merge_run_rows();
 void add_merge_bear_rows();
 void add_whole_event_rows();
 void add_pipeline_rows();
+void add_summary_rows();
+void add_public_doubles_rows();
 }

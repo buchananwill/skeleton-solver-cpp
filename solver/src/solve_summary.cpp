@@ -29,7 +29,7 @@ std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& s
     std::ranges::transform(reports.failures, std::back_inserter(gathered), [](step_failure_kind failure) {
         return make_diagnostic(diagnostic_kind::step_failure, describe_step_failure(failure));
     });
-    std::ranges::move(reports.own.value, std::back_inserter(gathered));
+    std::ranges::move(reports.solver.value, std::back_inserter(gathered));
     std::ranges::move(reports.causality.value, std::back_inserter(gathered));
     if (has_unresolved_edge(solved))
     {

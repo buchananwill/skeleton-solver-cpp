@@ -15,14 +15,14 @@ struct graph;
 namespace detail
 {
 using boundary_reports = strong_value<struct boundary_reports_tag, std::vector<diagnostic>>;
-using own_reports = strong_value<struct own_reports_tag, std::vector<diagnostic>>; // the solve's own
+using solver_reports = strong_value<struct solver_reports_tag, std::vector<diagnostic>>;
 using causality_reports = strong_value<struct causality_reports_tag, std::vector<diagnostic>>;
 
 struct solve_reports
 {
     boundary_reports boundary;
     std::vector<step_failure_kind> failures; // every step's, in order
-    own_reports own;
+    solver_reports solver;
     causality_reports causality;
 };
 

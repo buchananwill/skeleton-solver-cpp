@@ -5827,6 +5827,7 @@ skeleton.oracle_reader.outcome.equal_refused
 skeleton.oracle_reader.outcome.details_are_ignored
 skeleton.oracle_reader.outcome.nans_are_equal_by_being_nan
 skeleton.oracle_reader.outcome.solved_against_refused
+skeleton.oracle_reader.outcome.recorded_values_are_read_as_settled
 skeleton.solve_stages.state.exterior_graph_square
 skeleton.solve_stages.state.exterior_graph_l
 skeleton.solve_stages.state.two_loops_wrap_per_loop
@@ -7188,7 +7189,12 @@ skeleton.solve_comparison.boundary.offset_bound_appears
 skeleton.solve_comparison.boundary.accepted_past_the_flags
 skeleton.solve_comparison.boundary.linked_slot
 skeleton.solve_comparison.boundary.token_in_a_slot
+skeleton.solve_comparison.boundary.position_count
+skeleton.solve_comparison.boundary.max_offset_count
+skeleton.solve_comparison.boundary.accepted_count
+skeleton.solve_comparison.boundary.link_count
 skeleton.solve_comparison.trace.boundary_missing
 skeleton.solve_comparison.trace.boundary_extra
 skeleton.solve_comparison.trace.exterior_count
 skeleton.solve_comparison.trace.line_names_its_boundary
+skeleton.solve_comparison.trace.refused_input

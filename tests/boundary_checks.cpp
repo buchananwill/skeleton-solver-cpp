@@ -1,7 +1,7 @@
 #include "boundary_checks.h"
 
 #include "boundary.h"
-#include "case_solve.h"
+#include "case_options.h"
 #include "same_bits.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -10,7 +10,9 @@
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
 #include <skeleton_solver/normalisation.h>
+#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/vector2.h>
+#include <skeleton_solver/winding_policy.h>
 
 #include <gtest/gtest.h>
 
@@ -59,13 +61,26 @@ boundary_outcome prepare_case(skeleton_solver_oracle::case_input const& input)
 
 boundary_outcome prepare_once(skeleton_solver_oracle::case_input const& input)
 {
-    std::vector<skeleton_solver::hole> const holes = list_case_holes(input);
-    return skeleton_solver::detail::prepare_boundary(input.loops.front().vertices, make_case_options(input, holes));
+    return call_with_case_input(
+        input, [](std::span<skeleton_solver::vector2 const> outline, skeleton_solver::solve_options const& options) {
+            return skeleton_solver::detail::prepare_boundary(outline, options);
+        });
 }
 
-std::span<double const> view_weights(skeleton_solver_oracle::case_loop const& given)
+std::vector<skeleton_solver::diagnostic_kind> list_kinds(std::span<skeleton_solver::diagnostic const> reports)
 {
-    return given.weights ? std::span<double const>{*given.weights} : std::span<double const>{};
+    std::vector<skeleton_solver::diagnostic_kind> kinds;
+    std::ranges::transform(reports, std::back_inserter(kinds), &skeleton_solver::diagnostic::kind);
+    return kinds;
+}
+
+skeleton_solver::solve_options make_holed_options(std::span<skeleton_solver::hole const> holes)
+{
+    return skeleton_solver::solve_options{.weights = {},
+                                          .holes = holes,
+                                          .perceptual_floor = std::nullopt,
+                                          .noise_floor = std::nullopt,
+                                          .winding = skeleton_solver::winding_policy::normalise};
 }
 
 void expect_same_preparation(boundary_outcome const& actual, boundary_outcome const& expected)
@@ -86,14 +101,12 @@ void expect_same_preparation(boundary_outcome const& actual, boundary_outcome co
 
 skeleton_solver_oracle::boundary_result view_result(prepared_boundary const& prepared)
 {
-    std::vector<skeleton_solver::diagnostic_kind> kinds;
-    std::ranges::transform(prepared.diagnostics, std::back_inserter(kinds), &skeleton_solver::diagnostic::kind);
     return skeleton_solver_oracle::boundary_result{.normalisation = prepared.normalisation,
                                                    .loops = prepared.loops,
                                                    .loop_maps = prepared.loop_maps,
                                                    .unit_vertices = prepared.vertices,
                                                    .weights = prepared.weights,
-                                                   .diagnostics = std::move(kinds),
+                                                   .diagnostics = list_kinds(prepared.diagnostics),
                                                    .outline = {}};
 }
 

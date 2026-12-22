@@ -119,11 +119,14 @@ add_executable(skeleton_solver_tests
     solve_stages_merges_bear_tests.cpp
     solve_stages_merges_whole_tests.cpp
     solve_stages_merges_pun_checks.cpp
+    case_options.cpp
     case_solve.cpp
     trace_boundary_comparison.cpp
     solve_comparison.cpp
     solve_comparison_tests.cpp
     solve_stages_pipeline_tests.cpp
+    solve_stages_summary_tests.cpp
+    solve_stages_public_doubles_tests.cpp
     solve_stages_pipeline_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp

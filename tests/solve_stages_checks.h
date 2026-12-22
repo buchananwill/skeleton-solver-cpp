@@ -34,6 +34,8 @@ inline constexpr double diagonal_unit = 0.7071067811865476;
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_square_outline(); // (0, 0), (0, 2), (2, 2), (2, 0)
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_l_outline(); // (0, 0), (0, 4), (2, 4), (2, 2), (4, 2), (4, 0)
 [[nodiscard]] std::vector<skeleton_solver::vector2> make_quadrilateral_outline(); // (0, 0), (0, 2), (4, 2), (4, -3)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_holed_square_outline();  // (0, 0), (0, 6), (6, 6), (6, 0)
+[[nodiscard]] std::vector<skeleton_solver::vector2> make_square_hole();           // (2, 2), (4, 2), (4, 4), (2, 4)
 
 // The prepared boundaries are tables written out by hand, with the perceptual floor 1e-6.
 [[nodiscard]] skeleton_solver::detail::prepared_boundary make_square_boundary();

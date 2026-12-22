@@ -5,7 +5,7 @@
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_options.h>
 
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::solve_reports, boundary, failures, own, causality);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::solve_reports, boundary, failures, solver, causality);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::solve_observed));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::gather_diagnostics));

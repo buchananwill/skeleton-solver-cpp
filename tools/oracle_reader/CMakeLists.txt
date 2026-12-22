@@ -25,6 +25,7 @@ add_library(skeleton_solver_oracle_reader STATIC
     src/record_reader.cpp
     src/record_runs.cpp
     src/record_values.cpp
+    src/recorded_reading.cpp
     src/result_records.cpp
     src/snapshot_records.cpp
     src/solve_index.cpp
