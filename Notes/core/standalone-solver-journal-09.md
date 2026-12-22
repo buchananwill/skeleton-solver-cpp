@@ -512,6 +512,24 @@ For the lead:
     not tracked.
   - Wave 2 so far: node 7 units 15 (dc9a05e), 16 (36f0fe1) and 17 (f849341) and node 9 units 6 (09f8038), 9 (621dcd8),
     11 (a7a5cff) and 3+4 (4b283fc) are written and in review; node 7 units 11+12 are not yet reported.
+- **392. Rulings on node 9 unit 6 (09f8038), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.**
+  - Safety F1 (a tall canvas allocates one crossing per row per edge: 1e9 rows is about 32 GB): `fill_even_odd` is
+    bounded. A canvas or shape that would need more output than a stated bound fills nothing and the bound is named in
+    canvas_drawing.h and demo 51, so a refusal is a documented outcome and not a bad_alloc. F2 (an overflowing y
+    difference makes `share` 0 and x wrong for a diagonal from (-1.5e308,-1.5e308) to (1.5e308,1.5e308) at y=15): the
+    interpolation is computed so that the result is finite and right whenever the ends are finite, with the row that
+    exposes it. F3 to F5: rows fixed or added (the too-far-apart row needs a non-vertical edge; fractional heights; NaN,
+    infinite and beyond-int heights; infinite width; scale NaN, infinity and negative; dash rows at exactly 1e6 and just
+    over).
+  - Safety F6 and F7: the canvas §1 roster gains `mark_ring_width`, and demo 51 states the sampling at row centres (r +
+    0.5), the clipping to [0, width] and the dropping of zero-width spans, as the implementer built and the review
+    accepted. F8: a line over the cap returns nothing, documented as the refusal, with a named cap and a row for it.
+  - Style F1 to F20 are accepted except **F14, declined**: the all-or-none rule exists once in the fill and once in node
+    4's draw_region, and merging them crosses targets and outputs for a rule of one line (LE.R7). Style F4:
+    `compose_canvas`, declared and defined nowhere, is removed from canvas_drawing.h; unit 7 declares and defines it.
+    Style F5: opaque enum declarations in canvas_look.h as element_colour.h does, so the header stops pulling in
+    canvas_drawing.h. Style F1, `is_positive_finite` is shared with canvas_view.cpp instead of rewritten.
 
 ## Findings
 
