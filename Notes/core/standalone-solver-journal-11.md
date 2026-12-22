@@ -183,5 +183,17 @@ spent worktrees (SSC.D265).
   - Why: these records are upstream's, so a faithful port reproduces them, and SSC.D10 keeps the failing test of the
     correct result. Waiting for diagnosed causes would hold the suites.
   - Proof 8's count and proof 17's table are amended with the unit.
+- **492. Three seams between the wave 4 session units are assigned before their revisions.**
+  - Unit 18's revision owns gating an earlier outcome everywhere, `select_diagnostic` and `select_refusal` in
+    `session_shown.cpp` included, which its file list omits (worker 19). Unit 17's `get_shown_outcome` now returns
+    earlier outcomes, so until 18 merges the session treats one as current.
+  - Unit 17's draft switches the frame check's opened case to `recorded`; unit 20 removes that switch, as its check
+    reads the live solve.
+  - At the merge of 16 and 17, the two tests' wait helpers become one shared test header.
+- **493. The jump to the first failed step reads the current solve alone, so it is unavailable while solving.** Unit 18
+  left it reading the earlier outcome.
+  - Worker 20 lets an earlier outcome's steps be moved through, which the slider and step buttons already do.
+  - The jump points at another input's failure, which worker 18 does not show as the input's.
+  - Unit 18's revision makes the change.
 
 ## Findings
