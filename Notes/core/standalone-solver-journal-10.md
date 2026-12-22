@@ -329,5 +329,11 @@ For the lead:
   completed work units is set aside until then.** The user: the audit is premature now, so press on with the two nodes
   and audit at that milestone. Its range starts at 2715295, the last audited commit. The audit before any merge to main
   still applies, and no merge to main comes before nodes 1 to 9 are complete (SSC.D375).
+- **426. Wave 2 is merged on integration/wave-2 at 9176679 (unbuilt; lint PASS on the resolved and changed C++; 7,168
+  manifest rows, nothing missing or extra against any parent), and goes to one cpp-verifier.** The integrator's
+  reconciliations are accepted: `is_record_shown` is gone in favour of `get_shown_origin`, `is_listed` gives way to
+  `contains_value`, four test helpers that collided in the one binary are renamed, and the events spec is split, its
+  layer half into single-loop-layer-decisions.md under the same `approved` status. interactive-demo-decisions.md is 510
+  lines and splits at its next amendment.
 
 ## Findings
