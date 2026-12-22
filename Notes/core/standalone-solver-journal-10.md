@@ -474,5 +474,9 @@ For the lead:
   recorded `max_offset` of inf as absent, DIFF-70), so `skeleton.solve_comparison.matches_record.pentagon_house` would
   be red. The code is in tools/oracle_reader, outside the unit's first range. Report:
   Saved/Reviews/n7-units-20-21/unit20-21-cycle1-safety.md. The revision waits for the style report.
+- **458. The canvas's stub for an edge without a target is node 4's rule at 24 points: the offset is 24 points times the
+  basis, not normalised, and a basis with a component that is non-finite or beyond 2 gives a dot (demo 50; the drawing's
+  `farthest_basis`).** Units 7+8 implemented this. Unit 5 adopts it from one shared helper, so its revision waits for
+  units 7+8's and starts by merging that branch. Demo 50's wording is amended at the merge.
 
 ## Findings
