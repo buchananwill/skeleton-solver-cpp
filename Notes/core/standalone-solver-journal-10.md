@@ -352,5 +352,8 @@ For the lead:
 - **430. The user, 2026-12-22: Google Benchmark v1.10.0 and Tracy v0.15.1, with Tracy's matching viewer binary, may be
   downloaded, pinned by SHA-256 and for development only (node 18, question 2).** ISPC waits until the vectorisation
   study names a first kernel.
+- **431. The user, 2026-12-22: numpy 2.5.4 and scipy 1.18.1 may be installed for Google Benchmark's `compare.py`, in a
+  Python environment of their own under `build/` (node 18, question 3).** The system Python holds numpy 1.26.4 and scipy
+  1.12.0, which the pinned environment leaves alone.
 
 ## Findings
