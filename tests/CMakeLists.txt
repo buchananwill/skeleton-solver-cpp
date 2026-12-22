@@ -57,6 +57,8 @@ add_executable(skeleton_solver_tests
     corpus_read.cpp
     demo_scenes.cpp
     picture_reading.cpp
+    graph_fixtures.cpp
+    headless_demo_class_counts.cpp
     headless_demo_tests.cpp
     headless_demo_scene_tests.cpp
     headless_demo_report_tests.cpp
@@ -160,6 +162,18 @@ add_executable(skeleton_solver_tests
     interactive_demo_fill_rows.cpp
     interactive_demo_look_tests.cpp
     interactive_demo_look_rows.cpp
+    interactive_demo_pointer_rows.cpp
+    interactive_demo_picking_tests.cpp
+    interactive_demo_picking_input_rows.cpp
+    interactive_demo_picking_graph_rows.cpp
+    interactive_demo_drag_tests.cpp
+    interactive_demo_click_tests.cpp
+    interactive_demo_placement_tests.cpp
+    interactive_demo_canvas_fixtures.cpp
+    interactive_demo_canvas_case_tests.cpp
+    interactive_demo_canvas_tests.cpp
+    interactive_demo_canvas_selection_tests.cpp
+    interactive_demo_numbering_tests.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp
