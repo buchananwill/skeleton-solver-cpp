@@ -27,4 +27,6 @@ void add_canvas_case_rows();
 void add_canvas_rows();
 void add_canvas_selection_rows();
 void add_numbering_label_rows();
+void add_solve_stepped_rows();
+void add_worker_rows();
 }
