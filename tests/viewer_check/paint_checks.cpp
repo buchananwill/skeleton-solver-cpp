@@ -38,7 +38,7 @@ using pixel_point = skeleton_solver::strong_value<struct pixel_point_tag, canvas
 inline constexpr double paint_clearance = 2;
 inline constexpr int span_end_pixels = 2;
 inline constexpr double shortest_measured_edge = 20; // canvas points
-inline constexpr double least_ink_share = 0.85;      // the rest is the sampling of a slanted line at whole pixels
+inline constexpr double least_ink_share = 0.7;       // a diagonal drawn one pixel wide holds at most 0.61
 inline constexpr int cut_reach = 4;                  // pixels each side of the line's middle
 
 [[nodiscard]] std::optional<canvas_drawing> compose_shown(viewer_state const& state);
