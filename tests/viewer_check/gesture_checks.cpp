@@ -12,8 +12,10 @@
 #include <skeleton_solver/vector2.h>
 
 #include <SDL3/SDL_keycode.h>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -39,7 +41,13 @@ using skeleton_solver_demo::source_failure;
 using skeleton_solver_demo::viewer_state;
 using skeleton_solver_demo::detail::window_position;
 
-using gesture_check = std::optional<source_failure> (&)(case_window&);
+using gesture_check = std::optional<source_failure>(case_window&);
+
+struct gesture_row
+{
+    std::string_view name;
+    std::reference_wrapper<gesture_check> driven;
+};
 
 // How a selected part of the first hole is named.
 enum class hole_part { vertex, exterior_node, exterior_edge };
@@ -57,8 +65,7 @@ inline constexpr key_press left_key{.key = SDLK_LEFT, .held = held_modifier::non
 inline constexpr key_press end_key{.key = SDLK_END, .held = held_modifier::none};
 inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::none};
 
-[[nodiscard]] std::optional<source_failure> check_gesture(std::string const& case_file, std::string_view name,
-                                                          gesture_check driven);
+[[nodiscard]] std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row);
 [[nodiscard]] std::size_t count_loops(viewer_state const& state);
 [[nodiscard]] std::size_t count_outline(viewer_state const& state);
 [[nodiscard]] window_position get_whole_position(viewer_state const& state, canvas_point point);
@@ -81,46 +88,29 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 
 std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 {
-    if (std::optional<source_failure> failed = check_gesture(case_file, "armed click", find_unplaced_click))
+    std::array<gesture_row, 10> const rows{{
+        {.name = "armed click", .driven = find_unplaced_click},
+        {.name = "H", .driven = find_unplaced_key},
+        {.name = "double click", .driven = find_uninserted_vertex},
+        {.name = "hole by vertex", .driven = find_kept_hole_by_vertex},
+        {.name = "hole by node", .driven = find_kept_hole_by_node},
+        {.name = "hole by edge", .driven = find_kept_hole_by_edge},
+        {.name = "exterior node", .driven = find_kept_exterior_vertex},
+        {.name = "view keys", .driven = find_dead_view_key},
+        {.name = "step keys", .driven = find_dead_step_key},
+        {.name = "step keys without a snapshot", .driven = find_lost_step},
+    }};
+    for (gesture_row const& row : rows)
     {
-        return failed;
+        if (std::optional<source_failure> failed = check_gesture(case_file, row))
+        {
+            return failed;
+        }
     }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "H", find_unplaced_key))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "double click", find_uninserted_vertex))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "hole by vertex", find_kept_hole_by_vertex))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "hole by node", find_kept_hole_by_node))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "hole by edge", find_kept_hole_by_edge))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "exterior node", find_kept_exterior_vertex))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "view keys", find_dead_view_key))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = check_gesture(case_file, "step keys", find_dead_step_key))
-    {
-        return failed;
-    }
-    return check_gesture(case_file, "step keys without a snapshot", find_lost_step);
+    return std::nullopt;
 }
 
-std::optional<source_failure> check_gesture(std::string const& case_file, std::string_view name, gesture_check driven)
+std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row)
 {
     case_window_result opened = open_case_window(case_file);
     if (std::holds_alternative<source_failure>(opened))
@@ -131,13 +121,13 @@ std::optional<source_failure> check_gesture(std::string const& case_file, std::s
     std::optional<source_failure> failed = draw_settled_frames(window);
     if (!failed)
     {
-        failed = driven(window);
+        failed = row.driven(window);
     }
     if (!failed)
     {
         return std::nullopt;
     }
-    return source_failure{.message = "gesture \"" + std::string{name} + "\": " + failed->message};
+    return source_failure{.message = "gesture \"" + std::string{row.name} + "\": " + failed->message};
 }
 
 std::size_t count_loops(viewer_state const& state)
