@@ -50,6 +50,11 @@ target_include_directories(skeleton_solver_demo_replay PUBLIC replay)
 target_link_libraries(skeleton_solver_demo_replay
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_oracle_reader)
 
+add_library(skeleton_solver_demo_source STATIC source/solve_source.cpp)
+target_include_directories(skeleton_solver_demo_source PUBLIC source)
+target_link_libraries(skeleton_solver_demo_source
+    PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing)
+
 find_package(Threads REQUIRED)
 add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/canvas_arithmetic.cpp
@@ -94,7 +99,7 @@ target_link_libraries(skeleton_solver_demo_interaction
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_demo_replay Threads::Threads)
 
 add_executable(skeleton_svg skeleton_svg/main.cpp)
-target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_replay)
+target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_source)
 skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)
 
 if(SKELETON_SOLVER_VIEWER)
