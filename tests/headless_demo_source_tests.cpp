@@ -1,5 +1,7 @@
+#include "boundary_checks.h"
 #include "corpus_path.h"
 #include "expect_read.h"
+#include "holed_case_checks.h"
 #include "replay_source.h"
 #include "scratch_directory.h"
 #include "source.h"
@@ -7,11 +9,8 @@
 #include "test_registry.h"
 #include "unread_case_checks.h"
 
-#include <skeleton_solver/vector2.h>
-
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/scene.h>
@@ -20,10 +19,13 @@
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
+inline constexpr std::string_view triangle_case = "cases/single/triangle.case";
+
 void check_solved_recorded_case();
 void check_solved_input_alone();
 void check_solved_holed_loops();
@@ -59,19 +61,19 @@ void check_solved_recorded_case()
     {
         return;
     }
-    check_solved_triangle(make_corpus_path("cases/single/triangle.case"), *record);
+    check_solved_triangle(make_corpus_path(triangle_case), *record);
 }
 
 // A file that records no outcome can only be drawn by solving it.
 void check_solved_input_alone()
 {
     std::optional<skeleton_solver_oracle::case_record> const record = read_triangle_record();
-    scratch_directory const scratch{"solved_input_alone"};
-    bool const is_unready = !record || scratch.path.empty();
-    if (is_unready)
+    if (!record)
     {
         return;
     }
+    scratch_directory const scratch{"solved_input_alone"};
+    ASSERT_FALSE(scratch.path.empty());
     std::string const path = (scratch.path / "triangle.case").string();
     std::optional<skeleton_solver_demo::source_failure> const failure =
         skeleton_solver_demo::write_solve_input(path, skeleton_solver_demo::make_solve_input(record->input));
@@ -82,17 +84,13 @@ void check_solved_input_alone()
 // The outcome of a holed input is node 8's to fix, so the row holds the loops alone.
 void check_solved_holed_loops()
 {
-    std::optional<skeleton_solver_demo::scene> const drawn = expect_read(skeleton_solver_demo::read_scene(
-        make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case")));
+    std::optional<skeleton_solver_demo::scene> const drawn =
+        expect_read(skeleton_solver_demo::read_scene(make_corpus_path(holed_case)));
     if (!drawn)
     {
         return;
     }
-    ASSERT_EQ(drawn->loops.size(), 2U);
-    EXPECT_EQ(drawn->loops[0].size(), 5U);
-    EXPECT_EQ(drawn->loops[1].size(), 4U);
-    EXPECT_EQ(drawn->loops[1][2].x, 6.0);
-    EXPECT_EQ(drawn->loops[1][2].y, 6.0);
+    expect_holed_loops(drawn->loops);
 }
 
 void check_solved_triangle(std::string const& path, skeleton_solver_oracle::case_record const& record)
@@ -104,18 +102,12 @@ void check_solved_triangle(std::string const& path, skeleton_solver_oracle::case
     }
     ASSERT_EQ(record.input.loops.size(), 1U);
     ASSERT_EQ(drawn->loops.size(), 1U);
-    std::vector<skeleton_solver::vector2> const& recorded = record.input.loops[0].vertices;
-    ASSERT_EQ(drawn->loops[0].size(), recorded.size());
-    for (std::size_t at = 0; at < recorded.size(); ++at)
-    {
-        EXPECT_EQ(drawn->loops[0][at].x, recorded[at].x) << at;
-        EXPECT_EQ(drawn->loops[0][at].y, recorded[at].y) << at;
-    }
+    expect_same_vertices(drawn->loops[0], record.input.loops[0].vertices);
     EXPECT_EQ(skeleton_solver_oracle::find_outcome_differences(drawn->outcome, record), std::vector<std::string>{});
 }
 
 std::optional<skeleton_solver_oracle::case_record> read_triangle_record()
 {
-    return expect_read(skeleton_solver_demo::read_replay_case(make_corpus_path("cases/single/triangle.case")));
+    return expect_read(skeleton_solver_demo::read_replay_case(make_corpus_path(triangle_case)));
 }
 }

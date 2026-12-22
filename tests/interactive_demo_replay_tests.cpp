@@ -1,4 +1,5 @@
 #include "corpus_path.h"
+#include "holed_case_checks.h"
 #include "interactive_demo_rows.h"
 #include "replay_source.h"
 #include "solve_input_bits.h"
@@ -118,17 +119,13 @@ void check_unread_record()
 // The scene's loops are the record's, hole included, and its outcome is the record's.
 void check_holed_scene()
 {
-    std::optional<skeleton_solver_demo::scene> const drawn = expect_read(skeleton_solver_demo::read_replay_scene(
-        make_corpus_path("cases/holed/holed_a_prime_the_chamfered_concentric_square.case")));
+    std::optional<skeleton_solver_demo::scene> const drawn =
+        expect_read(skeleton_solver_demo::read_replay_scene(make_corpus_path(holed_case)));
     if (!drawn)
     {
         return;
     }
-    ASSERT_EQ(drawn->loops.size(), 2U);
-    EXPECT_EQ(drawn->loops[0].size(), 5U);
-    EXPECT_EQ(drawn->loops[1].size(), 4U);
-    EXPECT_EQ(drawn->loops[1][2].x, 6.0);
-    EXPECT_EQ(drawn->loops[1][2].y, 6.0);
+    expect_holed_loops(drawn->loops);
     EXPECT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(drawn->outcome));
 }
 
