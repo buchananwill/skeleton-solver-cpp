@@ -39,6 +39,5 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_scre
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_points));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::get_window_length));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::place_hole));
-SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_canvas_panel));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::draw_disableable_button));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::detail::paint_canvas));

@@ -4,7 +4,6 @@
 #include "canvas_paint.h"
 #include "panels.h"
 #include "style_scale.h"
-#include "viewer_layout.h"
 #include "viewer_state.h"
 
 #include <algorithm>
@@ -17,14 +16,17 @@
 
 namespace skeleton_solver_demo::detail
 {
+// The step bar and the view buttons beneath the canvas.
+inline constexpr float rows_below_canvas = 2;
+
 void frame_camera(viewer_state& state);
 [[nodiscard]] ImVec2 get_item_extent(ImVec2 canvas_extent);
 
-void draw_canvas_panel(viewer_state& state, pixel_length height_below)
+void draw_canvas_panel(viewer_state& state)
 {
     display_scale const scale = get_style_scale();
     ImVec2 const available = ImGui::GetContentRegionAvail();
-    ImVec2 const extent{available.x, available.y - height_below.value};
+    ImVec2 const extent{available.x, available.y - (rows_below_canvas * ImGui::GetFrameHeightWithSpacing())};
     ImVec2 const corner = ImGui::GetCursorScreenPos();
     state.origin = get_screen_origin(window_position{.x = corner.x, .y = corner.y}, scale);
     state.canvas = canvas_size{.width = canvas_width{get_points(extent.x, scale)},
