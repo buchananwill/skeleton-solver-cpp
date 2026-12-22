@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 9 Journal
 
-**This is the head of the thread**, continuing [session 8](standalone-solver-journal-08.md). Decisions continue at 362
-and findings at F128, cited project-wide as SSC.D362 and SSC.F128.
+**Superseded as head by [session 10](standalone-solver-journal-10.md),** closed at a new session, the user boarding the
+lead after session 9's wide fan-out on 2026-12-22 with decision 409 and finding F138. Continues [session
+8](standalone-solver-journal-08.md). Decisions continue at 362 and findings at F128, cited project-wide as SSC.D362 and
+SSC.F128.
 
 ## Reading order for a fresh context
 

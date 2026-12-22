@@ -1,0 +1,232 @@
+---
+title: "Standalone Solver: Session 10 Journal"
+type: workflow
+area: core
+status: active
+date: 2026-12-22
+record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalone-solver-scope-decisions.md]
+---
+
+# Standalone Solver: Session 10 Journal
+
+**This is the head of the thread**, continuing [session 9](standalone-solver-journal-09.md). Decisions continue at 410
+and findings at F139, cited project-wide as SSC.D410 and SSC.F139.
+
+## Reading order for a fresh context
+
+1. §2, §4 and §5 below, then §3 for the operational manual.
+2. Earlier decisions and findings only where this journal cites them, each with `journal.py show <id>`. **Do not read
+   any journal end to end**, this one included.
+
+## 1. The arc's charter
+
+Convert the UE C++ straight-skeleton package into a standalone, MIT-licensed C++20 library with a host-free demo (SSC.D1
+to SSC.D4). The vision is standalone-solver-vision.md, the scope is standalone-solver-scope-decisions.md and the route
+is standalone-solver-roadmap.md, all beside this journal.
+
+## 2. State as at bootstrap
+
+Measured on 2026-12-22 at session 10's bootstrap. Nothing was built or tested this session.
+- **Arc branch:** feature/standalone-solver at 207854c when measured, clean, 77 commits ahead of
+  origin/feature/standalone-solver (716c139); session 9 recorded 30. main is d736cb1. 70 commits follow the last Opus
+  audit's end (2715295).
+- **Wave 2 tips match session 9's record and every one of its eight worktrees is clean:** node 7 unit 15 81c02ac, unit
+  16 60442a5, unit 17 0c39b8b, units 11+12 5127b92; node 9 units 3+4 96911b4, unit 6 29c94f5, unit 9 cd2099b, unit 11
+  909d11b. integration/wave-2 does not exist. No delegate is running.
+- **Verified figure, inherited from session 9 and not re-run (SSC.F133, SSC.F135):** 6,802 passed on each of the fifteen
+  presets with no named red, on wave 1.
+
+## 3. Operational manual
+
+- **Never run git clean or git stash --all here:** ue-src, the paper and Saved/ are untracked and exist nowhere else in
+  this repository.
+- **Never read engine source, and never open ue-src** (SSC.D51, SSC.F12). Node 2 works from the bootstrap audits under
+  Saved/Audits/bootstrap/.
+- **Keep repository-wide searches off ue-src and Saved/:** scope them by path or glob, since an audit quotes locations
+  in ue-src.
+- **Team:** standing-cpp-team. Clerical changes to specs and rules go to a Sonnet delegate, so the lead's context stays
+  free (SSC.D35).
+- **CMake:** C:/Program Files/Microsoft Visual
+  Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe, with Ninja in the sibling
+  Ninja directory.
+- **Clang** is pinned to LLVM 22.1.8 via Scripts/dev.py on both platforms. Never use PATH clang.
+- **Linux:** WSL Ubuntu has GCC, clang, CMake, Ninja, the aarch64 cross GCC and QEMU. From Git Bash, prefix wsl.exe with
+  MSYS_NO_PATHCONV=1. QEMU is slow: allow minutes for a million-case probe.
+- **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
+  and take about 300 s. Bundle upstream from src, never from dist.
+- **An audit over both whole sources exceeds one agent's context.** Split such work by module, and have each delegate
+  write its report as it goes.
+- **A probe that shows no difference needs a control that does** before it is believed.
+- **Bootstrap audits and probes** are kept untracked under Saved/Audits/bootstrap/.
+- **Journal pointer:** in a fresh clone, run journal.py use standalone-solver first.
+- **Never write into the main tree while a verifier or implementer runs `check` there:** it needs a clean committed
+  tree. Delegates work in worktrees under Saved/worktrees (`git worktree add -b <branch> <path> <commit>`), and the
+  lead's journal edits are written and committed in one short step.
+- **Merge the arc branch into a delegate's branch before it reads new journal ids**
+  (`git -C <worktree> merge feature/standalone-solver`): `journal.py show SSC.Dn` resolves only ids in its own tree.
+  Merging a parent into a delegate's branch is allowed; merging a delegate's branch into the arc branch is the lead's,
+  with `--no-ff -n -m`.
+- **A verifier brief never says "stop at the first non-PASS"** where later steps do not depend on it (SSC.F67): name
+  what each step needs. Allow for the lint lock wait of up to 60 minutes in addition to run time.
+- **The Glob tool does not see Saved/worktrees:** read worktree files with Read and Grep by absolute path.
+- **Each `test` run deletes old reports** (foundation decision 29): only the last run's report survives, so a verifier's
+  record holds the rest. An unfiltered `test` needs the smoke target; filtered runs select suites by `ctest -R`.
+- **Spec wording follows a user ruling in the same session:** when a ruling changes an edge, the lead aligns every spec
+  that states it (SSC.D161).
+
+## 4. Next work
+
+1. **Start here: read what the agents left, then integrate wave 2.** Do not dispatch before this step.
+   - For each wave 2 branch (state above) read its tip commit and its newest working note under Saved/Reviews/ (the
+     revision note, `*-answers.md`, `revision-note.md` or `working-note-cycle1.md` beside the unit's reports under
+     Saved/Reviews/standalone-solver-s9/ and Saved/Reviews/n7-unit-NN or n9-unit-NN). A revision that did not finish
+     shows as a tip equal to the pre-revision commit: re-dispatch it from the rulings (SSC.D392 to SSC.D397). Units
+     11+12 are ruled (SSC.D404) and need their one revision; unit 11 needs its small second one (SSC.D407). All seven
+     other wave 2 revisions had landed at the close, so this step may start with the integration.
+   - Merge the revised branches into integration/wave-2 cut from the arc head, in the order node 9 units 3+4 first
+     (session.h), then 9, 6, 11; node 7 unit 16 before 17, with 15 and 11+12 around them. Expect textual conflicts at
+     the shared registers (tests/CMakeLists.txt, tests/test_manifest.txt, solve_stages_rows.h and
+     solve_stages_tests.cpp, solver/CMakeLists.txt, numeric_unity.cpp, unity_smoke.cpp, demo/CMakeLists.txt,
+     interactive_demo_*.cpp): keep both sides, then compare source lists, registrations and manifest rows against every
+     parent (SSC.F123). Known collisions: `make_diagnostics()` in node 9 units 9 and 3+4 (each is told to rename its
+     own); `find_site` and `is_weighted` shared by units 9 and 3+4 through one internal header (the second to merge
+     takes the first's); the `layer_link_slots.h` and `exterior_graph` changes by unit 17 against unit 15 and 16.
+   - One verifier on the merged tree: `check`, `check-full`, `verify all` (fp_environment.cpp and fusion_probe.h change
+     again with unit 11+12's probe), `tooling` (Scripts change again with node 9 unit 11), then `viewer check` once
+     units 3+4 are beneath unit 11, and the exit 13 fresh-clone proof. First MSVC builds fail on includes, C4365 and the
+     like: expect a repair round. Expected figure: 6,802 plus the wave 2 rows (about 45, 30, 33, 20, 60, 42, 58 and the
+     units' own): the verifier reports its count and names any difference.
+2. **Rule Q6 with the user:** SSC.D396 decided it provisionally, (b) `select_diagnostic` moves the step to the result;
+   the user was asked and had not answered at the close.
+3. **The Opus audit is due** over 2715295..the wave 2 head (three work units have completed since the last, and one is
+   required before any merge to main), dispatched after wave 2 is verified. Hold its revisions until the next gate
+   closes, as SSC.D370 did.
+4. **Dispatch wave 3, after wave 2 merges:**
+   - Node 7: units 18 (needs 15, 16 and 17), then 19 (the driver and public solve; it takes step_input.h and enables the
+     dormant wavefront pair on feature/n7-unit-21-wavefront-dormant: two sources in tests/CMakeLists.txt,
+     `add_wavefront_invariants_tests()` and its suites.h line, 12 manifest rows, SSC.D379 and SSC.D391), 20 (the first
+     whole solve), then 22, 23 (proof; recheck proof 17's 33 known reds, which predate the reflex fix; `CLAUDE.md`'s
+     parity line goes to the user at unit 23), and unit 24 (the demo's move to a solved source, in the roadmap and the
+     unit list now). Settle SSC.F126 where unit 8's event order and other callers of `do_arrivals_share_moment` are
+     written.
+   - Node 9: units 5, 7, 8 and 12 to 15 (written-ahead stack on wave 2), then 16 to 20 after node 7's unit 20. **Q9 is
+     the lead's to settle before unit 7**: find "node 4's test table" that `canvas.<id>` counts against (exit 1) in node
+     4's spec and tests and record it (SSC.D390). Unit 12's spec line must say holed records replay as recorded (S21
+     waits for node 8, SSC.D390). Unit 8's ids come from the shown outcome (Q10 ruled).
+   - Node 10's rest, node 8's code and the benchmark spec's six questions stay as the roadmap has them.
+5. **Tooling to fix once node 9 unit 11 has merged (it edits Scripts/builds.py):** `compare_pictures`
+   (builds.py:320-332, called from dev.py:158) skips a preset with no pictures folder and prints `pictures: PASS`: a
+   preset whose test passed but whose folder is missing must fail or end INCOMPLETE (SSC.F135).
+6. **Bevy package (SSC.D389):** edit CLAUDE.md's "Godot is the only engine package here" line through a delegate; draft
+   the vision's wording for the user to apply (the vision is theirs). The crate on feature/bevy-spike is adoptable after
+   node 7, a lint scope for its 71 shim findings, a dev.py operation, a pinned Rust version and vendorable build.rs
+   paths. C interface only if it stays simple; bindgen or cbindgen over the C header is untried.
+7. **The per-file lint cache (SSC.D359)** is next in the lint line after the ARM64 scope; not started. The full uncached
+   two-target run is `check-full`, the merge-to-main gate.
+8. **Housekeeping:** retire merged worktrees (copy out ignored notes under Saved/ first, SSC.D265); the stale fix/*
+   branches of earlier sessions; the git-ignored Saved/worktrees. Update the roadmap again when wave 2 merges (it lists
+   units 15 to 17 and 3+4, 6, 9, 11 as written and in review, and omits units 11+12).
+9. **Q6 is settled (the user confirmed (b), 2026-12-22, SSC.D396):** drop item 2 above ("Rule Q6 with the user") and
+   treat select_diagnostic moving the step to the result as ruled.
+10. **Two follow-ups from node 9 unit 9's revision (SSC.F137):** reconcile `is_record_shown` (unit 9) with the shown-origin accessor units
+    3 and 4 add under SSC.D396, so exactly one such function exists; and write the issue note for the label's
+    unreachable edited-case condition (CT.R15) per the notes-protocol before the wave 2 merge.
+11. **Units 3 and 4's third revision (SSC.D408):** make an empty edit history unrepresentable (`edit_history` as `first`
+    plus `later`, `edits` paralleling `later`); check first that `solve_input` has a sensible default for `first`. It is
+    small, and runs beside the wave 2 integration.
+12. **A one-time sweep of the specs' rosters for types whose members must agree (CPS.R68), ordered by the user
+    (SSC.D409):** list each candidate with the invariant it would protect, or the absence of one, judged case by case
+    in both directions (a struct whose members must agree; a class that guards nothing); it changes nothing by itself,
+    and each change is ruled before it is dispatched. Start with the node 7 and node 9 rosters.
+
+## 5. Open items
+
+The user has already settled the PATH change, rendered demo, history and first push (SSC.D209), the style patch
+(SSC.D264), and the GoogleTest comparison (SSC.D265, SSC.F109). Further papers and vision additions are welcome. No
+push, publication or merge to main without fresh agreement. Copy out ignored notes and reviews before retiring any spent
+worktrees under SSC.D265.
+
+For the lead:
+1. **Standing texts of SSC.F34 still to reconcile:** the source-of-logic wording, which is node 12's.
+2. Check node 10's atan2 vectors against the chosen source (SSC.D268). Node 15's log, sin and cos still need source and
+   licence review (SSC.F34).
+3. **Notices:** PNPOLY's and V8's notice obligations on a host's binary go into node 17's vendoring guide (SSC.F55,
+   SSC.D115).
+4. **Sanitised VS clang cannot catch a C++ exception on this machine** (SSC.F40), cause unknown: no test may depend on
+   catching one. Re-check under LLVM 22.
+5. **A new thread may not inherit the floating-point rounding mode** (SSC.F96): it bears on the library's host
+   documentation.
+6. **`tooling` takes about 14 minutes alone**, against about 7 early in session 4 (SSC.F97), unprofiled.
+7. **Source checks:** the rule that the smoke includes every library source exists twice and the two differ in edge
+   cases (SSC.F78).
+8. **Lint covers C++ alone** (lint decision 84). Query-based custom checks become possible with LLVM 22 (SSC.D173): raw
+   pointers, static functions and by-value parameters are the candidates to move from text rules.
+9. **boundary-decisions.md is at 500 lines**, its budget: the next amendment splits it.
+10. **Upstream's root-floor reconciliation package is recorded open** (SSC.F22): node 11 gives its exhibits issue notes
+    and failing tests.
+11. **Node 17's spec** proposes computing a release's version bump by replaying the last tag's corpus and fuzz seeds
+    (SSC.D49).
+12. **Bit-exact parity is not yet shown for a whole solve in C++**: node 7 is the first.
+13. **No godot-cpp build has been tried here** (SSC.F28), its licence is unconfirmed, and parcel-method patents are
+    unsearched.
+14. **Document the cost at the size bound** (SSC.D218): node 17's API documentation and host guide state that an input
+    near DIFF-05's 2^20 vertices can run for hours in canonicalise_polygon and find_loop_conflict's contact search, as
+    upstream's does.
+15. **Size-cost warning** (SSC.D221): measure canonicalise_polygon and find_loop_conflict's contact search over a size
+    ladder, then set the demo's warning threshold from the table and give node 17's documentation its numbers. Decide
+    then whether the library offers an estimate function (new public API).
+16. **Stale module list** (SSC.D234): foundation-decisions.md's list of Scripts modules omits pictures.py,
+    lint_raw_pointers.py, lint_scopes.py, lint_statics.py and review.py, and names a gate.py that does not exist;
+    correct it when the gate unit lands.
+17. **Merges drop registrations silently** (SSC.F123), twice this session. Compare source lists, registrations and
+    manifest rows with both parents after every integration.
+18. **First builds of unbuilt work fail.** Every stack but node 10's second run needed a repair round, mostly on
+    includes, incomplete types, MSVC's C4365 and waivers in tooling's scratch copies. Implementers that lint all changed
+    files before the verifier saved rounds.
+19. **The session scratchpad is shared by delegates, which overwrote each other's scripts and logs.** Give each a
+    subfolder of its own.
+20. **A verifier killed a healthy run as hung:** dev.py's redirected output is buffered for many minutes. Say so in
+    verifier briefs.
+21. **Waiting on the user:** the benchmark spec's six questions (docs/benchmark-spec, unmerged); node 9's frame-check
+    line at node 8's implementing change (seam S21).
+22. **Parked:** the fast hypotenuse switch waits for SSC.D314's differential; standalone-solver-scope-decisions.md is
+    over its 500-line budget; the rebutted switch-to-table candidates of SSC.D352; node 7's data search scripts are
+    untracked in Saved/retired-node7-search-scripts and are wanted from unit 7 on (SSC.D357).
+23. **The upstream reflex fix cures fuzz 199** (uncommitted when the session closed, on fix/weighted-reflex-test). Node
+    8's proof spec and SSC.D328 keep fuzz 199 red, and holed-guard's specimen changes: amend them when the fix is
+    ported. ISSUE reproducers 2a, 2b, 3a and 3b stay open upstream.
+24. **The upstream reflex fix is committed, 531ca56 on fix/weighted-reflex-test**, unreviewed and unpushed; this
+    supersedes the note above that it was uncommitted. The delegate was stopped before it reported. The upstream
+    checkout is left on that branch: switch it to its default branch at 206b78d before any oracle run. An untracked
+    Saved/ there was never accounted for. core's before figure is unchecked.
+25. **Session 9's lessons for the manual.** (a) **A new unit's first MSVC build fails on warnings-as-errors** (C4365: an
+    int literal initialising an `optional<size_t>`, SSC.F134): implementers lint but cannot build MSVC; expect a repair
+    round on every wave. (b) **Merges of parallel branches conflict at the shared registers, always by pure insertion**:
+    keep both sides, then check manifest totals (6,378 plus each branch's rows gave 6,803) and the source and
+    row-function lists. (c) **An implementer can leave the shared checkout on its own branch**: after each dispatch run
+    `git status --short --branch` in the main checkout before merging. (d) **Writing the journal while a verifier runs
+    dirties the tree under it**: it touched no build input each time, but a verifier's record may say the tree was
+    dirty. (e) **`journal.py show` from a worktree does not resolve this arc's newest ids**: implementers read them from
+    the main checkout. (f) **Lint takes turns across worktrees**: eight parallel implementers queue on the clang stage;
+    that is slowness, not a fault. (g) **Implementers who re-lint only the last file** after a fix round leave findings:
+    briefs say to re-lint every changed file. (h) **The shared "units 13 and 14" hazard**: `count_exterior_steps` and
+    `get_adjacent_exterior_edge` read one past `loops` for a wall id past every loop; unit 17's revision guards it
+    (SSC.D397); check that unit 15, 16 and 18's callers cannot reach it.
+26. **Waiting on the user:** Q6 (SSC.D396, provisional); the vision's Bevy wording (the user applies it, SSC.D389); the
+    benchmark spec's six questions (docs/benchmark-spec, unmerged); node 9's frame-check line S21 at node 8's
+    implementing change; the user's own pushes. Settled this session: Q4, Q10, Q11, S21's deferral (SSC.D390), the extra
+    specimen and scan 2072 red (SSC.D368, SSC.D369), the Bevy rulings (SSC.D389).
+27. **Corrections of earlier open items.** "Nothing is pushed" (§2 of earlier journals) was stale: the user pushes
+    periodically. Open item 12 of the session 8 list, "bit-exact parity is not yet shown for a whole solve in C++",
+    still stands until node 7's unit 20. The audit's F1 (check_graph_shape) has no caller yet: the first geometry entry
+    point that calls it records the new refusal in solver/CHANGELOG.md (SSC.D372). The `hypotenuse.h` fast form stays
+    held (SSC.D314): no site uses it. `ISSUE-agent-check-hand-parsed-header` is filed and unfixed; node 7's
+    `ISSUE-failure-not-memoised-untestable` and `ISSUE-jittered-ring-clearance` are filed.
+28. **Two specs are over the 500-line review threshold:** single-loop-events-decisions.md is at 501 lines (the port's
+    events decision 12 amendment took it to 500, a later edit one over) and standalone-solver-scope-decisions.md is at
+    505 (parked since session 8); the next amendment to either splits it. The third schema warning, lint-decisions.md
+    depending on an unfinished foundation spec, is old.
+
+## Decisions
+
+## Findings
