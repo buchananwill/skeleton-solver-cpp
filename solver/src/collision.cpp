@@ -55,7 +55,6 @@ struct pair_arrivals
     target_arrival target;
 };
 
-[[nodiscard]] bool is_either_accepted(solver_state const& state, colliding_edges pair);
 [[nodiscard]] collision_type classify_adjacency(solver_state const& state, colliding_edges pair);
 [[nodiscard]] std::optional<ray_intersection> find_meeting(solver_state const& state, colliding_edges pair,
                                                            ray_intersection met);
@@ -71,8 +70,6 @@ struct pair_arrivals
 [[nodiscard]] priced_events price_against_wall(solver_state const& state, colliding_edges pair);
 [[nodiscard]] priced_events price_pair(solver_state const& state, colliding_edges pair); // collideEdges
 void mark_out_of_bounds(solver_state const& state, instigator_id instigator, std::vector<collision_event>& events);
-[[nodiscard]] bool is_priced_event(collision_event event);
-[[nodiscard]] bool precedes_by_arrival(collision_event first, collision_event second);
 [[nodiscard]] std::optional<collision_event> find_first_by_arrival(std::vector<collision_event> candidates);
 
 SKELETON_SOLVER_DEFINE_FUSION_PROBE(collision_avoids_fusion)
@@ -267,9 +264,7 @@ priced_events collect_splits(std::span<split_attempt_outcome const> outcomes)
 
 priced_events price_splits(solver_state const& state, colliding_edges pair)
 {
-    bool const can_split = is_reflex(state, pair.instigator.value)
-                           && get_edge_rank(state.graph, pair.instigator.value) == edge_rank::primary;
-    if (!can_split)
+    if (!is_primary_reflex(state, pair.instigator.value))
     {
         return std::vector<collision_event>{};
     }
@@ -333,6 +328,11 @@ bool is_priced_event(collision_event event)
 bool precedes_by_arrival(collision_event first, collision_event second)
 {
     return compare_by_arrival(first.arrival, second.arrival) == arrival_order::earlier;
+}
+
+bool is_primary_reflex(solver_state const& state, edge_id bisector)
+{
+    return is_reflex(state, bisector) && get_edge_rank(state.graph, bisector) == edge_rank::primary;
 }
 
 // The front of a full stable sort, as upstream's: a NaN arrival makes the order inconsistent, so it is no minimum.

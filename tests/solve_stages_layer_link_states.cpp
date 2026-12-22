@@ -81,6 +81,25 @@ void expect_birth_parents(layer_links const& layer, birth_token birth, clockwise
         << "widdershins parent of birth " << birth.value;
 }
 
+void expect_births(layer_links const& layer, std::vector<birth_token> const& born,
+                   std::vector<hand_birth> const& expected)
+{
+    ASSERT_EQ(born.size(), expected.size());
+    ASSERT_EQ(layer.births.size(), expected.size());
+    for (std::size_t index = 0; index < expected.size(); ++index)
+    {
+        EXPECT_EQ(born[index].value, static_cast<int>(index));
+        expect_birth_parents(layer, born[index], expected[index].clockwise_parent, expected[index].widdershins_parent);
+        expect_birth_links(layer, born[index], expected[index].clockwise, expected[index].widdershins);
+        EXPECT_EQ(layer.births[index].born.source.value, expected[index].source) << "source of birth " << index;
+    }
+}
+
+void expect_retired(solver_state const& state, edge_id id)
+{
+    expect_links(state, id, clockwise_number{-1}, widdershins_number{-1});
+}
+
 std::map<int, int> list_successors(std::map<int, birth_token> const& successors)
 {
     std::map<int, int> listed;
@@ -144,18 +163,22 @@ birth_token link_worked_gap(solver_state& state, layer_links& layer)
     return link_worked_gap_between(state, layer, gap_last_number{5}, gap_first_number{4});
 }
 
+skeleton_solver::detail::wavefront_segment make_wall_three_segment(strike_from_number from, strike_to_number to)
+{
+    return skeleton_solver::detail::wavefront_segment{.wall = skeleton_solver::exterior_id{3},
+                                                      .from =
+                                                          skeleton_solver::detail::segment_from_id{edge_id{from.value}},
+                                                      .to = skeleton_solver::detail::segment_to_id{edge_id{to.value}}};
+}
+
 skeleton_solver::detail::split_strike make_wall_three_strike(strike_instigator_number instigator,
                                                              strike_from_number from, strike_to_number to,
                                                              skeleton_solver::vector2 position)
 {
-    return skeleton_solver::detail::split_strike{
-        .instigator = skeleton_solver::detail::instigator_id{edge_id{instigator.value}},
-        .segment =
-            skeleton_solver::detail::wavefront_segment{
-                .wall = skeleton_solver::exterior_id{3},
-                .from = skeleton_solver::detail::segment_from_id{edge_id{from.value}},
-                .to = skeleton_solver::detail::segment_to_id{edge_id{to.value}}},
-        .position = position};
+    return skeleton_solver::detail::split_strike{.instigator =
+                                                     skeleton_solver::detail::instigator_id{edge_id{instigator.value}},
+                                                 .segment = make_wall_three_segment(from, to),
+                                                 .position = position};
 }
 
 void split_and_expect_tokens(solver_state& state, layer_links& layer, skeleton_solver::detail::split_strike strike)
