@@ -195,5 +195,13 @@ spent worktrees (SSC.D265).
   - Worker 20 lets an earlier outcome's steps be moved through, which the slider and step buttons already do.
   - The jump points at another input's failure, which worker 18 does not show as the input's.
   - Unit 18's revision makes the change.
+- **494. Two lint rules are adopted, the decision that llvm-22 toolchain decision 39 asks of a new custom check**
+  (SSC.D473, approved by the user).
+  - `custom-signed-to-unsigned-optional` refuses a signed value that constructs, or is assigned to, an unsigned
+    `std::optional` other than of `bool` (SSC.D469).
+  - `skeleton-duplicate-type` refuses a class, struct, union or enum defined twice in one namespace anywhere in the
+    linted tree (SSC.D472).
+  - The implementer ran the lint tests and clang-tidy directly to prove the query, against its role; none of that counts
+    as a verifier record.
 
 ## Findings
