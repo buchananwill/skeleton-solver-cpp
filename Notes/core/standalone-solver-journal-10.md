@@ -450,5 +450,7 @@ For the lead:
 - **450. The "first failed step" button is unit 14's, and the guard against a jump beyond the snapshot count is units 12
   and 13's `find_failed_step` in demo/viewer/step_positions.h, which unit 14 calls (SSC.D406's window duty split between
   two wave 3 siblings).**
+- **451. The user, 2026-12-22: Wave 4 is launched in the next session, not this one, even if this session does not
+  otherwise need to wrap.** This session aims to see wave 3 reviewed, revised, verified, integrated and merged.
 
 ## Findings
