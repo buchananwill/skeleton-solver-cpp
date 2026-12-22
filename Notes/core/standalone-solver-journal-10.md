@@ -102,6 +102,9 @@ branch is more than 230 commits behind. Node 18's specs are approved and merged;
     roster; `_index-core.md` omits the newest journals.
 11. **The Bevy crate** (SSC.D389) may now be widened to the solve, node 7's public solves being merged; its other
     adoption conditions stand. The per-file lint cache (SSC.D359) is not started.
+12. **A fine-grained UI clean-up session, once nodes 7, 8 and 9 have all landed in full** (the user). Start from the
+    text clippings and look again at the line painting (SSC.D485). The user's first use of the window is done: item 1 of
+    this list is answered.
 
 ## 5. Open items
 
@@ -525,6 +528,10 @@ spent worktrees (SSC.D265).
   red and identical pictures at 26278d9, after which only window code, the frame check, their tooling and notes changed;
   `tooling` passed 590 at 50ce402, after which no Python changed. Records: Saved/Reviews/wave-3-integration/. This
   closes node 7 units 18 to 21 and node 9 units 5, 7, 8 and 12 to 15.
+- **489. The user, 2026-12-22: The user has used the demo window: it looks good and the UI is intuitive and usable,
+  apart from a few text clippings. A fine-grained UI clean-up session comes once nodes 7, 8 and 9 have all landed in
+  full.** One clipping the lead saw in the frame is the "perceptual floor" field's label. Line weight and fill drew no
+  comment, so the painting stays as it is until that session (SSC.D485). The user ends session 10 here.
 
 ## Findings
 
