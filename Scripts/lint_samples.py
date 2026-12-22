@@ -464,6 +464,14 @@ struct input_line
 };
 }
 """
+NUMBERED_TYPE_SOURCE = """namespace skeleton_solver::detail
+{
+struct numbered_line
+{
+    int number{};
+};
+}
+"""
 
 # -- the samples -------------------------------------------------------------------------------------------------------
 
@@ -746,7 +754,7 @@ def defect_samples() -> Iterator[Sample]:
     yield Sample(COLLISIONS, "skeleton-pragma-once", "#pragma once\n", path=GUARD)
     yield Sample(COLLISIONS, "skeleton-duplicate-type",
                  "namespace skeleton_solver::detail\n{\nstruct input_line\n{\n};\n}\n",
-                 conforming=DUPLICATE_TYPE_HEADER.replace("#pragma once\n\n", "").replace("input_line", "numbered_line"),
+                 conforming=NUMBERED_TYPE_SOURCE,
                  companions=((HEADER_PATH, DUPLICATE_TYPE_HEADER),))
 
 
