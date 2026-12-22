@@ -901,3 +901,26 @@ For the lead:
     and `is_record_shown` are the implementer's names. 10 rows added (unit 9 lists 68). Files that include session.h
     (inspection.cpp, graph_inspection.cpp, compose_report.cpp, removed_vertices.cpp, shown_result.cpp and the inspection
     tests) could not lint here.
+- **F138. Node 7 units 11 and 12's style review (5127b92) found 31 findings, none unconfirmed, and its safety review was
+  still running at the close; the lead's rulings and the revision are the next session's (the embargo, SSC.D398).** (the
+  style reviewer of node 7 units 11 and 12, 2026-12-22) Report:
+  Saved/Reviews/standalone-solver-s9/n7-units-11-12-cycle1-style.md.
+  - **Split `terminal_cases.cpp` (312 lines) along the snap pre-pass, recommended (F1):** `is_snap_admissible`,
+    `find_snap_target`, `try_snap_edge` and `snap_pair` (about 72 lines) move to a new `pair_snap.{h,cpp}` exporting
+    `snap_pair` alone; the tests are already split on that line. It costs three registrations (solver/CMakeLists.txt,
+    unity_smoke.cpp, numeric_unity.cpp) and needs no fusion probe. F2 to F5's consolidations would take about 25 lines
+    out on their own.
+  - **Duplication against neighbours:** `close_edges` is the end of `apply_closure` (terminal_ladder.cpp:122-123); the
+    snap's birth check repeats `find_arrival_at_anchor` (terminal_ladder.cpp:156-161); `make_colliding_edges` repeats
+    `price_coaxial_pair`; casting two edges' rays and intersecting them is now written three times (here,
+    parallel_closure.cpp:119-122, collision.cpp:82-84); `try_snap_edge`'s attach step repeats `cross_wire`
+    (graph_edits.cpp:67-70). Headers a consolidation would edit: terminal_ladder.h (8 includers), arrivals.h (12),
+    graph_edits.h (10).
+  - **Types:** `terminal_offset` is the wavefront clock that `offset_time` in graph.h already types (F11);
+    `compute_offset_rounding_bound` takes two swappable plain doubles (F12) and returns a plain double (F20);
+    `determinant3` and `solve_terminal_point` have no caller outside terminal_solve.cpp but the tests and pun check, so
+    they go file-local and take `matrix3_rows` and the tolerances.h include (14 includers) out of the header (F10); a
+    3x3 matrix is `matrix3_rows` here but three `matrix3_row` in tolerances.h (F18).
+  - **Shape:** the snap's retry is hidden as the right-hand side of `&&` in a `return` though it edits the graph (F13);
+    no spec roster names terminal_solve.{h,cpp} (F17: amend the events §1 file list). Tests: three helpers that are one,
+    plain ints where the house types by role, a tolerance of 0 as a sentinel for "exact".
