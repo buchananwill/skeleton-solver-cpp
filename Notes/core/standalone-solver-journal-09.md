@@ -727,6 +727,24 @@ For the lead:
   covers agents, not the lead. The vision's engine line (standalone-solver-vision.md:31, "It is packaged for engines
   (SSC.D29). Godot is probably the higher priority, being open source too.") is the user's own document: the lead's
   draft wording is given to the user to apply, and the item stays open until they have.
+- **401. Rebuttal upheld: node 9 unit 6's style F13 (move `dimmed_opacity` out of canvas_drawing.h) is declined.**
+  Canvas §1's approved roster places `paint_opacity` and `dimmed_opacity` under canvas_drawing.h, so the header is the
+  specified one; SSC.D392's blanket acceptance of the style findings was wrong on this item, and moving it would mean
+  amending the roster for a one-constant tidy. Revision 29c94f5 on feature/n9-unit-06 (unbuilt; format and lint PASS on
+  all 16 C++ files of both rounds, 0 findings) otherwise answers every finding of SSC.D392.
+  - **The fill is bounded:** `max_fill_crossings` is 2^22 (4,194,304 crossings, 64 MiB): a 4K window has 2,160 rows, so
+    a shape would need about 1,941 edges each crossing every row to reach it, which no real shape has; above it the fill
+    returns nothing, a refusal stated in canvas_drawing.h and demo 51, with comb rows at 2,047, 2,048 and 2,049 rows and
+    a 1e9-row canvas (a tall shape fills nothing, a small one fills). The crossed rows come from a closed form,
+    ceil(lesser - 0.5) to ceil(greater - 0.5) - 1 clamped to the canvas (argued exact in the note, not run).
+  - **Safety F2's literal diagonal cannot expose the fault** (the correct x at y = 15 on (-1.5e308,-1.5e308) to
+    (1.5e308,1.5e308) is 0, which clips to the same value as the faulty -1.5e308): the row uses (0,-1.5e308),
+    (40,1.5e308), (0,1.5e308), where the correct x is 20 at every row centre and the old code's overflowing y difference
+    empties the row. `get_crossing_x` halves the ends before subtracting.
+  - The suite figure rises by 26 (manifest 42 to 68 lines on its branch); the verifier watches the comb row (about 2.1M
+    spans) for time under the sanitiser. The canvas §1 roster gains `mark_ring_width`, `longest_dashed_line`,
+    `max_fill_crossings` and `canvas_segment`; `canvas_segment` is in canvas_view.h because neither canvas_drawing.h nor
+    canvas_look.h may include the other.
 
 ## Findings
 
