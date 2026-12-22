@@ -252,5 +252,23 @@ For the lead:
   - Accepted: `tests/pun_check.h` gains a member-function-pointer overload (a shared test header, to watch at the
     merge); three rows that pinned states no longer constructible are removed and one added (75 `session.` names).
   - For SSC.D409's sweep: `session::preview` and `session::previewed` can still disagree.
+- **413. The user, 2026-12-22: Performance gets its own new roadmap node (the benchmark spec's question 1), and its
+  scope is far broader than the drafted harness.** It looks across the codebase with four aims, and it starts from two
+  pieces of groundwork.
+  - Groundwork 1: a baseline performance audit that times the main high-level sections of the code.
+  - Groundwork 2: an operational analysis of the algorithm giving an expected lower bound for each of those timings
+    (roughly how many instructions a part of a solve needs, and how long that should take on the testing platform),
+    compared with the measurements.
+  - Aim 1: the price paid for the determinism claims, and whether more performance can be offered for less determinism,
+    for example a narrower input domain that keeps the solver further from liminal values.
+  - Aim 2: architectural refactors for performance, for example values that are frequently needed computed up front to
+    move branching out of hot loops.
+  - Aim 3: whether the layers of the solve are well arranged for calculations and predicates, or repeat-calculate values
+    for predicates that run in several places.
+  - Aim 4: where local code can be reorganised to maximise vectorised operations, including what auto-vectorisation will
+    conservatively miss that an ISPC kernel could hold.
+  - The user: "this Node is incumbent on leaving behind Typescript parity, as C++ has a completely different performance
+    floor for algorithm design." The lead reads this as: the node is ordered after the parity milestone, node 12, which
+    replaces the drafted spec's "after node 7, before node 12".
 
 ## Findings
