@@ -756,6 +756,57 @@ For the lead:
   - This supersedes the earlier plan that the user applies the vision edit themselves (SSC.D400); the user asked the
     lead to reword it, so the lead made the edit.
   - Drop the vision item from the next session's list of items waiting on the user.
+- **403. Node 7 unit 16's revision is done as 60442a5 on feature/n7-unit-16 (unbuilt; format PASS; lint PASS on the
+  changed files, the second targeted run after fixing 7 findings), and the lead rules on the one item it stopped on:
+  safety F3 is accepted as a gap, no row.** Through `handle_collision_event` the failure `non_adjacent_collapse` cannot
+  occur: `find_collapse_sides` (wavefront_links.cpp:64-79) picks the sides from `read_stored_link` of the instigator's
+  or target's clockwise slot, `link_pair_collapse` (layer_links.cpp:92-97) reads the same slot through `read_neighbour`,
+  nothing between the two writes links, and the layer's successor maps are never read. It is reachable only by calling
+  `link_pair_collapse` directly, which units 13 and 14's own rows already do; a CT.R15 comment at the handler's rows
+  states the unreachable route instead of a vacuous row.
+  - Done as ruled (SSC.D397): the invented split guard, its branch and row are gone and the header states the
+    precondition (an unguarded `*event.struck_segment` is undefined if it is broken); the failure rows use a NaN
+    position (a NaN position fails at the instigator's first end, `find_or_add_node`, before any edit); vertex-meeting
+    rows of the phantom and out-of-bounds types; a non-vacuous gather row (unconfirmed until built); one target list per
+    instigator; the helpers reused through collision.h (10 includers; it gains `is_either_accepted`, `is_priced_event`,
+    `precedes_by_arrival` and the new `is_primary_reflex`, and an include of element_ids.h).
+  - **Contract for unit 17 is unchanged:** `handle_collision_event` returns one token for a collapse, two for a vertex
+    meeting or a split, and an empty vector when a participant is accepted; `find_collapse_sides` now runs after the
+    target's end, which writes no links. **Merge risks:** collision.h's four new declarations against unit 15's
+    membership.h and merge_types.h edits, and the test headers' helpers added mid-file (solve_stages_checks.h,
+    solve_stages_layer_link_states.h) against units 15 and 17's. The same one-line swaps (`memo_rows.cpp:119`,
+    `split_event_rows.cpp:220`, `pricing_checks.cpp:75` and about 20 `expect_links(-1, -1)` lines) remain in other
+    units' files: a tidy for after the merge.
+- **404. Rulings on node 7 units 11 and 12 (5127b92), cycle 1: both reports are accepted, and the revision is the next
+  session's first dispatch for this unit (the embargo, SSC.D398).** The safety review
+  (Saved/Reviews/standalone-solver-s9/n7-units-11-12-safety.md, 8 findings, 3 unconfirmed) found no deviation from
+  upstream at 6ae0121 in handle_pair, handle_triangle, the snap pre-pass and retry, the cross-wire, the termination, the
+  three-line solve, the six pairings or the ladder; its eight interpretations are accepted, and determinant3's
+  one-matrix signature is the same expression as upstream's.
+  - **Safety F1 (a row will fail):** `triangle.solve.negative_offset_beyond_the_bound_is_refused` uses parents 0, 2 and
+    1 (rows (1,0,-1), (-1,0,-1), (0,1,-1), determinant 2, t = +1), so the solve returns a solution and the row expects
+    nullopt: it is rebuilt on parents that reach t = -1 (the handler's row uses 0, 1 and 3).
+  - **Safety F2, the five rows that pin phantom in-edges** (`head_on_pair_keeps_the_snap_made_before_it`,
+    `snaps_to_a_node_on_the_ray`, `nearest_node_wins`, `first_of_equal_distances_wins`,
+    `dated_node_at_the_same_moment_is_snapped`; `no_pair_event_keeps_the_snap` does not pin one: edge 5 still targets
+    node 6, which still holds in-edge 5): **the rows stay, with an issue note.** Spec 73 says a snap made before any
+    later branch stays, upstream keeps the phantom in-edge (its own comment calls such phantoms a flaw), and unit 21's
+    invariants check only requires an edge to appear in its target's in-edges; a faithful port of documented upstream
+    behaviour is not pinning wrong output under SSC.D10, as the output is bit-identical to the TypeScript, which is the
+    arc's rule until the parity milestone (SSC.D29). The revision writes the issue note (notes-protocol), names the five
+    rows in it and cites it from their comments; the phantom is revisited at node 12, when this repository leads.
+  - Safety F3: a NaN wall-basis triangle row reaches `non_finite_node` by hand-trace and is added. F4: a row for the
+    triangle pricing-failure return. F5: determinant3 and the solve rows get non-integer entries that expose operand
+    order and contraction. F6: an exact-tie row that fails if the six pairings are permuted. F7: the three 1e-12 rows
+    are exact or their tolerance is justified from the arithmetic. F8: the snap retry, dead by design (upstream's second
+    attempt cannot differ), gets a CT.R15 comment naming it.
+  - Style F1 to F31 (SSC.F138) are accepted: the `pair_snap.{h,cpp}` split (three registrations), `terminal_offset`
+    becoming `offset_time`, `determinant3` and `solve_terminal_point` file-local, the shared helpers, the one
+    rays-intersection helper for terminal cases, parallel_closure and collision, and the events §1 file list amended to
+    name terminal_solve. Headers touched must be traced (terminal_ladder.h 8 includers, arrivals.h 12, graph_edits.h 10,
+    tolerances.h 14).
+  - The unit list (node7 units file, unit 12) lists `cofactorColumnSum` as ported, which node 7 decision 3 contradicts:
+    the next unit-list amendment corrects it.
 
 ## Findings
 
