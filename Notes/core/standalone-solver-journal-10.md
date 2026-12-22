@@ -316,5 +316,10 @@ For the lead:
   the fusing variant when the floating-point guard is the subject (the benchmark spec's question 5).** A difference in
   vectorisation between them is a prime candidate for an ISPC kernel, so that every platform vectorises alike. An ISPC
   kernel is also held to the determinism claim: its bits are compared across targets (the lead's addition).
+- **423. The user, 2026-12-22: `CLAUDE.md`'s Commands table gains a `bench` row when the operation is built, with its
+  wording shown to the user then (the benchmark spec's question 6), and the harness with its `bench` operation lives on
+  the feature line.** Only the `SKELETON_EXPERIMENT_` directives, the Tracy zones and the recorded result files live on
+  experimental branches. All six of the spec's questions are now answered (SSC.D413, SSC.D416, SSC.D418, SSC.D419,
+  SSC.D422 and this).
 
 ## Findings
