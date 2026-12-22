@@ -807,6 +807,26 @@ For the lead:
     tolerances.h 14).
   - The unit list (node7 units file, unit 12) lists `cofactorColumnSum` as ported, which node 7 decision 3 contradicts:
     the next unit-list amendment corrects it.
+- **405. Node 7 unit 17's revision is done as 0c39b8b on feature/n7-unit-17 (after cbdb513, which drops the force-added
+  working note from the branch; unbuilt; format and lint PASS, 0 findings), and the lead accepts its one departure from
+  SSC.D397's wording: `find_wall_loop` keeps its unchecked form.** Its only callers are `get_adjacent_exterior_edge`'s,
+  each over a wall id of the graph's own (`initialise_wavefront`, `link_initial_rings`, `add_exterior_edge`); the
+  checked forms are the new `find_checked_loop` and `count_checked_exterior_steps` in exterior_graph.{h,cpp} (nullopt is
+  upstream's refusal: no loops, a negative id, an id in no loop), and `find_loop` and `count_exterior_steps` delegate to
+  them. `measure_partition_arc` keeps its int signature (spec and unit 14's rows use it): its walls are a birth's,
+  already validated, or a live bisector's, always a wall.
+  - `bear_births` checks each unborn partition and collapse token before `select_partition_births`: the token is known
+    to the layer and both parents lie in a loop, else `broken_wavefront_link` before any birth is borne; a ring that is
+    never born (all at one node) is not validated (upstream throws only on a birth it measures or bears); a collapse
+    with a bad parent now fails before partitions are borne, where upstream fails midway (the layer is not read after a
+    failure). `layer_link_slots` gains `is_known_token`, `read_born` and `is_listed` and all seven
+    `layer.births[...].born` reads go through `read_born`.
+  - Rebuttals upheld: style F4 for the partition tests' lines 258, 267 and 313 and F13 (those births are
+    `make_ring_birth`'s with both parents wall 0, which a corner birth is not, so unit 14's expected arcs would move).
+    The manifest holds 42 unit-17 rows (the 20 old, one replaced, 23 added); the old note's 17 was a miscount. **Merge
+    risks:** exterior_graph.h now has 18 includers; `solve_stages_checks.h` (about 49) gained `expect_some` and
+    `list_id_groups`, `solve_stages_link_states.{h,cpp}` gained `make_square_previous_walls`, and unit 16 adds its own
+    helpers to checks.h and link_states: expect textual conflicts at the wave 2 merge, kept both sides.
 
 ## Findings
 
