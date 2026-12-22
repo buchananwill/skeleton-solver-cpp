@@ -169,5 +169,19 @@ spent worktrees (SSC.D265).
   - Node 7 unit 23 is written after unit 22, and unit 24 after unit 16, which owns `solve_stepped`.
   - Each branch is cut from the arc head into Saved/worktrees, gets both reviews, and merges in dependency order: 22;
     16, 17 and 19, 18, 20.
+- **491. The 26 unnamed cases that fail soundness on upstream's own records are known reds, under notes grouped by
+  symptom, not by a presumed cause.** Unit 22 stopped on them under proof 10 (a scratch Python replay of proof 9 over
+  the committed records; nothing built).
+  - The 11 `fine_circle48` and `fine_rosette40` cells get a new note of their own. They do not extend
+    far-translation-causality, as a shared cause is unshown.
+  - The 8 `ladder` cells and `offedge_plus_k7_s31676` get a second new note.
+  - Family: `roster_reversed` `offset_cross_junction` extends coaxial-completion-dead-end only if its symptom is that
+    dead end. The other five go in a third new note, each with its own symptom, unless one matches an existing note's
+    symptom.
+  - The built suite decides: a row that passes loses its mark, and a failing row outside the named set comes back to the
+    lead.
+  - Why: these records are upstream's, so a faithful port reproduces them, and SSC.D10 keeps the failing test of the
+    correct result. Waiting for diagnosed causes would hold the suites.
+  - Proof 8's count and proof 17's table are amended with the unit.
 
 ## Findings
