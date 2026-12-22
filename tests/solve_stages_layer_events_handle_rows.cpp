@@ -246,8 +246,7 @@ void expect_ended_at_new_node(solver_state const& state, std::vector<int> const&
 
 void expect_nothing_changed(solver_state const& actual, solver_state const& before, layer_links const& layer)
 {
-    expect_same_graph(actual.graph, before.graph);
-    EXPECT_EQ(actual.accepted, before.accepted);
+    expect_same_graph_and_acceptance(actual, before);
     expect_square_ring_unchanged(actual);
     expect_layer_empty(layer);
 }

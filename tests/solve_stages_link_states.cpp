@@ -25,6 +25,12 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::wavefront_member;
 
+void expect_same_graph_and_acceptance(solver_state const& actual, solver_state const& expected)
+{
+    expect_same_graph(actual.graph, expected.graph);
+    EXPECT_EQ(actual.accepted, expected.accepted);
+}
+
 int to_token_number(int index)
 {
     return -2 - index;

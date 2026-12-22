@@ -61,6 +61,9 @@ add_library(skeleton_solver_core STATIC
     src/layer_children.cpp
     src/vertex_event.cpp
     src/whole_events.cpp
+    src/layer.cpp
+    src/layer_resolution.cpp
+    src/unaccepted_edges.cpp
     src/collision.cpp
     src/layer_links.cpp
     src/layer_link_slots.cpp

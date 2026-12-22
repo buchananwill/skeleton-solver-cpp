@@ -3,6 +3,7 @@
 #include "bisection.h"
 #include "edge_queries.h"
 #include "geometry_roles.h"
+#include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solver_state.h"
 #include "test_registry.h"
@@ -39,9 +40,7 @@ using skeleton_solver::detail::get_edge;
 using skeleton_solver::detail::get_edge_rank;
 using skeleton_solver::detail::get_wall_basis;
 using skeleton_solver::detail::get_widdershins_parent;
-using skeleton_solver::detail::initialise_wavefront;
 using skeleton_solver::detail::is_reflex;
-using skeleton_solver::detail::make_solver_state;
 using skeleton_solver::detail::sine_bar;
 using skeleton_solver::detail::solver_state;
 
@@ -388,10 +387,8 @@ std::vector<vector2> make_hairpin_outline(double offset)
 solver_state make_corner_state(std::vector<vector2> outline, std::vector<double> weights)
 {
     auto const count = static_cast<int>(outline.size());
-    solver_state state = make_solver_state(
+    return make_initialised_state(
         make_boundary(std::move(outline), {{.start = exterior_id{0}, .count = count}}, std::move(weights)));
-    initialise_wavefront(state);
-    return state;
 }
 
 // initialise_wavefront gives the bisector of outline vertex v the id that follows the walls', num_exterior_nodes + v.

@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -58,6 +59,32 @@ solver_state make_terminal_state(terminal_setup const& setup)
         set_clockwise_edge(state, edge_id{static_cast<int>(slot)}, edge_id{0});
     }
     return state;
+}
+
+terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vector<turned_wall> turned)
+{
+    std::array<vector2, 3> const bases{point(1, 0), point(0, 1), point(-1, -1)};
+    std::vector<hand_bisector> bisectors;
+    for (std::size_t index = 0; index < bases.size(); ++index)
+    {
+        bisectors.push_back(make_parented_bisector(node_id{static_cast<int>(index) + 4}, bases[index],
+                                                   parents[index].clockwise, parents[index].widdershins));
+    }
+    return terminal_setup{
+        .scene = {.hand_nodes = {point(1.2, 1), point(1, 1.2), point(0.8, 0.8)}, .bisectors = std::move(bisectors)},
+        .turned = std::move(turned)};
+}
+
+terminal_setup make_completion_setup()
+{
+    return terminal_setup{
+        .scene = {.hand_nodes = {point(0.5, 0), point(1, 2), point(3, 3)},
+                  .bisectors = {make_parallel_parented(node_id{4}, point(0, 1)),
+                                make_parented_bisector(node_id{5}, point(0, -1), clockwise_parent_id{edge_id{0}},
+                                                       widdershins_parent_id{edge_id{1}}),
+                                make_parented_bisector(node_id{6}, point(1, 0), clockwise_parent_id{edge_id{3}},
+                                                       widdershins_parent_id{edge_id{1}})}},
+        .turned = {}};
 }
 
 hand_bisector make_right_bisector(node_id source, vector2 basis)

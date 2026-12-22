@@ -6,6 +6,7 @@
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "step_failure.h"
+#include "step_input.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -23,6 +24,8 @@ using ahead_member_number = skeleton_solver::strong_value<struct ahead_member_nu
 using token_lists = std::vector<std::vector<int>>; // each event's births, as the numbers of their tokens
 using outgoing_numbers = skeleton_solver::strong_value<struct outgoing_numbers_tag, std::vector<int>>;
 using partition_numbers = skeleton_solver::strong_value<struct partition_numbers_tag, std::vector<int>>;
+
+using id_lists = std::vector<std::vector<int>>;
 
 // The births a layer is expected to give: the bisectors, as numbers, that go on and the partition births among them.
 struct expected_births
@@ -73,6 +76,8 @@ void expect_ring_births(skeleton_solver::detail::solver_state& state, skeleton_s
 // Two births at one node, ringed on each other, are the residue of a closed face: nothing is born and the layer ends
 // empty, whatever way the events bore them.
 void expect_ring_at_one_node_never_born(token_lists const& borne);
+// Each child step's members, as numbers.
+[[nodiscard]] id_lists list_children(std::vector<skeleton_solver::detail::step_input> const& children);
 // The clockwise parent of the bisector `id`, as a number.
 [[nodiscard]] int read_clockwise_parent(skeleton_solver::detail::solver_state const& state,
                                         skeleton_solver::edge_id id);

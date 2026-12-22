@@ -6,14 +6,17 @@
 #include "step_failure.h"
 
 #include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
 
-// The hand-written states and the one check of the pair and triangle rows of skeleton.solve_stages.
+// The hand-written states of the terminal and layer rows of skeleton.solve_stages, and the check of the pair and
+// triangle rows.
 namespace skeleton_solver_tests::detail
 {
 // A wall of the square turned to another basis.
@@ -27,6 +30,12 @@ struct terminal_setup
 {
     ladder_setup scene;
     std::vector<turned_wall> turned;
+};
+
+struct wall_pair
+{
+    skeleton_solver::clockwise_parent_id clockwise;
+    skeleton_solver::widdershins_parent_id widdershins;
 };
 
 struct node_in_edges
@@ -64,6 +73,11 @@ struct terminal_row
 // The ladder state with each bisector listed as an out-edge of its source, so that it dates the node, and linked to
 // wall 0, so that its retirement shows.
 [[nodiscard]] skeleton_solver::detail::solver_state make_terminal_state(terminal_setup const& setup);
+// Three rays leaving one centre, (1, 1), from beyond it: every pairing diverges and no closure or completion exists.
+[[nodiscard]] terminal_setup make_diverging_setup(std::array<wall_pair, 3> parents, std::vector<turned_wall> turned);
+// 4, 5 and 6 at nodes of their own, 4 and 5 opposed half a unit apart: no pairing meets and no closure holds, so the
+// ladder completes 4 with 5.
+[[nodiscard]] terminal_setup make_completion_setup();
 // A bisector between walls 2 and 0, clockwise parent 2: the mirror of make_parallel_parented.
 [[nodiscard]] hand_bisector make_right_bisector(skeleton_solver::node_id source, skeleton_solver::vector2 basis);
 void check_terminal_row(terminal_row const& row);
