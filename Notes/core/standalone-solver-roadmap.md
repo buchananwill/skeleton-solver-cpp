@@ -3,7 +3,7 @@ title: "Standalone Solver Roadmap"
 type: roadmap
 area: core
 status: approved
-date: 2026-12-17
+date: 2026-12-22
 part_of: [standalone-solver-vision.md]
 ---
 
@@ -13,7 +13,9 @@ The route to the [vision](./standalone-solver-vision.md), within the [scope spec
 Each node gets its own decision spec before code is written. The order is an estimate and binds nothing.
 
 It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug.
-**Nodes 13 to 17 lead:** this repository is the frontier, and is hardened, packaged and released for vendoring.
+**Nodes 13 to 18 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
+faster. Node 18 is last by number alone: its measuring may start before parity (SSC.D415), and its changes follow
+node 12.
 
 1. **Foundation.** The two layers (`solver/`, vendorable alone, and `demo/`, which depends on it and never the reverse),
    CMake targets, presets, warnings, the self-guarding floating point, the test harness with known reds held by
@@ -105,6 +107,15 @@ It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontie
     *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release
     and report its version, and the library covers every capability listed in node 2.
 
+18. **Performance** (SSC.D413). A baseline audit times the main sections of the library, and an operational analysis
+    gives each timing an expected lower bound to compare it with. Four studies then propose: what determinism costs and
+    what a weaker claim or a narrower domain could offer, refactors that take work out of hot loops, whether the layers
+    repeat calculations, and where code could vectorise, by the compiler or as ISPC kernels. Measuring starts before
+    parity on code that is production-ready and that no later node will change (SSC.D415). The changes wait for node 12,
+    because C++ has a different performance floor for algorithm design, and each is ruled before it is made.
+    *Exit:* every section has a measured time beside its lower bound on clang and MSVC, every proposal of the four
+    studies has a ruling, and every approved change has merged with its effect on output proved or recorded.
+
 ## Spikes
 
 A spike answers a question and ships nothing. It is not a node: no node waits on it, and it is scheduled by the user.
@@ -151,3 +162,4 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 15 | Parcels | None | Not started. | Node 12. |
 | 16 | Godot package | None | Not started. | Node 12. |
 | 17 | First release | None | Not started. | Nodes 13 to 16. |
+| 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (proposed) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | The spec's approval and questions, then approval of the tools' downloads. Measuring the numeric and boundary code waits on no node, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 12. |
