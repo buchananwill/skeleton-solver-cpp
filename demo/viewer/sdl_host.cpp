@@ -28,7 +28,7 @@ namespace detail
 [[nodiscard]] std::uint8_t get_blue(element_colour colour);
 [[nodiscard]] bool has_vsync(SDL_Renderer& renderer);
 [[nodiscard]] bool is_close_request(SDL_Event const& event, SDL_WindowID window);
-[[nodiscard]] bool is_hidden(sdl_host const& host);
+[[nodiscard]] window_visibility get_visibility(sdl_host const& host);
 [[nodiscard]] std::optional<source_failure> open_window(sdl_host& host);
 [[nodiscard]] std::optional<source_failure> open_renderer(sdl_host& host, renderer_choice choice);
 [[nodiscard]] std::optional<source_failure> open_imgui(sdl_host& host);
@@ -68,9 +68,10 @@ bool is_close_request(SDL_Event const& event, SDL_WindowID window)
     return is_quit || is_window_closed;
 }
 
-bool is_hidden(sdl_host const& host)
+window_visibility get_visibility(sdl_host const& host)
 {
-    return (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_HIDDEN) != 0;
+    bool const is_hidden = (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_HIDDEN) != 0;
+    return is_hidden ? window_visibility::hidden : window_visibility::shown;
 }
 
 // The one place SDL_Init's pair is called: the window's deleter ends SDL with its window, and open_window where no
@@ -238,6 +239,12 @@ void render_frame(sdl_host& host, viewer_state& state)
 void present_frame(sdl_host& host)
 {
     SDL_RenderPresent(host.renderer.get());
+    ++host.presented_frames.value;
+}
+
+bool should_show_window(frame_count presented, window_visibility visibility)
+{
+    return presented.value > 0 && visibility == window_visibility::hidden;
 }
 
 window_status run_frame(sdl_host& host, viewer_state& state)
@@ -248,7 +255,7 @@ window_status run_frame(sdl_host& host, viewer_state& state)
     }
     render_frame(host, state);
     present_frame(host);
-    if (detail::is_hidden(host))
+    if (should_show_window(host.presented_frames, detail::get_visibility(host)))
     {
         SDL_ShowWindow(host.window.get());
     }

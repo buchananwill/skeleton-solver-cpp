@@ -1,5 +1,6 @@
 #include "layout_checks.h"
 #include "sdl_host.h"
+#include "show_checks.h"
 #include "viewer_state.h"
 
 #include <SDL3/SDL.h>
@@ -29,7 +30,6 @@ using skeleton_solver_demo::opening_kind;
 using skeleton_solver_demo::poll_events;
 using skeleton_solver_demo::render_frame;
 using skeleton_solver_demo::renderer_choice;
-using skeleton_solver_demo::run_frame;
 using skeleton_solver_demo::sdl_host;
 using skeleton_solver_demo::session;
 using skeleton_solver_demo::source_failure;
@@ -58,7 +58,6 @@ inline constexpr std::size_t program_name_and_two_paths = 3;
 [[nodiscard]] bool has_two_values(frame_pixels const& pixels);
 [[nodiscard]] std::string make_second_png_file(std::string const& png_file);
 [[nodiscard]] std::optional<source_failure> find_failed_hidden_frames(sdl_host& host, viewer_state& state);
-[[nodiscard]] std::optional<source_failure> find_failed_show(sdl_host& host, viewer_state& state);
 [[nodiscard]] std::optional<source_failure> find_unwritten_png(SDL_Surface& image, std::string const& png_file);
 [[nodiscard]] std::optional<source_failure> find_failed_assertion(std::vector<std::string> const& arguments);
 [[nodiscard]] exit_code run_command(std::vector<std::string> const& arguments);
@@ -151,21 +150,7 @@ std::optional<source_failure> find_failed_hidden_frames(sdl_host& host, viewer_s
     }
     if (!is_hidden(host))
     {
-        return source_failure{.message = "the window was shown before a frame was presented"};
-    }
-    return std::nullopt;
-}
-
-std::optional<source_failure> find_failed_show(sdl_host& host, viewer_state& state)
-{
-    if (run_frame(host, state) != window_status::open)
-    {
-        return source_failure{.message = "the window closed during its first presented frame"};
-    }
-    static_cast<void>(poll_events(host)); // lets the window's shown event arrive
-    if (is_hidden(host))
-    {
-        return source_failure{.message = "the window stayed hidden after its first presented frame"};
+        return source_failure{.message = "the window was shown while frames were drawn"};
     }
     return std::nullopt;
 }
@@ -183,12 +168,7 @@ frame_result draw_opened_frames(session const& opened, std::string const& png_fi
     {
         return *failed;
     }
-    frame_result drawn = read_frame(host, png_file);
-    if (std::optional<source_failure> failed = find_failed_show(host, state))
-    {
-        return *failed;
-    }
-    return drawn;
+    return read_frame(host, png_file);
 }
 
 frame_result draw_frames(std::string const& case_file, std::string const& png_file)
@@ -204,6 +184,10 @@ frame_result draw_frames(std::string const& case_file, std::string const& png_fi
 std::optional<source_failure> find_failed_assertion(std::vector<std::string> const& arguments)
 {
     if (std::optional<source_failure> failed = find_failed_layout_row())
+    {
+        return failed;
+    }
+    if (std::optional<source_failure> failed = find_failed_show_row())
     {
         return failed;
     }
@@ -240,8 +224,8 @@ exit_code run_command(std::vector<std::string> const& arguments)
         std::cerr << "assertion failed: " << failed->message << '\n';
         return exit_code::failed;
     }
-    std::cout << "frame check: the layout holds, the window stayed hidden until its first presented frame, a frame was "
-                 "drawn, two runs agree, "
+    std::cout << "frame check: the layout and show rules hold, the window stayed hidden, a frame was drawn, two runs "
+                 "agree, "
               << arguments[2] << " written\n";
     return exit_code::held;
 }
