@@ -20,6 +20,11 @@ bool edit_history::is_at_first_state() const
     return current_ == 0;
 }
 
+bool edit_history::is_at_last_state() const
+{
+    return current_ == edits_.size();
+}
+
 void edit_history::commit(solve_input state, edit made)
 {
     auto const kept_edits = static_cast<std::ptrdiff_t>(current_);

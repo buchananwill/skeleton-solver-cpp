@@ -326,8 +326,9 @@ foreach(suite IN LISTS suites)
 endforeach()
 
 if(SKELETON_SOLVER_VIEWER)
-    add_executable(skeleton_solver_viewer_check viewer_check/layout_checks.cpp viewer_check/main.cpp
-        viewer_check/show_checks.cpp viewer_check/viewer_pun_checks.cpp)
+    add_executable(skeleton_solver_viewer_check viewer_check/canvas_checks.cpp viewer_check/layout_checks.cpp
+        viewer_check/main.cpp viewer_check/show_checks.cpp viewer_check/step_checks.cpp
+        viewer_check/viewer_pun_checks.cpp)
     target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)
     skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_viewer_check)

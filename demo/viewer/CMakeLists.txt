@@ -1,6 +1,14 @@
 add_library(skeleton_solver_demo_viewer STATIC # the window: the interaction, SDL3 and Dear ImGui
+    canvas_buttons.cpp
+    canvas_commands.cpp
+    canvas_input.cpp
+    canvas_paint.cpp
+    canvas_panel.cpp
+    colour_channels.cpp
     draw_viewer.cpp
     sdl_host.cpp
+    step_bar.cpp
+    step_positions.cpp
     viewer_layout.cpp
     viewer_state.cpp)
 target_include_directories(skeleton_solver_demo_viewer PUBLIC .)
