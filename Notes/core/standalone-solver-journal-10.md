@@ -444,5 +444,8 @@ For the lead:
   three, and the frame check ran and held for the first time. `tooling` passed at 032d7a3, and no Python changed after
   it. The fresh-clone proof ran at 9176679. Record: Saved/Reviews/wave-2-integration/record-3.md. This closes node 7
   units 11, 12 and 15 to 17 and node 9 units 3, 4, 6, 9 and 11.
+- **449. Wave 3 is dispatched, from the arc head after SSC.D448, each in a worktree ../skeleton-solver-cpp-w3-<a..g>.**
+  A feature/n7-unit-18, B feature/n7-unit-19, C feature/n7-units-20-21, D feature/n9-unit-05, E feature/n9-units-07-08,
+  F feature/n9-units-12-13, G feature/n9-units-14-15. Each returns unbuilt, then takes both reviewers.
 
 ## Findings

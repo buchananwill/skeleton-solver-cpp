@@ -190,9 +190,9 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 15 | Merges: vertex and whole events | ✅ |
 | 16 | Layer events and collision handling | ✅ |
 | 17 | Births and children | ✅ |
-| 18 | The layer | ❌ |
-| 19 | The driver | ❌ |
-| 20 | Pipeline and public solves: the first whole solve | ❌ |
+| 18 | The layer | ⏳ |
+| 19 | The driver | ⏳ |
+| 20 | Pipeline and public solves: the first whole solve | ⏳ |
 | 21 | Test support: index and invariants merged, solve comparison to come | ⏳ |
 | 22 | Test suites and known reds | ❌ |
 | 23 | Parity check | ❌ |
@@ -206,17 +206,17 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 2 | Camera and mapping | ✅ |
 | 3 | Session: history, preview, opening | ✅ |
 | 4 | Session: position, origin, selecting | ✅ |
-| 5 | Pointer: picking, drag, insertion | ❌ |
+| 5 | Pointer: picking, drag, insertion | ⏳ |
 | 6 | Fill and look | ✅ |
-| 7 | Canvas composition | ❌ |
-| 8 | Id labels | ❌ |
+| 7 | Canvas composition | ⏳ |
+| 8 | Id labels | ⏳ |
 | 9 | Inspection and report lines | ✅ |
 | 10 | Third-party code, preset, `viewer check` | ✅ |
 | 11 | Window host and frame check | ✅ |
-| 12 | Canvas panel and step bar | ❌ |
-| 13 | Canvas controls | ❌ |
-| 14 | Case, file and input panels | ❌ |
-| 15 | Report and inspection panels | ❌ |
+| 12 | Canvas panel and step bar | ⏳ |
+| 13 | Canvas controls | ⏳ |
+| 14 | Case, file and input panels | ⏳ |
+| 15 | Report and inspection panels | ⏳ |
 | 16 | Solve worker | ❌ |
 | 17 | Live solve in the session | ❌ |
 | 18 | Display while the next solve runs | ❌ |
