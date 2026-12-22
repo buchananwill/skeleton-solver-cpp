@@ -270,5 +270,14 @@ For the lead:
   - The user: "this Node is incumbent on leaving behind Typescript parity, as C++ has a completely different performance
     floor for algorithm design." The lead reads this as: the node is ordered after the parity milestone, node 12, which
     replaces the drafted spec's "after node 7, before node 12".
+- **414. Node 7 units 11+12's revision is 1ba5392 on feature/n7-units-11-12-terminal-cases (unbuilt; format and lint
+  PASS on the changed C++), with all 8 safety and 31 style findings of SSC.D404 fixed and none rebutted. Every wave 2
+  revision is now committed and the merge can start.**
+  - Accepted: the eight `triangle.determinant.*` rows are removed, because `determinant3` is file-local and a direct
+    call would be a test seam (CT.R13); skewed-wall solve rows and a NaN triangle row carry the coverage that remains.
+  - The spec rosters do not yet list `close_edges`, `make_colliding_edges`, `find_arrival_since_birth` or `attach_edge`:
+    they are amended at the merge, splitting single-loop-events-decisions.md (501 lines) if the amendment lands there.
+  - Watch at the merge: `Scripts/lint_waivers.py` changed, so `tooling` covers it; the implementer started
+    `dev.py tooling` against its role and stopped it, and no result of that run counts.
 
 ## Findings
