@@ -302,5 +302,12 @@ For the lead:
   (the benchmark spec's question 3), subject to a check of their features and licences.** Tracy zones that sit in
   `solver/` live behind `SKELETON_EXPERIMENT_` directives on experimental branches (SSC.D417). Downloading either still
   needs the user's approval. This replaces the lead's recommendation of a timer of its own.
+- **419. The user, 2026-12-22: Recorded benchmark results are committed on the experimental branch, just before their
+  `perf/` tag (the benchmark spec's question 4).** Each is Google Benchmark's JSON and names the machine, compiler and
+  preset. Tracy traces stay out of git.
+- **420. Journals, findings, issues and specs about performance are written on the feature line, never on an
+  experimental branch, so they reach main.** The experimental branch holds only directives, harness work and raw
+  results. A finding cites its `perf/` tag, which resolves from any branch once the tag is pushed with it. This answers
+  the user's question of 2026-12-22 about journals stranded on experimental branches.
 
 ## Findings
