@@ -203,5 +203,9 @@ spent worktrees (SSC.D265).
     linted tree (SSC.D472).
   - The implementer ran the lint tests and clang-tidy directly to prove the query, against its role; none of that counts
     as a verifier record.
+- **495. Unit 16 is built first, on its own branch, while unit 22 is still in review.** It depends on nothing else in
+  wave 4, so it sets aside only the order of SSC.D490 between 22 and 16.
+  - Its build is `check` and the filtered `interactive_demo` suite under `windows_clang_sanitised`; `verify` runs once
+    on the merged node 9 stack (SSC.D427).
 
 ## Findings
