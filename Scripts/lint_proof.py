@@ -16,7 +16,6 @@ from typing import NamedTuple
 import lint
 import lint_files
 import lint_lock
-import lint_type_names
 import programs
 from lint_files import Finding
 from lint_samples import Sample
@@ -64,7 +63,7 @@ def plant(toolchain: Toolchain, repository: Path, planting: Planting) -> list[Fi
         for path, text in planted:
             write(tree, path, text)
         report = lint.file_findings(toolchain, tree, planting.at)
-        across = lint_type_names.duplicate_type_findings(tree, [path for path, _ in planted])
+        across = lint.whole_tree_findings(tree, [path for path, _ in planted])
         found = lint.apply_waivers(tree, [*report.findings, *across], planting.waivers)
     if report.refusals:
         raise Refusal("; ".join(report.refusals))

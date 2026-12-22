@@ -92,6 +92,10 @@ def has_house_suffix(path: str) -> bool:
     return Path(path).suffix in SUFFIXES
 
 
+def house_files(names: Sequence[str]) -> list[str]:
+    return [name for name in names if has_house_suffix(name)]
+
+
 def cpp_files(listed: Sequence[str]) -> list[str]:
     return [name for name in listed if is_cpp(name) and not name.startswith(VENDORED)]
 

@@ -53,6 +53,7 @@ CONST_OBJECT = re.compile(r"[^(]*?\bconst\s+(?:\w+::)*\w+\s*\(")
 INITIALISER = re.compile(
     r"""[^(=]*\(\s*(?:[-&!~"'{\d]|\.\d|(?:nullptr|true|false|this|sizeof|alignof|new|\w+_cast)\b)""")
 DETAIL = "detail"
+NOT_A_NAMESPACE_NAME = frozenset({"inline", "__attribute__", "__declspec"})  # what a namespace's head can also hold
 
 
 class Kind(Enum):
@@ -203,7 +204,8 @@ def head_kind(head: str) -> Kind:
 
 def namespace_components(head: str) -> list[str]:
     """The names a namespace head qualifies: `skeleton_solver` and `detail` for `skeleton_solver::detail`."""
-    return re.findall(r"\w+", cleaned_head(head).partition("namespace")[2])
+    words = re.findall(r"\w+", cleaned_head(head).partition("namespace")[2])
+    return [word for word in words if word not in NOT_A_NAMESPACE_NAME]
 
 
 def declarator_text(declaration: str) -> str:

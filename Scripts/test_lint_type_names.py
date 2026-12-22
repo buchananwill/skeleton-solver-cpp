@@ -26,6 +26,13 @@ class DefinitionTest(unittest.TestCase):
             ("template <typename T, class U>\nstruct [[nodiscard]] a : base<T>\n{\n};\n", [("a", 2)]),
             ("class SKELETON_API a {};\n", [("a", 1)]),
             ("struct alignas(8) a {};\n", [("a", 1)]),
+            ("struct alignas(alignof(double)) a {};\n", [("a", 1)]),
+            ("struct __declspec(dllexport) a {};\n", [("a", 1)]),
+            ("struct __attribute__((aligned(alignof(double)))) a {};\n", [("a", 1)]),
+            ("class SKELETON_API alignas(8) a {};\n", [("a", 1)]),
+            ('namespace n __attribute__((visibility("default")))\n{\nstruct a {};\n}\n', [("n::a", 3)]),
+            ("namespace __declspec(deprecated) n\n{\nstruct a {};\n}\n", [("n::a", 3)]),
+            ("namespace n::inline v\n{\nstruct a {};\n}\n", [("n::v::a", 3)]),
         )
         for text, expected in cases:
             with self.subTest(text=text):
@@ -39,6 +46,18 @@ class DefinitionTest(unittest.TestCase):
                      "#define MAKE struct a {}\n", "// struct a {};\nchar const* b = \"struct a {\";\n"):
             with self.subTest(text=text):
                 self.assertEqual(names(text), [])
+
+    def test_reads_the_first_branch_of_each_conditional(self):
+        cases = (
+            ("#if A\nstruct a {};\n#else\nstruct a {};\n#endif\n", [("a", 2)]),
+            ("void f()\n{\n#ifdef A\n    if (x) {\n#else\n    if (y) {\n#endif\n    }\n}\nstruct b {};\n",
+             [("b", 10)]),
+            ("#if A\n#elif B\n#if C\nstruct c {};\n#else\nstruct d {};\n#endif\n#endif\nstruct e {};\n",
+             [("e", 9)]),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(names(text), expected)
 
     def test_a_nested_type_is_its_class_s(self):
         self.assertEqual(names("struct a\n{\n    struct b {};\n};\n"), [("a", 1)])

@@ -109,15 +109,21 @@ CheckOptions: {misc-const-correctness.AnalyzeValues: 'false', misc-const-correct
   readability-identifier-naming.StaticConstantCase: lower_case,
   readability-identifier-naming.GlobalConstantCase: lower_case}
 CustomChecks:
-  # MSVC's C4365 (SSC.D469, SSC.D473): std::optional's converting constructor and assignment deduce a signed type, even
-  # from a constant, and convert it inside the standard library's header.
+  # MSVC's C4365 (SSC.D469, SSC.D473): std::optional's converting constructor, assignment and emplace deduce a signed
+  # type, even from a constant, and convert it, or a signed optional's value, inside the standard library's header. A
+  # conversion that a system header makes, as in std::make_optional<std::size_t>, emplace_back on a vector of optionals
+  # or std::pair's forwarding constructor, is not matched.
   - Name: signed-to-unsigned-optional
     Query: |
       let unsignedType qualType(hasCanonicalType(qualType(isUnsignedInteger())), unless(hasCanonicalType(booleanType())))
       let unsignedOptional classTemplateSpecializationDecl(hasName("::std::optional"), hasTemplateArgument(0, refersToType(unsignedType)))
-      let signedArgument expr(hasType(qualType(hasCanonicalType(isSignedInteger()))))
+      let signedType qualType(hasCanonicalType(isSignedInteger()))
+      let signedOptional classTemplateSpecializationDecl(hasName("::std::optional"), hasTemplateArgument(0, refersToType(signedType)))
+      let signedOptionalType qualType(hasCanonicalType(qualType(hasDeclaration(signedOptional))))
+      let signedArgument expr(anyOf(hasType(signedType), hasType(signedOptionalType)))
       match cxxConstructExpr(hasDeclaration(cxxConstructorDecl(ofClass(unsignedOptional))), hasAnyArgument(signedArgument)).bind("conversion")
       match cxxOperatorCallExpr(hasOverloadedOperatorName("="), callee(cxxMethodDecl(ofClass(unsignedOptional))), hasArgument(1, signedArgument)).bind("conversion")
+      match cxxMemberCallExpr(callee(cxxMethodDecl(hasName("emplace"), ofClass(unsignedOptional))), hasAnyArgument(signedArgument)).bind("conversion")
     Diagnostic:
       - {BindName: conversion, Level: Warning,
          Message: 'a signed value reaches an unsigned std::optional, which MSVC refuses as C4365; give an unsigned one'}

@@ -429,6 +429,7 @@ using edge_total = std::optional<std::size_t>;
 [[nodiscard]] edge_total read_total(std::size_t count);
 [[nodiscard]] std::optional<int> read_signed();
 [[nodiscard]] std::optional<bool> read_flag();
+[[nodiscard]] edge_total widen_total(std::optional<unsigned> count);
 void reset_total(edge_total& kept, edge_total other);
 
 edge_total read_total(std::size_t count)
@@ -446,8 +447,14 @@ std::optional<bool> read_flag()
     return 1;
 }
 
+edge_total widen_total(std::optional<unsigned> count)
+{
+    return count;
+}
+
 void reset_total(edge_total& kept, edge_total other)
 {
+    kept.emplace(0U);
     kept = 0U;
     kept = other;
     kept = {};
@@ -649,12 +656,16 @@ def safety_samples() -> Iterator[Sample]:
     yield Sample("CSAFE.R23", "google-readability-casting", "int f(double x) { return (int)x; }")
     yield Sample("CSAFE.R23", "clang-diagnostic-implicit-int-float-conversion",
                  "#include <cstdint>\ndouble f(std::int64_t x) { return x; }")
-    # Each form that has broken an MSVC build: braces, an alias, a designated field and an assignment.
+    # The forms that have broken an MSVC build (braces, an alias, a designated field and an assignment), then the others
+    # that convert in the same header: a signed variable, emplace and a signed optional.
     for violating in ("auto f() { return std::optional<std::size_t>{1}; }",
                       "using total = std::optional<std::size_t>;\nauto f() { return total{1}; }",
                       "struct row { std::optional<std::size_t> first; };\nrow f() { return row{.first = 0}; }",
                       "void f(std::optional<std::size_t>& first) { first = 0; }",
-                      "std::optional<unsigned> f(int value) { return value; }"):
+                      "std::optional<unsigned> f(int value) { return value; }",
+                      "void f(std::optional<std::size_t>& first) { first.emplace(1); }",
+                      "std::optional<std::size_t> f(std::optional<int> value) { return value; }",
+                      "void f(std::optional<std::size_t>& first, std::optional<int> value) { first = value; }"):
         yield Sample("CSAFE.R23", "custom-signed-to-unsigned-optional",
                      f"#include <cstddef>\n#include <optional>\n{violating}", conforming=UNSIGNED_OPTIONAL_SOURCE)
     yield Sample("CSAFE.R24", "bugprone-infinite-loop",
