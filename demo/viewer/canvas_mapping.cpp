@@ -31,7 +31,7 @@ canvas_point get_canvas_point(window_position at, screen_origin origin, display_
 
 window_position get_window_position(canvas_point point, screen_origin origin, display_scale scale)
 {
-    double const per_point = scale.value;
+    auto const per_point = static_cast<double>(scale.value);
     return window_position{.x = (origin.value.x + point.x) * per_point, .y = (origin.value.y + point.y) * per_point};
 }
 

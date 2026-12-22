@@ -26,9 +26,10 @@ void draw_canvas_panel(viewer_state& state, pixel_length height_below)
     ImVec2 const available = ImGui::GetContentRegionAvail();
     ImVec2 const extent{available.x, available.y - height_below.value};
     ImVec2 const corner = ImGui::GetCursorScreenPos();
-    state.origin = get_screen_origin(window_position{.x = corner.x, .y = corner.y}, scale);
-    state.canvas = canvas_size{.width = canvas_width{get_points(extent.x, scale)},
-                               .height = canvas_height{get_points(extent.y, scale)}};
+    state.origin = get_screen_origin(
+        window_position{.x = static_cast<double>(corner.x), .y = static_cast<double>(corner.y)}, scale);
+    state.canvas = canvas_size{.width = canvas_width{get_points(static_cast<double>(extent.x), scale)},
+                               .height = canvas_height{get_points(static_cast<double>(extent.y), scale)}};
     frame_camera(state);
     ImGui::InvisibleButton("canvas", get_item_extent(extent),
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight

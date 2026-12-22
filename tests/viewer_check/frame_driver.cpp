@@ -74,9 +74,15 @@ std::optional<source_failure> draw_settled_frames(case_window& window)
 std::optional<source_failure> push_motion(case_window& window, window_position at)
 {
     return push_event(window, SDL_Event{.motion = {.type = SDL_EVENT_MOUSE_MOTION,
+                                                   .reserved = {},
+                                                   .timestamp = {},
                                                    .windowID = SDL_GetWindowID(window.host.window.get()),
+                                                   .which = {},
+                                                   .state = {},
                                                    .x = static_cast<float>(at.x),
-                                                   .y = static_cast<float>(at.y)}});
+                                                   .y = static_cast<float>(at.y),
+                                                   .xrel = {},
+                                                   .yrel = {}}});
 }
 
 std::optional<source_failure> push_button(case_window& window, mouse_button button, button_change change)
@@ -84,10 +90,16 @@ std::optional<source_failure> push_button(case_window& window, mouse_button butt
     bool const is_down = change == button_change::pressed;
     return push_event(window,
                       SDL_Event{.button = {.type = is_down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP,
+                                           .reserved = {},
+                                           .timestamp = {},
                                            .windowID = SDL_GetWindowID(window.host.window.get()),
+                                           .which = {},
                                            .button = static_cast<std::uint8_t>(button),
                                            .down = is_down,
-                                           .clicks = 1}});
+                                           .clicks = 1,
+                                           .padding = {},
+                                           .x = {},
+                                           .y = {}}});
 }
 
 std::optional<source_failure> push_click(case_window& window, window_position at)
@@ -115,8 +127,17 @@ std::optional<source_failure> push_key(case_window& window, key_press pressed)
 std::optional<source_failure> push_wheel(case_window& window)
 {
     return push_event(window, SDL_Event{.wheel = {.type = SDL_EVENT_MOUSE_WHEEL,
+                                                  .reserved = {},
+                                                  .timestamp = {},
                                                   .windowID = SDL_GetWindowID(window.host.window.get()),
-                                                  .y = 1}});
+                                                  .which = {},
+                                                  .x = {},
+                                                  .y = 1,
+                                                  .direction = {},
+                                                  .mouse_x = {},
+                                                  .mouse_y = {},
+                                                  .integer_x = {},
+                                                  .integer_y = {}}});
 }
 
 std::optional<source_failure> push_event(case_window& window, SDL_Event event)
@@ -133,10 +154,15 @@ std::optional<source_failure> push_key_event(case_window& window, key_press pres
     bool const is_down = change == button_change::pressed;
     held_modifier const held = is_down ? pressed.held : held_modifier::none;
     return push_event(window, SDL_Event{.key = {.type = is_down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP,
+                                                .reserved = {},
+                                                .timestamp = {},
                                                 .windowID = SDL_GetWindowID(window.host.window.get()),
+                                                .which = {},
                                                 .scancode = SDL_GetScancodeFromKey(pressed.key, nullptr),
                                                 .key = pressed.key,
                                                 .mod = static_cast<SDL_Keymod>(held),
-                                                .down = is_down}});
+                                                .raw = {},
+                                                .down = is_down,
+                                                .repeat = {}}});
 }
 }

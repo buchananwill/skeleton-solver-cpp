@@ -19,6 +19,7 @@
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/panel_queries.h>
 #include <skeleton_solver_demo/pointer.h>
+#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
@@ -122,7 +123,7 @@ std::optional<vertex_on_canvas> find_first_vertex(viewer_state const& state)
 
 drag_path make_drag_path(window_position pressed)
 {
-    double const per_point = skeleton_solver_demo::detail::get_style_scale().value;
+    auto const per_point = static_cast<double>(skeleton_solver_demo::detail::get_style_scale().value);
     return drag_path{
         .pressed = pressed,
         .moved = pointer_travel{window_position{.x = std::floor(dragged_by.x * per_point),
@@ -225,7 +226,7 @@ std::optional<source_failure> find_wrong_drag(case_window& window, vertex_on_can
 // The wheel first zooms about the vertex, so that a fit during the drag would show.
 std::optional<source_failure> find_interrupted_drag(case_window& window, vertex_on_canvas vertex)
 {
-    camera const fitted = std::get<camera>(window.state.camera);
+    auto const fitted = std::get<camera>(window.state.camera);
     if (std::optional<source_failure> failed = push_motion(window, vertex.at))
     {
         return failed;
@@ -234,7 +235,7 @@ std::optional<source_failure> find_interrupted_drag(case_window& window, vertex_
     {
         return failed;
     }
-    camera const zoomed = std::get<camera>(window.state.camera);
+    auto const zoomed = std::get<camera>(window.state.camera);
     if (zoomed.scale.value == fitted.scale.value)
     {
         return source_failure{.message = "the wheel did not zoom"};
@@ -300,7 +301,7 @@ std::optional<source_failure> push_right_pan(case_window& window, drag_path path
 
 bool is_held_in_view(viewer_state const& state, camera held)
 {
-    camera const now = std::get<camera>(state.camera);
+    auto const now = std::get<camera>(state.camera);
     bool const is_same_view =
         now.scale.value == held.scale.value && now.centre.x == held.centre.x && now.centre.y == held.centre.y;
     return state.drag.has_value() && is_same_view;

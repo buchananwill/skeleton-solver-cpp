@@ -12,12 +12,12 @@
 #include "viewer_layout.h"
 #include "viewer_state.h"
 
+// A window_position is a point, whose (x, y) is scope 68's exemption, so it holds no pair to check.
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::field_texts, filter, open, save);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::viewer_state, current, camera, canvas, origin, drag, placement,
                              labels, cases, fields, message, listed);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::sdl_host, window, renderer, imgui, presented_frames);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::column_widths, side, canvas);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::window_position, x, y);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::detail::case_window, state, host);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_tests::detail::key_press, key, held);
 

@@ -21,6 +21,7 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/pointer.h>
+#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
@@ -166,8 +167,9 @@ std::optional<window_position> find_hole_position(viewer_state const& state)
     auto const rows = static_cast<int>(view->size.height.value / searched_every);
     for (int place = 0; place < columns * rows; ++place)
     {
-        window_position const at = get_whole_position(
-            state, {.x = (place % columns) * searched_every, .y = (place / columns) * searched_every});
+        int const column = place % columns;
+        int const row = place / columns;
+        window_position const at = get_whole_position(state, {.x = column * searched_every, .y = row * searched_every});
         if (skeleton_solver_demo::make_hole_edit(skeleton_solver_demo::get_input(state.current), *view,
                                                  get_pointed(state, at)))
         {
@@ -239,8 +241,10 @@ std::optional<selection> find_hole_selection(viewer_state const& state, hole_par
         return selection{skeleton_solver_demo::loop_vertex{.loop = skeleton_solver::loop_index{1},
                                                            .vertex = skeleton_solver::input_vertex_index{0}}};
     case hole_part::exterior_node:
-        return maps[1].vertex_to_node.front() ? std::optional{selection{*maps[1].vertex_to_node.front()}}
-                                              : std::nullopt;
+    {
+        std::optional<skeleton_solver::node_id> const node = maps[1].vertex_to_node.front();
+        return node ? std::optional{selection{*node}} : std::nullopt;
+    }
     case hole_part::exterior_edge:
         return selection{maps[1].edge_to_edge.front()};
     }
@@ -388,14 +392,15 @@ std::optional<source_failure> find_kept_exterior_vertex(case_window& window)
     }
     std::vector<skeleton_solver::loop_map> const& maps =
         std::get<skeleton_solver::stepped_solve_result>(outcome->get()).result.loop_maps;
-    bool const has_node =
-        !maps.empty() && !maps.front().vertex_to_node.empty() && maps.front().vertex_to_node.front().has_value();
-    if (!has_node)
+    bool const has_vertex = !maps.empty() && !maps.front().vertex_to_node.empty();
+    std::optional<skeleton_solver::node_id> const node =
+        has_vertex ? maps.front().vertex_to_node.front() : std::nullopt;
+    if (!node)
     {
         return source_failure{.message = "the outline's first vertex has no node"};
     }
     std::size_t const vertices = count_outline(window.state);
-    skeleton_solver_demo::select_element(window.state.current, *maps.front().vertex_to_node.front());
+    skeleton_solver_demo::select_element(window.state.current, *node);
     if (std::optional<source_failure> failed = push_key(window, delete_key))
     {
         return failed;

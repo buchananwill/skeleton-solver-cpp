@@ -21,6 +21,7 @@
 #include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/element_colour.h>
 #include <skeleton_solver_demo/page_colour.h>
+#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
@@ -47,6 +48,7 @@ inline constexpr double typed_coordinate = 1e300;
 
 [[nodiscard]] std::vector<std::uint32_t> get_canvas_pixels(frame_image const& image, viewer_state const& state);
 [[nodiscard]] std::size_t get_pixel_index(double coordinate, std::size_t count);
+[[nodiscard]] bool is_bounded(ImDrawList const& drawn);
 [[nodiscard]] std::optional<source_failure> find_unbounded_vertex();
 
 std::optional<source_failure> find_missing_canvas_colour(frame_image const& image, viewer_state const& state)
@@ -105,10 +107,10 @@ std::vector<std::uint32_t> get_canvas_pixels(frame_image const& image, viewer_st
     {
         return {};
     }
-    double const scale = skeleton_solver_demo::detail::get_style_scale().value;
+    auto const scale = static_cast<double>(skeleton_solver_demo::detail::get_style_scale().value);
     ImVec2 const per_unit = ImGui::GetIO().DisplayFramebufferScale;
-    double const across = scale * per_unit.x;
-    double const down = scale * per_unit.y;
+    double const across = scale * static_cast<double>(per_unit.x);
+    double const down = scale * static_cast<double>(per_unit.y);
     canvas_point const corner = state.origin.value;
     auto const width = static_cast<std::size_t>(image.width);
     std::size_t const rows = image.pixels.size() / width;
@@ -136,19 +138,23 @@ std::size_t get_pixel_index(double coordinate, std::size_t count)
     return coordinate < static_cast<double>(count) ? static_cast<std::size_t>(coordinate) : count;
 }
 
-// Of the frame last rendered. A comparison with a NaN is false, so one is unbounded too.
+// A comparison with a NaN is false, so one is unbounded too.
+bool is_bounded(ImDrawList const& drawn)
+{
+    return std::ranges::all_of(drawn.VtxBuffer, [](ImDrawVert const& vertex) {
+        return std::abs(vertex.pos.x) < farthest_vertex && std::abs(vertex.pos.y) < farthest_vertex;
+    });
+}
+
+// Of the frame last rendered.
 std::optional<source_failure> find_unbounded_vertex()
 {
     int const lists = ImGui::GetDrawData()->CmdLists.Size;
     for (int list = 0; list < lists; ++list)
     {
-        for (ImDrawVert const& drawn : ImGui::GetDrawData()->CmdLists[list]->VtxBuffer)
+        if (!is_bounded(*ImGui::GetDrawData()->CmdLists[list]))
         {
-            bool const is_bounded = std::abs(drawn.pos.x) < farthest_vertex && std::abs(drawn.pos.y) < farthest_vertex;
-            if (!is_bounded)
-            {
-                return source_failure{.message = "a vertex far off the canvas was handed to the window"};
-            }
+            return source_failure{.message = "a vertex far off the canvas was handed to the window"};
         }
     }
     return std::nullopt;

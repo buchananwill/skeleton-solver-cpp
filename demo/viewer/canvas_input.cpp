@@ -4,6 +4,7 @@
 #include "canvas_keys.h"
 #include "canvas_mapping.h"
 #include "style_scale.h"
+#include "viewer_layout.h"
 #include "viewer_state.h"
 
 #include <skeleton_solver/vector2.h>
@@ -37,7 +38,8 @@ void handle_canvas_input(viewer_state& state)
 {
     ImVec2 const mouse = ImGui::GetIO().MousePos;
     canvas_point const pointer =
-        get_canvas_point(window_position{.x = mouse.x, .y = mouse.y}, state.origin, get_style_scale());
+        get_canvas_point(window_position{.x = static_cast<double>(mouse.x), .y = static_cast<double>(mouse.y)},
+                         state.origin, get_style_scale());
     handle_press(state, pointer);
     handle_drag(state, pointer);
     handle_pan(state);
@@ -51,7 +53,7 @@ std::optional<vertex_drag> make_vertex_drag(solve_input const& input, selection 
     {
         return std::nullopt;
     }
-    loop_vertex const vertex = std::get<loop_vertex>(picked);
+    auto const vertex = std::get<loop_vertex>(picked);
     std::optional<skeleton_solver::vector2> const from = find_vertex_position(input, vertex);
     if (!from)
     {
@@ -158,7 +160,8 @@ void handle_pan(viewer_state& state)
     }
     ImVec2 const moved = ImGui::GetIO().MouseDelta;
     display_scale const scale = get_style_scale();
-    canvas_offset const offset{canvas_point{.x = get_points(moved.x, scale), .y = get_points(moved.y, scale)}};
+    canvas_offset const offset{canvas_point{.x = get_points(static_cast<double>(moved.x), scale),
+                                            .y = get_points(static_cast<double>(moved.y), scale)}};
     adopt_camera(state, pan_camera(*view, offset));
 }
 
@@ -171,6 +174,7 @@ void handle_wheel(viewer_state& state, canvas_point pointer)
     {
         return;
     }
-    adopt_camera(state, zoom_by_wheel(get_input(state.current), *view, pointer, wheel_notches{turned}));
+    adopt_camera(state,
+                 zoom_by_wheel(get_input(state.current), *view, pointer, wheel_notches{static_cast<double>(turned)}));
 }
 }

@@ -35,7 +35,7 @@ exit_code run_command(std::vector<std::string> const& arguments)
         std::cerr << std::get<source_failure>(start).message << '\n';
         return exit_code::unread_input;
     }
-    opened_input const& opened = std::get<opened_input>(start);
+    auto const& opened = std::get<opened_input>(start);
     viewer_state state =
         make_viewer_state(opened.shown, opened.kind, read_replay_list(SKELETON_SOLVER_ORACLE_DIRECTORY));
     return show_window(state);

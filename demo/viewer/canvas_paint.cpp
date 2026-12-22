@@ -196,7 +196,8 @@ void paint_labels(ImDrawList& list, canvas_drawing const& drawing, paint_frame f
     {
         ImVec2 const extent =
             ImGui::GetFont()->CalcTextSizeA(size, (std::numeric_limits<float>::max)(), 0.0F, label.text.c_str());
-        if (!reaches_canvas(frame, label.at, get_points((std::max)(extent.x, extent.y), frame.scale)))
+        if (!reaches_canvas(frame, label.at,
+                            get_points(static_cast<double>((std::max)(extent.x, extent.y)), frame.scale)))
         {
             continue;
         }

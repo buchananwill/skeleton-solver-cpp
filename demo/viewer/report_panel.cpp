@@ -14,6 +14,7 @@ namespace skeleton_solver_demo::detail
 void press_line(session& changed, std::monostate);
 void press_line(session& changed, diagnostic_place pressed);
 void press_line(session& changed, refusal_place);
+void press_target(session& changed, report_target selects);
 
 void draw_report_panel(viewer_state& state)
 {
@@ -24,9 +25,14 @@ void draw_report_panel(viewer_state& state)
         draw_wrapped_text(line.text);
         if (ImGui::IsItemClicked())
         {
-            std::visit([&state](auto pressed) { press_line(state.current, pressed); }, line.selects);
+            press_target(state.current, line.selects);
         }
     }
+}
+
+void press_target(session& changed, report_target selects)
+{
+    std::visit([&changed](auto pressed) { press_line(changed, pressed); }, selects);
 }
 
 void press_line(session&, std::monostate) {}
