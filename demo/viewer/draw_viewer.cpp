@@ -9,8 +9,12 @@ namespace skeleton_solver_demo::detail
 {
 enum class column : ImGuiID { cases = 1, canvas, report };
 
+// The step bar and the view buttons.
+inline constexpr float rows_below_canvas = 2;
+
 void draw_column(viewer_state& state, column which, float width);
 void draw_column_contents(viewer_state& state, column which);
+void draw_canvas_column(viewer_state& state);
 void draw_columns(viewer_state& state);
 
 void draw_column(viewer_state& state, column which, float width)
@@ -30,15 +34,20 @@ void draw_column_contents(viewer_state& state, column which)
         draw_edit_buttons(state);
         break;
     case column::canvas:
-        draw_canvas_panel(state);
-        draw_step_bar(state);
-        draw_view_buttons(state);
+        draw_canvas_column(state);
         break;
     case column::report:
         draw_report_panel(state);
         draw_inspection_panel(state);
         break;
     }
+}
+
+void draw_canvas_column(viewer_state& state)
+{
+    draw_canvas_panel(state, pixel_length{rows_below_canvas * ImGui::GetFrameHeightWithSpacing()});
+    draw_step_bar(state);
+    draw_view_buttons(state);
 }
 
 void draw_columns(viewer_state& state)
