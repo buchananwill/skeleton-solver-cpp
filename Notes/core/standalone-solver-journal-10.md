@@ -456,5 +456,8 @@ For the lead:
   UTF-8, and a non-ASCII path must reach the filesystem as that path on every platform. Opening or starting a session
   also resets a pending drag and an armed hole placement, which is done when units 14+15 and 12+13 are merged.** Report:
   Saved/Reviews/n9-units-14-15/n9-units-14-15-cycle1-safety.md. The revision waits for the style report.
+- **453. Node 9 units 12 and 13 are 93e08f1 on feature/n9-units-12-13 (unbuilt), and two roster additions are accepted,
+  to be written into the specs at the merge: `edit_history::is_at_last_state()` (demo §1), which lets redo be disabled
+  without copying the history, and `enum class hole_placement` in `viewer_state` (viewer §1).**
 
 ## Findings
