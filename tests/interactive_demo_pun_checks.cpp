@@ -7,6 +7,7 @@
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
 #include <skeleton_solver_demo/selection.h>
+#include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/text_file.h>
 
@@ -56,3 +57,20 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_camera));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_by_wheel));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_canvas));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_caller));
+
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::session, history, preview, previewed, opened, origin, step,
+                             selected);
+
+// A constructor's address cannot be taken, so its parameters are written out.
+SKELETON_SOLVER_CHECK_PARAMETERS(void(skeleton_solver_demo::solve_input const&));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(&skeleton_solver_demo::edit_history::commit));
+
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_session));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_replay_session));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::open_session));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_edit));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::preview_edit));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_step));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_origin));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_element));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_diagnostic));

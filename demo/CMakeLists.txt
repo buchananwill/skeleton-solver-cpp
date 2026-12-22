@@ -50,7 +50,12 @@ target_link_libraries(skeleton_solver_demo_replay
 
 add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/canvas_view.cpp
-    interaction/src/edit.cpp)
+    interaction/src/edit.cpp
+    interaction/src/edit_history.cpp
+    interaction/src/kept_selection.cpp
+    interaction/src/loop_site.cpp
+    interaction/src/session.cpp
+    interaction/src/session_shown.cpp)
 target_include_directories(skeleton_solver_demo_interaction PUBLIC interaction/include)
 target_link_libraries(skeleton_solver_demo_interaction
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_demo_replay)

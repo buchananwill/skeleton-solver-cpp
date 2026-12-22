@@ -2,6 +2,7 @@
 #include "expect_read.h"
 #include "interactive_demo_rows.h"
 #include "planted_text.h"
+#include "scratch_directory.h"
 #include "solve_input_bits.h"
 #include "source_failure_message.h"
 #include "test_registry.h"
@@ -22,18 +23,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-// A directory made for one row and removed with it; its name is taken with the directory, so that no other run of the
-// same row can share it.
-struct scratch_directory
-{
-    std::filesystem::path path; // empty where no directory could be made
-
-    explicit scratch_directory(std::string const& row);
-    scratch_directory(scratch_directory const&) = delete;
-    scratch_directory& operator=(scratch_directory const&) = delete;
-    ~scratch_directory();
-};
-
 using saving_body = std::function<void(std::filesystem::path const& directory)>;
 
 struct saving_row
@@ -85,44 +74,6 @@ std::vector<saving_row> make_saving_rows()
         {.name = "keeps_an_empty_directory_at_the_staged_name", .body = check_directory_at_staging_name_kept},
         {.name = "reads_back_as_saved", .body = check_saved_input_read_back},
     };
-}
-
-scratch_directory::scratch_directory(std::string const& row)
-{
-    constexpr int attempts = 1000;
-    std::error_code error;
-    std::filesystem::path const parent = std::filesystem::temp_directory_path(error);
-    if (error)
-    {
-        ADD_FAILURE() << "no temporary directory: " << error.message();
-        return;
-    }
-    for (int attempt = 0; attempt < attempts; ++attempt)
-    {
-        std::filesystem::path const candidate =
-            parent / ("skeleton_solver_input_saving_" + row + "_" + std::to_string(attempt));
-        // Making the directory is what takes its name: it reports false where the name was taken.
-        if (std::filesystem::create_directory(candidate, error))
-        {
-            path = candidate;
-            return;
-        }
-        if (error)
-        {
-            ADD_FAILURE() << candidate.string() << ": " << error.message();
-            return;
-        }
-    }
-    ADD_FAILURE() << "every name of a scratch directory for " << row << " was taken";
-}
-
-scratch_directory::~scratch_directory()
-{
-    if (!path.empty())
-    {
-        std::error_code error;
-        std::filesystem::remove_all(path, error);
-    }
 }
 
 std::string get_message(std::optional<skeleton_solver_demo::source_failure> const& refusal)

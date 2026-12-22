@@ -44,6 +44,9 @@ std::tuple<Parameters...> parameter_tuple(std::type_identity<Result(Parameters..
 
 template <typename Result, typename... Parameters>
 std::tuple<Parameters...> parameter_tuple(std::type_identity<Result(Parameters...) noexcept>);
+
+template <typename Result, typename Class, typename... Parameters>
+std::tuple<Parameters...> parameter_tuple(std::type_identity<Result (Class::*)(Parameters...)>);
 }
 
 template <typename Signature>
