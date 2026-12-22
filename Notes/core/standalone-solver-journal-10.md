@@ -563,6 +563,10 @@ For the lead:
 - **478. Wave 3's window fix is 50ce402 (unbuilt), and goes to the verifier: `check`, `tooling` and `viewer check`.**
   The throwing `std::filesystem::exists` call takes an `error_code` (SSC.F139), and `viewer check` now names the file it
   was analysing on a finding reported elsewhere.
+- **479. Wave 3 at 50ce402 builds, tidies and reaches the frame check, which fails at its first assertion: "a non-ASCII
+  save path made no file of that name", with `saved-é.case` on disk in the check folder.** `check` and `tooling` (590
+  tests) pass, so SSC.F139's fix holds. One implementer takes it. Record:
+  Saved/Reviews/wave-3-integration/record-joined-4.md.
 
 ## Findings
 
