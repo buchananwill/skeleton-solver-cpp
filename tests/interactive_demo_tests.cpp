@@ -24,5 +24,9 @@ void add_interactive_demo_tests()
     detail::add_drag_rows();
     detail::add_click_rows();
     detail::add_placement_rows();
+    detail::add_canvas_case_rows();
+    detail::add_canvas_rows();
+    detail::add_canvas_selection_rows();
+    detail::add_numbering_label_rows();
 }
 }

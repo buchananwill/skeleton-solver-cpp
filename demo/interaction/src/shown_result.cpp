@@ -1,22 +1,42 @@
 #include "shown_result.h"
 
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <skeleton_solver_demo/session.h>
-#include <variant>
 
 namespace skeleton_solver_demo::detail
 {
-std::optional<std::reference_wrapper<skeleton_solver::solve_result const>> find_shown_result(session const& shown)
+std::optional<shown_solve> find_shown_solve(session const& shown)
 {
-    auto const outcome = get_shown_outcome(shown);
-    if (!outcome || !std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome->get()))
+    std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_result const>> const stepped =
+        find_shown<skeleton_solver::stepped_solve_result>(shown);
+    if (!stepped)
     {
         return std::nullopt;
     }
-    return std::cref(std::get<skeleton_solver::stepped_solve_result>(outcome->get()).result);
+    bool const is_snapshot = shown.step && shown.step->value < stepped->get().snapshots.size();
+    return shown_solve{.stepped = *stepped,
+                       .snapshot = is_snapshot ? std::optional<std::size_t>{shown.step->value} : std::nullopt};
+}
+
+skeleton_solver::graph const& get_graph(shown_solve solve)
+{
+    skeleton_solver::stepped_solve_result const& stepped = solve.stepped.get();
+    return solve.snapshot ? stepped.snapshots[*solve.snapshot] : stepped.result.graph;
+}
+
+std::optional<std::reference_wrapper<skeleton_solver::solve_result const>> find_shown_result(session const& shown)
+{
+    std::optional<shown_solve> const solve = find_shown_solve(shown);
+    if (!solve)
+    {
+        return std::nullopt;
+    }
+    return std::cref(solve->stepped.get().result);
 }
 }

@@ -22,4 +22,8 @@ void add_picking_rows();
 void add_drag_rows();
 void add_click_rows();
 void add_placement_rows();
+void add_canvas_case_rows();
+void add_canvas_rows();
+void add_canvas_selection_rows();
+void add_numbering_label_rows();
 }

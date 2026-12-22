@@ -60,9 +60,7 @@ camera make_unit_camera(solve_input const& input)
 
 std::optional<camera> fit_camera(solve_input const& input, canvas_size size)
 {
-    bool const is_drawable =
-        detail::is_positive_finite(size.width.value) && detail::is_positive_finite(size.height.value);
-    if (!is_drawable)
+    if (!detail::has_area(size))
     {
         return std::nullopt;
     }
@@ -153,6 +151,11 @@ namespace detail
 bool is_positive_finite(double value)
 {
     return value > 0 && std::isfinite(value);
+}
+
+bool has_area(canvas_size size)
+{
+    return is_positive_finite(size.width.value) && is_positive_finite(size.height.value);
 }
 
 bool is_usable_view(canvas_view view)
