@@ -150,6 +150,9 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
 10. **Two follow-ups from node 9 unit 9's revision (SSC.F137):** reconcile `is_record_shown` (unit 9) with the shown-origin accessor units
     3 and 4 add under SSC.D396, so exactly one such function exists; and write the issue note for the label's
     unreachable edited-case condition (CT.R15) per the notes-protocol before the wave 2 merge.
+11. **Units 3 and 4's third revision (SSC.D408):** make an empty edit history unrepresentable (`edit_history` as `first`
+    plus `later`, `edits` paralleling `later`); check first that `solve_input` has a sensible default for `first`. It is
+    small, and runs beside the wave 2 integration.
 
 ## 5. Open items
 
@@ -877,6 +880,23 @@ For the lead:
     Build and run still need session.h from units 3 and 4 and unit 3's session.cpp in the interaction target:
     `viewer check` is first run once units 3 and 4 are beneath this branch, which is the first compile of the window
     files, the first frame-check run and the first exit 1 and 2 runs.
+- **408. The user, 2026-12-22: Node 9 units 3 and 4: an empty edit history is made unrepresentable, replacing the
+  precondition.** The user, 2026-12-22: a comment that the list must never be empty is not a strong enough design, a
+  function-local static is a weak solution, and a test can build a bare `session{}` or `edit_history{}` as easily as
+  anything else, so "hand-built" is not rare. This amends SSC.D406's "empty history stays a precondition".
+  - **`edit_history` holds `first` (a `solve_input`) and `later` (a vector of the following states), with `current`
+    counting from 0 where 0 is `first` and the clamp kept; `get_input` returns `first` at 0 and `later[current - 1]`
+    otherwise.** It is total: no empty case, no static, no copy, no optional and no refusal path, and a
+    default-constructed `session{}` reads as the default input. The `edits` field (SSC.D406) parallels `later`, one
+    entry per entry, so the two lists have the same size by construction.
+  - This is a roster change to `edit_history`'s fields (interactive-demo-decisions.md §1) amended at the merge with
+    SSC.D406's two fields, a revision of session.cpp's readers, the pun checks and the rows, and the lead's reading is
+    that units 9 and 11 are unaffected (they build sessions only through `make_*`, grepped on their branches). **First
+    check by the implementer: that `solve_input` has a sensible default state for `first`**; if it has none, `first` is
+    `make_starting_input`'s result and a bare `session{}` is safe only if that default exists, which then needs a
+    ruling.
+  - Queued for the next session as a third, small revision of units 3 and 4 beside the integration; the user was told
+    the design and the roster cost on 2026-12-22 and may veto it.
 
 ## Findings
 
