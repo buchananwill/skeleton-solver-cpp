@@ -555,5 +555,10 @@ For the lead:
   `opened_input` being only forward-declared there: an open item.
 - **476. Wave 3's viewer check is running on 649c768.** The window's frame check is the last gate before wave 3 merges
   into the arc branch.
+- **477. Wave 3's window now builds, and `viewer check` stops on one clang-tidy finding (649c768):
+  clang-analyzer-cplusplus.InnerPointer, reported at MSVC's `<exception>`:108 with no translation unit named, so the
+  frame check has still not run.** One implementer finds the cause by reading and makes `viewer check`'s report name the
+  translation unit of each finding, so that the next run identifies it if the reading is wrong. Record:
+  Saved/Reviews/wave-3-integration/record-joined-3.md.
 
 ## Findings
