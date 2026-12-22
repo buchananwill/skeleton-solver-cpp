@@ -469,5 +469,10 @@ For the lead:
   included (demo 44). Report: Saved/Reviews/n9-units-12-13/cycle1-safety.md. The revision waits for the style report.
 - **456. Unit 19, safety review (9 findings): the unconfirmed F8 is upheld, so a row must reach the step limit by the
   step count alone.** Report: Saved/Reviews/n7-unit-19/unit19-cycle1-safety.md. The revision waits for the style report.
+- **457. Units 20+21, safety review (4 findings): F1 is upheld, and its fix is in the revision of these units.**
+  `find_outcome_differences` lacks the two readings proof decision 12 requires (a recorded -0 component as +0, a
+  recorded `max_offset` of inf as absent, DIFF-70), so `skeleton.solve_comparison.matches_record.pentagon_house` would
+  be red. The code is in tools/oracle_reader, outside the unit's first range. Report:
+  Saved/Reviews/n7-units-20-21/unit20-21-cycle1-safety.md. The revision waits for the style report.
 
 ## Findings
