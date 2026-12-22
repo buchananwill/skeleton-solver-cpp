@@ -519,5 +519,12 @@ For the lead:
   lost against any parent), and waits for the verifier that is on node 7.** The lead records that
   interactive-demo-session-decisions.md, split from the demo spec, keeps its `approved` status, the text being already
   approved. `get_input_selection` has no headless row: only `viewer check` covers it.
+- **469. Node 7's half of wave 3 passes 7,251 with none red on windows_clang_sanitised and linux_gcc_fma, the first
+  whole solve in C++ included, and `check` and `tooling` pass (a95a10f); windows_msvc does not build, on C4365 at
+  solve_stages_pipeline_tests.cpp:198 and 220.** No separate rerun: one implementer repairs it and joins
+  integration/wave-3-node9 into integration/wave-3, and one verification covers both halves. Record:
+  Saved/Reviews/wave-3-integration/record-node7-1.md.
+  - C4365 on an int literal initialising an `optional<size_t>` has now broken a first MSVC build in three waves
+    (SSC.F134): a lint text rule for it is owed.
 
 ## Findings
