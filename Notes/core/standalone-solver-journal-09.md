@@ -144,6 +144,9 @@ merged): node 7 units 7, 13 and 14, unit 21's solve_index and invariants, node 9
    units 15 to 17 and 3+4, 6, 9, 11 as written and in review, and omits units 11+12).
 9. **Q6 is settled (the user confirmed (b), 2026-12-22, SSC.D396):** drop item 2 above ("Rule Q6 with the user") and
    treat select_diagnostic moving the step to the result as ruled.
+10. **Two follow-ups from node 9 unit 9's revision (SSC.F137):** reconcile `is_record_shown` (unit 9) with the shown-origin accessor units
+    3 and 4 add under SSC.D396, so exactly one such function exists; and write the issue note for the label's
+    unreachable edited-case condition (CT.R15) per the notes-protocol before the wave 2 merge.
 
 ## 5. Open items
 
@@ -871,3 +874,22 @@ For the lead:
     rows were renamed (6,833 to 6,838 lines on its own branch). **Risk for the first build:** the typed rows use
     `ring_numbers{{4, 5, 6, 7}}` over a `strong_value`; if it does not compile, drop one brace level in the rows.
   - The unit list wording is already amended (the roadmap delegate did it).
+- **F137. Node 9 unit 9's revision is done as cd2099b on feature/n9-unit-09 (unbuilt; format PASS, lint PASS on the 9
+  files that do not include session.h, 0 findings), following SSC.D395; it depends on one declaration that does not
+  exist yet on units 3 and 4's branch.** (the node 9 unit 9 revision implementer, 2026-12-22)
+  - **The missing accessor:** `[[nodiscard]] bool is_record_shown(session const&)`, defined in session.cpp as
+    `shown.opened.has_value() && shown.origin == shown_origin::recorded && detail::is_unedited_case(shown)`, with
+    `get_shown_outcome` calling it. compose_report.cpp:40-41 uses it, so unit 9 does not compile without it. SSC.D396
+    already puts a shown-origin accessor on units 3 and 4's revision (feature/n9-units-03-04, revising at the close):
+    the next session reconciles the two so exactly one such function exists, under one name.
+  - **Shared helper:** `find_site`, `is_weighted`, `loop_slot`, `element_slot` and `loop_site` move from edit.cpp
+    (unit 1) into the new internal loop_site.{h,cpp} under unit 1's names; edit.cpp loses 31 lines. Units 3 and 4 are
+    told to reuse one internal header for the same rule: at the merge the second takes the first's.
+  - **Needs an issue note (the lead's):** a live solve on an edited case is unreachable before node 7
+    (`get_shown_outcome` is nullopt there), so no row can fail on the label's edited-case condition; a CT.R15 comment
+    marks the row and the gap needs a Notes/core/ISSUE note per the notes-protocol.
+  - Safety F7 partly rebutted: node-element causality and non-finite magnitude text come from the drawing's
+    `make_diagnostic_line`, not this unit. The wrong-length weight text (`weight not usable, N weights for M vertices`)
+    and `is_record_shown` are the implementer's names. 10 rows added (unit 9 lists 68). Files that include session.h
+    (inspection.cpp, graph_inspection.cpp, compose_report.cpp, removed_vertices.cpp, shown_result.cpp and the inspection
+    tests) could not lint here.
