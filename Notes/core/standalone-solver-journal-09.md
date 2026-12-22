@@ -530,6 +530,45 @@ For the lead:
     `compose_canvas`, declared and defined nowhere, is removed from canvas_drawing.h; unit 7 declares and defines it.
     Style F5: opaque enum declarations in canvas_look.h as element_colour.h does, so the header stops pulling in
     canvas_drawing.h. Style F1, `is_positive_finite` is shared with canvas_view.cpp instead of rewritten.
+- **393. Rulings on node 7 unit 15 (dc9a05e), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.**
+  - **The retire moves out of `bear_merge`.** `bear_whole_merge` retires `at.arrivals` once, after its dispatch, for
+    every placement alternative, and `bear_merge` stays a faithful `bisectionsForMerge` that links every gap and retires
+    nothing, as upstream's does (upstream's `resolveWholeMerge` retires once, whichever placement was used). This
+    departs from unit 13's wording ("where `bear_merge` writes") and the implementer's reading of events 59; events 59
+    stays true (every gap is linked before the retire). Node 8's cross-ring and on-wall alternatives then need no retire
+    of their own. The link-before-retire row moves to `bear_whole_merge`, and the events and unit-list wording is
+    amended in the same change (safety F1).
+  - Safety F2: `bear_whole_merge` handles every alternative of `merge_placement`; the cross-ring alternative, which only
+    node 8 can build, returns an existing failure kind whose meaning fits (stated in the note), never a throw or an
+    abort. Safety F3: the precondition that unit 18 applies the `arrivals.size() < 2` guard and guarantees a single ring
+    before `bear_whole_merge` is written in the header. Safety F4: a row for `bear_merge` when no arrival lies in the
+    ring. Safety F5: an empty ring is guarded before `make_merge_gaps` calls `back()`, with a row.
+  - Style F1 and F2: the types the two types-only headers need move to a types-only header (as `wavefront_link_types.h`
+    does) and `layer_links` is forward-declared where it is only taken by reference. The rest is accepted: the
+    edge-membership test shared across the six sites in solver/src, the shared test helpers, the CPS.R70 puns in the row
+    structs, and the smaller findings. Style F3 (`merge_placement` serves only `whole_merge`) and F4 (the plural header
+    name) are declined: the specs fix both placement and name as node 8's.
+- **394. Rulings on node 9 unit 11 (a7a5cff), cycle 1: both reports are accepted and go to one fresh implementer on the
+  same branch and worktree.** The Q11 measurement stands (PNG is available, SSC.D390).
+  - **Safety F1: `viewer_state` omits `worker`, `drag` and `labels` in this unit, and the unit entry is amended to say
+    so.** The spec §1 includes all three, but their types belong to units 5, 8 and 16, which unit 11 does not depend on;
+    each of those units adds its own member and its own pun-check row, so exit 2's "every §1 struct" is met when the
+    last arrives, not by this unit alone. The seven members present are covered now.
+  - Safety F2: the show-after-first-frame logic leaves `main.cpp`'s `run_frames` and moves into the host, so `main` and
+    the frame check call the same function and viewer 28's "hidden until the first frame" is tested. F3: "two runs give
+    the same bytes" is as the spec says: the `viewer check` script runs the program twice and compares the two PNGs byte
+    for byte, as the spike hashed; the in-process two-host-lifetimes check stays as an addition. F4: tests for
+    `split_columns` and the window-size clamp. F5 is the expected missing `session.h`, closed by merging units 3 and 4
+    beneath this unit. F6 to F8: the SDL_ReadSurfacePixel result and vsync result are handled, the float-to-int
+    conversion in the clamp is checked, and the surfaces are destroyed before `SDL_Quit`.
+  - Style F1 to F35 are accepted: one oracle-directory macro for the viewer and the tests, with `lint_tidy` defining it
+    where the viewer is tidied; `frame_allowance` split by direction and the guessed constants named and commented as
+    guesses; the raw `SDL_ShowWindow` in main.cpp moved into the host; the layout helpers take role types as
+    `canvas_view.h` does; `SDL_Quit` ownership stated once. **`make_viewer_state` takes the case list under an amended
+    spec §1 signature** so the caller sets nothing after building it (style F15). The `viewer run` case lookup runs in
+    dev.py before the build goal as `render` does, the unreachable "at most one case id" check goes, `check_frames` uses
+    `require_success`, and the README's version pins stay only where viewer 8 lists them.
 
 ## Findings
 
