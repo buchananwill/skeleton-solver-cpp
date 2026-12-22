@@ -4,6 +4,7 @@
 
 #include "layer_births.h"
 #include "skeleton_solver/element_ids.h"
+#include "skeleton_solver/strong_value.h"
 #include "solver_state.h"
 #include "stable_sort.h"
 #include "step_input.h"
@@ -29,6 +30,8 @@ struct ordered_child
 };
 
 using place_by_id = std::map<int, std::size_t>;
+using outgoing_places = strong_value<struct outgoing_places_tag, place_by_id>;
+using partition_places = strong_value<struct partition_places_tag, place_by_id>;
 
 [[nodiscard]] place_by_id number_ids(std::span<edge_id const> ids);
 [[nodiscard]] std::optional<std::size_t> find_id_place(place_by_id const& places, edge_id id);
@@ -36,21 +39,21 @@ using place_by_id = std::map<int, std::size_t>;
                                                              std::span<edge_id const> members);
 [[nodiscard]] std::optional<std::size_t> find_first_place(place_by_id const& places, std::span<edge_id const> members);
 [[nodiscard]] bool is_placed_before(std::optional<std::size_t> first, std::optional<std::size_t> second);
-[[nodiscard]] ordered_child order_members(place_by_id const& places, place_by_id const& partition_places,
+[[nodiscard]] bool is_claimed_before(std::optional<std::size_t> first, std::optional<std::size_t> second);
+[[nodiscard]] ordered_child order_members(outgoing_places const& places, partition_places const& claims,
                                           child_group const& group);
-[[nodiscard]] bool precedes_by_claim(place_by_id const& places, ordered_child const& first,
+[[nodiscard]] bool precedes_by_claim(outgoing_places const& places, ordered_child const& first,
                                      ordered_child const& second);
 
 std::vector<step_input> order_child_steps(std::span<child_group const> groups, std::span<edge_id const> outgoing,
                                           partition_birth_ids const& partitions)
 {
-    place_by_id const places = number_ids(outgoing);
-    place_by_id const partition_places = number_ids(partitions.value);
+    outgoing_places const places{number_ids(outgoing)};
+    partition_places const claims{number_ids(partitions.value)};
     std::vector<ordered_child> children;
-    std::ranges::transform(groups, std::back_inserter(children),
-                           [&places, &partition_places](child_group const& group) {
-                               return order_members(places, partition_places, group);
-                           });
+    std::ranges::transform(groups, std::back_inserter(children), [&places, &claims](child_group const& group) {
+        return order_members(places, claims, group);
+    });
     sort_stably(std::span<ordered_child>{children}, [&places](ordered_child const& first, ordered_child const& second) {
         return precedes_by_claim(places, first, second);
     });
@@ -72,7 +75,7 @@ std::vector<step_input> find_children_of_one_ring(solver_state const& state, lay
     return order_child_steps(groups, births.outgoing, births.partitions);
 }
 
-// A Map of ids to places: of an id listed twice, the later place stands.
+// Of an id listed twice, the later place stands.
 place_by_id number_ids(std::span<edge_id const> ids)
 {
     place_by_id places;
@@ -114,22 +117,29 @@ bool is_placed_before(std::optional<std::size_t> first, std::optional<std::size_
     return first.has_value() && second.has_value() && *first < *second;
 }
 
-ordered_child order_members(place_by_id const& places, place_by_id const& partition_places, child_group const& group)
+// A claim that is missing is last.
+bool is_claimed_before(std::optional<std::size_t> first, std::optional<std::size_t> second)
+{
+    return first.has_value() && (!second.has_value() || *first < *second);
+}
+
+ordered_child order_members(outgoing_places const& places, partition_places const& claims, child_group const& group)
 {
     std::vector<edge_id> members = group.value;
     sort_stably(std::span<edge_id>{members}, [&places](edge_id first, edge_id second) {
-        return is_placed_before(find_id_place(places, first), find_id_place(places, second));
+        return is_placed_before(find_id_place(places.value, first), find_id_place(places.value, second));
     });
-    return ordered_child{.members = std::move(members), .claim = find_earliest_place(partition_places, group.value)};
+    return ordered_child{.members = std::move(members), .claim = find_earliest_place(claims.value, group.value)};
 }
 
-bool precedes_by_claim(place_by_id const& places, ordered_child const& first, ordered_child const& second)
+bool precedes_by_claim(outgoing_places const& places, ordered_child const& first, ordered_child const& second)
 {
     if (first.claim != second.claim)
     {
-        return first.claim.has_value() && (!second.claim.has_value() || *first.claim < *second.claim);
+        return is_claimed_before(first.claim, second.claim);
     }
-    return is_placed_before(find_first_place(places, first.members), find_first_place(places, second.members));
+    return is_placed_before(find_first_place(places.value, first.members),
+                            find_first_place(places.value, second.members));
 }
 }
 

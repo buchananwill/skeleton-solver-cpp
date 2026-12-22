@@ -24,6 +24,7 @@ void add_event_order_rows();
 void add_coincidence_rows();
 void add_births_rows();
 void add_births_partition_rows();
+void add_births_refusal_rows();
 void add_children_rows();
 void add_pricing_kind_rows();
 void add_pricing_head_on_rows();

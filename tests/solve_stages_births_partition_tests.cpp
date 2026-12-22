@@ -1,6 +1,5 @@
 #include "layer_links.h"
 #include "solve_stages_birth_states.h"
-#include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
@@ -11,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <vector>
 
 namespace skeleton_solver_tests::detail
 {
@@ -26,6 +26,8 @@ void check_repeat_of_another_node_stays();
 
 void add_births_partition_rows()
 {
+    add_test("skeleton.solve_stages.births.partition.ring_at_one_node_is_never_born",
+             [] { expect_ring_at_one_node_never_born({{0, 1}}); });
     add_test("skeleton.solve_stages.births.partition.order.arc_before_clockwise_parent",
              check_partitions_are_ordered_by_arc);
     add_test("skeleton.solve_stages.births.partition.order.equal_arcs_by_clockwise_parent",
@@ -42,11 +44,11 @@ void add_births_partition_rows()
 void check_partitions_are_ordered_by_arc()
 {
     solver_state state = make_linked_square_state();
-    link_ring_of_two(state, beside_member_number{7}, 0);
-    link_ring_of_two(state, beside_member_number{5}, 1);
-    layer_links layer = make_layer({make_birth_beside_bisector(birth_corner_number{0}, beside_member_number{7}),
-                                    make_birth_beside_bisector(birth_corner_number{1}, beside_member_number{5})});
-    expect_births(bear_listed_births(state, layer, {4, 5, 6, 7}, {{0, 1}}), {4, 5, 6, 7, 8, 9}, {8, 9});
+    layer_links layer =
+        make_layer_beside_bisectors(state, {{.corner = birth_corner_number{0}, .member = beside_member_number{7}},
+                                            {.corner = birth_corner_number{1}, .member = beside_member_number{5}}});
+    expect_ring_births(state, layer, {{0, 1}},
+                       {.outgoing = outgoing_numbers{{4, 5, 6, 7, 8, 9}}, .partitions = partition_numbers{{8, 9}}});
     EXPECT_EQ(read_clockwise_parent(state, edge_id{8}), 1);
     EXPECT_EQ(read_clockwise_parent(state, edge_id{9}), 0);
 }
@@ -55,11 +57,11 @@ void check_partitions_are_ordered_by_arc()
 void check_partitions_of_equal_arc_are_ordered_by_clockwise_parent()
 {
     solver_state state = make_linked_square_state();
-    link_ring_of_two(state, beside_member_number{6}, 0);
-    link_ring_of_two(state, beside_member_number{5}, 1);
-    layer_links layer = make_layer({make_birth_beside_bisector(birth_corner_number{2}, beside_member_number{6}),
-                                    make_birth_beside_bisector(birth_corner_number{1}, beside_member_number{5})});
-    expect_births(bear_listed_births(state, layer, {4, 5, 6, 7}, {{0, 1}}), {4, 5, 6, 7, 8, 9}, {8, 9});
+    layer_links layer =
+        make_layer_beside_bisectors(state, {{.corner = birth_corner_number{2}, .member = beside_member_number{6}},
+                                            {.corner = birth_corner_number{1}, .member = beside_member_number{5}}});
+    expect_ring_births(state, layer, {{0, 1}},
+                       {.outgoing = outgoing_numbers{{4, 5, 6, 7, 8, 9}}, .partitions = partition_numbers{{8, 9}}});
     EXPECT_EQ(read_clockwise_parent(state, edge_id{8}), 1);
     EXPECT_EQ(read_clockwise_parent(state, edge_id{9}), 2);
 }
@@ -70,14 +72,11 @@ void check_partitions_of_equal_arc_are_ordered_by_clockwise_parent()
 void check_repeat_goes_where_the_links_meet()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{to_token_number(1)});
-    layer_links layer = make_layer(
-        {make_square_corner_birth(birth_corner_number{0}, clockwise_number{to_token_number(1)}, widdershins_number{4}),
-         make_square_corner_birth(birth_corner_number{0}, clockwise_number{5},
-                                  widdershins_number{to_token_number(0)})});
+    layer_links layer = make_repeat_layer(state, ahead_member_number{5}, birth_source_number{0});
     std::size_t const edge_count = state.graph.edges.size();
-    expect_births(bear_listed_births(state, layer, {4, 5, 6, 7}, {{0, 1}}), {4, 5, 6, 7, 8}, {8});
+    expect_ring_births(
+        state, layer, {{0, 1}},
+        {.outgoing = outgoing_numbers{{4, 5, 6, 7, 8}}, .partitions = partition_numbers{std::vector<int>{8}}});
     EXPECT_EQ(state.graph.edges.size(), edge_count + 1);
     expect_links(state, edge_id{4}, clockwise_number{8}, widdershins_number{7});
     expect_links(state, edge_id{8}, clockwise_number{5}, widdershins_number{4});
@@ -88,25 +87,17 @@ void check_repeat_goes_where_the_links_meet()
 void check_repeat_stays_where_the_links_do_not_meet()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{to_token_number(1)});
-    layer_links layer = make_layer(
-        {make_square_corner_birth(birth_corner_number{0}, clockwise_number{to_token_number(1)}, widdershins_number{4}),
-         make_square_corner_birth(birth_corner_number{0}, clockwise_number{6},
-                                  widdershins_number{to_token_number(0)})});
-    expect_births(bear_listed_births(state, layer, {4, 5, 6, 7}, {{0, 1}}), {4, 5, 6, 7, 8, 9}, {8, 9});
+    layer_links layer = make_repeat_layer(state, ahead_member_number{6}, birth_source_number{0});
+    expect_ring_births(state, layer, {{0, 1}},
+                       {.outgoing = outgoing_numbers{{4, 5, 6, 7, 8, 9}}, .partitions = partition_numbers{{8, 9}}});
 }
 
 // The same links as the first, but the second is sourced at node 1: a split at another point, which stays.
 void check_repeat_of_another_node_stays()
 {
     solver_state state = make_linked_square_state();
-    set_links(state, edge_id{4}, clockwise_number{to_token_number(0)}, widdershins_number{7});
-    set_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{to_token_number(1)});
-    layer_links layer = make_layer(
-        {make_square_corner_birth(birth_corner_number{0}, clockwise_number{to_token_number(1)}, widdershins_number{4}),
-         make_square_corner_birth(birth_corner_number{0}, birth_source_number{1}, clockwise_number{5},
-                                  widdershins_number{to_token_number(0)})});
-    expect_births(bear_listed_births(state, layer, {4, 5, 6, 7}, {{0, 1}}), {4, 5, 6, 7, 8, 9}, {8, 9});
+    layer_links layer = make_repeat_layer(state, ahead_member_number{5}, birth_source_number{1});
+    expect_ring_births(state, layer, {{0, 1}},
+                       {.outgoing = outgoing_numbers{{4, 5, 6, 7, 8, 9}}, .partitions = partition_numbers{{8, 9}}});
 }
 }

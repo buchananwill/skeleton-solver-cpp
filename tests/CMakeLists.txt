@@ -91,6 +91,7 @@ add_executable(skeleton_solver_tests
     solve_stages_birth_states.cpp
     solve_stages_births_tests.cpp
     solve_stages_births_partition_tests.cpp
+    solve_stages_births_refusal_tests.cpp
     solve_stages_children_tests.cpp
     solve_stages_births_pun_checks.cpp
     solve_stages_denormalisation_pun_checks.cpp

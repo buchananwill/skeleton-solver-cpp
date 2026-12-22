@@ -26,6 +26,7 @@ void add_solve_stages_tests()
     detail::add_coincidence_rows();
     detail::add_births_rows();
     detail::add_births_partition_rows();
+    detail::add_births_refusal_rows();
     detail::add_children_rows();
     detail::add_pricing_kind_rows();
     detail::add_pricing_head_on_rows();

@@ -106,10 +106,7 @@ void add_link_ring_rows()
 
 rings_list list_rings(std::vector<wavefront_ring> const& rings)
 {
-    rings_list listed;
-    std::ranges::transform(rings, std::back_inserter(listed),
-                           [](wavefront_ring const& ring) { return list_ids(ring.value); });
-    return listed;
+    return list_id_groups(rings, [](wavefront_ring const& ring) { return ring.value; });
 }
 
 void expect_only_wavefront_changed(solver_state const& before, solver_state const& after)

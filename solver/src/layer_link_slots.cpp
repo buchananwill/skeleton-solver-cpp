@@ -2,6 +2,7 @@
 
 #include "layer_link_slots.h"
 
+#include "bisection.h"
 #include "exterior_graph.h"
 #include "layer_links.h"
 #include "orbit.h"
@@ -11,9 +12,11 @@
 #include "wavefront_link_types.h"
 #include "wavefront_member.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <set>
+#include <span>
 #include <variant>
 #include <vector>
 
@@ -29,12 +32,26 @@ birth_token to_birth_token(std::size_t slot)
     return birth_token{static_cast<int>(slot)};
 }
 
+bool is_known_token(layer_links const& layer, birth_token token)
+{
+    return token.value >= 0 && to_birth_slot(token) < layer.births.size();
+}
+
 // A token that no birth of this layer holds, or that has left the pending births, reads as no link, as upstream's
 // absent entry does.
 bool is_pending_token(layer_links const& layer, birth_token token)
 {
-    bool const is_born_here = token.value >= 0 && to_birth_slot(token) < layer.births.size();
-    return is_born_here && layer.births[to_birth_slot(token)].is_pending;
+    return is_known_token(layer, token) && layer.births[to_birth_slot(token)].is_pending;
+}
+
+bisection const& read_born(layer_links const& layer, birth_token token)
+{
+    return layer.births[to_birth_slot(token)].born;
+}
+
+bool is_listed(std::span<birth_token const> listed, birth_token token)
+{
+    return std::ranges::find(listed, token) != listed.end();
 }
 
 std::optional<birth_token> find_held_token(wavefront_member member)
