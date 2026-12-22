@@ -394,5 +394,10 @@ For the lead:
   C4365 in interactive_demo_session_opening_tests.cpp, and linux_gcc_fma stops on maybe-uninitialized at
   session_shown.cpp:146, so `viewer check`'s frame check has not run. `verify` printed `pictures: PASS` with two of
   three presets holding no pictures. Record: Saved/Reviews/wave-2-integration/record.md.
+- **440. Wave 2's repair is 032d7a3 on integration/wave-2 (unbuilt), and goes to the verifier.** The two int literals
+  are unsigned, `select_refusal`'s helper now writes into the selection in place for GCC, and `compare_pictures` ends
+  `pictures: INCOMPLETE` naming any preset with no pictures, with a failing comparison outranking it (SSC.F135 closed
+  once `tooling` passes). MSVC had not compiled about 38 of 364 targets when it stopped, so further failures are
+  possible.
 
 ## Findings
