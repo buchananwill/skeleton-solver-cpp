@@ -585,6 +585,11 @@ For the lead:
   edge holds 1.75 of 2.12 pixels (0.83); the fault the row exists for held 1.0 to 1.3 (at most 0.61), so 0.7 still fails
   it. The 0.85 was never measured against a correct frame. The remaining unevenness in line weight is taken to be SDL's
   software rasteriser, unconfirmed: the user's `viewer run` on the GPU renderer is where it is checked.
+- **484. The frame check's thin-edge row (`find_thin_edge`) is deleted, and no ink threshold replaces it (superseding
+  SSC.D483).** Measured on the a32ff35 frame, a correctly drawn axis-aligned 1.5-point line holds 0.67 of the expected
+  ink, two pixels of red 135, against at most 0.61 for the fault: the row measures SDL's software rasteriser rather than
+  the window's code. The quadrilateral painting and `find_faded_fill` stay. Line weight on the GPU renderer is checked
+  by the user's `viewer run`.
 
 ## Findings
 
