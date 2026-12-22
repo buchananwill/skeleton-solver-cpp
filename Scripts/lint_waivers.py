@@ -22,6 +22,13 @@ PREDICATE_ON_DOUBLE_REASON = (
     "does."
 )
 
+MAIN_REASON = "The language fixes main's signature, so no form of CPS.R73 can stand in for the argument vector."
+
+DELETER_REASON = (
+    "A unique_ptr's deleter is called with the raw pointer its C API owns, so no form of CPS.R73 can stand in for the "
+    "parameter of SDL's and Dear ImGui's destroy calls."
+)
+
 WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
            "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
@@ -61,6 +68,26 @@ WAIVERS: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pricing_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("demo/viewer/main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
+           MAIN_REASON),
+    Waiver("tests/viewer_check/main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
+           MAIN_REASON),
+    Waiver("demo/viewer/sdl_host.h", "skeleton-raw-pointer", "void operator()(SDL_Window* window) const;",
+           DELETER_REASON),
+    Waiver("demo/viewer/sdl_host.cpp", "skeleton-raw-pointer", "void window_shutdown::operator()(SDL_Window* window) const",
+           DELETER_REASON),
+    Waiver("demo/viewer/sdl_host.h", "skeleton-raw-pointer", "void operator()(SDL_Renderer* renderer) const;",
+           DELETER_REASON),
+    Waiver("demo/viewer/sdl_host.cpp", "skeleton-raw-pointer", "void renderer_shutdown::operator()(SDL_Renderer* renderer) const",
+           DELETER_REASON),
+    Waiver("demo/viewer/sdl_host.h", "skeleton-raw-pointer", "void operator()(ImGuiContext* context) const;",
+           DELETER_REASON),
+    Waiver("demo/viewer/sdl_host.cpp", "skeleton-raw-pointer", "void imgui_shutdown::operator()(ImGuiContext* context) const",
+           DELETER_REASON),
+    Waiver("tests/viewer_check/main.cpp", "skeleton-raw-pointer", "void operator()(SDL_Surface* surface) const;",
+           DELETER_REASON),
+    Waiver("tests/viewer_check/main.cpp", "skeleton-raw-pointer", "void surface_shutdown::operator()(SDL_Surface* surface) const",
+           DELETER_REASON),
     Waiver("solver/src/event_precedence.cpp","readability-use-anyofallof",
            "for (bisector_distance const& held : first)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/coincident_events.cpp", "readability-use-anyofallof", "for (vector2 const member : members)",

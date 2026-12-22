@@ -14,6 +14,20 @@ included, live downstream around a vendored copy of `solver/`.
 The design follows the TypeScript straight-skeleton solver in `@proc-geo/core` (MIT), which is upstream of this project
 until this library reaches parity with it. From then on this repository is where the solver's design advances.
 
+## Running the viewer
+
+The interactive demo is a window over the solver. It needs Visual Studio 2022 with its CMake tools, a network once (it
+fetches SDL 3.4.22 and Dear ImGui 1.93.1, which are never committed), and these three commands in its x64 developer
+prompt:
+
+```text
+cmake --preset windows_viewer
+cmake --build build/windows_viewer --target skeleton_viewer
+build\windows_viewer\demo\viewer\skeleton_viewer.exe
+```
+
+`python Scripts/dev.py viewer run [case id]` does the same from an ordinary shell.
+
 ## Reference
 
 The straight skeleton was introduced in:

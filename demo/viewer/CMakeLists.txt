@@ -1,0 +1,11 @@
+add_library(skeleton_solver_demo_viewer STATIC # the window: the interaction, SDL3 and Dear ImGui
+    draw_viewer.cpp
+    sdl_host.cpp
+    viewer_state.cpp)
+target_link_libraries(skeleton_solver_demo_viewer PUBLIC skeleton_solver_demo_interaction skeleton_solver_imgui)
+
+add_executable(skeleton_viewer main.cpp) # links the window alone, and defines the oracle's directory
+target_compile_definitions(skeleton_viewer PRIVATE
+    "SKELETON_SOLVER_VIEWER_ORACLE_DIRECTORY=\"${CMAKE_SOURCE_DIR}/tests/oracle\"")
+target_link_libraries(skeleton_viewer PRIVATE skeleton_solver_demo_viewer)
+skeleton_solver_deploy_sanitizer_runtime(skeleton_viewer)
