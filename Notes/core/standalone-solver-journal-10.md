@@ -515,5 +515,9 @@ For the lead:
   accepted: an edge wholly off the canvas is not picked or inserted on, and a double click refuses a position more than
   1 point from the closest point.** Canvas 18 gains both at the merge. Node 9's half of wave 3 is integrated on
   integration/wave-3-node9, apart from node 7's, which is under verification.
+- **468. Node 9's half of wave 3 is merged on integration/wave-3-node9 at 67c5e13 (unbuilt; 7,381 manifest rows, nothing
+  lost against any parent), and waits for the verifier that is on node 7.** The lead records that
+  interactive-demo-session-decisions.md, split from the demo spec, keeps its `approved` status, the text being already
+  approved. `get_input_selection` has no headless row: only `viewer check` covers it.
 
 ## Findings
