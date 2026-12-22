@@ -170,7 +170,8 @@ inline constexpr double longest_dashed_line = 1'000'000; // a longer line gives 
 
 13. **With a current result the id labels are that solve's node and edge ids alone**, at any step: `n4` at each node
     drawn, an input vertex taking its node's by `loop_map` and no index of its own, and `e7` once for each edge drawn,
-    exterior ones included. Worked: a square given widdershins as (0, 0), (800, 0), (800, 800), (0, 800) is reversed,
+    exterior ones included. A solved edge that vertex removal made from several input edges is labelled once, at the
+    middle of its first drawn input piece (SSC.D460). Worked: a square given widdershins as (0, 0), (800, 0), (800, 800), (0, 800) is reversed,
     so (0, 0) is `n3` and the edge from it to (800, 0) is `e2` (node 6 34).
 14. **With no current result they are the input's own vertex indices alone**: before node 7, while a solve is awaited
     and on a refusal, `v4` on the outline and `1:v4` on loop 1, the indices that a refusal and the edits use.
@@ -189,7 +190,9 @@ inline constexpr double longest_dashed_line = 1'000'000; // a longer line gives 
     canvas and applied to the caller's ends, and a coordinate that both ends share is kept bit for bit. Worked: the L at
     unit size on 880 by 880, double click at (52, 540), twelve points right of edge 0, inserts (0, 300) as vertex 1.
 19. **A double click never doubles a vertex**: it inserts nothing within eight points of an input vertex, and an edge
-    whose closest point is one of its ends does not take it, so a zero-length edge never does *(interpretation)*.
+    whose closest point is one of its ends does not take it, so a zero-length edge never does *(interpretation)*. An edge
+    wholly off the canvas is neither picked nor inserted on, and a double click inserts nothing where the position it
+    makes would lie more than 1 point from the closest point (SSC.D467).
 
 ## 3. Deferred (explicitly out of scope)
 

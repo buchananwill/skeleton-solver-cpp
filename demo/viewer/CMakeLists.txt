@@ -12,7 +12,6 @@ add_library(skeleton_solver_demo_viewer STATIC # the window: the interaction, SD
     draw_viewer.cpp
     edit_buttons.cpp
     input_panel.cpp
-    input_selection.cpp
     inspection_panel.cpp
     key_focus.cpp
     option_fields.cpp

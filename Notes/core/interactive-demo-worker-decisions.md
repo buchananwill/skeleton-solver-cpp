@@ -22,7 +22,7 @@ the ruling, and *(unmeasured)* what was not tried. Nothing here was compiled or 
 ## 1. Type Roster
 
 In namespace `skeleton_solver_demo`, in target `skeleton_solver_demo_interaction`, all of it arriving with node 7's
-live solve. The session's fields are in demo §1's block of their file. `emphasis::dimmed` and `dimmed_opacity` are in
+live solve. The session's fields are in [session](./interactive-demo-session-decisions.md) §1's block of their file. `emphasis::dimmed` and `dimmed_opacity` are in
 [canvas](./interactive-demo-canvas-decisions.md) §1's, cited "canvas n".
 
 `demo/CMakeLists.txt`, beside the target's declaration there (SSC.D380)

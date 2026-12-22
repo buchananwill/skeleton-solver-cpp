@@ -32,6 +32,8 @@ void replace_session(viewer_state& state, opened_input const& opened)
     state.current = opened.shown;
     state.camera = opened.kind;
     state.listed = opened.listed;
+    state.drag.reset();
+    state.placement = hole_placement::idle;
     state.message = viewer_message{};
 }
 }

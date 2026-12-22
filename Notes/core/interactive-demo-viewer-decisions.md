@@ -105,7 +105,8 @@ endif()
 
 ```cmake
 add_library(skeleton_solver_demo_viewer STATIC)     # the window: the interaction, SDL3 and Dear ImGui
-add_executable(skeleton_viewer main.cpp)            # links it alone, and defines the oracle's directory
+add_executable(skeleton_viewer main.cpp)            # links it alone
+# the library defines the oracle's directory, and gives every program that links it utf8_paths.manifest (decision 38)
 ```
 
 `demo/viewer/main.cpp`
@@ -123,6 +124,7 @@ using open_path_text = strong_value<struct open_path_text_tag, std::string>;
 using save_path_text = strong_value<struct save_path_text_tag, std::string>;
 using viewer_message = strong_value<struct viewer_message_tag, std::string>;
 using case_list = std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure>;
+enum class hole_placement { idle, armed }; // armed: the next primary click on the canvas places a hole
 struct field_texts { case_filter_text filter; open_path_text open; save_path_text save; };
 struct viewer_state
 {
@@ -132,12 +134,16 @@ struct viewer_state
     canvas_size canvas;               // of the last frame
     screen_origin origin;             // the canvas's top left, of the last frame
     std::optional<vertex_drag> drag;
+    hole_placement placement{};
     id_labels labels{};
     case_list cases;
     field_texts fields;
     viewer_message message;
+    skeleton_solver_oracle::case_roster listed{}; // of the list entry the case was opened from
 };
 [[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases); // starts the worker
+// The one way a session enters the window: it also drops a pending drag and an armed placement (SSC.D452).
+void replace_session(viewer_state& state, opened_input const& opened);
 ```
 
 `demo/viewer/sdl_host.h`, in namespace `skeleton_solver_demo`
@@ -171,10 +177,23 @@ void present_frame(sdl_host& host);
 void draw_viewer(viewer_state& state);
 void draw_case_panel(viewer_state& state);
 void draw_input_panel(viewer_state& state);
-void draw_canvas_panel(viewer_state& state);
+void draw_canvas_panel(viewer_state& state, pixel_length height_below); // leaves it free beneath the canvas
 void draw_step_bar(viewer_state& state);
+void draw_view_buttons(viewer_state& state);
+void draw_edit_buttons(viewer_state& state);
 void draw_report_panel(viewer_state& state);
 void draw_inspection_panel(viewer_state& state);
+```
+
+`demo/viewer/case_files.h`, `option_fields.h` and `outcome_switches.h`, in namespace `skeleton_solver_demo::detail`
+
+```cpp
+// A file that does not open leaves the session as it was and shows why.
+void open_file(viewer_state& state, std::string const& path, skeleton_solver_oracle::case_roster listed);
+// Writes the shown input to the save field's path and shows what came of it; an empty path writes nothing.
+void save_input(viewer_state& state);
+void draw_option_fields(session& changed);
+void draw_outcome_switches(session& changed);
 ```
 
 ## 2. Decisions / Specification
@@ -314,6 +333,12 @@ void draw_inspection_panel(viewer_state& state);
     an armed placement stays armed
     for the next click until Escape or the button disarms it (SSC.D206). Worked: on the starting L at unit size, half
     side 44, a click at (200, 200) adds a hole and one at the reflex corner (400, 400) adds none.
+
+### Paths
+
+38. **The fields give UTF-8, and a path that is not ASCII reaches the filesystem as that path on every platform**
+    (SSC.D452). On Windows `demo/viewer/utf8_paths.manifest` sets the process code page to UTF-8 in every program that
+    links the window, which needs Windows 10 1903 or later, a floor for the demo only (SSC.D459).
 
 ## 3. Deferred (explicitly out of scope)
 

@@ -31,6 +31,8 @@ date: 2026-12-17
 - [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
 - [Interactive demo](./interactive-demo-decisions.md): node 9's spec, approved: editing, replay and live solve, steps,
   diagnostics and the canvas, with the user's rulings on its questions.
+- [Interactive demo session](./interactive-demo-session-decisions.md): node 9's component spec, approved: the
+  declarations of the interaction, split from the demo spec.
 - [Interactive demo worker](./interactive-demo-worker-decisions.md): node 9's component spec, approved: the live solve
   on a worker thread, its two boxes, the generations and the dimmed skeleton.
 - [Interactive demo canvas](./interactive-demo-canvas-decisions.md): node 9's component spec, approved: zoom with unit

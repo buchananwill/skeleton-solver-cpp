@@ -67,8 +67,10 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/graph_lines.cpp
     interaction/src/graph_nodes.cpp
     interaction/src/hole_placement.cpp
+    interaction/src/input_emphasis.cpp
     interaction/src/input_lines.cpp
     interaction/src/input_points.cpp
+    interaction/src/input_selection.cpp
     interaction/src/inspection.cpp
     interaction/src/kept_selection.cpp
     interaction/src/loop_site.cpp

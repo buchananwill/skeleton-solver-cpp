@@ -8,6 +8,7 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/opened_input.h>
+#include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/index_entry.h>
@@ -18,11 +19,13 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver_demo::case_list;
+using skeleton_solver_demo::hole_placement;
 using skeleton_solver_demo::make_starting_opened;
 using skeleton_solver_demo::make_viewer_state;
 using skeleton_solver_demo::opening_kind;
 using skeleton_solver_demo::replace_session;
 using skeleton_solver_demo::source_failure;
+using skeleton_solver_demo::vertex_drag;
 using skeleton_solver_demo::viewer_state;
 using skeleton_solver_demo::detail::open_file;
 using skeleton_solver_demo::detail::save_input;
@@ -32,6 +35,7 @@ using skeleton_solver_oracle::case_roster;
 [[nodiscard]] bool is_framed_as(viewer_state const& state, opening_kind kind);
 [[nodiscard]] std::optional<source_failure> find_failed_open_row(std::string const& case_file);
 [[nodiscard]] std::optional<source_failure> find_failed_roster_row(std::string const& case_file);
+[[nodiscard]] std::optional<source_failure> find_failed_pending_gesture_row();
 [[nodiscard]] std::optional<source_failure> find_failed_empty_save_row();
 [[nodiscard]] std::optional<source_failure> find_failed_named_save_row(std::string const& png_file);
 
@@ -80,6 +84,20 @@ std::optional<source_failure> find_failed_roster_row(std::string const& case_fil
     return std::nullopt;
 }
 
+// A drag and an armed placement are of the session they began in.
+std::optional<source_failure> find_failed_pending_gesture_row()
+{
+    viewer_state state = make_starting_state();
+    state.drag = vertex_drag{};
+    state.placement = hole_placement::armed;
+    replace_session(state, make_starting_opened());
+    if (state.drag.has_value() || state.placement != hole_placement::idle)
+    {
+        return source_failure{.message = "a new session kept a pending drag or an armed placement"};
+    }
+    return std::nullopt;
+}
+
 std::optional<source_failure> find_failed_empty_save_row()
 {
     viewer_state state = make_starting_state();
@@ -124,6 +142,10 @@ std::optional<source_failure> find_failed_file_row(std::string const& case_file,
         return failed;
     }
     if (std::optional<source_failure> failed = find_failed_empty_save_row())
+    {
+        return failed;
+    }
+    if (std::optional<source_failure> failed = find_failed_pending_gesture_row())
     {
         return failed;
     }

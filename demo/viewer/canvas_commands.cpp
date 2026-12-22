@@ -1,6 +1,5 @@
 #include "canvas_commands.h"
 
-#include "input_selection.h"
 #include "viewer_state.h"
 
 #include <skeleton_solver/input_refusal.h>
@@ -8,6 +7,7 @@
 #include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/edit.h>
+#include <skeleton_solver_demo/input_selection.h>
 #include <skeleton_solver_demo/panel_queries.h>
 #include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/selection.h>
