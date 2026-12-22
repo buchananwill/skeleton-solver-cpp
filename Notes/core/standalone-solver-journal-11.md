@@ -161,6 +161,10 @@ spent worktrees (SSC.D265).
 26. **For the user: after unit 24, the 21 holed cases among the 93 rendered pictures show the C++ solver's refused,
     incomplete solve instead of upstream's recorded skeleton, until node 8.** The specs allow it (headless demo 35), and
     the user approved the earlier page (SSC.D209). Not yet seen or run.
+27. **For the user: CLAUDE.md wording for unit 23's parity check, drafted and not applied.** In the
+    `test <preset> [filter]` row, after the picture check: 'Then the parity check: `skeleton_solver_parity` compares
+    every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed
+    cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure.'
 
 ## Decisions
 
