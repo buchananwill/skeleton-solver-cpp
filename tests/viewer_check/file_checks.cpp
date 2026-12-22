@@ -113,7 +113,8 @@ std::optional<source_failure> find_failed_empty_save_row()
 std::optional<source_failure> find_failed_named_save_row(std::string const& png_file)
 {
     std::filesystem::path const directory = std::filesystem::path{png_file}.replace_filename("");
-    std::filesystem::path const expected = directory / std::filesystem::path{u8"saved-é.case"};
+    // Escaped, since cl without /utf-8 reads a source file in the system's code page.
+    std::filesystem::path const expected = directory / std::filesystem::path{u8"saved-\u00E9.case"};
     std::error_code ignored;
     std::filesystem::remove(expected, ignored);
     viewer_state state = make_starting_state();
