@@ -590,6 +590,12 @@ For the lead:
   ink, two pixels of red 135, against at most 0.61 for the fault: the row measures SDL's software rasteriser rather than
   the window's code. The quadrilateral painting and `find_faded_fill` stay. Line weight on the GPU renderer is checked
   by the user's `viewer run`.
+- **485. The user, 2026-12-22: No test judges how the window's drawing looks until the user has used the demo:
+  `find_faded_fill` is deleted with `find_thin_edge` (SSC.D484).** The user: such tests are opinions for the sake of
+  testing something, until the demo's renderer has been physically tried. The frame check asserts that the expected
+  colours appear and that input works; what is drawn is covered by the composition rows on every preset. The 1.5-point
+  width and the other stated sizes are the user's to judge at the window. The painting fixes stay until then, and the
+  quadrilateral line painting is reverted if it makes no visible difference on the GPU renderer.
 
 ## Findings
 
