@@ -1,4 +1,6 @@
 #include "public_doubles.h"
+#include "solve_invariants.h"
+#include "solve_stages_causality_row.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
 #include "solve_summary.h"
@@ -146,6 +148,7 @@ void check_solved_l()
     {
         return;
     }
+    EXPECT_EQ(find_unsoundness(solved->result, default_floor), std::vector<std::string>{});
     EXPECT_TRUE(solved->result.complete);
     EXPECT_EQ(list_kinds(solved->result.diagnostics), std::vector<diagnostic_kind>{});
     EXPECT_EQ(solved->first_failed_snapshot, std::nullopt);
@@ -168,6 +171,7 @@ void check_snapshots_are_in_caller_space()
     {
         return;
     }
+    EXPECT_EQ(find_unsoundness(solved->result, default_floor), std::vector<std::string>{});
     for (graph const& snapshot : solved->snapshots)
     {
         ASSERT_GE(snapshot.nodes.size(), outline.size());

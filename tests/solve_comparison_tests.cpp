@@ -1,6 +1,8 @@
 #include "case_solve.h"
 #include "corpus_read.h"
 #include "solve_comparison.h"
+#include "solve_invariants.h"
+#include "solve_stages_causality_row.h"
 #include "solve_stages_checks.h"
 #include "solver_state.h"
 #include "step_input.h"
@@ -12,6 +14,7 @@
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
 
@@ -22,6 +25,7 @@
 #include <skeleton_solver_oracle/trace.h>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests
@@ -102,7 +106,10 @@ void check_recorded_case(std::string const& stem)
     {
         return;
     }
-    EXPECT_EQ(skeleton_solver_oracle::find_outcome_differences(solve_case(recorded->record.input), recorded->record),
+    skeleton_solver::stepped_solve_outcome const solved = solve_case(recorded->record.input);
+    EXPECT_EQ(skeleton_solver_oracle::find_outcome_differences(solved, recorded->record), std::vector<std::string>{});
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(solved));
+    EXPECT_EQ(find_unsoundness(std::get<skeleton_solver::stepped_solve_result>(solved).result, default_floor),
               std::vector<std::string>{});
     EXPECT_EQ(find_trace_differences(recorded->record.input, recorded->trace), std::vector<std::string>{});
 }
