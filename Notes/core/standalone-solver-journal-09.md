@@ -721,6 +721,12 @@ For the lead:
   - The state, next work and open items below are written for that bootstrap.
 - **399. The user, 2026-12-22: Agents in flight finish naturally.** The user, 2026-12-22: allow the agents running at
   the embargo to finish on their own unless the user says otherwise; none is stopped and none is launched (SSC.D398).
+- **400. CLAUDE.md's engine-package line is amended to allow Bevy, as the user approved ("Yes", SSC.D389).** It now
+  reads "Godot and Bevy are the engine packages here (SSC.D389); Bevy's wraps `solver/` through a hand-written C
+  interface." The lead made the edit directly, since it is the approved wording of a one-line rule and the embargo
+  covers agents, not the lead. The vision's engine line (standalone-solver-vision.md:31, "It is packaged for engines
+  (SSC.D29). Godot is probably the higher priority, being open source too.") is the user's own document: the lead's
+  draft wording is given to the user to apply, and the item stays open until they have.
 
 ## Findings
 
@@ -833,3 +839,17 @@ For the lead:
     that exist"; the overall FAIL came from the test verdicts. To be fixed: a preset whose test passed but whose
     pictures folder is missing makes the stage fail or end INCOMPLETE. The fix is held until node 9's unit 11 merges,
     since its revision edits Scripts/builds.py.
+- **F136. Node 7 unit 15's revision is done as 81c02ac on feature/n7-unit-15 (unbuilt; format and lint PASS), following
+  SSC.D393.** (the node 7 unit 15 revision implementer, 2026-12-22) `bear_merge` links every gap and retires nothing;
+  `bear_whole_merge` retires `at.arrivals` once after `bear_placement` and now returns
+  `step_result<std::vector<birth_token>>`; a cross-ring placement returns `step_failure_kind::several_rings` before any
+  change (its diagnostic reads "The step spans several rings, which the solver does not yet take"; nothing throws).
+  - It touches other units' files, so expect textual conflicts at the wave 2 merge: `merge_gap` leaves layer_links.h for
+    the new merge_types.h (layer_links.h and layer_links.cpp, units 13 and 14, already merged), and a new membership.h
+    (`contains_value`) replaces four one-line edits in layer_link_partitions.cpp, split_validation.cpp and
+    terminal_ladder.cpp, whose `<algorithm>` include goes. Units 16 and 17, revising in parallel, also edit
+    layer_link_slots.h and exterior_graph.
+  - Events row 59 and the roster are amended in single-loop-events-decisions.md (it was 501 lines before). The manifest
+    rows were renamed (6,833 to 6,838 lines on its own branch). **Risk for the first build:** the typed rows use
+    `ring_numbers{{4, 5, 6, 7}}` over a `strong_value`; if it does not compile, drop one brace level in the rows.
+  - The unit list wording is already amended (the roadmap delegate did it).

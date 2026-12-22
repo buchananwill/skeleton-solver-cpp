@@ -38,8 +38,8 @@ permanent**: the same version, input and options give the same bits on every sup
 - **`solver/` is the library: standard library only, and vendorable by copying that directory alone** (SSC.D25).
 - **`demo/` depends on `solver/`, never the reverse.** Nothing in `solver/` includes, links, names or has a build option
   for the demo, the tests, the tools or their dependencies.
-- **`bindings/<engine>/` depends on `solver/` alone**, and `solver/` holds nothing for a particular engine. Godot is
-  the only engine package here.
+- **`bindings/<engine>/` depends on `solver/` alone**, and `solver/` holds nothing for a particular engine. Godot and
+  Bevy are the engine packages here (SSC.D389); Bevy's wraps `solver/` through a hand-written C interface.
 - **No Unreal code enters this repository, and no agent compiles against Unreal.** The user wraps the plugin downstream
   around a vendored `solver/` (SSC.D31), so every change of API or output must be trackable through the version and the
   changelog inside `solver/`.
