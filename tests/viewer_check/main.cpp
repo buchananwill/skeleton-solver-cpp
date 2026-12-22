@@ -5,6 +5,7 @@
 #include "frame_image.h"
 #include "gesture_checks.h"
 #include "layout_checks.h"
+#include "paint_checks.h"
 #include "sdl_host.h"
 #include "show_checks.h"
 #include "step_checks.h"
@@ -177,6 +178,14 @@ frame_result draw_frames(std::string const& case_file, std::string const& png_fi
     {
         return *missing;
     }
+    if (std::optional<source_failure> faded = find_faded_fill(std::get<frame_image>(read), window.state))
+    {
+        return *faded;
+    }
+    if (std::optional<source_failure> thinned = find_thin_edge(std::get<frame_image>(read), window.state))
+    {
+        return *thinned;
+    }
     return read;
 }
 
@@ -254,7 +263,8 @@ exit_code run_command(std::vector<std::string> const& arguments)
         return exit_code::failed;
     }
     std::cout << "frame check: the layout, show, step and file rules hold, the window stayed hidden, the canvas "
-                 "holds its colours and nothing far off it, two runs agree, the drags and gestures held, "
+                 "holds its colours, an even fill, full-width edges and nothing far off it, two runs agree, the drags "
+                 "and gestures held, "
               << arguments[2] << " written\n";
     return exit_code::held;
 }

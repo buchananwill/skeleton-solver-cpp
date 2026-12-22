@@ -2,7 +2,7 @@
 
 #include "frame_driver.h"
 #include "frame_image.h"
-#include "style_scale.h"
+#include "paint_checks.h"
 #include "viewer_state.h"
 
 #include <skeleton_solver/input_refusal.h>
@@ -57,8 +57,8 @@ std::optional<source_failure> find_missing_canvas_colour(frame_image const& imag
         {.name = "background", .colour = skeleton_solver_demo::background_colour},
         {.name = "region",
          .colour = skeleton_solver_demo::get_region_colour(skeleton_solver_demo::region_ground::plain)},
-        {.name = "unresolved edge",
-         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::unresolved)},
+        {.name = "skeleton edge",
+         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::skeleton)},
     }};
     std::vector<std::uint32_t> const pixels = get_canvas_pixels(image, state);
     for (stated_colour const& stated : colours)
@@ -107,17 +107,14 @@ std::vector<std::uint32_t> get_canvas_pixels(frame_image const& image, viewer_st
     {
         return {};
     }
-    auto const scale = static_cast<double>(skeleton_solver_demo::detail::get_style_scale().value);
-    ImVec2 const per_unit = ImGui::GetIO().DisplayFramebufferScale;
-    double const across = scale * static_cast<double>(per_unit.x);
-    double const down = scale * static_cast<double>(per_unit.y);
+    canvas_point const density = get_pixel_density().value;
     canvas_point const corner = state.origin.value;
     auto const width = static_cast<std::size_t>(image.width);
     std::size_t const rows = image.pixels.size() / width;
-    std::size_t const left = get_pixel_index(std::ceil(corner.x * across), width);
-    std::size_t const right = get_pixel_index(std::floor((corner.x + state.canvas.width.value) * across), width);
-    std::size_t const top = get_pixel_index(std::ceil(corner.y * down), rows);
-    std::size_t const bottom = get_pixel_index(std::floor((corner.y + state.canvas.height.value) * down), rows);
+    std::size_t const left = get_pixel_index(std::ceil(corner.x * density.x), width);
+    std::size_t const right = get_pixel_index(std::floor((corner.x + state.canvas.width.value) * density.x), width);
+    std::size_t const top = get_pixel_index(std::ceil(corner.y * density.y), rows);
+    std::size_t const bottom = get_pixel_index(std::floor((corner.y + state.canvas.height.value) * density.y), rows);
     std::vector<std::uint32_t> inside;
     for (std::size_t row = top; row < bottom; ++row)
     {

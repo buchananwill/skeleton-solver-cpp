@@ -362,7 +362,7 @@ endforeach()
 if(SKELETON_SOLVER_VIEWER)
     add_executable(skeleton_solver_viewer_check viewer_check/canvas_checks.cpp viewer_check/drag_checks.cpp
         viewer_check/file_checks.cpp viewer_check/frame_driver.cpp viewer_check/gesture_checks.cpp
-        viewer_check/layout_checks.cpp viewer_check/main.cpp viewer_check/show_checks.cpp
+        viewer_check/layout_checks.cpp viewer_check/main.cpp viewer_check/paint_checks.cpp viewer_check/show_checks.cpp
         viewer_check/step_checks.cpp viewer_check/viewer_pun_checks.cpp)
     target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)

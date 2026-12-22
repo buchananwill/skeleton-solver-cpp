@@ -13,7 +13,7 @@ struct viewer_state;
 
 namespace skeleton_solver_tests::detail
 {
-// The first of the background's, the region's and the unresolved edges' colours that no pixel of the canvas holds at
+// The first of the background's, the region's and the skeleton edges' colours that no pixel of the canvas holds at
 // full opacity (exit 6). The state is of the frame that was read, and its host's Dear ImGui context is current.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
 find_missing_canvas_colour(frame_image const& image, skeleton_solver_demo::viewer_state const& state);

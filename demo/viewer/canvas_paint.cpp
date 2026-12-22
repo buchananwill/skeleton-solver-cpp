@@ -6,6 +6,7 @@
 #include "viewer_state.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <imgui.h>
 #include <limits>
@@ -25,6 +26,12 @@ struct paint_frame // where the canvas stands in Dear ImGui's window, its units 
     canvas_point far_corner;
 };
 
+struct line_paint
+{
+    ImU32 colour;
+    stroke_width width;
+};
+
 struct dot_paint
 {
     ImU32 colour;
@@ -34,6 +41,8 @@ struct dot_paint
 enum class canvas_layer { elements, marks };
 
 [[nodiscard]] ImVec2 get_window_point(paint_frame frame, canvas_point point);
+[[nodiscard]] ImVec2 get_pixel_corner(paint_frame frame, canvas_point point);
+void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint);
 [[nodiscard]] ImU32 make_paint(element_colour colour, emphasis drawn_with);
 [[nodiscard]] canvas_layer get_layer(element_class drawn_as);
 [[nodiscard]] bool reaches_canvas(paint_frame frame, canvas_point centre, double reach);
@@ -69,6 +78,37 @@ ImVec2 get_window_point(paint_frame frame, canvas_point point)
     return ImVec2{static_cast<float>(at.x), static_cast<float>(at.y)};
 }
 
+// The corner between pixels that fills those whose centres a rectangle from the point would.
+ImVec2 get_pixel_corner(paint_frame frame, canvas_point point)
+{
+    ImVec2 const at = get_window_point(frame, point);
+    return ImVec2{std::ceil(at.x - 0.5F), std::ceil(at.y - 0.5F)};
+}
+
+// A filled quadrilateral and not AddLine, whose anti-aliasing is a texture that the software renderer samples at its
+// nearest texel, so that a diagonal line can come out one pixel wide.
+void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint)
+{
+    auto const [from, to] = ends;
+    double const across = to.x - from.x;
+    double const down = to.y - from.y;
+    double const length = std::sqrt((across * across) + (down * down));
+    bool const has_length = length > 0;
+    if (!has_length)
+    {
+        return;
+    }
+    double const share = paint.width.value / 2 / length;
+    canvas_point const aside{.x = -down * share, .y = across * share};
+    // Clockwise on the screen, which Dear ImGui's anti-aliased fill takes to lie outside each side.
+    std::array<ImVec2, 4> const corners{
+        get_window_point(frame, canvas_point{.x = from.x - aside.x, .y = from.y - aside.y}),
+        get_window_point(frame, canvas_point{.x = to.x - aside.x, .y = to.y - aside.y}),
+        get_window_point(frame, canvas_point{.x = to.x + aside.x, .y = to.y + aside.y}),
+        get_window_point(frame, canvas_point{.x = from.x + aside.x, .y = from.y + aside.y})};
+    list.AddConvexPolyFilled(corners.data(), static_cast<int>(corners.size()), paint.colour);
+}
+
 ImU32 make_paint(element_colour colour, emphasis drawn_with)
 {
     double const opacity = drawn_with == emphasis::dimmed ? dimmed_opacity.value : 1;
@@ -101,11 +141,13 @@ void paint_ground(ImDrawList& list, canvas_drawing const& drawing, paint_frame f
 void paint_fill(ImDrawList& list, canvas_drawing const& drawing, paint_frame frame)
 {
     ImU32 const colour = make_paint(get_region_colour(drawing.ground), emphasis::none);
+    // On whole pixels and without anti-aliasing, which would fade each one-point row that ends between two pixels.
     for (fill_span const& span : drawing.fill)
     {
         double const row = span.row.value;
-        list.AddRectFilled(get_window_point(frame, canvas_point{.x = span.left.value, .y = row}),
-                           get_window_point(frame, canvas_point{.x = span.right.value, .y = row + 1}), colour);
+        list.PrimReserve(6, 4);
+        list.PrimRect(get_pixel_corner(frame, canvas_point{.x = span.left.value, .y = row}),
+                      get_pixel_corner(frame, canvas_point{.x = span.right.value, .y = row + 1}), colour);
     }
 }
 
@@ -130,23 +172,22 @@ void paint_halos(ImDrawList& list, canvas_drawing const& drawing, paint_frame fr
 
 void paint_stroke_halo(ImDrawList& list, canvas_stroke stroke, paint_frame frame)
 {
-    double const width = get_stroke_width(stroke.drawn_as).value + (2 * selection_margin.value);
-    list.AddLine(get_window_point(frame, stroke.ends[0]), get_window_point(frame, stroke.ends[1]),
-                 make_paint(selection_colour, emphasis::none), get_window_length(width, frame.scale));
+    stroke_width const width{get_stroke_width(stroke.drawn_as).value + (2 * selection_margin.value)};
+    paint_line(list, stroke.ends, frame, {.colour = make_paint(selection_colour, emphasis::none), .width = width});
 }
 
 void paint_stroke(ImDrawList& list, canvas_stroke stroke, paint_frame frame)
 {
-    ImU32 const colour = make_paint(get_colour(stroke.drawn_as), stroke.emphasis);
-    float const width = get_window_length(get_stroke_width(stroke.drawn_as).value, frame.scale);
+    line_paint const paint{.colour = make_paint(get_colour(stroke.drawn_as), stroke.emphasis),
+                           .width = get_stroke_width(stroke.drawn_as)};
     if (stroke.drawn_as != element_class::culled)
     {
-        list.AddLine(get_window_point(frame, stroke.ends[0]), get_window_point(frame, stroke.ends[1]), colour, width);
+        paint_line(list, stroke.ends, frame, paint);
         return;
     }
     for (canvas_segment const& dash : make_dashes(stroke.ends))
     {
-        list.AddLine(get_window_point(frame, dash[0]), get_window_point(frame, dash[1]), colour, width);
+        paint_line(list, dash, frame, paint);
     }
 }
 
