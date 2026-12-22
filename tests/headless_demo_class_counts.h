@@ -2,12 +2,20 @@
 
 #include "picture_reading.h"
 
-#include <skeleton_solver/graph.h>
-
 #include <optional>
-#include <skeleton_solver_oracle/case_record.h>
 #include <span>
 #include <string>
+
+namespace skeleton_solver
+{
+struct edge;
+struct graph;
+}
+
+namespace skeleton_solver_oracle
+{
+struct case_input;
+}
 
 namespace skeleton_solver_tests::detail
 {

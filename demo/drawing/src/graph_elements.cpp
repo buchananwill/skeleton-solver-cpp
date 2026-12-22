@@ -8,7 +8,6 @@
 #include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/vector2.h>
 
-#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/edge_class.h>
@@ -86,11 +85,10 @@ void draw_stub(panel_canvas& canvas, element_class drawn_as, std::optional<panel
         count_not_drawn(canvas);
         return;
     }
-    bool const has_drawable_basis = std::isfinite(basis.x) && std::isfinite(basis.y)
-                                    && std::abs(basis.x) <= farthest_basis && std::abs(basis.y) <= farthest_basis;
-    panel_point const end = has_drawable_basis ? panel_point{.x = source->x + static_cast<int>(stub_length * basis.x),
-                                                             .y = source->y + static_cast<int>(-stub_length * basis.y)}
-                                               : *source;
+    panel_point const end = gives_stub_direction(basis)
+                                ? panel_point{.x = source->x + static_cast<int>(stub_length * basis.x),
+                                              .y = source->y + static_cast<int>(-stub_length * basis.y)}
+                                : *source;
     draw_line(canvas, drawn_as, {source, end});
 }
 

@@ -1,5 +1,6 @@
 #include "canvas_lines.h"
 
+#include "canvas_arithmetic.h"
 #include "positive_finite.h"
 
 #include <skeleton_solver/vector2.h>
@@ -11,25 +12,20 @@
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
+#include <variant>
 
 namespace skeleton_solver_demo::detail
 {
-// The shares of a line, from 0 at its first end to 1 at its second, that are still on the canvas.
-struct share_range
-{
-    double first{0};
-    double last{1};
-};
+using drawn_part = std::variant<canvas_point, canvas_segment>;
 
-using axis_ends = std::array<double, 2>;
-
+[[nodiscard]] std::optional<drawn_part> find_drawn_part(canvas_segment line, canvas_size size);
 [[nodiscard]] bool is_zero_length(canvas_segment line);
 [[nodiscard]] std::optional<canvas_segment> clip_to_canvas(canvas_segment line, canvas_size size);
-[[nodiscard]] std::optional<share_range> narrow_to_span(share_range kept, axis_ends ends, double limit);
-[[nodiscard]] canvas_point get_point_at(canvas_segment line, double share, canvas_size size);
-[[nodiscard]] double get_coordinate_at(axis_ends ends, double share, double limit);
+[[nodiscard]] std::optional<canvas_segment> clip_across(canvas_segment line, double limit);
+[[nodiscard]] canvas_point move_first_within(canvas_segment line, double limit);
+[[nodiscard]] canvas_segment transpose(canvas_segment line);
 
-canvas_ends map_ends(canvas_view view, std::array<skeleton_solver::vector2, 2> ends)
+std::optional<canvas_segment> map_ends(canvas_view view, std::array<skeleton_solver::vector2, 2> ends)
 {
     std::optional<canvas_point> const from = map_to_canvas(view, ends[0]);
     std::optional<canvas_point> const to = map_to_canvas(view, ends[1]);
@@ -40,23 +36,25 @@ canvas_ends map_ends(canvas_view view, std::array<skeleton_solver::vector2, 2> e
     return canvas_segment{*from, *to};
 }
 
-void append_line(canvas_drawing& drawing, element_paint paint, canvas_ends ends, canvas_size size)
+void append_line(canvas_drawing& drawing, element_paint paint, std::optional<canvas_segment> ends, canvas_size size)
 {
     if (!ends)
     {
         ++drawing.not_drawn.value;
         return;
     }
-    if (is_zero_length(*ends))
+    std::optional<drawn_part> const part = find_drawn_part(*ends, size);
+    if (!part)
     {
-        append_dot(drawing, paint, (*ends)[0]);
         return;
     }
-    std::optional<canvas_segment> const clipped = clip_to_canvas(*ends, size);
-    if (clipped)
+    if (std::holds_alternative<canvas_point>(*part))
     {
-        drawing.strokes.push_back({.drawn_as = paint.drawn_as, .emphasis = paint.emphasis, .ends = *clipped});
+        append_dot(drawing, paint, std::get<canvas_point>(*part));
+        return;
     }
+    drawing.strokes.push_back(
+        {.drawn_as = paint.drawn_as, .emphasis = paint.emphasis, .ends = std::get<canvas_segment>(*part)});
 }
 
 void append_dot(canvas_drawing& drawing, element_paint paint, std::optional<canvas_point> centre)
@@ -69,23 +67,33 @@ void append_dot(canvas_drawing& drawing, element_paint paint, std::optional<canv
     drawing.dots.push_back({.drawn_as = paint.drawn_as, .emphasis = paint.emphasis, .centre = *centre});
 }
 
-std::optional<canvas_point> find_line_middle(canvas_ends ends, canvas_size size)
+std::optional<canvas_point> find_line_middle(std::optional<canvas_segment> ends, canvas_size size)
 {
-    if (!ends)
+    std::optional<drawn_part> const part = ends ? find_drawn_part(*ends, size) : std::nullopt;
+    if (!part)
     {
         return std::nullopt;
     }
-    if (is_zero_length(*ends))
+    if (std::holds_alternative<canvas_point>(*part))
     {
-        return (*ends)[0];
+        return std::get<canvas_point>(*part);
     }
-    std::optional<canvas_segment> const clipped = clip_to_canvas(*ends, size);
+    canvas_segment const drawn = std::get<canvas_segment>(*part);
+    return canvas_point{.x = std::midpoint(drawn[0].x, drawn[1].x), .y = std::midpoint(drawn[0].y, drawn[1].y)};
+}
+
+std::optional<drawn_part> find_drawn_part(canvas_segment line, canvas_size size)
+{
+    if (is_zero_length(line))
+    {
+        return drawn_part{line[0]};
+    }
+    std::optional<canvas_segment> const clipped = clip_to_canvas(line, size);
     if (!clipped)
     {
         return std::nullopt;
     }
-    return canvas_point{.x = std::midpoint((*clipped)[0].x, (*clipped)[1].x),
-                        .y = std::midpoint((*clipped)[0].y, (*clipped)[1].y)};
+    return drawn_part{*clipped};
 }
 
 bool is_zero_length(canvas_segment line)
@@ -95,63 +103,54 @@ bool is_zero_length(canvas_segment line)
 
 std::optional<canvas_segment> clip_to_canvas(canvas_segment line, canvas_size size)
 {
-    bool const has_canvas = is_positive_finite(size.width.value) && is_positive_finite(size.height.value);
-    if (!has_canvas)
+    if (!has_area(size))
     {
         return std::nullopt;
     }
-    std::optional<share_range> const across = narrow_to_span({}, {line[0].x, line[1].x}, size.width.value);
+    std::optional<canvas_segment> const across = clip_across(line, size.width.value);
     if (!across)
     {
         return std::nullopt;
     }
-    std::optional<share_range> const kept = narrow_to_span(*across, {line[0].y, line[1].y}, size.height.value);
-    if (!kept)
+    std::optional<canvas_segment> const down = clip_across(transpose(*across), size.height.value);
+    bool const is_nothing_left = !down || is_zero_length(*down);
+    if (is_nothing_left)
     {
         return std::nullopt;
     }
-    return canvas_segment{get_point_at(line, kept->first, size), get_point_at(line, kept->last, size)};
+    return transpose(*down);
 }
 
-// Halving the ends keeps their difference finite however far apart they are.
-std::optional<share_range> narrow_to_span(share_range kept, axis_ends ends, double limit)
+// Each end is cut in coordinates, as two shares along ends far beyond the canvas round to one number.
+std::optional<canvas_segment> clip_across(canvas_segment line, double limit)
 {
-    double const from = ends[0] / 2;
-    double const step = ends[1] / 2 - from;
-    if (step == 0)
-    {
-        bool const is_within = ends[0] >= 0 && ends[0] <= limit;
-        return is_within ? std::optional{kept} : std::nullopt;
-    }
-    double const at_start = -from / step;
-    double const at_limit = (limit / 2 - from) / step;
-    share_range const narrowed{.first = (std::max)(kept.first, (std::min)(at_start, at_limit)),
-                               .last = (std::min)(kept.last, (std::max)(at_start, at_limit))};
-    if (!(narrowed.first < narrowed.last))
+    bool const is_before = line[0].x < 0 && line[1].x < 0;
+    bool const is_after = line[0].x > limit && line[1].x > limit;
+    if (is_before || is_after)
     {
         return std::nullopt;
     }
-    return narrowed;
+    return canvas_segment{move_first_within(line, limit), move_first_within({line[1], line[0]}, limit)};
 }
 
-// An end that needs no clipping is kept bit for bit.
-canvas_point get_point_at(canvas_segment line, double share, canvas_size size)
+// An end that needs no cutting is kept bit for bit.
+canvas_point move_first_within(canvas_segment line, double limit)
 {
-    if (share <= 0)
+    double const bound = std::clamp(line[0].x, 0.0, limit);
+    if (bound == line[0].x)
     {
         return line[0];
     }
-    if (share >= 1)
-    {
-        return line[1];
-    }
-    return {.x = get_coordinate_at({line[0].x, line[1].x}, share, size.width.value),
-            .y = get_coordinate_at({line[0].y, line[1].y}, share, size.height.value)};
+    // A share measured from an end far beyond the canvas rounds to 1, which would lose the cut.
+    bool const is_first_nearer = std::abs(line[0].x - bound) < std::abs(line[1].x - bound);
+    canvas_segment const from_nearer = is_first_nearer ? line : canvas_segment{line[1], line[0]};
+    double const mean =
+        get_weighted_mean({from_nearer[0].y, from_nearer[1].y}, get_share({from_nearer[0].x, from_nearer[1].x}, bound));
+    return {.x = bound, .y = std::clamp(mean, (std::min)(line[0].y, line[1].y), (std::max)(line[0].y, line[1].y))};
 }
 
-// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
-double get_coordinate_at(axis_ends ends, double share, double limit)
+canvas_segment transpose(canvas_segment line)
 {
-    return std::clamp(std::fma(share, ends[1], (1 - share) * ends[0]), 0.0, limit);
+    return {canvas_point{.x = line[0].y, .y = line[0].x}, canvas_point{.x = line[1].y, .y = line[1].x}};
 }
 }

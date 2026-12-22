@@ -1,13 +1,17 @@
 #include "canvas_labels.h"
 
-#include "canvas_graph_parts.h"
-#include "canvas_input_parts.h"
+#include "canvas_composition.h"
 #include "canvas_lines.h"
+#include "graph_lines.h"
+#include "graph_nodes.h"
+#include "input_lines.h"
+#include "input_points.h"
 #include "shown_result.h"
+#include "solved_elements.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
-#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/stepped_solve_result.h>
 
 #include <cstddef>
 #include <optional>
@@ -15,43 +19,42 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/selection.h>
-#include <skeleton_solver_demo/session.h>
-#include <skeleton_solver_demo/solve_input.h>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace skeleton_solver_demo::detail
 {
-// A node's or a vertex's id sits this far right of it and as far above.
-inline constexpr double label_offset = 6;
+inline constexpr double id_offset_right_and_up = 6;
 
-void append_index_labels(canvas_drawing& drawing, solve_input const& input, canvas_view view);
-void append_vertex_ids(canvas_drawing& drawing, session const& shown, canvas_view view);
-void append_vertex_id(canvas_drawing& drawing, session const& shown, loop_vertex vertex, canvas_point at);
-void append_node_ids(canvas_drawing& drawing, session const& shown, canvas_view view);
-void append_exterior_edge_ids(canvas_drawing& drawing, session const& shown, canvas_view view);
-void append_interior_edge_ids(canvas_drawing& drawing, session const& shown, canvas_view view);
+void append_index_labels(canvas_drawing& drawing, canvas_composition const& composed);
+void append_vertex_labels(canvas_drawing& drawing, canvas_composition const& composed, shown_solve solve);
+void append_exterior_node_id(canvas_drawing& drawing, skeleton_solver::graph const& graph,
+                             skeleton_solver::node_id node, canvas_point at);
+void append_node_ids(canvas_drawing& drawing, canvas_composition const& composed);
+void append_exterior_edge_ids(canvas_drawing& drawing, canvas_composition const& composed, shown_solve solve);
+void append_interior_edge_ids(canvas_drawing& drawing, canvas_composition const& composed);
 void append_id_beside(canvas_drawing& drawing, canvas_point element, std::string text);
 [[nodiscard]] std::string make_index_text(loop_vertex vertex);
-[[nodiscard]] std::string make_edge_text(skeleton_solver::edge_id edge);
+[[nodiscard]] std::string make_node_id_text(skeleton_solver::node_id node);
+[[nodiscard]] std::string make_edge_id_text(skeleton_solver::edge_id edge);
 
-void append_labels(canvas_drawing& drawing, session const& shown, canvas_view view)
+void append_labels(canvas_drawing& drawing, canvas_composition const& composed)
 {
-    if (!find_shown_result(shown))
+    if (!composed.solve)
     {
-        append_index_labels(drawing, get_input(shown), view);
+        append_index_labels(drawing, composed);
         return;
     }
-    append_vertex_ids(drawing, shown, view);
-    append_node_ids(drawing, shown, view);
-    append_exterior_edge_ids(drawing, shown, view);
-    append_interior_edge_ids(drawing, shown, view);
+    append_vertex_labels(drawing, composed, *composed.solve);
+    append_node_ids(drawing, composed);
+    append_exterior_edge_ids(drawing, composed, *composed.solve);
+    append_interior_edge_ids(drawing, composed);
 }
 
-void append_index_labels(canvas_drawing& drawing, solve_input const& input, canvas_view view)
+void append_index_labels(canvas_drawing& drawing, canvas_composition const& composed)
 {
-    for (input_point const& point : make_input_points(input, view))
+    for (input_point const& point : composed.input_points)
     {
         if (point.at)
         {
@@ -66,104 +69,94 @@ std::string make_index_text(loop_vertex vertex)
     return prefix + std::to_string(vertex.vertex.value);
 }
 
-void append_vertex_ids(canvas_drawing& drawing, session const& shown, canvas_view view)
+void append_vertex_labels(canvas_drawing& drawing, canvas_composition const& composed, shown_solve solve)
 {
-    for (input_point const& point : make_input_points(get_input(shown), view))
+    for (input_point const& point : composed.input_points)
     {
-        if (point.at)
+        std::optional<solved_vertex> const solved = find_solved_vertex(solve.stepped.get().result, point.vertex);
+        bool const is_labellable = point.at && solved;
+        if (!is_labellable)
         {
-            append_vertex_id(drawing, shown, point.vertex, *point.at);
+            continue;
+        }
+        if (solved->node)
+        {
+            append_exterior_node_id(drawing, get_graph(solve), *solved->node, *point.at);
+        }
+        else
+        {
+            drawing.labels.push_back({.at = *point.at, .kind = label_kind::removed, .text = "x"});
         }
     }
 }
 
-// An input vertex takes its exterior node's id, and only that: an id that names no exterior node of the shown graph
-// gives no label.
-void append_vertex_id(canvas_drawing& drawing, session const& shown, loop_vertex vertex, canvas_point at)
+void append_exterior_node_id(canvas_drawing& drawing, skeleton_solver::graph const& graph,
+                             skeleton_solver::node_id node, canvas_point at)
 {
-    auto const mapped = find_solved_node(shown, vertex);
-    auto const graph = get_shown_graph(shown);
-    if (!mapped || !graph)
+    if (find_index(node.value, static_cast<std::size_t>(get_exterior_node_count(graph))))
     {
-        return;
-    }
-    if (!*mapped)
-    {
-        drawing.labels.push_back({.at = at, .kind = label_kind::removed, .text = "x"});
-        return;
-    }
-    skeleton_solver::node_id const node = **mapped;
-    std::size_t const exterior = get_exterior_count(graph->get().num_exterior_nodes, graph->get().nodes.size());
-    if (find_index(node.value, exterior))
-    {
-        append_id_beside(drawing, at, "n" + std::to_string(node.value));
+        append_id_beside(drawing, at, make_node_id_text(node));
     }
 }
 
-void append_node_ids(canvas_drawing& drawing, session const& shown, canvas_view view)
+void append_node_ids(canvas_drawing& drawing, canvas_composition const& composed)
 {
-    auto const graph = get_shown_graph(shown);
-    if (!graph)
+    for (graph_node const& node : composed.graph_nodes)
     {
-        return;
-    }
-    std::size_t const count = graph->get().nodes.size();
-    for (std::size_t at = get_exterior_count(graph->get().num_exterior_nodes, count); at < count; ++at)
-    {
-        std::optional<canvas_point> const point = map_to_canvas(view, graph->get().nodes[at].position);
-        if (point)
+        if (node.at)
         {
-            append_id_beside(drawing, *point, "n" + std::to_string(at));
+            append_id_beside(drawing, *node.at, make_node_id_text(node.node));
         }
     }
 }
 
 // Input edges that a removed vertex joined into one solved edge give its id once, on the first of them that is drawn.
-void append_exterior_edge_ids(canvas_drawing& drawing, session const& shown, canvas_view view)
+void append_exterior_edge_ids(canvas_drawing& drawing, canvas_composition const& composed, shown_solve solve)
 {
-    auto const graph = get_shown_graph(shown);
-    if (!graph)
+    std::vector<bool> is_labelled(static_cast<std::size_t>(get_exterior_edge_count(get_graph(solve))));
+    for (input_line const& line : composed.input_lines)
     {
-        return;
-    }
-    std::vector<bool> is_labelled(get_exterior_count(graph->get().num_exterior_nodes, graph->get().edges.size()));
-    for (input_line const& line : make_input_lines(get_input(shown), view))
-    {
-        std::optional<skeleton_solver::edge_id> const solved = find_solved_edge(shown, line.edge);
+        std::optional<skeleton_solver::edge_id> const solved = find_solved_edge(solve.stepped.get().result, line.edge);
         std::optional<std::size_t> const at = solved ? find_index(solved->value, is_labelled.size()) : std::nullopt;
-        if (!solved || !at || is_labelled[*at])
+        bool const is_first_of_its_edge = solved && at && !is_labelled[*at];
+        if (!is_first_of_its_edge)
         {
             continue;
         }
-        std::optional<canvas_point> const middle = find_line_middle(line.ends, view.size);
+        std::optional<canvas_point> const middle = find_line_middle(line.ends, composed.view.size);
         if (middle)
         {
             is_labelled[*at] = true;
-            drawing.labels.push_back({.at = *middle, .kind = label_kind::id, .text = make_edge_text(*solved)});
+            drawing.labels.push_back({.at = *middle, .kind = label_kind::id, .text = make_edge_id_text(*solved)});
         }
     }
 }
 
-void append_interior_edge_ids(canvas_drawing& drawing, session const& shown, canvas_view view)
+void append_interior_edge_ids(canvas_drawing& drawing, canvas_composition const& composed)
 {
-    for (graph_line const& line : make_graph_lines(shown, view))
+    for (graph_line const& line : composed.graph_edges.lines)
     {
-        std::optional<canvas_point> const middle = find_line_middle(line.ends, view.size);
+        std::optional<canvas_point> const middle = find_line_middle(line.ends, composed.view.size);
         if (middle)
         {
-            drawing.labels.push_back({.at = *middle, .kind = label_kind::id, .text = make_edge_text(line.edge)});
+            drawing.labels.push_back({.at = *middle, .kind = label_kind::id, .text = make_edge_id_text(line.edge)});
         }
     }
 }
 
 void append_id_beside(canvas_drawing& drawing, canvas_point element, std::string text)
 {
-    drawing.labels.push_back({.at = {.x = element.x + label_offset, .y = element.y - label_offset},
+    drawing.labels.push_back({.at = {.x = element.x + id_offset_right_and_up, .y = element.y - id_offset_right_and_up},
                               .kind = label_kind::id,
                               .text = std::move(text)});
 }
 
-std::string make_edge_text(skeleton_solver::edge_id edge)
+std::string make_node_id_text(skeleton_solver::node_id node)
+{
+    return "n" + std::to_string(node.value);
+}
+
+std::string make_edge_id_text(skeleton_solver::edge_id edge)
 {
     return "e" + std::to_string(edge.value);
 }

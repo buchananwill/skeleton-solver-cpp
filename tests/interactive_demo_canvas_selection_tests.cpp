@@ -1,4 +1,4 @@
-#include "interactive_demo_canvas_rows.h"
+#include "interactive_demo_canvas_fixtures.h"
 #include "interactive_demo_rows.h"
 #include "test_registry.h"
 
@@ -21,7 +21,7 @@ struct selection_row
     std::string name;
     skeleton_solver_demo::selection chosen;
     std::optional<skeleton_solver_demo::snapshot_index> step;
-    std::vector<std::string> expected; // the selected strokes and then dots, as described
+    described_texts expected; // the selected strokes and then dots, as described
 };
 
 [[nodiscard]] std::vector<selection_row> make_selection_rows();
@@ -78,13 +78,12 @@ std::vector<selection_row> make_selection_rows()
 
 void check_selection(selection_row const& row)
 {
-    skeleton_solver_demo::session shown = make_shown_record(make_canvas_record());
+    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(make_canvas_record());
     skeleton_solver_demo::show_step(shown, row.step);
     skeleton_solver_demo::select_element(shown, row.chosen);
-    skeleton_solver_demo::canvas_drawing const drawing =
-        skeleton_solver_demo::compose_canvas(shown, make_canvas_view(), skeleton_solver_demo::id_labels::hidden);
-    std::vector<std::string> selected = describe_strokes(drawing);
-    std::vector<std::string> const dots = describe_dots(drawing);
+    skeleton_solver_demo::canvas_drawing const drawing = compose_plain(shown);
+    described_texts selected = describe_strokes(drawing);
+    described_texts const dots = describe_dots(drawing);
     selected.insert(selected.end(), dots.begin(), dots.end());
     std::erase_if(selected, [](std::string const& text) { return !text.ends_with(" selected"); });
     EXPECT_EQ(selected, row.expected);

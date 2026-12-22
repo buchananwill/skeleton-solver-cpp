@@ -9,6 +9,7 @@ add_library(skeleton_solver_demo_drawing STATIC
     drawing/src/index_lookup.cpp
     drawing/src/input_elements.cpp
     drawing/src/look.cpp
+    drawing/src/loop_class.cpp
     drawing/src/markup.cpp
     drawing/src/number_text.cpp
     drawing/src/page.cpp
@@ -49,11 +50,13 @@ target_link_libraries(skeleton_solver_demo_replay
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_oracle_reader)
 
 add_library(skeleton_solver_demo_interaction STATIC
+    interaction/src/canvas_arithmetic.cpp
     interaction/src/canvas_graph_parts.cpp
     interaction/src/canvas_input_parts.cpp
     interaction/src/canvas_labels.cpp
     interaction/src/canvas_lines.cpp
     interaction/src/canvas_look.cpp
+    interaction/src/canvas_refusal_marks.cpp
     interaction/src/canvas_view.cpp
     interaction/src/compose_canvas.cpp
     interaction/src/compose_report.cpp
@@ -61,6 +64,10 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/edit_history.cpp
     interaction/src/even_odd_fill.cpp
     interaction/src/graph_inspection.cpp
+    interaction/src/graph_lines.cpp
+    interaction/src/graph_nodes.cpp
+    interaction/src/input_lines.cpp
+    interaction/src/input_points.cpp
     interaction/src/inspection.cpp
     interaction/src/kept_selection.cpp
     interaction/src/loop_site.cpp
@@ -68,7 +75,8 @@ add_library(skeleton_solver_demo_interaction STATIC
     interaction/src/removed_vertices.cpp
     interaction/src/session.cpp
     interaction/src/session_shown.cpp
-    interaction/src/shown_result.cpp)
+    interaction/src/shown_result.cpp
+    interaction/src/solved_elements.cpp)
 target_include_directories(skeleton_solver_demo_interaction PUBLIC interaction/include)
 target_link_libraries(skeleton_solver_demo_interaction
     PUBLIC skeleton_solver_demo_document skeleton_solver_demo_drawing skeleton_solver_demo_replay)

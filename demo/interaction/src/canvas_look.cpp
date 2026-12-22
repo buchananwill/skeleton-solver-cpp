@@ -1,3 +1,5 @@
+#include "canvas_arithmetic.h"
+
 #include <skeleton_solver/strong_value.h>
 
 #include <cmath>
@@ -26,7 +28,6 @@ inline constexpr double dash_gap = 4;
 inline constexpr double dash_period = dash_length + dash_gap;
 
 [[nodiscard]] class_size get_class_size(element_class drawn_as);
-[[nodiscard]] canvas_point get_point_along(canvas_point from, canvas_point direction, double distance);
 }
 
 stroke_width get_stroke_width(element_class drawn_as)
@@ -52,7 +53,7 @@ std::vector<canvas_segment> make_dashes(canvas_segment clipped)
     {
         return {};
     }
-    canvas_point const direction{.x = across / length, .y = down / length};
+    detail::canvas_direction const direction{canvas_point{.x = across / length, .y = down / length}};
     std::vector<canvas_segment> dashes;
     for (int place = 0; place * detail::dash_period < length; ++place)
     {
@@ -88,12 +89,6 @@ class_size get_class_size(element_class drawn_as)
         return {.stroke = stroke_width{0}, .resting = resting_dot{0}, .selected = selected_dot{0}};
     }
     return {.stroke = stroke_width{0}, .resting = resting_dot{0}, .selected = selected_dot{0}};
-}
-
-// std::fma fixes the one rounding that /fp:contract and -march=x86-64-v3 builds would otherwise choose for themselves.
-canvas_point get_point_along(canvas_point from, canvas_point direction, double distance)
-{
-    return {.x = std::fma(direction.x, distance, from.x), .y = std::fma(direction.y, distance, from.y)};
 }
 }
 }
