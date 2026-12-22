@@ -122,6 +122,7 @@ using case_filter_text = strong_value<struct case_filter_text_tag, std::string>;
 using open_path_text = strong_value<struct open_path_text_tag, std::string>;
 using save_path_text = strong_value<struct save_path_text_tag, std::string>;
 using viewer_message = strong_value<struct viewer_message_tag, std::string>;
+using case_list = std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure>;
 struct field_texts { case_filter_text filter; open_path_text open; save_path_text save; };
 struct viewer_state
 {
@@ -132,11 +133,11 @@ struct viewer_state
     screen_origin origin;             // the canvas's top left, of the last frame
     std::optional<vertex_drag> drag;
     id_labels labels{};
-    std::variant<std::vector<skeleton_solver_oracle::index_entry>, source_failure> cases;
+    case_list cases;
     field_texts fields;
     viewer_message message;
 };
-[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as); // starts the worker
+[[nodiscard]] viewer_state make_viewer_state(session const& opened, opening_kind opened_as, case_list cases); // starts the worker
 ```
 
 `demo/viewer/sdl_host.h`, in namespace `skeleton_solver_demo`
@@ -144,6 +145,8 @@ struct viewer_state
 ```cpp
 enum class renderer_choice { preferred, software };
 enum class window_status { open, closed };
+enum class window_visibility { hidden, shown };
+using frame_count = strong_value<struct frame_count_tag, std::uint64_t>;
 struct window_shutdown { void operator()(SDL_Window* window) const; };
 struct renderer_shutdown { void operator()(SDL_Renderer* renderer) const; };
 struct imgui_shutdown { void operator()(ImGuiContext* context) const; };
@@ -152,11 +155,14 @@ struct sdl_host                       // destroyed from the last member up
     std::unique_ptr<SDL_Window, window_shutdown> window;
     std::unique_ptr<SDL_Renderer, renderer_shutdown> renderer;
     std::unique_ptr<ImGuiContext, imgui_shutdown> imgui;
+    frame_count presented_frames;
 };
 [[nodiscard]] std::variant<sdl_host, source_failure> open_host(renderer_choice choice); // the window still hidden
 [[nodiscard]] window_status poll_events(sdl_host& host);
 void render_frame(sdl_host& host, viewer_state& state);
 void present_frame(sdl_host& host);
+[[nodiscard]] bool should_show_window(frame_count presented, window_visibility visibility);
+[[nodiscard]] window_status run_frame(sdl_host& host, viewer_state& state); // shows the window after the first
 ```
 
 `demo/viewer/panels.h`, in namespace `skeleton_solver_demo::detail`, each panel its own `.cpp`

@@ -71,3 +71,7 @@ target_link_libraries(skeleton_solver_demo_interaction
 add_executable(skeleton_svg skeleton_svg/main.cpp)
 target_link_libraries(skeleton_svg PRIVATE skeleton_solver_demo_replay)
 skeleton_solver_deploy_sanitizer_runtime(skeleton_svg)
+
+if(SKELETON_SOLVER_VIEWER)
+    add_subdirectory(viewer)
+endif()
