@@ -345,5 +345,9 @@ For the lead:
   not to be merged.
   - Not established: that WSL's hardware counters count (the writer's probe was refused by a hook and was not worked
     around), and that Google Benchmark or Tracy builds with the pinned toolchains.
+- **429. The user, 2026-12-22: Production-ready code is merged with its closing verification passed, and code "will
+  change" when planned work names it (node 18, question 1). Single-loop whole solves are also timed once node 7 is
+  complete, provisionally, and retimed after node 8.** The user: the figure should not shift dramatically, and if it
+  does the node asks why.
 
 ## Findings
