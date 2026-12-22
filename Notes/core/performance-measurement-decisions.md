@@ -2,7 +2,7 @@
 title: "Performance Measurement: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-22
 part_of: [performance-decisions.md]
 ---

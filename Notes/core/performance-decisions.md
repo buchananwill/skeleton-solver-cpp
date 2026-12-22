@@ -2,7 +2,7 @@
 title: "Performance: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-22
 part_of: [standalone-solver-roadmap.md]
 ---
