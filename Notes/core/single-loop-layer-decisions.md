@@ -106,6 +106,23 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
                                                   std::span<wavefront_ring const> rings);
 ```
 
+`solver/src/layer_resolution.h`, `solver/src/unaccepted_edges.h` (amended by SSC.D462)
+
+```cpp
+// layer_resolution.h: algorithm-complex-cases.ts resolveLayerEvents, resolvePairwise and resolveWhole
+using layer_borne = std::vector<std::vector<birth_token>>;     // each event's births, in resolution order
+using layer_merges = std::optional<std::vector<whole_merge>>;  // absent where the events are resolved pairwise
+struct layer_resolution { std::vector<collision_event> events; layer_merges merges; };
+step_result<layer_resolution> resolve_layer_events(solver_state const& state, std::span<wavefront_ring const> rings,
+                                                   std::span<collision_event const> window);
+step_result<layer_borne> resolve_pairwise(solver_state& state, layer_links& layer,
+                                          std::span<collision_event const> events);
+step_result<layer_borne> resolve_whole(solver_state& state, layer_links& layer,
+                                       std::span<collision_event const> events, std::span<whole_merge const> merges);
+// unaccepted_edges.h: the members not accepted, in the order given
+std::vector<edge_id> find_unaccepted(solver_state const& state, std::span<edge_id const> members);
+```
+
 ## 2. Decisions / Specification
 
 ### The links of a layer

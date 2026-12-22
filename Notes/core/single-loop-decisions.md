@@ -33,8 +33,9 @@ was run. Decision 4 is the user's ruling (SSC.D186).
 solver/include/skeleton_solver/   solve_skeleton.h, solve_skeleton_stepped.h
 solver/src/                       this spec:   solve_skeleton, solve_skeleton_stepped, solve_pipeline, solver_state,
                                                step_failure, step_driver, exterior_graph, edge_queries, graph_edits,
-                                               graph_denormalisation, wall_time, causality_check: each {h,cpp} as it
-                                               needs, the two public headers staying in include/
+                                               graph_denormalisation, wall_time, causality_check, solve_summary,
+                                               public_doubles: each {h,cpp} as it needs, the two public headers staying
+                                               in include/; step_input.h (amended by SSC.D464)
                                   events spec: the files its roster lists
 solver/CHANGELOG.md               one line under `### API changes`, naming the two headers and saying that holes are
                                   not yet solved
@@ -84,6 +85,7 @@ std::string_view describe_step_failure(step_failure_kind kind); // the diagnosti
 // step_failure.cpp (amended by SSC.D323): describe_step_failure is a bounds-checked index into a constexpr array of
 // {kind, description} rows, with a static_assert that its size is count, row i holds kind i, no description is empty
 // and no two are equal. A value with no row, count included, gets one fixed fallback sentence, and nothing is thrown.
+std::optional<diagnostic_kind> find_refusal_diagnostic(step_failure_kind kind); // (amended by SSC.D461)
 ```
 
 `solver/src/solver_state.h`
@@ -158,10 +160,10 @@ double distance_to_wall_line(graph const& solved, exterior_id wall, vector2 poin
 std::optional<exterior_id> find_dating_wall(graph const& solved, node_id dated);
 ```
 
-`solver/src/step_driver.h`
+`solver/src/step_input.h`, then `solver/src/step_driver.h`, which includes it (amended by SSC.D461)
 
 ```cpp
-struct step_input { std::vector<edge_id> members; };               // AlgorithmStepInput
+struct step_input { std::vector<edge_id> members; };               // step_input.h: AlgorithmStepInput
 struct step_output                                                 // AlgorithmStepOutput
 {
     std::vector<step_input> child_steps;
@@ -173,6 +175,7 @@ using step_observer = std::function<void(solver_state const&, std::span<step_inp
 step_limit make_step_limit(graph const& solved);
 step_output advance_steps(solver_state& state, std::span<step_input const> inputs); // stepAlgorithm
 void accept_closed_faces(solver_state& state);
+void apply_step_limit(graph const& solved, int steps_taken, step_limit limit, step_output& output);
 std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit, step_observer const& observer);
 ```
 
@@ -181,6 +184,27 @@ std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit
 ```cpp
 // solve_pipeline.h: solve-entry.ts solveSkeletonObserved
 solve_outcome solve_observed(std::span<vector2 const> outline, solve_options options, step_observer const& observer);
+```
+
+`solver/src/solve_summary.h`, `solver/src/public_doubles.h` (amended by SSC.D464)
+
+```cpp
+// solve_summary.h: solve-entry.ts summarise and its push helpers
+using boundary_reports = strong_value<struct boundary_reports_tag, std::vector<diagnostic>>;
+using solver_reports = strong_value<struct solver_reports_tag, std::vector<diagnostic>>;
+using causality_reports = strong_value<struct causality_reports_tag, std::vector<diagnostic>>;
+struct solve_reports
+{
+    boundary_reports boundary;
+    std::vector<step_failure_kind> failures;
+    solver_reports solver;
+    causality_reports causality;
+};
+std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& solved);
+bool is_complete(std::span<diagnostic const> gathered, graph const& solved);
+// public_doubles.h: decision 40's last pass
+void settle_public_doubles(graph& solved);
+void settle_public_doubles(std::span<diagnostic> reports);
 ```
 
 `solver/src/graph_denormalisation.h`
