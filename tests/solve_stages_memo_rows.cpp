@@ -87,11 +87,11 @@ void check_keys_follow_the_call_order()
     solver_state state = make_crossing_state();
     expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
                  {collision_type::interior_non_adjacent});
-    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{1});
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{std::size_t{1}});
     EXPECT_EQ(count_memoised(state, hand_instigator{5}, hand_target{4}), std::nullopt);
     expect_types(find_or_compute_collision(state, make_edge_pair(hand_instigator{5}, hand_target{4})),
                  {collision_type::interior_non_adjacent});
-    EXPECT_EQ(count_memoised(state, hand_instigator{5}, hand_target{4}), memo_count{1});
+    EXPECT_EQ(count_memoised(state, hand_instigator{5}, hand_target{4}), memo_count{std::size_t{1}});
     EXPECT_EQ(state.memo.events.size(), 2U);
 }
 
@@ -118,7 +118,7 @@ void check_acceptance_is_asked_afresh(acceptance_row const& row)
                  {collision_type::interior_non_adjacent});
     state.accepted[static_cast<std::size_t>(row.accepted_edge)] = true;
     expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
-    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{1});
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{std::size_t{1}});
 }
 
 // Events 31: an empty answer is held, so turning the second ray back towards the first does not show.
@@ -126,7 +126,7 @@ void check_an_empty_answer_is_memoised()
 {
     solver_state state = make_diverging_state();
     expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
-    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{0});
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{5}), memo_count{std::size_t{0}});
     skeleton_solver::detail::get_edge(state.graph, edge_id{5}).basis = point(0.5, -0.5);
     expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{5})));
     expect_types(collide_interior_edges(state, make_edge_pair(hand_instigator{4}, hand_target{5})),
@@ -138,7 +138,7 @@ void check_a_wall_target_of_a_calm_instigator_is_memoised_empty()
 {
     solver_state state = make_crossing_state();
     expect_no_events(find_or_compute_collision(state, make_edge_pair(hand_instigator{4}, hand_target{1})));
-    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{1}), memo_count{0});
+    EXPECT_EQ(count_memoised(state, hand_instigator{4}, hand_target{1}), memo_count{std::size_t{0}});
 }
 
 // Events 30: with wall 2 accepted the next call differs, as it prices the splits afresh, and nothing is held.
