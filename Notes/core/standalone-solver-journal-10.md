@@ -545,5 +545,9 @@ For the lead:
   built next session (SSC.D472's gap).** For the recurring C4365 (SSC.D469), the first thing tried is a clang-tidy query
   check that matches the construction of a `std::optional` of an unsigned type from a signed argument, proved against
   the past failures; the user asked whether a query can catch it (SSC.D173).
+- **474. Wave 3 at 26278d9 is green on all three closing presets (7,463 each, none red, pictures identical, `check`
+  passing), and only `viewer check` fails: an accidental-type-pun static_assert at viewer_pun_checks.cpp:20.** It goes
+  to a small repair. Nothing merges until the frame check has run. Record:
+  Saved/Reviews/wave-3-integration/record-joined-2.md.
 
 ## Findings
