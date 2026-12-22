@@ -11,13 +11,12 @@ part_of: [performance-decisions.md]
 
 This component spec of node 18, Performance, fixes how the [performance spec](./performance-decisions.md)
 ("performance n") measures: the inputs, the harness over Google Benchmark, Tracy, the `bench` operation, and the
-experimental branches with their `check-full` rule (SSC.D416 to SSC.D423). It changes nothing in the library, so it can
-be built and completed before node 12. It fixes declarations (§1, in code blocks) and behaviour (§2, in numbered
-requirements), and carries no function bodies.
+experimental branches with their `check-full` rule (SSC.D416 to SSC.D423, SSC.D430 to SSC.D433, SSC.D436). It changes
+nothing in the library, so it can be built and completed before node 12. It fixes declarations (§1, in code blocks) and
+behaviour (§2, in numbered requirements), and carries no function bodies.
 
 *(documented)* is a claim of public documentation, *(observed)* a read-only look at this machine on 2026-12-22, and
-*(unverified)* what was not tried. Nothing was downloaded, installed or built. The open questions are the
-[performance spec](./performance-decisions.md)'s §5, and a decision that rests on one names it.
+*(unverified)* what was not tried. No tool was downloaded, installed or built for this spec.
 
 ## 1. Type Roster
 
@@ -35,7 +34,14 @@ Scripts/test_benchmark.py                 its tests, run by `tooling`
 Scripts/experiment_rule.py                check-full's finding for the experiment prefix
 Scripts/test_experiment_rule.py           its tests, run by `tooling`
 Scripts/dev.py                            gains `bench`; `check-full` gains the finding
-CLAUDE.md                                 the Branches line, and the `bench` row worded with the user (SSC.D423)
+CLAUDE.md                                 the Branches line (SSC.D436), and the `bench` row worded with the user
+                                          (SSC.D423)
+```
+
+**Under `build/`, never committed**
+
+```text
+build/bench_python/                       the Python environment of compare.py (SSC.D431)
 ```
 
 **Only on experimental branches**
@@ -100,6 +106,8 @@ void tally_work(work_kind kind);
 ```python
 ROUNDS = 3
 REPETITIONS_PER_ROUND = 5
+COMPARE_ENVIRONMENT = "build/bench_python"
+COMPARE_REQUIREMENTS = ("numpy==2.5.4", "scipy==1.18.1")
 MODE_PRESETS = {
     "cited": ("windows_clang", "windows_msvc"),
     "fused": ("windows_clang", "windows_msvc", "windows_clang_fma", "windows_msvc_fma"),
@@ -161,7 +169,7 @@ def experiment_findings(root: Path) -> list[Finding]: ...
 ### The harness
 
 8. **Google Benchmark is the timer, the repeater and the comparison** (SSC.D418). The harness has no timer or
-   statistical test of its own, and compares through the tool's `compare.py` (performance question 3).
+   statistical test of its own, and compares through the tool's `compare.py` (SSC.D431).
 9. **The harness times real time**, because on Windows the tool's CPU time comes from `GetThreadTimes` *(documented)*,
    whose tick is too coarse for a kernel *(unverified)*.
 10. **The harness calls public functions, and private ones through the include path the tests use.** It never declares
@@ -171,83 +179,94 @@ def experiment_findings(root: Path) -> list[Finding]: ...
 12. **A timed pass only keeps each result observed**, so that no compiler can drop a solve and no hashing is timed.
 13. **Each case's digest is taken in a separate untimed launch.** It covers every bit of the returned numbers and ids
     of every section and kernel, the refusal kind, completeness, and every snapshot of a stepped solve.
-14. **`solver/` gains no include, name or option for any tool** (scope 44). A benchmark build force-includes
+14. **`solver/` gains no include, name or option for a measurement tool** (scope 44). A benchmark build force-includes
     `experiment_hooks.h` from outside, which is also what the source checks on includes allow.
 15. **Tracy builds are on demand, bound to localhost and without broadcast.** By default the client records from launch
     and announces itself on the network *(documented)*. Traces stay out of git (SSC.D419).
-16. **The tools are fetched only by a benchmark build**, at a pinned release and SHA-256, after the user approves the
-    download (performance question 2). The fifteen presets and the viewer's ordinary build never fetch or compile them.
-17. **`check` lints the harness as it lints other tools, except that clang-tidy on a file needing a fetched header runs
+16. **The tools are downloaded for development only, by a benchmark build alone, each pinned by release and SHA-256**
+    (SSC.D430): Google Benchmark v1.10.0, and Tracy v0.15.1 with its matching viewer binary. The fifteen presets and
+    the viewer's ordinary build never fetch or compile them.
+17. **`compare.py` runs in a Python environment of its own, `build/bench_python`** (SSC.D431), which `bench` creates
+    with numpy 2.5.4 and scipy 1.18.1. The system Python's numpy 1.26.4 and scipy 1.12.0 stay as they are.
+18. **`check` lints the harness as it lints other tools, except that clang-tidy on a file needing a fetched header runs
     in `bench`**, as the viewer's window files are left to `viewer check`.
 
 ### `bench`
 
-18. **`bench` takes a mode and at most one experiment, never a flag.** It builds in `build/bench/<preset>/<variant>`
+19. **`bench` takes a mode and at most one experiment, never a flag.** It builds in `build/bench/<preset>/<variant>`
     with the preset's own flags and the pinned toolchain.
-19. **Each mode has one purpose**:
+20. **Each mode has one purpose**:
     - `cited`: timings for a decision, on both presets;
     - `fused`: the same with both fusing presets beside them, for the guard;
     - `counters`: cycles, instructions and branch misses through libpfm in WSL, for explanation only;
     - `bits`: digests, and tallies where the experiment takes them, on every preset, ARM64 under QEMU included, with no
       timing;
     - `trace`: the harness and the viewer built with Tracy, printed as paths for a person to run, the GUI included.
-20. **An experiment's variant differs from the baseline by one macro alone**, which `bench` derives from the prefix and
+21. **libpfm is to be installed in WSL for the counters** (SSC.D433). They are unproved until seen to count, so
+    `counters` first runs a fixed loop at two lengths, and accepts counts only if they are non-zero and grow with the
+    length.
+22. **Counters are recorded on Windows only for a gap that nothing else explains, and by the user** (SSC.D433). `bench`
+    has no mode for it, and decisions still cite the Windows presets' times.
+23. **An experiment's variant differs from the baseline by one macro alone**, which `bench` derives from the prefix and
     the name in upper case.
-21. **An experiment that no source tests is INCOMPLETE**, because a misspelt name would time the baseline twice.
-22. **`cited` and `fused` also time a unity baseline, one unit of the unmodified sources**, if performance question 4
-    is approved. It copies no source, and its digests must equal the baseline's.
-23. **A timing is 15 repetitions: 3 rounds of 5.** Each round launches the variants in one order, baseline first, with
+24. **An experiment that no source tests is INCOMPLETE**, because a misspelt name would time the baseline twice.
+25. **`cited` and `fused` also time a unity baseline, one unit of the unmodified sources, beside the directive
+    experiments** (SSC.D432), because placement alone cost about 4 times on kernels (SSC.F115) and no directive can
+    express it. It copies no source, and its digests must equal the baseline's.
+26. **A timing is 15 repetitions: 3 rounds of 5.** Each round launches the variants in one order, baseline first, with
     Google Benchmark's random interleaving within a launch, so that drift falls on all alike.
-24. **The report opens with the conditions, one per line**: commit and cleanliness, mode, preset, experiment, compiler
+27. **The report opens with the conditions, one per line**: commit and cleanliness, mode, preset, experiment, compiler
     id and version, both CMake flag strings, the tools' versions, processor, logical processors, operating system,
     repetitions, and the words `not pinned, not prioritised`. The same fields go into the JSON's context.
-25. **The report then gives median, minimum, maximum, spread and ratio per measurement and variant, then the count of
+28. **The report then gives median, minimum, maximum, spread and ratio per measurement and variant, then the count of
     changed digests.** A ratio below 1 is faster than the baseline.
-26. **A gain is claimed only where the median falls and `compare.py`'s U test gives p below 0.05 on both cited
+29. **A gain is claimed only where the median falls and `compare.py`'s U test gives p below 0.05 on both cited
     presets.** The spread is printed beside it, and a gain inside the spread is marked so.
-27. **Speed never decides the verdict.**
-28. **`bench` fails on three digest differences**: between one variant's rounds, between presets for the baseline, and
+30. **Speed never decides the verdict.**
+31. **`bench` fails on three digest differences**: between one variant's rounds, between presets for the baseline, and
     between the unity baseline and the baseline. An experiment's changed digests are reported and do not fail.
-29. **`bench` ends INCOMPLETE for** a failed build, a failed launch, an unreadable corpus, an unknown mode or
+32. **`bench` ends INCOMPLETE for** a failed build, a failed launch, an unreadable corpus, an unknown mode or
     experiment, missing JSON, or counters that `counters` asked for and did not get.
-30. **A performance decision cites `windows_clang` and `windows_msvc` together, with the fusing variants when the guard
+33. **A performance decision cites `windows_clang` and `windows_msvc` together, with the fusing variants when the guard
     is the subject** (SSC.D422), each through a journal finding that names its `perf/` tag.
-31. **`build/` holds every report, and nothing under it is cited.**
+34. **`build/` holds every report, and nothing under it is cited.**
 
 ### Experimental branches
 
-32. **Comparisons are preprocessor directives on experimental branches, and no solver source is copied or swapped**
+35. **Comparisons are preprocessor directives on experimental branches, and no solver source is copied or swapped**
     (SSC.D416).
-33. **Branches are `experiment/<slug>`, and `experiment/profile-directives` is the standing one**, holding the
+36. **Branches are `experiment/<slug>`, and `experiment/profile-directives` is the standing one**, holding the
     `profile_zones` and `work_tally` experiments (SSC.D417).
-34. **`feature/standalone-solver` merges down into an experimental branch, and never the reverse.**
-35. **A winner is rewritten as a clean change on an ordinary feature branch**, never merged or cherry-picked.
-36. **A loser is deleted in place once its figures are recorded and tagged** (SSC.D416, SSC.D417).
-37. **Every experiment has its own `SKELETON_EXPERIMENT_` macro, off by default.** Only the benchmark build defines one,
+37. **`feature/standalone-solver` merges down into an experimental branch, and never the reverse.**
+38. **A winner is copied, without its directives, onto an ordinary feature branch as a clean change** (SSC.D436), never
+    merged or cherry-picked.
+39. **A loser is deleted in place once its figures are recorded and tagged** (SSC.D416, SSC.D417).
+40. **Every experiment has its own `SKELETON_EXPERIMENT_` macro, off by default.** Only the benchmark build defines one,
     so a checkout with none defined compiles the feature line's code.
-38. **A source only tests an experiment's macro with `#if defined`, and never `#define`s one**, because lint holds a
+41. **A source only tests an experiment's macro with `#if defined`, and never `#define`s one**, because lint holds a
     defined macro to the `SKELETON_SOLVER_` prefix. Every hook stands inside such a test.
-39. **Experimental branches hold only directives, zones, tallies and recorded results** (SSC.D423). The harness,
+42. **Experimental branches hold only directives, zones, tallies and recorded results** (SSC.D423). The harness,
     `bench`, the hooks, and every journal, finding, issue, spec and study are on the feature line (SSC.D420).
-40. **Each experimental branch runs in its own worktree** (SSC.D421). Builds and results stay there, and notes are
+43. **Each experimental branch runs in its own worktree** (SSC.D421). Builds and results stay there, and notes are
     written only in the checkout that is on the feature line.
-41. **Results are committed on the experimental branch just before their tag** (SSC.D419): the JSON and digests from a
+44. **Results are committed on the experimental branch just before their tag** (SSC.D419): the JSON and digests from a
     clean commit, which the JSON names with machine, compiler and preset. An unclean tree's figures are never recorded.
-42. **The baseline audit's results are recorded the same way on the standing branch, straight after the merge down**,
+45. **The baseline audit's results are recorded the same way on the standing branch, straight after the merge down**,
     since with no macro defined it compiles the feature line's code.
-43. **Each measured commit gets an annotated `perf/<name>` tag on its results commit**, which adds only results to the
+46. **Each measured commit gets an annotated `perf/<name>` tag on its results commit**, which adds only results to the
     measured code. The tag is never moved, and it is pushed only with the user's agreement.
-44. **`check-full` fails on `SKELETON_EXPERIMENT_` in any tracked or unignored file other than Markdown, files under
+47. **`check-full` fails on `SKELETON_EXPERIMENT_` in any tracked or unignored file other than Markdown, files under
     `Notes/` and Python under `Scripts/`**, which must spell the rule. The finding cannot be waived.
-45. **`check` and `verify` allow the prefix**, so an experimental branch can still pass both.
-46. **The rule and [CLAUDE.md](../../CLAUDE.md)'s line land with the harness, as node 18's first change** (SSC.D417).
-47. **The Branches section's line reads** (performance question 7): "Performance experiments run on
-    `experiment/<slug>` branches in their own worktrees, behind `SKELETON_EXPERIMENT_` macros: the feature line merges
-    into them, they never merge back, and `check-full` refuses the prefix."
+48. **`check` and `verify` allow the prefix**, so an experimental branch can still pass both.
+49. **[CLAUDE.md](../../CLAUDE.md)'s line lands with the check that enforces it** (SSC.D436), and both with the
+    harness, as node 18's first change (SSC.D417).
+50. **The Branches section's line reads** (SSC.D436): "Performance experiments run on `experiment/<slug>` branches in
+    their own worktrees, behind `SKELETON_EXPERIMENT_` macros: the feature line merges into them, they never merge back,
+    and `check-full` refuses the prefix. A winner is copied, without its directives, onto an ordinary feature branch."
 
 ### The tools as checked
 
-48. **The tools fit as follows** *(documented)*, and no build of any was tried here *(unverified)*:
+51. **The tools fit as follows** *(documented)*, and no build of any was tried here *(unverified)*:
 
     | | [Google Benchmark](https://github.com/google/benchmark) | [Tracy](https://github.com/wolfpld/tracy) | [ISPC](https://github.com/ispc/ispc) |
     |---|---|---|---|
@@ -255,18 +274,18 @@ def experiment_findings(root: Path) -> list[Finding]: ...
     | Licence | Apache-2.0 | BSD-3-Clause | BSD-3-Clause |
     | Needs | C++17 to build, CMake 3.13 | C++11, CMake 3.13, threads; MSVC, GCC or clang | its own compiler |
     | Gives | [JSON, context, repetitions, interleaving and user counters](https://github.com/google/benchmark/blob/main/docs/user_guide.md), and [comparison](https://github.com/google/benchmark/blob/main/docs/tools.md) of two JSON files | [zones, sampling, memory events and capture from a running program](https://github.com/wolfpld/tracy/releases/download/v0.15.1/tracy.pdf) | [vector kernels with a C interface](https://ispc.github.io/ispc.html) |
-    | Fit with C++20, CMake 3.24 and the pinned toolchains | meets the stated needs; exceptions can be off; its tests, install and warnings-as-errors are to be off | meets the stated needs; nothing is said about exceptions or RTTI off | not installed; its default contraction and NEON doubles are not established |
+    | Fit with C++20, CMake 3.24 and the pinned toolchains | meets the stated needs; exceptions can be off; its tests, install and warnings-as-errors are to be off | meets the stated needs; nothing is said about exceptions or RTTI off | waits until the vectorisation study names a first kernel (SSC.D430); FMA is disabled by `--opt=disable-fma`, and NEON doubles are not established |
     | To try first | `compare.py` over merged rounds, the ARM64 and sanitised builds | a build under this repository's build mode | a kernel's bits on every target |
-    | Other needs | `compare.py`: numpy 2.5.4 and scipy 1.18.1 | the viewer binary | - |
+    | Other needs | `compare.py`: numpy 2.5.4 and scipy 1.18.1, in their own environment (SSC.D431) | the matching viewer binary (SSC.D430) | - |
 
-49. **Hardware counters are obtainable as follows**:
+52. **Hardware counters are obtainable as follows**:
 
     | Where | What | Limit |
     |---|---|---|
     | Windows, Google Benchmark | none: [its counters](https://github.com/google/benchmark/blob/main/docs/perf_counters.md) need libpfm and Linux's perf events *(documented)* | - |
     | Windows, Tracy | none: hardware sampling is for Linux and WSL 2 only *(documented)* | call-stack sampling works on Windows with elevation *(documented)* |
     | Windows, [WPR and xperf](https://learn.microsoft.com/en-us/windows-hardware/test/wpt/recording-pmu-events) | both are installed here, and `wpr -pmcsources` lists total cycles, retired instructions, branch mispredictions and cache misses *(observed)* | a system-wide recording read afterwards, six sources at most *(observed)*; elevation to record *(unverified)* |
-    | WSL 2 | the kernel binds AMD's Family 17h PMU driver and lists cycles, instructions, branch and cache events *(observed)*; Tracy's manual says they can be read there *(documented)* | `perf` and libpfm are not installed *(observed)*, and no counter was opened *(unverified)*; [Microsoft](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/manage/performance-monitoring-hardware) documents guest counters as off by default, and enabling them for Intel alone |
+    | WSL 2 | the kernel binds AMD's Family 17h PMU driver and lists cycles, instructions, branch and cache events *(observed)*; Tracy's manual says they can be read there *(documented)* | libpfm is approved and, like `perf`, not yet installed *(observed)*, and that the counters count is unproved *(unverified)*; [Microsoft](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/manage/performance-monitoring-hardware) documents guest counters as off by default, and enabling them for Intel alone |
     | ARM64 under QEMU | none | emulated, so neither times nor counts mean anything |
 
 ## 3. Deferred (explicitly out of scope)
@@ -276,6 +295,8 @@ def experiment_findings(root: Path) -> list[Finding]: ...
 - Pinning or raising priority: the report shows spread and minimum and does not pretend to control the machine.
 - A link-time-optimised baseline: the unity baseline already prices inlining across sources.
 - A comparison with the TypeScript's speed: the two runtimes have different floors.
+- An ISPC experiment in `bench`, with the files it puts on an experimental branch: added by amendment once the
+  vectorisation study names a first kernel, as ISPC waits until then (SSC.D430).
 
 ## 4. Retirement
 

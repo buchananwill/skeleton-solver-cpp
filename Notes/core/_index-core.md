@@ -61,7 +61,7 @@ date: 2026-12-17
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
 - [Performance](./performance-decisions.md): node 18's spec, proposed: the baseline audit, the lower bounds, the four
-  studies, what starts before parity and the questions for the user.
+  studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, proposed: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or

@@ -14,8 +14,8 @@ Each node gets its own decision spec before code is written. The order is an est
 
 It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug.
 **Nodes 13 to 18 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
-faster. Node 18 is last by number alone: its measuring may start before parity (SSC.D415), and its changes follow
-node 12.
+faster. Node 18's measuring may start before parity (SSC.D415), and its changes follow the first release, node 17
+(SSC.D438).
 
 1. **Foundation.** The two layers (`solver/`, vendorable alone, and `demo/`, which depends on it and never the reverse),
    CMake targets, presets, warnings, the self-guarding floating point, the test harness with known reds held by
@@ -111,8 +111,9 @@ node 12.
     gives each timing an expected lower bound to compare it with. Four studies then propose: what determinism costs and
     what a weaker claim or a narrower domain could offer, refactors that take work out of hot loops, whether the layers
     repeat calculations, and where code could vectorise, by the compiler or as ISPC kernels. Measuring starts before
-    parity on code that is production-ready and that no later node will change (SSC.D415). The changes wait for node 12,
-    because C++ has a different performance floor for algorithm design, and each is ruled before it is made.
+    parity on code that is production-ready and that no later node will change (SSC.D415). The changes leave TypeScript
+    parity behind, because C++ has a different performance floor for algorithm design. They wait for node 17, which
+    does not wait for this node (SSC.D438), and each is ruled before it is made.
     *Exit:* every section has a measured time beside its lower bound on clang and MSVC, every proposal of the four
     studies has a ruling, and every approved change has merged with its effect on output proved or recorded.
 
@@ -162,4 +163,4 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 15 | Parcels | None | Not started. | Node 12. |
 | 16 | Godot package | None | Not started. | Node 12. |
 | 17 | First release | None | Not started. | Nodes 13 to 16. |
-| 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (proposed) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | The spec's approval and questions, then approval of the tools' downloads. Measuring the numeric and boundary code waits on no node, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 12. |
+| 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (proposed) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | The specs' approval. The questions are answered (SSC.D429 to SSC.D438). Measuring the numeric and boundary code waits on no node, single-loop whole solves are timed provisionally after node 7, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 17. |
