@@ -120,6 +120,14 @@ add_executable(skeleton_solver_tests
     interactive_demo_edit_vertex_rows.cpp
     interactive_demo_edit_loop_rows.cpp
     interactive_demo_edit_weight_rows.cpp
+    interactive_demo_session_tests.cpp
+    interactive_demo_session_history_tests.cpp
+    interactive_demo_session_kept_tests.cpp
+    interactive_demo_session_preview_tests.cpp
+    interactive_demo_session_opening_tests.cpp
+    interactive_demo_session_position_tests.cpp
+    interactive_demo_session_selecting_tests.cpp
+    interactive_demo_session_records.cpp
     interactive_demo_mapping_tests.cpp
     interactive_demo_camera_tests.cpp
     interactive_demo_camera_rows.cpp

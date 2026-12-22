@@ -2,6 +2,7 @@
 #include "expect_read.h"
 #include "interactive_demo_rows.h"
 #include "planted_text.h"
+#include "scratch_directory.h"
 #include "solve_input_bits.h"
 #include "source_failure_message.h"
 #include "test_registry.h"
@@ -22,18 +23,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-// A directory made for one row and removed with it; its name is taken with the directory, so that no other run of the
-// same row can share it.
-struct scratch_directory
-{
-    std::filesystem::path path; // empty where no directory could be made
-
-    explicit scratch_directory(std::string const& row);
-    scratch_directory(scratch_directory const&) = delete;
-    scratch_directory& operator=(scratch_directory const&) = delete;
-    ~scratch_directory();
-};
-
 using saving_body = std::function<void(std::filesystem::path const& directory)>;
 
 struct saving_row

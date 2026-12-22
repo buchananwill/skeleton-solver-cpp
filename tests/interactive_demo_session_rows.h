@@ -1,0 +1,49 @@
+#pragma once
+
+#include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/vector2.h>
+
+#include <cstddef>
+#include <optional>
+#include <skeleton_solver_demo/edit.h>
+#include <skeleton_solver_demo/selection.h>
+#include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/solve_input.h>
+#include <skeleton_solver_oracle/case_record.h>
+#include <string>
+
+namespace skeleton_solver_tests::detail
+{
+// Each registers the rows of one part of `skeleton.interactive_demo.session`.
+void add_history_rows();
+void add_kept_selection_rows();
+void add_preview_rows();
+void add_opening_rows();
+void add_position_rows();
+void add_origin_rows();
+void add_selecting_rows();
+
+// Recorded graphs are told apart by their number of exterior nodes, which a row reads back as the shown graph's mark.
+inline constexpr int result_mark = 99;
+inline constexpr int first_snapshot_mark = 10;
+
+// The square, solved in three snapshots marked 10, 11 and 12 and a result marked 99, whose diagnostics are, in order,
+// one at node 7, one at edge 5 and one with no element, and whose first failed snapshot lies beyond the snapshots.
+[[nodiscard]] skeleton_solver_oracle::case_record make_solved_record();
+// The same record with this many snapshots, marked from 10.
+[[nodiscard]] skeleton_solver_oracle::case_record make_solved_record_of(std::size_t snapshot_count);
+// The square, refused as this.
+[[nodiscard]] skeleton_solver_oracle::case_record make_refused_record(skeleton_solver::input_refusal refusal);
+
+// Moving this vertex of loop 0 to the point.
+[[nodiscard]] skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position);
+// The square of the edit rows, with this vertex of its outline at the point.
+[[nodiscard]] skeleton_solver_demo::solve_input make_square_moved(int vertex, skeleton_solver::vector2 position);
+
+// The number of snapshots of the outcome the session shows, or nothing where it shows none or a refusal.
+[[nodiscard]] std::optional<std::size_t> get_shown_snapshot_count(skeleton_solver_demo::session const& shown);
+// The mark of the graph the session shows, or nothing where it shows none.
+[[nodiscard]] std::optional<int> get_shown_mark(skeleton_solver_demo::session const& shown);
+// The selection as `none`, `loop 0`, `vertex 0 2`, `edge 0 1`, `node 7` or `graph edge 5`.
+[[nodiscard]] std::string describe_selection(skeleton_solver_demo::selection const& chosen);
+}
