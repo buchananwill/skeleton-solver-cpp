@@ -357,5 +357,8 @@ For the lead:
   1.12.0, which the pinned environment leaves alone.
 - **432. The user, 2026-12-22: The harness also times a unity build of the unmodified sources, beside the directive
   experiments, and its output digests must equal the baseline's (node 18, question 4).**
+- **433. The user, 2026-12-22: libpfm is installed in WSL for hardware counters, and counters are recorded on Windows
+  only for a gap nothing else explains, run by the user (node 18, question 5).** Decisions still cite the Windows
+  presets' times. That WSL's counters count is still unproved.
 
 ## Findings
