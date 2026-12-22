@@ -287,5 +287,15 @@ For the lead:
   and the harness makes no swapped copies of solver sources (the benchmark spec's question 2).** The loser is deleted in
   place and the directives never reach main. Branch naming, the merge-down routine and how the rule is enforced are
   under discussion.
+- **417. The user, 2026-12-22: The experiment scheme of SSC.D416 is fixed.**
+  - Branches are `experiment/<slug>`; the standing one is `experiment/profile-directives`.
+  - `feature/standalone-solver` merges down into it, never the reverse. A winner is rewritten as a clean change on an
+    ordinary feature branch, never merged or cherry-picked.
+  - Every experiment has its own macro, off by default, named with the prefix `SKELETON_EXPERIMENT_`.
+  - Each measured commit gets an annotated tag `perf/<name>`. Losers are deleted once their figures are recorded and
+    tagged.
+  - `check-full` fails when the prefix appears in the code; `check` allows it.
+  - The CLAUDE.md Branches section gains one line for it. The line and the `check-full` rule land with the performance
+    node's first change.
 
 ## Findings
