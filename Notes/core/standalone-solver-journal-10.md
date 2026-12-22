@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 10 Journal
 
-**This is the head of the thread**, continuing [session 9](standalone-solver-journal-09.md). Decisions continue at 410
-and findings at F139, cited project-wide as SSC.D410 and SSC.F139.
+**Superseded as head by [session 11](standalone-solver-journal-11.md),** closed at a new session, opened after session
+10's close on 2026-12-22 with decision 489 and finding F139. Continues [session 9](standalone-solver-journal-09.md).
+Decisions continue at 410 and findings at F139, cited project-wide as SSC.D410 and SSC.F139.
 
 ## Reading order for a fresh context
 
