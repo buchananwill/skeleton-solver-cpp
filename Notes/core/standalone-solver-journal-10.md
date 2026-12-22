@@ -581,6 +581,10 @@ For the lead:
   textured anti-aliasing is sampled at the nearest texel by SDL's software renderer; two rows (`find_faded_fill`,
   `find_thin_edge`) cover it. Left open: mark rings still use `AddCircle`; decision 25 of the holed proof spec still
   expects `unresolved` stubs; the double-click row depends on real time.
+- **483. The frame check's thin-edge row asks for 0.7 of the expected ink, not 0.85.** At a32ff35 the top-left 45-degree
+  edge holds 1.75 of 2.12 pixels (0.83); the fault the row exists for held 1.0 to 1.3 (at most 0.61), so 0.7 still fails
+  it. The 0.85 was never measured against a correct frame. The remaining unevenness in line weight is taken to be SDL's
+  software rasteriser, unconfirmed: the user's `viewer run` on the GPU renderer is where it is checked.
 
 ## Findings
 
