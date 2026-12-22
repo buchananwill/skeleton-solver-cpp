@@ -385,5 +385,8 @@ For the lead:
 - **437. The user, 2026-12-22: Any offer of less determinism is an explicit opt-in, with today's claim as the default
   (node 18, question 8).** The user's expectation, to test: the algorithm is cubic overall and is made of serialised
   ordering decisions, so relaxing determinism is unlikely to win much that a unity build does not.
+- **438. The user, 2026-12-22: The first release does not wait for the performance node: release first, optimise after
+  (node 18, question 9).** All nine of the spec's questions are answered (SSC.D429 to SSC.D437), and the specs are
+  revised to them before they are approved and merged.
 
 ## Findings
