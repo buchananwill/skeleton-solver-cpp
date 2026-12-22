@@ -47,5 +47,8 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_interactive_demo_tests();
     skeleton_solver_tests::add_oracle_reader_outcome_tests();
     skeleton_solver_tests::add_oracle_reader_solve_index_tests();
+    skeleton_solver_tests::add_solve_steps_tests();
+    skeleton_solver_tests::add_solve_sound_tests();
+    skeleton_solver_tests::add_single_loop_tests();
     return RUN_ALL_TESTS();
 }

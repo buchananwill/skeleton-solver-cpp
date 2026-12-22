@@ -101,3 +101,20 @@ The input completes with **no causality violation**: no interior edge runs backw
 - `packages/core/tests/straight-skeleton/along-edge-jitter-known-failures.test.ts`, "carries one MOVED AND FLAGGED
   cell", which pins one offset and one direction violation. That signature is evidence for this note and is not ported
   as an expectation.
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_l_k2_s55433`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_l_k8_s47514`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k4_s7919`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k4_s47514`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k6_s15838`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k8_s63352`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k9_s63352`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s15838`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s23757`
+- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s63352`

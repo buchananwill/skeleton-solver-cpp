@@ -53,3 +53,19 @@ Upstream has no issue note of its own for this: the search was of its `ISSUE-ske
 - `packages/core/tests/straight-skeleton/coaxial-lane.test.ts`, which pins the completion firing on this fixture at the
   default floor. That signature is evidence for this note and is not ported as an expectation.
 - `docs/notes/ISSUE-skeleton-edge-accepted-before-its-face-closes.md` records that its own cure left this input failing.
+
+## The reversed loop
+
+The family case `roster_reversed/single_offset_cross_junction`, the same outline wound the other way, stops the same
+way in upstream's record at `6ae0121`: `coaxial-completion`, `step-failure`, `unresolved-edges`, with edges 26 and 32
+left without a target.
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound.corpus.single_offset_cross_junction`
+- `skeleton.solve_sound.corpus.sweep_corpus_corpus_0_000001_offset_cross_junction`
+- `skeleton.solve_sound.family.roster_reversed_single_offset_cross_junction`

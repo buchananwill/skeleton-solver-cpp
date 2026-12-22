@@ -1,0 +1,90 @@
+#include "solve_case_list.h"
+
+#include "corpus_read.h"
+
+#include <algorithm>
+#include <optional>
+#include <skeleton_solver_oracle/case_record.h>
+#include <skeleton_solver_oracle/index_entry.h>
+#include <skeleton_solver_oracle/solve_index.h>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace skeleton_solver_tests::detail
+{
+void add_corpus_cases(std::vector<listed_case>& listed);
+void add_family_cases(std::vector<listed_case>& listed);
+[[nodiscard]] case_shape find_corpus_shape(skeleton_solver_oracle::suite_name const& suite);
+[[nodiscard]] index_mark find_corpus_mark(skeleton_solver_oracle::case_roster roster);
+
+std::vector<listed_case> list_solve_cases()
+{
+    std::vector<listed_case> listed;
+    add_corpus_cases(listed);
+    add_family_cases(listed);
+    return listed;
+}
+
+std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed)
+{
+    return read_parsed(listed.record.value, skeleton_solver_oracle::read_case);
+}
+
+std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id)
+{
+    auto const found = std::ranges::find_if(listed, [id](listed_case const& each) { return each.id.value == id; });
+    return found == listed.end() ? std::nullopt : std::optional{*found};
+}
+
+std::string_view spell(case_origin origin)
+{
+    return origin == case_origin::corpus ? "corpus" : "family";
+}
+
+void add_corpus_cases(std::vector<listed_case>& listed)
+{
+    for (skeleton_solver_oracle::index_entry const& entry : read_committed_index())
+    {
+        listed.push_back({.id = solve_case_id{skeleton_solver_oracle::make_case_id(entry)},
+                          .origin = case_origin::corpus,
+                          .shape = find_corpus_shape(entry.suite),
+                          .mark = find_corpus_mark(entry.roster),
+                          .record = case_file_path{skeleton_solver_oracle::make_case_path(entry)},
+                          .trace = trace_file_path{skeleton_solver_oracle::make_trace_path(entry)}});
+    }
+}
+
+void add_family_cases(std::vector<listed_case>& listed)
+{
+    std::optional<std::vector<skeleton_solver_oracle::solve_case_entry>> const entries =
+        read_parsed("solve/index.txt", skeleton_solver_oracle::read_solve_index);
+    if (!entries)
+    {
+        return;
+    }
+    for (skeleton_solver_oracle::solve_case_entry const& entry : *entries)
+    {
+        listed.push_back({.id = solve_case_id{entry.family.value + "_" + entry.name.value},
+                          .origin = case_origin::family,
+                          .shape = entry.family.value == "unwound" ? case_shape::unwound : case_shape::single_loop,
+                          .mark = entry.deviation ? index_mark::deviation : index_mark::none,
+                          .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
+                          .trace = trace_file_path{skeleton_solver_oracle::make_solve_trace_path(entry)}});
+    }
+}
+
+case_shape find_corpus_shape(skeleton_solver_oracle::suite_name const& suite)
+{
+    if (suite.value == "holed")
+    {
+        return case_shape::holed_roster;
+    }
+    return suite.value == "sweep_holed" ? case_shape::holed_sweep : case_shape::single_loop;
+}
+
+index_mark find_corpus_mark(skeleton_solver_oracle::case_roster roster)
+{
+    return roster == skeleton_solver_oracle::case_roster::known_defect ? index_mark::known_defect : index_mark::none;
+}
+}

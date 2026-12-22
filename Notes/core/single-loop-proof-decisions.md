@@ -162,8 +162,9 @@ tests/oracle/solve/index.txt
 7. **A case's bits are a green test's expectation only where nothing marks it wrong** (oracle 49, SSC.D77): it is not
    on the known-defect roster, no issue note names it, and upstream's record passes the soundness rules below. A
    refused case's expectation is its refusal.
-8. **The expected green step rows of the corpus number 679**: 714 less the roster's 7 and the 28 other cases that
-   signal trouble *(inferred; a case that upstream records as clean and that fails soundness lowers it)*.
+8. **The expected green step rows of the corpus number 659**: 714 less the roster's 7, the 28 other cases that signal
+   trouble and 20 that upstream records as clean and that fail soundness *(inferred from the records; amended by
+   SSC.D491)*.
 9. **A sound result is all of these, derived by the test from the public result and never from the solver's
    diagnostics alone** (CT.R8), and the output invariants are rows of their own (11; amended by SSC.D258, SSC.D263):
    - `complete`, and no diagnostic but `winding_normalised` and `vertices_canonicalised`;
@@ -231,18 +232,21 @@ tests/oracle/solve/index.txt
 
 ### Known reds
 
-17. **Each known defect fails by its row's name, and its note contains that name** (foundation 30, scope 34). These 33
-    rows of `skeleton.solve_sound` are red, and no step row exists for any of them:
+17. **Each known defect fails by its row's name, and its note contains that name** (foundation 30, scope 34). These 59
+    rows of `skeleton.solve_sound` are red, and no step row exists for any of them (amended by SSC.D491, which groups
+    the new notes by symptom and establishes no cause):
 
     | Note, after `ISSUE-` | Rows after `skeleton.solve_sound.` |
     |---|---|
-    | `coaxial-completion-dead-end` | `corpus.single_offset_cross_junction`, `corpus.sweep_corpus_corpus_0_000001_offset_cross_junction` |
+    | `coaxial-completion-dead-end` | `corpus.single_offset_cross_junction`, `corpus.sweep_corpus_corpus_0_000001_offset_cross_junction`, `family.roster_reversed_single_offset_cross_junction` |
     | `far-translation-causality` | `corpus.sweep_fine_fine_circle48_<t>` for `t` of 2e11, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, and `corpus.sweep_fine_fine_rosette40_<t>` for 4e10, 5e10, 6e10, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, each `t` written out in digits |
     | `near-floor-jitter-backwards` | `corpus.sweep_offedge_offedge_l_` then `k2_s55433`, `k8_s47514`; `corpus.sweep_offedge_offedge_plus_` then `k10_s15838`, `k10_s23757`, `k10_s63352`, `k4_s47514`, `k4_s7919`, `k6_s15838`, `k8_s63352`, `k9_s63352` |
     | `collinear-samples-backwards` | `family.exhibits_collinear_samples` |
-    | `weighted-split-missed` | `family.exhibits_fuzz_147`, `family.exhibits_fuzz_138` |
+    | `weighted-split-missed` | `family.exhibits_fuzz_147`, `family.exhibits_fuzz_138`, and `family.weighted_rosters_` then `missing_edge_at_node_11`, `premature_split_octagon`, `premature_bisector_split_fails`, `premature_bisector_split_passes`, `slightly_deformed_peanut_1` |
     | `straight-bisector-collinear-walls` | `family.exhibits_seed_795` |
     | `jittered-ring-clearance`, a new note | `corpus.sweep_ladder_ladder_10x_s4` |
+    | `translated-shape-malformed-skeleton`, a new note | `corpus.sweep_fine_fine_circle48_<t>` for `t` of 2e9, 4e10, 5e10, 6e10, 3e11, 4e11 and 5e11, and `corpus.sweep_fine_fine_rosette40_<t>` for 7e10, 8e10, 9e10 and 1e11 |
+    | `jittered-outline-malformed-skeleton`, a new note | `corpus.sweep_offedge_offedge_plus_k7_s31676`, and `corpus.sweep_ladder_ladder_` then `1x_s1`, `1x_s2`, `1x_s5`, `1x_s6`, `3x_s2`, `3x_s3`, `3x_s6`, `3x_s7` |
 
 18. **`ladder_10x_s4` gets a note of its own**: a jittered 32-gon at its own place completes with node 49 past its
     clearance by 1.73e-6 in unit space *(measured)*, which is neither the far-translation defect nor samples off an

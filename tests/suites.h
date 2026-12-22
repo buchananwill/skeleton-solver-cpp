@@ -35,4 +35,7 @@ void add_headless_demo_look_tests();
 void add_interactive_demo_tests();
 void add_oracle_reader_outcome_tests();
 void add_oracle_reader_solve_index_tests();
+void add_solve_steps_tests();
+void add_solve_sound_tests();
+void add_single_loop_tests();
 }

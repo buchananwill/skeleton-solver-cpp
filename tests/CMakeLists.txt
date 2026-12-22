@@ -245,7 +245,19 @@ add_executable(skeleton_solver_tests
     geometry_check_pun_checks.cpp
     geometry_environment_pun_checks.cpp
     geometry_direction_angle_pun_checks.cpp
-    geometry_measure_tests.cpp)
+    geometry_measure_tests.cpp
+    solve_case_list.cpp
+    solve_case_marks.cpp
+    solve_steps_tests.cpp
+    solve_arcs.cpp
+    collinear_samples_checks.cpp
+    solve_exhibit_checks.cpp
+    solve_sound_tests.cpp
+    unsettled_doubles.cpp
+    single_loop_tests.cpp
+    single_loop_refusal_rows.cpp
+    single_loop_every_case_rows.cpp
+    single_loop_deviation_rows.cpp)
 target_include_directories(skeleton_solver_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${core_private_directory}")

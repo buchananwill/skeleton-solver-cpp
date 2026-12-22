@@ -97,3 +97,26 @@ Each input completes at each translation with **no causality violation**.
 - `packages/core/tests/straight-skeleton/large-coordinate-known-failures.test.ts`, which pins these counts, and those
   of further translations up to 1e13. Its signatures are evidence for this note and are not ported as expectations.
 - `docs/notes/solver-hardening-backlog.md`, item 1, describes an earlier state of the solver at extreme translation.
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_200000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_5000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_6000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_7000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_8000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_9000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_10000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_40000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_50000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_60000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_5000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_6000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_7000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_8000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_9000000000000`
+- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_10000000000000`
