@@ -497,5 +497,9 @@ For the lead:
   upheld: a closure or merge-termination failure needs a non-finite position that cannot reach `handle_layer`.** Its new
   `layer_resolution.h` and `unaccepted_edges.h` are written into the layer spec's roster at the merge, and
   `tests/solve_stages_builders.{h,cpp}`, shared with unit 19's revision, is listed once.
+- **463. Units 12+13's revision is 1a426ba (unbuilt), and style F10 is upheld over the rebuttal: the roster changes so
+  that `draw_columns` passes the reserved height to `draw_canvas_panel`, since the rows it reserves are its own.** The
+  merge reverts 1a426ba and amends viewer §1. The six edit and view buttons stay unclicked by any test, which the user's
+  run of the window covers.
 
 ## Findings
