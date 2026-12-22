@@ -321,5 +321,9 @@ For the lead:
   the feature line.** Only the `SKELETON_EXPERIMENT_` directives, the Tracy zones and the recorded result files live on
   experimental branches. All six of the spec's questions are now answered (SSC.D413, SSC.D416, SSC.D418, SSC.D419,
   SSC.D422 and this).
+- **424. The wave 2 merge and the performance node's spec are dispatched side by side, each in its own worktree.** A
+  cpp-implementer merges the eight branches into integration/wave-2 (worktree ../skeleton-solver-cpp-wave2) with the
+  known reconciliations, unbuilt; a verifier follows. An Opus spec writer writes node 18's spec and roadmap entry on
+  docs/performance-node (worktree ../skeleton-solver-cpp-perf-spec), for the lead's approval.
 
 ## Findings
