@@ -42,6 +42,7 @@ void arrive(session& shown, std::uint64_t generation, skeleton_solver::stepped_s
 void check_equal_outcome_shows_no_difference();
 void check_one_changed_bit_shows_a_line();
 void check_edit_clears_the_differences();
+void check_unchanged_preview_clears_the_differences();
 void check_edited_case_compares_nothing();
 void check_earlier_outcome_compares_nothing();
 void check_plain_session_compares_nothing();
@@ -54,6 +55,8 @@ void add_comparison_rows()
              check_equal_outcome_shows_no_difference);
     add_test("skeleton.interactive_demo.comparison.one_changed_bit_shows_a_line", check_one_changed_bit_shows_a_line);
     add_test("skeleton.interactive_demo.comparison.an_edit_clears_them", check_edit_clears_the_differences);
+    add_test("skeleton.interactive_demo.comparison.an_unchanged_preview_lists_none_until_cancelled",
+             check_unchanged_preview_clears_the_differences);
     add_test("skeleton.interactive_demo.comparison.an_edited_case_compares_nothing_until_undone",
              check_edited_case_compares_nothing);
     add_test("skeleton.interactive_demo.comparison.an_earlier_outcome_compares_nothing",
@@ -120,6 +123,20 @@ void check_edit_clears_the_differences()
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = -1, .y = 0}));
     EXPECT_EQ(shown.differences, std::vector<std::string>{});
     EXPECT_FALSE(is_reporting_a_difference(shown));
+}
+
+// A preview ends the unedited state even where its text is the committed input's (demo 11).
+void check_unchanged_preview_clears_the_differences()
+{
+    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    request_generation(shown, 1);
+    arrive(shown, 1, make_one_bit_off());
+    skeleton_solver_demo::preview_edit(
+        shown, skeleton_solver_demo::set_winding{.value = skeleton_solver::winding_policy::normalise});
+    EXPECT_EQ(shown.differences, std::vector<std::string>{});
+    EXPECT_FALSE(is_reporting_a_difference(shown));
+    skeleton_solver_demo::cancel_preview(shown);
+    EXPECT_EQ(shown.differences.size(), 1U);
 }
 
 void check_edited_case_compares_nothing()

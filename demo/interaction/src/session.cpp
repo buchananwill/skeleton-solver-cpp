@@ -92,6 +92,9 @@ void preview_edit(session& changed, edit change)
     selection const followed = detail::follow_edit(detail::get_selection_before_preview(changed), change, *edited);
     changed.preview = std::move(edited);
     changed.previewed = change;
+    // The case is edited from here, whether or not its text changed, so nothing is listed against its record (demo 11
+    // and 12).
+    changed.differences.clear();
     if (is_changed)
     {
         detail::record_input_change(changed, followed);

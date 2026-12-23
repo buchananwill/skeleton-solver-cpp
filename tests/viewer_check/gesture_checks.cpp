@@ -3,6 +3,7 @@
 #include "canvas_mapping.h"
 #include "frame_driver.h"
 #include "style_scale.h"
+#include "text_field_checks.h"
 #include "viewer_state.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -56,8 +57,6 @@ inline constexpr double searched_every = 10; // canvas points between the places
 inline constexpr key_press hole_key{.key = SDLK_H, .held = held_modifier::none};
 inline constexpr key_press fit_key{.key = SDLK_F, .held = held_modifier::none};
 inline constexpr key_press labels_key{.key = SDLK_I, .held = held_modifier::none};
-inline constexpr key_press escape_key{.key = SDLK_ESCAPE, .held = held_modifier::none};
-inline constexpr key_press delete_key{.key = SDLK_DELETE, .held = held_modifier::none};
 inline constexpr key_press delete_hole_key{.key = SDLK_DELETE, .held = held_modifier::shift};
 inline constexpr key_press undo_key{.key = SDLK_Z, .held = held_modifier::control};
 inline constexpr key_press redo_key{.key = SDLK_Y, .held = held_modifier::control};
@@ -67,7 +66,6 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 
 [[nodiscard]] std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row);
 [[nodiscard]] std::size_t count_loops(viewer_state const& state);
-[[nodiscard]] std::size_t count_outline(viewer_state const& state);
 [[nodiscard]] window_position get_whole_position(viewer_state const& state, canvas_point point);
 [[nodiscard]] canvas_point get_pointed(viewer_state const& state, window_position at);
 [[nodiscard]] std::optional<window_position> find_hole_position(viewer_state const& state);
@@ -88,7 +86,7 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 
 std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 {
-    std::array<gesture_row, 10> const rows{{
+    std::array<gesture_row, 11> const rows{{
         {.name = "armed click", .driven = find_unplaced_click},
         {.name = "H", .driven = find_unplaced_key},
         {.name = "double click", .driven = find_uninserted_vertex},
@@ -99,6 +97,7 @@ std::optional<source_failure> find_failed_gesture(std::string const& case_file)
         {.name = "view keys", .driven = find_dead_view_key},
         {.name = "step keys", .driven = find_dead_step_key},
         {.name = "step keys without a snapshot", .driven = find_lost_step},
+        {.name = "key in a text field", .driven = find_acting_key_in_field},
     }};
     for (gesture_row const& row : rows)
     {
@@ -126,12 +125,6 @@ std::optional<source_failure> check_gesture(std::string const& case_file, gestur
 std::size_t count_loops(viewer_state const& state)
 {
     return skeleton_solver_demo::get_input(state.current).loops.size();
-}
-
-std::size_t count_outline(viewer_state const& state)
-{
-    solve_input const& input = skeleton_solver_demo::get_input(state.current);
-    return input.loops.empty() ? 0 : input.loops.front().vertices.size();
 }
 
 // Dear ImGui floors the pointer's position, so whole units go in and are what the window reads back.
@@ -416,9 +409,17 @@ std::optional<source_failure> find_dead_view_key(case_window& window)
     {
         return failed;
     }
+    if (window.state.current.selected != selection{first_vertex})
+    {
+        return source_failure{.message = "the click did not select the vertex"};
+    }
     if (std::optional<source_failure> failed = push_wheel(window))
     {
         return failed;
+    }
+    if (std::get<camera>(window.state.camera).scale.value == fitted)
+    {
+        return source_failure{.message = "the wheel did not zoom"};
     }
     if (std::optional<source_failure> failed = push_key(window, fit_key))
     {
@@ -484,4 +485,5 @@ std::optional<source_failure> find_lost_step(case_window& window)
     }
     return std::nullopt;
 }
+
 }

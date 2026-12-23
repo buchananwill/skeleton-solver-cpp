@@ -11,11 +11,13 @@
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_video.h>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <utility>
@@ -182,6 +184,12 @@ std::optional<source_failure> push_click(case_window& window, window_position at
         return failed;
     }
     return push_button(window, mouse_button::left, button_change::released);
+}
+
+std::size_t count_outline(skeleton_solver_demo::viewer_state const& state)
+{
+    skeleton_solver_demo::solve_input const& input = skeleton_solver_demo::get_input(state.current);
+    return input.loops.empty() ? 0 : input.loops.front().vertices.size();
 }
 
 std::optional<source_failure> push_key(case_window& window, key_press pressed)

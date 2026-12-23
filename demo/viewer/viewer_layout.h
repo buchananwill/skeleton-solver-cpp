@@ -43,6 +43,7 @@ struct column_widths
 
 [[nodiscard]] display_scale get_usable_scale(float reported);
 [[nodiscard]] int get_window_extent(point_length points, display_scale scale, usable_pixels usable);
-// The canvas column's width holds its padding beside the canvas.
+// The canvas column's width holds its padding beside the canvas. Where the window cannot hold both side columns at
+// their least, they give up extent too, and no column is under a pixel wide.
 [[nodiscard]] column_widths split_columns(pixel_length available, canvas_padding padding, display_scale scale);
 }

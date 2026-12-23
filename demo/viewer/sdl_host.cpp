@@ -82,7 +82,7 @@ std::optional<source_failure> open_window(sdl_host& host)
     host.window.reset(SDL_CreateWindow(
         viewer_title.data(), get_window_extent(opening_width, scale, usable_pixels{has_bounds ? bounds.w : 0}),
         get_window_extent(opening_height, scale, usable_pixels{has_bounds ? bounds.h : 0}),
-        SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY));
+        SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE));
     if (host.window == nullptr)
     {
         source_failure failure = make_sdl_failure("SDL_CreateWindow");

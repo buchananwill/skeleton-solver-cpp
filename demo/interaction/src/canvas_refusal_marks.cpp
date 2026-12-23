@@ -5,6 +5,7 @@
 #include "find_shown.h"
 #include "input_lines.h"
 #include "input_points.h"
+#include "refused_element.h"
 
 #include <skeleton_solver/input_refusal.h>
 
@@ -27,7 +28,6 @@ void append_refused_edge_marks(canvas_drawing& drawing, canvas_composition const
 
 inline constexpr element_paint refusal_mark{.drawn_as = element_class::mark, .emphasis = emphasis::none};
 
-// An index with no loop named is the outline's, as node 4's picture marks it.
 void append_refusal_marks(canvas_drawing& drawing, canvas_composition const& composed, session const& shown)
 {
     std::optional<std::reference_wrapper<skeleton_solver::input_refusal const>> const found =
@@ -36,23 +36,21 @@ void append_refusal_marks(canvas_drawing& drawing, canvas_composition const& com
     {
         return;
     }
-    skeleton_solver::input_refusal const& refused = found->get();
-    bool const is_nothing_named = !refused.loop && !refused.index;
-    if (is_nothing_named)
+    selection named;
+    set_refused_element(named, found->get());
+    if (std::holds_alternative<loop_vertex>(named))
     {
-        return;
+        append_refused_vertex_mark(drawing, composed, std::get<loop_vertex>(named));
     }
-    skeleton_solver::loop_index const loop = refused.loop.value_or(skeleton_solver::loop_index{0});
-    bool const is_vertex = refused.index && std::holds_alternative<skeleton_solver::input_vertex_index>(*refused.index);
-    if (is_vertex)
+    else if (std::holds_alternative<loop_edge>(named))
     {
-        append_refused_vertex_mark(
-            drawing, composed, {.loop = loop, .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)});
-        return;
+        loop_edge const refused = std::get<loop_edge>(named);
+        append_refused_edge_marks(drawing, composed, refused.loop, refused.edge);
     }
-    std::optional<skeleton_solver::input_edge_index> const edge =
-        refused.index ? std::optional{std::get<skeleton_solver::input_edge_index>(*refused.index)} : std::nullopt;
-    append_refused_edge_marks(drawing, composed, loop, edge);
+    else if (std::holds_alternative<skeleton_solver::loop_index>(named))
+    {
+        append_refused_edge_marks(drawing, composed, std::get<skeleton_solver::loop_index>(named), std::nullopt);
+    }
 }
 
 void append_refused_vertex_mark(canvas_drawing& drawing, canvas_composition const& composed, loop_vertex refused)

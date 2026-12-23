@@ -11,7 +11,6 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/vertex_box.h>
-#include <vector>
 
 namespace skeleton_solver_demo
 {
@@ -176,7 +175,7 @@ canvas_point get_middle(canvas_size size)
 
 std::optional<finite_box> find_finite_box(solve_input const& input)
 {
-    std::vector<skeleton_solver::vector2> finite;
+    finite_vertices finite;
     for (input_loop const& loop : input.loops)
     {
         append_finite_vertices(loop.vertices, finite);
@@ -186,10 +185,10 @@ std::optional<finite_box> find_finite_box(solve_input const& input)
     {
         return std::nullopt;
     }
-    return finite_box{
-        .centre = {.x = box->least.x / 2 + box->greatest.x / 2, .y = box->least.y / 2 + box->greatest.y / 2},
-        .extent = box_extent{
-            skeleton_solver::vector2{.x = box->greatest.x - box->least.x, .y = box->greatest.y - box->least.y}}};
+    return finite_box{.centre = {.x = box->least.value.x / 2 + box->greatest.value.x / 2,
+                                 .y = box->least.value.y / 2 + box->greatest.value.y / 2},
+                      .extent = box_extent{skeleton_solver::vector2{.x = box->greatest.value.x - box->least.value.x,
+                                                                    .y = box->greatest.value.y - box->least.value.y}}};
 }
 
 double get_fit_scale(box_extent extent, canvas_size size)

@@ -10,6 +10,7 @@
 #include <cmath>
 #include <imgui.h>
 #include <limits>
+#include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -42,6 +43,8 @@ enum class canvas_layer { elements, marks };
 
 [[nodiscard]] ImVec2 get_window_point(paint_frame frame, canvas_point point);
 [[nodiscard]] ImVec2 get_pixel_corner(paint_frame frame, canvas_point point);
+// The segment reaching this far beyond each of its ends.
+[[nodiscard]] canvas_segment extend_ends(canvas_segment ends, halo_margin margin);
 void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint);
 [[nodiscard]] ImU32 make_paint(element_colour colour, emphasis drawn_with);
 [[nodiscard]] canvas_layer get_layer(element_class drawn_as);
@@ -90,16 +93,13 @@ ImVec2 get_pixel_corner(paint_frame frame, canvas_point point)
 void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint)
 {
     auto const [from, to] = ends;
-    double const across = to.x - from.x;
-    double const down = to.y - from.y;
-    double const length = std::sqrt((across * across) + (down * down));
-    bool const has_length = length > 0;
-    if (!has_length)
+    std::optional<segment_heading> const heading = find_heading(ends);
+    if (!heading)
     {
         return;
     }
-    double const share = paint.width.value / 2 / length;
-    canvas_point const aside{.x = -down * share, .y = across * share};
+    double const half = paint.width.value / 2;
+    canvas_point const aside{.x = -heading->step.value.y * half, .y = heading->step.value.x * half};
     // Clockwise on the screen, which Dear ImGui's anti-aliased fill takes to lie outside each side.
     std::array<ImVec2, 4> const corners{
         get_window_point(frame, canvas_point{.x = from.x - aside.x, .y = from.y - aside.y}),
@@ -107,6 +107,19 @@ void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_p
         get_window_point(frame, canvas_point{.x = to.x + aside.x, .y = to.y + aside.y}),
         get_window_point(frame, canvas_point{.x = from.x + aside.x, .y = from.y + aside.y})};
     list.AddConvexPolyFilled(corners.data(), static_cast<int>(corners.size()), paint.colour);
+}
+
+canvas_segment extend_ends(canvas_segment ends, halo_margin margin)
+{
+    std::optional<segment_heading> const heading = find_heading(ends);
+    if (!heading)
+    {
+        return ends;
+    }
+    auto const [from, to] = ends;
+    canvas_point const beyond{.x = heading->step.value.x * margin.value, .y = heading->step.value.y * margin.value};
+    return canvas_segment{canvas_point{.x = from.x - beyond.x, .y = from.y - beyond.y},
+                          canvas_point{.x = to.x + beyond.x, .y = to.y + beyond.y}};
 }
 
 ImU32 make_paint(element_colour colour, emphasis drawn_with)
@@ -173,7 +186,8 @@ void paint_halos(ImDrawList& list, canvas_drawing const& drawing, paint_frame fr
 void paint_stroke_halo(ImDrawList& list, canvas_stroke stroke, paint_frame frame)
 {
     stroke_width const width{get_stroke_width(stroke.drawn_as).value + (2 * selection_margin.value)};
-    paint_line(list, stroke.ends, frame, {.colour = make_paint(selection_colour, emphasis::none), .width = width});
+    paint_line(list, extend_ends(stroke.ends, selection_margin), frame,
+               {.colour = make_paint(selection_colour, emphasis::none), .width = width});
 }
 
 void paint_stroke(ImDrawList& list, canvas_stroke stroke, paint_frame frame)
@@ -228,7 +242,8 @@ void paint_layer(ImDrawList& list, canvas_drawing const& drawing, paint_frame fr
     }
 }
 
-// An id stands with its bottom left at the label's point, and a removed vertex's x is centred on it (canvas 15 and 16).
+// A removed vertex's x is centred on the label's point, and any other label stands with its bottom left there (canvas
+// 15 and 16).
 void paint_labels(ImDrawList& list, canvas_drawing const& drawing, paint_frame frame)
 {
     float const size = get_window_length(label_font_size.value, frame.scale);
