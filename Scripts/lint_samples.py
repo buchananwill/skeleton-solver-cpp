@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import KW_ONLY, dataclass
 
-from hosts import IS_WINDOWS
+import hosts
 from lint_files import GUARD, GUARD_END, UNITY_PROBE, VENDORED
 from lint_waivers import Waiver
 
@@ -634,10 +634,7 @@ def safety_samples() -> Iterator[Sample]:
                       "auto const x = 1.5F;"):
         yield Sample("CSAFE.R15", "skeleton-float-type", violating, conforming=FLOAT_OUTSIDE_SOURCE,
                      conforming_path=TEST_PATH)
-    # libstdc++'s <math.h> gives the float overload, so that only the global function promotes under Linux's targets.
-    promoting = ("#include <math.h>\nfloat f(float x) { return sqrt(x); }" if IS_WINDOWS
-                 else "#include <cmath>\nfloat f(float x) { return static_cast<float>(::sqrt(x)); }")
-    yield Sample("CSAFE.R15", "performance-type-promotion-in-math-fn", promoting)
+    yield Sample("CSAFE.R15", "performance-type-promotion-in-math-fn", hosts.LINT.promoting_sample)
     yield Sample("CSAFE.R15", "clang-diagnostic-double-promotion", "double f(float x) { return x; }")
     for violating in ("double y = std::sin(x);", "double y = hypot(a, b);", "double y = ::pow(a, b);",
                       "auto y = std::arg(z);", "#include <complex>"):
@@ -829,9 +826,7 @@ def branch_samples() -> Iterator[Sample]:
     # Each of the first two fires only where clang-tidy reads the file for that target.
     for macro in ("__x86_64__", "__aarch64__"):
         yield Sample("lint 49", "google-runtime-int", f"#if defined({macro})\nlong read_width();\n#endif\n")
-    other_host = "#if defined(__linux__)\nint only_linux();\n#endif\n" if IS_WINDOWS else (
-        "#if defined(_WIN32)\nint only_windows();\n#endif\n")
-    yield Sample("lint 50", "skeleton-unreached-branch", other_host, conforming=BRANCH_SOURCE)
+    yield Sample("lint 50", "skeleton-unreached-branch", hosts.LINT.other_host_sample, conforming=BRANCH_SOURCE)
     yield Sample("lint 50", "skeleton-unreached-branch",
                  "#if defined(_WIN32)\nint windows();\n#elif defined(__APPLE__) \\\n    || defined(__unix__)\n"
                  "#define SKELETON_SOLVER_UNIX 1\n#endif\n")

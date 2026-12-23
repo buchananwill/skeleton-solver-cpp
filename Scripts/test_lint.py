@@ -275,18 +275,18 @@ class HostScopedWaiverTest(ScratchRepository):
         return lint.apply_waivers(self.root, findings, waivers)
 
     def test_this_linux_host_applies_a_linux_only_waiver(self):
-        waivers = waivers_on_host([self.scoped, self.everywhere], is_windows=False)
+        waivers = waivers_on_host([self.scoped, self.everywhere], applies_linux_only=True)
         self.assertEqual(waivers, (self.scoped, self.everywhere))
         finding = Finding(self.PATH, 1, self.CHECK, "unchecked access")
         self.assertEqual(self.applied([finding], (self.scoped,)), [])
 
     def test_windows_ignores_a_linux_only_waiver_so_it_never_calls_it_stale(self):
-        waivers = waivers_on_host([self.scoped, self.everywhere], is_windows=True)
+        waivers = waivers_on_host([self.scoped, self.everywhere], applies_linux_only=False)
         self.assertEqual(waivers, (self.everywhere,))
-        self.assertEqual(self.applied([], waivers_on_host([self.scoped], is_windows=True)), [])
+        self.assertEqual(self.applied([], waivers_on_host([self.scoped], applies_linux_only=False)), [])
 
     def test_a_linux_only_waiver_that_matches_nothing_on_linux_is_stale(self):
-        (stale,) = self.applied([], waivers_on_host([self.scoped], is_windows=False))
+        (stale,) = self.applied([], waivers_on_host([self.scoped], applies_linux_only=True))
         self.assertEqual((stale.check, stale.path), (lint.WAIVER_CHECK, self.PATH))
         self.assertIn("stale", stale.message)
 

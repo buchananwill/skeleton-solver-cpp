@@ -26,7 +26,6 @@ import lint_files
 import programs
 import toolchains
 from gate_sites import GATE, SNAPSHOT, remove_tree
-from hosts import IS_WINDOWS
 from programs import Refusal
 from sessions import BuildFailure, Session
 from toolchains import REPOSITORY, Toolchain, Verdict, worst
@@ -38,8 +37,6 @@ DIRECTORIES = ("cmake/", "solver/", "tests/", "demo/", "tools/oracle_reader/", "
 REGISTER = "Notes/core/difference-register.md"
 DOWNLOADS = Path("build") / "downloads"
 IDENTITY = ("-c", "user.name=gate", "-c", "user.email=gate@localhost")
-# Why this host refuses the gate (Linux workspace decision 14).
-HOST_REFUSAL = None if IS_WINDOWS else "the gate runs on Windows with WSL, and a merge to main needs it there"
 
 
 def is_snapshotted(name: str) -> bool:

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import contextlib
+import host_roster
 import io
 import os
 import shutil
@@ -16,7 +17,9 @@ from unittest import mock
 
 import builds
 import cmake_cache
+import hosts
 import judging
+import lint_tidy
 import lint
 import pictures
 import pin_checks
@@ -25,10 +28,14 @@ import sessions
 import toolchains
 from builds import PresetReport
 from lint_files import Finding
+from hosts import host_api
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
-from test_support import ScratchDirectory, accept_every_tool, report_xml, windows_only
+from test_support import ScratchDirectory, accept_every_tool, posix_only, report_xml, windows_only
 from toolchains import Toolchain, Verdict
+
+if hosts.IS_WINDOWS:
+    import toolchain_windows
 
 LOOP = "windows_clang_sanitised"
 MANIFEST = "skeleton.suite.one\nskeleton.suite.two\nskeleton.other.three\nskeleton.suite.broken known_red Notes/ISSUE-broken.md\n"
@@ -59,7 +66,7 @@ LINUX_REPORT = "\n".join([
     "End of search list.",
     "",
 ])
-RESOURCE_DIRECTORY = f"{toolchains.LINUX_LLVM}/lib/clang/22"
+RESOURCE_DIRECTORY = f"{hosts.LINUX_SIDE.root}/lib/clang/22"
 
 
 def done(code: int = 0, out: str = "", err: str = "") -> subprocess.CompletedProcess[bytes]:
@@ -85,6 +92,7 @@ class FakePrograms:
         self.writes_record = True
         self.records_a_compiler = True
         self.clang_report = LINUX_REPORT
+        self.resource_directory = RESOURCE_DIRECTORY
         self.clang_version = "clang version 22.1.8"
         self.version_code = 0
         self.resource_code = 0
@@ -116,13 +124,13 @@ class FakePrograms:
         self.calls.append((words, dict(environment)))
         if self.refusal:
             raise self.refusal
-        if "realpath" in words:
+        if "realpath" in words or words[0].endswith("/realpath"):
             resolved = "".join(f"{self.links.get(path, path)}\n" for path in words[words.index("--") + 1:])
             return done(self.realpath_code, resolved)
         if "--version" in words:
             return done(self.version_code, self.clang_version + "\n")
         if "-print-resource-dir" in words:
-            return done(self.resource_code, RESOURCE_DIRECTORY + "\n", "it broke" if self.resource_code else "")
+            return done(self.resource_code, self.resource_directory + "\n", "it broke" if self.resource_code else "")
         if "-v" in words:
             return done(self.report_code, "", "it broke" if self.report_code else self.clang_report)
         if "--preset" in words:
@@ -131,7 +139,7 @@ class FakePrograms:
             return done(self.configure_code, "", self.configure_error)
         if "--build" in words:
             return done(self.build_code, "compiling\n", "error: broken\n" if self.build_code else "")
-        if words[0].endswith("ctest.exe") or "ctest" in words:
+        if words[0].endswith(("ctest.exe", "/ctest")) or "ctest" in words:
             (self.directory / judging.REPORT_DIRECTORY).mkdir(parents=True, exist_ok=True)
             for name, text in self.reports.items():
                 (self.directory / judging.REPORT_DIRECTORY / name).write_text(text, encoding="utf-8")
@@ -182,11 +190,11 @@ class BuildsTest(ScratchDirectory):
         self.write_targets(self.preset, ".exe")
         self.toolchain = Toolchain(environment={"PATH": "built", "INCLUDE": "built"}, installation=self.visual_studio,
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
-                                   msvc_version="1", sdk_version="2")
+                                   description="the test's")
         self.drawing = mock.Mock(return_value=[])
         self.fake = FakePrograms(self.repository, self.preset)
         for patch in (mock.patch.object(toolchains, "REPOSITORY", self.repository),
-                      mock.patch.object(toolchains, "WINDOWS_LLVM", self.root / "llvm"),
+                      mock.patch.object(host_api, "WINDOWS_LLVM", self.root / "llvm"),
                       mock.patch.object(builds, "picture_problems", self.drawing),
                       mock.patch.object(programs, "run", self.fake)):
             patch.start()
@@ -199,8 +207,8 @@ class BuildsTest(ScratchDirectory):
         if not sessions.is_clang(session):
             return str(self.visual_studio / "VC" / "cl.exe")
         if sessions.is_linux(session):
-            return toolchains.linux_llvm_tool("clang++")
-        return toolchains.windows_llvm_tool("clang++").as_posix()
+            return hosts.LINUX_SIDE.tool("clang++")
+        return toolchain_windows.windows_llvm_tool("clang++").as_posix()
 
     def perform(self, goal: str, filter_: str | None = None, preset: str | None = None) -> PresetReport:
         session = sessions.Session(preset or self.preset, self.toolchain, filter_)
@@ -247,24 +255,24 @@ class BuildsTest(ScratchDirectory):
 @windows_only("names Windows's presets and its pinned compilers; test_hosts holds this host's")
 class RosterTest(unittest.TestCase):
     def test_there_are_fifteen_presets_and_the_closing_three_are_among_them(self):
-        self.assertEqual(len(builds.PRESETS), 15)
-        self.assertEqual(len(set(builds.PRESETS)), 15)
-        self.assertEqual(builds.CLOSING_PRESETS, ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"))
-        self.assertLessEqual(set(builds.CLOSING_PRESETS), set(builds.PRESETS))
+        self.assertEqual(len(host_roster.PRESETS), 15)
+        self.assertEqual(len(set(host_roster.PRESETS)), 15)
+        self.assertEqual(hosts.ROSTER.closing, ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"))
+        self.assertLessEqual(set(hosts.ROSTER.closing), set(host_roster.PRESETS))
 
     def test_the_viewer_preset_is_none_of_the_fifteen_so_no_other_operation_takes_it(self):
-        self.assertEqual(builds.VIEWER_PRESET, "windows_viewer")
-        self.assertNotIn(builds.VIEWER_PRESET, builds.PRESETS)
-        self.assertNotIn(builds.VIEWER_PRESET, builds.CLOSING_PRESETS)
+        self.assertEqual(hosts.ROSTER.viewer, "windows_viewer")
+        self.assertNotIn(hosts.ROSTER.viewer, host_roster.PRESETS)
+        self.assertNotIn(hosts.ROSTER.viewer, hosts.ROSTER.closing)
         with self.assertRaisesRegex(Refusal, "no preset named windows_viewer"):
-            builds.require_preset(builds.VIEWER_PRESET)
+            builds.require_preset(hosts.ROSTER.viewer)
 
     def test_an_unknown_preset_is_refused_with_the_roster(self):
         with self.assertRaisesRegex(Refusal, "no preset named windows_gcc; the presets are windows_msvc "):
             builds.require_preset("windows_gcc")
 
     def test_a_windows_path_is_its_mount_in_wsl(self):
-        self.assertEqual(sessions.wsl_path(Path("D:/Coding/repo")), "/mnt/d/Coding/repo")
+        self.assertEqual(host_api.linux_path(Path("D:/Coding/repo")), "/mnt/d/Coding/repo")
 
     def test_eight_presets_are_clang_and_each_has_its_hosts_pinned_compiler_while_the_others_have_none(self):
         windows = "C:/Toolchains/llvm-22.1.8/bin/clang++.exe"
@@ -272,7 +280,7 @@ class RosterTest(unittest.TestCase):
         pinned = {"windows_clang": windows, "windows_clang_fma": windows, "windows_clang_sanitised": windows,
                   "windows_clang_exceptions_rtti": windows, "linux_clang": linux, "linux_clang_fma": linux,
                   "linux_clang_sanitised": linux, "linux_arm64_clang": linux}
-        for preset in builds.PRESETS:
+        for preset in host_roster.PRESETS:
             with self.subTest(preset=preset):
                 session = sessions.Session(preset, mock.sentinel.toolchain)
                 self.assertEqual(sessions.is_clang(session), preset in pinned)
@@ -329,9 +337,9 @@ class LinuxCommandsTest(BuildsTest):
     def test_a_linux_preset_runs_in_wsl_in_an_environment_of_three_variables(self):
         self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
         words, environment = self.fake.calls[0]
-        self.assertEqual(words[:9], [str(sessions.WSL), "-d", "Ubuntu", "--cd", sessions.wsl_path(self.repository),
+        self.assertEqual(words[:9], [str(host_api.WSL), "-d", "Ubuntu", "--cd", host_api.linux_path(self.repository),
                                      "--exec", "timeout", str(sessions.STAGE_SECONDS), "env"])
-        root = f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"
+        root = f"{toolchains.LLVM_VARIABLE}={hosts.LINUX_SIDE.root}"
         gcc = f"{toolchains.GCC_VARIABLE}=/usr/bin"
         self.assertEqual(words[9:], ["-i", *sessions.LINUX_VARIABLES, root, gcc, "cmake", "--preset", self.preset])
         self.assertEqual(environment, programs.bare_environment())
@@ -340,11 +348,11 @@ class LinuxCommandsTest(BuildsTest):
         self.configure_with_hostile_llvm_variable("/hostile")
         words, environment = self.fake.calls[0]
         given = [word for word in words if word.startswith(f"{toolchains.LLVM_VARIABLE}=")]
-        self.assertEqual(given, [f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"])
+        self.assertEqual(given, [f"{toolchains.LLVM_VARIABLE}={hosts.LINUX_SIDE.root}"])
         self.assertNotIn(toolchains.LLVM_VARIABLE, environment)
 
     def test_a_cached_path_outside_usr_and_the_snapshot_is_refused(self):
-        cases = (("/usr/bin/g++", Verdict.PASS), (f"{sessions.wsl_path(self.repository)}/tool", Verdict.PASS),
+        cases = (("/usr/bin/g++", Verdict.PASS), (f"{host_api.linux_path(self.repository)}/tool", Verdict.PASS),
                  ("/opt/gcc/bin/g++", Verdict.INCOMPLETE), ("/usr/../opt/g++", Verdict.INCOMPLETE),
                  ("/usrlocal/g++", Verdict.INCOMPLETE), ("g++", Verdict.INCOMPLETE))
         for compiler, expected in cases:
@@ -413,7 +421,7 @@ class LinuxCommandsTest(BuildsTest):
         builds.run_built(session, builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
         words = self.fake.calls[0][0]
         start = words.index(builds.ARM_EMULATOR[0])
-        smoke = sessions.wsl_path(builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
+        smoke = host_api.linux_path(builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
         self.assertEqual(words[start:], [*builds.ARM_EMULATOR, smoke])
 
     def test_an_arm64_preset_configures_with_the_emulator_by_its_absolute_path_alone(self):
@@ -484,7 +492,7 @@ class CacheTest(BuildsTest):
                 self.assertIn(f"{preset} is configured as {wrong}, and its build type is", report.notes[0])
 
     def test_the_two_sanitised_presets_are_debug_and_the_others_release(self):
-        for preset in builds.PRESETS:
+        for preset in host_roster.PRESETS:
             with self.subTest(preset=preset):
                 self.assertEqual(builds.expected_build_type(sessions.Session(preset, self.toolchain)),
                                  "Debug" if preset.endswith("_clang_sanitised") else "Release")
@@ -613,9 +621,9 @@ class LinuxClangTest(BuildsTest):
 
     def test_the_pinned_clang_is_asked_by_absolute_path_and_only_cmake_is_given_the_root(self):
         self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
-        clang = toolchains.linux_llvm_tool("clang++")
+        clang = hosts.LINUX_SIDE.tool("clang++")
         self.assertEqual(len(self.fake.ran(clang, "--version")), 1)
-        root = f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"
+        root = f"{toolchains.LLVM_VARIABLE}={hosts.LINUX_SIDE.root}"
         (given,) = [words for words, _ in self.fake.calls if root in words]
         self.assertIn("cmake", given)
 
@@ -801,7 +809,7 @@ class PictureOperationsTest(ScratchDirectory):
         lines = "".join(f"case {case.suite} {case.name} upstream {case.roster} {case.title}\n" for case in CASES)
         self.write(pictures.INDEX, f"skeleton_index 1\ncases {len(CASES)}\n{lines}end\n")
         self.svg = FakeSvg(self.root)
-        self.session = sessions.Session(builds.REFERENCE_PRESET, None)
+        self.session = sessions.Session(hosts.ROSTER.reference, None)
         for patch in (mock.patch.object(toolchains, "REPOSITORY", self.root),
                       mock.patch.object(builds, "build", mock.Mock(return_value="")),
                       mock.patch.object(builds, "find_target", mock.Mock(return_value=Path("skeleton_svg"))),
@@ -817,8 +825,8 @@ class PictureOperationsTest(ScratchDirectory):
         return verdict, printed.getvalue()
 
     def test_the_picture_check_draws_the_roster_into_an_emptied_directory(self):
-        directory = self.root / builds.picture_directory(builds.REFERENCE_PRESET)
-        self.write(f"{builds.picture_directory(builds.REFERENCE_PRESET)}/stale.svg", "stale")
+        directory = self.root / builds.picture_directory(hosts.ROSTER.reference)
+        self.write(f"{builds.picture_directory(hosts.ROSTER.reference)}/stale.svg", "stale")
         self.assertEqual(builds.picture_problems(self.session), [])
         self.assertEqual(sorted(path.name for path in directory.iterdir()), sorted(case.picture for case in CASES))
         self.svg.exits[CASES[0].path] = pictures.UNREAD
@@ -867,7 +875,7 @@ class PictureOperationsTest(ScratchDirectory):
 
 
 class ViewerCheckTest(BuildsTest):
-    preset = builds.VIEWER_PRESET
+    preset = hosts.ROSTER.viewer
     holed_case = pictures.Case(suite="holed", name="one_hole", roster="clean", title="one hole")
 
     def setUp(self):
@@ -885,8 +893,8 @@ class ViewerCheckTest(BuildsTest):
 
     def test_it_builds_the_viewer_preset_and_then_tidies_the_window_against_what_the_build_fetched(self):
         _, _, window = self.check(lint.Report([], []))
-        self.assertEqual(len(self.fake.ran("--preset", builds.VIEWER_PRESET)), 1)
-        self.assertEqual(len(self.fake.ran("--build", f"build/{builds.VIEWER_PRESET}")), 1)
+        self.assertEqual(len(self.fake.ran("--preset", hosts.ROSTER.viewer)), 1)
+        self.assertEqual(len(self.fake.ran("--build", f"build/{hosts.ROSTER.viewer}")), 1)
         window.assert_called_once()
         self.assertEqual(window.call_args.args[:2], (self.toolchain, self.repository))
 
@@ -972,7 +980,7 @@ class ViewerCheckTest(BuildsTest):
         for error, expected in ((transfer, Verdict.INCOMPLETE), ("  Each download failed!\n", Verdict.FAIL)):
             with self.subTest(expected=expected):
                 self.fake.configure_code, self.fake.configure_error = 1, error
-                (self.repository / "build" / builds.VIEWER_PRESET / "CMakeCache.txt").unlink(missing_ok=True)
+                (self.repository / "build" / hosts.ROSTER.viewer / "CMakeCache.txt").unlink(missing_ok=True)
                 self.fake.calls.clear()
                 verdict, lines, window = self.check(lint.Report([], []))
                 self.assertEqual((verdict, lines[-1]), (expected, f"windows_viewer: {expected.name}"))
@@ -995,7 +1003,7 @@ class ViewerCheckTest(BuildsTest):
 
 
 class ViewerRunTest(BuildsTest):
-    preset = builds.VIEWER_PRESET
+    preset = hosts.ROSTER.viewer
 
     def setUp(self):
         super().setUp()
@@ -1009,7 +1017,7 @@ class ViewerRunTest(BuildsTest):
     def test_it_builds_then_runs_the_window_with_no_limit_on_the_starting_input(self):
         verdict, lines, stream = self.run_viewer(None)
         self.assertEqual((verdict, lines), (Verdict.PASS, ["windows_viewer: PASS closed"]))
-        self.assertEqual(len(self.fake.ran("--build", f"build/{builds.VIEWER_PRESET}")), 1)
+        self.assertEqual(len(self.fake.ran("--build", f"build/{hosts.ROSTER.viewer}")), 1)
         command, _environment, _cwd = stream.call_args.args
         self.assertEqual(Path(command[0]).name, f"{builds.VIEWER_TARGET}.exe")
         self.assertEqual(len(command), 1)
@@ -1062,6 +1070,27 @@ class OperationTest(unittest.TestCase):
         with mock.patch.object(builds, "perform") as perform, self.assertRaises(Refusal):
             builds.run_goal(builds.build, ["linux_gcc_fma", "nope"], mock.sentinel.toolchain)
         perform.assert_not_called()
+
+
+@posix_only("what this host builds in place of the pins")
+class BuiltVersionsTest(ScratchDirectory):
+    def test_the_two_versions_are_read_from_the_sources_built(self):
+        self.write("SDL3/include/SDL3/SDL_version.h", "#define SDL_MAJOR_VERSION   3\n#define SDL_MINOR_VERSION   4\n"
+                                                     "#define SDL_MICRO_VERSION   18\n")
+        self.write("IMGUI/imgui.h", '#define IMGUI_VERSION       "1.93.1 WIP"\n')
+        with mock.patch.object(lint_tidy, "window_source_roots", return_value=(self.root / "SDL3", self.root / "IMGUI")):
+            self.assertEqual((builds.sdl_version(), builds.imgui_version()), ("3.4.18", "1.93.1 WIP"))
+
+    def test_viewer_check_prints_them_before_it_runs_the_check(self):
+        session = sessions.Session("linux_viewer", mock.sentinel.toolchain)
+        with mock.patch.object(builds, "build"), mock.patch.object(builds, "tidy_window"), \
+                mock.patch.object(builds, "check_refusals"), \
+                mock.patch.object(builds, "check_frames", return_value="held"), \
+                mock.patch.object(builds, "sdl_version", return_value="9.9.9"), \
+                mock.patch.object(builds, "imgui_version", return_value="8.8"):
+            figure, lines = captured(lambda: builds.prove_window(session))
+        self.assertEqual(figure, "held")
+        self.assertIn("built: SDL 9.9.9, Dear ImGui 8.8", lines)
 
 
 if __name__ == "__main__":

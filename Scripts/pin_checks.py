@@ -12,16 +12,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 import cmake_cache
+import hosts
 import programs
 import sessions
 import toolchains
 from cmake_cache import ToolPath
-from hosts import IS_WINDOWS
+from hosts import host_api
 from programs import Refusal
 from sessions import Session
-
-LINUX_ROOT = "/usr"
-LINUX_ROOTS = (LINUX_ROOT,) if IS_WINDOWS else (LINUX_ROOT, toolchains.LINUX_LLVM)
 
 
 class HeldTool(NamedTuple):
@@ -30,8 +28,13 @@ class HeldTool(NamedTuple):
 
 
 def expected_compiler(session: Session) -> str | None:
-    """The pinned clang++ of a clang preset, and None where the preset is not clang."""
-    return sessions.pinned_llvm_tool(session, "clang++") if sessions.is_clang(session) else None
+    """The pinned clang++ of a clang preset, the pinned g++ of a Linux preset where the host pins one, and otherwise
+    None (Linux workspace decision 8)."""
+    if sessions.is_clang(session):
+        return sessions.pinned_llvm_tool(session, "clang++")
+    if sessions.is_linux(session) and hosts.LINUX_SIDE.gcc_version is not None:
+        return f"{hosts.LINUX_SIDE.gcc_bin}/g++"
+    return None
 
 
 def other_llvms(session: Session) -> list[str]:
@@ -46,7 +49,7 @@ def is_inside_linux(value: str, roots: Sequence[str]) -> bool:
 
 
 def require_inside_linux(value: str, roots: Sequence[str]) -> None:
-    """The WSL twin of `programs.require_inside`, on the text alone."""
+    """`programs.require_inside` for a path a Linux preset's programs read, from either host: on the text alone."""
     if not is_inside_linux(value, roots):
         raise Refusal(f"outside the allowed roots, not opened: {value}")
 
@@ -56,8 +59,7 @@ def resolved_in_linux(values: Sequence[str]) -> list[str]:
     done = sessions.run_linux(["realpath", "-m", "--", *values], {})
     resolved = programs.text_of(done.stdout).splitlines()
     if done.returncode != 0 or len(resolved) != len(values):
-        raise Refusal("WSL could not resolve the cached tool paths" if IS_WINDOWS
-                      else "realpath could not resolve the cached tool paths")
+        raise Refusal(f"{hosts.LINUX_SIDE.path_resolver} could not resolve the cached tool paths")
     return resolved
 
 
@@ -73,7 +75,7 @@ def resolved_paths(session: Session, values: Sequence[str]) -> list[str]:
 
 def require_cached_path(session: Session, name: str, value: str) -> None:
     if sessions.is_linux(session):
-        require_inside_linux(value, [*LINUX_ROOTS, sessions.linux_path(toolchains.REPOSITORY)])
+        require_inside_linux(value, [*hosts.LINUX_SIDE.tool_roots, host_api.linux_path(toolchains.REPOSITORY)])
     elif not os.path.isabs(value):
         raise Refusal(f"relative path in the cache: {name} is {value}")
     else:
@@ -137,12 +139,13 @@ def require_linux_clang(session: Session) -> None:
     """The pinned clang passes on its Linux host the checks that Windows clang passes: its version, and its resource
     and search paths inside the host's roots, links followed, none inside another LLVM, and no configuration file among
     them unless the provisioned toolchain's."""
-    clang = toolchains.linux_llvm_tool("clang++")
-    toolchains.require_version(clang, sessions.run_in_linux, toolchains.LINUX_CLANG_VERSION)
-    paths = toolchains.clang_reported_paths(clang, sessions.run_in_linux, toolchains.LINUX_CLANG_TARGETS, "/dev/null")
+    side = hosts.LINUX_SIDE
+    clang = side.tool("clang++")
+    toolchains.require_version(clang, sessions.run_in_linux, side.clang_version)
+    paths = toolchains.clang_reported_paths(clang, sessions.run_in_linux, side.clang_targets, "/dev/null")
     for path in paths:
-        require_inside_linux(path, LINUX_ROOTS)
+        require_inside_linux(path, side.compiler_roots)
     others = other_llvms(session)
     for resolved in resolved_in_linux(paths):
-        require_inside_linux(resolved, LINUX_ROOTS)
+        require_inside_linux(resolved, side.compiler_roots)
         toolchains.refuse_other_llvm(resolved, others)

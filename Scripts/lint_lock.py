@@ -7,7 +7,6 @@ outlives its holder and nothing ever breaks it. The holder's record is only what
 from __future__ import annotations
 
 import contextlib
-import errno
 import json
 import os
 import time
@@ -17,19 +16,10 @@ from functools import partial
 from pathlib import Path
 from typing import BinaryIO, NamedTuple, TypeVar
 
-from hosts import IS_WINDOWS
-from programs import Refusal, host_api
+from hosts import host_api
+from programs import Refusal
 
-if IS_WINDOWS:
-    import msvcrt
-
-    LOCK_FOLDER = Path("AppData") / "Local" / "Temp" / "skeleton-solver-lint"  # under the account's profile
-    HELD_ERRORS = (errno.EACCES, errno.EDEADLK)  # what a lock that another handle holds reports
-else:
-    import fcntl
-
-    LOCK_FOLDER = Path(".local") / "share" / "skeleton-solver" / "lint"  # under the account's home, beside the toolchain
-    HELD_ERRORS = (errno.EWOULDBLOCK, errno.EACCES)  # what a lock that another handle holds reports
+LOCK_FOLDER = host_api.LOCK_FOLDER  # under the account's profile or home
 LOCK_FILE = "lint.lock"
 RECORD_FILE = "holder.txt"
 WAIT_SECONDS = 3600.0  # lint decision 91 (SSC.D310)
@@ -93,19 +83,11 @@ def persisting(action: Callable[[], Result]) -> Result:
     return action()
 
 
-def take_without_waiting(handle: BinaryIO) -> None:
-    if IS_WINDOWS:
-        handle.seek(0)
-        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-    else:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-
 def try_lock(handle: BinaryIO) -> bool:
     try:
-        take_without_waiting(handle)
+        host_api.take_lock(handle)
     except OSError as error:
-        if error.errno not in HELD_ERRORS:
+        if error.errno not in host_api.LOCK_HELD_ERRORS:
             raise Refusal(f"cannot take the lint lock: {error}") from error
         return False
     return True
@@ -130,11 +112,7 @@ def wait_for(handle: BinaryIO, folder: Path) -> None:
 def unlock(handle: BinaryIO) -> None:
     """Free the lock now: after a mere close, Windows does not say when it is free."""
     with contextlib.suppress(OSError):  # the close that follows frees it
-        if IS_WINDOWS:
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-        else:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        host_api.free_lock(handle)
 
 
 def lock_folder() -> Path:

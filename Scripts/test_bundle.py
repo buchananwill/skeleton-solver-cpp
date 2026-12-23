@@ -58,8 +58,8 @@ class BundleTest(ScratchDirectory):
         programs.git(clone, "init", "-q", "-b", "other")
         programs.git(clone, "fetch", "-q", str(self.repository), BRANCH)
         programs.git(clone, "update-ref", f"refs/heads/{BRANCH}", self.base)
-        programs.git(clone, "fetch", "-q", str(path), f"{BRANCH}:{BRANCH}")
-        self.assertEqual(programs.git(clone, "rev-parse", BRANCH).strip(), self.head())
+        programs.git(clone, "fetch", "-q", str(path), f"{BRANCH}:refs/remotes/bundle/{BRANCH}")
+        self.assertEqual(programs.git(clone, "rev-parse", f"refs/remotes/bundle/{BRANCH}").strip(), self.head())
 
     def test_it_changes_no_reference(self):
         self.fetched()
@@ -77,12 +77,32 @@ class BundleTest(ScratchDirectory):
         lines = printed.getvalue().splitlines()
         path = Path(lines[0].removeprefix("bundle: "))
         self.assertTrue(path.is_file())
-        self.assertEqual(lines[1], f"on Windows: git fetch {path.name} {BRANCH}:{BRANCH}")
+        self.assertEqual(lines[1], f"on Windows: git fetch <the folder it was downloaded to>/{path.name} "
+                                   f"{BRANCH}:refs/remotes/bundle/{BRANCH}")
+        self.assertEqual(lines[2], f"then: git merge --ff-only refs/remotes/bundle/{BRANCH}")
 
-    def test_a_branch_with_no_origin_is_refused_by_name(self):
-        with self.assertRaisesRegex(Refusal, f"{BRANCH} has no origin/{BRANCH}"):
+    def test_a_repository_with_nothing_fetched_from_origin_is_refused_by_name(self):
+        with self.assertRaisesRegex(Refusal, f"{BRANCH} has no origin/{BRANCH} and nothing was fetched"):
             bundle.write_bundle(self.repository)
         self.assertFalse((self.repository / bundle.DIRECTORY).exists())
+
+    def test_a_branch_made_here_carries_what_everything_fetched_from_origin_lacks(self):
+        programs.git(self.repository, "update-ref", "refs/remotes/origin/main", self.base)
+        self.commit("two")
+        path, _ = bundle.write_bundle(self.repository)
+        listed = programs.git(self.repository, "bundle", "verify", str(path))
+        self.assertIn(self.base, listed)
+        clone = self.root / "clone"
+        clone.mkdir()
+        programs.git(clone, "init", "-q", "-b", "other")
+        programs.git(clone, "fetch", "-q", str(self.repository), f"{self.base}:refs/heads/main")
+        programs.git(clone, "fetch", "-q", str(path), f"{BRANCH}:refs/remotes/bundle/{BRANCH}")
+        self.assertEqual(programs.git(clone, "rev-parse", f"refs/remotes/bundle/{BRANCH}").strip(), self.head())
+
+    def test_a_branch_made_here_with_nothing_new_is_refused_by_name(self):
+        programs.git(self.repository, "update-ref", "refs/remotes/origin/main", self.head())
+        with self.assertRaisesRegex(Refusal, f"{BRANCH} has no commit that origin lacks"):
+            bundle.write_bundle(self.repository)
 
     def test_a_branch_with_no_new_commit_is_refused_by_name(self):
         self.fetched(self.head())

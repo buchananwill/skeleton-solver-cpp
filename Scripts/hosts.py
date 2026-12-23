@@ -1,18 +1,33 @@
-"""Which host this is, and what differs by host (Linux workspace decisions 1, 15, 17 and 18).
+"""Which host this is, and the answer to everything that differs by it (Linux workspace decision 1).
 
-The one module that asks. It reads no other module of the tooling, so that every one of them can read it.
+The one module that asks. Each name below is a record or module that another module reads, so that it need not ask:
+`host_api` is the operating system's twin, `ROSTER` the presets and refusals, `LINUX_SIDE` where a Linux preset's tools
+are, `LINT` what lint reads, and `TOOLCHAIN_RESOLVER` the module whose `resolve` finds this host's toolchain.
 """
 
 from __future__ import annotations
 
 import sys
 
+import host_roster
+import lint_host
+import linux_side
+from toolchain_layout import TOOLCHAIN_FOLDER
+
 IS_WINDOWS = sys.platform == "win32"
 
-WORKSPACE_PRESETS = ("linux_gcc", "linux_gcc_fma", "linux_gcc_exceptions_rtti", "linux_clang", "linux_clang_fma",
-                     "linux_clang_sanitised")
-VIEWER_PRESET = "windows_viewer" if IS_WINDOWS else "linux_viewer"  # in neither `builds.PRESETS` nor its closing presets
-CLOSING_PRESETS = (("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma") if IS_WINDOWS
-                   else ("linux_clang_sanitised", "linux_gcc", "linux_gcc_fma"))
-REFERENCE_PRESET = "windows_msvc" if IS_WINDOWS else "linux_gcc"  # whose pictures the others must equal
-PRESET_COUNT = "fifteen" if IS_WINDOWS else "six"  # of `builds.PRESETS`, those this host runs
+if IS_WINDOWS:
+    import windows_api as host_api
+
+    ROSTER = host_roster.WINDOWS
+    LINUX_SIDE = linux_side.THROUGH_WSL
+    LINT = lint_host.WINDOWS
+    TOOLCHAIN_RESOLVER = "toolchain_windows"
+else:
+    import posix_api as host_api
+
+    PROVISIONED_ROOT = host_api.profile_directory() / TOOLCHAIN_FOLDER
+    ROSTER = host_roster.WORKSPACE
+    LINUX_SIDE = linux_side.provisioned(PROVISIONED_ROOT)
+    LINT = lint_host.provisioned(PROVISIONED_ROOT)
+    TOOLCHAIN_RESOLVER = "toolchain_provisioned"

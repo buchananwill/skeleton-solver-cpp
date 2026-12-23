@@ -10,7 +10,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-import hosts
 import programs
 from programs import Refusal
 
@@ -37,7 +36,6 @@ NOT_LINTED = frozenset({
     "tests/probes/planted_switch.cpp",
     "tests/probes/planted_try.cpp",
 })
-VIEWER_PRESET = hosts.VIEWER_PRESET
 WINDOW_DIRECTORIES = ("demo/viewer/", "tests/viewer_check/")  # clang-tidy is `viewer check`'s
 GUARD = "solver/src/fp_guard.h"
 GUARD_END = "solver/src/fp_guard_end.h"

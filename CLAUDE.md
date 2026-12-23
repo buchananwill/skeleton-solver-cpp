@@ -90,8 +90,6 @@ operation and is the only place `gate` runs. On the Linux workspace:
 - `gate` is refused by name: it runs on Windows with WSL. Nodes integrate and merge to the feature branch here, and a
   merge to `main` needs the complete verification on that host (SSC.D514).
 
-The table below reads as Windows's where the two differ.
-
 | Operation | What it does |
 |---|---|
 | `python Scripts/dev.py provision` | on the Linux workspace, builds or confirms the toolchain from the lock; refused on Windows |
@@ -99,16 +97,16 @@ The table below reads as Windows's where the two differ.
 | `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only; the ARM64 scope of `check` (SSC.D360) |
 | `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean; the ARM64 target reads only the files that branch on the architecture (SSC.D360) |
 | `python Scripts/dev.py check-full` | `check` with both targets reading every file and no cache; a stage of `gate` (SSC.D523) |
-| `python Scripts/dev.py configure <preset>` | configures one of the fifteen presets |
+| `python Scripts/dev.py configure <preset>` | configures a preset: one of the fifteen on Windows, one of the six on the Linux workspace |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
-| `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits. Then the parity check: `skeleton_solver_parity` compares every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure |
-| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to `windows_msvc`'s |
-| `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
-| `python Scripts/dev.py viewer check` and `viewer run [case id]` | `check` builds the window, runs its frame check and lints the window's files, which `dev.py check` leaves to it; `run` builds the window and opens it |
+| `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised` on Windows and `test linux_clang_sanitised` on the Linux workspace, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits. Then the parity check: `skeleton_solver_parity` compares every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure |
+| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the host's three closing presets, or on all its presets (fifteen on Windows, six on the Linux workspace) when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to the host's reference: `windows_msvc`'s on Windows, `linux_gcc`'s on the Linux workspace |
+| `python Scripts/dev.py render [case id]` | builds the host's reference preset, `windows_msvc` or `linux_gcc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
+| `python Scripts/dev.py viewer check` and `viewer run [case id]` | `check` builds the window (`windows_viewer` or `linux_viewer`), runs its frame check and lints the window's files, which `dev.py check` leaves to it; `run` builds the window and opens it |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
-| `python Scripts/dev.py gate` | snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it, and on the Windows and WSL host it is the check before a merge to `main` (SSC.D523) |
+| `python Scripts/dev.py gate` | on Windows alone, snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it, and on the Windows and WSL host it is the check before a merge to `main` (SSC.D523) |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
-| `python Scripts/dev.py bundle` | on either host, writes the current branch's commits that the last fetched `origin/<branch>` lacks to `build/bundles/<branch-slug>-<short commit>.bundle`, verifies it, and prints its path and the `git fetch` line that takes it in on Windows; changes no ref, and refuses a branch with no `origin/<branch>` or no new commits |
+| `python Scripts/dev.py bundle` | on either host, writes the current branch's commits that the last fetched `origin` lacks to `build/bundles/<branch-slug>-<short commit>.bundle`, verifies it, and prints its path and the `git fetch` and `git merge --ff-only` lines that take it in on Windows; a branch made here, with no `origin/<branch>`, carries what everything fetched from `origin` lacks; changes no ref, and refuses a repository with nothing fetched from `origin` or a branch with no new commits |
 | `python Scripts/dev.py agent-check` | checks the agent guidance; read-only, part of no gate (foundation decision 96) |
 | `python Scripts/dev.py validate-changes` | selects the checks that staged, unstaged and untracked changes call for; read-only, part of no gate (foundation decision 97) |
 
@@ -118,7 +116,7 @@ The table below reads as Windows's where the two differ.
   `python Scripts/dev.py check` on the exact clean commit and requires `check: PASS`. This includes builds through
   `test` and `render`. A single `verify` or `verify all` checks once for the whole preset sweep. A failed check
   prevents a passing sweep even when it continues to collect results (SSC.D309).
-- Across worktrees and clones under one Windows account, `lint` and `check` take turns running their clang stage.
+- Across worktrees and clones under one account, `lint` and `check` take turns running their clang stage.
   The sample proof in `tooling` takes the same lock. A waiter reports the holder when known and ends
   `INCOMPLETE` after 60 minutes (SSC.D310). Formatting stays outside the lock.
 - What lint owns is listed in [lint_samples.py](./Scripts/lint_samples.py). A deliberate deviation is an entry in

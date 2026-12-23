@@ -1,14 +1,35 @@
-"""The Win32 calls the tooling makes: a path's 8.3 name, the job object that holds a program's tree, the user's profile
-directory and a process's creation time."""
+"""Where Windows keeps what the tooling runs, and the Win32 calls it makes: a path's 8.3 name, the job object that holds a
+program's tree, the per-account lock, the user's profile directory and a process's creation time."""
 
 from __future__ import annotations
 
 import contextlib
 import ctypes
+import errno
+import msvcrt
+import os
 import subprocess
+import tempfile
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
 from pathlib import Path
+from typing import BinaryIO
+
+from toolchain_layout import LLVM_VERSION
+
+WINDOWS = Path(r"C:\Windows")
+SYSTEM32 = WINDOWS / "System32"
+PROGRAM_FILES = Path(r"C:\Program Files")
+PROGRAM_FILES_X86 = Path(r"C:\Program Files (x86)")
+GIT_ROOT = PROGRAM_FILES / "Git"
+GIT = GIT_ROOT / "cmd" / "git.exe"
+NODE_ROOT = PROGRAM_FILES / "nodejs"
+NODE = NODE_ROOT / "node.exe"
+WSL = SYSTEM32 / "wsl.exe"
+WINDOWS_LLVM = Path(rf"C:\Toolchains\llvm-{LLVM_VERSION}")
+LOCK_FOLDER = Path("AppData") / "Local" / "Temp" / "skeleton-solver-lint"  # under the account's profile
+LOCK_HELD_ERRORS = (errno.EACCES, errno.EDEADLK)  # what a lock that another handle holds reports
 
 CREATE_SUSPENDED = 0x00000004
 START_OPTIONS = {"creationflags": CREATE_SUSPENDED}  # so that it starts nothing before the job holds it
@@ -57,6 +78,29 @@ class ExtendedLimits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
                 ("peak_job_memory", ctypes.c_size_t)]
 
 
+def linux_path(path: Path) -> str:
+    """The path as a Linux preset's programs read it: in WSL, through the drive's mount."""
+    return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
+
+
+def bare_environment() -> dict[str, str]:
+    temporary = tempfile.gettempdir()
+    return {
+        "SystemRoot": str(WINDOWS),
+        "windir": str(WINDOWS),
+        "SystemDrive": WINDOWS.drive,
+        "ComSpec": str(SYSTEM32 / "cmd.exe"),
+        "PATH": str(SYSTEM32),
+        "ProgramFiles": str(PROGRAM_FILES),
+        "ProgramFiles(x86)": str(PROGRAM_FILES_X86),
+        "ProgramW6432": str(PROGRAM_FILES),
+        "TEMP": temporary,
+        "TMP": temporary,
+        "PROCESSOR_ARCHITECTURE": "AMD64",
+        "NUMBER_OF_PROCESSORS": str(os.cpu_count()),
+    }
+
+
 def short_name(path: Path) -> str:
     """The last component's 8.3 name, or the component itself where it has none."""
     buffer = ctypes.create_unicode_buffer(PATH_CAPACITY)
@@ -102,6 +146,20 @@ def start_in_job(job: int, process: subprocess.Popen[bytes]) -> None:
 def stop_job(job: int) -> None:
     """Stop every program the job holds."""
     KERNEL32.TerminateJobObject(job, STOPPED_EXIT)
+
+
+def stop_on_interrupt(_pool: ThreadPoolExecutor) -> None:
+    """The console has already given Ctrl-C to every program it holds."""
+
+
+def take_lock(handle: BinaryIO) -> None:
+    handle.seek(0)
+    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+
+
+def free_lock(handle: BinaryIO) -> None:
+    handle.seek(0)
+    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def profile_directory() -> Path:

@@ -34,12 +34,14 @@ import lint_text_rules
 import lint_tidy
 import programs
 from hosts import IS_WINDOWS
-from programs import Refusal, host_api
+from hosts import host_api
+from programs import Refusal
 from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets, posix_only, windows_only
-from toolchains import REPOSITORY, TARGETS, Verdict
+from lint_targets import TARGETS
+from toolchain_layout import LINT_LOCK_FOLDER
+from toolchains import REPOSITORY, Verdict
 
 if IS_WINDOWS:
-    import msvcrt
     import windows_api
 
 Result = TypeVar("Result")
@@ -67,11 +69,11 @@ BARE_STUB = """
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import lint_lock
+from hosts import host_api
 folder = Path(sys.argv[2])
 folder.mkdir(parents=True, exist_ok=True)
 with (folder / "lint.lock").open("a+b") as handle:
-    lint_lock.take_without_waiting(handle)
+    host_api.take_lock(handle)
     print("held", flush=True)
     sys.stdin.readline()
 """
@@ -139,7 +141,7 @@ class LockTest(ScratchDirectory):
     def is_free(self) -> bool:
         with (self.folder / lint_lock.LOCK_FILE).open("a+b") as handle:
             try:
-                lint_lock.take_without_waiting(handle)
+                host_api.take_lock(handle)
             except OSError:
                 return False
             return True
@@ -180,45 +182,52 @@ class HeldTest(LockTest):
               self.assertRaisesRegex(Refusal, "lookup failed"), lint_lock.held(self.root)):
             self.fail("the block ran")
 
-    @windows_only("msvcrt's calls: flock's are in test_hosts")
+    def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
+        self.assertGreater(host_api.creation_time(os.getpid()), 0)
+        self.assertIsNone(host_api.creation_time(0x7FFFFFF0))
+
     def test_the_lock_is_unlocked_before_its_file_is_closed(self):
-        calls: list[int] = []
-        locking = msvcrt.locking
+        calls: list[str] = []
+        take, free = host_api.take_lock, host_api.free_lock
 
-        def recorded(descriptor, mode, size):
-            calls.append(mode)
-            locking(descriptor, mode, size)
+        def took(handle):
+            calls.append("take")
+            take(handle)
 
-        with mock.patch.object(msvcrt, "locking", recorded), lint_lock.held(self.root):
-            pass
-        self.assertEqual(calls, [msvcrt.LK_NBLCK, msvcrt.LK_UNLCK])
+        def freed(handle):
+            calls.append(f"free, {'closed' if handle.closed else 'open'}")
+            free(handle)
 
-    @posix_only("flock's call")
-    def test_an_unlock_that_fails_here_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
-        flock = lint_lock.fcntl.flock
-
-        def failing(descriptor, operation):
-            if operation == lint_lock.fcntl.LOCK_UN:
-                raise OSError("unlock failed")
-            flock(descriptor, operation)
-
-        with mock.patch.object(lint_lock.fcntl, "flock", failing), self.assertRaises(KeyError), \
+        with mock.patch.object(host_api, "take_lock", took), mock.patch.object(host_api, "free_lock", freed), \
                 lint_lock.held(self.root):
-            raise KeyError
-        self.assertTrue(self.is_free())
+            pass
+        self.assertEqual(calls, ["take", "free, open"])
 
-    @windows_only("msvcrt's call")
     def test_an_unlock_that_fails_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
-        locking = msvcrt.locking
-
-        def failing(descriptor, mode, size):
-            if mode == msvcrt.LK_UNLCK:
-                raise OSError("unlock failed")
-            locking(descriptor, mode, size)
-
-        with mock.patch.object(msvcrt, "locking", failing), self.assertRaises(KeyError), lint_lock.held(self.root):
+        with mock.patch.object(host_api, "free_lock", side_effect=OSError("unlock failed")), \
+                self.assertRaises(KeyError), lint_lock.held(self.root):
             raise KeyError
         self.assertTrue(self.is_free())
+
+    def test_a_second_handle_does_not_take_the_lock_and_takes_it_once_it_is_free(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / "second"
+        with path.open("a+b") as first, path.open("a+b") as second:
+            self.assertTrue(lint_lock.try_lock(first))
+            self.assertFalse(lint_lock.try_lock(second))
+            lint_lock.unlock(first)
+            self.assertTrue(lint_lock.try_lock(second))
+
+    def test_any_other_failure_to_take_it_is_a_refusal(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        with (self.folder / "third").open("a+b") as handle, \
+                mock.patch.object(host_api, "take_lock", side_effect=OSError(5, "bad")), \
+                self.assertRaisesRegex(Refusal, "cannot take the lint lock"):
+            lint_lock.try_lock(handle)
+
+    @posix_only("where this host keeps it")
+    def test_the_lock_stands_under_the_account_s_home(self):
+        self.assertEqual(host_api.LOCK_FOLDER, LINT_LOCK_FOLDER)
 
     def test_a_record_that_cannot_be_emptied_changes_neither_the_result_nor_what_is_raised(self):
         write_record = lint_lock.write_record
@@ -236,7 +245,7 @@ class HeldTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_unexpected_lock_error_refuses_without_waiting(self):
-        with (mock.patch.object(lint_lock, "take_without_waiting", side_effect=OSError("unexpected")),
+        with (mock.patch.object(host_api, "take_lock", side_effect=OSError("unexpected")),
               self.assertRaisesRegex(Refusal, "unexpected"), lint_lock.held(self.root)):
             self.fail("the block ran")
         self.assertTrue(self.is_free())
@@ -649,10 +658,6 @@ class WindowsCallsTest(ScratchDirectory):
         with (mock.patch.object(windows_api, "profile_directory", return_value=self.root),
               lint_lock.held(self.root)):
             self.assertTrue((self.root / "AppData/Local/Temp/skeleton-solver-lint" / lint_lock.LOCK_FILE).is_file())
-
-    def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
-        self.assertGreater(host_api.creation_time(os.getpid()), 0)
-        self.assertIsNone(host_api.creation_time(0x7FFFFFF0))
 
 
 if __name__ == "__main__":

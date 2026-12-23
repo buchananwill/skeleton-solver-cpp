@@ -16,11 +16,13 @@ from unittest import mock
 import provision
 from programs import Refusal
 from test_support import ScratchDirectory, posix_only
+from toolchain_layout import ASIDE_SUFFIX, CLANG_FORMAT, CLANG_TIDY, IMGUI_SOURCE, SDL_SOURCE, STAMP_NAME, WORK_PREFIX
 
 # It stands for micromamba: whatever the arguments, the prefix holds what the links need. The real one is never run here.
 FAKE_MICROMAMBA = """#!/bin/sh
 while [ "$1" != "--prefix" ]; do shift; done
 mkdir -p "$2/bin"
+env > "$2/micromamba.env"
 cd "$2/bin"
 {commands}
 """
@@ -70,8 +72,8 @@ class ProvisionTest(ScratchDirectory):
         archive = self.add_tar("micromamba-2.9.0-0.tar.bz2", {"bin/micromamba": micromamba}, "w:bz2")
         package = self.files / "a-package-1.0-0.conda"
         package.write_text("a package")
-        wheels = (self.add_wheel("clang_format-22.1.8.whl", provision.CLANG_FORMAT.relative_to("wheels").as_posix()),
-                  self.add_wheel("clang_tidy-22.1.8.whl", provision.CLANG_TIDY.relative_to("wheels").as_posix()))
+        wheels = (self.add_wheel("clang_format-22.1.8.whl", CLANG_FORMAT.relative_to("wheels").as_posix()),
+                  self.add_wheel("clang_tidy-22.1.8.whl", CLANG_TIDY.relative_to("wheels").as_posix()))
         crates = (self.add_tar("sdl3-src-3.4.18.crate", {"sdl3-src-3.4.18/SDL/include/a.h": "sdl"}, "w:gz"),
                   self.add_tar("dear-imgui-sys-0.22.0.crate",
                                {"dear-imgui-sys-0.22.0/third-party/cimgui/imgui/imgui.h": "imgui"}, "w:gz"))
@@ -83,6 +85,10 @@ class ProvisionTest(ScratchDirectory):
                 lines.append(f"{kind} {digest} {url}")
         self.lock.write_text("# a comment\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
 
+    def beside_target(self) -> list[str]:
+        """What stands in the target's folder, apart from the account's lock on it."""
+        return [path.name for path in self.target.parent.iterdir() if path != provision.lock_file(self.target)]
+
     def provisioned(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
             provision.provision(self.target, self.lock)
@@ -90,20 +96,20 @@ class ProvisionTest(ScratchDirectory):
     def assert_refused_leaving_the_previous(self, pattern: str) -> None:
         marker = self.target / "previous.marker"
         marker.write_text("previous")
-        stamp = (self.target / provision.STAMP_NAME).read_text(encoding="utf-8")
+        stamp = (self.target / STAMP_NAME).read_text(encoding="utf-8")
         with self.assertRaisesRegex(Refusal, pattern):
             self.provisioned()
         self.assertEqual(marker.read_text(), "previous")
-        self.assertEqual((self.target / provision.STAMP_NAME).read_text(encoding="utf-8"), stamp)
-        self.assertEqual([path.name for path in self.target.parent.iterdir()], [self.target.name])
+        self.assertEqual((self.target / STAMP_NAME).read_text(encoding="utf-8"), stamp)
+        self.assertEqual(self.beside_target(), [self.target.name])
 
     def test_a_fresh_target_holds_the_tools_the_sources_the_links_and_the_stamp(self):
         self.provisioned()
-        self.assertEqual((self.target / provision.STAMP_NAME).read_text(encoding="utf-8").strip(), digest_of(self.lock))
-        for tool in (provision.CLANG_FORMAT, provision.CLANG_TIDY):
+        self.assertEqual((self.target / STAMP_NAME).read_text(encoding="utf-8").strip(), digest_of(self.lock))
+        for tool in (CLANG_FORMAT, CLANG_TIDY):
             self.assertTrue((self.target / tool).stat().st_mode & stat.S_IXUSR, tool)
-        self.assertEqual((self.target / provision.SDL_SOURCE / "include" / "a.h").read_text(), "sdl")
-        self.assertEqual((self.target / provision.IMGUI_SOURCE / "imgui.h").read_text(), "imgui")
+        self.assertEqual((self.target / SDL_SOURCE / "include" / "a.h").read_text(), "sdl")
+        self.assertEqual((self.target / IMGUI_SOURCE / "imgui.h").read_text(), "imgui")
         self.assertEqual((self.target / "bin" / "g++").readlink(), Path("x86_64-conda-linux-gnu-g++"))
         self.assertEqual((self.target / "bin" / "gcc").readlink(), Path("x86_64-conda-linux-gnu-gcc"))
         self.assertEqual((self.target / "bin" / "clang++").readlink(), Path("clang++-22"))
@@ -112,13 +118,13 @@ class ProvisionTest(ScratchDirectory):
 
     def test_the_folder_beside_the_target_is_left_empty_of_work(self):
         self.provisioned()
-        self.assertEqual([path.name for path in self.target.parent.iterdir()], [self.target.name])
+        self.assertEqual(self.beside_target(), [self.target.name])
 
     def test_a_matching_stamp_confirms_and_changes_nothing(self):
         self.provisioned()
         marker = self.target / "marker"
         marker.write_text("kept")
-        stamp = self.target / provision.STAMP_NAME
+        stamp = self.target / STAMP_NAME
         written = stamp.stat().st_mtime_ns
         with mock.patch.object(provision, "fetch", side_effect=AssertionError("fetched")), \
                 mock.patch.object(provision, "install", side_effect=AssertionError("installed")):
@@ -133,7 +139,7 @@ class ProvisionTest(ScratchDirectory):
         self.lock.write_text(self.lock.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
         self.provisioned()
         self.assertFalse(marker.exists())
-        self.assertEqual((self.target / provision.STAMP_NAME).read_text(encoding="utf-8").strip(), digest_of(self.lock))
+        self.assertEqual((self.target / STAMP_NAME).read_text(encoding="utf-8").strip(), digest_of(self.lock))
 
     def test_a_failed_hash_leaves_the_previous_toolchain_and_installs_nothing(self):
         self.provisioned()
@@ -169,16 +175,16 @@ class ProvisionTest(ScratchDirectory):
 
         def install(*arguments):
             real(*arguments)
-            seen.append((self.target / provision.STAMP_NAME).exists())
+            seen.append((self.target / STAMP_NAME).exists())
 
         with mock.patch.object(provision, "install", install):
             self.provisioned()
         self.assertEqual(seen, [False])
-        self.assertTrue((self.target / provision.STAMP_NAME).exists())
+        self.assertTrue((self.target / STAMP_NAME).exists())
 
     def test_a_toolchain_an_interrupted_run_left_aside_comes_back_before_the_next_run(self):
         self.provisioned()
-        aside = self.target.with_name(self.target.name + provision.ASIDE_SUFFIX)
+        aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
         self.target.rename(aside)
         (aside / "previous.marker").write_text("previous")
         self.target.mkdir()
@@ -189,12 +195,95 @@ class ProvisionTest(ScratchDirectory):
         self.assertEqual((self.target / "previous.marker").read_text(), "previous")
         self.assertFalse(aside.exists())
 
+    def test_a_leftover_beside_a_whole_toolchain_is_removed_and_never_comes_back(self):
+        self.provisioned()
+        aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
+        aside.mkdir()
+        (aside / "older.marker").write_text("older")
+        (self.target / "current.marker").write_text("current")
+        self.write_lock(FAILING_MICROMAMBA)
+        with self.assertRaises(Refusal):
+            self.provisioned()
+        self.assertEqual((self.target / "current.marker").read_text(), "current")
+        self.assertFalse((self.target / "older.marker").exists())
+        self.assertFalse(aside.exists())
+
+    def test_a_previous_toolchain_that_cannot_come_back_stays_aside_and_the_install_s_error_stands(self):
+        self.provisioned()
+        self.write_lock(FAILING_MICROMAMBA)
+        remove = provision.remove
+        aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
+
+        def failing(path: Path) -> None:
+            if path == self.target:
+                raise PermissionError("held")
+            remove(path)
+
+        printed = io.StringIO()
+        with mock.patch.object(provision, "remove", failing), contextlib.redirect_stdout(printed), \
+                self.assertRaisesRegex(Refusal, "micromamba failed"):
+            provision.provision(self.target, self.lock)
+        self.assertIn("stays at", printed.getvalue())
+        self.assertTrue((aside / STAMP_NAME).is_file())
+        self.provisioned_after_failure(aside)
+
+    def provisioned_after_failure(self, aside: Path) -> None:
+        """The next run brings the previous toolchain back before it starts."""
+        with self.assertRaises(Refusal):
+            self.provisioned()
+        self.assertTrue((self.target / STAMP_NAME).is_file())
+        self.assertFalse(aside.exists())
+
+    def test_a_previous_toolchain_that_cannot_be_removed_leaves_a_complete_install_standing(self):
+        self.provisioned()
+        touch = "\n".join(f"touch '{target}'" for target in provision.LINKS.values())
+        self.write_lock(FAKE_MICROMAMBA.format(commands=touch))
+        self.lock.write_text(self.lock.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+        remove = provision.remove
+        aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
+
+        def failing(path: Path) -> None:
+            if path == aside:
+                raise PermissionError("held")
+            remove(path)
+
+        printed = io.StringIO()
+        with mock.patch.object(provision, "remove", failing), contextlib.redirect_stdout(printed):
+            provision.provision(self.target, self.lock)
+        self.assertIn("until the next provision removes it", printed.getvalue())
+        self.assertTrue(provision.is_current(self.target, self.lock))
+
+    def test_a_killed_run_s_work_folder_is_swept_by_the_next_one_that_builds(self):
+        self.target.parent.mkdir(parents=True)
+        left = self.target.parent / f"{WORK_PREFIX}abc"
+        left.mkdir()
+        (left / "download").write_text("left")
+        self.provisioned()
+        self.assertFalse(left.exists())
+        self.assertEqual(self.beside_target(), [self.target.name])
+
+    def test_a_second_provision_is_refused_while_one_runs_and_takes_nothing_from_it(self):
+        self.target.parent.mkdir(parents=True)
+        left = self.target.parent / f"{WORK_PREFIX}running"
+        left.mkdir()
+        with provision.alone(self.target), self.assertRaisesRegex(Refusal, "is in use, by another provision"):
+            self.provisioned()
+        self.assertTrue(left.exists())
+
+    def test_micromamba_s_home_cache_and_state_stand_in_the_work_folder(self):
+        self.provisioned()
+        written = dict(line.split("=", 1) for line in (self.target / "micromamba.env").read_text().splitlines()
+                       if "=" in line)
+        work = self.target.parent / WORK_PREFIX
+        for name in ("HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "CONDA_PKGS_DIRS"):
+            self.assertTrue(written[name].startswith(str(work)), name)
+
     def test_a_missing_or_other_stamp_is_refused_by_name_and_says_to_provision(self):
         pattern = r"matches linux_toolchain.lock: run python Scripts/dev.py provision"
         with self.assertRaisesRegex(Refusal, pattern):
             provision.require_current(self.target, self.lock)
         self.target.mkdir(parents=True)
-        (self.target / provision.STAMP_NAME).write_text("another digest\n", encoding="utf-8")
+        (self.target / STAMP_NAME).write_text("another digest\n", encoding="utf-8")
         with self.assertRaisesRegex(Refusal, pattern):
             provision.require_current(self.target, self.lock)
 

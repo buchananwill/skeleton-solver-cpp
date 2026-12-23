@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from hosts import IS_WINDOWS
+import hosts
 
 
 class Waiver(NamedTuple):
@@ -33,12 +33,12 @@ DELETER_REASON = (
     "pointer type and no form of CPS.R73 can stand in for it."
 )
 
-def waivers_on_host(waivers: Iterable[Waiver], is_windows: bool = IS_WINDOWS) -> tuple[Waiver, ...]:
-    """The waivers this host applies (SSC.D526)."""
-    return tuple(waiver for waiver in waivers if not (waiver.linux_only and is_windows))
+def waivers_on_host(waivers: Iterable[Waiver], applies_linux_only: bool) -> tuple[Waiver, ...]:
+    """The waivers a host applies (SSC.D526)."""
+    return tuple(waiver for waiver in waivers if applies_linux_only or not waiver.linux_only)
 
 
-WAIVERS: tuple[Waiver, ...] = (
+DECLARED: tuple[Waiver, ...] = (
     Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
            "The language fixes main's signature and GoogleTest's InitGoogleTest takes the char** argument vector, "
            "so no form of CPS.R73 can stand in for it."),
@@ -142,4 +142,4 @@ WAIVERS: tuple[Waiver, ...] = (
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
            linux_only=True),
 )
-WAIVERS = waivers_on_host(WAIVERS)
+WAIVERS = waivers_on_host(DECLARED, hosts.LINT.applies_linux_only_waivers)

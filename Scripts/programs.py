@@ -10,31 +10,18 @@ import contextlib
 import os
 import subprocess
 import sys
-import tempfile
 import traceback
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TypeVar
 
-from hosts import IS_WINDOWS
+from hosts import host_api
 
-if IS_WINDOWS:
-    import windows_api as host_api
-else:
-    import posix_api as host_api
-
-WINDOWS = Path(r"C:\Windows")
-SYSTEM32 = WINDOWS / "System32"
-PROGRAM_FILES = Path(r"C:\Program Files")
-PROGRAM_FILES_X86 = Path(r"C:\Program Files (x86)")
-GIT_ROOT = PROGRAM_FILES / "Git" if IS_WINDOWS else Path("/usr")
-GIT = GIT_ROOT / "cmd" / "git.exe" if IS_WINDOWS else GIT_ROOT / "bin" / "git"
-NODE_ROOT = PROGRAM_FILES / "nodejs" if IS_WINDOWS else Path("/usr")
-NODE = NODE_ROOT / "node.exe" if IS_WINDOWS else NODE_ROOT / "bin" / "node"
-LINUX_SEARCH_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-LINUX_LANGUAGE = "C.UTF-8"
-LINUX_TEMPORARY = "/tmp"
+GIT_ROOT = host_api.GIT_ROOT
+GIT = host_api.GIT
+NODE_ROOT = host_api.NODE_ROOT
+NODE = host_api.NODE
 STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
 CLOSED_TREE = "ue-src"  # retired and closed to every agent (SSC.D51, SSC.D98)
 Item = TypeVar("Item")
@@ -109,24 +96,7 @@ def require_tool(tool: Path, roots: Iterable[Path]) -> Path:
 
 
 def bare_environment() -> dict[str, str]:
-    if not IS_WINDOWS:
-        return {"PATH": LINUX_SEARCH_PATH, "LANG": LINUX_LANGUAGE, "TMPDIR": LINUX_TEMPORARY,
-                "HOME": str(host_api.profile_directory())}
-    temporary = tempfile.gettempdir()
-    return {
-        "SystemRoot": str(WINDOWS),
-        "windir": str(WINDOWS),
-        "SystemDrive": WINDOWS.drive,
-        "ComSpec": str(SYSTEM32 / "cmd.exe"),
-        "PATH": str(SYSTEM32),
-        "ProgramFiles": str(PROGRAM_FILES),
-        "ProgramFiles(x86)": str(PROGRAM_FILES_X86),
-        "ProgramW6432": str(PROGRAM_FILES),
-        "TEMP": temporary,
-        "TMP": temporary,
-        "PROCESSOR_ARCHITECTURE": "AMD64",
-        "NUMBER_OF_PROCESSORS": str(os.cpu_count()),
-    }
+    return host_api.bare_environment()
 
 
 def with_git(environment: Mapping[str, str]) -> dict[str, str]:
@@ -142,7 +112,7 @@ def process_tree(arguments: Sequence[str] | str, seconds: float | None, kill_on_
 
     A job object on Windows and a session elsewhere holds the tree, so a grandchild whose parent has ended is stopped
     too. On Windows the program starts suspended, so that it starts nothing before the job holds it. With
-    `kill_on_close`, nothing of the tree outlives the block, and on Windows nothing outlives this process.
+    `kill_on_close`, nothing of the tree outlives the block or this process.
     """
     with host_api.job_object(kill_on_close) as job:
         # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
@@ -200,7 +170,11 @@ def stream(command: Sequence[str | Path], environment: Mapping[str, str], cwd: P
 def parallel_map(function: Callable[[Item], Result], items: Iterable[Item]) -> list[Result]:
     """Each item's result, in the items' order, with no more running at once than there are processors."""
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        return list(pool.map(function, items))
+        try:
+            return list(pool.map(function, items))
+        except KeyboardInterrupt:
+            host_api.stop_on_interrupt(pool)
+            raise
 
 
 def text_of(output: bytes) -> str:

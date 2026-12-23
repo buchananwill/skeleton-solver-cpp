@@ -16,7 +16,8 @@ from unittest import mock
 
 import programs
 from hosts import IS_WINDOWS
-from programs import GIT, GIT_ROOT, SYSTEM32, Refusal, host_api
+from hosts import host_api
+from programs import GIT, GIT_ROOT, Refusal
 from test_support import ScratchDirectory, junction, posix_only, windows_only
 from toolchains import REPOSITORY
 
@@ -76,12 +77,12 @@ class BareEnvironmentTest(unittest.TestCase):
         self.assertEqual(set(bare), {"SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "ProgramFiles",
                                      "ProgramFiles(x86)", "ProgramW6432", "TEMP", "TMP", "PROCESSOR_ARCHITECTURE",
                                      "NUMBER_OF_PROCESSORS"})
-        self.assertEqual(bare["PATH"], str(SYSTEM32))
+        self.assertEqual(bare["PATH"], str(host_api.SYSTEM32))
 
 
 class RunningTest(unittest.TestCase):
     def test_a_program_that_fails_is_refused_with_what_it_said(self):
-        command = ([SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"] if IS_WINDOWS
+        command = ([host_api.SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"] if IS_WINDOWS
                    else ["/bin/sh", "-c", "echo broken >&2; exit 3"])
         with self.assertRaisesRegex(Refusal, "the probe failed: broken"):
             programs.run_or_refuse("the probe", command, programs.bare_environment())
@@ -113,8 +114,7 @@ class RunningTest(unittest.TestCase):
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
 
-    @windows_only("a job object outlives its caller, and a session does not (Linux workspace decision 3)")
-    def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
+    def ended_caller_leaves_no_program(self, end: Callable[[subprocess.Popen], None]) -> None:
         with tempfile.TemporaryDirectory() as folder:
             told = Path(folder) / "pid"
             program = (f"import os, pathlib, time; pathlib.Path({str(told)!r}).write_text(str(os.getpid())); "
@@ -126,11 +126,42 @@ class RunningTest(unittest.TestCase):
             try:
                 self.assertTrue(became(lambda: told.is_file() and told.read_text() != ""))
                 process = int(told.read_text())
-                self.assertIsNotNone(windows_api.creation_time(process))
+                self.assertIsNotNone(host_api.creation_time(process))
+            finally:
+                end(running)
+                running.wait()
+            self.assertTrue(became(lambda: host_api.creation_time(process) is None))
+
+    def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
+        self.ended_caller_leaves_no_program(subprocess.Popen.kill)
+
+    @posix_only("the signal that ends a process here, which no handler answers")
+    def test_a_terminated_caller_leaves_no_program_of_a_kill_on_close_run(self):
+        self.ended_caller_leaves_no_program(subprocess.Popen.terminate)
+
+    @posix_only("a tree here is a session off the terminal, so Ctrl-C reaches this process alone")
+    def test_an_interrupt_during_parallel_runs_stops_them_and_starts_none_of_the_rest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            begun = Path(folder)
+            program = f"import os, pathlib, time; pathlib.Path({str(begun)!r}, str(os.getpid())).touch(); time.sleep(60)"
+            caller = ("import os, sys; sys.path.insert(0, sys.argv[1]); import programs; "
+                      "programs.parallel_map(lambda _: programs.run([sys.executable, '-c', sys.argv[2]], os.environ), "
+                      "range(4 * os.cpu_count()))")
+            running = subprocess.Popen([sys.executable, "-B", "-c", caller, str(REPOSITORY / "Scripts"), program],
+                                       stderr=subprocess.DEVNULL)
+            try:
+                self.assertTrue(became(lambda: len(list(begun.iterdir())) >= 1))
+                time.sleep(1)
+                started = time.perf_counter()
+                running.send_signal(signal.SIGINT)
+                running.wait(timeout=20)
+                self.assertLess(time.perf_counter() - started, 10)
             finally:
                 running.kill()
                 running.wait()
-            self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
+            for name in (each.name for each in begun.iterdir()):
+                self.assertTrue(became(lambda: host_api.creation_time(int(name)) is None), name)
+            self.assertLessEqual(len(list(begun.iterdir())), 2 * os.cpu_count())
 
     @windows_only("a job object's limit")
     def test_a_job_that_cannot_be_given_its_limit_is_refused_before_its_program_starts(self):
@@ -205,9 +236,8 @@ class RunningTest(unittest.TestCase):
         self.assertEqual(programs.parallel_map(str, range(64)), [str(number) for number in range(64)])
 
     def test_git_joins_a_path_only_where_it_is_asked_for(self):
-        environment = programs.with_git({"PATH": str(SYSTEM32)})
-        separator = ";" if IS_WINDOWS else ":"
-        self.assertEqual(environment["PATH"], f"{SYSTEM32}{separator}{GIT.parent}")
+        environment = programs.with_git({"PATH": "first"})
+        self.assertEqual(environment["PATH"], f"first{os.pathsep}{GIT.parent}")
 
 
 class ReachTest(ScratchDirectory):

@@ -8,7 +8,9 @@ so the previous toolchain stands aside while the new one is installed in place, 
 
 from __future__ import annotations
 
+import atexit
 import contextlib
+import functools
 import hashlib
 import http.client
 import shutil
@@ -18,26 +20,18 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
+from typing import BinaryIO, NamedTuple
 
+import hosts
 import programs
-from hosts import IS_WINDOWS
-from programs import Refusal, host_api
+from hosts import host_api
+from programs import Refusal
+from toolchain_layout import (ASIDE_SUFFIX, IMGUI_SOURCE, LOCK_SUFFIX, SDL_SOURCE, SOURCES,
+                              STAMP_NAME, WHEELS, WORK_PREFIX, X64_TARGET, conda_triple)
 
-HOST_ROOT = Path("/usr")  # what the host gives: CMake, Ninja, QEMU, Python and Git (decision 9)
 LOCK = Path(__file__).resolve().with_name("linux_toolchain.lock")
-TOOLCHAIN_FOLDER = Path(".local") / "share" / "skeleton-solver" / "toolchain"  # under the account's home
-STAMP_NAME = ".provisioned"  # holds the lock's digest, and is written last
-ASIDE_SUFFIX = ".previous"
-WORK_PREFIX = "toolchain.new-"
-WHEELS = Path("wheels")
-SOURCES = Path("sources")
-SDL_SOURCE = SOURCES / "SDL3"  # named for what FetchContent calls each, and read by `linux_viewer`
-IMGUI_SOURCE = SOURCES / "IMGUI"
-CLANG_FORMAT = WHEELS / "clang_format" / "data" / "bin" / "clang-format"
-CLANG_TIDY = WHEELS / "clang_tidy" / "data" / "bin" / "clang-tidy"
 # Each crate's name, where its source lies in the unpacked crate, and where it goes.
 CRATE_SOURCES = {"sdl3-src": (Path("SDL"), SDL_SOURCE),
                  "dear-imgui-sys": (Path("third-party") / "cimgui" / "imgui", IMGUI_SOURCE)}
@@ -46,14 +40,13 @@ CRATE_SOURCES = {"sdl3-src": (Path("SDL"), SDL_SOURCE),
 LLVM_TOOLS = ("llvm-addr2line", "llvm-ar", "llvm-dlltool", "llvm-nm", "llvm-objcopy", "llvm-objdump", "llvm-ranlib",
               "llvm-readelf", "llvm-strip", "llvm-symbolizer")
 # The names one preset spells, each linked to the file the conda packages give (decision 16).
-LINKS = {"clang++": "clang++-22", "g++": "x86_64-conda-linux-gnu-g++", "gcc": "x86_64-conda-linux-gnu-gcc",
+LINKS = {"clang++": "clang++-22", "g++": f"{conda_triple(X64_TARGET)}-g++", "gcc": f"{conda_triple(X64_TARGET)}-gcc",
          **{name: f"{name}-22" for name in LLVM_TOOLS}}
 MICROMAMBA = Path("bin") / "micromamba"
 KINDS = ("micromamba", "conda", "wheel", "crate")
 TRANSFER_SECONDS = 300  # without a byte
 INSTALL_SECONDS = 1800
 CHUNK_BYTES = 1 << 20
-HOST_REFUSAL = "provision builds the Linux workspace's toolchain, and runs on that host alone" if IS_WINDOWS else None
 
 
 class Download(NamedTuple):
@@ -64,10 +57,6 @@ class Download(NamedTuple):
     @property
     def name(self) -> str:
         return PurePosixPath(self.url).name
-
-
-def toolchain_root() -> Path:
-    return host_api.profile_directory() / TOOLCHAIN_FOLDER
 
 
 # -- the lock ----------------------------------------------------------------------------------------------------------
@@ -107,6 +96,32 @@ def require_current(root: Path, lock: Path = LOCK) -> None:
     """Every other operation's first step: no operation provisions as a side effect (decision 11)."""
     if not is_current(root, lock):
         raise Refusal(f"no toolchain at {root} matches {lock.name}: run python Scripts/dev.py provision")
+
+
+def lock_file(root: Path) -> Path:
+    """The account's lock on the toolchain, which every worktree shares."""
+    return root.with_name(root.name + LOCK_SUFFIX)
+
+
+@functools.cache
+def held_for_use(root: Path) -> BinaryIO:
+    """The toolchain kept from being replaced while this process lives: the operating system frees the lock with it."""
+    handle = lock_file(root).open("a+b")
+    try:
+        host_api.share_lock(handle)
+    except OSError as error:
+        handle.close()
+        raise Refusal(f"provision is replacing the toolchain at {root}: {error}") from error
+    atexit.register(handle.close)
+    return handle
+
+
+def use_current(root: Path, lock: Path = LOCK) -> None:
+    """Hold the toolchain for this process, and refuse it unless it matches the lock, before and after the hold: a
+    provision can have replaced it in between."""
+    require_current(root, lock)
+    held_for_use(root)
+    require_current(root, lock)
 
 
 # -- fetching ----------------------------------------------------------------------------------------------------------
@@ -161,13 +176,23 @@ def explicit_list(packages: Sequence[Path], path: Path) -> None:
     path.write_text("\n".join(["@EXPLICIT", *(each.as_uri() for each in packages)]) + "\n", encoding="utf-8")
 
 
+def micromamba_environment(work: Path) -> Mapping[str, str]:
+    """Micromamba's home, caches and state all inside the work folder: it writes nothing outside the toolchain, and no
+    package it cached earlier can stand in for one whose hash was checked (decisions 6 and 10)."""
+    home = work / "home"
+    home.mkdir()
+    return programs.bare_environment() | {"HOME": str(home), "XDG_CACHE_HOME": str(home / "cache"),
+                                          "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
+                                          "CONDA_PKGS_DIRS": str(work / "packages")}
+
+
 def install_packages(micromamba: Path, packages: Sequence[Path], work: Path, root: Path) -> None:
     """Everything is already held and checked, so the install reads no network."""
     explicit = work / "explicit.txt"
     explicit_list(packages, explicit)
     command = [micromamba, "create", "--no-rc", "--channel", "conda-forge", "--override-channels", "--offline", "--yes",
                "--root-prefix", work / "mamba-root", "--prefix", root, "--file", explicit]
-    done = programs.run(command, programs.bare_environment(), seconds=INSTALL_SECONDS)
+    done = programs.run(command, micromamba_environment(work), seconds=INSTALL_SECONDS)
     programs.require_succeeded("micromamba", done)
 
 
@@ -200,24 +225,63 @@ def remove(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-@contextlib.contextmanager
-def replacing(root: Path):
-    """The target free for the block, and the previous toolchain back if the block leaves by an exception. A previous
-    toolchain found standing aside is what an interrupted run left, so it comes back first."""
-    aside = root.with_name(root.name + ASIDE_SUFFIX)
-    if aside.exists():
+def settle_interrupted_run(root: Path, aside: Path) -> None:
+    """The stamp is written last, so a stamped target is whole and what stands aside is only a leftover, while an
+    unstamped one is what an interrupted install left, and the previous toolchain comes back."""
+    if not aside.exists():
+        return
+    if (root / STAMP_NAME).is_file():
+        remove(aside)
+    else:
         remove(root)
         aside.rename(root)
+
+
+def bring_back(root: Path, aside: Path) -> None:
+    """The previous toolchain in place again; where that cannot be done, the next run does it, and what stopped the
+    install stays what the caller hears."""
+    try:
+        remove(root)
+        if aside.exists():
+            aside.rename(root)
+    except OSError as error:
+        print(f"the previous toolchain stays at {aside} until the next provision brings it back: {error}")
+
+
+@contextlib.contextmanager
+def replacing(root: Path) -> Iterator[None]:
+    """The target free for the block, and the previous toolchain back if the block leaves by an exception."""
+    aside = root.with_name(root.name + ASIDE_SUFFIX)
+    settle_interrupted_run(root, aside)
     if root.exists():
         root.rename(aside)
     try:
         yield
     except BaseException:
-        remove(root)
-        if aside.exists():
-            aside.rename(root)
+        bring_back(root, aside)
         raise
-    remove(aside)
+    try:
+        remove(aside)
+    except OSError as error:
+        print(f"the previous toolchain stays at {aside} until the next provision removes it: {error}")
+
+
+@contextlib.contextmanager
+def alone(root: Path) -> Iterator[None]:
+    """The one provision of this account, with no operation holding the toolchain (`held_for_use`)."""
+    with lock_file(root).open("a+b") as handle:
+        try:
+            host_api.take_lock(handle)
+        except OSError as error:
+            raise Refusal(f"the toolchain at {root} is in use, by another provision or a running operation: "
+                          f"{error}") from error
+        yield
+
+
+def sweep_interrupted_work(root: Path) -> None:
+    """What a killed run left beside the target: taken alone, so that no run still uses it."""
+    for work in root.parent.glob(f"{WORK_PREFIX}*"):
+        remove(work)
 
 
 def provision(root: Path, lock: Path = LOCK) -> None:
@@ -228,20 +292,22 @@ def provision(root: Path, lock: Path = LOCK) -> None:
     downloads = read_lock(lock)
     digest = lock_digest(lock)
     root.parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX, dir=root.parent))
-    try:
-        folder = work / "downloads"
-        folder.mkdir()
-        print(f"fetching {len(downloads)} downloads")
-        paths = programs.parallel_map(lambda download: fetch(download, folder), downloads)
-        print(f"installing at {root}")
-        with replacing(root):
-            install(list(zip(downloads, paths, strict=True)), work, root)
-            (root / STAMP_NAME).write_text(digest + "\n", encoding="utf-8")
-    finally:
-        shutil.rmtree(work)
+    with alone(root):
+        sweep_interrupted_work(root)
+        work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX, dir=root.parent))
+        try:
+            folder = work / "downloads"
+            folder.mkdir()
+            print(f"fetching {len(downloads)} downloads")
+            paths = programs.parallel_map(lambda download: fetch(download, folder), downloads)
+            print(f"installing at {root}")
+            with replacing(root):
+                install(list(zip(downloads, paths, strict=True)), work, root)
+                (root / STAMP_NAME).write_text(digest + "\n", encoding="utf-8")
+        finally:
+            shutil.rmtree(work)
     print(f"toolchain built at {root}")
 
 
 def run() -> None:
-    provision(toolchain_root())
+    provision(Path(hosts.LINUX_SIDE.root))

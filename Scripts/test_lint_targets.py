@@ -5,15 +5,16 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
+import hosts
 import lint
 import lint_files
 import lint_source
 import lint_targets
 import lint_tidy
-from lint_targets import X86_64_ONLY, Scope, Targets
+from lint_targets import TARGETS, X86_64_ONLY, Scope, Targets
 from programs import Refusal
 from test_support import ScratchRepository, posix_only, resolved_toolchain, windows_only
-from toolchains import REPOSITORY, TARGETS
+from toolchains import REPOSITORY
 
 ARCHITECTURE = frozenset({"__x86_64__", "__aarch64__", "_M_ARM64"})
 PLAIN = "solver/src/plain.cpp"
@@ -163,3 +164,18 @@ class LintPathsTest(ScratchRepository):
             report, given, _ = self.lint_with(Scope.ARCHITECTURE_BRANCHES)
         self.assertEqual(report.refusals, [str(refusal)])
         self.assertEqual(given, {PLAIN: {TARGETS}, BRANCHING: {TARGETS}})
+
+
+class HostTargetFlagsTest(unittest.TestCase):
+    @posix_only("this host's lint targets")
+    def test_this_host_s_lint_targets_read_against_their_provisioned_sysroots(self):
+        self.assertEqual(TARGETS, ("x86_64-linux-gnu", "aarch64-linux-gnu"))
+        root = hosts.LINUX_SIDE.root
+        flags = lint_tidy.compile_flags(REPOSITORY, "solver/src/a.cpp", "x86_64-linux-gnu", [])
+        self.assertIn(f"--sysroot={root}/x86_64-conda-linux-gnu/sysroot", flags)
+        self.assertIn("--no-default-config", flags)
+
+    @windows_only("Windows's lint targets")
+    def test_windows_lint_targets_take_no_flag_of_their_own(self):
+        flags = lint_tidy.compile_flags(REPOSITORY, "solver/src/a.cpp", TARGETS[0], [])
+        self.assertFalse([flag for flag in flags if flag.startswith(("--sysroot", "--gcc-install-dir"))])

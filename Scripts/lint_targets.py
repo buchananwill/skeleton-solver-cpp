@@ -10,11 +10,13 @@ import re
 from enum import Enum, auto
 from functools import cached_property
 
+import hosts
 import programs
 from lint_source import DIRECTIVE_WITH_CONTINUATIONS, LINE_CONTINUATION, Source
 from programs import Refusal
-from toolchains import TARGETS, Toolchain
+from toolchains import Toolchain
 
+TARGETS = hosts.LINT.targets
 OPERATOR_PREFIXES = ("__has_", "__is_target_")  # __has_builtin and __has_include, __is_target_arch and the others
 PREDEFINED_NAME = re.compile(r"^#define (\w+)", re.MULTILINE)
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")

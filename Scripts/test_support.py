@@ -21,7 +21,6 @@ import provision
 import toolchains
 from lint_targets import Scope, Targets
 from lint_waivers import WAIVERS
-from programs import SYSTEM32
 from toolchains import REPOSITORY
 
 GROWTH = 4  # how much larger the second probe of each shape is
@@ -73,7 +72,7 @@ def assert_scanned_in_linear_time(test: unittest.TestCase, probes_of: Callable[[
 @contextlib.contextmanager
 def junction(link: Path, target: Path) -> Iterator[Path]:
     """A directory junction at `link` that leads to `target`, removed on leaving."""
-    made = programs.run([SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, target], programs.bare_environment())
+    made = programs.run([hosts.host_api.SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, target], programs.bare_environment())
     programs.require_succeeded("mklink", made)
     try:
         yield link
@@ -123,7 +122,7 @@ def copy_tools(root: Path) -> None:
     shutil.copy(provision.LOCK, root / "Scripts" / provision.LOCK.name)
     # The real waivers name files of the real tree, and lint reports a waiver that matches no line as stale.
     waivers = (root / "Scripts" / "lint_waivers.py").read_text(encoding="utf-8")
-    start = waivers.index("WAIVERS: tuple[Waiver, ...] = (")
+    start = waivers.index("DECLARED: tuple[Waiver, ...] = (")
     (root / "Scripts" / "lint_waivers.py").write_text(waivers[:start] + "WAIVERS: tuple[Waiver, ...] = ()\n",
                                                       encoding="utf-8")
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")

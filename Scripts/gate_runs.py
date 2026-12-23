@@ -11,17 +11,19 @@ from pathlib import Path
 import builds
 import gate_checks
 import gate_objects
+import hosts
 import judging
 import programs
 import sessions
 import toolchains
 from gate_sites import SNAPSHOT, WORK, cmake_build, compiler_of, on, raise_problems, require, run_words, spelt
+from hosts import host_api
 from programs import Refusal
 from sessions import Session
 
 LINUX_TOOLS = ("cmake", "ctest", "ninja", "g++", "aarch64-linux-gnu-g++", "qemu-aarch64",
-               toolchains.linux_llvm_tool("clang++"), toolchains.linux_llvm_tool("llvm-objdump"),
-               toolchains.linux_llvm_tool("llvm-nm"))
+               hosts.LINUX_SIDE.tool("clang++"), hosts.LINUX_SIDE.tool("llvm-objdump"),
+               hosts.LINUX_SIDE.tool("llvm-nm"))
 UNREACHED_LIST = toolchains.REPOSITORY / "tools" / "oracle" / "solve_unreached.mjs"
 CITED_ROW = re.compile(r"group\(\s*STAGE_TEST,\s*'([^']+)'")
 STAGE_GROUP = re.compile(r"group\(\s*STAGE_TEST\b")
@@ -37,7 +39,7 @@ PASSED_COUNT = re.compile(r"\[  PASSED  \] (\d+) tests?")
 
 def missing_in_wsl(distribution: str, tools: Sequence[str]) -> list[str]:
     """Each tool the distribution cannot find, and `unshare -rn` where it cannot run."""
-    programs.require_tool(sessions.WSL, [programs.WINDOWS])
+    programs.require_tool(host_api.WSL, [host_api.WINDOWS])
 
     def runs(*words: str) -> bool:
         return sessions.run_wsl(words, {}, distribution).returncode == 0

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import builds
 import cmake_cache
+import host_roster
 import hosts
 import gate_checks
 import gate_hosts
@@ -23,6 +24,7 @@ import programs
 import sessions
 import toolchains
 from test_support import ScratchDirectory, resolved_toolchain, windows_only
+from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE
 from toolchains import REPOSITORY
 
 TESTS = REPOSITORY / "tests"
@@ -62,7 +64,7 @@ class ReconfigureTest(ScratchDirectory):
         """CMake writes each of a preset's cache variables into an existing cache as it is written, as `-D` does."""
         presets = declared_presets()
         toolchain = resolved_toolchain()
-        for name in (*builds.HOST_PRESETS, builds.VIEWER_PRESET):
+        for name in (*hosts.ROSTER.presets, hosts.ROSTER.viewer):
             with self.subTest(preset=name):
                 session = sessions.Session(name, toolchain)
                 given = toolchain.environment | builds.cmake_variables(session)
@@ -80,13 +82,34 @@ class ReconfigureTest(ScratchDirectory):
                         self.assertTrue(Path(tool.value).is_file(), tool.value)
 
 
+class PresetFileTest(unittest.TestCase):
+    def presets(self) -> dict[str, dict]:
+        return declared_presets()
+
+    def test_the_gcc_presets_read_the_compiler_s_root_from_the_variable(self):
+        self.assertEqual(self.presets()["gcc"]["cacheVariables"]["CMAKE_CXX_COMPILER"],
+                         f"$env{{{toolchains.GCC_VARIABLE}}}/g++")
+
+    def test_the_linux_viewer_inherits_linux_gcc_and_builds_the_provisioned_sources_over_x11_alone(self):
+        viewer = self.presets()["linux_viewer"]
+        self.assertEqual(viewer["inherits"], "linux_gcc")
+        variables = viewer["cacheVariables"]
+        for option in ("SDL_WAYLAND", "SDL_KMSDRM", "SDL_LIBTHAI", "SDL_LIBURING"):
+            self.assertEqual(variables[option]["value"], "OFF", option)
+        self.assertEqual(variables["SKELETON_SOLVER_VIEWER"]["value"], "ON")
+        root = f"$env{{{toolchains.LLVM_VARIABLE}}}"
+        self.assertEqual(variables["CMAKE_PREFIX_PATH"], root)
+        self.assertEqual(variables["FETCHCONTENT_SOURCE_DIR_SDL3"], f"{root}/{SDL_SOURCE.as_posix()}")
+        self.assertEqual(variables["FETCHCONTENT_SOURCE_DIR_IMGUI"], f"{root}/{IMGUI_SOURCE.as_posix()}")
+
+
 class ClangPresetTest(unittest.TestCase):
     def test_the_eight_clang_presets_take_the_hosts_pinned_root_and_no_other_llvm_is_named(self):
         presets = declared_presets()
         variable = f"$env{{{toolchains.LLVM_VARIABLE}}}"
         self.assertLessEqual({"windows_llvm", "linux_llvm"}, set(presets))
         self.assertFalse({"vs_clang", "clang"} & set(presets))
-        for name in builds.PRESETS:
+        for name in host_roster.PRESETS:
             with self.subTest(preset=name):
                 compiler = cache_variables(presets, name)["CMAKE_CXX_COMPILER"]
                 self.assertNotRegex(compiler, r"Tools/Llvm|/usr/bin/clang|Program Files/LLVM")
@@ -112,8 +135,8 @@ class ViewerPresetTest(unittest.TestCase):
     def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_each_host_has_a_viewer_beside_them(self):
         presets = declared_presets()
         visible = sorted(name for name, preset in presets.items() if not preset.get("hidden"))
-        self.assertEqual(visible, sorted([*builds.PRESETS, "windows_viewer", "linux_viewer"]))
-        for name in builds.PRESETS:
+        self.assertEqual(visible, sorted([*host_roster.PRESETS, "windows_viewer", "linux_viewer"]))
+        for name in host_roster.PRESETS:
             with self.subTest(preset=name):
                 self.assertTrue({self.OPTION, "CMAKE_C_COMPILER"}.isdisjoint(cache_variables(presets, name)))
 

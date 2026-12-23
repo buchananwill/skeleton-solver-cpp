@@ -23,21 +23,14 @@ import pictures
 import pin_checks
 import programs
 import toolchains
-from hosts import IS_WINDOWS
-from lint_files import VIEWER_PRESET
+from host_roster import PRESETS
+from hosts import ROSTER, host_api
 from lint_waivers import WAIVERS
 from programs import Refusal
-from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, last_lines, linux_path,
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, last_lines,
                       pinned_llvm_root, run_linux, run_stage, tail_of, window_variables)
 from toolchains import Toolchain, Verdict, worst
 
-PRESETS = (
-    "windows_msvc", "windows_clang", "linux_gcc", "linux_clang", "windows_msvc_fma", "windows_clang_fma",
-    "windows_clang_sanitised", "linux_gcc_fma", "linux_clang_fma", "linux_clang_sanitised", "linux_arm64_gcc",
-    "linux_arm64_clang", "windows_msvc_exceptions_rtti", "linux_gcc_exceptions_rtti", "windows_clang_exceptions_rtti",
-)
-HOST_PRESETS = PRESETS if IS_WINDOWS else hosts.WORKSPACE_PRESETS  # those of `PRESETS` this host runs
-CLOSING_PRESETS = hosts.CLOSING_PRESETS
 DEBUG_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # every other preset is Release
 
 CMAKE_DIRECTORY = Path("Common7") / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
@@ -52,10 +45,9 @@ SVG_TARGET = "skeleton_svg"
 VIEWER_TARGET = "skeleton_viewer"
 FRAME_TARGET = "skeleton_solver_viewer_check"
 FRAME_SUITE = "holed"
-FRAME_DIRECTORY = f"build/{VIEWER_PRESET}/check"
+FRAME_DIRECTORY = f"build/{ROSTER.viewer}/check"
 VIEWER_UNREAD_EXIT = 1  # the viewer's exit codes of a bad argument (viewer 19)
 VIEWER_USAGE_EXIT = 2
-REFERENCE_PRESET = hosts.REFERENCE_PRESET  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
 SUITE_BOUND = 8  # suites CTest runs at once, few enough that load does not time one out (SSC.D499)
@@ -77,8 +69,8 @@ Goal = Callable[[Session], str]
 def require_preset(preset: str) -> None:
     if preset not in PRESETS:
         raise Refusal(f"no preset named {preset}; the presets are {' '.join(PRESETS)}")
-    if preset not in HOST_PRESETS:
-        raise Refusal(f"{preset} does not run on this host; this host runs {' '.join(HOST_PRESETS)}")
+    if preset not in ROSTER.presets:
+        raise Refusal(f"{preset} does not run on this host; this host runs {' '.join(ROSTER.presets)}")
 
 
 def build_directory(session: Session) -> Path:
@@ -100,9 +92,7 @@ def cmake_variables(session: Session) -> dict[str, str]:
     """What CMake alone is given beyond its environment: the host's pinned root, whatever the caller's value."""
     given = {toolchains.LLVM_VARIABLE: pinned_llvm_root(session)}
     if is_linux(session):
-        given[toolchains.GCC_VARIABLE] = toolchains.LINUX_GCC
-    if not IS_WINDOWS:
-        given[toolchains.TOOLCHAIN_VARIABLE] = toolchains.LINUX_LLVM
+        given[toolchains.GCC_VARIABLE] = hosts.LINUX_SIDE.gcc_bin
     return given
 
 
@@ -132,7 +122,7 @@ def run_built(session: Session, executable: Path, *arguments: str,
     given = variables or {}
     if is_linux(session):
         emulator = ARM_EMULATOR if is_arm64(session) else ()
-        return run_linux([*emulator, linux_path(executable), *arguments], given)
+        return run_linux([*emulator, host_api.linux_path(executable), *arguments], given)
     return run_stage([executable, *arguments], programs.bare_environment() | dict(given), STAGE_SECONDS)
 
 
@@ -396,20 +386,21 @@ def check_refusals(session: Session) -> None:
 
 
 def sdl_version() -> str:
-    header = (toolchains.REPOSITORY / lint_tidy.SDL_SOURCE / "include" / "SDL3" / "SDL_version.h").read_text(
-        encoding="utf-8")
+    sdl, _ = lint_tidy.window_source_roots(toolchains.REPOSITORY)
+    header = (sdl / "include" / "SDL3" / "SDL_version.h").read_text(encoding="utf-8")
     return ".".join(re.search(rf"^#define SDL_{part}_VERSION\s+(\d+)", header, re.MULTILINE)[1]
                     for part in ("MAJOR", "MINOR", "MICRO"))
 
 
 def imgui_version() -> str:
-    header = (toolchains.REPOSITORY / lint_tidy.IMGUI_SOURCE / "imgui.h").read_text(encoding="utf-8")
+    _, imgui = lint_tidy.window_source_roots(toolchains.REPOSITORY)
+    header = (imgui / "imgui.h").read_text(encoding="utf-8")
     return re.search(r'^#define IMGUI_VERSION\s+"([^"]+)"', header, re.MULTILINE)[1]
 
 
 def prove_window(session: Session) -> str:
     build(session)
-    if not IS_WINDOWS:  # what it built stands in for the pins that a Windows build fetches (Linux workspace decision 13)
+    if hosts.LINT.window_sources.provisioned_at is not None:  # they stand in for the pins (Linux workspace decision 13)
         print(f"built: SDL {sdl_version()}, Dear ImGui {imgui_version()}")
     tidy_window(session)
     figure = check_frames(session)
@@ -436,12 +427,12 @@ def show_viewer_of(case_file: Path | None) -> Goal:
 
 def run_viewer(toolchain: Toolchain, case_file: Path | None) -> Verdict:
     """`viewer run`: the window, for a person."""
-    return print_report(perform(show_viewer_of(case_file), Session(VIEWER_PRESET, toolchain)))
+    return print_report(perform(show_viewer_of(case_file), Session(ROSTER.viewer, toolchain)))
 
 
 def check_viewer(toolchain: Toolchain) -> Verdict:
     """`viewer check`: the viewer preset built, the window's sources tidied, and then the frame check."""
-    return print_report(perform(prove_window, Session(VIEWER_PRESET, toolchain)))
+    return print_report(perform(prove_window, Session(ROSTER.viewer, toolchain)))
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:
@@ -450,9 +441,9 @@ def compare_pictures(presets: Sequence[str]) -> Verdict:
     cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
     directories = {preset: toolchains.REPOSITORY / picture_directory(preset) for preset in presets}
     undrawn = [preset for preset, directory in directories.items() if not directory.is_dir()]
-    reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
+    reference = toolchains.REPOSITORY / picture_directory(ROSTER.reference)
     drawn = [directory for preset, directory in directories.items()
-             if preset != REFERENCE_PRESET and preset not in undrawn]
+             if preset != ROSTER.reference and preset not in undrawn]
     problems = [problem for directory in drawn if reference.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
     for line in [*(f"{preset}: no pictures to compare" for preset in undrawn), *problems]:
