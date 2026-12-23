@@ -40,6 +40,7 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::stepped_solve_outcome;
 using skeleton_solver::stepped_solve_result;
 
+void add_step_row(listed_case const& listed);
 void check_step_row(listed_case const& listed);
 void check_repeated_solves(skeleton_solver_oracle::case_input const& input, stepped_solve_outcome const& outcome);
 // The stepped outcome with `plain` standing where its own result stands, so that one comparison reads both solves.
@@ -59,7 +60,7 @@ void add_solve_steps_tests()
     {
         if (detail::has_step_row(listed, known_reds))
         {
-            add_test(detail::make_row_name("solve_steps", listed), [listed] { detail::check_step_row(listed); });
+            detail::add_step_row(listed);
         }
     }
 }
@@ -67,6 +68,11 @@ void add_solve_steps_tests()
 
 namespace skeleton_solver_tests::detail
 {
+void add_step_row(listed_case const& listed)
+{
+    add_test(make_row_name("solve_steps", listed), [listed] { check_step_row(listed); });
+}
+
 void check_step_row(listed_case const& listed)
 {
     std::optional<skeleton_solver_oracle::case_record> const record = read_listed_case(listed);

@@ -13,6 +13,7 @@
 #include "trace_boundary_comparison.h"
 
 #include <skeleton_solver/diagnostic.h>
+#include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
@@ -31,6 +32,7 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::diagnostic_kind;
 using skeleton_solver::stepped_solve_result;
 
+void add_several_rings_row(listed_case const& listed);
 void check_several_rings_row(listed_case const& listed);
 void check_first_snapshot(skeleton_solver_oracle::case_record const& record, stepped_solve_result const& solved);
 void check_first_boundary(listed_case const& listed, skeleton_solver_oracle::case_input const& input);
@@ -41,9 +43,14 @@ void add_several_rings_rows(std::vector<listed_case> const& listed)
     {
         if (each.shape == case_shape::holed_roster)
         {
-            add_test("skeleton.single_loop.several_rings." + each.id.value, [each] { check_several_rings_row(each); });
+            add_several_rings_row(each);
         }
     }
+}
+
+void add_several_rings_row(listed_case const& listed)
+{
+    add_test("skeleton.single_loop.several_rings." + listed.id.value, [listed] { check_several_rings_row(listed); });
 }
 
 void check_several_rings_row(listed_case const& listed)

@@ -220,7 +220,7 @@ bool is_overlapping(solve_arc first, solve_arc second, rounding_bar bar)
     };
     double const from = project(second.line.start.value);
     double const to = project(second.line.end.value);
-    double const shared = std::min(length, std::max(from, to)) - std::max(0.0, std::min(from, to));
+    double const shared = (std::min)(length, (std::max)(from, to)) - (std::max)(0.0, (std::min)(from, to));
     return shared > bar.value;
 }
 }

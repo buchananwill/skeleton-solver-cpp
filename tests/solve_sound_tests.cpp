@@ -19,6 +19,7 @@
 
 namespace skeleton_solver_tests::detail
 {
+void add_sound_row(listed_case const& listed);
 void check_sound_row(listed_case const& listed);
 }
 
@@ -30,7 +31,7 @@ void add_solve_sound_tests()
     {
         if (detail::has_soundness_row(listed))
         {
-            add_test(detail::make_row_name("solve_sound", listed), [listed] { detail::check_sound_row(listed); });
+            detail::add_sound_row(listed);
         }
     }
 }
@@ -38,6 +39,11 @@ void add_solve_sound_tests()
 
 namespace skeleton_solver_tests::detail
 {
+void add_sound_row(listed_case const& listed)
+{
+    add_test(make_row_name("solve_sound", listed), [listed] { check_sound_row(listed); });
+}
+
 void check_sound_row(listed_case const& listed)
 {
     std::optional<solved_case> const solved = solve_listed_case(listed);

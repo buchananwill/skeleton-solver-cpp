@@ -3,7 +3,7 @@
 #include "solve_arcs.h"
 
 #include "edge_queries.h"
-#include "segment.h"
+#include "geometry_roles.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -31,7 +31,7 @@ rounding_bar make_rounding_bar(skeleton_solver_oracle::case_input const& input)
     {
         for (skeleton_solver::vector2 const vertex : given.vertices)
         {
-            extent = std::max({extent, std::fabs(vertex.x), std::fabs(vertex.y)});
+            extent = (std::max)({extent, std::fabs(vertex.x), std::fabs(vertex.y)});
         }
     }
     return rounding_bar{relative_rounding * extent};

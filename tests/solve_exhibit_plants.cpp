@@ -78,19 +78,23 @@ void add_time_order_rows(std::vector<exhibit_row>& rows)
     std::vector<planted_arc> const arcs{
         {.source = node_id{0}, .target = node_id{3}, .wall = skeleton_solver::exterior_id{0}},
         {.source = node_id{3}, .target = node_id{4}, .wall = skeleton_solver::exterior_id{2}}};
-    rows.push_back({.name = "time_order_sound",
-                    .exhibit = solve_case_id{"exhibits_fuzz_147"},
-                    .lines = {},
-                    .solved = make_planted_graph({{0, 0}, {10, 0}, {0, 10}, {1, 2}, {3, 5}}, 3, arcs)});
-    rows.push_back({.name = "time_order_backwards",
-                    .exhibit = solve_case_id{"weighted_rosters_missing_edge_at_node_11"},
-                    .lines = {"interior edge 4 runs backwards"},
-                    .solved = make_planted_graph({{0, 0}, {10, 0}, {0, 10}, {1, 2}, {1.5, 5}}, 3, arcs)});
+    rows.push_back(
+        {.name = "time_order_sound",
+         .exhibit = solve_case_id{"exhibits_fuzz_147"},
+         .lines = {},
+         .solved = make_planted_graph(
+             {{.x = 0, .y = 0}, {.x = 10, .y = 0}, {.x = 0, .y = 10}, {.x = 1, .y = 2}, {.x = 3, .y = 5}}, 3, arcs)});
+    rows.push_back(
+        {.name = "time_order_backwards",
+         .exhibit = solve_case_id{"weighted_rosters_missing_edge_at_node_11"},
+         .lines = {"interior edge 4 runs backwards"},
+         .solved = make_planted_graph(
+             {{.x = 0, .y = 0}, {.x = 10, .y = 0}, {.x = 0, .y = 10}, {.x = 1, .y = 2}, {.x = 1.5, .y = 5}}, 3, arcs)});
 }
 
 graph make_crossing_graph(std::vector<vector2> const& interior, std::vector<planted_arc> const& arcs)
 {
-    std::vector<vector2> positions{{0, 0}, {10, 0}, {0, 10}};
+    std::vector<vector2> positions{{.x = 0, .y = 0}, {.x = 10, .y = 0}, {.x = 0, .y = 10}};
     positions.insert(positions.end(), interior.begin(), interior.end());
     return make_planted_graph(positions, 3, arcs);
 }
@@ -106,30 +110,37 @@ void add_crossing_rows(std::vector<exhibit_row>& rows)
     rows.push_back({.name = "arcs_meet_at_nodes",
                     .exhibit = exhibit,
                     .lines = {},
-                    .solved = make_crossing_graph({{1, 1}, {2, 1}, {3, 1}, {2, 3}}, chain)});
+                    .solved = make_crossing_graph(
+                        {{.x = 1, .y = 1}, {.x = 2, .y = 1}, {.x = 3, .y = 1}, {.x = 2, .y = 3}}, chain)});
     rows.push_back({.name = "arcs_cross",
                     .exhibit = exhibit,
                     .lines = {"arcs 3-4 and 5-6 cross"},
-                    .solved = make_crossing_graph({{1, 1}, {3, 3}, {1, 3}, {3, 1}}, apart)});
+                    .solved = make_crossing_graph(
+                        {{.x = 1, .y = 1}, {.x = 3, .y = 3}, {.x = 1, .y = 3}, {.x = 3, .y = 1}}, apart)});
     rows.push_back({.name = "arc_ends_inside_another",
                     .exhibit = exhibit,
                     .lines = {"arcs 3-4 and 5-6 cross"},
-                    .solved = make_crossing_graph({{1, 1}, {3, 1}, {2, 1}, {2, 3}}, apart)});
+                    .solved = make_crossing_graph(
+                        {{.x = 1, .y = 1}, {.x = 3, .y = 1}, {.x = 2, .y = 1}, {.x = 2, .y = 3}}, apart)});
     rows.push_back({.name = "arc_ends_short_of_another_by_rounding",
                     .exhibit = exhibit,
                     .lines = {"arcs 3-4 and 5-6 cross"},
-                    .solved = make_crossing_graph({{1, 1}, {3, 1}, {2, 1 + 1e-12}, {2, 3}}, apart)});
+                    .solved = make_crossing_graph(
+                        {{.x = 1, .y = 1}, {.x = 3, .y = 1}, {.x = 2, .y = 1 + 1e-12}, {.x = 2, .y = 3}}, apart)});
     rows.push_back({.name = "arcs_overlap",
                     .exhibit = exhibit,
                     .lines = {"arcs 3-4 and 5-6 cross or overlap"},
-                    .solved = make_crossing_graph({{1, 1}, {3, 1}, {2, 1}, {4, 1}}, apart)});
+                    .solved = make_crossing_graph(
+                        {{.x = 1, .y = 1}, {.x = 3, .y = 1}, {.x = 2, .y = 1}, {.x = 4, .y = 1}}, apart)});
 }
 
 graph make_sampled_graph(std::vector<vector2> const& extra, std::vector<planted_arc> const& arcs)
 {
     // Seven walls, the second position the sample; then the three meetings of the bare arcs and the division.
-    std::vector<vector2> positions{{100, 100}, {100, 250}, {100, 400}, {250, 400}, {250, 250}, {400, 250},
-                                   {400, 100}, {175, 175}, {175, 325}, {325, 175}, {175, 250}};
+    std::vector<vector2> positions{{.x = 100, .y = 100}, {.x = 100, .y = 250}, {.x = 100, .y = 400},
+                                   {.x = 250, .y = 400}, {.x = 250, .y = 250}, {.x = 400, .y = 250},
+                                   {.x = 400, .y = 100}, {.x = 175, .y = 175}, {.x = 175, .y = 325},
+                                   {.x = 325, .y = 175}, {.x = 175, .y = 250}};
     positions.insert(positions.end(), extra.begin(), extra.end());
     return make_planted_graph(positions, 7, arcs);
 }
@@ -161,14 +172,14 @@ void add_collinear_rows(std::vector<exhibit_row>& rows)
     rows.push_back({.name = "collinear_samples_divided_without_a_sample",
                     .exhibit = exhibit,
                     .lines = {"bare arc 0 is divided at node 11"},
-                    .solved = make_sampled_graph({{137.5, 137.5}}, split)});
+                    .solved = make_sampled_graph({{.x = 137.5, .y = 137.5}}, split)});
     // The ridge's first half is covered twice and its second not at all, so the arcs' lengths still add to the ridge's.
     std::vector<planted_arc> doubled = list_sampled_arcs();
     doubled[3] = {.source = node_id{11}, .target = node_id{12}, .wall = {}};
     rows.push_back({.name = "collinear_samples_overlap_and_gap",
                     .exhibit = exhibit,
                     .lines = {"bare arc 2 is not covered"},
-                    .solved = make_sampled_graph({{175, 175}, {175, 250}}, doubled)});
+                    .solved = make_sampled_graph({{.x = 175, .y = 175}, {.x = 175, .y = 250}}, doubled)});
     std::vector<planted_arc> unjoined = list_sampled_arcs();
     unjoined.pop_back();
     rows.push_back({.name = "collinear_samples_sample_without_an_arc",

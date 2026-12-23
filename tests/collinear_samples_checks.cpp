@@ -3,11 +3,13 @@
 #include "collinear_samples_checks.h"
 
 #include "edge_queries.h"
+#include "geometry_roles.h"
 #include "planar_geometry.h"
 #include "segment.h"
 #include "solve_arcs.h"
 #include "vector_math.h"
 
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/vector2.h>
 
@@ -30,14 +32,14 @@ using skeleton_solver::detail::segment_start;
 
 // Upstream derives these by hand for the bare shape; the issue note tables them.
 inline constexpr std::array<segment, 8> bare_arcs{{
-    {.start = segment_start{vector2{100, 100}}, .end = segment_end{vector2{175, 175}}},
-    {.start = segment_start{vector2{250, 250}}, .end = segment_end{vector2{175, 175}}},
-    {.start = segment_start{vector2{175, 175}}, .end = segment_end{vector2{175, 325}}},
-    {.start = segment_start{vector2{175, 175}}, .end = segment_end{vector2{325, 175}}},
-    {.start = segment_start{vector2{100, 400}}, .end = segment_end{vector2{175, 325}}},
-    {.start = segment_start{vector2{250, 400}}, .end = segment_end{vector2{175, 325}}},
-    {.start = segment_start{vector2{400, 100}}, .end = segment_end{vector2{325, 175}}},
-    {.start = segment_start{vector2{400, 250}}, .end = segment_end{vector2{325, 175}}},
+    {.start = segment_start{vector2{.x = 100, .y = 100}}, .end = segment_end{vector2{.x = 175, .y = 175}}},
+    {.start = segment_start{vector2{.x = 250, .y = 250}}, .end = segment_end{vector2{.x = 175, .y = 175}}},
+    {.start = segment_start{vector2{.x = 175, .y = 175}}, .end = segment_end{vector2{.x = 175, .y = 325}}},
+    {.start = segment_start{vector2{.x = 175, .y = 175}}, .end = segment_end{vector2{.x = 325, .y = 175}}},
+    {.start = segment_start{vector2{.x = 100, .y = 400}}, .end = segment_end{vector2{.x = 175, .y = 325}}},
+    {.start = segment_start{vector2{.x = 250, .y = 400}}, .end = segment_end{vector2{.x = 175, .y = 325}}},
+    {.start = segment_start{vector2{.x = 400, .y = 100}}, .end = segment_end{vector2{.x = 325, .y = 175}}},
+    {.start = segment_start{vector2{.x = 400, .y = 250}}, .end = segment_end{vector2{.x = 325, .y = 175}}},
 }};
 
 // How far along a bare arc, from its start, one arc on it reaches.
@@ -59,6 +61,9 @@ struct covered_span
 [[nodiscard]] bool is_on_bare_shape(vector2 point, rounding_bar bar);
 [[nodiscard]] bool is_bare_corner(vector2 point, rounding_bar bar);
 void add_uncovered_bare_arcs(std::vector<solve_arc> const& arcs, rounding_bar bar, std::vector<std::string>& found);
+[[nodiscard]] std::vector<node_id> list_arc_ends(std::vector<solve_arc> const& arcs, segment bare, rounding_bar bar);
+[[nodiscard]] std::vector<node_id> list_unmet_divisions(graph const& solved, std::vector<solve_arc> const& arcs,
+                                                        segment bare, rounding_bar bar);
 void add_unmet_divisions(graph const& solved, std::vector<solve_arc> const& arcs, rounding_bar bar,
                          std::vector<std::string>& found);
 void add_stray_arcs(graph const& solved, std::vector<solve_arc> const& arcs, rounding_bar bar,
@@ -97,7 +102,12 @@ bool is_on_bare_shape(vector2 point, rounding_bar bar)
 
 bool is_bare_corner(vector2 point, rounding_bar bar)
 {
-    constexpr std::array<vector2, 6> corners{{{100, 100}, {250, 250}, {100, 400}, {250, 400}, {400, 100}, {400, 250}}};
+    constexpr std::array<vector2, 6> corners{{{.x = 100, .y = 100},
+                                              {.x = 250, .y = 250},
+                                              {.x = 100, .y = 400},
+                                              {.x = 250, .y = 400},
+                                              {.x = 400, .y = 100},
+                                              {.x = 400, .y = 250}}};
     return std::ranges::any_of(corners,
                                [point, bar](vector2 corner) { return compute_distance(point, corner) <= bar.value; });
 }
@@ -134,7 +144,7 @@ std::vector<covered_span> list_covered_spans(std::vector<solve_arc> const& arcs,
         {
             double const start = project(arc.line.start.value);
             double const end = project(arc.line.end.value);
-            spans.push_back({.from = std::min(start, end), .to = std::max(start, end)});
+            spans.push_back({.from = (std::min)(start, end), .to = (std::max)(start, end)});
         }
     }
     return spans;
@@ -150,7 +160,7 @@ bool is_covered_end_to_end(std::vector<covered_span> spans, segment bare, roundi
         {
             return false;
         }
-        reach = std::max(reach, span.to);
+        reach = (std::max)(reach, span.to);
     }
     return reach >= compute_distance(bare.start.value, bare.end.value) - bar.value;
 }
@@ -161,26 +171,40 @@ void add_unmet_divisions(graph const& solved, std::vector<solve_arc> const& arcs
 {
     for (std::size_t at = 0; at < bare_arcs.size(); ++at)
     {
-        segment const bare = bare_arcs[at];
-        for (solve_arc const& arc : arcs)
+        for (node_id const end : list_unmet_divisions(solved, arcs, bare_arcs[at], bar))
         {
-            if (!is_on_bare_arc(arc, bare, bar))
-            {
-                continue;
-            }
-            for (node_id const end : {arc.source, arc.target})
-            {
-                vector2 const position = get_node(solved, end).position;
-                bool const is_dividing = compute_distance(position, bare.start.value) > bar.value
-                                         && compute_distance(position, bare.end.value) > bar.value;
-                if (is_dividing && !has_sample_neighbour(solved, arcs, end, bar))
-                {
-                    found.push_back("bare arc " + std::to_string(at) + " is divided at node "
-                                    + std::to_string(end.value) + ", which no sample's arc meets");
-                }
-            }
+            found.push_back("bare arc " + std::to_string(at) + " is divided at node " + std::to_string(end.value)
+                            + ", which no sample's arc meets");
         }
     }
+}
+
+// One entry for each end of each arc on the bare arc that divides it and meets no sample.
+std::vector<node_id> list_unmet_divisions(graph const& solved, std::vector<solve_arc> const& arcs, segment bare,
+                                          rounding_bar bar)
+{
+    std::vector<node_id> unmet = list_arc_ends(arcs, bare, bar);
+    std::erase_if(unmet, [&solved, &arcs, bare, bar](node_id end) {
+        vector2 const position = get_node(solved, end).position;
+        bool const is_dividing = compute_distance(position, bare.start.value) > bar.value
+                                 && compute_distance(position, bare.end.value) > bar.value;
+        return !is_dividing || has_sample_neighbour(solved, arcs, end, bar);
+    });
+    return unmet;
+}
+
+std::vector<node_id> list_arc_ends(std::vector<solve_arc> const& arcs, segment bare, rounding_bar bar)
+{
+    std::vector<node_id> ends;
+    for (solve_arc const& arc : arcs)
+    {
+        if (is_on_bare_arc(arc, bare, bar))
+        {
+            ends.push_back(arc.source);
+            ends.push_back(arc.target);
+        }
+    }
+    return ends;
 }
 
 bool has_sample_neighbour(graph const& solved, std::vector<solve_arc> const& arcs, node_id at, rounding_bar bar)

@@ -18,7 +18,6 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
-#include <string>
 #include <variant>
 #include <vector>
 

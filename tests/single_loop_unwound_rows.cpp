@@ -6,6 +6,7 @@
 
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/diagnostic_blocking.h>
+#include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
@@ -16,6 +17,7 @@
 
 namespace skeleton_solver_tests::detail
 {
+void add_unwound_row(listed_case const& listed);
 void check_unwound_row(listed_case const& listed);
 
 void add_unwound_rows(std::vector<listed_case> const& listed)
@@ -24,10 +26,15 @@ void add_unwound_rows(std::vector<listed_case> const& listed)
     {
         if (each.shape == case_shape::unwound)
         {
-            // The family's prefix is the row's feature.
-            add_test("skeleton.single_loop.unwound." + each.name.value, [each] { check_unwound_row(each); });
+            add_unwound_row(each);
         }
     }
+}
+
+void add_unwound_row(listed_case const& listed)
+{
+    // The family's prefix is the row's feature.
+    add_test("skeleton.single_loop.unwound." + listed.name.value, [listed] { check_unwound_row(listed); });
 }
 
 void check_unwound_row(listed_case const& listed)

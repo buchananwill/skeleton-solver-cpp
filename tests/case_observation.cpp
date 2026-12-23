@@ -2,8 +2,10 @@
 
 #include "case_options.h"
 #include "solve_pipeline.h"
+#include "step_driver.h"
 
 #include <skeleton_solver/solve_options.h>
+#include <skeleton_solver/solve_result.h>
 #include <skeleton_solver/vector2.h>
 
 #include <skeleton_solver_oracle/case_record.h>

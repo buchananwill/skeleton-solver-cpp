@@ -20,12 +20,12 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <span>
-#include <string>
 #include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
+void add_step_limit_row(listed_case const& listed);
 void check_step_limit_row(listed_case const& listed);
 void check_exhausted_solve(listed_case const& listed);
 
@@ -35,7 +35,7 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
     {
         if (is_solved_single_loop(each))
         {
-            add_test("skeleton.single_loop.diff_07." + each.id.value, [each] { check_step_limit_row(each); });
+            add_step_limit_row(each);
         }
     }
     // Twelve walls, so that bisectors remain after the first step.
@@ -45,6 +45,11 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
         add_test("skeleton.single_loop.diff_07.exhausted",
                  [exhausted = *long_solve] { check_exhausted_solve(exhausted); });
     }
+}
+
+void add_step_limit_row(listed_case const& listed)
+{
+    add_test("skeleton.single_loop.diff_07." + listed.id.value, [listed] { check_step_limit_row(listed); });
 }
 
 void check_step_limit_row(listed_case const& listed)
