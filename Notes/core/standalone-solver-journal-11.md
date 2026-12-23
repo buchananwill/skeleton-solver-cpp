@@ -294,6 +294,10 @@ spent worktrees (SSC.D265).
   grabbing a corner and moving it about.** It was the build of fix/audit-s11-demo, in its worktree. They remark that the
   library took a little under six days to get here from a standing start.
   - This is not exit 14, which is a run from a fresh clone as node 9 closes, over its listed actions.
+- **507. The user, 2026-12-23: Node 8 starts in a fresh session, once node 9 has cleared the gate and merged.** This
+  session does not dispatch node 8 work, which narrows SSC.D497's "potentially starting node 8".
+  - The lead reads the merge as the one into the arc branch: no merge to `main` comes before nodes 1 to 9 are complete
+    (SSC.D375), node 8 among them.
 
 ## Findings
 
