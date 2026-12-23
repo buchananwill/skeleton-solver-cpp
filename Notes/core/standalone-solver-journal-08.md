@@ -384,6 +384,8 @@ For the lead:
   - **AMENDED by the user, 2026-12-21:** Standard CI is cached and runs ARM64 only for files whose directives branch on
     the architecture, today tests/fp_control_register.h and .cpp, 2 of 472 rather than the 6 that hold any conditional.
     A merge to main lints every file on both targets with no cache.
+  - **AMENDED by decision SSC.D523:** gate on the Windows and WSL host is now the check before a merge to main, with
+    check-full a stage inside it.
 - **360. The user, 2026-12-21: The first work after the freeze lifts is restricting the ARM64 lint pass to files that
   branch on the architecture.** It is small and removes duplicated work of no value. The per-file cache of SSC.D359
   follows it early. The headline of SSC.D358 is unchanged.

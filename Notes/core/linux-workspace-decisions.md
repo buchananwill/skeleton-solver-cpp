@@ -113,7 +113,7 @@ the unmodified warnings, and gives the gate's figure.
 21. **A finding that only a Linux target raises is judged by whether the gate would also be wrong to pass it** (SSC.D521).
     A real defect is fixed in the code. A finding that comes from the Linux headers alone, and says nothing about the
     code, is a false positive: it goes to the lead, who rules how this host excludes it, and it changes no source and
-    no Windows lint result. `check-full` in the gate stays the one that decides a merge to `main` (SSC.D359).
+    no Windows lint result. `gate` on the Windows and WSL host decides a merge to `main` (SSC.D523).
 22. **A configuration file is accepted only inside the toolchain.** The provisioned clang needs its conda configuration
     file to find its headers. The refusal in `toolchains.reported_paths` stands for every other path.
 

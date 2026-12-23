@@ -244,6 +244,10 @@ spent worktrees (SSC.D265).
   - The user watches for fragmentation and the SOP is re-hardened if it proves insufficient. SSC.F148's proof is a
     one-off.
   - `dev.py bundle` delivers the first part, as Linux workspace decision 27.
+- **523. The user, 2026-12-23: `dev.py gate` on the Windows and WSL host replaces `check-full` as the check required
+  before a merge to `main`.** `check-full` stays a stage inside `gate`, and can still be run alone. The user answered
+  "Yes" to this question, which confirms the lead's reading of SSC.D514. This settles the disagreement between SSC.D359
+  and `CLAUDE.md` on one side and foundation 36 and verification 5 on the other.
 
 ## Findings
 
