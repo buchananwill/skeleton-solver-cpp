@@ -287,6 +287,10 @@ spent worktrees (SSC.D265).
   `gate` replaces it.
   - single-loop and single-loop-proof are `completed`, proof decision 35's line being applied.
   - Node 1 still owes verification decision 14's two guidance texts and a gate run from a fresh clone.
+- **509. The user, 2026-12-23: The user's verdict on exit 14: all seven items pass their evaluation in the viewer**
+  (edit an outline, a hole and a weight, step by the step bar, unit size and fit, the dimming at 0.6, a refusal).
+  - The words: "1-7 all pass my eval in the viewer demo". Whether the run was from a fresh clone, as exit 14 asks, is
+    put to them.
 
 ## Findings
 
