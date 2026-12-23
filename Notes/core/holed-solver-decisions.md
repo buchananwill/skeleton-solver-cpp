@@ -21,7 +21,7 @@ exit measurable, "the holed roster and sweep match, and every named refusal has 
 [retirement spec](./reference-retirement-decisions.md) "retirement n". `DIFF-nn` is a row of the
 [register](./difference-register.md) or of the retirement spec.
 
-Upstream was read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. No
+Upstream was read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, and the pin is now `6ae0121` (SSC.D527), which differs from it only in `solver-context.ts`'s `isReflexEdge` and tests, under `packages/core/src/straight-skeleton`. No
 program was run. *(measured)* is a tally read from the committed oracle by text search on 2026-12-19,
 *(interpretation)* this writer's reading of an approved text or of the TypeScript, *(inferred)* a reading not run, and
 *(unmeasured)* what was not tried.
