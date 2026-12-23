@@ -172,6 +172,8 @@ spent worktrees (SSC.D265).
     `gate`, so both hold meanwhile. Drafted CLAUDE.md row, not applied: '`python Scripts/dev.py gate` snapshots the tree
     into build/gate/ and runs check-full, the tooling tests, all fifteen presets, viewer check, the lone copy, the
     host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it.'
+30. **Spec text owed after the demo audit fixes:** interactive-demo-decisions.md's `vertex_box` sample now has strong
+    corner types, and the canvas spec's `label_kind` roster gains `not_drawn`.
 
 ## Decisions
 
@@ -263,6 +265,31 @@ spent worktrees (SSC.D265).
   tests, and the demo, the window and the lint and test tooling.
   - The gate is built next, on its branch with the arc head merged in; its own `check-full` and `verify all` are the
     closing sweep of nodes 7 and 9 (SSC.D427).
+- **503. Rulings on the solver half of the Opus audit of 2715295..81670de (Saved/Reviews/audit-s11-solver/report.md, 9
+  findings): it found no divergence from upstream and no lifetime, ownership or undefined-behaviour defect.** The fixes
+  go to fix/audit-s11-solver.
+  - Accepted: F1 (the 202-vertex comb row SSC.D330 requires is missing), F2 (the unreached list cites rows the manifest
+    does not hold, and nothing checks), F4, F5, F6.
+  - F3 is declined as SSC.D404 ruled it: the rows keep upstream's bit-identical phantom in-edge under an issue note.
+  - F7 is accepted for the forgiven first `-0` alone: a repeat solve is compared by bits. `detail` sentences stay
+    outside the comparison.
+  - F8 and F9 amend the specs: single-loop decisions 22 and 23 list the `bear_births` refusal that SSC.D405 accepted,
+    and decision 6 records that the comb solves complete in one-ring steps under the recorded-cuts bound.
+- **504. Rulings on the demo half of the Opus audit (Saved/Reviews/audit-s11-demo/audit.md, 12 findings): no lifetime,
+  ownership or race defect across the worker, session and window, by reading.** The fixes go to fix/audit-s11-demo.
+  - F1 (exit 17's ThreadSanitizer row is missing) is met by the gate's draft (SSC.D501), not by this branch.
+  - Accepted: F2, F3, F5, F6, F8, F9, F10, F11.
+  - F4: a refusal that names an index and no loop means loop 0, as the canvas already marks it, and a press on it
+    selects that element.
+  - F7 is declined: the frame check drives the canvas and keys, the panels hold no logic of their own (viewer 18), and
+    what they call is tested in the interaction.
+  - F12: the window is resizable, as viewer 20, 24 and 34 describe its behaviour at a resize.
+- **505. Single-loop proof decision 5 allows `no_row`: an unreached upstream block that no case and no stage row can run
+  without a test seam names an issue note in place of a row** (SSC.D503's F2 and its review).
+  - It covers the snap retry and the two acceptance returns (ISSUE-snap-retry-untestable.md,
+    ISSUE-acceptance-returns-unreachable.md).
+  - The revision's style F4 rebuttal is upheld: the unreached list's name pattern stays until the gate's cited-row check
+    is on the arc.
 
 ## Findings
 
