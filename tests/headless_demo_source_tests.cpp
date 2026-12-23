@@ -1,10 +1,10 @@
 #include "boundary_checks.h"
 #include "corpus_path.h"
-#include "expect_read.h"
 #include "holed_case_checks.h"
 #include "replay_source.h"
 #include "scratch_directory.h"
 #include "source.h"
+#include "source_failure_message.h"
 #include "suites.h"
 #include "test_registry.h"
 #include "unread_case_checks.h"
@@ -14,7 +14,6 @@
 #include <optional>
 #include <skeleton_solver_demo/input_file.h>
 #include <skeleton_solver_demo/scene.h>
-#include <skeleton_solver_demo/solve_input.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/outcome_comparison.h>
