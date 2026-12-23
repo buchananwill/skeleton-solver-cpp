@@ -19,7 +19,6 @@
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
-#include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/pointer.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
@@ -113,17 +112,10 @@ std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 
 std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row)
 {
-    case_window_result opened = open_case_window(case_file);
-    if (std::holds_alternative<source_failure>(opened))
-    {
-        return std::get<source_failure>(opened);
-    }
-    auto& window = std::get<case_window>(opened);
-    std::optional<source_failure> failed = draw_settled_frames(window);
-    if (!failed)
-    {
-        failed = row.driven(window);
-    }
+    case_window_result opened = open_solved_window(case_file);
+    std::optional<source_failure> const failed = std::holds_alternative<source_failure>(opened)
+                                                     ? std::optional{std::get<source_failure>(opened)}
+                                                     : row.driven(std::get<case_window>(opened));
     if (!failed)
     {
         return std::nullopt;
@@ -477,19 +469,18 @@ std::optional<source_failure> find_dead_step_key(case_window& window)
     return std::nullopt;
 }
 
-// An edit hides the record, so no snapshot is shown, and the step held for an undo stays.
+// A session that has had no solve shows no snapshot, and the step it holds stays.
 std::optional<source_failure> find_lost_step(case_window& window)
 {
+    window.state.current = skeleton_solver_demo::make_session(skeleton_solver_demo::get_input(window.state.current));
     skeleton_solver_demo::show_step(window.state.current, snapshot_index{0});
-    skeleton_solver_demo::make_edit(window.state.current,
-                                    skeleton_solver_demo::reverse_loop{.loop = skeleton_solver::loop_index{0}});
     if (std::optional<source_failure> failed = push_key(window, left_key))
     {
         return failed;
     }
     if (window.state.current.step != std::optional{snapshot_index{0}})
     {
-        return source_failure{.message = "an arrow key erased the step of a case that shows no snapshot"};
+        return source_failure{.message = "an arrow key erased the step of a session that shows no snapshot"};
     }
     return std::nullopt;
 }

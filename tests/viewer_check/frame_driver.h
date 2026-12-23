@@ -38,9 +38,15 @@ using case_window_result = std::variant<case_window, skeleton_solver_demo::sourc
 inline constexpr int settling_frames = 4;
 
 [[nodiscard]] case_window_result open_case_window(std::string const& case_file);
+// Opens the case and draws its solved frames.
+[[nodiscard]] case_window_result open_solved_window(std::string const& case_file);
 // Each push draws the frame that takes the event.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_frame(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_settled_frames(case_window& window);
+// Presents frames until the shown input's own solve is current, and then draws settled frames, so that the last one was
+// not drawn while solving (exit 6). Fails where the window does not show the solved origin, at the solve's deadline, or
+// where the solve gives no outcome or the worker's environment was refused.
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_solved_frames(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
 push_motion(case_window& window, skeleton_solver_demo::detail::window_position at);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_button(case_window& window, mouse_button button,

@@ -36,6 +36,7 @@ viewer_exit_code run_command(std::vector<std::string> const& arguments)
         return viewer_exit_code::unread_input;
     }
     auto const& opened = std::get<opened_input>(start);
+    // Made ahead of the window, so that its worker starts before SDL is initialised (viewer 32).
     viewer_state state =
         make_viewer_state(opened.shown, opened.kind, read_replay_list(SKELETON_SOLVER_ORACLE_DIRECTORY));
     return show_window(state);
