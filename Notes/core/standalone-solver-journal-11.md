@@ -290,6 +290,10 @@ spent worktrees (SSC.D265).
     ISSUE-acceptance-returns-unreachable.md).
   - The revision's style F4 rebuttal is upheld: the unreached list's name pattern stays until the gate's cited-row check
     is on the arc.
+- **506. The user, 2026-12-23: The user has run the window with live solving and is pleased with it: it is robust to
+  grabbing a corner and moving it about.** It was the build of fix/audit-s11-demo, in its worktree. They remark that the
+  library took a little under six days to get here from a standing start.
+  - This is not exit 14, which is a run from a fresh clone as node 9 closes, over its listed actions.
 
 ## Findings
 
