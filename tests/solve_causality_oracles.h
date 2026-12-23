@@ -13,7 +13,8 @@ struct graph;
 
 // The test's own copy of the four causality oracles (single-loop proof decision 9, last bullet), ported from
 // causality-check.ts and kept apart from the production check so that a defect of one does not hide in the other. It
-// dates its nodes and measures its distances itself, and shares only the scalar helpers.
+// dates its nodes and measures its distances itself; it shares production's scalar and vector operations, its wall and
+// arrival types and `compute_angular_resolution`.
 namespace skeleton_solver_tests::detail
 {
 // One finding per violation, ordered by oracle and then by id. The floor is in unit space, and `to_unit` carries the

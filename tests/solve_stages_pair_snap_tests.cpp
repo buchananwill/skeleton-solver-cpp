@@ -91,7 +91,22 @@ void add_pair_snap_rows()
         make_snap_row("snap_before_the_birth_is_refused", {point(0.5, 1)}, point(-1, 0), {}),
         make_snap_row("exterior_node_is_dated_zero_and_refused", {}, point(1, 1), {}),
         make_dated_snap_row("dated_node_at_the_same_moment_is_snapped", right, {{.node = 5, .in_edges = {4}}}),
-        make_dated_snap_row("dated_node_at_another_moment_is_refused", point(2, 0), {})};
+        make_dated_snap_row("dated_node_at_another_moment_is_refused", point(2, 0), {}),
+        // The first bisector reaches node 6 before its birth, the second node 5 at another moment than its date.
+        {.name = "one_refuses_before_birth_and_the_other_a_dated_node",
+         .state = make_terminal_state({.scene = {.hand_nodes = {point(1, 1), point(1.5, 1), point(0.5, 1)},
+                                                 .bisectors = {make_parallel_parented(node_id{4}, point(-1, 0)),
+                                                               make_parallel_parented(node_id{4}, point(2, 0)),
+                                                               make_parallel_parented(node_id{5}, point(0, 1))}},
+                                       .turned = {}}),
+         .ids = {4, 5},
+         .expected = {.failure = std::nullopt,
+                      .targets = {node_id{4}, node_id{4}, std::nullopt},
+                      .added = {},
+                      .changed = make_terminated_in_edges({}),
+                      .culled = {},
+                      .diagnostics = 0,
+                      .is_closed = true}}};
     for (terminal_row const& row : rows)
     {
         add_test("skeleton.solve_stages.pair.snap." + row.name, [row] { check_terminal_row(row); });

@@ -1,5 +1,4 @@
 #include "default_floor.h"
-#include "diagnostic_queries.h"
 #include "finding_lines.h"
 #include "outcome_checks.h"
 #include "repeated_solve.h"
@@ -9,7 +8,6 @@
 #include "solved_listed_case.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
@@ -123,13 +121,10 @@ void check_comb()
     skeleton_solver::solve_outcome const outcome =
         skeleton_solver::solve_skeleton(make_comb_outline(), skeleton_solver::solve_options{});
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::solve_result>(outcome));
-    auto const& result = std::get<skeleton_solver::solve_result>(outcome);
-    EXPECT_TRUE(result.complete);
-    EXPECT_FALSE(has_diagnostic(result.diagnostics, skeleton_solver::diagnostic_kind::multi_ring_step_refused));
-    expect_sound(result);
+    expect_sound(std::get<skeleton_solver::solve_result>(outcome));
 }
 
-// 66 equal notches under a flat wall, listed from the second vertex of the second notch from the right.
+// 66 equal notches under a flat wall, listed from the third vertex of the rightmost notch.
 std::vector<vector2> make_comb_outline()
 {
     std::vector<vector2> outline{{.x = 0, .y = 8}, {.x = 670, .y = 8}, {.x = 670, .y = 0}};

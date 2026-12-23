@@ -154,7 +154,8 @@ tests/oracle/solve/index.txt
 
    That list cites each stage row by its full name, `skeleton.solve_stages.<feature>.<row>`, or for the test-side
    wavefront check `skeleton.wavefront_invariants.<row>`, which the change that creates the row fixes, and the gate
-   fails when a cited row is not in `tests/test_manifest.txt` (amended by SSC.D228 and SSC.D503).
+   fails when a cited row is not in `tests/test_manifest.txt` (amended by SSC.D228 and SSC.D503). A block that no row can run is listed with the issue note that says why in place
+   of a row.
 6. **About 2 MB is committed on the user's agreement** *(unmeasured: 134 cases at the rosters' mean of 14 KB, and the
    `branches` family)*, and an export over 3 MB returns to the user before it is committed, as under SSC.D113.
 

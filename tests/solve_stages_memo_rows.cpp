@@ -111,6 +111,7 @@ void check_a_neighbour_made_later_does_not_change_the_event()
 }
 
 // Events 30: acceptance of either edge is asked ahead of every lookup, so the held entry is not returned.
+// No call reaches the pricing's own check behind it (CT.R15, Notes/core/ISSUE-acceptance-returns-unreachable.md).
 void check_acceptance_is_asked_afresh(acceptance_row const& row)
 {
     solver_state state = make_crossing_state();

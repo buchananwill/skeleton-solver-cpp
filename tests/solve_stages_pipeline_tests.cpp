@@ -90,10 +90,10 @@ void check_stepped_result_is_the_solve()
     }
     expect_sound(stepped->result);
     expect_sound(std::get<solve_result>(plain));
-    expect_identical(stepped_solve_result{.snapshots = stepped->snapshots,
-                                          .result = std::get<solve_result>(plain),
-                                          .first_failed_snapshot = stepped->first_failed_snapshot},
-                     *stepped);
+    expect_identical_bits(stepped_solve_result{.snapshots = stepped->snapshots,
+                                               .result = std::get<solve_result>(plain),
+                                               .first_failed_snapshot = stepped->first_failed_snapshot},
+                          *stepped);
 }
 
 void check_second_solve_is_identical()
@@ -107,7 +107,7 @@ void check_second_solve_is_identical()
     }
     expect_sound(first->result);
     expect_sound(second->result);
-    expect_identical(*second, *first);
+    expect_identical_bits(*second, *first);
 }
 
 void check_refusal_is_returned()

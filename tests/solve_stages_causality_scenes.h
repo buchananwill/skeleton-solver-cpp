@@ -40,5 +40,7 @@ using travel_end = skeleton_solver::strong_value<struct travel_end_tag, skeleton
 // Node 4 at (0.5, 1) dated by wall 0 as the source of edge 4, whose target is node 99, which does not exist.
 [[nodiscard]] skeleton_solver::graph make_target_past_table_scene();
 // Edge 4 from node 99, which does not exist, to node 4 at (0.5, 1.5), dated by wall 0.
+// A target past the node table, a bisector with no target and a node with no date.
+[[nodiscard]] skeleton_solver::graph make_every_absent_element_scene();
 [[nodiscard]] skeleton_solver::graph make_source_past_table_scene();
 }

@@ -233,6 +233,7 @@ std::vector<causality_row> make_skipped_edge_rows()
         {.name = "offset_skips_a_target_without_a_date", .scene = make_undated_target_scene(), .expected = {}},
         {.name = "edge_to_a_node_past_the_table_is_skipped", .scene = make_target_past_table_scene(), .expected = {}},
         {.name = "edge_from_a_node_past_the_table_is_skipped", .scene = make_source_past_table_scene(), .expected = {}},
+        {.name = "every_absent_element_is_skipped", .scene = make_every_absent_element_scene(), .expected = {}},
     };
 }
 

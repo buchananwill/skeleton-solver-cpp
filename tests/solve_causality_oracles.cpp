@@ -30,6 +30,7 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::edge;
 using skeleton_solver::edge_id;
+using skeleton_solver::exterior_id;
 using skeleton_solver::graph;
 using skeleton_solver::interior_edge;
 using skeleton_solver::node;
@@ -70,12 +71,14 @@ using dates = std::vector<std::optional<arrival>>; // by node id
 [[nodiscard]] std::string spell(double number);
 [[nodiscard]] double read_weight(graph const& solved, std::size_t wall);
 [[nodiscard]] dates derive_dates(graph const& solved);
-[[nodiscard]] std::optional<std::size_t> find_dating_clockwise_wall(graph const& solved, node const& dated);
+[[nodiscard]] std::optional<exterior_id> find_dating_clockwise_wall(graph const& solved, node const& dated);
+[[nodiscard]] std::optional<exterior_id> find_first_clockwise_parent(graph const& solved,
+                                                                     std::vector<edge_id> const& ids);
 [[nodiscard]] double measure_to_line(segment wall, vector2 position);
 [[nodiscard]] double measure_to_segment(segment wall, vector2 position);
 void add_offset_breaches(graph const& solved, dates const& dated, unit_bar bar, std::vector<std::string>& found);
 void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar bar, std::vector<std::string>& found);
-[[nodiscard]] segment make_wall(graph const& solved, edge const& wall);
+[[nodiscard]] std::optional<segment> make_wall(graph const& solved, edge const& wall);
 [[nodiscard]] std::vector<segment> list_wall_segments(graph const& solved);
 [[nodiscard]] double read_slowest_weight(graph const& solved);
 [[nodiscard]] double measure_nearest_wall(std::vector<segment> const& walls, vector2 position);
@@ -118,29 +121,37 @@ dates derive_dates(graph const& solved)
             dated[at] = arrival{.distance = arrival_distance{0}, .weight = edge_weight{read_weight(solved, at)}};
             continue;
         }
-        std::optional<std::size_t> const wall = find_dating_clockwise_wall(solved, solved.nodes[at]);
-        if (wall && solved.edges[*wall].target)
+        std::optional<exterior_id> const wall = find_dating_clockwise_wall(solved, solved.nodes[at]);
+        if (!wall)
         {
-            double const distance = measure_to_line(make_wall(solved, solved.edges[*wall]), solved.nodes[at].position);
+            continue;
+        }
+        auto const index = static_cast<std::size_t>(wall->value);
+        std::optional<segment> const line = make_wall(solved, solved.edges[index]);
+        if (line)
+        {
+            double const distance = measure_to_line(*line, solved.nodes[at].position);
             dated[at] =
-                arrival{.distance = arrival_distance{distance}, .weight = edge_weight{read_weight(solved, *wall)}};
+                arrival{.distance = arrival_distance{distance}, .weight = edge_weight{read_weight(solved, index)}};
         }
     }
     return dated;
 }
 
-// The clockwise parent of the first interior edge at the node, its in-edges before its out-edges.
-std::optional<std::size_t> find_dating_clockwise_wall(graph const& solved, node const& dated)
+std::optional<exterior_id> find_dating_clockwise_wall(graph const& solved, node const& dated)
 {
-    for (std::vector<edge_id> const* const ids : {&dated.in_edges.value, &dated.out_edges.value})
+    std::optional<exterior_id> const entering = find_first_clockwise_parent(solved, dated.in_edges.value);
+    return entering ? entering : find_first_clockwise_parent(solved, dated.out_edges.value);
+}
+
+std::optional<exterior_id> find_first_clockwise_parent(graph const& solved, std::vector<edge_id> const& ids)
+{
+    for (edge_id const id : ids)
     {
-        for (edge_id const id : *ids)
+        auto const held = std::ranges::find(solved.interior_edges, id, &interior_edge::edge_id);
+        if (held != solved.interior_edges.end())
         {
-            auto const held = std::ranges::find(solved.interior_edges, id, &interior_edge::edge_id);
-            if (held != solved.interior_edges.end())
-            {
-                return static_cast<std::size_t>(held->clockwise_parent.value.value);
-            }
+            return exterior_id{held->clockwise_parent.value.value};
         }
     }
     return std::nullopt;
@@ -216,9 +227,13 @@ void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar ba
     }
 }
 
-// The wall has a target.
-segment make_wall(graph const& solved, edge const& wall)
+// A wall without a target has no segment, and is the face rule's finding.
+std::optional<segment> make_wall(graph const& solved, edge const& wall)
 {
+    if (!wall.target)
+    {
+        return std::nullopt;
+    }
     return segment{.start = segment_start{solved.nodes[static_cast<std::size_t>(wall.source.value)].position},
                    .end = segment_end{solved.nodes[static_cast<std::size_t>(wall.target->value)].position}};
 }
@@ -228,10 +243,10 @@ std::vector<segment> list_wall_segments(graph const& solved)
     std::vector<segment> walls;
     for (std::size_t wall = 0; wall < count_walls(solved); ++wall)
     {
-        edge const& wall_edge = solved.edges[wall];
-        if (wall_edge.target) // a wall without a target is the face rule's finding
+        std::optional<segment> const line = make_wall(solved, solved.edges[wall]);
+        if (line)
         {
-            walls.push_back(make_wall(solved, wall_edge));
+            walls.push_back(*line);
         }
     }
     return walls;

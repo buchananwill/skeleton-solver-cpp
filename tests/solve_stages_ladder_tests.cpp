@@ -1,4 +1,5 @@
 #include "collision_event.h"
+#include "parallel_closure.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_ladder_states.h"
 #include "solve_stages_rows.h"
@@ -62,6 +63,7 @@ struct climb_row
 void check_parents(parents_row const& row);
 void check_degenerate(degenerate_row const& row);
 void check_climb(climb_row const& row);
+void check_parallel_closure_refusals(std::vector<degenerate_row> const& rows);
 
 [[nodiscard]] hand_bisector make_crossed_parented(node_id source, vector2 basis);
 
@@ -195,6 +197,16 @@ void add_ladder_rows()
         .hand_nodes = {point(1, 2), point(0.5, 2), point(0.5, 3)},
         .bisectors = {make_crossed_parented(node_id{0}, up), make_crossed_parented(node_id{4}, down),
                       make_crossed_parented(node_id{5}, down), make_crossed_parented(node_id{6}, down)}};
+    ladder_setup const crossed_parents{
+        .hand_nodes = {point(1, 1)},
+        .bisectors = {make_parallel_parented(node_id{0}, up), make_crossed_parented(node_id{4}, up)}};
+    ladder_setup const crossed_bases{
+        .hand_nodes = {point(1, 1)},
+        .bisectors = {make_parallel_parented(node_id{0}, up), make_parallel_parented(node_id{4}, right)}};
+    ladder_setup const head_on_past_the_first{.hand_nodes = {point(1, 1), point(1, 3)},
+                                              .bisectors = {make_parallel_parented(node_id{0}, up),
+                                                            make_parallel_parented(node_id{4}, up),
+                                                            make_parallel_parented(node_id{5}, down)}};
     std::vector<climb_row> const climb_rows{
         {.name = "degenerate_closure_comes_before_the_completion",
          .setup = opposed_pair,
@@ -252,20 +264,16 @@ void add_ladder_rows()
          .ids = {4, 5, 6},
          .expected = std::nullopt},
         {.name = "head_on_pair_past_the_first_edge_is_completed_not_closed",
-         .setup = {.hand_nodes = {point(1, 1), point(1, 3)},
-                   .bisectors = {make_parallel_parented(node_id{0}, up), make_parallel_parented(node_id{4}, up),
-                                 make_parallel_parented(node_id{5}, down)}},
+         .setup = head_on_past_the_first,
          .ids = {4, 5, 6},
          .expected =
              colliding_edges{.instigator = instigator_id{edge_id{5}}, .target = collision_target_id{edge_id{6}}}},
         {.name = "non_parallel_parents_refuse_the_closure",
-         .setup = {.hand_nodes = {point(1, 1)},
-                   .bisectors = {make_parallel_parented(node_id{0}, up), make_crossed_parented(node_id{4}, up)}},
+         .setup = crossed_parents,
          .ids = {4, 5},
          .expected = std::nullopt},
         {.name = "non_parallel_bases_refuse_the_closure",
-         .setup = {.hand_nodes = {point(1, 1)},
-                   .bisectors = {make_parallel_parented(node_id{0}, up), make_parallel_parented(node_id{4}, right)}},
+         .setup = crossed_bases,
          .ids = {4, 5},
          .expected = std::nullopt},
         {.name = "retreating_pair_has_no_leading_source",
@@ -291,6 +299,22 @@ void add_ladder_rows()
     for (climb_row const& row : climb_rows)
     {
         add_test("skeleton.solve_stages.ladder.climb." + row.name, [row] { check_climb(row); });
+    }
+    std::vector<degenerate_row> const refusals{
+        {.name = "non_parallel_parents", .setup = crossed_parents, .ids = {4, 5}, .expected = std::nullopt},
+        {.name = "non_parallel_bases", .setup = crossed_bases, .ids = {4, 5}, .expected = std::nullopt},
+        {.name = "head_on_pair", .setup = head_on_past_the_first, .ids = {4, 5, 6}, .expected = std::nullopt}};
+    add_test("skeleton.solve_stages.ladder.climb.every_refusal_of_the_parallel_closure",
+             [refusals] { check_parallel_closure_refusals(refusals); });
+}
+
+void check_parallel_closure_refusals(std::vector<degenerate_row> const& rows)
+{
+    for (degenerate_row const& row : rows)
+    {
+        solver_state const state = make_ladder_state(row.setup);
+        std::vector<edge_id> const ids = make_edge_ids(row.ids);
+        EXPECT_FALSE(skeleton_solver::detail::find_parallel_closure(state, ids).has_value()) << row.name;
     }
 }
 

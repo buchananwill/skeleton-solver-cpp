@@ -2,10 +2,12 @@
 // A block that no case runs is on this list, each with its verdict, or the export fails:
 //   not_ported: the block is no part of what node 7 ports, `by` citing the decision of the node's specs that says so;
 //   stage_test: the block is ported and the stage test row named in `by` covers it by a hand-written state, under one
-//   of the STAGE_FEATURES or among the rows of the test-side wavefront check.
+//   of the STAGE_FEATURES or among the rows of the test-side wavefront check;
+//   no_row: the block is ported and no row can run it, `by` naming the issue note that says why.
 // An entry that names no unreached block fails the export too, so the list shrinks as the cases reach more.
 export const NOT_PORTED = 'not_ported';
 export const STAGE_TEST = 'stage_test';
+export const NO_ROW = 'no_row';
 /** The features of the unit split, under which a solve stage row lies (`skeleton.solve_stages.<feature>.<row>`). */
 export const STAGE_FEATURES = [
     'state', 'graph_edits', 'causality', 'denormalisation', 'links', 'arrivals', 'bisectors', 'splits', 'pricing',
@@ -162,10 +164,8 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.causality.node_without_interior_edge_skipped', [
         ['causality-check', 'deriveArrivals', 'continue;'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.causality.edge_without_a_target_is_skipped', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.causality.every_absent_element_is_skipped', [
         ['causality-check', 'checkWavefrontCausality', 'continue;'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.causality.edge_to_a_node_past_the_table_is_skipped', [
         ['causality-check', 'checkWavefrontCausality', 'continue; #2'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.causality.rate_clockwise_parent_past_the_table_is_skipped', [
@@ -174,16 +174,14 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.causality.rate_negative_violates', [
         ['causality-check', 'rateViolations', 'found.push(violation(\'rate\', interiorEdg'],
     ]),
-    // The wall target's and `collideEdges`' acceptance returns stand behind the cache's own check, which alone a
-    // row can reach; the port asks the one predicate in both places.
     ...group(STAGE_TEST, 'skeleton.solve_stages.memo.acceptance_of_the_target_is_asked_afresh', [
-        ['collision-helpers', 'collideInteriorAndExteriorEdge', '{ return null; }'],
         ['collision-helpers', 'findOrComputeCollision', '{ return []; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.memo.a_wall_target_of_a_calm_instigator_is_memoised_empty', [
         ['collision-helpers', 'collideInteriorAndExteriorEdge', 'return null;'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.memo.acceptance_of_the_instigator_is_asked_afresh', [
+    ...group(NO_ROW, 'Notes/core/ISSUE-acceptance-returns-unreachable.md', [
+        ['collision-helpers', 'collideInteriorAndExteriorEdge', '{ return null; }'],
         ['collision-helpers', 'collideEdges', '{ return []; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_events.handle.two_that_are_not_neighbours_meet_at_a_vertex', [
@@ -202,10 +200,10 @@ export const UNREACHED_BLOCKS = [
         ['algorithm-complex-cases', 'terminalLadderLayer', '{ // No acceptance here: exterior edges '],
         ['algorithm-complex-cases', 'handleInteriorNGon', '{ return []; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.ladder.degenerate.lateral_at_the_lane_is_refused', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.ladder.degenerate.arrival_before_birth_is_refused', [
         ['terminal-ladder', 'solveDegenerateClosure', '{ valid = false; break; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.ladder.climb.non_parallel_parents_refuse_the_closure', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.ladder.climb.every_refusal_of_the_parallel_closure', [
         ['terminal-ladder', 'solveParallelClosure', '{ return undefined; }'],
     ]),
     ...group(STAGE_TEST,
@@ -221,16 +219,16 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.links.rings_among_leave_members_out', [
         ['wavefront-links', 'ringsOfWavefront', '{ break; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.closed.broken_orbit_is_not_whole', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.read.absent_links_read_as_none', [
         ['layer-links', 'clockwiseOf', '?? wavefront_links_1.NOT_LIVE'],
+        ['layer-links', 'widdershinsOf', '?? wavefront_links_1.NOT_LIVE'],
+        ['layer-links', 'widdershinsOf', ': wavefront_links_1.NOT_LIVE'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_whose_bounds_meet_goes', [
         ['layer-links', 'widdershinsOf', '{ return this.pending.get(id)?.widdershi'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_between_neighbours_that_are_not_live_goes', [
-        ['layer-links', 'widdershinsOf', '?? wavefront_links_1.NOT_LIVE'],
-        ['layer-links', 'widdershinsOf', ': wavefront_links_1.NOT_LIVE'],
-        ['layer-links', 'parentsOf', '? undefined'],
+        ['layer-links', 'parentsOf', '{ return undefined; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.birth.not_pending_changes_nothing', [
         ['layer-links', 'linkBirth', '{ return; }'],
@@ -241,12 +239,12 @@ export const UNREACHED_BLOCKS = [
         ['layer-links', 'linkBirth', '? id #2'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_before_a_birth_that_is_born_goes', [
-        ['layer-links', 'parentsOf', '{ return undefined; }'],
+        ['layer-links', 'parentsOf', '? undefined'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.births.collapse.is_born_and_linked', [
         ['layer-links', 'settleLayerLinks', '{ continue; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.strike.live_end_ignores_a_successor_entry', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.strike.accepted_end_without_a_successor_stands_for_itself', [
         ['layer-links', 'successorOn', '?? id'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.strike.cut_of_another_wall_ends_the_walk', [
@@ -256,12 +254,10 @@ export const UNREACHED_BLOCKS = [
         'skeleton.solve_stages.layer_links.strike.two_ring_pieces.behind_cut_takes_the_piece_before_it', [
         ['layer-links', 'struckPiece', '? onRing.find(holdsStrike) ?? pieces.fin'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.strike.none_on_the_ring_holds_it', [
-        ['layer-links', 'struckPiece', '?? pieces.find(holdsStrike)'],
-    ]),
     ...group(STAGE_TEST,
         'skeleton.solve_stages.layer_links.strike.no_ring_piece.behind_cut_takes_the_piece_before_it', [
         ['layer-links', 'holdsStrike', '(piece) => piece.cut === undefined || al'],
+        ['layer-links', 'struckPiece', '?? pieces.find(holdsStrike)'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.arc.crosses_loops_for_one_step', [
         ['layer-links', 'exteriorGap', '{ return 1; }'],
@@ -278,6 +274,8 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.links.unstored_ids_have_no_links', [
         ['wavefront-links', 'storedClockwiseOf', '?? exports.NOT_LIVE'],
         ['wavefront-links', 'storedClockwiseOf', ': exports.NOT_LIVE'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.wavefront_invariants.breach_edge_without_a_slot', [
         ['wavefront-links', ANONYMOUS, '?? exports.NOT_LIVE'],
         ['wavefront-check', 'checkWavefront', '?? wavefront_links_1.NOT_LIVE'],
         ['wavefront-check', 'checkWavefront', '?? wavefront_links_1.NOT_LIVE #2'],
@@ -289,16 +287,14 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.bisectors.max_offset.negative_time_is_ignored', [
         ['solver-context', 'updateMaxOffset', '{ return; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.pair.order.both_edges_snap_to_one_node_and_close', [
+    ...group(NO_ROW, 'Notes/core/ISSUE-snap-retry-untestable.md', [
         ['algorithm-termination-cases', 'handleInteriorEdgePair', '{ context.acceptAll(input.interiorEdges)'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.order.head_on_pair_is_cross_wired', [
         ['algorithm-termination-cases', 'handleInteriorEdgePair', '{ context.crossWireEdges(id1, id2); }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.pair.ladder.no_pair_event_keeps_the_snap', [
-        ['algorithm-termination-cases', 'handleInteriorEdgePair', '?.rung'],
-    ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.ladder.completion_is_cross_wired_and_priced_nowhere', [
+        ['algorithm-termination-cases', 'handleInteriorEdgePair', '?.rung'],
         ['algorithm-termination-cases', 'handleInteriorEdgePair', '{ // Two live edges ARE the pair: pricin'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.order.converging_pair_terminates_both_at_the_collision', [
@@ -307,7 +303,7 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.graph_edits.cross_wire_swaps_targets', [
         ['solver-context', 'crossWireEdges', 'crossWireEdges(id1, id2) { const edge1 ='],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.pair.snap.snap_before_the_birth_is_refused', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.pair.snap.one_refuses_before_birth_and_the_other_a_dated_node', [
         ['algorithm-termination-cases', 'tryAttachEdgeToNode', '{ logger_1.stepLog.debug(`Rejecting snap'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.births.partition.repeat.goes_where_the_links_meet', [
@@ -323,12 +319,10 @@ export const UNREACHED_BLOCKS = [
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.divisor.refuses_via_a_bisector', [
         ['generate-split-event', 'findOffsetViaIncenter', '{ return null; }'],
+        ['generate-split-event', 'incenterSplit', '{ return null; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.negative.only_incenter_discards', [
         ['generate-split-event', 'findOffsetViaIncenter', '{ logger_1.splitLog.warn(`Offset distanc'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.splits.segment.sole_neighbour_refused', [
-        ['generate-split-event', 'incenterSplit', '{ return null; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.accepted.blocks_via_a_bisector.struck_wall', [
         ['generate-split-event', 'generateSplitEvent', '{ return null; }'],
@@ -336,7 +330,7 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.secondary.has_no_split_via_a_bisector', [
         ['generate-split-event', 'generateSplitEventViaBisector', '{ return null; }'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.splits.line.missed', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.splits.secondary.has_no_incenter_after_the_direct_strike', [
         ['generate-split-event', 'generateSplitEventFromTheEdgeItself', '{ return null; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.accepted.parent_fails_without_a_direct_strike', [
@@ -357,15 +351,16 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.driver.one_bisector_child', [
         ['step-driver', 'stepAlgorithm', '{ errors.push(`Sub-polygon [${input.inte'],
     ]),
-    // No row reaches the second throw (Notes/core/ISSUE-unreached-anchor-pair-guard.md).
     ...group(STAGE_TEST, 'skeleton.solve_stages.coincidence.unanchored.zero_floor', [
         ['coincident-events', 'assertMergesAreAnchored', '{ throw new Error(`Coincidence clusterin'],
+    ]),
+    ...group(NO_ROW, 'Notes/core/ISSUE-unreached-anchor-pair-guard.md', [
         ['coincident-events', 'assertMergesAreAnchored', '{ throw new Error(`Coincidence clusterin #2'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.splits.validating.segments_ascend_outside_a_step', [
         ['step-scope', 'currentStepMembers', '?? null'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.triangle.singular_determinant_refuses_the_solve', [
+    ...group(STAGE_TEST, 'skeleton.solve_stages.triangle.solve.every_refusal_answers_nothing', [
         ['algorithm-termination-cases', 'solveTerminalTriangle', '{ logger_1.stepLog.debug(`Terminal trian'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.causality.dating_wall_of_a_bare_node_is_none', [
