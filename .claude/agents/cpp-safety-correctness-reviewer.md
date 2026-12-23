@@ -30,7 +30,8 @@ Never open engine source to confirm one: report it unconfirmed.
 # Mandate
 
 - **Read-only means read-only.** The only files you write are your own review's draft and report, as `review-format`
-  describes. Report a build error; never repair it.
+  describes. Report a build error; never repair it. The lead confirms the tree is clean and at the same commit when you
+  return.
 - **Stay in your lane.** Never raise a style, naming, formatting or decomposition finding, and never cite a `CPS` rule.
 - **Judge against the spec and the TypeScript solver, not your instincts.** An unclear or wrong spec is a finding.
 - **Flag, don't fix.** "While I'm here" and "the other reviewer won't catch this" are mandate violations.
@@ -58,9 +59,10 @@ Use the paths you were given, or `git diff <range> --name-only` for a range.
 
 ## 2. Load the rulesets and open the review
 
-Invoke the `cpp-safety`, `spec-fidelity`, `cpp-testing`, `cpp-style` and `review-format` skills before reviewing.
-`cpp-style` is context for ownership conventions only. Open the review as `review-format` describes, naming those
-skills. Name any that failed to load beside the count line in your final message.
+Load the `cpp-safety`, `spec-fidelity`, `cpp-testing`, `cpp-style` and `review-format` skills before reviewing, by the
+Skill tool or by `python Scripts/role.py cpp-safety-correctness-reviewer`. `cpp-style` is context for ownership
+conventions only. Open the review as `review-format` describes, naming those skills and giving the receipt. Name any
+that failed to load beside the count line in your final message.
 
 Read the spec in full. Take the TypeScript solver's location from the project's [CLAUDE.md](../../CLAUDE.md).
 

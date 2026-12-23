@@ -6,11 +6,12 @@ from pathlib import Path
 from typing import Any
 
 from programs import CLOSED_TREE
+from role import ROLE_SKILLS
 from toolchains import Verdict
 
 SKILLS = ("arc-lead", "cpp-safety", "cpp-style", "cpp-testing", "journal", "low-entropy-design", "notes-protocol",
           "planning-session", "review-format", "spec-fidelity", "standing-cpp-team")
-ROLES = ("cpp-implementer", "cpp-safety-correctness-reviewer", "cpp-style-decomposition-reviewer", "cpp-verifier")
+ALWAYS_LOADED_RULES = (".claude/rules/delegate-sop.md",)  # no front matter, and reaches agents with no link to it
 DENIALS = ("Read(//d/Coding/UnrealEngine/**)", "Read(//**/Epic Games/UE_*/**)", "Agent(ue-source-explorer)",
            "Skill(ue-reference)")
 HOOKS = ("format-cpp.py", "check-notes-schema.py")
@@ -71,7 +72,7 @@ def findings(root: Path) -> list[str]:
     guide = (root / "AGENTS.md").read_text(encoding="utf-8")
     links = set(re.findall(r"\]\(\./([^#)]+)", guide))
     required = {"CLAUDE.md", *(f".claude/skills/{name}/SKILL.md" for name in SKILLS),
-                *(f".claude/agents/{name}.md" for name in ROLES)}
+                *(f".claude/agents/{name}.md" for name in ROLE_SKILLS)}
     errors = [f"AGENTS.md missing link to {path}" for path in sorted(required - links)]
     for path in sorted(links | required):
         file = root / path
@@ -83,6 +84,7 @@ def findings(root: Path) -> list[str]:
             name = file.parent.name if file.name == "SKILL.md" else file.stem
             if not header_is_valid(file, name):
                 errors.append(f"invalid name or description in {path}")
+    errors += [f"missing {path}" for path in ALWAYS_LOADED_RULES if not (root / path).is_file()]
     settings = json.loads((root / ".claude/settings.json").read_text(encoding="utf-8"))
     for hook in HOOKS:
         path = f".claude/hooks/{hook}"

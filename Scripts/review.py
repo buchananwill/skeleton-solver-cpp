@@ -1,6 +1,7 @@
 """Build a code review finding by finding, then render the findings that stood.
 
-    review.py open <report> --reviewer <agent> --skills cpp-style,cpp-safety[--title "..."] [--file <path>]...
+    review.py open <report> --reviewer <agent> --receipt <hash> --skills cpp-style,cpp-safety [--title "..."]
+              [--file <path>]...
     review.py add <report> --at <path>:<line>[-<end>] [--at ...] (--rule "<id> <label>" | --statement "<text>")
               [--clause "<text>"] [--fragment "<code>"] [--unconfirmed]
     review.py revise <report> <n> [any add option]      replace finding n's fields; the old version stays in the draft
@@ -27,6 +28,7 @@ from pathlib import Path
 
 from journal_model import JournalError, find_notes_root
 from journal_rules import RULE_ID, Rules
+from role import RoleError, receipt
 
 FRAGMENT_WINDOW = 3
 LOCATION = re.compile(r"^(?P<path>.+?):(?P<line>\d+)(?:-(?P<end>\d+))?$")
@@ -210,9 +212,20 @@ def item_from_args(ctx: Context, state: dict, base: dict | None) -> dict:
     return item
 
 
+def check_receipt(ctx: Context) -> None:
+    reviewer, given = ctx.args.reviewer, ctx.args.receipt
+    current = receipt(ctx.repo_root, reviewer)
+    run = f"run `python Scripts/role.py {reviewer}` and pass its receipt"
+    if not given:
+        raise ReviewError(f"no --receipt for {reviewer}; {run}")
+    if given != current:
+        raise ReviewError(f"--receipt {given} is stale or wrong for {reviewer}; {run}")
+
+
 def cmd_open(ctx: Context) -> int:
     if draft_path(ctx.report).exists():
         raise ReviewError(f"{draft_path(ctx.report)} already exists; a review is opened once")
+    check_receipt(ctx)
     skills = [s.strip() for chunk in ctx.args.skills for s in chunk.split(",") if s.strip()]
     files = []
     for name in ctx.args.file or []:
@@ -221,9 +234,9 @@ def cmd_open(ctx: Context) -> int:
             raise ReviewError(f"{path} does not exist relative to the repository root")
         files.append(path)
     ctx.report.parent.mkdir(parents=True, exist_ok=True)
-    state = {"title": ctx.args.title or ctx.report.stem, "reviewer": ctx.args.reviewer, "skills": skills,
-             "files": files, "opened": datetime.date.today().isoformat(), "findings": [], "rank": [],
-             "rendered": None}
+    state = {"title": ctx.args.title or ctx.report.stem, "reviewer": ctx.args.reviewer,
+             "receipt": ctx.args.receipt, "skills": skills, "files": files,
+             "opened": datetime.date.today().isoformat(), "findings": [], "rank": [], "rendered": None}
     save(ctx.report, state)
     print(f"opened {draft_path(ctx.report)}")
     return 0
@@ -308,7 +321,8 @@ def cmd_render(ctx: Context) -> int:
     state = load(ctx.report)
     order = rendered_order(state)
     lines = [f"# Review: {state['title']}", "", f"**Reviewer:** {state['reviewer']}",
-             f"**Skills loaded:** {', '.join(state['skills']) or 'none'}", "", "**Files reviewed:**", ""]
+             f"**Receipt:** {state['receipt']}", f"**Skills loaded:** {', '.join(state['skills']) or 'none'}", "",
+             "**Files reviewed:**", ""]
     lines += [f"- {path}" for path in state["files"]] or ["- none"]
     lines += ["", "## Findings", ""]
     snapshot = []
@@ -385,6 +399,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("open", cmd_open, "start a review's draft")
     p.add_argument("--reviewer", required=True)
+    p.add_argument("--receipt", help="required: the hash `role.py <reviewer>` prints; its refusal says what to run")
     p.add_argument("--skills", action="append", required=True, help="comma-separated skill names loaded")
     p.add_argument("--title")
     p.add_argument("--file", action="append", help="a file under review, relative to the repository root")
@@ -417,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(Context(args))
-    except (ReviewError, JournalError) as exc:
+    except (ReviewError, JournalError, RoleError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

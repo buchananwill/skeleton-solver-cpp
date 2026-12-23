@@ -171,6 +171,9 @@ already has:
   it must never do, and the standing rules (flag interpretations, name the search behind a claim of absence,
   keep a working note).
 
+Where a harness gives delegates no skills or definitions, the brief names the role, and the project's always-loaded rule
+has the delegate print them.
+
 **Have the confidence to leave all of that out.** Restating it is not caution: it is noise, and where it drifts
 from the source it becomes a contradiction the delegate must adjudicate. If a delegate lacks something, it
 asks you. A question that comes back means a skill or definition is missing a line. Fix the definition, not
@@ -203,7 +206,7 @@ language. Where the project has no team skill for a language, use the delegate m
 undefined members need, and how the team's work is costed, built and verified.
 
 Dispatch the team's agent types rather than general-purpose agents, except where the team skill names a
-general-purpose member.
+general-purpose member or the harness offers only those.
 
 **Reviewers are yours to dispatch, never the implementer's.** An author choosing its reviewers and ruling on
 their findings defeats the independence review exists for, and reviewer standoffs are yours to adjudicate.
@@ -221,6 +224,11 @@ batching builds; the shape is always:
 4. **Verify.** Only now do you dispatch the team's verifier on the implementer's commit, and send its record to the
    implementer by path. No implementer builds, tests, or waits on a verifier: an expensive agent waiting on a gate
    lets its cache lapse, and its next turn pays to reload its whole history.
+
+**When a delegate returns, check it** (SSC.D518). An implementer's `Receipt` equals
+`python Scripts/role.py receipt cpp-implementer`, and `review.py` has refused a reviewer without a current one. After a
+read-only role, `git status --short` is empty and `git rev-parse HEAD` is the commit it was given. A receipt shows the
+rules were printed, not applied.
 
 **The review loop** (the `review-format` skill holds the reviewers' half):
 

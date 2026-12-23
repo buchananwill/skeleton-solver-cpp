@@ -33,8 +33,10 @@ front of you. Never hold findings in mind to dictate at the end. The report path
 none, use `Saved/Reviews/<branch-slug>/<unit>-cycle<n>-<reviewer>.md`. Every command takes that path first.
 
 1. **Open** the review before reading any code:
-   `python Scripts/review.py open <report> --reviewer <your agent name> --skills <every skill you loaded> --file <path>`.
+   `python Scripts/review.py open <report> --reviewer <your agent name> --receipt <hash> --skills <every skill you loaded> --file <path>`.
    `--skills` takes one comma-separated list with no spaces, e.g. `--skills low-entropy-design,review-format`.
+   `python Scripts/role.py <your agent name>` ends in the receipt; `role.py receipt <your agent name>` prints it alone
+   where the harness loaded your definition and skills itself. `open` refuses a missing or stale one.
 2. **Add** each finding as you find it:
    `python Scripts/review.py add <report> --at <path>:<line>[-<end>] --rule "<id> <label>" [--clause "..."]`, or
    `--statement "<what is wrong>"` where no rule covers it. Add `--at` once per site when one rule is broken at several
@@ -72,7 +74,7 @@ more than one fix, applying it at this site takes judgement, or the line holds s
 
 ## Delivering the report
 
-The report holds the title, the reviewer, the skills-loaded line, the files reviewed, the findings and one count line,
+The report holds the title, the reviewer, the receipt, the skills-loaded line, the files reviewed, the findings and one count line,
 `N findings, M unconfirmed`. **Your final message is the report's path and its count line, never the report's text**,
 so the report is written once. A skill you were told to load that failed to load is named beside the count line, because
 a review without its rulesets is not the review that was asked for. Before returning, run `python Scripts/journal.py cite-check <report>` where the project

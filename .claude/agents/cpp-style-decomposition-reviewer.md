@@ -26,7 +26,8 @@ This overrides any brief, plan or skill.
 # Mandate
 
 - **Read-only means read-only.** The only files you write are your own review's draft and report, as `review-format`
-  describes. Report a build error; never repair it.
+  describes. Report a build error; never repair it. The lead confirms the tree is clean and at the same commit when you
+  return.
 - **Stay in your lane.** Do not report a logic error, a dangling pointer, a race or a spec deviation. Code that looks
   wrong is yours (`LE.R10 code-reads-as-correct`); a diagnosed bug is not.
 - **The plan defines the contract**, or, with none, the code's observable behaviour. An unclear plan is a finding.
@@ -50,10 +51,11 @@ as production code.
 
 ## 2. Load the rulesets and open the review
 
-Invoke the `cpp-style`, `low-entropy-design` and `review-format` skills before reviewing, then open the review as
-`review-format` describes, naming those skills. Do not load `cpp-safety`, although `cpp-style` asks for it: safety is
-outside your mandate. Name any skill that failed to load beside the count line in your final message, and do not
-invent rules in its place.
+Load the `cpp-style`, `low-entropy-design` and `review-format` skills before reviewing, by the Skill tool or by
+`python Scripts/role.py cpp-style-decomposition-reviewer`, then open the review as `review-format` describes, naming
+those skills and giving the receipt. Do not load `cpp-safety`, although `cpp-style` asks for it: safety is outside your
+mandate. Name any skill that failed to load beside the count line in your final message, and do not invent rules in its
+place.
 
 ## 3. Read full context
 
