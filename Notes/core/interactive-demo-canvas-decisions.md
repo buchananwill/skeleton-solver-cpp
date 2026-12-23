@@ -2,9 +2,10 @@
 title: "Interactive Demo Canvas: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: completed
 date: 2026-12-18
 part_of: [interactive-demo-decisions.md]
+verified_by: [skeleton.interactive_demo]
 ---
 
 # Interactive Demo Canvas

@@ -29,17 +29,17 @@ date: 2026-12-17
   held for after parity, as `DIFF-nn` rows.
 - [Oracle](./oracle-decisions.md): node 3's spec: the exporter, the committed format, the corpus and its proof.
 - [Headless demo](./headless-demo-decisions.md): node 4's spec: the SVG command and the oracle's C++ reader.
-- [Interactive demo](./interactive-demo-decisions.md): node 9's spec, approved: editing, replay and live solve, steps,
+- [Interactive demo](./interactive-demo-decisions.md): node 9's spec, completed: editing, replay and live solve, steps,
   diagnostics and the canvas, with the user's rulings on its questions.
-- [Interactive demo session](./interactive-demo-session-decisions.md): node 9's component spec, approved: the
+- [Interactive demo session](./interactive-demo-session-decisions.md): node 9's component spec, completed: the
   declarations of the interaction, split from the demo spec.
-- [Interactive demo worker](./interactive-demo-worker-decisions.md): node 9's component spec, approved: the live solve
+- [Interactive demo worker](./interactive-demo-worker-decisions.md): node 9's component spec, completed: the live solve
   on a worker thread, its two boxes, the generations and the dimmed skeleton.
-- [Interactive demo canvas](./interactive-demo-canvas-decisions.md): node 9's component spec, approved: zoom with unit
+- [Interactive demo canvas](./interactive-demo-canvas-decisions.md): node 9's component spec, completed: zoom with unit
   size and fit, the readable look, one id numbering and insertion on the edge.
-- [Interactive demo viewer](./interactive-demo-viewer-decisions.md): node 9's component spec, approved: the window, SDL3
+- [Interactive demo viewer](./interactive-demo-viewer-decisions.md): node 9's component spec, completed: the window, SDL3
   and Dear ImGui with their pins and licences, and the preset.
-- [Interactive demo exit](./interactive-demo-exit-decisions.md): node 9's component spec, approved: the tests, the
+- [Interactive demo exit](./interactive-demo-exit-decisions.md): node 9's component spec, completed: the tests, the
   viewer's operations, the gate's share, completion and the waits.
 - [Numeric foundation](./numeric-foundation-decisions.md): node 5's spec: the primitives, owned maths, sort and vectors.
 - [Boundary and public types](./boundary-decisions.md): node 6's spec: validation, refusals, normalisation,
@@ -128,4 +128,8 @@ date: 2026-12-17
 - [Session 5 journal](./standalone-solver-journal-05.md) includes the handover for nodes 7 to 10.
 - [Session 6 journal](./standalone-solver-journal-06.md) records lint scheduling and the lint lock.
 - [Session 7 journal](./standalone-solver-journal-07.md) records the audit repair and node 7 revisions run from Codex.
-- [Session 8 journal](./standalone-solver-journal-08.md) is the current head of the `SSC` arc.
+- [Session 8 journal](./standalone-solver-journal-08.md) records session 8.
+- [Session 9 journal](./standalone-solver-journal-09.md) records session 9.
+- [Session 10 journal](./standalone-solver-journal-10.md) records session 10.
+- [Session 11 journal](./standalone-solver-journal-11.md) records the merge gate and node 7's completion.
+- [Session 12 journal](./standalone-solver-journal-12.md) is the current head of the `SSC` arc.

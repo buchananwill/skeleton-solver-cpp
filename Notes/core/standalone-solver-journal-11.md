@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 11 Journal
 
-**This is the head of the thread**, continuing [session 10](standalone-solver-journal-10.md). Decisions continue at 490
-and findings at F140, cited project-wide as SSC.D490 and SSC.F140.
+**Superseded as head by [session 12](standalone-solver-journal-12.md),** closed at a new session, and the move to a
+Linux workspace on 2026-12-23 with decision 511 and finding F143. Continues [session
+10](standalone-solver-journal-10.md). Decisions continue at 490 and findings at F140, cited project-wide as SSC.D490 and
+SSC.F140.
 
 ## Reading order for a fresh context
 
