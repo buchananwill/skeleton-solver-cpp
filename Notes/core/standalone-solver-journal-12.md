@@ -178,6 +178,30 @@ spent worktrees (SSC.D265).
 - **515. The Linux workspace spec is approved under the roadmap rule, as node 1's component spec, with decision 14
   amended for SSC.D514.** It goes to the standing team on `feature/linux-workspace`, cut from the arc branch. It is
   tooling, so the team's reviewers read it against `low-entropy-design` and the spec rather than a TypeScript source.
+- **516. In this environment the standing team's defined agents cannot be dispatched, so each role goes to a
+  general-purpose agent told to follow that role's definition under `.claude/agents/`, with the clean-room boundary word
+  for word in its brief.** The harness offers only Explore, general-purpose and Plan, and takes no model per dispatch,
+  so the team table's model assignments do not apply here. Raised to the user at the first dispatch, as `arc-lead`
+  requires.
+  - A worktree at `/home/me/Uploads/skeleton-linux-workspace` holds `feature/linux-workspace`, cut from 516cf85.
+- **517. The user, 2026-12-23: The loss of per-role models and tool limits is accepted as a cost of this workspace, and
+  the rest of the agent SOP is to be hardened.** The user's words: "The Model and Tool constraints are accepted as 'cost
+  of business in this workspace'. The rest we should try to harden." `low-entropy-design` is named by the user as a
+  critical part of the SOP.
+- **518. The hardened SOP, on `feature/agent-sop`, has these fixed parts, and no review of `feature/linux-workspace`
+  starts until it is merged and its planted proof has passed.**
+  - A short always-loaded rule, `.claude/rules/delegate-sop.md`: a delegate given a role runs
+    `python Scripts/role.py <role>` before anything else, and treats that output as its definition.
+  - `Scripts/role.py`: prints the role's definition and the whole of every skill that role needs, with a receipt hash of
+    that text. The skill and agent files stay the one source of the text; nothing is copied.
+  - The role-to-skill table follows the definitions' own lists: the style reviewer gets `cpp-style`,
+    `low-entropy-design` and `review-format` and not `cpp-safety`.
+  - `review.py open` refuses a missing or stale receipt. An implementer's report carries its receipt, which the lead
+    checks.
+  - Hooks do not fire here, so the SOP tells implementers to run `dev.py format` and `notes_schema.py check` themselves.
+  - A planted proof: a diff with known `low-entropy-design` violations, given to a fresh reviewer under the SOP, which
+    must catch them. A receipt shows only that the rules were printed.
+  - After each read-only role the lead confirms the tree is clean and at the same commit.
 
 ## Findings
 
@@ -205,3 +229,17 @@ spent worktrees (SSC.D265).
   - clang-format and clang-tidy 22.1.8 run from PyPI's wheels at `<package>/data/bin`, and clang-tidy's wheel holds its
     builtin headers. Lint has not been run on Linux targets.
   - These builds were by hand, in trial folders, with no `dev.py`. There is no `sudo` here.
+- **F146. In this harness a delegate inherits `CLAUDE.md` and `.claude/rules/` but not the project's skills, agent
+  definitions or hooks.** (the lead's probe delegate and its own checks, 2026-12-23) So `low-entropy-design` reaches a
+  delegate only if something makes it read the file, and no rule of the SOP that depends on a skill loading or a
+  definition applying holds by itself.
+  - Probe delegate: "Shell Command Granularity" and the clean-room boundary were in its context; no `LE` rule text was;
+    its skills were the six built-ins; the Skill tool answered `Unknown skill: low-entropy-design`; it could dispatch
+    only Explore, general-purpose and Plan; its context names no model.
+  - `python Scripts/journal.py show LE.R23` printed the rule for it, so the serials resolve from a delegate.
+  - Hooks: a Write of a Notes file with no front matter drew no feedback, and `notes_schema.py check` then reported it
+    as an error, so the PostToolUse hooks did not fire. `format-cpp.py` and `check-notes-schema.py` are therefore not
+    running here.
+  - The session was launched with `--project-config-root /var/lib/claude-code/data/config`, a root-owned folder holding
+    no `agents` or `skills`, with `--setting-sources user,project,local`. That this flag is the cause is the lead's
+    inference, not tested.
