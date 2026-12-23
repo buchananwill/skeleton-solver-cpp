@@ -337,6 +337,17 @@ spent worktrees (SSC.D265).
     `posix_api.py`, which remove machinery. Safety's reading found no change of Windows behaviour, from reading alone.
   - The reports of cycles 1 and 2 show convergence: 56 findings, then 50, with the branch count at 1 and the second
     cycle's safety findings edge cases.
+- **538. The user, 2026-12-23: The `required` member-default idiom is not adopted, and class-over-struct is not applied
+  broadly: open structs stay the default, under CPS.R67 and CPS.R68.** The user asked for a cost-benefit and warned
+  against adopting it for novelty; the lead withdrew its own recommendation after measuring. Recorded as declined so it
+  does not return as a new idea.
+  - Measured under the project's flags on GCC 15.2 and clang 22.1.5: a field with no default omitted from a designated
+    initialiser is already refused for `int`, `strong_value` and `vector`; only `{}` and `T value;` compile silently,
+    and R35's lint covers assignment afterwards.
+  - `consteval` was the one form that worked on both compilers. `static_assert` fires on GCC even when the field is
+    given, and `std::optional` fields are ambiguous. MSVC is untested.
+  - Revisit on a real bug from `{}` on such a type, or if MSVC's side of the gate lets a missed field through. A class
+    remains right for one type with a named invariant, under CPS.R68.
 
 ## Findings
 

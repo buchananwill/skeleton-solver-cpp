@@ -27,7 +27,7 @@ the unmodified warnings, and gives the gate's figure.
 | [`Scripts/linux_toolchain.lock`](../../Scripts/linux_toolchain.lock) | new file | Every download, by URL and hash |
 | [`Scripts/hosts.py`](../../Scripts/hosts.py) | new module | Which host this is, and what differs by host |
 | [`Scripts/posix_api.py`](../../Scripts/posix_api.py) | new module | The POSIX twin of `windows_api.py` |
-| `host_roster.py`, `linux_side.py`, `lint_host.py`, `toolchain_layout.py` | new modules | What differs by host, as data |
+| `toolchain_layout.py`, `verdicts.py`, `host_toolchain.py` | new modules | The toolchain's leaf data, the verdicts, and the resolve above both hosts' |
 | `toolchain_windows.py`, `toolchain_provisioned.py`, `bundle.py` | new modules | Each host's resolve, and decision 27 |
 | `linux_viewer` | new preset | The viewer on Linux, X11 alone |
 | [`CMakePresets.json`](../../CMakePresets.json) | changed | The compiler's root becomes a variable |
@@ -45,7 +45,8 @@ the unmodified warnings, and gives the gate's figure.
 2. **A Windows-only module is imported only on Windows.** `hosts.py` chooses the host's module, and importing `dev.py`
    on Linux loads neither `ctypes.WinDLL` nor `msvcrt`.
 3. **`posix_api.py` gives what `windows_api.py` gives, with the same names where the meaning is the same.** It provides
-   the process tree, the account's home directory and a process's start time. The tree is a new session, and stopping
+   the process tree, the account's home directory and a process's start time. The tree is a new session held by a watcher, so it stops with its caller, and
+   stopping
    it can reach no recycled process group (SSC.D529). The start time is field 22 of `/proc/<pid>/stat`.
 4. **The lint lock uses `fcntl.flock` on Linux** (SSC.D310). Its holder record, its 60-minute wait and its report of the
    holder do not change.
@@ -102,7 +103,7 @@ the unmodified warnings, and gives the gate's figure.
     toolchain, so that one preset spells one name.
 17. **`linux_viewer` inherits `linux_gcc`,** adds `SKELETON_SOLVER_VIEWER`, `SDL_WAYLAND`, `SDL_KMSDRM`, `SDL_LIBTHAI`
     and `SDL_LIBURING` off, and is not counted among the fifteen. The viewer preset is `hosts.ROSTER.viewer`.
-    The toolchain is its `CMAKE_PREFIX_PATH`, which finds the X11 headers.
+    `SKELETON_SOLVER_TOOLCHAIN` gives its `CMAKE_PREFIX_PATH`, which finds the X11 headers.
 18. **On this host `verify`'s closing presets are `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma`,** `verify
     all` is the six, and `render` and the picture comparison take `linux_gcc` as their reference. A verifier's loop runs
     `test linux_clang_sanitised`.
