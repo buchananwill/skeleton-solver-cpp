@@ -23,7 +23,9 @@ LINUX_TOOLS = ("cmake", "ctest", "ninja", "g++", "aarch64-linux-gnu-g++", "qemu-
                toolchains.linux_llvm_tool("clang++"), toolchains.linux_llvm_tool("llvm-objdump"),
                toolchains.linux_llvm_tool("llvm-nm"))
 UNREACHED_LIST = toolchains.REPOSITORY / "tools" / "oracle" / "solve_unreached.mjs"
-CITED_ROW = re.compile(r"group\(STAGE_TEST,\s*'([^']+)'")
+CITED_ROW = re.compile(r"group\(\s*STAGE_TEST,\s*'([^']+)'")
+STAGE_GROUP = re.compile(r"group\(\s*STAGE_TEST\b")
+STAGE_ROW_PREFIXES = ("skeleton.solve_stages.", "skeleton.wavefront_invariants.")
 RACE_PROBE = "tests/probes/planted_race.cpp"
 RACE_REPORT = "WARNING: ThreadSanitizer: data race"
 ANY_REPORT = "WARNING: ThreadSanitizer"
@@ -58,11 +60,15 @@ def preflight(_session: Session) -> str:
 
 
 def cited_rows(text: str) -> list[str]:
-    return CITED_ROW.findall(text)
+    """The row each stage-test group of the unreached list cites. A `no_row` group cites an issue note, and no row."""
+    rows = CITED_ROW.findall(text)
+    require(len(rows) == len(STAGE_GROUP.findall(text)), "a stage-test group whose row the check cannot read")
+    return rows
 
 
 def uncited(rows: Sequence[str], names: Sequence[str]) -> list[str]:
-    return [f"a cited stage row is not in the manifest: {row}" for row in rows if row not in names]
+    stage_rows = {name for name in names if name.startswith(STAGE_ROW_PREFIXES)}
+    return [f"a cited row is no stage row of the manifest: {row}" for row in rows if row not in stage_rows]
 
 
 def check_cited_rows(_session: Session) -> str:

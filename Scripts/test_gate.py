@@ -233,9 +233,18 @@ class RunTest(ScratchDirectory):
         self.assertEqual(len(gate_runs.uninstrumented([])), 1)
 
     def test_a_cited_row_that_the_manifest_lacks_is_named(self):
-        text = "...group(STAGE_TEST, 'skeleton.solve_stages.a.b', [\n...group(NOT_PORTED, 'decision 1', never("
-        self.assertEqual(gate_runs.cited_rows(text), ["skeleton.solve_stages.a.b"])
-        self.assertEqual(len(gate_runs.uncited(gate_runs.cited_rows(text), ["skeleton.solve_stages.a.c"])), 1)
+        text = ("...group(STAGE_TEST, 'skeleton.solve_stages.a.b', [\n...group(NOT_PORTED, 'decision 1', never(\n"
+                "...group(NO_ROW, 'Notes/core/ISSUE-a.md', [\n...group(\n    STAGE_TEST,\n    "
+                "'skeleton.wavefront_invariants.c', [")
+        rows = ["skeleton.solve_stages.a.b", "skeleton.wavefront_invariants.c"]
+        self.assertEqual(gate_runs.cited_rows(text), rows)
+        self.assertEqual(gate_runs.uncited(rows, rows), [])
+        self.assertEqual(len(gate_runs.uncited(rows, ["skeleton.solve_stages.a.c"])), 2)
+        self.assertEqual(len(gate_runs.uncited(["skeleton.headless_demo.a"], ["skeleton.headless_demo.a"])), 1)
+
+    def test_a_stage_group_whose_row_cannot_be_read_fails(self):
+        with self.assertRaises(BuildFailure):
+            gate_runs.cited_rows('...group(STAGE_TEST, "skeleton.solve_stages.a.b", [')
 
     def test_every_cited_row_is_in_the_manifest(self):
         rows = gate_runs.cited_rows(gate_runs.UNREACHED_LIST.read_text(encoding="utf-8"))

@@ -1,19 +1,13 @@
 // The functions that node 7 ports, and the blocks of them that no single-loop case runs (single-loop proof decision 5).
 // A block that no case runs is on this list, each with its verdict, or the export fails:
 //   not_ported: the block is no part of what node 7 ports, `by` citing the decision of the node's specs that says so;
-//   stage_test: the block is ported and the stage test row named in `by` covers it by a hand-written state, under one
-//   of the STAGE_FEATURES or among the rows of the test-side wavefront check;
+//   stage_test: the block is ported and the stage test row named in `by` covers it by a hand-written state, a row of
+//   the stage tests or of the test-side wavefront check that the merge gate finds in tests/test_manifest.txt;
 //   no_row: the block is ported and no row can run it, `by` naming the issue note that says why.
 // An entry that names no unreached block fails the export too, so the list shrinks as the cases reach more.
 export const NOT_PORTED = 'not_ported';
 export const STAGE_TEST = 'stage_test';
 export const NO_ROW = 'no_row';
-/** The features of the unit split, under which a solve stage row lies (`skeleton.solve_stages.<feature>.<row>`). */
-export const STAGE_FEATURES = [
-    'state', 'graph_edits', 'causality', 'denormalisation', 'links', 'arrivals', 'bisectors', 'splits', 'pricing',
-    'memo', 'event_order', 'coincidence', 'ladder', 'pair', 'triangle', 'layer_links', 'merges', 'layer_events',
-    'births', 'layer', 'driver', 'pipeline',
-];
 /** The block that stands for a function that no case called, of which V8 reports no block. */
 export const NEVER_CALLED = '(never called)';
 /** The name V8 gives a function that has none. */
