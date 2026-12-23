@@ -55,6 +55,8 @@ RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
 SUITE_BOUND = 8  # suites CTest runs at once, few enough that load does not time one out (SSC.D499)
 DOWNLOAD_FAILURE = "error: downloading '"  # CMake's, for a transfer that failed; a wrong hash prints no such line
+COMMAND_LINE_WARNING = re.compile(r"warning D9\d{3}")
+SHOWN_WARNINGS = 20
 
 
 class PresetReport(NamedTuple):
@@ -173,9 +175,21 @@ def configure(session: Session) -> str:
     return ""
 
 
+def require_no_command_line_warning(done: Done) -> None:
+    """MSVC's command-line warnings are not errors under /WX (warning decision 17)."""
+    output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
+    warned = [line for line in output.splitlines() if COMMAND_LINE_WARNING.search(line)]
+    if warned:
+        raise BuildFailure(["the compiler warned of its command line", *warned[:SHOWN_WARNINGS]])
+
+
 def build(session: Session) -> str:
     configure(session)
-    require_success("build", run_cmake(session, "--build", f"build/{session.preset}"))
+    done = run_cmake(session, "--build", f"build/{session.preset}")
+    require_success("build", done)
+    # The viewer's preset builds fetched sources under switches of their own.
+    if session.preset in PRESETS:
+        require_no_command_line_warning(done)
     return ""
 
 

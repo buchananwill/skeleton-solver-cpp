@@ -1,0 +1,200 @@
+"""Tests of the gate's own readings and judgements, with no C++ built and nothing run in WSL.
+`python Scripts/dev.py tooling` runs them.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import unittest
+from unittest import mock
+
+import builds
+import gate
+import gate_checks
+import gate_hosts
+import gate_objects
+import gate_proofs
+import gate_runs
+import gate_sites
+import judging
+from sessions import BuildFailure
+from test_support import ScratchDirectory
+from toolchains import REPOSITORY
+
+DISASSEMBLY = "\n".join([
+    "0000000000000000 <f>:",
+    "       0:\tfmul\td0, d0, d1",
+    "       4:\tfmadd\td0, d0, d1, d2",
+    "       8:\tfmla\tv0.2d, v1.2d, v2.2d",
+    "       c:\tret",
+])
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_what_the_gate_takes_and_leaves(self):
+        taken = ("CMakeLists.txt", ".gitignore", "solver/src/a.cpp", "tests/oracle/index.txt", "Scripts/dev.py",
+                 "demo/CMakeLists.txt", "tools/oracle_reader/CMakeLists.txt", "elsewhere/a.h",
+                 "Notes/core/ISSUE-a.md", "Notes/core/difference-register.md")
+        left = ("README.md", "CLAUDE.md", "Notes/core/foundation-decisions.md", "tools/oracle/main.mjs")
+        self.assertEqual([name for name in (*taken, *left) if gate.is_snapshotted(name)], list(taken))
+
+    def test_a_change_is_named_only_where_the_snapshot_takes_it(self):
+        status = " M README.md\n M solver/src/a.cpp\nR  docs/a.cpp -> docs/b.md\n?? Scripts/new.py\n"
+        self.assertEqual(gate.changed_names(status), ["Scripts/new.py", "docs/a.cpp", "solver/src/a.cpp"])
+
+
+class StageTest(unittest.TestCase):
+    def test_a_stage_takes_its_operation_s_verdict(self):
+        session = mock.Mock()
+        for code, raised in ((1, BuildFailure), (2, gate.Refusal)):
+            with self.subTest(code=code), mock.patch.object(gate.programs, "stream", return_value=code):
+                with self.assertRaises(raised):
+                    gate.operation(REPOSITORY, "check-full")(session)
+        with mock.patch.object(gate.programs, "stream", return_value=0):
+            self.assertEqual(gate.operation(REPOSITORY, "verify", "all")(session), "verify all")
+
+    def test_every_stage_has_its_own_name_and_the_plants_come_after_the_presets(self):
+        names = [name for name, _ in gate.stages()]
+        self.assertEqual(len(names), len(set(names)))
+        plants = [index for index, name in enumerate(names) if name.startswith("plant_")]
+        self.assertGreater(min(plants), names.index("presets"))
+
+
+class ScanTest(unittest.TestCase):
+    def test_fused_instructions_and_nothing_else_are_found(self):
+        self.assertEqual(gate_objects.fused_instructions(DISASSEMBLY), ["fmadd", "fmla"])
+
+    def test_a_fused_instruction_an_fma_call_and_no_arithmetic_each_fail(self):
+        clean = "       0:\tfmul\td0, d0, d1\n"
+        self.assertEqual(gate_objects.object_problems("a", clean, "         U memcpy\n"), [])
+        self.assertEqual(len(gate_objects.object_problems("a", clean, "         U fma\n         U fmaf\n")), 2)
+        self.assertEqual(len(gate_objects.object_problems("a", DISASSEMBLY, "")), 2)
+        self.assertEqual(len(gate_objects.object_problems("a", "       0:\tret\n", "")), 1)
+
+
+class DatabaseTest(unittest.TestCase):
+    ENTRY = {"file": "a.cpp", "command": "c++ -DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=0 -include x/build_mode_check.h"}
+
+    def test_an_entry_out_of_its_preset_s_mode_is_a_problem(self):
+        self.assertEqual(gate_objects.mode_problems("linux_gcc", [self.ENTRY]), [])
+        self.assertEqual(len(gate_objects.mode_problems("linux_gcc_exceptions_rtti", [self.ENTRY])), 1)
+        unforced = self.ENTRY | {"command": "c++ -DSKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI=0"}
+        self.assertEqual(len(gate_objects.mode_problems("linux_gcc", [unforced])), 1)
+        self.assertEqual(len(gate_objects.mode_problems("linux_gcc", [])), 1)
+
+    def test_library_commands_are_compared_without_their_build_directory(self):
+        def entries(directory: str, extra: str = "") -> list[dict[str, str]]:
+            return [{"file": "C:/r/solver/src/a.cpp", "command": f"cl /Fo{directory}/a.obj{extra}"},
+                    {"file": "C:/r/tests/b.cpp", "command": "cl b"}]
+
+        first = gate_objects.library_commands(entries("C:/r/build/one"), r"C:\r\build\one")
+        self.assertEqual(first, gate_objects.library_commands(entries("C:/r/build/two"), "C:/r/build/two"))
+        self.assertNotEqual(first, gate_objects.library_commands(entries("C:/r/build/two", " /O1"), "C:/r/build/two"))
+        self.assertEqual(list(first), ["C:/r/solver/src/a.cpp"])
+
+
+class HostTest(ScratchDirectory):
+    def test_the_probed_sources_are_those_that_define_a_probe(self):
+        probed, plain = self.root / "a.cpp", self.root / "b.cpp"
+        probed.write_text("SKELETON_SOLVER_DEFINE_FUSION_PROBE(a_avoids_fusion)\n", encoding="utf-8")
+        plain.write_text("bool b_avoids_fusion();\n", encoding="utf-8")
+        self.assertEqual(gate_hosts.probed_sources([probed, plain]), [probed])
+
+    def test_every_library_probe_has_a_source_that_defines_it(self):
+        declared = sum((REPOSITORY / "solver" / "src" / name).read_text(encoding="utf-8").count("_avoids_fusion();")
+                       for name in ("fusion_probe.h", "geometry_fusion_probe.h"))
+        sources = gate_hosts.library_sources(REPOSITORY)
+        self.assertEqual(len(gate_hosts.probed_sources(sources)), declared)
+
+    def test_the_table_s_refused_rows_name_the_guard_s_texts(self):
+        guard = (REPOSITORY / "solver" / "src" / "fp_guard.h").read_text(encoding="utf-8")
+        for row in gate_hosts.ROWS:
+            with self.subTest(flag=row.flag):
+                self.assertEqual(row.wanted == gate_hosts.REFUSED, bool(row.guard_text))
+                self.assertIn(row.guard_text, guard)
+
+
+class PlantTest(ScratchDirectory):
+    def test_a_plant_is_made_and_undone(self):
+        path = self.root / "a.cpp"
+        path.write_bytes(b"one\ntwo\n")
+        with gate_sites.planted([path], gate_sites.replaced("one", "three")):
+            self.assertEqual(path.read_bytes(), b"three\ntwo\n")
+        self.assertEqual(path.read_bytes(), b"one\ntwo\n")
+
+    def test_a_plant_that_changes_nothing_is_a_failure(self):
+        path = self.root / "a.cpp"
+        path.write_bytes(b"one\n")
+        with self.assertRaises(BuildFailure):
+            with gate_sites.planted([path], gate_sites.replaced("absent", "x")):
+                pass
+
+    def test_each_text_the_plants_replace_is_in_the_tree(self):
+        cases = (("solver/src/fp_environment.cpp", "(std::numeric_limits<double>::min)()"),
+                 ("solver/src/fp_environment.cpp", '#include "fp_environment.h"\n'),
+                 ("solver/src/vector_math.cpp", '#include "fp_guard_end.h"'),
+                 ("tests/viewer_check/main.cpp", "SDL_WINDOW_HIDDEN) != 0;"))
+        for name, text in cases:
+            with self.subTest(name=name, text=text):
+                self.assertIn(text, (REPOSITORY / name).read_text(encoding="utf-8"))
+        square = (REPOSITORY / "tests" / "oracle" / "cases" / "single" / "square.case").read_text(encoding="utf-8")
+        self.assertNotEqual(gate_proofs.changed_by_one_bit(square), square)
+
+    def test_a_planted_test_judged_otherwise_than_planted_is_named(self):
+        problems = ["s.bad: failed", "no report: s.good"]
+        self.assertEqual(gate_proofs.judged_problems(["s.good"], ["s.bad", "s.unseen"], problems),
+                         ["undetected: s.unseen", "a holding test is a problem: s.good"])
+
+    def test_the_planted_manifests_are_well_formed(self):
+        for name in ("planted_results_manifest.txt", "planted_faults_manifest.txt"):
+            manifest = judging.read_manifest_text(REPOSITORY / "tests" / "probes" / name)
+            source = (REPOSITORY / "tests" / "probes" / name.replace("manifest.txt", "main.cpp")).read_text("utf-8")
+            unregistered = [each for each in manifest if f'"{each}"' not in source]
+            expected = (["skeleton.planted_green.absent", "skeleton.planted_empty.nothing"]
+                        if "results" in name else [])
+            self.assertEqual(unregistered, expected)
+
+    def test_only_lo_is_read_from_an_isolated_device_table(self):
+        table = "Inter-|   Receive\n face |bytes\n    lo: 0 0\n  eth0: 1 1\n"
+        self.assertEqual(gate_proofs.interfaces(table), ["lo", "eth0"])
+
+
+class RunTest(ScratchDirectory):
+    def test_a_cited_row_that_the_manifest_lacks_is_named(self):
+        text = "...group(STAGE_TEST, 'skeleton.solve_stages.a.b', [\n...group(NOT_PORTED, 'decision 1', never("
+        self.assertEqual(gate_runs.cited_rows(text), ["skeleton.solve_stages.a.b"])
+        self.assertEqual(len(gate_runs.uncited(gate_runs.cited_rows(text), ["skeleton.solve_stages.a.c"])), 1)
+
+    def test_every_cited_row_is_in_the_manifest(self):
+        rows = gate_runs.cited_rows(gate_runs.UNREACHED_LIST.read_text(encoding="utf-8"))
+        self.assertTrue(rows)
+        self.assertEqual(gate_runs.uncited(rows, list(judging.read_manifest(REPOSITORY))), [])
+
+    def test_each_thread_checked_group_names_a_test_and_an_empty_one_fails(self):
+        names = list(judging.read_manifest(REPOSITORY))
+        self.assertTrue(gate_runs.thread_checked(names, gate_checks.THREAD_CHECKED_TESTS))
+        with self.assertRaises(BuildFailure):
+            gate_runs.thread_checked(names, ("skeleton.interactive_demo.work",))
+
+    def test_a_race_proof_never_passes_unrun(self):
+        def done(code: int, out: str = "") -> subprocess.CompletedProcess[bytes]:
+            return subprocess.CompletedProcess([], code, out.encode(), b"")
+
+        cases = ((done(1), done(0), gate_runs.Refusal), (done(0), done(0), BuildFailure),
+                 (done(0), done(1, "FATAL: ThreadSanitizer"), gate_runs.Refusal))
+        session = gate_sites.Session("linux_clang", mock.Mock())
+        for compiled, ran, raised in cases:
+            with self.subTest(compiled=compiled.returncode, ran=ran.returncode), \
+                    mock.patch.object(gate_runs, "run_words", return_value=compiled), \
+                    mock.patch.object(gate_runs, "WORK", self.root), \
+                    mock.patch.object(builds, "run_built", return_value=ran):
+                with self.assertRaises(raised):
+                    gate_runs.prove_race_is_reported(session)
+
+
+class CommandLineWarningTest(unittest.TestCase):
+    def test_a_command_line_warning_fails_a_build(self):
+        warned = subprocess.CompletedProcess([], 0, b"cl : Command line warning D9002 : ignoring\n", b"")
+        with self.assertRaises(BuildFailure):
+            builds.require_no_command_line_warning(warned)
+        builds.require_no_command_line_warning(subprocess.CompletedProcess([], 0, b"a.cpp\n", b""))

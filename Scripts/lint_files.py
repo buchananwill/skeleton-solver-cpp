@@ -28,6 +28,13 @@ NOT_LINTED = frozenset({
     "tests/probes/pun_missed_field.cpp",
     "tests/probes/planted_results_main.cpp",
     "tests/probes/planted_faults_main.cpp",
+    # The gate's other planted defects.
+    "tests/probes/planted_entry_main.cpp",
+    "tests/probes/planted_import_definition.cpp",
+    "tests/probes/planted_import_main.cpp",
+    "tests/probes/planted_race.cpp",
+    "tests/probes/planted_switch.cpp",
+    "tests/probes/planted_try.cpp",
 })
 VIEWER_PRESET = "windows_viewer"  # in neither `builds.PRESETS` nor its closing presets
 WINDOW_DIRECTORIES = ("demo/viewer/", "tests/viewer_check/")  # clang-tidy is `viewer check`'s

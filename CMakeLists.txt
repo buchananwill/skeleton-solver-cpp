@@ -5,6 +5,8 @@ option(SKELETON_SOLVER_EXCEPTIONS_AND_RTTI "Build every target with exceptions a
 option(SKELETON_SOLVER_VIEWER "Build the interactive demo; fetches SDL3 and Dear ImGui" OFF)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
+# The gate reads each preset's compile commands (foundation decision 38).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(flags_file "${CMAKE_CURRENT_SOURCE_DIR}/cmake/development_flags.json")
 file(READ "${flags_file}" skeleton_solver_flags_json)

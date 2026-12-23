@@ -202,7 +202,8 @@ os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
     def test_every_executable_target_deploys_the_sanitizer_runtime_for_itself(self):
         """A later executable that skips the call would fail to start in the sanitised Windows clang build."""
         listed = lint_files.listed_files(REPOSITORY)
-        for relative in gate_checks.cmake_files(listed):
+        # The vendor host is a host of solver/ alone, which the gate never builds sanitised.
+        for relative in set(gate_checks.cmake_files(listed)) - {"tests/probes/vendor_host/CMakeLists.txt"}:
             commands = gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
             executables = sorted(each.arguments[0].text for each in commands if each.name == "add_executable")
             deployed = sorted(each.arguments[0].text for each in commands if each.name == self.DEPLOY)

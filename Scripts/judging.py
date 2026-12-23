@@ -65,11 +65,14 @@ def parse_manifest(text: str) -> dict[str, str | None]:
     return manifest
 
 
-def read_manifest(root: Path) -> dict[str, str | None]:
-    path = root / MANIFEST
+def read_manifest_text(path: Path) -> dict[str, str | None]:
     if not path.is_file():
         raise Refusal(f"no manifest: {path}")
     return parse_manifest(path.read_text(encoding="utf-8"))
+
+
+def read_manifest(root: Path) -> dict[str, str | None]:
+    return read_manifest_text(root / MANIFEST)
 
 
 # -- selection ---------------------------------------------------------------------------------------------------------

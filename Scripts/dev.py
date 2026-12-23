@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 try:
     import builds
+    import gate
     import lint_files
     import gate_checks
     import lint
@@ -160,6 +161,10 @@ def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     return worst([checked, tested, builds.compare_pictures(presets)])
 
 
+def gate_operation(toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
+    return gate.run(toolchain)
+
+
 def render_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     cases = pictures.select_cases(pictures.read_cases(REPOSITORY), targets[0] if targets else None)
     return builds.run_goal(builds.render_of(cases), [builds.REFERENCE_PRESET], toolchain)
@@ -226,6 +231,7 @@ OPERATIONS = {
                       "pictures and check parity", fewest=1, most=2),
     "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
                         "pictures", most=1),
+    "gate": Operation(gate_operation, "", "test a snapshot of the tree on every preset and prove every detector"),
     "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
