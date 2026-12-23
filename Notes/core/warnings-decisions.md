@@ -2,9 +2,10 @@
 title: "Warning Sets: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: implementing
+status: completed
 date: 2026-12-17
 part_of: [foundation-decisions.md]
+verified_by: []
 ---
 
 # Warning Sets

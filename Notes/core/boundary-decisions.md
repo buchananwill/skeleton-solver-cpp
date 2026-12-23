@@ -2,9 +2,10 @@
 title: "Boundary and Public Types: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: implementing
+status: completed
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
+verified_by: [skeleton.boundary]
 ---
 
 # Boundary and Public Types

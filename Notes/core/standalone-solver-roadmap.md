@@ -3,7 +3,7 @@ title: "Standalone Solver Roadmap"
 type: roadmap
 area: core
 status: approved
-date: 2026-12-22
+date: 2026-12-23
 part_of: [standalone-solver-vision.md]
 ---
 
@@ -21,7 +21,7 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
    CMake targets, presets, warnings, the self-guarding floating point, the test harness with known reds held by
    name, third-party notices and the paper's citation, the versioning policy with its version header and changelog
    inside `solver/`, and one local verification command as the merge gate, with no hosted CI. The gate runs
-   Windows x64 (MSVC, Visual Studio's clang), Linux x64 in WSL (GCC, clang), Linux ARM64 under QEMU (GCC, clang), an x64
+   Windows x64 (MSVC, the pinned clang), Linux x64 in WSL (GCC, clang), Linux ARM64 under QEMU (GCC, clang), an x64
    build with FMA available, and ASan with UBSan on Windows and Linux, and it fails on any fused multiply-add in the
    library's cross-compiled ARM64 object code. A smoke target builds with exceptions and RTTI off, as one unity
    translation unit, beside macros that a host such as Unreal defines.
@@ -135,27 +135,27 @@ A spike answers a question and ships nothing. It is not a node: no node waits on
 
 ## State of the nodes
 
-As of 2026-12-23, at the arc's journal 11. The arc branch has 11,841 passed and 59 known reds on the three closing
-presets, with pictures byte-identical, parity 849 equal and 1 excused of 850, and `check`, `tooling` and
-`viewer check` passing (SSC.F141). The last run of all fifteen
-presets was on wave 1: 6,802 passed (SSC.F134, SSC.F135). The new-code
-freeze is lifted (SSC.D376), and no merge to `main` comes before nodes 1 to 9 are complete (SSC.D375). Until nodes
-7 and 9 are ready to be marked complete, a unit closes on `verify`'s three presets (SSC.D427). The last Opus audit covered `d5d81f9..2715295` (SSC.D372 to
-SSC.D374), and another is due before any merge to `main`. The arc lead updates this table whenever a node changes
-state, and the journals and each spec's `status` stay the record: where they disagree with this table, they win.
-`python Scripts/notes_schema.py report` derives the frontier from the specs alone, so it cannot show nodes without one.
+As of 2026-12-23, at the arc's journal 11. `gate` passed on 31af37a with every stage and all fifteen presets,
+`check-full`, the tooling tests and `viewer check` among its stages: 11,854 passed and 59 known reds on each preset, with
+pictures byte-identical and parity 849 equal and 1 excused of 850 (SSC.F143). That commit is merged into the arc branch. No
+merge to `main` comes before nodes 1 to 9 are complete (SSC.D375), and the new-code freeze is lifted (SSC.D376). The last Opus
+audit covered 2715295..81670de (SSC.D503, SSC.D504), and its fixes are merged. The changes since 81670de, the gate and
+those fixes, are owed an audit before any merge to `main`. Node 8 starts in a fresh session (SSC.D507). The arc lead
+updates this table whenever a node changes state, and the journals and each spec's `status` stay the record: where they
+disagree with this table, they win. `python Scripts/notes_schema.py report` derives the frontier from the specs alone,
+so it cannot show nodes without one.
 
 | Node | Name | Spec (status) | State | Blocked on |
 |---|---|---|---|---|
-| 1 | Foundation | [foundation](./foundation-decisions.md) (implementing), with [warnings](./warnings-decisions.md) and [verification](./verification-decisions.md) (implementing) | Unit 1 and unit 2's jobs are merged and verified, as is the [move to LLVM 22](./llvm-22-toolchain-decisions.md). Unit 2 is closed: all fifteen presets are built and pass (SSC.F134, SSC.F135). Unit 3, the gate, has not started: it owes the planted per-source fusion builds and the unity probe's source list (SSC.D185), the recorded-compiler reach gap for MSVC and GCC (SSC.F89), node 9's ThreadSanitizer row and sixteenth preset (SSC.D204), and the demo and reader in the gate's snapshot. | Unit 3, the gate, has not started. |
+| 1 | Foundation | [foundation](./foundation-decisions.md) (implementing), with [verification](./verification-decisions.md) (implementing); [warnings](./warnings-decisions.md), [lint](./lint-decisions.md) and [LLVM 22](./llvm-22-toolchain-decisions.md) (completed) | All three units are merged, and the gate, unit 3, passes (SSC.F143). Foundation is open on its standing texts: `CLAUDE.md`'s Commands names no `gate` (foundation 36 and 62). Verification is open on verification 14: `standing-cpp-team` does not name the tiers and `cpp-verifier` does not say it never substitutes a narrower one. The exit's gate run from a fresh clone is not recorded. | The `gate` row of `CLAUDE.md`, and whether `gate` replaces `check-full` before a merge to `main`, are the user's. The two skill texts, and a gate run from a fresh clone. |
 | 2 | Retire the C++ reference | [reference-retirement](./reference-retirement-decisions.md) (completed) | Complete. | Nothing. |
 | 3 | Oracle | [oracle](./oracle-decisions.md) (completed) | Complete (SSC.F90). | Nothing. |
-| 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (implementing) | Merged, drawing and command included: 2,895 passed, none red, on five presets, pictures byte-identical (SSC.F100). | Node 1's gate, before the node completes. The user viewed the rendered page and approved it on 2026-12-19 (SSC.D209). The other ten presets are built and green (SSC.F135). |
-| 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (implementing) | Merged: 1,795 passed, none red, on five presets, bit for bit with upstream's vectors (SSC.F93). | Node 1's gate, before the node completes. The other ten presets are built and green (SSC.F135). |
-| 6 | Boundary and public types | [boundary](./boundary-decisions.md) (implementing) | All three units are merged: 4,541 passed, none red, on five presets (SSC.F101). | Node 1's gate, before the node completes. The other presets are built and green (SSC.F135). |
-| 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [events](./single-loop-events-decisions.md) and [proof](./single-loop-proof-decisions.md) | All 24 units and the test data are merged. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Closing: the gate, all fifteen presets, `check-full` and the Opus audit (SSC.D425, SSC.D427). |
-| 8 | Holed solver | None | A spec is proposed and on the arc branch, its questions approved and amended (SSC.D328). No code. | Node 7. |
-| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | The drawing's move, `demo/document`, `demo/replay`, the viewer build and the interaction target with units 1 and 2 (selection, edits and canvas view) are merged, and the drawing's `index_lookup.h` is public. Units 3 to 20 are merged: the session, picking and editing, the canvas, every panel and live solving; the frame check passes. An edited shape is solved by the C++ solver. The user used the window before live solving: it looked good and was usable apart from a few text clippings (SSC.D489). | Unit 21 is in the gate's draft (SSC.D501). Unit 22, the close, needs the gate, all fifteen presets and the user's own run of the window. |
+| 4 | Headless demo | [headless-demo](./headless-demo-decisions.md) (completed) | Complete. The user viewed the rendered page and approved it (SSC.D209), and the gate passes (SSC.F143). | Nothing. |
+| 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (completed) | Complete: bit for bit with upstream's vectors, the gate and `oracle check` passing. | Nothing. |
+| 6 | Boundary and public types | [boundary](./boundary-decisions.md) and [proof](./boundary-proof-decisions.md) (completed) | Complete: the gate and `oracle check` pass. | Nothing. |
+| 7 | Single-loop solver | [single-loop](./single-loop-decisions.md) (approved), with [proof](./single-loop-proof-decisions.md) (approved); [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (completed) | All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Proof 35: `CLAUDE.md`'s parity line, drafted for the user and not applied. |
+| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (proposed) | The specs are on the arc branch, their questions approved and amended (SSC.D328). No code. | A fresh session (SSC.D507). |
+| 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md) (approved), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) | Units 1 to 21 are merged and the gate passes (SSC.F143). The window solves live in C++, and the user has run it and is pleased with it (SSC.D506). That run is not exit 14. | Unit 22, the close: the user's own run of the window from a fresh clone (exit 14). |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The rest follows the lifted freeze (SSC.D376). |
 | 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
@@ -223,5 +223,5 @@ state, and the journals and each spec's `status` stay the record: where they dis
 | 18 | Display while the next solve runs | ✅ |
 | 19 | Comparison | ✅ |
 | 20 | Window on the worker | ✅ |
-| 21 | Merge-gate checks | ⏳ |
+| 21 | Merge-gate checks | ✅ |
 | 22 | Node close | ❌ |

@@ -2,9 +2,10 @@
 title: "Single-Loop Layer: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: completed
 date: 2026-12-22
 part_of: [single-loop-events-decisions.md]
+verified_by: [skeleton.solve_stages, skeleton.solve_steps]
 ---
 
 # Single-Loop Layer
