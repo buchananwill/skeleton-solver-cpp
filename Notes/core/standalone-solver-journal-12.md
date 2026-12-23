@@ -117,9 +117,6 @@ spent worktrees (SSC.D265).
 14. Bit-exact parity is shown for two whole solves only: units 22 and 23 show the rest.
 15. No godot-cpp build has been tried (SSC.F28), its licence is unconfirmed, and parcel-method patents are unsearched.
 16. foundation-decisions.md's list of Scripts modules is stale (SSC.D234); correct it when the gate unit lands.
-17. Upstream: the reflex fix is committed as 531ca56 on fix/weighted-reflex-test, unreviewed and unpushed; switch that
-    checkout to 206b78d before any oracle run. Node 8's proof spec and SSC.D328 keep fuzz 199 red: amend them when the
-    fix is ported.
 18. Parked: the fast hypotenuse switch waits for SSC.D314's differential; the rebutted switch-to-table candidates of
     SSC.D352; node 7's search scripts are untracked in Saved/retired-node7-search-scripts.
 19. Demo leftovers: the `replace_session` pun check is partly empty (SSC.D475); mark rings still use `AddCircle`;
@@ -274,6 +271,31 @@ spent worktrees (SSC.D265).
   - Rejected: rewriting solver lines to suit a check on one host, which needs a build to prove the bits; turning the
     check off on this host, which would drop a check that can find real defects here that Windows's target does not
     report.
+- **527. The weighted-reflex fix is closed and leaves the arc's open items: upstream 6ae0121 is the pin, and node 8's
+  agents read the solver there.** SSC.D354 and SSC.D366 are delivered: `is_reflex` in `solver/src/edge_queries.cpp`
+  carries the turn rule, `tools/oracle/pins.mjs` and the corpus are at 6ae0121, and holed proof 17 has fuzz 199 green.
+  The open item that said otherwise was stale, carried forward from session 9 after the port merged, and the lead
+  repeated it to the user before checking.
+  - `ISSUE-weighted-split-missed.md` stays open for its other symptoms, which are a known red and no part of this.
+  - The one thing left is the user's: merging `fix/weighted-reflex-test` to `main` in their upstream repository, so its
+    `main` holds the pin. Nothing here waits on it.
+- **528. The user, 2026-12-23: The oracle export is to run in this workspace too: the runtime pin admits Linux, provided
+  an export here matches the committed `tests/oracle` byte for byte, apart from the line that names the runtime.** The
+  user's words: "Yes A. Ongoing low-maintenance cross-platform reproducibility is one of the mandates of this project."
+  - `provision` gains Node 24.6.0 and TypeScript 5.9.3, the second checked against the pin's hash. The work follows the
+    Linux port's merge, and is measured before any pin moves.
+  - If the bytes differ, the difference is a finding about reproducibility to be understood, since that is itself the
+    mandate, and until it is understood the export runs on Windows and its data returns by bundle.
+- **529. Rulings on the Linux port's first reviews: the host difference becomes one design behind `hosts.py`, not
+  conditionals across the tooling, and spec decision 1, which licensed the scatter, is corrected.** The style review
+  counted 34 host branches in 11 modules with 4 in `hosts.py`. This is the fragmentation the user watches for
+  (SSC.D522), and the port is the first large test of the SOP.
+  - The two unconfirmed safety findings stand: micromamba runs with the account's real `HOME`, so its package cache lies
+    outside the toolchain and could bypass the hashes; and `killpg` on a reaped leader's id could reach a recycled
+    group.
+  - `programs.NODE` resolves by host, as data. The oracle's runtime pin is untouched here: that is SSC.D528's later
+    work.
+  - A second review cycle follows this revision, given its size.
 
 ## Findings
 
@@ -337,3 +359,14 @@ spent worktrees (SSC.D265).
   on disk by itself, from a hint in the commit list; it then loaded the role, and its receipt matched. That route is
   luck, so this session's briefs name `role.py` outright. Whether a new session injects the rule is untested, and the
   next session checks it first.
+- **F150. The upstream TypeScript is in this workspace: the user's bundle is cloned at
+  `/home/me/Uploads/procedural-geometry-ideas`, checked out detached and clean at the oracle's pin, 206b78d.** (the
+  lead, from the user's bundle, 2026-12-23) Bundle: `/home/me/Uploads/procedural-geometry-ideas-weighted-reflex.bundle`.
+  `main` is at the pin. `origin/fix/weighted-reflex-test` is three commits past it, 531ca56 to 6ae0121: the reflex fix
+  in `solver-context.ts`, its tests and an issue note.
+  - Node 8's agents read the solver at the pin. Nothing from upstream has been run here, and `oracle check` against it
+    waits on the Linux port.
+  - The fix's commits lie outside the pin. Whether the reflex fix's port stays held against parity, and what it does to
+    fuzz 199's red row, stays open item 17 for node 8.
+  - **AMENDED by decision SSC.D527:** The oracle's pin is 6ae0121, not 206b78d (tools/oracle/pins.mjs,
+    tests/oracle/index.txt); the checkout is moved there. The reflex fix is inside the pin.

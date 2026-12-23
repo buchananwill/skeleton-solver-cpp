@@ -36,8 +36,10 @@ the unmodified warnings, and gives the gate's figure.
 
 ### The host
 
-1. **`hosts.py` is the one place that asks which host this is.** It exposes `IS_WINDOWS` from `sys.platform`, and every
-   other module reads that name. No other module tests the platform.
+1. **`hosts.py` is the one place that asks which host this is, and what differs by host lives behind it** (SSC.D529).
+   It holds the presets, paths, variables and host twin that differ, as data or a chosen module, so another module reads
+   the answer and does not branch on the host. A module branches on `IS_WINDOWS` only where the two hosts do different
+   work and no data can say so, and that branch is rare enough to justify itself.
 2. **A Windows-only module is imported only on Windows.** `programs.py` and `lint_lock.py` import `windows_api` or
    `msvcrt` behind `IS_WINDOWS`, and importing `dev.py` on Linux loads neither `ctypes.WinDLL` nor `msvcrt`.
 3. **`posix_api.py` gives what `windows_api.py` gives, with the same names where the meaning is the same.** It provides
