@@ -313,6 +313,10 @@ spent worktrees (SSC.D265).
   dropped, since node 7's invariant rows already walk every listed case; and fuzz 199, `grid_523` and `grid_1977` take
   step rows, since `has_step_row` reads known reds and their bits are what upstream records.** The frame check's
   expected class and the data's size stay with the user, as proof 25, proof 6 and SSC.D328 leave them.
+- **533. The user, 2026-12-23: The user downloads the repository after the tooling lands and verifies it on the Windows
+  host before it is declared stable.** The lead expects this to be `gate` on a new clone from the bundle, which would
+  also give node 1's owed fresh-clone run. Node 8's first wave may be written meanwhile, and its builds wait on that
+  verdict only if the lead or the user say so.
 
 ## Findings
 
