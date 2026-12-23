@@ -279,6 +279,8 @@ spent worktrees (SSC.D265).
   - `ISSUE-weighted-split-missed.md` stays open for its other symptoms, which are a known red and no part of this.
   - The one thing left is the user's: merging `fix/weighted-reflex-test` to `main` in their upstream repository, so its
     `main` holds the pin. Nothing here waits on it.
+  - **AMENDED by the user, 2026-12-23:** The user merged the fix to upstream's main, a straight merge with no code
+    change, so nothing is left of this. The pin stays 6ae0121 and no new bundle is needed.
 - **528. The user, 2026-12-23: The oracle export is to run in this workspace too: the runtime pin admits Linux, provided
   an export here matches the committed `tests/oracle` byte for byte, apart from the line that names the runtime.** The
   user's words: "Yes A. Ongoing low-maintenance cross-platform reproducibility is one of the mandates of this project."
@@ -296,6 +298,16 @@ spent worktrees (SSC.D265).
   - `programs.NODE` resolves by host, as data. The oracle's runtime pin is untouched here: that is SSC.D528's later
     work.
   - A second review cycle follows this revision, given its size.
+- **530. While the Linux port is in revision, two documents go to spec writers: node 8's proof amendment and unit
+  breakdown, on `docs/node8-units`, and node 11's spec, on `docs/recursive-subdivision-spec`.** Neither needs a build or
+  `dev.py`, and upstream is readable at 6ae0121 (SSC.F150). The user asked what could proceed in the interim. The specs
+  remain the lead's or the user's to approve.
+- **531. Rulings on the port's first revision: host branches outside `hosts.py` fell from 34 in 11 modules to 1,
+  measured by the lead, and the revision goes to a second review cycle.** Settled and not to be raised again: help text
+  counting `all 15` is outside decision 5; a leftover aside folder waits for the next provision that builds, under
+  decision 10's literal reading; WSL's GCC stays unpinned. Open for cycle 2: whether the process handling in
+  `posix_api.py` (a `/proc` walk, pidfd signals and a watcher process, 247 lines) is more than the findings required,
+  against LE.R7.
 
 ## Findings
 
