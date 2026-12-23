@@ -158,6 +158,15 @@ spent worktrees (SSC.D265).
 23. Branches written in parallel can define one name twice in one namespace, which links and crashes (SSC.D472).
 24. Delegates share the scratchpad's root and have overwritten each other's scripts: every brief names a subfolder.
 25. An automated test does not judge how the demo looks before the user has seen it (SSC.D485).
+26. **For the user: after unit 24, the 21 holed cases among the 93 rendered pictures show the C++ solver's refused,
+    incomplete solve instead of upstream's recorded skeleton, until node 8.** The specs allow it (headless demo 35), and
+    the user approved the earlier page (SSC.D209). Not yet seen or run.
+27. **For the user: CLAUDE.md wording for unit 23's parity check, drafted and not applied.** In the
+    `test <preset> [filter]` row, after the picture check: 'Then the parity check: `skeleton_solver_parity` compares
+    every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed
+    cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure.'
+28. **`get_shown_graph` has no production caller since unit 18** and is now read by two tests alone (CT.R13): remove it
+    and rewrite those reads. `solve_deadline` is also spelled in both the interaction tests and the frame check.
 
 ## Decisions
 
@@ -207,5 +216,44 @@ spent worktrees (SSC.D265).
   wave 4, so it sets aside only the order of SSC.D490 between 22 and 16.
   - Its build is `check` and the filtered `interactive_demo` suite under `windows_clang_sanitised`; `verify` runs once
     on the merged node 9 stack (SSC.D427).
+- **496. Wave 4 is assembled on integration/wave-4, in Saved/worktrees/w4-int, and reaches the arc branch once
+  verified.** Unit 16 is its first merge: `check` passed and the 1,773 `skeleton.interactive_demo` rows passed under
+  `windows_clang_sanitised` on a5b9aa2, records under Saved/Reviews/w4-unit-16/.
+  - The lint rules merge next, once verified, so that the stacked node 9 units are linted with them. Then 17 and 19, 18,
+    20, then unit 22.
+  - The verifier's caveat that its filter missed the worker rows is wrong: they are
+    `skeleton.interactive_demo.worker.*`.
+- **497. The user, 2026-12-22: The user signs off for the night and authorises the arc to continue: finish wave 4, close
+  out nodes 7 and 9, and potentially start node 8 after that.**
+  - Unchanged: no push, no publication and no merge to `main` (SSC.D375), and `CLAUDE.md` wording is the user's, so it
+    is drafted and held.
+  - Node 9's exit 14 is the user's own run of the window, so node 9 is not marked complete without them.
+  - Units 23 and 24 are written now, their predecessors being drafted and revised: 23 on a branch cut from unit 22's, 24
+    on one cut from integration/wave-4.
+- **498. The lint rules are verified and merged into integration/wave-4.** On 76c6d5e `check` passed with no findings,
+  `tooling` passed 598 and `viewer check` passed; records under Saved/Reviews/w4-lint-rules/.
+  - Node 9's remaining units are merged by one implementer in the integration worktree, as their joins are code, not
+    conflict markers.
+  - Unit 23's seven `skeleton.single_loop.parity.*` rows are accepted; proof decision 11's table gains them when the
+    unit is merged.
+- **499. CTest runs a preset's suites in parallel, bounded at eight, and neither time limit is raised.** The split of
+  SSC.F140's three suites leaves the sanitised test stage at an estimated 6,300 s run serially against the 1,800 s stage
+  limit.
+  - The bound is under this machine's 24 cores, so that load does not cause a timeout; verification decision 11 asks
+    that it be set from a measurement, so the first runs record the slowest suite's time, and the bound moves if a suite
+    comes near 270 s.
+  - The split itself stands: suites named by feature, then by seed or size (proof 16), and one solve per step row
+    serving the trace and W1 to W4.
+- **500. Node 7's units 22 to 24 merge into integration/wave-4 before the closing verification, so one `verify` covers
+  the whole wave.** The node 9 stack is green on 1a830b2: `check` passed, 1,813 `skeleton.interactive_demo` rows passed
+  under `windows_clang_sanitised` with none red, and `viewer check` passed; records under Saved/Reviews/w4-integration/.
+  - The merge also delivers the `skeleton.single_loop.demo.<id>` rows that unit 24 left owed to unit 22's suite (proof
+    11).
 
 ## Findings
+
+- **F140. The C++ single-loop solver matches upstream bit for bit on 849 of 850 single-loop cases, the other being the
+  registered deviation DIFF-67 (`sort_regular_27`); 357 holed cases await node 8.** (the unit 23 verifier run on
+  a16289b, windows_clang_sanitised, 2026-12-23) Printed `parity 850 equal 849 excused 1 awaiting 357`.
+  - It was on unit 23's branch with `check` passing. Unit 22's three whole-corpus suites each exceeded the 270 s limit
+    in the same run, so their rows, the 59 known reds among them, are still unconfirmed.
