@@ -289,7 +289,7 @@ add_executable(skeleton_solver_tests
     single_loop_parity_rows.cpp)
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
-        skeleton_solver_demo_document skeleton_solver_demo_interaction)
+        skeleton_solver_demo_document skeleton_solver_demo_interaction skeleton_solver_demo_source)
 target_compile_definitions(skeleton_solver_tests
     PRIVATE "SKELETON_SOLVER_TEST_MANIFEST=\"${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)

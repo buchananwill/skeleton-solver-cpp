@@ -1206,6 +1206,11 @@ skeleton.headless_demo.page.layout
 skeleton.headless_demo.mapping.no_finite_vertex
 skeleton.headless_demo.source.malformed_file
 skeleton.headless_demo.source.unread_file
+skeleton.headless_demo.source.solved_malformed_file
+skeleton.headless_demo.source.solved_unread_file
+skeleton.headless_demo.source.solved_recorded_case
+skeleton.headless_demo.source.solved_input_alone
+skeleton.headless_demo.source.solved_holed_loops
 skeleton.headless_demo.mapping.worked_example
 skeleton.headless_demo.mapping.no_extent
 skeleton.headless_demo.mapping.overflowing_extent

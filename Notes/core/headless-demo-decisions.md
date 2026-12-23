@@ -42,7 +42,10 @@ demo/                  CMakeLists.txt
                        element_colour,page_colour,report_lines}.h, declared by node 9 §1 and its canvas §1
   document/            skeleton_solver_demo_document, node 9's: include/skeleton_solver_demo/source_failure.h
                        (amended by SSC.D204)
-  source/              skeleton_solver_demo_source: source.h, oracle_source.cpp
+  source/              skeleton_solver_demo_source: source.h, solve_source.cpp (amended by SSC.D204; node 7's
+                       single-loop proof §1)
+  replay/              skeleton_solver_demo_replay: replay_source.{h,cpp}, this node's oracle source renamed (the same
+                       amendment)
   skeleton_svg/        skeleton_svg: main.cpp
 tests/                 oracle_reader_tests.cpp, headless_demo_tests.cpp, public_types_pun_checks.cpp
 
@@ -136,8 +139,10 @@ struct source_failure { std::string message; };      // was: source.h; demo/docu
 
 ### Layers
 
-1. **The demo has three targets in one direction**: `skeleton_svg` links the source, the source links the drawing,
-   the reader and (amended by SSC.D211) `demo/document`, and the drawing links `skeleton_solver::core` alone.
+1. **The demo has three targets in one direction**: `skeleton_svg` links the source, the source links the drawing
+   and (amended by SSC.D211) `demo/document`, and the drawing links `skeleton_solver::core` alone. The reader is linked
+   by the replay, which the tests and the viewer use and `skeleton_svg` does not (amended by SSC.D204; node 7's
+   single-loop proof 30).
 2. **The drawing takes the public types as they are**, so node 7's solve and node 9's replay (SSC.D103) hand it a
    `stepped_solve_outcome` with no mapping. The `scene` adds only what that cannot say, the caller's loops, which a
    refusal does not hold and a result holds only canonicalised. Node 7 replaces `read_scene` in `skeleton_svg` and
@@ -247,7 +252,8 @@ struct source_failure { std::string message; };      // was: source.h; demo/docu
 29. **`skeleton.oracle_reader` has rows for** the numbers, every fault on planted text, hand-written blocks that add,
     change and forget records, CRLF, the index, and `corpus.<id>` for all 1,071 cases. A corpus row reads case and
     trace and holds boundaries to snapshots and the two exterior counts to each other.
-30. **`skeleton.headless_demo.render.<id>` covers all 1,071 cases through the production source** (CT.R2) and asserts:
+30. **`skeleton.headless_demo.render.<id>` covers all 1,071 cases through the replay** (CT.R2; amended by SSC.D204,
+    node 7's single-loop proof 30) and asserts:
     - one panel per snapshot and the result, or one for a refusal;
     - in each, one line per input edge and per interior edge with a target, in its class;
     - in the large panel, one mark per diagnostic element and per refusal index;

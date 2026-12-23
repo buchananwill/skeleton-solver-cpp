@@ -1,4 +1,5 @@
 #include "pun_check.h"
+#include "source.h"
 
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
@@ -10,3 +11,4 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::panel_view, inset, top_left, 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::source_failure, message);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_point));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::read_scene));
