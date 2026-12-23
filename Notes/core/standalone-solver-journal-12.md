@@ -167,6 +167,17 @@ spent worktrees (SSC.D265).
   gates elsewhere, but assume that the core coding and verification process will happen in this environment from now on.
   The viewer build and operability by me is the minimum bar for that, and it's amply met."
   - The full gates stay on the Windows machine with WSL. This answers the open question of where node 8's builds run.
+- **514. The user, 2026-12-23: The deviations stated in the Linux workspace spec are accepted, and nodes integrate and
+  merge to the feature branch in this workspace; a merge to `main` requires the complete toolchain verification on the
+  original Windows and WSL host.** The user's words: "The stated deviations are acceptable. I agree that nodes can be
+  integrated and merged to the feature branch in this workspace, but merging to main requires the complete toolchain
+  verification on the original windows/WSL host."
+  - The deviations are clang 22.1.5 as the compiler here, SDL 3.4.18 and ImGui `1.93.1 WIP`.
+  - The lead reads "complete toolchain verification" as `dev.py gate` on that host, which runs `check-full` as a stage,
+    and puts that reading to the user with the open question of whether `gate` replaces `check-full`.
+- **515. The Linux workspace spec is approved under the roadmap rule, as node 1's component spec, with decision 14
+  amended for SSC.D514.** It goes to the standing team on `feature/linux-workspace`, cut from the arc branch. It is
+  tooling, so the team's reviewers read it against `low-entropy-design` and the spec rather than a TypeScript source.
 
 ## Findings
 
@@ -184,3 +195,13 @@ spent worktrees (SSC.D265).
   - `github.com` does not resolve, so the viewer's pinned archives cannot be fetched. crates.io gives SDL 3.4.18
     (`sdl3-src`) and ImGui `1.93.1 WIP` (`dear-imgui-sys` 0.22.0), each matching the crate index's checksum, not the
     pinned hashes. conda-forge carries GCC 15.x and LLVM 22.1.x tools, but not 22.1.8.
+- **F145. With conda-forge's GCC 15.2 and clang 22.1.5, the project builds here under its unmodified warnings and gives
+  the gate's figure: `linux_gcc` and `linux_clang_sanitised` each 11,854 passed with exactly the manifest's 59 known
+  reds.** (the lead, built and run in this workspace, 2026-12-23) This removes the relaxed warning of SSC.F144.
+  - `linux_gcc`'s parity is 849 equal and 1 excused of 850, 357 awaiting node 8. Parity under the sanitisers ran past 10
+    minutes and had not finished when this was written.
+  - The viewer builds on GCC 15.2 with SDL's Wayland, DRM, Thai and io_uring options off and conda-forge's X11 headers
+    on `CMAKE_PREFIX_PATH`: conda's sysroot hides the host's. Its frame check passes twice with identical images.
+  - clang-format and clang-tidy 22.1.8 run from PyPI's wheels at `<package>/data/bin`, and clang-tidy's wheel holds its
+    builtin headers. Lint has not been run on Linux targets.
+  - These builds were by hand, in trial folders, with no `dev.py`. There is no `sudo` here.

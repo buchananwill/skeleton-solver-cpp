@@ -1,0 +1,140 @@
+---
+title: "Linux Workspace: Fixed Design Decisions"
+type: decision-spec
+area: core
+status: approved
+date: 2026-12-23
+part_of: [foundation-decisions.md]
+---
+
+# Linux Workspace
+
+This spec answers the user's ruling that a Linux workspace is the home of core coding and verification (SSC.D513). It
+extends node 1's [foundation](./foundation-decisions.md) ("foundation n") and
+[verification](./verification-decisions.md) specs. `python Scripts/dev.py` runs natively on Linux, from a toolchain
+that one operation rebuilds from the package mirrors, without root and without `github.com`. Windows with WSL keeps
+every operation it has, and stays the only place the full gate runs.
+
+What was measured here is SSC.F144 and the findings after it: GCC 15.2 builds the whole project and the viewer under
+the unmodified warnings, and gives the gate's figure.
+
+## Surface
+
+| Item | Kind | What it is |
+|---|---|---|
+| `python Scripts/dev.py provision` | new operation | Builds or confirms the toolchain |
+| [`Scripts/provision.py`](../../Scripts/provision.py) | new module | The operation's work |
+| [`Scripts/linux_toolchain.lock`](../../Scripts/linux_toolchain.lock) | new file | Every download, by URL and hash |
+| [`Scripts/hosts.py`](../../Scripts/hosts.py) | new module | Which host this is, and what differs by host |
+| [`Scripts/posix_api.py`](../../Scripts/posix_api.py) | new module | The POSIX twin of `windows_api.py` |
+| `linux_viewer` | new preset | The viewer on Linux, X11 alone |
+| [`CMakePresets.json`](../../CMakePresets.json) | changed | The compiler's root becomes a variable |
+| [`Scripts/programs.py`](../../Scripts/programs.py), `toolchains.py`, `sessions.py`, `builds.py`, `pin_checks.py`, `lint_lock.py`, `lint_files.py`, `lint_targets.py`, `lint_tidy.py`, `dev.py` and `gate.py` | changed | Host-aware |
+| [`CLAUDE.md`](../../CLAUDE.md), [`README.md`](../../README.md) and [working-style.md](../../.claude/rules/working-style.md) | changed | Name the Linux workspace |
+
+## Decisions
+
+### The host
+
+1. **`hosts.py` is the one place that asks which host this is.** It exposes `IS_WINDOWS` from `sys.platform`, and every
+   other module reads that name. No other module tests the platform.
+2. **A Windows-only module is imported only on Windows.** `programs.py` and `lint_lock.py` import `windows_api` or
+   `msvcrt` behind `IS_WINDOWS`, and importing `dev.py` on Linux loads neither `ctypes.WinDLL` nor `msvcrt`.
+3. **`posix_api.py` gives what `windows_api.py` gives, with the same names where the meaning is the same.** It provides
+   the process tree, the account's home directory and a process's start time. The tree is a new session, stopped by
+   `killpg`. The start time is field 22 of `/proc/<pid>/stat`.
+4. **The lint lock uses `fcntl.flock` on Linux** (SSC.D310). Its holder record, its 60-minute wait and its report of the
+   holder do not change.
+5. **No Windows behaviour changes.** Every existing path, refusal, preset and stage on Windows stays as it is, and
+   every existing tooling test that runs on Windows keeps passing there.
+
+### The toolchain
+
+6. **The toolchain lives at `~/.local/share/skeleton-solver/toolchain`,** outside the repository and writable without
+   root. No agent and no operation installs anything elsewhere.
+7. **`Scripts/linux_toolchain.lock` names every download by exact URL and hash:** micromamba, an explicit conda-forge
+   package list, the two LLVM wheels and the two source crates. Nothing is resolved at provisioning time.
+8. **The lock holds these versions:**
+
+   | Tool | Version | From |
+   |---|---|---|
+   | GCC, for x64 and ARM64 | 15.2.0 | conda-forge |
+   | clang and compiler-rt | 22.1.5 | conda-forge |
+   | clang-format and clang-tidy | 22.1.8 | PyPI wheels |
+   | X11 headers and libraries | as resolved when the lock is written | conda-forge |
+   | SDL | 3.4.18 | the `sdl3-src` crate |
+   | Dear ImGui | `1.93.1 WIP` | the `dear-imgui-sys` 0.22.0 crate |
+
+9. **CMake, Ninja, QEMU, Python and Git come from the host under `/usr`.** Each is found by absolute path.
+10. **`provision` is idempotent and verifies before it uses.** A stamp holds the lock's digest. With a matching stamp it
+    confirms and changes nothing. Otherwise it downloads to a temporary folder beside the target, checks every hash,
+    then replaces the target and writes the stamp last. A failed hash or a failed transfer leaves the previous toolchain
+    in place and ends `INCOMPLETE`.
+11. **Every other operation needs a matching stamp.** Without one it is refused by name and says to run `provision`. No
+    operation provisions as a side effect.
+
+### The deviations, stated
+
+12. **On Linux the clang compiler is pinned to 22.1.5, and clang-format and clang-tidy stay pinned to 22.1.8.**
+    conda-forge has no clang 22.1.8. `toolchains.py` holds `LINUX_WORKSPACE_CLANG_VERSION` beside `LLVM_VERSION`, and
+    each tool's version check holds it to its own pin. Windows and WSL keep 22.1.8 throughout.
+13. **The `linux_viewer` preset builds the substituted SDL and ImGui, through `FETCHCONTENT_SOURCE_DIR_SDL3` and
+    `FETCHCONTENT_SOURCE_DIR_IMGUI`.** The URLs and hashes in
+    [demo/third_party/CMakeLists.txt](../../demo/third_party/CMakeLists.txt) do not change, and `windows_viewer` still
+    builds the pins. `viewer check` prints the two versions it built.
+14. **This host integrates nodes and merges them to the feature branch, and a merge to `main` needs the complete
+    verification on the Windows and WSL host** (SSC.D514). `dev.py gate` on Linux is refused by name and says that the
+    gate runs on Windows with WSL. The stated deviations are the user's ruling, not an open question.
+
+### The presets
+
+15. **This host runs six of the fifteen presets:** `linux_gcc`, `linux_gcc_fma`, `linux_gcc_exceptions_rtti`,
+    `linux_clang`, `linux_clang_fma` and `linux_clang_sanitised`. Every other preset on this host is refused by name.
+    The ARM64 presets are among them: the ARM64 cross compiler is provisioned for lint's target alone.
+16. **The GCC presets read the compiler's root from `$env{SKELETON_SOLVER_GCC}`,** which the tooling sets, as
+    `SKELETON_SOLVER_LLVM` works for clang. It is `/usr/bin` under WSL, so WSL's builds do not change, and the
+    provisioned `bin` here. The conda compiler's triple-prefixed name is linked as `g++` and `gcc` in a folder of the
+    toolchain, so that one preset spells one name.
+17. **`linux_viewer` inherits `linux_gcc`,** adds `SKELETON_SOLVER_VIEWER`, `SDL_WAYLAND`, `SDL_KMSDRM`, `SDL_LIBTHAI`
+    and `SDL_LIBURING` off, and is not counted among the fifteen. `lint_files.VIEWER_PRESET` is read through `hosts.py`.
+    The toolchain is its `CMAKE_PREFIX_PATH`, which finds the X11 headers.
+18. **On this host `verify`'s closing presets are `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma`,** `verify
+    all` is the six, and `render` and the picture comparison take `linux_gcc` as their reference. A verifier's loop runs
+    `test linux_clang_sanitised`.
+19. **Programs a preset built run in a bare environment of `PATH`, `LANG`, `TMPDIR` and `HOME`,** as WSL's three
+    variables do with the home added. `viewer run` alone also passes `DISPLAY`, `XAUTHORITY` and `XDG_RUNTIME_DIR`, so a
+    window can open; the frame check keeps its hidden window with the same three.
+
+### Lint
+
+20. **On this host lint's two targets are `x86_64-linux-gnu` and `aarch64-linux-gnu`,** read against the provisioned
+    sysroots. `pin_checks.LINUX_TARGETS` names them already. What Windows's two targets read does not change.
+21. **A finding that only a Linux target raises is a real finding,** fixed in the code or listed in
+    [lint_waivers.py](../../Scripts/lint_waivers.py), as any other. Lint on the two hosts may then differ, so
+    `check-full` in the gate stays the one that decides a merge to `main` (SSC.D359).
+22. **A configuration file is accepted only inside the toolchain.** The provisioned clang needs its conda configuration
+    file to find its headers. The refusal in `toolchains.reported_paths` stands for every other path.
+
+### What moves out of scratch
+
+23. **`provision` replaces the session's hand fetching, and `judging.py` replaces its report script.** No scratch script
+    is copied into the repository as written: each was a stand-in for something the tooling already does or now does.
+24. **The tooling tests pass on Linux.** `dev.py tooling` is `PASS` on this host. A test of Windows behaviour is marked
+    to run only on Windows, by name of the reason. New tests cover `hosts.py`, `posix_api.py`, `provision.py` and each
+    refusal above. `provision`'s tests reach no network.
+
+### Guidance
+
+25. **`CLAUDE.md`'s Commands section names both hosts.** It names `provision`, the six presets, the deviations in
+    decisions 12 and 13, and that `gate` is Windows's. Its clang rule stays: this host's `clang` on `PATH` is Ubuntu's
+    18 and is never built with.
+26. **`README.md` gains the Linux commands for the viewer,** and
+    [working-style.md](../../.claude/rules/working-style.md) no longer names only PowerShell's forms.
+
+## Exit
+
+- On this host, from a fresh clone: `provision`, `check`, `tooling`, `test linux_clang_sanitised`, `verify all` and
+  `viewer check` each end `PASS`, with 11,854 passed and exactly the manifest's 59 known reds on each preset run, and
+  `viewer run` opens the window.
+- `git diff` shows no change to the behaviour of a Windows operation. `gate` on the Windows machine is owed before the
+  next merge to `main` and proves it.
