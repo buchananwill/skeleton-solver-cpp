@@ -284,6 +284,12 @@ spent worktrees (SSC.D265).
   - F7 is declined: the frame check drives the canvas and keys, the panels hold no logic of their own (viewer 18), and
     what they call is tested in the interaction.
   - F12: the window is resizable, as viewer 20, 24 and 34 describe its behaviour at a resize.
+- **505. Single-loop proof decision 5 allows `no_row`: an unreached upstream block that no case and no stage row can run
+  without a test seam names an issue note in place of a row** (SSC.D503's F2 and its review).
+  - It covers the snap retry and the two acceptance returns (ISSUE-snap-retry-untestable.md,
+    ISSUE-acceptance-returns-unreachable.md).
+  - The revision's style F4 rebuttal is upheld: the unreached list's name pattern stays until the gate's cited-row check
+    is on the arc.
 
 ## Findings
 
