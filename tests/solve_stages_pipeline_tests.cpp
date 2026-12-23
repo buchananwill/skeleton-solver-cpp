@@ -128,7 +128,7 @@ void check_solved_l()
     }
     expect_sound(solved->result);
     EXPECT_TRUE(solved->result.complete);
-    EXPECT_EQ(list_kinds(solved->result.diagnostics), std::vector<diagnostic_kind>{});
+    EXPECT_TRUE(list_kinds(solved->result.diagnostics).empty());
     EXPECT_EQ(solved->first_failed_snapshot, std::nullopt);
     ASSERT_GE(solved->snapshots.size(), 2U);
     graph const& initial = solved->snapshots.front();

@@ -65,7 +65,7 @@ void check_resolved_graph_has_no_unresolved_report()
 {
     graph solved = make_graph_with_one_bisector();
     connect_hand_edge(solved, skeleton_solver::edge_id{4}, skeleton_solver::node_id{2});
-    EXPECT_EQ(list_kinds(skeleton_solver::detail::gather_diagnostics({}, solved)), std::vector<diagnostic_kind>{});
+    EXPECT_TRUE(list_kinds(skeleton_solver::detail::gather_diagnostics({}, solved)).empty());
 }
 
 void check_completeness()
