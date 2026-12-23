@@ -308,6 +308,11 @@ spent worktrees (SSC.D265).
   decision 10's literal reading; WSL's GCC stays unpinned. Open for cycle 2: whether the process handling in
   `posix_api.py` (a `/proc` walk, pidfd signals and a watcher process, 247 lines) is more than the findings required,
   against LE.R7.
+- **532. Rulings on node 8's unit questions: scan 2072 becomes the red row `holed_specimens_scan_2072` on
+  `ISSUE-weighted-split-missed.md`, as SSC.D368 and SSC.D369 rule; proof 12's `skeleton.holed.invariants` row is
+  dropped, since node 7's invariant rows already walk every listed case; and fuzz 199, `grid_523` and `grid_1977` take
+  step rows, since `has_step_row` reads known reds and their bits are what upstream records.** The frame check's
+  expected class and the data's size stay with the user, as proof 25, proof 6 and SSC.D328 leave them.
 
 ## Findings
 
