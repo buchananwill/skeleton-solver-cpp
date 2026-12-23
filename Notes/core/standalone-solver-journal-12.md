@@ -26,8 +26,20 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Not yet measured.** Session 11's §2 is the last measured state; re-measure, then replace this with
-`journal.py set state`.
+As at 2026-12-23, closing session 12, on feature/standalone-solver at this commit, all local: none of this session's
+work is pushed, because this workspace cannot reach github.com. This is the Linux workspace, now home of core coding and
+verification (SSC.D513), with merges to main needing `gate` on the Windows and WSL host (SSC.D514, SSC.D523).
+
+Node 9 is complete (SSC.D512). Node 8's specs are approved and its units written (SSC.D536). Node 11's specs are merged
+as `proposed`. The hardened agent SOP is merged (SSC.D518, SSC.D524). Upstream is cloned read-only at
+`/home/me/Uploads/procedural-geometry-ideas`, detached at the pin 6ae0121.
+
+**The Linux port is not merged.** It is `feature/linux-workspace` at b1f3d9b, in the worktree
+`/home/me/Uploads/skeleton-linux-workspace`, after two review cycles. Five of its six presets pass and `check` fails
+with 56 findings (SSC.F151). Its provisioned toolchain is at `~/.local/share/skeleton-solver/toolchain`.
+
+The arc branch's own `dev.py` cannot start on this host until that merges. Figures for the arc: inherited from SSC.F143
+for Windows, measured through the port for Linux (SSC.F151).
 
 ## 3. Operational manual
 
@@ -69,20 +81,31 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Node 8, the holed solver, in a fresh session** (SSC.D507). Its specs are on the arc and `proposed`, their questions
-   approved and amended (SSC.D328); the lead may approve them under the roadmap rule. holed-solver-proof-decisions.md
-   still names the old `skeleton.solve_steps` and `skeleton.solve_sound` suites: amend it for the split by feature
-   before any unit is written.
-2. **Close node 1:** verification decision 14 owes `standing-cpp-team` naming the tiers and `cpp-verifier` saying it
-   never substitutes a narrower one. Node 1's exit also asks for a gate run from a fresh clone, which none has been.
-3. **Close node 9:** the user's own run from a fresh clone over exit 14's list; then its six specs complete. Node 7 is
-   complete (SSC.D508).
-4. **Before any merge to `main`:** an Opus audit from 81670de (the gate and both audits' fixes are unaudited), `gate` on
-   the head, and the user's agreement.
-5. **The fine-grained UI clean-up session** once nodes 7, 8 and 9 have landed (SSC.D489), and node 18's harness whenever
-   wanted.
-6. **Housekeeping:** retire the many spent worktrees, the wave 4 and audit ones included, after copying out their
-   ignored notes (SSC.D265).
+1. **Check first whether `.claude/rules/delegate-sop.md` loads by itself** in this new session (SSC.F149): spawn a
+   delegate told only its role's name. Until it does, briefs name `role.py` outright. The team's agents do not load
+   here, so each role is a general-purpose agent (SSC.D516), with its boundary word for word in the brief.
+2. **Finish the port's verification.** Read `Saved/verify/linux-first-verify/` in the port's worktree. Rerun whatever
+   did not finish: `test linux_clang_sanitised`, the picture comparison, `viewer check` and `tooling`. Baseline: 11,854
+   passed, the manifest's 59 reds, parity 849 and 1 of 850.
+3. **Judge `check`'s 56 findings under SSC.D526 and Linux workspace decision 21.** Each real defect is fixed; a finding
+   from Linux headers alone is waived per site with a Linux-only marker and a named guard. If there are too many to
+   judge one by one, the lead rules again and tells the user. A fix to C++ needs a build.
+4. **Merge the port to the arc branch,** then delete its worktree and
+   `~/.local/share/skeleton-solver/{trial-gcc15,trial-clang,mamba-root,micromamba,llvm-wheels,wheels}`, after checking
+   that provisioning does not use them. `Scripts/linux_toolchain.lock` is what provisioning reads.
+5. **Give the user a bundle from `dev.py bundle`, for `gate` on a new clone on Windows** (SSC.D533), which is also node
+   1's owed fresh-clone run. The tooling is not stable until that passes. Expect small MSVC fixes. Ask them to try
+   `skeleton_solver_viewer`'s MSVC path too, since the moved Windows code has never run.
+6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121, and compare with
+   `tests/oracle`. A difference is a finding about reproducibility. This comes before node 8's exporter units E1 and E2.
+7. **Node 8's first wave:** H1 to H8 and T1, with E1 beside them (`node8-solver-units.md`). It holds until the port
+   clears (the user agreed).
+8. **Node 1's two guidance texts** (verification 14): `standing-cpp-team` names the tiers, and `cpp-verifier` says it
+   never substitutes a narrower one.
+9. **Node 11's six questions** go to the user one per turn, when they say "next question"
+   (`recursive-subdivision-decisions.md` §5). Not urgent.
+10. **Before any merge to main:** `gate` on Windows, the owed audit from 81670de, whose Opus requirement needs a ruling
+    since models can't be chosen here, and the user's agreement.
 
 ## 5. Open items
 
@@ -148,6 +171,14 @@ spent worktrees (SSC.D265).
     host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it.'
 30. **Spec text owed after the demo audit fixes:** interactive-demo-decisions.md's `vertex_box` sample now has strong
     corner types, and the canvas spec's `label_kind` roster gains `not_drawn`.
+31. **The open items above were carried from session 11 and not rechecked against the code; one was already stale
+    (SSC.D527).** Check each before acting on it, and delete what has been done. Known done: the window's look
+    (SSC.D485) still needs the user's confirmation; lessons 21 to 25 belong in the manual.
+32. **Lessons of session 12 for the manual.** A delegate's worktree is cut before later journal entries: commit first or
+    name the main checkout for the lookup. The journal's `Saved/` citations no longer resolve (SSC.D511). Long role
+    output arrives as a preview and a saved file. Hooks do not fire here (SSC.F146), so run `dev.py format` and
+    `notes_schema.py check` by hand. Reviews under the SOP found real fragmentation at cycle 1, so the SOP is working on
+    tooling; it is unproven on C++.
 
 ## Decisions
 
@@ -422,3 +453,14 @@ spent worktrees (SSC.D265).
     fuzz 199's red row, stays open item 17 for node 8.
   - **AMENDED by decision SSC.D527:** The oracle's pin is 6ae0121, not 206b78d (tools/oracle/pins.mjs,
     tests/oracle/index.txt); the checkout is moved there. The reflex fix is inside the pin.
+- **F151. The first `dev.py` verification on Linux, part read: `linux_gcc`, `linux_gcc_fma`,
+  `linux_gcc_exceptions_rtti`, `linux_clang` and `linux_clang_fma` each PASS with 11,854 passed and 59 reds, parity 849
+  equal and 1 excused of 850, 357 awaiting; `check` FAILS with 56 findings on the real tree.** (the verifier's logs at
+  b1f3d9b, read by the lead as the session closed, 2026-12-23; the run had not finished) This carries the clang figures
+  through `dev.py`, on the toolchain with its own tools, and removes SSC.F147's caveat for those presets.
+  - Not yet read when the session closed: `linux_clang_sanitised` was still in parity, then the picture comparison,
+    `viewer check` and `tooling`. Their results, if the run finished, are beside the logs in the port's worktree,
+    `Saved/verify/linux-first-verify/`. If it did not, run them again.
+  - The findings seen include `bugprone-unchecked-optional-access` in tests and `readability-qualified-auto` in
+    `tools/oracle_reader`. They were not counted by check or judged. Whether they are real or Linux-header noise is
+    SSC.D526's question.
