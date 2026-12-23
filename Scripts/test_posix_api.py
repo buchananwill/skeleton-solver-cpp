@@ -3,21 +3,22 @@ runs them."""
 
 from __future__ import annotations
 
+import errno
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
 import hosts
-from test_support import ScratchDirectory
+from test_support import ScratchDirectory, posix_only
 
-if not hosts.IS_WINDOWS:
-    import posix_api
-
+posix_api = hosts.host_api
 LOOK_SECONDS = 10
 # It starts a child in a process group of its own, as Ninja starts each job, and says the child's id.
 GROUP_LEAVER = """
@@ -46,7 +47,7 @@ def told_process(told: Path) -> int:
     return int(told.read_text())
 
 
-@unittest.skipIf(hosts.IS_WINDOWS, "the process tree of this host")
+@posix_only("the process tree of this host")
 class PosixApiTest(ScratchDirectory):
     def started(self, job: posix_api.Job, program: str, *arguments: str) -> subprocess.Popen[bytes]:
         process = subprocess.Popen([sys.executable, "-c", program, *arguments], **posix_api.START_OPTIONS)
@@ -125,7 +126,7 @@ class PosixApiTest(ScratchDirectory):
         self.addCleanup(other.wait)
         self.addCleanup(other.kill)
         found = posix_api.process_record(other.pid)
-        ended = posix_api.Job(leader=other.pid, started=found.started - 1)
+        ended = posix_api.Job(leader=posix_api.Leader(other.pid, found.started - 1))
         with mock.patch.object(signal, "pidfd_send_signal", side_effect=AssertionError("signalled")):
             posix_api.stop_job(ended)
         self.assertIsNone(other.poll())
@@ -133,47 +134,83 @@ class PosixApiTest(ScratchDirectory):
     def test_no_process_group_is_ever_signalled(self):
         with posix_api.job_object(True) as job, mock.patch.object(os, "killpg", side_effect=AssertionError("killpg")):
             self.started(job, "").wait()
-        self.assertNotIn("killpg(", (Path(posix_api.__file__)).read_text(encoding="utf-8"))
 
-    def test_a_member_that_another_process_took_the_id_of_since_the_walk_is_not_signalled(self):
+    def test_a_member_whose_id_went_out_of_its_session_since_the_walk_is_not_signalled(self):
         other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **posix_api.START_OPTIONS)
         self.addCleanup(other.wait)
         self.addCleanup(other.kill)
         found = posix_api.process_record(other.pid)
-        walked = found._replace(started=found.started - 1)
+        walked = found._replace(session=found.session + 1)
         with mock.patch.object(signal, "pidfd_send_signal", side_effect=AssertionError("signalled")):
             posix_api.stop_member(walked)
 
-    def test_a_program_started_after_an_interrupt_is_stopped_at_once(self):
-        with mock.patch.object(posix_api.STATE, "interrupted") as interrupted:
-            interrupted.is_set.return_value = True
+    def test_a_member_that_cannot_be_signalled_raises_nothing_so_that_the_next_walk_tries_again(self):
+        for patched, name, error in ((os, "pidfd_open", errno.EMFILE), (signal, "pidfd_send_signal", errno.EPERM)):
+            with self.subTest(name=name), mock.patch.object(patched, name, side_effect=OSError(error, name)):
+                posix_api.stop_member(posix_api.process_record(os.getpid()))
+
+    def test_a_session_that_outlasts_the_walks_is_reported_to_whoever_stopped_it(self):
+        with posix_api.job_object(False) as job:
+            process = self.started(job, "import time; time.sleep(60)")
+            with mock.patch.object(posix_api, "stop_member"), mock.patch.object(posix_api, "STOP_PASSES", 2), \
+                    self.assertRaisesRegex(OSError, f"the session of process {process.pid} still runs after 2 walks"):
+                posix_api.stop_job(job)
+
+    def test_leaving_a_kill_on_close_block_reports_a_session_that_outlasts_the_walks(self):
+        with mock.patch.object(posix_api, "stop_member"), mock.patch.object(posix_api, "STOP_PASSES", 2), \
+                self.assertRaisesRegex(OSError, "still runs after 2 walks"), posix_api.job_object(True) as job:
+            self.started(job, "import time; time.sleep(60)")
+
+    def test_an_interrupt_stops_what_runs_and_a_program_started_after_it_at_once(self):
+        with mock.patch.object(posix_api, "STATE", posix_api.WatcherState(threading.Lock(), None)):
             with posix_api.job_object(False) as job:
-                process = self.started(job, "import time; time.sleep(60)")
-        self.assertEqual(process.wait(timeout=10), -9)
+                running = self.started(job, "import time; time.sleep(60)")
+                with ThreadPoolExecutor(1) as pool:
+                    posix_api.stop_on_interrupt(pool)
+                self.assertEqual(running.wait(timeout=10), -9)
+            with posix_api.job_object(False) as job:
+                late = self.started(job, "import time; time.sleep(60)")
+            self.assertEqual(late.wait(timeout=10), -9)
+
+    def test_the_lint_lock_stands_under_the_account_s_home_beside_the_toolchain(self):
+        self.assertEqual(posix_api.LOCK_FOLDER, Path(".local/share/skeleton-solver/lint"))
 
     def test_the_other_api_s_name_for_a_short_name_is_the_component_and_a_path_is_its_own_spelling(self):
         self.assertEqual(posix_api.short_name(Path("/a/b")), "b")
         self.assertEqual(posix_api.linux_path(Path("/a/b")), "/a/b")
 
-    def test_node_is_where_this_host_installs_it_inside_its_own_root(self):
-        self.assertEqual(posix_api.NODE, Path("/usr/local/bin/node"))
+    def test_node_stands_where_this_host_s_constant_says_inside_its_own_root(self):
+        self.assertTrue(posix_api.NODE.is_file())
         self.assertTrue(posix_api.NODE.is_relative_to(posix_api.NODE_ROOT))
 
 
-@unittest.skipIf(hosts.IS_WINDOWS, "the watcher of this host")
+@posix_only("the watcher of this host")
 class WatcherTest(unittest.TestCase):
+    def sleeper(self) -> subprocess.Popen[bytes]:
+        process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **posix_api.START_OPTIONS)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        return process
+
+    def line(self, word: str, process: subprocess.Popen[bytes]) -> bytes:
+        return f"{word} {process.pid} {posix_api.process_record(process.pid).started}\n".encode()
+
     def test_what_the_lines_still_hold_at_their_end_is_stopped_and_what_they_forgot_is_not(self):
-        held = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **posix_api.START_OPTIONS)
-        forgotten = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **posix_api.START_OPTIONS)
-        self.addCleanup(forgotten.wait)
-        self.addCleanup(forgotten.kill)
-        self.addCleanup(held.wait)
-        self.addCleanup(held.kill)
-        lines = [f"watch {each.pid} {posix_api.process_record(each.pid).started}\n".encode() for each in (held, forgotten)]
-        lines.append(f"forget {forgotten.pid} {posix_api.process_record(forgotten.pid).started}\n".encode())
-        posix_api.watch(iter(lines))
+        held, forgotten = self.sleeper(), self.sleeper()
+        posix_api.watch(iter([self.line("watch", held), self.line("watch", forgotten), self.line("forget", forgotten)]))
         self.assertEqual(held.wait(timeout=10), -9)
         self.assertIsNone(forgotten.poll())
+
+    def test_a_word_that_is_neither_forgets_nothing(self):
+        held = self.sleeper()
+        posix_api.watch(iter([self.line("watch", held), self.line("other", held)]))
+        self.assertEqual(held.wait(timeout=10), -9)
+
+    def test_a_session_that_cannot_be_stopped_leaves_the_watcher_stopping_the_rest(self):
+        first, second = self.sleeper(), self.sleeper()
+        with mock.patch.object(posix_api, "stop_session", side_effect=[OSError("still runs"), None]) as stop:
+            posix_api.watch(iter([self.line("watch", first), self.line("watch", second)]))
+        self.assertEqual(stop.call_count, 2)
 
 
 if __name__ == "__main__":

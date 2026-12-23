@@ -11,11 +11,12 @@ import lint_files
 import lint_source
 import lint_targets
 import lint_tidy
-from lint_targets import TARGETS, X86_64_ONLY, Scope, Targets
+from lint_targets import X86_64_ONLY, Scope, Targets
 from programs import Refusal
 from test_support import ScratchRepository, posix_only, resolved_toolchain, windows_only
 from toolchains import REPOSITORY
 
+TARGETS = hosts.LINT.targets
 ARCHITECTURE = frozenset({"__x86_64__", "__aarch64__", "_M_ARM64"})
 PLAIN = "solver/src/plain.cpp"
 BRANCHING = "solver/src/branching.cpp"

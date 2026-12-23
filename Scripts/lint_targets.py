@@ -16,11 +16,10 @@ from lint_source import DIRECTIVE_WITH_CONTINUATIONS, LINE_CONTINUATION, Source
 from programs import Refusal
 from toolchains import Toolchain
 
-TARGETS = hosts.LINT.targets
 OPERATOR_PREFIXES = ("__has_", "__is_target_")  # __has_builtin and __has_include, __is_target_arch and the others
 PREDEFINED_NAME = re.compile(r"^#define (\w+)", re.MULTILINE)
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
-X86_64_ONLY = tuple(target for target in TARGETS if target.startswith("x86_64-"))
+X86_64_ONLY = tuple(target for target in hosts.LINT.targets if target.startswith("x86_64-"))
 
 
 class Scope(Enum):
@@ -40,7 +39,7 @@ def predefined_names(toolchain: Toolchain, target: str) -> frozenset[str]:
 def architecture_macros(toolchain: Toolchain) -> frozenset[str]:
     """The macros that one target defines and the other does not. A macro both define, whatever its values, is left
     out: the toolset's version (`_MSC_VER`) differs between them, and it is the machine's, not the architecture's."""
-    first, second = (predefined_names(toolchain, target) for target in TARGETS)
+    first, second = (predefined_names(toolchain, target) for target in hosts.LINT.targets)
     return first ^ second
 
 
@@ -85,7 +84,7 @@ class Targets:
         reads_arm64 = self.scope is Scope.EVERY_FILE or self.branches(source)
         self.files += 1
         self.arm64_files += reads_arm64
-        return TARGETS if reads_arm64 else X86_64_ONLY
+        return hosts.LINT.targets if reads_arm64 else X86_64_ONLY
 
     def summary(self) -> str:
         return f"ARM64 target: read {self.arm64_files} of {self.files} files"

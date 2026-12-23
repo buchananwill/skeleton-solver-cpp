@@ -9,7 +9,6 @@ changes.
 
 from __future__ import annotations
 
-import host_roster
 import math
 import re
 from collections.abc import Sequence
@@ -26,7 +25,7 @@ from gate_sites import (SNAPSHOT, TOOLCHAIN_PRESETS, build_directory, compile_en
                         require_fails, run_words)
 from sessions import BuildFailure, Session
 
-MODE_PRESETS = (*TOOLCHAIN_PRESETS, *(preset for preset in host_roster.PRESETS if preset.endswith("_exceptions_rtti")))
+MODE_PRESETS = (*TOOLCHAIN_PRESETS, *(preset for preset in hosts.PRESETS if preset.endswith("_exceptions_rtti")))
 NONZERO_COORDINATE = re.compile(r"(?m)^(node \d+ (?:0 )?)((?!0 |0$)\S+)")
 PROBES = SNAPSHOT / "tests" / "probes"
 MODE_SOURCE = "version_tests.cpp"  # any one test source of the compile database
@@ -115,7 +114,7 @@ def prove_modes(session: Session) -> str:
 
 def prove_warnings(session: Session) -> str:
     """The switch plant on every preset, and MSVC's command-line warning, which /WX lets by."""
-    for preset in host_roster.PRESETS:
+    for preset in hosts.PRESETS:
         host = on(session, preset)
         done = compile_entry(host, mode_entry(preset), source=PROBES / "planted_switch.cpp")
         require_fails(f"{preset}: the planted switch", done, "C4061" if sessions.is_msvc(host) else "switch-enum")
@@ -123,7 +122,7 @@ def prove_warnings(session: Session) -> str:
             warned = compile_entry(host, mode_entry(preset), extra=("/wd999999",))
             require(builds.COMMAND_LINE_WARNING.search(programs.output_of(warned)) is not None,
                     f"undetected: {preset} printed no command-line warning", *sessions.tail_of(warned))
-    return f"seen on {len(host_roster.PRESETS)} presets"
+    return f"seen on {len(hosts.PRESETS)} presets"
 
 
 def interfaces(device_table: str) -> list[str]:

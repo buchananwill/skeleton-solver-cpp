@@ -9,12 +9,11 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-import host_roster
+import hosts
 import programs
 import sessions
 from gate_sites import (SNAPSHOT, WORK, build_directory, compiler_of, on, raise_problems, require, run_words,
                         spelt)
-from hosts import LINUX_SIDE, ROSTER
 from lint_files import UNITY_PROBE
 from sessions import Session
 
@@ -46,7 +45,7 @@ def object_problems(name: str, disassembly: str, undefined: str) -> list[str]:
 
 
 def llvm_output(session: Session, tool: str, *arguments: str) -> str:
-    done = run_words(session, [LINUX_SIDE.tool(tool), *arguments])
+    done = run_words(session, [hosts.LINUX_SIDE.tool(tool), *arguments])
     require(done.returncode == 0, f"{tool} failed", *sessions.tail_of(done))
     return programs.text_of(done.stdout)
 
@@ -119,15 +118,15 @@ def library_commands(entries: Sequence[dict[str, str]], directory: str) -> dict[
 def viewer_problems() -> list[str]:
     """The viewer's preset compiles the library exactly as windows_msvc does."""
     commands = {preset: library_commands(database(preset), str(build_directory(SNAPSHOT, preset)))
-                for preset in (ROSTER.reference, ROSTER.viewer)}
-    reference, viewer = commands[ROSTER.reference], commands[ROSTER.viewer]
+                for preset in (hosts.ROSTER.reference, hosts.ROSTER.viewer)}
+    reference, viewer = commands[hosts.ROSTER.reference], commands[hosts.ROSTER.viewer]
     differing = sorted(name for name in reference.keys() | viewer.keys() if reference.get(name) != viewer.get(name))
     if not reference:
         return ["the compile database names no library source"]
-    return [f"{ROSTER.viewer} and {ROSTER.reference} compile {name} differently" for name in differing]
+    return [f"{hosts.ROSTER.viewer} and {hosts.ROSTER.reference} compile {name} differently" for name in differing]
 
 
 def check_modes(_session: Session) -> str:
-    problems = [problem for preset in host_roster.PRESETS for problem in mode_problems(preset, database(preset))]
+    problems = [problem for preset in hosts.PRESETS for problem in mode_problems(preset, database(preset))]
     raise_problems([*problems, *viewer_problems()])
-    return f"{len(host_roster.PRESETS)} presets in their modes, the viewer's library commands unchanged"
+    return f"{len(hosts.PRESETS)} presets in their modes, the viewer's library commands unchanged"

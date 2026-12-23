@@ -21,7 +21,6 @@ import hosts
 import programs
 import sessions
 import toolchains
-from hosts import host_api
 from sessions import BuildFailure, Done, Session
 
 GATE = toolchains.REPOSITORY / "build" / "gate"  # the one directory the gate deletes
@@ -63,7 +62,7 @@ def on(session: Session, preset: str) -> Session:
 
 def spelt(session: Session, path: Path) -> str:
     """The path as the session's host reads it."""
-    return host_api.linux_path(path) if sessions.is_linux(session) else str(path)
+    return hosts.host_api.linux_path(path) if sessions.is_linux(session) else str(path)
 
 
 def require(holds: bool, *lines: str) -> None:

@@ -13,16 +13,16 @@ from unittest import mock
 
 import builds
 import dev
+import host_toolchain
 import hosts
 import lint
 import lint_targets
 import programs
 import provision
 import test_support
-import toolchains
-from hosts import host_api
 from programs import Refusal
-from toolchains import REPOSITORY, Verdict
+from toolchains import REPOSITORY
+from verdicts import Verdict
 
 
 def run_dev(*arguments: str, root: Path = REPOSITORY, variables: dict[str, str] | None = None) -> tuple[int, list[str]]:
@@ -71,7 +71,7 @@ class ArgumentsTest(unittest.TestCase):
                 dev.dispatch("probe", [])
             with self.assertRaisesRegex(Refusal, "probe does not take a b c"):
                 dev.dispatch("probe", ["a", "b", "c"])
-            with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain):
+            with mock.patch.object(host_toolchain, "resolve", test_support.resolved_toolchain):
                 self.assertEqual(dev.dispatch("probe", ["a", "b"]), Verdict.PASS)
 
 
@@ -98,7 +98,7 @@ class LintScopeTest(unittest.TestCase):
 
 class PresetOperationsTest(unittest.TestCase):
     def dispatch(self, name: str, targets: list[str]) -> Verdict:
-        with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain), \
+        with mock.patch.object(host_toolchain, "resolve", test_support.resolved_toolchain), \
                 contextlib.redirect_stdout(io.StringIO()):
             return dev.dispatch(name, targets)
 
@@ -184,7 +184,8 @@ class PresetOperationsTest(unittest.TestCase):
 class HostRefusalTest(unittest.TestCase):
     def test_what_this_host_refuses_is_refused_by_its_reason_with_no_toolchain_resolved(self):
         for name, reason in hosts.ROSTER.refused_operations.items():
-            with self.subTest(name=name), mock.patch.object(toolchains, "resolve", side_effect=AssertionError("resolved")), \
+            with self.subTest(name=name), \
+                    mock.patch.object(host_toolchain, "resolve", side_effect=AssertionError("resolved")), \
                     self.assertRaisesRegex(Refusal, reason):
                 dev.dispatch(name, [])
 
@@ -198,7 +199,7 @@ class HostRefusalTest(unittest.TestCase):
     def test_provision_takes_no_argument_and_resolves_no_toolchain_first(self):
         with self.assertRaisesRegex(Refusal, "provision does not take a"):
             dev.dispatch("provision", ["a"])
-        with mock.patch.object(toolchains, "resolve", side_effect=AssertionError("resolved")), \
+        with mock.patch.object(host_toolchain, "resolve", side_effect=AssertionError("resolved")), \
                 mock.patch.object(provision, "run") as run:
             self.assertEqual(dev.dispatch("provision", []), Verdict.PASS)
         run.assert_called_once_with()
@@ -233,10 +234,10 @@ class OracleOperationTest(test_support.ScratchDirectory):
         verdict, (command, environment, cwd, seconds) = self.perform(["check", str(self.upstream)])
         self.assertEqual(verdict, Verdict.PASS)
         self.assertEqual([str(part) for part in command],
-                         [str(programs.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
+                         [str(hosts.host_api.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
                           str(self.upstream.resolve())])
         self.assertEqual((environment["PATH"], cwd, seconds),
-                         (f"{host_api.SYSTEM32};{programs.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
+                         (f"{hosts.host_api.SYSTEM32};{hosts.host_api.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
 
     def test_a_relative_root_is_read_from_the_repository(self):
         _, (command, *_rest) = self.perform(["check", "Scripts"])

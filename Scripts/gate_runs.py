@@ -17,7 +17,6 @@ import programs
 import sessions
 import toolchains
 from gate_sites import SNAPSHOT, WORK, cmake_build, compiler_of, on, raise_problems, require, run_words, spelt
-from hosts import host_api
 from programs import Refusal
 from sessions import Session
 
@@ -39,7 +38,7 @@ PASSED_COUNT = re.compile(r"\[  PASSED  \] (\d+) tests?")
 
 def missing_in_wsl(distribution: str, tools: Sequence[str]) -> list[str]:
     """Each tool the distribution cannot find, and `unshare -rn` where it cannot run."""
-    programs.require_tool(host_api.WSL, [host_api.WINDOWS])
+    programs.require_tool(hosts.host_api.WSL, [hosts.host_api.WINDOWS])
 
     def runs(*words: str) -> bool:
         return sessions.run_wsl(words, {}, distribution).returncode == 0

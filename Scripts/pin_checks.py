@@ -1,6 +1,6 @@
 """What a preset's compiler and cached tools must be before and after CMake configures: inside the allowed roots,
-outside every other LLVM, and for a clang preset the pinned compiler (foundation decision 44; LLVM 22 toolchain
-decisions 17 to 19 and 22).
+outside every other LLVM, and where the host pins a preset's compiler that compiler (foundation decision 44; LLVM 22
+toolchain decisions 17 to 19 and 22; Linux workspace decision 8).
 """
 
 from __future__ import annotations
@@ -17,9 +17,10 @@ import programs
 import sessions
 import toolchains
 from cmake_cache import ToolPath
-from hosts import host_api
 from programs import Refusal
 from sessions import Session
+
+REPORT_SOURCE = "/dev/null"  # what a Linux preset's compiler is asked to read, to report its search
 
 
 class HeldTool(NamedTuple):
@@ -33,14 +34,21 @@ def expected_compiler(session: Session) -> str | None:
     if sessions.is_clang(session):
         return sessions.pinned_llvm_tool(session, "clang++")
     if sessions.is_linux(session) and hosts.LINUX_SIDE.gcc_version is not None:
-        return f"{hosts.LINUX_SIDE.gcc_bin}/g++"
+        return hosts.LINUX_SIDE.gcc_tool("g++")
+    return None
+
+
+def expected_c_compiler(session: Session) -> str | None:
+    """The pinned gcc of a GCC preset where the host pins one, and otherwise None: only the viewer's preset builds C."""
+    if sessions.is_linux(session) and not sessions.is_clang(session) and hosts.LINUX_SIDE.gcc_version is not None:
+        return hosts.LINUX_SIDE.gcc_tool("gcc")
     return None
 
 
 def other_llvms(session: Session) -> list[str]:
     if sessions.is_linux(session):
         return [toolchains.OTHER_LINUX_LLVM]
-    return toolchains.windows_other_llvms(session.toolchain.installation)
+    return hosts.host_api.windows_other_llvms(session.toolchain.installation)
 
 
 def is_inside_linux(value: str, roots: Sequence[str]) -> bool:
@@ -56,7 +64,7 @@ def require_inside_linux(value: str, roots: Sequence[str]) -> None:
 
 def resolved_in_linux(values: Sequence[str]) -> list[str]:
     """The values with their links followed, by `realpath` (which opens nothing); run on values already inside."""
-    done = sessions.run_linux(["realpath", "-m", "--", *values], {})
+    done = sessions.run_linux(["realpath", "-m", "--", *values])
     resolved = programs.text_of(done.stdout).splitlines()
     if done.returncode != 0 or len(resolved) != len(values):
         raise Refusal(f"{hosts.LINUX_SIDE.path_resolver} could not resolve the cached tool paths")
@@ -75,7 +83,7 @@ def resolved_paths(session: Session, values: Sequence[str]) -> list[str]:
 
 def require_cached_path(session: Session, name: str, value: str) -> None:
     if sessions.is_linux(session):
-        require_inside_linux(value, [*hosts.LINUX_SIDE.tool_roots, host_api.linux_path(toolchains.REPOSITORY)])
+        require_inside_linux(value, sessions.linux_tool_roots())
     elif not os.path.isabs(value):
         raise Refusal(f"relative path in the cache: {name} is {value}")
     else:
@@ -113,19 +121,30 @@ def pinned_compiler_problems(session: Session, cache: Path, held: Sequence[HeldT
     if not recorded:
         problems.append(f"no {cmake_cache.COMPILER_RECORD} under {cache.parent}")
     (pinned,) = resolved_paths(session, [expected])
-    return problems + [f"{shown(each)} is not the pinned compiler {expected}"
-                       for each in (*cached, *recorded) if each.resolved != pinned]
+    return [*problems, *(f"{shown(each)} is not the pinned compiler {expected}"
+                         for each in (*cached, *recorded) if each.resolved != pinned),
+            *pinned_c_compiler_problems(session, held)]
+
+
+def pinned_c_compiler_problems(session: Session, held: Sequence[HeldTool]) -> list[str]:
+    """The cached C compiler against the pinned one, where a preset caches one and the host pins it."""
+    expected = expected_c_compiler(session)
+    cached = [each for each in held if each.tool.name == cmake_cache.C_COMPILER]
+    if expected is None or not cached:
+        return []
+    (pinned,) = resolved_paths(session, [expected])
+    return [f"{shown(each)} is not the pinned compiler {expected}" for each in cached if each.resolved != pinned]
 
 
 def needs_fresh_configure(session: Session, cache: Path, held: Sequence[HeldTool]) -> bool:
-    """A clang preset whose recorded or cached compiler is missing or is not the pinned one is configured afresh:
-    changing the compiler of an existing cache could lose its variables."""
+    """A preset whose recorded or cached compiler is missing or is not the pin, where its host pins one, is configured
+    afresh: changing the compiler of an existing cache could lose its variables."""
     return bool(pinned_compiler_problems(session, cache, held))
 
 
 def check_configured(session: Session, cache: Path) -> None:
-    """What CMake wrote is refused unless every tool is inside the roots and no other LLVM's, and a clang preset's
-    compilers are the pinned one."""
+    """What CMake wrote is refused unless every tool is inside the roots and no other LLVM's, and a preset's compilers
+    are the pinned ones, where its host pins them."""
     held = held_tools(session, cache)
     others = other_llvms(session)
     for each in held:
@@ -135,17 +154,16 @@ def check_configured(session: Session, cache: Path) -> None:
         raise Refusal(f"{session.preset} is not configured with the pinned compiler: {'; '.join(problems)}")
 
 
-def require_linux_clang(session: Session) -> None:
+def require_linux_clang() -> None:
     """The pinned clang passes on its Linux host the checks that Windows clang passes: its version, and its resource
     and search paths inside the host's roots, links followed, none inside another LLVM, and no configuration file among
     them unless the provisioned toolchain's."""
     side = hosts.LINUX_SIDE
     clang = side.tool("clang++")
-    toolchains.require_version(clang, sessions.run_in_linux, side.clang_version)
-    paths = toolchains.clang_reported_paths(clang, sessions.run_in_linux, side.clang_targets, "/dev/null")
+    toolchains.require_version(clang, sessions.run_linux, side.clang_version)
+    paths = toolchains.clang_reported_paths(clang, sessions.run_linux, side.clang_targets, REPORT_SOURCE)
     for path in paths:
         require_inside_linux(path, side.compiler_roots)
-    others = other_llvms(session)
     for resolved in resolved_in_linux(paths):
         require_inside_linux(resolved, side.compiler_roots)
-        toolchains.refuse_other_llvm(resolved, others)
+        toolchains.refuse_other_llvm(resolved, [toolchains.OTHER_LINUX_LLVM])

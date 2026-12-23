@@ -16,7 +16,9 @@ from programs import Refusal
 from sessions import Session
 from test_builds import MANIFEST, FakePrograms
 from test_support import ScratchDirectory, accept_every_tool, posix_only
-from toolchains import Toolchain, Verdict
+from toolchain_layout import LLVM_VERSION
+from toolchains import Toolchain
+from verdicts import Verdict
 
 OUTSIDE_THE_ROOTS = "outside the allowed roots, not opened"
 
@@ -36,10 +38,11 @@ class NativeConfigureTest(ScratchDirectory):
         self.repository = self.root / "repo"
         self.write("repo/tests/test_manifest.txt", MANIFEST)
         self.write("repo/Notes/ISSUE-broken.md", "skeleton.suite.broken\n")
-        self.toolchain = Toolchain(environment={"PATH": "built"}, installation=self.root, roots=(self.root,),
-                                   clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"), description="the test's")
+        self.toolchain = Toolchain(environment={"PATH": "built"}, installation=None, roots=(self.root,),
+                                   clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
+                                   description="the test's")
         self.fake = FakePrograms(self.repository, self.preset)
-        self.fake.compiler = f"{hosts.LINUX_SIDE.gcc_bin}/g++"
+        self.fake.compiler = hosts.LINUX_SIDE.gcc_tool("g++")
         self.fake.clang_version = "clang version 22.1.5"
         self.fake.clang_report = provisioned_report(f"{hosts.LINUX_SIDE.root}/include")
         self.fake.resource_directory = f"{hosts.LINUX_SIDE.root}/lib/clang/22"
@@ -69,6 +72,13 @@ class NativeConfigureTest(ScratchDirectory):
     def test_a_gcc_preset_cached_with_the_host_s_g_plus_plus_is_not_the_pinned_compiler(self):
         self.fake.compiler = "/usr/bin/g++"
         self.refused("/usr/bin/g\\+\\+ is not the pinned compiler")
+
+    def test_a_c_compiler_cached_from_the_host_is_not_the_pinned_one_and_the_pinned_one_passes(self):
+        pinned = hosts.LINUX_SIDE.gcc_tool("gcc")
+        self.fake.extra_cache = "CMAKE_C_COMPILER:FILEPATH=/usr/bin/gcc\n"
+        self.refused(f"/usr/bin/gcc is not the pinned compiler {pinned}", "linux_viewer")
+        self.fake.extra_cache = f"CMAKE_C_COMPILER:FILEPATH={pinned}\n"
+        self.assertEqual(self.perform("configure", "linux_viewer").verdict, Verdict.PASS)
 
     def test_a_cached_tool_outside_the_roots_is_refused(self):
         self.fake.extra_cache = "CMAKE_AR:FILEPATH=/opt/bin/ar\n"
@@ -152,9 +162,9 @@ class ReachTest(ScratchDirectory):
                 pin_checks.require_cached_path(self.SESSION, "CMAKE_CXX_COMPILER", path)
 
     def test_the_pinned_compiler_of_each_kind_of_preset_is_where_this_host_holds_it(self):
-        self.assertEqual(pin_checks.expected_compiler(self.SESSION), f"{hosts.LINUX_SIDE.gcc_bin}/g++")
+        self.assertEqual(pin_checks.expected_compiler(self.SESSION), hosts.LINUX_SIDE.gcc_tool("g++"))
         self.assertEqual(pin_checks.expected_compiler(Session("linux_viewer", mock.sentinel.toolchain)),
-                         f"{hosts.LINUX_SIDE.gcc_bin}/g++")
+                         hosts.LINUX_SIDE.gcc_tool("g++"))
         self.assertEqual(pin_checks.expected_compiler(Session("linux_clang", mock.sentinel.toolchain)),
                          hosts.LINUX_SIDE.tool("clang++"))
         self.assertTrue(sessions.is_linux(self.SESSION))
@@ -164,8 +174,8 @@ class ReachTest(ScratchDirectory):
             return lambda _command: mock.Mock(returncode=0, stdout=f"clang version {version}\n".encode())
 
         toolchains.require_version("clang", says("22.1.5"), hosts.LINUX_SIDE.clang_version)
-        toolchains.require_version("clang-tidy", says("22.1.8"), toolchains.LLVM_VERSION)
+        toolchains.require_version("clang-tidy", says("22.1.8"), LLVM_VERSION)
         with self.assertRaisesRegex(Refusal, "is version 22.1.8, and the pin is 22.1.5"):
             toolchains.require_version("clang", says("22.1.8"), hosts.LINUX_SIDE.clang_version)
         with self.assertRaisesRegex(Refusal, "is version 22.1.5, and the pin is 22.1.8"):
-            toolchains.require_version("clang-tidy", says("22.1.5"), toolchains.LLVM_VERSION)
+            toolchains.require_version("clang-tidy", says("22.1.5"), LLVM_VERSION)

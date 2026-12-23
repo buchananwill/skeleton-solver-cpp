@@ -131,9 +131,9 @@
             "inherits": "linux_gcc",
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "$env{SKELETON_SOLVER_GCC}/gcc",
-                "CMAKE_PREFIX_PATH": "$env{SKELETON_SOLVER_LLVM}",
-                "FETCHCONTENT_SOURCE_DIR_SDL3": "$env{SKELETON_SOLVER_LLVM}/sources/SDL3",
-                "FETCHCONTENT_SOURCE_DIR_IMGUI": "$env{SKELETON_SOLVER_LLVM}/sources/IMGUI",
+                "CMAKE_PREFIX_PATH": "$env{SKELETON_SOLVER_TOOLCHAIN}",
+                "FETCHCONTENT_SOURCE_DIR_SDL3": "$env{SKELETON_SOLVER_TOOLCHAIN}/sources/SDL3",
+                "FETCHCONTENT_SOURCE_DIR_IMGUI": "$env{SKELETON_SOLVER_TOOLCHAIN}/sources/IMGUI",
                 "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"},
                 "SDL_WAYLAND": {"type": "BOOL", "value": "OFF"},
                 "SDL_KMSDRM": {"type": "BOOL", "value": "OFF"},

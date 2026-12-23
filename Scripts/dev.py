@@ -18,6 +18,7 @@ try:
     import builds
     import bundle
     import gate
+    import host_toolchain
     import hosts
     import lint_files
     import gate_checks
@@ -25,12 +26,12 @@ try:
     import pictures
     import programs
     import provision
-    import toolchains
     from lint_files import Finding
     from lint_targets import Scope, Targets
     from lint_waivers import WAIVERS
     from programs import Refusal
-    from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
+    from toolchains import REPOSITORY, Toolchain
+    from verdicts import Verdict, verdict_of, worst
 except Exception:  # a tool that cannot be loaded, hand-edited waivers among them, still ends with its verdict line
     if __name__ != "__main__":
         raise
@@ -195,7 +196,7 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     mode, *roots = targets
     if mode not in ORACLE_MODES:
         raise Refusal(f"oracle does not take {mode}: {' or '.join(ORACLE_MODES)}")
-    node = programs.require_tool(programs.NODE, [programs.NODE_ROOT])
+    node = programs.require_tool(hosts.host_api.NODE, [hosts.host_api.NODE_ROOT])
     # The exporter reads upstream through git by name.
     command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *map(upstream_root, roots)]
     try:
@@ -236,7 +237,7 @@ def with_toolchain(perform: Callable[[Toolchain, Sequence[str]], Verdict]) -> Ca
     """What resolves this host's toolchain, says which it is and gives it to the operation."""
 
     def resolved(targets: Sequence[str]) -> Verdict:
-        toolchain = toolchains.resolve()
+        toolchain = host_toolchain.resolve()
         print(f"toolchain: {toolchain.description}")
         return perform(toolchain, targets)
 

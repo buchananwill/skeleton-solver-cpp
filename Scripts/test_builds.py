@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import contextlib
-import host_roster
 import io
 import os
 import shutil
@@ -28,16 +27,13 @@ import sessions
 import toolchains
 from builds import PresetReport
 from lint_files import Finding
-from hosts import host_api
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
-from test_support import ScratchDirectory, accept_every_tool, posix_only, report_xml, windows_only
-from toolchains import Toolchain, Verdict
+from test_support import ScratchDirectory, accept_every_tool, report_xml, windows_only
+from toolchains import Toolchain
+from verdicts import Verdict
 
-if hosts.IS_WINDOWS:
-    import toolchain_windows
-
-LOOP = "windows_clang_sanitised"
+LOOP = hosts.ROSTER.closing[0]
 MANIFEST = "skeleton.suite.one\nskeleton.suite.two\nskeleton.other.three\nskeleton.suite.broken known_red Notes/ISSUE-broken.md\n"
 LISTING = "skeleton.suite.\n  one\n  two\n  broken\nskeleton.other.\n  three\n"
 
@@ -55,14 +51,15 @@ GREEN_REPORTS = reports_of(("skeleton.suite", case_xml("one") + case_xml("two") 
                            ("skeleton.other", case_xml("three")))
 REFUSED = "outside the allowed roots, not opened|relative path in the cache"
 PINNED_REFUSED = "inside another LLVM, not opened|is not the pinned compiler|no CMakeCXXCompiler.cmake"
+COMPILER_ROOT = hosts.LINUX_SIDE.compiler_roots[0]
 LINUX_REPORT = "\n".join([
-    "clang version 22.1.8",
-    "InstalledDir: /usr/local/lib/llvm-22.1.8/bin",
+    f"clang version {hosts.LINUX_SIDE.clang_version}",
+    f"InstalledDir: {hosts.LINUX_SIDE.root}/bin",
     '#include "..." search starts here:',
     "#include <...> search starts here:",
-    " /usr/include/c++/15",
-    " /usr/local/lib/llvm-22.1.8/lib/clang/22/include",
-    " /usr/include",
+    f" {COMPILER_ROOT}/include/c++/15",
+    f" {hosts.LINUX_SIDE.root}/lib/clang/22/include",
+    f" {COMPILER_ROOT}/include",
     "End of search list.",
     "",
 ])
@@ -93,7 +90,7 @@ class FakePrograms:
         self.records_a_compiler = True
         self.clang_report = LINUX_REPORT
         self.resource_directory = RESOURCE_DIRECTORY
-        self.clang_version = "clang version 22.1.8"
+        self.clang_version = f"clang version {hosts.LINUX_SIDE.clang_version}"
         self.version_code = 0
         self.resource_code = 0
         self.report_code = 0
@@ -146,12 +143,12 @@ class FakePrograms:
             return done(1, "ctest output\n")
         if "--gtest_list_tests" in words:
             return done(self.list_code, self.listing, "list said no\n" if self.list_code else "")
-        if words[0].endswith(f"{builds.FRAME_TARGET}.exe"):
+        if words[0].endswith((builds.FRAME_TARGET, f"{builds.FRAME_TARGET}.exe")):
             if self.frame_writes_image:
                 Path(words[-1]).write_bytes(self.frame_images[self.frame_runs])
             self.frame_runs += 1
             return done(self.frame_code, "frame check said so\n", "frame check said no\n" if self.frame_code else "")
-        if words[0].endswith(f"{builds.VIEWER_TARGET}.exe"):
+        if words[0].endswith((builds.VIEWER_TARGET, f"{builds.VIEWER_TARGET}.exe")):
             return done(self.viewer_usage_code if "a" in words[1:] else self.viewer_unread_code, "",
                         "viewer said so\n")
         if words[-1].endswith((builds.PARITY_TARGET, f"{builds.PARITY_TARGET}.exe")):
@@ -173,9 +170,20 @@ class FakePrograms:
     def ran(self, *needles: str) -> list[list[str]]:
         return [words for words, _ in self.calls if all(needle in words for needle in needles)]
 
+    def stage_calls(self) -> list[tuple[list[str], dict[str, str]]]:
+        """The stages, without what a host asks of its compiler and its paths on the way to them."""
+        asked = ("--version", "-print-resource-dir", "-v", "--")
+        return [call for call in self.calls if not any(word in call[0] for word in asked)]
 
-@windows_only("its programs stand for Visual Studio's tools and for WSL's")
+
+def on_the_host(word: str) -> str:
+    """`sessions.host_tool` for a test, which has no real tool to name."""
+    return word if word.startswith("/") else f"/usr/bin/{word}"
+
+
 class BuildsTest(ScratchDirectory):
+    """Over each host's own presets: its programs stand for Visual Studio's tools on Windows and for `/usr`'s here."""
+
     preset = LOOP
 
     def setUp(self):
@@ -187,14 +195,15 @@ class BuildsTest(ScratchDirectory):
         self.repository = self.root / "repo"
         self.write("repo/tests/test_manifest.txt", MANIFEST)
         self.write("repo/Notes/ISSUE-broken.md", "skeleton.suite.broken\n")
-        self.write_targets(self.preset, ".exe")
+        self.write_targets(self.preset)
         self.toolchain = Toolchain(environment={"PATH": "built", "INCLUDE": "built"}, installation=self.visual_studio,
                                    roots=(self.root,), clang=Path("c"), clang_format=Path("f"), clang_tidy=Path("t"),
                                    description="the test's")
         self.drawing = mock.Mock(return_value=[])
         self.fake = FakePrograms(self.repository, self.preset)
         for patch in (mock.patch.object(toolchains, "REPOSITORY", self.repository),
-                      mock.patch.object(host_api, "WINDOWS_LLVM", self.root / "llvm"),
+                      mock.patch.object(hosts.host_api, "WINDOWS_LLVM", self.root / "llvm", create=True),
+                      mock.patch.object(sessions, "host_tool", on_the_host),
                       mock.patch.object(builds, "picture_problems", self.drawing),
                       mock.patch.object(programs, "run", self.fake)):
             patch.start()
@@ -204,20 +213,24 @@ class BuildsTest(ScratchDirectory):
     def compiler_of(self, preset: str) -> str:
         """What CMake writes for the preset when it is configured right."""
         session = sessions.Session(preset, self.toolchain)
-        if not sessions.is_clang(session):
-            return str(self.visual_studio / "VC" / "cl.exe")
+        if sessions.is_clang(session):
+            return (hosts.LINUX_SIDE.tool("clang++") if sessions.is_linux(session)
+                    else hosts.host_api.windows_llvm_tool("clang++").as_posix())
         if sessions.is_linux(session):
-            return hosts.LINUX_SIDE.tool("clang++")
-        return toolchain_windows.windows_llvm_tool("clang++").as_posix()
+            return hosts.LINUX_SIDE.gcc_tool("g++")
+        return str(self.visual_studio / "VC" / "cl.exe")
 
     def perform(self, goal: str, filter_: str | None = None, preset: str | None = None) -> PresetReport:
         session = sessions.Session(preset or self.preset, self.toolchain, filter_)
         return builds.perform(getattr(builds, goal), session)
 
-    def write_targets(self, preset: str, suffix: str = "") -> None:
+    def write_targets(self, preset: str) -> None:
         for target, where in ((builds.TESTS_TARGET, "tests"), (builds.SMOKE_TARGET, "tests/smoke"),
                               (builds.PARITY_TARGET, "tests")):
-            self.write(f"repo/build/{preset}/{where}/{target}{suffix}", "")
+            self.write(f"repo/build/{preset}/{where}/{self.executable(target, preset)}", "")
+
+    def executable(self, target: str, preset: str | None = None) -> str:
+        return builds.executable_name(sessions.Session(preset or self.preset, None), target)
 
     def stale_cache(self, compiler: str, recorded: str | None = None, links: dict[str, str] | None = None,
                     records_a_compiler: bool = True) -> None:
@@ -255,14 +268,14 @@ class BuildsTest(ScratchDirectory):
 @windows_only("names Windows's presets and its pinned compilers; test_hosts holds this host's")
 class RosterTest(unittest.TestCase):
     def test_there_are_fifteen_presets_and_the_closing_three_are_among_them(self):
-        self.assertEqual(len(host_roster.PRESETS), 15)
-        self.assertEqual(len(set(host_roster.PRESETS)), 15)
+        self.assertEqual(len(hosts.PRESETS), 15)
+        self.assertEqual(len(set(hosts.PRESETS)), 15)
         self.assertEqual(hosts.ROSTER.closing, ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"))
-        self.assertLessEqual(set(hosts.ROSTER.closing), set(host_roster.PRESETS))
+        self.assertLessEqual(set(hosts.ROSTER.closing), set(hosts.PRESETS))
 
     def test_the_viewer_preset_is_none_of_the_fifteen_so_no_other_operation_takes_it(self):
         self.assertEqual(hosts.ROSTER.viewer, "windows_viewer")
-        self.assertNotIn(hosts.ROSTER.viewer, host_roster.PRESETS)
+        self.assertNotIn(hosts.ROSTER.viewer, hosts.PRESETS)
         self.assertNotIn(hosts.ROSTER.viewer, hosts.ROSTER.closing)
         with self.assertRaisesRegex(Refusal, "no preset named windows_viewer"):
             builds.require_preset(hosts.ROSTER.viewer)
@@ -272,7 +285,7 @@ class RosterTest(unittest.TestCase):
             builds.require_preset("windows_gcc")
 
     def test_a_windows_path_is_its_mount_in_wsl(self):
-        self.assertEqual(host_api.linux_path(Path("D:/Coding/repo")), "/mnt/d/Coding/repo")
+        self.assertEqual(hosts.host_api.linux_path(Path("D:/Coding/repo")), "/mnt/d/Coding/repo")
 
     def test_eight_presets_are_clang_and_each_has_its_hosts_pinned_compiler_while_the_others_have_none(self):
         windows = "C:/Toolchains/llvm-22.1.8/bin/clang++.exe"
@@ -280,7 +293,7 @@ class RosterTest(unittest.TestCase):
         pinned = {"windows_clang": windows, "windows_clang_fma": windows, "windows_clang_sanitised": windows,
                   "windows_clang_exceptions_rtti": windows, "linux_clang": linux, "linux_clang_fma": linux,
                   "linux_clang_sanitised": linux, "linux_arm64_clang": linux}
-        for preset in host_roster.PRESETS:
+        for preset in hosts.PRESETS:
             with self.subTest(preset=preset):
                 session = sessions.Session(preset, mock.sentinel.toolchain)
                 self.assertEqual(sessions.is_clang(session), preset in pinned)
@@ -288,6 +301,7 @@ class RosterTest(unittest.TestCase):
 
 
 class CommandsTest(BuildsTest):
+    @windows_only("Visual Studio's CMake; test_sessions holds this host's")
     def test_configure_runs_cmake_by_absolute_path_in_the_built_environment(self):
         self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
         (words, environment), = self.fake.calls
@@ -301,7 +315,8 @@ class CommandsTest(BuildsTest):
 
     def test_build_configures_first_then_builds_the_presets_directory(self):
         self.assertEqual(self.perform("build").verdict, Verdict.PASS)
-        self.assertEqual([words[1:] for words, _ in self.fake.calls], [["--preset", LOOP], ["--build", f"build/{LOOP}"]])
+        self.assertEqual([words[1:] for words, _ in self.fake.stage_calls()],
+                         [["--preset", LOOP], ["--build", f"build/{LOOP}"]])
 
     def test_a_failed_build_fails_with_its_exit_code_and_what_it_said(self):
         self.fake.build_code = 1
@@ -326,6 +341,7 @@ class CommandsTest(BuildsTest):
         self.assertEqual((report.verdict, report.notes), (Verdict.FAIL, ("ran past 1800 s",)))
 
 
+@windows_only("the words WSL is given; test_sessions and test_pin_checks hold this host's")
 class LinuxCommandsTest(BuildsTest):
     preset = "linux_gcc_fma"
 
@@ -337,7 +353,8 @@ class LinuxCommandsTest(BuildsTest):
     def test_a_linux_preset_runs_in_wsl_in_an_environment_of_three_variables(self):
         self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
         words, environment = self.fake.calls[0]
-        self.assertEqual(words[:9], [str(host_api.WSL), "-d", "Ubuntu", "--cd", host_api.linux_path(self.repository),
+        repository = hosts.host_api.linux_path(self.repository)
+        self.assertEqual(words[:9], [str(hosts.host_api.WSL), "-d", "Ubuntu", "--cd", repository,
                                      "--exec", "timeout", str(sessions.STAGE_SECONDS), "env"])
         root = f"{toolchains.LLVM_VARIABLE}={hosts.LINUX_SIDE.root}"
         gcc = f"{toolchains.GCC_VARIABLE}=/usr/bin"
@@ -352,7 +369,7 @@ class LinuxCommandsTest(BuildsTest):
         self.assertNotIn(toolchains.LLVM_VARIABLE, environment)
 
     def test_a_cached_path_outside_usr_and_the_snapshot_is_refused(self):
-        cases = (("/usr/bin/g++", Verdict.PASS), (f"{host_api.linux_path(self.repository)}/tool", Verdict.PASS),
+        cases = (("/usr/bin/g++", Verdict.PASS), (f"{hosts.host_api.linux_path(self.repository)}/tool", Verdict.PASS),
                  ("/opt/gcc/bin/g++", Verdict.INCOMPLETE), ("/usr/../opt/g++", Verdict.INCOMPLETE),
                  ("/usrlocal/g++", Verdict.INCOMPLETE), ("g++", Verdict.INCOMPLETE))
         for compiler, expected in cases:
@@ -421,7 +438,8 @@ class LinuxCommandsTest(BuildsTest):
         builds.run_built(session, builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
         words = self.fake.calls[0][0]
         start = words.index(builds.ARM_EMULATOR[0])
-        smoke = host_api.linux_path(builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
+        target = builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET)
+        smoke = hosts.host_api.linux_path(target)
         self.assertEqual(words[start:], [*builds.ARM_EMULATOR, smoke])
 
     def test_an_arm64_preset_configures_with_the_emulator_by_its_absolute_path_alone(self):
@@ -439,10 +457,17 @@ class CacheTest(BuildsTest):
 
     def test_a_compiler_outside_the_roots_is_refused_after_configure(self):
         llvm = "C:/Program Files/LLVM/bin/clang++.exe"
-        for compiler, named in ((llvm, llvm), ("cl.exe", "CMAKE_CXX_COMPILER is cl.exe")):
-            with self.subTest(compiler=compiler):
-                self.fake.compiler = compiler
-                self.assert_refused_after_configure(named)
+        self.fake.compiler = llvm
+        self.assert_refused_after_configure(llvm)
+
+    def test_a_compiler_named_by_no_absolute_path_is_refused_after_configure(self):
+        self.fake.compiler = "cl.exe"
+        self.assert_refused_after_configure("cl.exe")
+
+    @windows_only("how Windows names a relative path, which a Linux preset refuses as outside the roots")
+    def test_a_relative_compiler_is_named_by_its_cache_entry(self):
+        self.fake.compiler = "cl.exe"
+        self.assert_refused_after_configure("CMAKE_CXX_COMPILER is cl.exe")
 
     def test_a_stale_cache_is_refused_before_configure_runs(self):
         self.fake.compiler = "C:/Program Files/LLVM/bin/clang++.exe"
@@ -450,7 +475,7 @@ class CacheTest(BuildsTest):
         report = self.perform("configure")
         self.assertEqual(report.verdict, Verdict.INCOMPLETE)
         self.assertRegex(report.notes[0], REFUSED)
-        self.assertEqual(self.fake.calls, [])
+        self.assertEqual(self.fake.ran("--preset"), [])
 
     def test_every_tool_the_cache_names_is_held_to_the_roots(self):
         outside = "C:/Program Files/LLVM/bin/tool.exe"
@@ -476,23 +501,24 @@ class CacheTest(BuildsTest):
                 self.assertEqual(self.configure_afresh().verdict, Verdict.PASS)
 
     def test_only_the_program_of_a_listed_value_is_a_path_and_a_flag_is_no_tool(self):
-        inside = self.visual_studio / "tidy.exe"
+        inside = (self.repository / "tidy.exe").as_posix()
         self.fake.extra_cache = (f"CMAKE_CXX_CLANG_TIDY:STRING={inside};-checks=C:/Program Files/LLVM\n"
                                  "CMAKE_CXX_FLAGS:STRING=cl.exe\nCMAKE_CXX_CLANG_TIDY_EXPORT_FIXES_DIR:PATH=rel\n")
         self.assertEqual(self.perform("configure").verdict, Verdict.PASS)
 
     def test_a_preset_configured_as_another_build_type_fails(self):
-        for preset, wrong in ((LOOP, "Release"), ("windows_msvc", "Debug")):
+        for preset, wrong in ((LOOP, "Release"), (hosts.ROSTER.reference, "Debug")):
             with self.subTest(preset=preset):
                 self.write(f"repo/build/{preset}/placeholder", "")
                 self.fake.directory = self.repository / "build" / preset
+                self.fake.compiler = self.compiler_of(preset)
                 self.fake.build_type = wrong
                 report = self.perform("configure", preset=preset)
                 self.assertEqual(report.verdict, Verdict.FAIL)
                 self.assertIn(f"{preset} is configured as {wrong}, and its build type is", report.notes[0])
 
     def test_the_two_sanitised_presets_are_debug_and_the_others_release(self):
-        for preset in host_roster.PRESETS:
+        for preset in hosts.PRESETS:
             with self.subTest(preset=preset):
                 self.assertEqual(builds.expected_build_type(sessions.Session(preset, self.toolchain)),
                                  "Debug" if preset.endswith("_clang_sanitised") else "Release")
@@ -504,11 +530,12 @@ class CacheTest(BuildsTest):
         self.assertTrue(report.notes[0].startswith("configure left no"))
 
 
+@windows_only("Windows's pinned compiler and Visual Studio's LLVM; test_pin_checks holds this host's")
 class PinnedCompilerTest(BuildsTest):
     """A clang preset's compiler is the pinned one in the cache and in each record, or the preset is not configured."""
 
     def other_llvm(self) -> str:
-        return (self.visual_studio / toolchains.VISUAL_STUDIO_LLVM / "x64" / "bin" / "clang++.exe").as_posix()
+        return (self.visual_studio / hosts.host_api.VISUAL_STUDIO_LLVM / "x64" / "bin" / "clang++.exe").as_posix()
 
     def configured_afresh(self) -> bool:
         (words,) = self.fake.ran("--preset")
@@ -590,7 +617,7 @@ class PinnedCompilerTest(BuildsTest):
         self.assertIn(f"no {cmake_cache.COMPILER_RECORD} under", report.notes[0])
 
     def test_a_cached_tool_inside_visual_studio_s_llvm_is_refused_for_every_preset(self):
-        tool = (self.visual_studio / toolchains.VISUAL_STUDIO_LLVM / "x64" / "bin" / "llvm-ar.exe").as_posix()
+        tool = (self.visual_studio / hosts.host_api.VISUAL_STUDIO_LLVM / "x64" / "bin" / "llvm-ar.exe").as_posix()
         for preset in (LOOP, "windows_msvc"):
             with self.subTest(preset=preset):
                 self.fake.extra_cache = f"CMAKE_AR:FILEPATH={tool}\n"
@@ -604,6 +631,7 @@ class PinnedCompilerTest(BuildsTest):
         self.assertEqual(environment[toolchains.LLVM_VARIABLE], (self.root / "llvm").as_posix())
 
 
+@windows_only("the pinned install under WSL; test_pin_checks and test_toolchain_provisioned hold this host's")
 class LinuxClangTest(BuildsTest):
     """The pinned install's clang is held in WSL to the checks that Windows clang meets, before CMake configures."""
 
@@ -684,28 +712,29 @@ class TestGoalTest(BuildsTest):
     def test_an_unfiltered_run_holds_with_its_count_its_reds_and_the_smoke(self):
         report = self.perform("test")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "3 passed, red: skeleton.suite.broken"))
-        self.assertEqual(len(self.fake.calls), 6)  # configure, build, ctest, list, smoke, parity
+        self.assertEqual(len(self.fake.stage_calls()), 6)  # configure, build, ctest, list, smoke, parity
         (ctest,) = self.fake.ran("--no-tests=error")
         self.assertEqual(ctest[ctest.index("-R") + 1], r"^(skeleton\.other|skeleton\.suite)$")
         for needed in ("--output-on-failure", "--test-output-truncation", "head"):
             self.assertIn(needed, ctest)
         self.assertEqual(ctest[ctest.index("--parallel") + 1], "8")
-        self.assertNotIn(builds.FILTER_VARIABLE, self.fake.calls[2][1])
+        self.assertNotIn(builds.FILTER_VARIABLE, self.fake.stage_calls()[2][1])
 
     def test_ctest_the_test_list_the_smoke_and_parity_run_in_the_bare_environment(self):
         self.assertEqual(self.perform("test").verdict, Verdict.PASS)
         bare = programs.bare_environment()
-        self.assertNotEqual(self.fake.calls[0][1], bare)
-        self.assertEqual([environment for _, environment in self.fake.calls[2:]], [bare, bare, bare, bare])
+        stages = self.fake.stage_calls()
+        self.assertNotEqual(stages[0][1], bare)
+        self.assertEqual([environment for _, environment in stages[2:]], [bare, bare, bare, bare])
 
     def test_a_filter_runs_and_judges_only_what_it_selects_and_runs_no_smoke_or_parity(self):
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         report = self.perform("test", "skeleton.other")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
-        (ctest,) = [call for call in self.fake.calls if call[0][0].endswith("ctest.exe")]
+        (ctest,) = [call for call in self.fake.calls if "--no-tests=error" in call[0]]
         self.assertEqual(ctest[0][ctest[0].index("-R") + 1], r"^(skeleton\.other)$")
         self.assertEqual(ctest[1][builds.FILTER_VARIABLE], "skeleton.other")
-        self.assertEqual(len(self.fake.calls), 4)  # configure, build, ctest, list
+        self.assertEqual(len(self.fake.stage_calls()), 4)  # configure, build, ctest, list
 
     def test_an_old_report_is_deleted_before_the_run_so_it_cannot_stand_in_for_a_new_one(self):
         self.write(f"repo/build/{LOOP}/{judging.REPORT_DIRECTORY}/stale.xml", GREEN_REPORTS["skeleton.other.xml"])
@@ -795,10 +824,11 @@ class TestGoalTest(BuildsTest):
         self.assertEqual(self.fake.calls, [])
 
     def test_a_missing_executable_fails(self):
-        (self.repository / "build" / LOOP / "tests" / f"{builds.TESTS_TARGET}.exe").unlink()
+        name = self.executable(builds.TESTS_TARGET)
+        (self.repository / "build" / LOOP / "tests" / name).unlink()
         report = self.perform("test")
         self.assertEqual(report.verdict, Verdict.FAIL)
-        self.assertTrue(report.notes[0].startswith("expected one skeleton_solver_tests.exe"))
+        self.assertTrue(report.notes[0].startswith(f"expected one {name}"))
 
 
 class PictureOperationsTest(ScratchDirectory):
@@ -880,8 +910,12 @@ class ViewerCheckTest(BuildsTest):
 
     def setUp(self):
         super().setUp()
-        self.write(f"repo/build/{self.preset}/tests/{builds.FRAME_TARGET}.exe", "")
-        self.write(f"repo/build/{self.preset}/demo/viewer/{builds.VIEWER_TARGET}.exe", "")
+        self.write(f"repo/build/{self.preset}/tests/{self.executable(builds.FRAME_TARGET)}", "")
+        self.write(f"repo/build/{self.preset}/demo/viewer/{self.executable(builds.VIEWER_TARGET)}", "")
+        # BuiltVersionsTest holds the line that says what stands for the pins.
+        patch = mock.patch.object(hosts, "ROSTER", hosts.ROSTER._replace(substitutes_window_pins=False))
+        patch.start()
+        self.addCleanup(patch.stop)
         case = self.holed_case
         index = f"case {case.suite} {case.name} upstream {case.roster} {case.title}\n"
         self.write(f"repo/{pictures.INDEX}", f"skeleton_index 1\ncases 1\n{index}end\n")
@@ -901,13 +935,13 @@ class ViewerCheckTest(BuildsTest):
     def test_a_clean_build_and_tidy_then_runs_the_frame_check_twice_on_a_holed_roster_case_and_passes(self):
         verdict, lines, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.PASS)
-        first, second = [call for call, _ in self.fake.calls if call[0].endswith(f"{builds.FRAME_TARGET}.exe")]
+        first, second = [call for call, _ in self.fake.calls if call[0].endswith(self.executable(builds.FRAME_TARGET))]
         case = self.holed_case
         self.assertEqual(Path(first[1]), self.repository / case.path)
         self.assertEqual(Path(second[1]), self.repository / case.path)
         self.assertEqual(Path(first[2]), self.repository / builds.FRAME_DIRECTORY / f"{case.case_id}.png")
         self.assertEqual(Path(second[2]), self.repository / builds.FRAME_DIRECTORY / f"{case.case_id}.second.png")
-        self.assertRegex(lines[-1], f"^windows_viewer: PASS frame check held, {builds.FRAME_DIRECTORY}/")
+        self.assertRegex(lines[-1], f"^{self.preset}: PASS frame check held, {builds.FRAME_DIRECTORY}/")
 
     def test_two_runs_that_write_different_bytes_fail_the_preset(self):
         self.fake.frame_images = (b"png one", b"png two")
@@ -926,7 +960,7 @@ class ViewerCheckTest(BuildsTest):
         self.fake.frame_writes_image = False
         verdict, lines, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.FAIL)
-        self.assertRegex(lines[0], "the frame check wrote no build/windows_viewer/check/")
+        self.assertRegex(lines[0], f"the frame check wrote no build/{self.preset}/check/")
 
     def test_an_image_left_by_an_earlier_run_is_not_taken_for_this_ones(self):
         self.write(f"repo/{builds.FRAME_DIRECTORY}/{self.holed_case.case_id}.png", "old")
@@ -943,7 +977,7 @@ class ViewerCheckTest(BuildsTest):
     def test_the_viewer_is_run_on_a_case_file_it_cannot_read_and_then_on_too_many_arguments(self):
         verdict, _, _ = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.PASS)
-        first, second = [call for call, _ in self.fake.calls if call[0].endswith(f"{builds.VIEWER_TARGET}.exe")]
+        first, second = [call for call, _ in self.fake.calls if call[0].endswith(self.executable(builds.VIEWER_TARGET))]
         self.assertEqual(Path(first[1]), self.repository / builds.FRAME_DIRECTORY / "no_such.case")
         self.assertEqual(second[1:], ["a", "b"])
 
@@ -964,14 +998,14 @@ class ViewerCheckTest(BuildsTest):
         verdict, lines, _ = self.check(lint.Report([found], []))
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertEqual(lines, ["  demo/viewer/a.cpp:3: misc-include-cleaner: no header providing vector",
-                                 "windows_viewer: FAIL"])
+                                 f"{self.preset}: FAIL"])
 
     def test_a_finding_outranks_a_tidy_that_could_not_run_on_another_file_and_both_are_named(self):
         found = Finding("demo/viewer/a.cpp", 3, "misc-include-cleaner", "unused")
         verdict, lines, _ = self.check(lint.Report([found], ["clang-tidy failed on b.cpp"]))
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertEqual(lines, ["  demo/viewer/a.cpp:3: misc-include-cleaner: unused",
-                                 "  refused: clang-tidy failed on b.cpp", "windows_viewer: FAIL"])
+                                 "  refused: clang-tidy failed on b.cpp", f"{self.preset}: FAIL"])
 
     def test_only_a_download_that_failed_leaves_a_failed_configure_incomplete(self):
         """A wrong hash is retried and given up without a transfer error, and it fails (viewer 8)."""
@@ -983,7 +1017,7 @@ class ViewerCheckTest(BuildsTest):
                 (self.repository / "build" / hosts.ROSTER.viewer / "CMakeCache.txt").unlink(missing_ok=True)
                 self.fake.calls.clear()
                 verdict, lines, window = self.check(lint.Report([], []))
-                self.assertEqual((verdict, lines[-1]), (expected, f"windows_viewer: {expected.name}"))
+                self.assertEqual((verdict, lines[-1]), (expected, f"{self.preset}: {expected.name}"))
                 self.assertEqual(self.fake.ran("--build"), [])
                 window.assert_not_called()
                 named = any("neither held in build/downloads nor downloadable" in line for line in lines)
@@ -998,7 +1032,7 @@ class ViewerCheckTest(BuildsTest):
         self.fake.build_code = 1
         verdict, lines, window = self.check(lint.Report([], []))
         self.assertEqual(verdict, Verdict.FAIL)
-        self.assertEqual(lines[-1], "windows_viewer: FAIL")
+        self.assertEqual(lines[-1], f"{self.preset}: FAIL")
         window.assert_not_called()
 
 
@@ -1007,7 +1041,7 @@ class ViewerRunTest(BuildsTest):
 
     def setUp(self):
         super().setUp()
-        self.write(f"repo/build/{self.preset}/demo/viewer/{builds.VIEWER_TARGET}.exe", "")
+        self.write(f"repo/build/{self.preset}/demo/viewer/{self.executable(builds.VIEWER_TARGET)}", "")
 
     def run_viewer(self, case_file: Path | None, code: int = 0) -> tuple[Verdict, list[str], mock.Mock]:
         with mock.patch.object(programs, "stream", return_value=code) as stream:
@@ -1016,10 +1050,10 @@ class ViewerRunTest(BuildsTest):
 
     def test_it_builds_then_runs_the_window_with_no_limit_on_the_starting_input(self):
         verdict, lines, stream = self.run_viewer(None)
-        self.assertEqual((verdict, lines), (Verdict.PASS, ["windows_viewer: PASS closed"]))
+        self.assertEqual((verdict, lines), (Verdict.PASS, [f"{self.preset}: PASS closed"]))
         self.assertEqual(len(self.fake.ran("--build", f"build/{hosts.ROSTER.viewer}")), 1)
         command, _environment, _cwd = stream.call_args.args
-        self.assertEqual(Path(command[0]).name, f"{builds.VIEWER_TARGET}.exe")
+        self.assertEqual(Path(command[0]).name, self.executable(builds.VIEWER_TARGET))
         self.assertEqual(len(command), 1)
         self.assertEqual(stream.call_args.kwargs, {})
 
@@ -1072,25 +1106,33 @@ class OperationTest(unittest.TestCase):
         perform.assert_not_called()
 
 
-@posix_only("what this host builds in place of the pins")
 class BuiltVersionsTest(ScratchDirectory):
     def test_the_two_versions_are_read_from_the_sources_built(self):
         self.write("SDL3/include/SDL3/SDL_version.h", "#define SDL_MAJOR_VERSION   3\n#define SDL_MINOR_VERSION   4\n"
                                                      "#define SDL_MICRO_VERSION   18\n")
         self.write("IMGUI/imgui.h", '#define IMGUI_VERSION       "1.93.1 WIP"\n')
-        with mock.patch.object(lint_tidy, "window_source_roots", return_value=(self.root / "SDL3", self.root / "IMGUI")):
-            self.assertEqual((builds.sdl_version(), builds.imgui_version()), ("3.4.18", "1.93.1 WIP"))
+        self.assertEqual((builds.sdl_version(self.root / "SDL3"), builds.imgui_version(self.root / "IMGUI")),
+                         ("3.4.18", "1.93.1 WIP"))
 
-    def test_viewer_check_prints_them_before_it_runs_the_check(self):
-        session = sessions.Session("linux_viewer", mock.sentinel.toolchain)
-        with mock.patch.object(builds, "build"), mock.patch.object(builds, "tidy_window"), \
+    def prove(self, substitutes: bool) -> list[str]:
+        session = sessions.Session(hosts.ROSTER.viewer, mock.sentinel.toolchain)
+        sources = (self.write("SDL3/a", "").parent, self.write("IMGUI/a", "").parent)
+        with mock.patch.object(hosts, "ROSTER", hosts.ROSTER._replace(substitutes_window_pins=substitutes)), \
+                mock.patch.object(builds, "build"), mock.patch.object(builds, "tidy_window"), \
                 mock.patch.object(builds, "check_refusals"), \
                 mock.patch.object(builds, "check_frames", return_value="held"), \
+                mock.patch.object(lint_tidy, "window_source_roots", return_value=sources), \
                 mock.patch.object(builds, "sdl_version", return_value="9.9.9"), \
                 mock.patch.object(builds, "imgui_version", return_value="8.8"):
             figure, lines = captured(lambda: builds.prove_window(session))
         self.assertEqual(figure, "held")
-        self.assertIn("built: SDL 9.9.9, Dear ImGui 8.8", lines)
+        return lines
+
+    def test_viewer_check_prints_what_stands_for_the_pins_before_it_runs_the_check(self):
+        self.assertEqual(self.prove(True), ["built: SDL 9.9.9, Dear ImGui 8.8"])
+
+    def test_viewer_check_prints_no_versions_where_the_pins_are_built(self):
+        self.assertEqual(self.prove(False), [])
 
 
 if __name__ == "__main__":

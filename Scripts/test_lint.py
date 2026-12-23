@@ -16,7 +16,7 @@ from lint_files import Finding
 from lint_waivers import Waiver, waivers_on_host
 from test_support import resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
-from toolchains import Verdict
+from verdicts import Verdict
 
 
 def setUpModule() -> None:

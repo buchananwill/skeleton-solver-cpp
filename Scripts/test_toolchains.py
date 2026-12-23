@@ -11,7 +11,8 @@ import programs
 import toolchains
 from test_support import resolved_toolchain
 from programs import Refusal
-from toolchains import Verdict
+from toolchain_layout import LLVM_VERSION
+from verdicts import Verdict, verdict_of, worst
 
 
 def setUpModule() -> None:
@@ -24,13 +25,13 @@ class VerdictTest(unittest.TestCase):
         P, F, I = Verdict.PASS, Verdict.FAIL, Verdict.INCOMPLETE
         for verdicts, expected in (([P, P], P), ([P, I], I), ([I, F, P], F), ([F, I], F), ([], P)):
             with self.subTest(verdicts=verdicts):
-                self.assertEqual(toolchains.worst(verdicts), expected)
+                self.assertEqual(worst(verdicts), expected)
 
     def test_an_exit_code_is_its_verdict_and_any_other_code_fails(self):
         for code, expected in ((0, Verdict.PASS), (1, Verdict.FAIL), (2, Verdict.INCOMPLETE), (3, Verdict.FAIL),
                                (-1, Verdict.FAIL), (124, Verdict.FAIL)):
             with self.subTest(code=code):
-                self.assertEqual(toolchains.verdict_of(code), expected)
+                self.assertEqual(verdict_of(code), expected)
 
 
 class ClangRunTest(unittest.TestCase):
@@ -57,9 +58,9 @@ class ClangRunTest(unittest.TestCase):
                 self.assertEqual(refusal, f"clang -v for {target} failed: it broke")
 
     def test_a_version_answer_that_is_the_pin_but_exits_non_zero_is_refused(self):
-        said = subprocess.CompletedProcess([], 1, f"clang version {toolchains.LLVM_VERSION}".encode(), b"")
-        with self.assertRaisesRegex(Refusal, f"and the pin is {toolchains.LLVM_VERSION}"):
-            toolchains.require_version(TOOLCHAIN.clang, lambda _command: said, toolchains.LLVM_VERSION)
+        said = subprocess.CompletedProcess([], 1, f"clang version {LLVM_VERSION}".encode(), b"")
+        with self.assertRaisesRegex(Refusal, f"and the pin is {LLVM_VERSION}"):
+            toolchains.require_version(TOOLCHAIN.clang, lambda _command: said, LLVM_VERSION)
 
 
 class ReportTest(unittest.TestCase):

@@ -11,13 +11,14 @@ from pathlib import Path
 from types import ModuleType
 from unittest import mock
 
+import host_toolchain
 import hosts
 import lint_proof
 import programs
 import toolchains
-from hosts import host_api
-from programs import GIT, GIT_ROOT, Refusal
+from programs import Refusal
 from test_support import junction, resolved_toolchain, windows_only
+from toolchain_layout import LLVM_VERSION
 
 if hosts.IS_WINDOWS:
     import toolchain_windows
@@ -41,7 +42,7 @@ def vswhere_saying(stdout: bytes) -> mock.Mock:
 class ResolveTest(unittest.TestCase):
     def test_hostile_caller_variables_change_nothing(self):
         with tempfile.TemporaryDirectory() as fake, mock.patch.dict(os.environ, {name: fake for name in HOSTILE}):
-            again = toolchains.resolve()
+            again = host_toolchain.resolve()
         self.assertEqual(again, TOOLCHAIN)
         self.assertFalse([value for value in again.environment.values() if fake in value])
 
@@ -51,17 +52,17 @@ class ResolveTest(unittest.TestCase):
             for name in ("reg", "where", "findstr"):
                 lint_proof.write(planted, f"{name}.cmd", f'@echo ran> "%~dp0{name}.ran"\r\n')
             with mock.patch.object(tempfile, "tempdir", folder):
-                toolchains.resolve()
+                host_toolchain.resolve()
             self.assertEqual(list(planted.glob("*.ran")), [])
 
     def test_tools_are_the_pinned_install_s_by_absolute_path(self):
         for tool in (TOOLCHAIN.clang, TOOLCHAIN.clang_format, TOOLCHAIN.clang_tidy):
             self.assertTrue(tool.is_absolute())
-            self.assertEqual(tool.parent, host_api.WINDOWS_LLVM / "bin")
-        self.assertEqual(host_api.WINDOWS_LLVM, Path(r"C:\Toolchains\llvm-22.1.8"))
+            self.assertEqual(tool.parent, hosts.host_api.WINDOWS_LLVM / "bin")
+        self.assertEqual(hosts.host_api.WINDOWS_LLVM, Path(r"C:\Toolchains\llvm-22.1.8"))
 
     def test_the_built_environment_holds_no_search_path_entry_inside_visual_studio_s_llvm(self):
-        others = [TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM]
+        others = [TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM]
         for name, part in ((name, part) for name, value in TOOLCHAIN.environment.items()
                            if name.upper() in toolchain_windows.SEARCH_PATHS for part in value.split(";") if part):
             with self.subTest(name=name, part=part):
@@ -76,7 +77,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_another_version_is_refused(self):
         with self.assertRaisesRegex(Refusal, "and the pin is 22.1.8"):
-            toolchains.require_version(GIT, toolchains.run_in(TOOLCHAIN.environment), toolchains.LLVM_VERSION)
+            toolchains.require_version(hosts.host_api.GIT, toolchains.run_in(TOOLCHAIN.environment), LLVM_VERSION)
 
 
 @windows_only("each check it breaks is one that Windows's resolve makes")
@@ -85,7 +86,7 @@ class ResolveRefusalTest(unittest.TestCase):
 
     def refused(self, name: str, replacement: object, module: ModuleType | None = None) -> str:
         with mock.patch.object(module or toolchain_windows, name, replacement), self.assertRaises(Refusal) as refusal:
-            toolchains.resolve()
+            host_toolchain.resolve()
         return str(refusal.exception)
 
     def assert_refused_include(self, path: str):
@@ -107,13 +108,13 @@ class ResolveRefusalTest(unittest.TestCase):
                 self.assert_refused_include(str(link))
 
     def test_another_llvm_version(self):
-        self.assertIn("and the pin is 0.0.0", self.refused("LLVM_VERSION", "0.0.0", toolchains))
+        self.assertIn("and the pin is 0.0.0", self.refused("LLVM_VERSION", "0.0.0"))
 
     def test_a_foreign_path_that_clang_reports(self):
         self.assertIn(FOREIGN, self.refused("reported_paths", mock.Mock(return_value=[FOREIGN]), toolchains))
 
     def test_a_path_inside_visual_studio_s_llvm_that_clang_reports_although_the_roots_allow_it(self):
-        other = str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64" / "lib" / "clang" / "19")
+        other = str(TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM / "x64" / "lib" / "clang" / "19")
         self.assertIn("inside another LLVM, not opened: ",
                       self.refused("reported_paths", mock.Mock(return_value=[other]), toolchains))
 
@@ -132,7 +133,7 @@ class ResolveRefusalTest(unittest.TestCase):
 
     def test_a_git_outside_its_root(self):
         elsewhere = Path(r"C:\tools\git.exe")
-        self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere, programs))
+        self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere, hosts.host_api))
 
 
 @windows_only("vcvars64.bat is Windows's")
@@ -167,12 +168,12 @@ class RootsTest(unittest.TestCase):
 
     def test_the_roots_gain_the_pinned_install_alone_and_not_its_parent(self):
         roots = toolchain_windows.allowed_roots(TOOLCHAIN.installation)
-        self.assertIn(host_api.WINDOWS_LLVM, roots)
-        self.assertNotIn(host_api.WINDOWS_LLVM.parent, roots)
-        self.assertFalse(programs.is_inside(host_api.WINDOWS_LLVM.parent / "other", roots))
+        self.assertIn(hosts.host_api.WINDOWS_LLVM, roots)
+        self.assertNotIn(hosts.host_api.WINDOWS_LLVM.parent, roots)
+        self.assertFalse(programs.is_inside(hosts.host_api.WINDOWS_LLVM.parent / "other", roots))
 
     def test_a_path_inside_another_llvm_is_refused_as_text_alone_whatever_its_spelling(self):
-        windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
+        windows = [str(TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM)]
         slashed = windows[0].replace("\\", "/") + "/x64"
         cases = ((windows, str(TOOLCHAIN.installation / "vc" / "tools" / "llvm" / "x64" / "bin")), (windows, slashed),
                  ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/llvm-21/bin/clang"),
@@ -182,7 +183,7 @@ class RootsTest(unittest.TestCase):
                 toolchains.refuse_other_llvm(path, others)
 
     def test_a_path_inside_the_pinned_install_or_beside_another_llvm_is_not_refused(self):
-        windows = [str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)]
+        windows = [str(TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM)]
         cases = ((windows, r"C:\Toolchains\llvm-22.1.8\bin"),
                  ([toolchains.OTHER_LINUX_LLVM], f"{hosts.LINUX_SIDE.root}/bin/clang"),
                  ([toolchains.OTHER_LINUX_LLVM], "/usr/lib/gcc/x86_64-linux-gnu/15"))
@@ -195,7 +196,7 @@ class RootsTest(unittest.TestCase):
         environment = {"VCToolsInstallDir": f"{toolset / '14.44.35207'}\\"}
         toolchain_windows.require_toolset_headers(
             [str(toolset / "14.44.35207" / "include"), str(toolset / "14.44.35207" / "atlmfc" / "include"),
-             r"C:\Windows Kits\10\include\ucrt", str(TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM)],
+             r"C:\Windows Kits\10\include\ucrt", str(TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM)],
             environment)
         for other in (toolset / "14.43.34808" / "include", toolset / "14.43.34808" / "atlmfc" / "include"):
             with self.subTest(other=other), self.assertRaisesRegex(Refusal, "other than VCToolsInstallDir"):
@@ -212,14 +213,15 @@ class RootsTest(unittest.TestCase):
                 toolchain_windows.require_toolset_headers([str(link)], environment)
 
     def test_visual_studio_s_llvm_is_dropped_from_each_search_path_and_nothing_else_is_touched(self):
-        llvm = TOOLCHAIN.installation / toolchains.VISUAL_STUDIO_LLVM / "x64"
-        built = {"Path": f"{llvm / 'bin'};{host_api.SYSTEM32};", "INCLUDE": f"{llvm / 'include'};{host_api.SYSTEM32}",
+        llvm = TOOLCHAIN.installation / hosts.host_api.VISUAL_STUDIO_LLVM / "x64"
+        system = hosts.host_api.SYSTEM32
+        built = {"Path": f"{llvm / 'bin'};{system};", "INCLUDE": f"{llvm / 'include'};{system}",
                  "VCINSTALLDIR": str(llvm), "LIB": str(llvm / "lib")}
         self.assertEqual(toolchain_windows.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots),
-                         {"Path": f"{host_api.SYSTEM32};", "INCLUDE": str(host_api.SYSTEM32), "VCINSTALLDIR": str(llvm), "LIB": ""})
+                         {"Path": f"{system};", "INCLUDE": str(system), "VCINSTALLDIR": str(llvm), "LIB": ""})
 
     def test_an_entry_outside_the_roots_is_refused_before_llvm_filtering_can_resolve_it(self):
-        built = {"INCLUDE": f"{host_api.SYSTEM32};{FOREIGN}"}
+        built = {"INCLUDE": f"{hosts.host_api.SYSTEM32};{FOREIGN}"}
         with mock.patch.object(os.path, "realpath", side_effect=str) as resolve, self.assertRaises(Refusal) as refused:
             toolchain_windows.checked_without_other_llvm({}, built, TOOLCHAIN.installation, TOOLCHAIN.roots)
         self.assertIn(FOREIGN, str(refused.exception))
@@ -231,12 +233,12 @@ class RootsTest(unittest.TestCase):
         bare = programs.bare_environment()
         for name, path in itertools.product(toolchain_windows.SEARCH_PATHS, foreign):
             with self.subTest(name=name, path=path), self.assertRaises(Refusal) as refused:
-                toolchain_windows.check_search_paths(bare, {name: f"{host_api.SYSTEM32};{path}"}, TOOLCHAIN.roots)
+                toolchain_windows.check_search_paths(bare, {name: f"{hosts.host_api.SYSTEM32};{path}"}, TOOLCHAIN.roots)
             self.assertIn(path, str(refused.exception))
 
     def test_git_is_allowed_for_git_alone(self):
-        self.assertFalse(programs.is_inside(GIT, TOOLCHAIN.roots))
-        self.assertTrue(programs.is_inside(GIT, [GIT_ROOT]))
+        self.assertFalse(programs.is_inside(hosts.host_api.GIT, TOOLCHAIN.roots))
+        self.assertTrue(programs.is_inside(hosts.host_api.GIT, [hosts.host_api.GIT_ROOT]))
 
 
 if __name__ == "__main__":

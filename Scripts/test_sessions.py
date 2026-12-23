@@ -16,9 +16,6 @@ from programs import Refusal
 from sessions import Session
 from test_support import ScratchDirectory, accept_every_tool, posix_only
 
-if not hosts.IS_WINDOWS:
-    import posix_api
-
 
 def done_with(stdout: bytes = b"", stderr: bytes = b"", code: int = 0) -> subprocess.CompletedProcess[bytes]:
     return subprocess.CompletedProcess([], code, stdout, stderr)
@@ -41,7 +38,7 @@ class NativeRunTest(ScratchDirectory):
         self.assertEqual(command, ["/usr/bin/cmake", "--version"])
         self.assertEqual(set(environment), {"PATH", "LANG", "TMPDIR", "HOME", "ADDED"})
         self.assertEqual((environment["LANG"], environment["TMPDIR"]), ("C.UTF-8", "/tmp"))
-        self.assertEqual(environment["HOME"], str(posix_api.profile_directory()))
+        self.assertEqual(environment["HOME"], str(hosts.host_api.profile_directory()))
 
     def test_the_provisioned_bin_comes_before_the_host_s_on_the_search_path(self):
         _, environment = self.ran(["cmake"], {})
@@ -70,15 +67,17 @@ class NativeRunTest(ScratchDirectory):
                 self.assertRaises(sessions.BuildFailure):
             sessions.run_linux(["/usr/bin/true"], {})
 
-    def test_cmake_is_given_the_two_roots(self):
+    def test_cmake_is_given_the_compilers_roots_and_the_toolchain_s(self):
         given = builds.cmake_variables(Session("linux_gcc", mock.sentinel.toolchain))
         root = hosts.LINUX_SIDE.root
-        self.assertEqual(given, {toolchains.LLVM_VARIABLE: root, toolchains.GCC_VARIABLE: f"{root}/bin"})
+        self.assertEqual(given, {toolchains.LLVM_VARIABLE: root, toolchains.GCC_VARIABLE: f"{root}/bin",
+                                 "SKELETON_SOLVER_TOOLCHAIN": root})
 
     def test_only_the_window_s_three_variables_are_taken_from_the_caller(self):
         caller = {"DISPLAY": ":9", "XAUTHORITY": "/x", "XDG_RUNTIME_DIR": "/r", "OTHER": "no"}
         with mock.patch.dict(os.environ, caller):
-            self.assertEqual(sessions.window_variables(), {"DISPLAY": ":9", "XAUTHORITY": "/x", "XDG_RUNTIME_DIR": "/r"})
+            self.assertEqual(sessions.window_variables(),
+                             {"DISPLAY": ":9", "XAUTHORITY": "/x", "XDG_RUNTIME_DIR": "/r"})
 
     def test_a_window_variable_the_caller_lacks_is_left_out(self):
         with mock.patch.dict(os.environ, {"DISPLAY": ":9"}):

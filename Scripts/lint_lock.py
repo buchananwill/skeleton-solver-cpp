@@ -16,10 +16,9 @@ from functools import partial
 from pathlib import Path
 from typing import BinaryIO, NamedTuple, TypeVar
 
-from hosts import host_api
+import hosts
 from programs import Refusal
 
-LOCK_FOLDER = host_api.LOCK_FOLDER  # under the account's profile or home
 LOCK_FILE = "lint.lock"
 RECORD_FILE = "holder.txt"
 WAIT_SECONDS = 3600.0  # lint decision 91 (SSC.D310)
@@ -56,7 +55,7 @@ def read_holder(folder: Path) -> Holder | None:
         return None
     if not all(isinstance(field, str) and field.isprintable() and field for field in (holder.root, holder.since)):
         return None
-    return holder if host_api.creation_time(holder.process) == holder.created else None
+    return holder if hosts.host_api.creation_time(holder.process) == holder.created else None
 
 
 def write_record(folder: Path, holder: Holder | None) -> None:
@@ -85,9 +84,9 @@ def persisting(action: Callable[[], Result]) -> Result:
 
 def try_lock(handle: BinaryIO) -> bool:
     try:
-        host_api.take_lock(handle)
+        hosts.host_api.take_lock(handle)
     except OSError as error:
-        if error.errno not in host_api.LOCK_HELD_ERRORS:
+        if error.errno not in hosts.host_api.LOCK_HELD_ERRORS:
             raise Refusal(f"cannot take the lint lock: {error}") from error
         return False
     return True
@@ -112,12 +111,12 @@ def wait_for(handle: BinaryIO, folder: Path) -> None:
 def unlock(handle: BinaryIO) -> None:
     """Free the lock now: after a mere close, Windows does not say when it is free."""
     with contextlib.suppress(OSError):  # the close that follows frees it
-        host_api.free_lock(handle)
+        hosts.host_api.free_lock(handle)
 
 
 def lock_folder() -> Path:
     """Where the account's lock stands, which no environment variable moves."""
-    return host_api.profile_directory() / LOCK_FOLDER
+    return hosts.host_api.profile_directory() / hosts.host_api.LOCK_FOLDER
 
 
 @contextlib.contextmanager
@@ -132,7 +131,7 @@ def held(root: Path) -> Iterator[None]:
     with handle:
         wait_for(handle, folder)
         try:
-            created = host_api.creation_time(os.getpid())
+            created = hosts.host_api.creation_time(os.getpid())
             if created is None:
                 raise Refusal("this process's creation time cannot be read, so the lint lock cannot name its holder")
             since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

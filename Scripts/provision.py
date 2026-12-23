@@ -2,15 +2,13 @@
 decisions 6 to 11).
 
 Every download is named by URL and SHA-256 in `linux_toolchain.lock`, and checked before anything uses it. The toolchain
-is the conda prefix, with the wheels' tools and the crates' sources added. A conda prefix cannot be moved once installed,
-so the previous toolchain stands aside while the new one is installed in place, and comes back if that fails.
+is the conda prefix, with the wheels' tools and the crates' sources added. A conda prefix cannot be moved once
+installed, so the previous toolchain stands aside while the new one is installed in place, and comes back if that fails.
 """
 
 from __future__ import annotations
 
-import atexit
 import contextlib
-import functools
 import hashlib
 import http.client
 import shutil
@@ -22,16 +20,16 @@ import urllib.request
 import zipfile
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, NamedTuple
+from typing import NamedTuple
 
 import hosts
 import programs
-from hosts import host_api
 from programs import Refusal
-from toolchain_layout import (ASIDE_SUFFIX, IMGUI_SOURCE, LOCK_SUFFIX, SDL_SOURCE, SOURCES,
-                              STAMP_NAME, WHEELS, WORK_PREFIX, X64_TARGET, conda_triple)
+from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE, SOURCES, WHEELS, X64_TARGET, conda_triple
+from toolchain_provisioned import LOCK, STAMP_NAME, is_current, lock_digest, lock_file
 
-LOCK = Path(__file__).resolve().with_name("linux_toolchain.lock")
+ASIDE_SUFFIX = ".previous"
+WORK_PREFIX = "toolchain.new-"
 # Each crate's name, where its source lies in the unpacked crate, and where it goes.
 CRATE_SOURCES = {"sdl3-src": (Path("SDL"), SDL_SOURCE),
                  "dear-imgui-sys": (Path("third-party") / "cimgui" / "imgui", IMGUI_SOURCE)}
@@ -59,16 +57,6 @@ class Download(NamedTuple):
         return PurePosixPath(self.url).name
 
 
-# -- the lock ----------------------------------------------------------------------------------------------------------
-
-
-def lock_digest(lock: Path) -> str:
-    try:
-        return hashlib.sha256(lock.read_bytes()).hexdigest()
-    except OSError as error:
-        raise Refusal(f"the toolchain lock cannot be read: {error}") from error
-
-
 def read_lock(lock: Path) -> list[Download]:
     """Each download the lock names, in its order; every kind has at least one."""
     lines = [line for line in lock.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -82,49 +70,6 @@ def read_lock(lock: Path) -> list[Download]:
     if missing:
         raise Refusal(f"{lock.name} names no {' or '.join(sorted(missing))}")
     return downloads
-
-
-# -- the stamp ---------------------------------------------------------------------------------------------------------
-
-
-def is_current(root: Path, lock: Path) -> bool:
-    stamp = root / STAMP_NAME
-    return stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == lock_digest(lock)
-
-
-def require_current(root: Path, lock: Path = LOCK) -> None:
-    """Every other operation's first step: no operation provisions as a side effect (decision 11)."""
-    if not is_current(root, lock):
-        raise Refusal(f"no toolchain at {root} matches {lock.name}: run python Scripts/dev.py provision")
-
-
-def lock_file(root: Path) -> Path:
-    """The account's lock on the toolchain, which every worktree shares."""
-    return root.with_name(root.name + LOCK_SUFFIX)
-
-
-@functools.cache
-def held_for_use(root: Path) -> BinaryIO:
-    """The toolchain kept from being replaced while this process lives: the operating system frees the lock with it."""
-    handle = lock_file(root).open("a+b")
-    try:
-        host_api.share_lock(handle)
-    except OSError as error:
-        handle.close()
-        raise Refusal(f"provision is replacing the toolchain at {root}: {error}") from error
-    atexit.register(handle.close)
-    return handle
-
-
-def use_current(root: Path, lock: Path = LOCK) -> None:
-    """Hold the toolchain for this process, and refuse it unless it matches the lock, before and after the hold: a
-    provision can have replaced it in between."""
-    require_current(root, lock)
-    held_for_use(root)
-    require_current(root, lock)
-
-
-# -- fetching ----------------------------------------------------------------------------------------------------------
 
 
 def fetch(download: Download, folder: Path) -> Path:
@@ -169,9 +114,6 @@ def unpack_crate(path: Path, sources: Path) -> None:
     (sources / path.stem / within).rename(sources / destination)
 
 
-# -- installing --------------------------------------------------------------------------------------------------------
-
-
 def explicit_list(packages: Sequence[Path], path: Path) -> None:
     path.write_text("\n".join(["@EXPLICIT", *(each.as_uri() for each in packages)]) + "\n", encoding="utf-8")
 
@@ -192,7 +134,7 @@ def install_packages(micromamba: Path, packages: Sequence[Path], work: Path, roo
     explicit_list(packages, explicit)
     command = [micromamba, "create", "--no-rc", "--channel", "conda-forge", "--override-channels", "--offline", "--yes",
                "--root-prefix", work / "mamba-root", "--prefix", root, "--file", explicit]
-    done = programs.run(command, micromamba_environment(work), seconds=INSTALL_SECONDS)
+    done = programs.run(command, micromamba_environment(work), seconds=INSTALL_SECONDS, kill_on_close=True)
     programs.require_succeeded("micromamba", done)
 
 
@@ -271,7 +213,7 @@ def alone(root: Path) -> Iterator[None]:
     """The one provision of this account, with no operation holding the toolchain (`held_for_use`)."""
     with lock_file(root).open("a+b") as handle:
         try:
-            host_api.take_lock(handle)
+            hosts.host_api.take_lock(handle)
         except OSError as error:
             raise Refusal(f"the toolchain at {root} is in use, by another provision or a running operation: "
                           f"{error}") from error
@@ -310,4 +252,4 @@ def provision(root: Path, lock: Path = LOCK) -> None:
 
 
 def run() -> None:
-    provision(Path(hosts.LINUX_SIDE.root))
+    provision(hosts.PROVISIONED_ROOT)

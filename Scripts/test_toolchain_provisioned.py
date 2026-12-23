@@ -8,13 +8,14 @@ import stat
 from pathlib import Path
 from unittest import mock
 
+import host_toolchain
 import hosts
-import linux_side
 import provision
-import toolchains
+import toolchain_provisioned
 from programs import Refusal
 from test_support import ScratchDirectory, posix_only
-from toolchain_layout import CLANG_FORMAT, CLANG_TIDY, STAMP_NAME
+from toolchain_layout import CLANG_FORMAT, CLANG_TIDY
+from toolchain_provisioned import STAMP_NAME
 
 CLANG_SCRIPT = """#!/bin/sh
 case "$*" in
@@ -36,17 +37,18 @@ class ResolveTest(ScratchDirectory):
         super().setUp()
         self.target = self.root / "toolchain"
         self.target.mkdir()
-        (self.target / STAMP_NAME).write_text(hashlib.sha256(provision.LOCK.read_bytes()).hexdigest() + "\n",
-                                              encoding="utf-8")
+        digest = hashlib.sha256(toolchain_provisioned.LOCK.read_bytes()).hexdigest()
+        (self.target / STAMP_NAME).write_text(digest + "\n", encoding="utf-8")
         (self.target / "include").mkdir()
         (self.target / "lib" / "clang" / "22").mkdir(parents=True)
         self.clang("22.1.5", report_of(f" {self.target}/include"))
         self.tool(CLANG_FORMAT, "echo 'clang-format version 22.1.8'")
         self.tool(CLANG_TIDY, "echo 'LLVM version 22.1.8'")
         self.tool(Path("bin") / "g++", "echo 15.2.0")
-        patch = mock.patch.object(hosts, "LINUX_SIDE", linux_side.provisioned(self.target))
-        patch.start()
-        self.addCleanup(patch.stop)
+        for patch in (mock.patch.object(hosts, "LINUX_SIDE", hosts.provisioned_side(self.target)),
+                      mock.patch.object(hosts, "PROVISIONED_ROOT", self.target)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def tool(self, relative: Path, body: str) -> None:
         path = self.target / relative
@@ -62,13 +64,12 @@ class ResolveTest(ScratchDirectory):
 
     def refused(self, pattern: str) -> None:
         with self.assertRaisesRegex(Refusal, pattern):
-            toolchains.resolve()
+            host_toolchain.resolve()
 
     def test_a_matching_toolchain_resolves_with_its_tools_and_says_what_it_is(self):
-        found = toolchains.resolve()
+        found = host_toolchain.resolve()
         self.assertEqual(found.clang, self.target / "bin" / "clang++")
         self.assertEqual(found.clang_tidy, self.target / CLANG_TIDY)
-        self.assertEqual(found.installation, self.target)
         self.assertEqual(found.description, f"clang 22.1.5, clang-format and clang-tidy 22.1.8, GCC 15.2.0 "
                                             f"(provisioned at {self.target})")
 
@@ -106,12 +107,12 @@ class ResolveTest(ScratchDirectory):
         self.refused("/etc/clang/hostile.cfg")
 
     def test_another_process_replacing_the_toolchain_refuses_by_name(self):
-        provision.held_for_use.cache_clear()
+        toolchain_provisioned.held_for_use.cache_clear()
         with provision.alone(self.target):
             self.refused("provision is replacing the toolchain")
 
     def test_the_toolchain_in_use_is_refused_to_a_provision_that_would_replace_it(self):
-        toolchains.resolve()
+        host_toolchain.resolve()
         with self.assertRaisesRegex(Refusal, "is in use"), provision.alone(self.target):
             self.fail("the block ran")
-        provision.held_for_use.cache_clear()
+        toolchain_provisioned.held_for_use.cache_clear()

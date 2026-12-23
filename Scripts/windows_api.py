@@ -28,6 +28,7 @@ NODE_ROOT = PROGRAM_FILES / "nodejs"
 NODE = NODE_ROOT / "node.exe"
 WSL = SYSTEM32 / "wsl.exe"
 WINDOWS_LLVM = Path(rf"C:\Toolchains\llvm-{LLVM_VERSION}")
+VISUAL_STUDIO_LLVM = Path("VC") / "Tools" / "Llvm"  # under the installation: another LLVM
 LOCK_FOLDER = Path("AppData") / "Local" / "Temp" / "skeleton-solver-lint"  # under the account's profile
 LOCK_HELD_ERRORS = (errno.EACCES, errno.EDEADLK)  # what a lock that another handle holds reports
 
@@ -76,6 +77,15 @@ class ExtendedLimits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
     _fields_ = [("basic", BasicLimits), ("io_counters", ctypes.c_uint64 * 6), ("process_memory", ctypes.c_size_t),
                 ("job_memory", ctypes.c_size_t), ("peak_process_memory", ctypes.c_size_t),
                 ("peak_job_memory", ctypes.c_size_t)]
+
+
+def windows_llvm_tool(name: str) -> Path:
+    return WINDOWS_LLVM / "bin" / f"{name}.exe"
+
+
+def windows_other_llvms(installation: Path) -> list[str]:
+    """Visual Studio's LLVM, links followed, as the one other LLVM a Windows path may lead into."""
+    return [os.path.realpath(installation / VISUAL_STUDIO_LLVM)]
 
 
 def linux_path(path: Path) -> str:

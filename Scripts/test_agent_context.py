@@ -13,7 +13,8 @@ import dev
 import lint_files
 import programs
 from test_support import ScratchDirectory
-from toolchains import REPOSITORY, Verdict
+from toolchains import REPOSITORY
+from verdicts import Verdict
 
 SOURCE = "solver/src/arrival.h"
 SETTINGS = ".claude/settings.json"
@@ -298,7 +299,7 @@ class ValidateChangesTest(unittest.TestCase):
     def test_the_refusal_ends_the_operation_incomplete(self):
         self.listings = {"diff": ("Scripts/a.py",), "--cached": ("Scripts/a.py",), "ls-files": ()}
         printed = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-        with (mock.patch.object(dev.toolchains, "resolve"), contextlib.redirect_stdout(printed),
+        with (mock.patch.object(dev.host_toolchain, "resolve"), contextlib.redirect_stdout(printed),
               contextlib.redirect_stderr(io.TextIOWrapper(io.BytesIO(), encoding="utf-8"))):
             code = dev.main(["validate-changes"])
         printed.flush()

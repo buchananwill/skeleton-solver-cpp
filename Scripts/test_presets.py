@@ -13,7 +13,6 @@ from pathlib import Path
 
 import builds
 import cmake_cache
-import host_roster
 import hosts
 import gate_checks
 import gate_hosts
@@ -24,7 +23,7 @@ import programs
 import sessions
 import toolchains
 from test_support import ScratchDirectory, resolved_toolchain, windows_only
-from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE
+from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE, TOOLCHAIN_VARIABLE
 from toolchains import REPOSITORY
 
 TESTS = REPOSITORY / "tests"
@@ -97,7 +96,7 @@ class PresetFileTest(unittest.TestCase):
         for option in ("SDL_WAYLAND", "SDL_KMSDRM", "SDL_LIBTHAI", "SDL_LIBURING"):
             self.assertEqual(variables[option]["value"], "OFF", option)
         self.assertEqual(variables["SKELETON_SOLVER_VIEWER"]["value"], "ON")
-        root = f"$env{{{toolchains.LLVM_VARIABLE}}}"
+        root = f"$env{{{TOOLCHAIN_VARIABLE}}}"
         self.assertEqual(variables["CMAKE_PREFIX_PATH"], root)
         self.assertEqual(variables["FETCHCONTENT_SOURCE_DIR_SDL3"], f"{root}/{SDL_SOURCE.as_posix()}")
         self.assertEqual(variables["FETCHCONTENT_SOURCE_DIR_IMGUI"], f"{root}/{IMGUI_SOURCE.as_posix()}")
@@ -109,7 +108,7 @@ class ClangPresetTest(unittest.TestCase):
         variable = f"$env{{{toolchains.LLVM_VARIABLE}}}"
         self.assertLessEqual({"windows_llvm", "linux_llvm"}, set(presets))
         self.assertFalse({"vs_clang", "clang"} & set(presets))
-        for name in host_roster.PRESETS:
+        for name in hosts.PRESETS:
             with self.subTest(preset=name):
                 compiler = cache_variables(presets, name)["CMAKE_CXX_COMPILER"]
                 self.assertNotRegex(compiler, r"Tools/Llvm|/usr/bin/clang|Program Files/LLVM")
@@ -135,8 +134,8 @@ class ViewerPresetTest(unittest.TestCase):
     def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_each_host_has_a_viewer_beside_them(self):
         presets = declared_presets()
         visible = sorted(name for name, preset in presets.items() if not preset.get("hidden"))
-        self.assertEqual(visible, sorted([*host_roster.PRESETS, "windows_viewer", "linux_viewer"]))
-        for name in host_roster.PRESETS:
+        self.assertEqual(visible, sorted([*hosts.PRESETS, "windows_viewer", "linux_viewer"]))
+        for name in hosts.PRESETS:
             with self.subTest(preset=name):
                 self.assertTrue({self.OPTION, "CMAKE_C_COMPILER"}.isdisjoint(cache_variables(presets, name)))
 

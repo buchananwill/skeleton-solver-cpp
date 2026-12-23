@@ -14,14 +14,13 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest import mock
 
+import hosts
 import programs
-from hosts import IS_WINDOWS
-from hosts import host_api
-from programs import GIT, GIT_ROOT, Refusal
+from programs import Refusal
 from test_support import ScratchDirectory, junction, posix_only, windows_only
 from toolchains import REPOSITORY
 
-if IS_WINDOWS:
+if hosts.IS_WINDOWS:
     import windows_api
 
 LIMIT_SECONDS = 4  # the program's, within which its grandchild has to have started
@@ -68,8 +67,10 @@ class BareEnvironmentTest(unittest.TestCase):
     def test_this_host_holds_only_its_four_variables_and_none_of_the_caller_s(self):
         with mock.patch.dict(os.environ, {"PATH": "/hostile", "HOME": "/hostile", "TMPDIR": "/hostile"}):
             bare = programs.bare_environment()
-        self.assertEqual(bare, {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                                "LANG": "C.UTF-8", "TMPDIR": "/tmp", "HOME": str(host_api.profile_directory())})
+        home = hosts.host_api.profile_directory()
+        toolchain_bin = home / ".local/share/skeleton-solver/toolchain/bin"
+        self.assertEqual(bare, {"PATH": f"{toolchain_bin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                                "LANG": "C.UTF-8", "TMPDIR": "/tmp", "HOME": str(home)})
 
     @windows_only("Windows's variables")
     def test_holds_only_the_named_variables(self):
@@ -77,12 +78,12 @@ class BareEnvironmentTest(unittest.TestCase):
         self.assertEqual(set(bare), {"SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "ProgramFiles",
                                      "ProgramFiles(x86)", "ProgramW6432", "TEMP", "TMP", "PROCESSOR_ARCHITECTURE",
                                      "NUMBER_OF_PROCESSORS"})
-        self.assertEqual(bare["PATH"], str(host_api.SYSTEM32))
+        self.assertEqual(bare["PATH"], str(hosts.host_api.SYSTEM32))
 
 
 class RunningTest(unittest.TestCase):
     def test_a_program_that_fails_is_refused_with_what_it_said(self):
-        command = ([host_api.SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"] if IS_WINDOWS
+        command = ([hosts.host_api.SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"] if hosts.IS_WINDOWS
                    else ["/bin/sh", "-c", "echo broken >&2; exit 3"])
         with self.assertRaisesRegex(Refusal, "the probe failed: broken"):
             programs.run_or_refuse("the probe", command, programs.bare_environment())
@@ -114,23 +115,24 @@ class RunningTest(unittest.TestCase):
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
 
-    def ended_caller_leaves_no_program(self, end: Callable[[subprocess.Popen], None]) -> None:
+    def ended_caller_leaves_no_program(self, end: Callable[[subprocess.Popen], None],
+                                       call: str = "programs.run([sys.executable, '-c', sys.argv[2]], os.environ, "
+                                                   "kill_on_close=True)") -> None:
         with tempfile.TemporaryDirectory() as folder:
             told = Path(folder) / "pid"
             program = (f"import os, pathlib, time; pathlib.Path({str(told)!r}).write_text(str(os.getpid())); "
                        "time.sleep(60)")
-            caller = ("import os, sys; sys.path.insert(0, sys.argv[1]); import programs; "
-                      "programs.run([sys.executable, '-c', sys.argv[2]], os.environ, kill_on_close=True)")
+            caller = f"import os, sys; sys.path.insert(0, sys.argv[1]); import programs; {call}"
             command = [sys.executable, "-B", "-c", caller, str(REPOSITORY / "Scripts"), program]
             running = subprocess.Popen(command)
             try:
                 self.assertTrue(became(lambda: told.is_file() and told.read_text() != ""))
                 process = int(told.read_text())
-                self.assertIsNotNone(host_api.creation_time(process))
+                self.assertIsNotNone(hosts.host_api.creation_time(process))
             finally:
                 end(running)
                 running.wait()
-            self.assertTrue(became(lambda: host_api.creation_time(process) is None))
+            self.assertTrue(became(lambda: hosts.host_api.creation_time(process) is None))
 
     def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
         self.ended_caller_leaves_no_program(subprocess.Popen.kill)
@@ -138,6 +140,17 @@ class RunningTest(unittest.TestCase):
     @posix_only("the signal that ends a process here, which no handler answers")
     def test_a_terminated_caller_leaves_no_program_of_a_kill_on_close_run(self):
         self.ended_caller_leaves_no_program(subprocess.Popen.terminate)
+
+    @posix_only("a session off the terminal: its caller's end reaches it through the watcher alone")
+    def test_a_caller_ended_by_any_signal_leaves_no_program_of_a_stage_or_a_stream(self):
+        """A stage has no `kill_on_close`, as its helpers outlive it on Windows, and stops with its caller here."""
+        streamed = "programs.stream([sys.executable, '-c', sys.argv[2]], os.environ, '/')"
+        ran = "programs.run([sys.executable, '-c', sys.argv[2]], os.environ)"
+        hung_up = (lambda caller: caller.send_signal(signal.SIGHUP))
+        for call, end in ((ran, subprocess.Popen.kill), (ran, subprocess.Popen.terminate), (ran, hung_up),
+                          (streamed, subprocess.Popen.terminate)):
+            with self.subTest(call=call, end=end):
+                self.ended_caller_leaves_no_program(end, call)
 
     @posix_only("a tree here is a session off the terminal, so Ctrl-C reaches this process alone")
     def test_an_interrupt_during_parallel_runs_stops_them_and_starts_none_of_the_rest(self):
@@ -160,7 +173,7 @@ class RunningTest(unittest.TestCase):
                 running.kill()
                 running.wait()
             for name in (each.name for each in begun.iterdir()):
-                self.assertTrue(became(lambda: host_api.creation_time(int(name)) is None), name)
+                self.assertTrue(became(lambda: hosts.host_api.creation_time(int(name)) is None), name)
             self.assertLessEqual(len(list(begun.iterdir())), 2 * os.cpu_count())
 
     @windows_only("a job object's limit")
@@ -179,7 +192,7 @@ class RunningTest(unittest.TestCase):
         left = int(done.stdout)
         try:
             time.sleep(1)  # a job that stops what it holds does so as it closes, not at once
-            self.assertIsNotNone(host_api.creation_time(left))
+            self.assertIsNotNone(hosts.host_api.creation_time(left))
         finally:
             with contextlib.suppress(OSError):
                 os.kill(left, signal.SIGTERM)
@@ -188,7 +201,7 @@ class RunningTest(unittest.TestCase):
         for name, call in run_and_stream(sleeper(12), seconds=1):
             with self.subTest(name):
                 started = time.perf_counter()
-                with mock.patch.object(host_api, "stop_job"), \
+                with mock.patch.object(hosts.host_api, "stop_job"), \
                         mock.patch.object(programs, "STOP_SECONDS", 1), self.assertRaises(programs.Timeout):
                     call()
                 self.assertLess(time.perf_counter() - started, 8)
@@ -237,7 +250,7 @@ class RunningTest(unittest.TestCase):
 
     def test_git_joins_a_path_only_where_it_is_asked_for(self):
         environment = programs.with_git({"PATH": "first"})
-        self.assertEqual(environment["PATH"], f"first{os.pathsep}{GIT.parent}")
+        self.assertEqual(environment["PATH"], f"first{os.pathsep}{hosts.host_api.GIT.parent}")
 
 
 class ReachTest(ScratchDirectory):
@@ -249,7 +262,7 @@ class ReachTest(ScratchDirectory):
     def test_a_root_holds_itself_and_what_is_under_it(self):
         root = self.root / "root"
         self.assertTrue(programs.is_inside(root, [root]))
-        if IS_WINDOWS:
+        if hosts.IS_WINDOWS:
             self.assertTrue(programs.is_inside(str(root).upper() + "\\deeper\\file", [root]))
         else:
             self.assertTrue(programs.is_inside(root / "deeper" / "file", [root]))
@@ -267,8 +280,8 @@ class ReachTest(ScratchDirectory):
     def test_a_root_spelt_in_8_3_names_holds_what_it_holds_under_its_long_names(self):
         for path in (r"C:\PROGRA~1\Git\cmd\git.exe", r"c:\progra~1\git\cmd\git.exe"):
             with self.subTest(path=path):
-                self.assertTrue(programs.is_inside(path, [GIT_ROOT]))
-        self.assertFalse(programs.is_inside(r"C:\PROGRA~1\nodejs\node.exe", [GIT_ROOT]))
+                self.assertTrue(programs.is_inside(path, [hosts.host_api.GIT_ROOT]))
+        self.assertFalse(programs.is_inside(r"C:\PROGRA~1\nodejs\node.exe", [hosts.host_api.GIT_ROOT]))
 
     @posix_only("a symbolic link is what leads out here")
     def test_a_symbolic_link_is_followed(self):
@@ -286,7 +299,7 @@ class ReachTest(ScratchDirectory):
         with self.assertRaisesRegex(Refusal, "no such tool"):
             programs.require_tool(self.root / "clang.exe", [self.root])
         with self.assertRaisesRegex(Refusal, "outside the allowed roots"):
-            programs.require_tool(GIT, [Path(self.root)])
+            programs.require_tool(hosts.host_api.GIT, [Path(self.root)])
 
 
 if __name__ == "__main__":

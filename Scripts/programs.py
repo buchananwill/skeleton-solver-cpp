@@ -16,12 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TypeVar
 
-from hosts import host_api
+import hosts
 
-GIT_ROOT = host_api.GIT_ROOT
-GIT = host_api.GIT
-NODE_ROOT = host_api.NODE_ROOT
-NODE = host_api.NODE
 STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
 CLOSED_TREE = "ue-src"  # retired and closed to every agent (SSC.D51, SSC.D98)
 Item = TypeVar("Item")
@@ -63,7 +59,7 @@ def is_spelt_under(path: Path, root: Path) -> bool:
 
 def is_spelling_of(part: str, component: str, prefix: Path) -> bool:
     """Whether the part is the prefix's last component, by its long name or its 8.3 one."""
-    return part.casefold() == component.casefold() or part.casefold() == host_api.short_name(prefix).casefold()
+    return part.casefold() == component.casefold() or part.casefold() == hosts.host_api.short_name(prefix).casefold()
 
 
 def is_inside(path: str | Path, roots: Iterable[Path]) -> bool:
@@ -96,12 +92,12 @@ def require_tool(tool: Path, roots: Iterable[Path]) -> Path:
 
 
 def bare_environment() -> dict[str, str]:
-    return host_api.bare_environment()
+    return hosts.host_api.bare_environment()
 
 
 def with_git(environment: Mapping[str, str]) -> dict[str, str]:
     """The environment with Git's directory on its PATH, for a program that runs git by name."""
-    return dict(environment) | {"PATH": f"{environment['PATH']}{os.pathsep}{GIT.parent}"}
+    return dict(environment) | {"PATH": f"{environment['PATH']}{os.pathsep}{hosts.host_api.GIT.parent}"}
 
 
 @contextlib.contextmanager
@@ -112,20 +108,21 @@ def process_tree(arguments: Sequence[str] | str, seconds: float | None, kill_on_
 
     A job object on Windows and a session elsewhere holds the tree, so a grandchild whose parent has ended is stopped
     too. On Windows the program starts suspended, so that it starts nothing before the job holds it. With
-    `kill_on_close`, nothing of the tree outlives the block or this process.
+    `kill_on_close`, nothing of the tree outlives the block or this process; elsewhere a watcher also stops a tree whose
+    block this process's death ended, as the console's closing does on Windows.
     """
-    with host_api.job_object(kill_on_close) as job:
+    with hosts.host_api.job_object(kill_on_close) as job:
         # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
-        process = subprocess.Popen(arguments, **host_api.START_OPTIONS, **keywords)
+        process = subprocess.Popen(arguments, **hosts.host_api.START_OPTIONS, **keywords)
         try:
-            host_api.start_in_job(job, process)
+            hosts.host_api.start_in_job(job, process)
         except BaseException:
             process.kill()
             raise
         try:
             yield process
         except BaseException as stopped:
-            host_api.stop_job(job)
+            hosts.host_api.stop_job(job)
             with contextlib.suppress(subprocess.TimeoutExpired):
                 process.communicate(timeout=STOP_SECONDS)
             if isinstance(stopped, subprocess.TimeoutExpired):
@@ -173,7 +170,7 @@ def parallel_map(function: Callable[[Item], Result], items: Iterable[Item]) -> l
         try:
             return list(pool.map(function, items))
         except KeyboardInterrupt:
-            host_api.stop_on_interrupt(pool)
+            hosts.host_api.stop_on_interrupt(pool)
             raise
 
 
@@ -190,9 +187,9 @@ def output_of(done: subprocess.CompletedProcess[bytes]) -> str:
 
 
 def git(root: Path, *arguments: str) -> str:
-    require_tool(GIT, [GIT_ROOT])
-    done = run_or_refuse(f"git {' '.join(arguments)}", [GIT, "--no-optional-locks", "-C", root, *arguments],
-                         bare_environment())
+    require_tool(hosts.host_api.GIT, [hosts.host_api.GIT_ROOT])
+    command = [hosts.host_api.GIT, "--no-optional-locks", "-C", root, *arguments]
+    done = run_or_refuse(f"git {' '.join(arguments)}", command, bare_environment())
     # A file name that is not UTF-8 survives the round trip back to the file system.
     return done.stdout.decode("utf-8", errors="surrogateescape")
 

@@ -13,15 +13,15 @@ from unittest import mock
 import hosts
 import lint
 import lint_files
-import lint_host
 import lint_tidy
 import programs
 from lint_waivers import Waiver
 from test_support import ScratchDirectory, resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
-from lint_targets import TARGETS
-from toolchains import REPOSITORY, Toolchain, Verdict
+from toolchains import REPOSITORY, Toolchain
+from verdicts import Verdict
 
+TARGETS = hosts.LINT.targets
 TARGET = TARGETS[0]
 OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
 SOURCE = "solver/src/a.cpp"
@@ -246,14 +246,14 @@ class CustomCheckTest(ScratchRepository):
 
 class WindowSourcesTest(ScratchDirectory):
     def test_sources_a_build_fetched_stand_in_the_tree_that_is_linted(self):
-        with mock.patch.object(hosts, "LINT", lint_host.WINDOWS):
+        with mock.patch.object(hosts, "LINT", hosts.WINDOWS_LINT):
             self.assertEqual(lint_tidy.window_source_roots(self.root),
                              (self.root / "build/windows_viewer/_deps/sdl3-src",
                               self.root / "build/windows_viewer/_deps/imgui-src"))
 
     def test_provisioned_sources_stand_in_the_toolchain_whatever_tree_is_linted(self):
         toolchain = Path("/home/a/toolchain")
-        with mock.patch.object(hosts, "LINT", lint_host.provisioned(toolchain)):
+        with mock.patch.object(hosts, "LINT", hosts.provisioned_lint(toolchain)):
             self.assertEqual(lint_tidy.window_source_roots(self.root),
                              (toolchain / "sources/SDL3", toolchain / "sources/IMGUI"))
 

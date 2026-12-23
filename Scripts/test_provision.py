@@ -7,18 +7,25 @@ import hashlib
 import io
 import contextlib
 import stat
+import subprocess
+import sys
 import tarfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
 
+import hosts
 import provision
+import toolchain_provisioned
 from programs import Refusal
+from provision import ASIDE_SUFFIX, WORK_PREFIX
 from test_support import ScratchDirectory, posix_only
-from toolchain_layout import ASIDE_SUFFIX, CLANG_FORMAT, CLANG_TIDY, IMGUI_SOURCE, SDL_SOURCE, STAMP_NAME, WORK_PREFIX
+from toolchain_layout import CLANG_FORMAT, CLANG_TIDY, IMGUI_SOURCE, SDL_SOURCE
+from toolchain_provisioned import STAMP_NAME
 
-# It stands for micromamba: whatever the arguments, the prefix holds what the links need. The real one is never run here.
+# It stands for micromamba: whatever the arguments, the prefix holds what the links need. The real one never runs here.
 FAKE_MICROMAMBA = """#!/bin/sh
 while [ "$1" != "--prefix" ]; do shift; done
 mkdir -p "$2/bin"
@@ -32,6 +39,12 @@ mkdir -p "$2/partial"
 echo no solution >&2
 exit 3
 """
+# It says its own id, and stands for a long install.
+HANGING_MICROMAMBA = """#!/bin/sh
+echo $$ > '{told}'
+exec sleep 60
+"""
+LOOK_SECONDS = 20
 
 
 def digest_of(path: Path) -> str:
@@ -87,7 +100,8 @@ class ProvisionTest(ScratchDirectory):
 
     def beside_target(self) -> list[str]:
         """What stands in the target's folder, apart from the account's lock on it."""
-        return [path.name for path in self.target.parent.iterdir() if path != provision.lock_file(self.target)]
+        lock = toolchain_provisioned.lock_file(self.target)
+        return [path.name for path in self.target.parent.iterdir() if path != lock]
 
     def provisioned(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -195,6 +209,41 @@ class ProvisionTest(ScratchDirectory):
         self.assertEqual((self.target / "previous.marker").read_text(), "previous")
         self.assertFalse(aside.exists())
 
+    def test_a_toolchain_left_aside_with_nothing_at_the_target_comes_back_before_the_next_run(self):
+        """A run killed right after its rename: what stands aside is the one toolchain there is."""
+        self.provisioned()
+        aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
+        (self.target / "previous.marker").write_text("previous")
+        self.target.rename(aside)
+        self.write_lock(FAILING_MICROMAMBA)
+        with self.assertRaises(Refusal):
+            self.provisioned()
+        self.assertEqual((self.target / "previous.marker").read_text(), "previous")
+        self.assertTrue((self.target / STAMP_NAME).is_file())
+        self.assertFalse(aside.exists())
+
+    def test_a_killed_provision_leaves_no_micromamba_running_in_the_toolchain(self):
+        told = self.root / "micromamba.pid"
+        self.write_lock(HANGING_MICROMAMBA.format(told=told))
+        caller = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import provision; "
+                  "provision.provision(Path(sys.argv[2]), Path(sys.argv[3]))")
+        running = subprocess.Popen([sys.executable, "-B", "-c", caller, str(Path(provision.__file__).parent),
+                                    str(self.target), str(self.lock)], stdout=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + LOOK_SECONDS
+            while not (told.is_file() and told.read_text().strip()):
+                self.assertLess(time.monotonic(), deadline, "micromamba never started")
+                time.sleep(0.05)
+            process = int(told.read_text())
+            self.assertIsNotNone(hosts.host_api.creation_time(process))
+        finally:
+            running.kill()
+            running.wait()
+        deadline = time.monotonic() + LOOK_SECONDS
+        while hosts.host_api.creation_time(process) is not None:
+            self.assertLess(time.monotonic(), deadline, "micromamba outlived the provision")
+            time.sleep(0.05)
+
     def test_a_leftover_beside_a_whole_toolchain_is_removed_and_never_comes_back(self):
         self.provisioned()
         aside = self.target.with_name(self.target.name + ASIDE_SUFFIX)
@@ -251,7 +300,7 @@ class ProvisionTest(ScratchDirectory):
         with mock.patch.object(provision, "remove", failing), contextlib.redirect_stdout(printed):
             provision.provision(self.target, self.lock)
         self.assertIn("until the next provision removes it", printed.getvalue())
-        self.assertTrue(provision.is_current(self.target, self.lock))
+        self.assertTrue(toolchain_provisioned.is_current(self.target, self.lock))
 
     def test_a_killed_run_s_work_folder_is_swept_by_the_next_one_that_builds(self):
         self.target.parent.mkdir(parents=True)
@@ -281,15 +330,15 @@ class ProvisionTest(ScratchDirectory):
     def test_a_missing_or_other_stamp_is_refused_by_name_and_says_to_provision(self):
         pattern = r"matches linux_toolchain.lock: run python Scripts/dev.py provision"
         with self.assertRaisesRegex(Refusal, pattern):
-            provision.require_current(self.target, self.lock)
+            toolchain_provisioned.require_current(self.target, self.lock)
         self.target.mkdir(parents=True)
         (self.target / STAMP_NAME).write_text("another digest\n", encoding="utf-8")
         with self.assertRaisesRegex(Refusal, pattern):
-            provision.require_current(self.target, self.lock)
+            toolchain_provisioned.require_current(self.target, self.lock)
 
     def test_a_matching_stamp_is_accepted(self):
         self.provisioned()
-        provision.require_current(self.target, self.lock)
+        toolchain_provisioned.require_current(self.target, self.lock)
 
 
 class LockTest(ScratchDirectory):
@@ -309,10 +358,10 @@ class LockTest(ScratchDirectory):
 
     def test_a_lock_that_cannot_be_read_is_refused(self):
         with self.assertRaisesRegex(Refusal, "the toolchain lock cannot be read"):
-            provision.lock_digest(self.root / "absent.lock")
+            toolchain_provisioned.lock_digest(self.root / "absent.lock")
 
     def test_the_lock_holds_the_spec_s_versions_by_https_url_and_hash(self):
-        downloads = provision.read_lock(provision.LOCK)
+        downloads = provision.read_lock(toolchain_provisioned.LOCK)
         names = {each.name for each in downloads}
         for wanted in ("micromamba-2.9.0-", "gcc_impl_linux-64-15.2.0-", "gxx_impl_linux-64-15.2.0-",
                        "gcc_impl_linux-aarch64-15.2.0-", "gxx_impl_linux-aarch64-15.2.0-", "clang-22.1.5-",
