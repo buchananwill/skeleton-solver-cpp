@@ -258,6 +258,11 @@ spent worktrees (SSC.D265).
   587c7b5, while the wave is verified** (SSC.D497).
   - It carries node 9 unit 21's share and what the roadmap's node 1 row says the gate owes. Nodes 1, 4, 5, 6, 7 and 9
     wait on it.
+- **502. Wave 4 is merged into feature/standalone-solver, and the Opus audit deferred by SSC.D425 runs now, as nodes 7
+  and 9 are fully written.** Its range is 2715295 to the merge, split into two reviewers by module: `solver/` with its
+  tests, and the demo, the window and the lint and test tooling.
+  - The gate is built next, on its branch with the arc head merged in; its own `check-full` and `verify all` are the
+    closing sweep of nodes 7 and 9 (SSC.D427).
 
 ## Findings
 
@@ -266,3 +271,10 @@ spent worktrees (SSC.D265).
   a16289b, windows_clang_sanitised, 2026-12-23) Printed `parity 850 equal 849 excused 1 awaiting 357`.
   - It was on unit 23's branch with `check` passing. Unit 22's three whole-corpus suites each exceeded the 270 s limit
     in the same run, so their rows, the 59 known reds among them, are still unconfirmed.
+- **F141. Wave 4 is verified: 11,841 passed and 59 known reds on each of windows_msvc, windows_clang_sanitised and
+  linux_gcc_fma, the same 59 names as the manifest, with pictures identical, parity 849 equal and 1 excused of 850,
+  `viewer check` passing and `tooling` passing 604.** (the wave 4 verification of a195245, 2026-12-23) The 59 confirm
+  unit 22's scratch replay.
+  - The slowest suite is `skeleton.headless_demo` at 205.7 s of 270 under the sanitised preset with eight suites in
+    parallel; the rest are far under. It is the one to split or to unload if a run times out.
+  - Records: Saved/Reviews/w4-integration/record.txt.
