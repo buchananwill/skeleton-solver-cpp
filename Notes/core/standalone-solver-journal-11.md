@@ -305,3 +305,10 @@ spent worktrees (SSC.D265).
   - The slowest suite is `skeleton.headless_demo` at 205.7 s of 270 under the sanitised preset with eight suites in
     parallel; the rest are far under. It is the one to split or to unload if a run times out.
   - Records: Saved/Reviews/w4-integration/record.txt.
+- **F142. The gate's first full run passes fourteen presets with 11,854 passed and the manifest's 59 known reds, and
+  every stage but two; nodes 7 and 9 are not yet closed.** (the gate run on 962a5b3, 2026-12-23)
+  - `linux_gcc_exceptions_rtti` fails to build on GCC 15's `-Wnull-dereference` in two tests comparing vectors through
+    `EXPECT_EQ`.
+  - `plant_guard` reports `linux_gcc_fma without the guard's end: the smoke` as undetected, the risk the gate's draft
+    named.
+  - Records: Saved/Reviews/n1-gate/gate-run-3/.
