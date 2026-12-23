@@ -202,6 +202,8 @@ spent worktrees (SSC.D265).
   - A planted proof: a diff with known `low-entropy-design` violations, given to a fresh reviewer under the SOP, which
     must catch them. A receipt shows only that the rules were printed.
   - After each read-only role the lead confirms the tree is clean and at the same commit.
+  - **AMENDED by decision SSC.D525:** role.py <role> --receipt gives the hash with nothing printed, so a receipt shows
+    the role's text was current, not that it was printed. The planted sample is deleted after its one run (SSC.D524).
 - **519. The clang presets' binary tools come from the provisioned toolchain: the lock adds conda-forge's `llvm-tools`,
   and `lld` if CMake still finds a host one, at the nearest versions that resolve beside clang 22.1.5. Foundation 44's
   refusal of another LLVM is not narrowed on this host.** That refusal is what keeps Ubuntu's LLVM 18 out of a build,
@@ -248,6 +250,20 @@ spent worktrees (SSC.D265).
   before a merge to `main`.** `check-full` stays a stage inside `gate`, and can still be run alone. The user answered
   "Yes" to this question, which confirms the lead's reading of SSC.D514. This settles the disagreement between SSC.D359
   and `CLAUDE.md` on one side and foundation 36 and verification 5 on the other.
+- **524. Rulings on the SOP's first reviews: the five unconfirmed safety findings stand except that the planted sample
+  and its key are deleted from the repository.** SSC.D522 makes the proof a one-off and SSC.F148 records its result, so
+  `Scripts/sop_proof/` is dead code, which also answers the finding that its key is reachable through git.
+  - A role's rule applies to the delegate a brief names as that role, and not to a native agent or to an implementer
+    whose brief merely mentions another role.
+  - The lead compares a report's Receipt line with the current receipt taken in the same checkout.
+- **525. The SOP's first review cycle is closed and the branch merges to the arc: all 38 findings fixed or closed, and
+  three rebuttals upheld.** Upheld: `AGENTS.md` is outside the range and `review-format` already says how to get a
+  receipt; adopting `test_support` and `lint_proof` waits until the Linux port lets them import; and `role.py`'s
+  `newline="\n"` write is no copy of journal.py's, since the receipt hashes what it prints.
+  - The lead ran `test_role` and `test_review` (50 passing). `test_agent_context`'s `ValidateChangesTest` has not run:
+    it cannot import until the Linux port lands, when `dev.py tooling` covers it.
+  - No second review cycle: nothing here builds, and the Linux port's reviews exercise the SOP next. The user watches
+    for fragmentation (SSC.D522).
 
 ## Findings
 
