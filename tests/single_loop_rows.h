@@ -19,4 +19,6 @@ void add_step_limit_rows(std::vector<listed_case> const& listed);
 void add_named_deviation_rows(std::vector<listed_case> const& listed);
 // `parity.<name>`: what the parity check makes of a case's mark and differences.
 void add_parity_verdict_rows();
+// `skeleton.single_loop_demo_<feature>.<id>`: the solved scene of a green corpus step row draws as its replay does.
+void add_demo_rows(std::vector<listed_case> const& listed);
 }

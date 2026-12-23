@@ -2,6 +2,7 @@
 #include "corpus_read.h"
 #include "diagnostic_queries.h"
 #include "finding_lines.h"
+#include "outcome_checks.h"
 #include "single_loop_rows.h"
 #include "solve_case_list.h"
 #include "solved_listed_case.h"
@@ -20,7 +21,6 @@
 
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
-#include <skeleton_solver_oracle/outcome_comparison.h>
 #include <skeleton_solver_oracle/trace.h>
 #include <span>
 #include <string>
@@ -80,9 +80,8 @@ void check_first_snapshot(skeleton_solver_oracle::case_record const& record, ste
     actual.snapshots = {solved.snapshots.front()};
     stepped_solve_result expected = solved;
     expected.snapshots = {recorded.snapshots.front()};
-    expect_no_findings(skeleton_solver_oracle::find_outcome_differences(
-                           actual, skeleton_solver_oracle::case_record{.input = record.input, .outcome = expected}),
-                       "snapshot 0");
+    SCOPED_TRACE("snapshot 0");
+    expect_identical(actual, expected);
 }
 
 void check_first_boundary(listed_case const& listed, skeleton_solver_oracle::case_input const& input)

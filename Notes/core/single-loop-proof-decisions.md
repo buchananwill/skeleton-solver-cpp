@@ -209,7 +209,10 @@ tests/oracle/solve/index.txt
     | `skeleton.single_loop_diff_07_<feature>.<id>`, `skeleton.single_loop.diff_07.exhausted` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
     | `skeleton.single_loop.parity.<row>` | 7 | what the parity check makes of a planted mark and planted differences (22, 23) |
     | `skeleton.solve_invariants.exhibit_<row>` | 11 | each exhibit instrument of 19 on a sound graph and on planted breaches, as the rows that run it on a solve are red whatever it returns |
-    | `skeleton.single_loop.demo.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
+    | `skeleton.single_loop_demo_<feature>.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
+    | `skeleton.solve_comparison.<row>` | hand-written | what the outcome's comparison of 12 and the trace's report on planted differences |
+    | `skeleton.solve_invariants.<row>` | hand-written, beside the exhibits' | the soundness rules of 9 on a sound result and on planted breaches |
+    | `skeleton.wavefront_invariants.<row>` | hand-written | W1 to W4 on a sound state and on planted breaches |
     | `skeleton.solve_stages.<feature>.<row>` | hand-written | below |
 
     `find_unsoundness` is unchanged and still skips `unwound`. A NaN magnitude for a NaN travel (node 7 37) is upstream

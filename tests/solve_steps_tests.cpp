@@ -4,6 +4,7 @@
 #include "case_solve.h"
 #include "finding_lines.h"
 #include "listed_trace_comparison.h"
+#include "outcome_checks.h"
 #include "repeated_solve.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
@@ -48,7 +49,7 @@ void check_repeated_solves(skeleton_solver_oracle::case_input const& input, step
 // The stepped outcome with `plain` standing where its own result stands, so that one comparison reads both solves.
 [[nodiscard]] stepped_solve_outcome substitute_plain_result(stepped_solve_outcome const& outcome,
                                                             skeleton_solver::solve_outcome plain);
-void check_last_snapshot(skeleton_solver_oracle::case_input const& input, stepped_solve_result const& solved);
+void check_last_snapshot(stepped_solve_result const& solved);
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input);
 }
 
@@ -99,7 +100,7 @@ void check_step_row(listed_case const& listed)
     // A refusal has no snapshot and no trace.
     if (std::holds_alternative<stepped_solve_result>(outcome))
     {
-        check_last_snapshot(record->input, std::get<stepped_solve_result>(outcome));
+        check_last_snapshot(std::get<stepped_solve_result>(outcome));
         check_boundaries(listed, record->input);
     }
 }
@@ -107,14 +108,12 @@ void check_step_row(listed_case const& listed)
 void check_repeated_solves(skeleton_solver_oracle::case_input const& input, stepped_solve_outcome const& outcome)
 {
     expect_identical_second_solve(input, outcome);
-    skeleton_solver_oracle::case_record const first{.input = input, .outcome = outcome};
     skeleton_solver::solve_outcome plain = call_with_case_input(
         input, [](std::span<skeleton_solver::vector2 const> outline, skeleton_solver::solve_options const& options) {
             return skeleton_solver::solve_skeleton(outline, options);
         });
-    expect_no_findings(
-        skeleton_solver_oracle::find_outcome_differences(substitute_plain_result(outcome, std::move(plain)), first),
-        "solve_skeleton");
+    SCOPED_TRACE("solve_skeleton");
+    expect_identical(substitute_plain_result(outcome, std::move(plain)), outcome);
 }
 
 stepped_solve_outcome substitute_plain_result(stepped_solve_outcome const& outcome,
@@ -131,14 +130,13 @@ stepped_solve_outcome substitute_plain_result(stepped_solve_outcome const& outco
     return substituted;
 }
 
-void check_last_snapshot(skeleton_solver_oracle::case_input const& input, stepped_solve_result const& solved)
+void check_last_snapshot(stepped_solve_result const& solved)
 {
     ASSERT_FALSE(solved.snapshots.empty());
     stepped_solve_result ending_in_the_snapshot = solved;
     ending_in_the_snapshot.result.graph = solved.snapshots.back();
-    skeleton_solver_oracle::case_record const expected{.input = input, .outcome = solved};
-    expect_no_findings(skeleton_solver_oracle::find_outcome_differences(ending_in_the_snapshot, expected),
-                       "the last snapshot");
+    SCOPED_TRACE("the last snapshot");
+    expect_identical(ending_in_the_snapshot, solved);
 }
 
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input)
