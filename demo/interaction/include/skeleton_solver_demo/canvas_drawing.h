@@ -21,8 +21,8 @@ using not_drawn_count = skeleton_solver::strong_value<struct not_drawn_count_tag
 using paint_opacity = skeleton_solver::strong_value<struct paint_opacity_tag, double>;
 
 enum class id_labels { hidden, shown };
-enum class label_kind { id, removed };          // at is an id's bottom left and an x's centre
-enum class emphasis { none, selected, dimmed }; // dimmed: an earlier skeleton while the next solves
+enum class label_kind { id, removed, not_drawn }; // at is an x's centre and any other label's bottom left
+enum class emphasis { none, selected, dimmed };   // dimmed: an earlier skeleton while the next solves
 
 inline constexpr paint_opacity dimmed_opacity{0.6};
 

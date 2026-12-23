@@ -69,7 +69,8 @@ std::optional<vertex_box> find_hole_box(add_hole hole)
         return std::nullopt;
     }
     std::optional<vertex_box> const box = find_vertex_box(alone->loops.back().vertices);
-    bool const has_area = box && box->least.x < box->greatest.x && box->least.y < box->greatest.y;
+    bool const has_area =
+        box && box->least.value.x < box->greatest.value.x && box->least.value.y < box->greatest.value.y;
     return has_area ? box : std::nullopt;
 }
 
@@ -89,9 +90,9 @@ bool is_clear_inside_shape(solve_input const& input, vertex_box box)
         return false;
     }
     std::span<input_loop const> const holes = std::span{input.loops}.subspan(1);
-    bool const is_in_a_hole =
-        std::ranges::any_of(holes, [box](input_loop const& hole) { return is_enclosed(hole.vertices, box.least); });
-    return is_enclosed(input.loops.front().vertices, box.least) && !is_in_a_hole;
+    bool const is_in_a_hole = std::ranges::any_of(
+        holes, [box](input_loop const& hole) { return is_enclosed(hole.vertices, box.least.value); });
+    return is_enclosed(input.loops.front().vertices, box.least.value) && !is_in_a_hole;
 }
 
 bool is_touching_loop(std::vector<skeleton_solver::vector2> const& loop, vertex_box box)
@@ -103,15 +104,17 @@ bool is_touching_loop(std::vector<skeleton_solver::vector2> const& loop, vertex_
 bool is_touching_box(caller_segment edge, vertex_box box)
 {
     auto const [from, to] = edge;
-    bool const is_apart_across = (std::max)(from.x, to.x) < box.least.x || (std::min)(from.x, to.x) > box.greatest.x;
-    bool const is_apart_down = (std::max)(from.y, to.y) < box.least.y || (std::min)(from.y, to.y) > box.greatest.y;
+    bool const is_apart_across =
+        (std::max)(from.x, to.x) < box.least.value.x || (std::min)(from.x, to.x) > box.greatest.value.x;
+    bool const is_apart_down =
+        (std::max)(from.y, to.y) < box.least.value.y || (std::min)(from.y, to.y) > box.greatest.value.y;
     if (is_apart_across || is_apart_down)
     {
         return false;
     }
     std::array<double, 4> const sides{
-        get_side(edge, box.least), get_side(edge, {.x = box.greatest.x, .y = box.least.y}),
-        get_side(edge, box.greatest), get_side(edge, {.x = box.least.x, .y = box.greatest.y})};
+        get_side(edge, box.least.value), get_side(edge, {.x = box.greatest.value.x, .y = box.least.value.y}),
+        get_side(edge, box.greatest.value), get_side(edge, {.x = box.least.value.x, .y = box.greatest.value.y})};
     bool const is_all_before = std::ranges::all_of(sides, [](double side) { return side > 0; });
     bool const is_all_after = std::ranges::all_of(sides, [](double side) { return side < 0; });
     return !is_all_before && !is_all_after;

@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <imgui.h>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -53,6 +54,9 @@ struct gesture_row
 enum class hole_part { vertex, exterior_node, exterior_edge };
 
 inline constexpr double searched_every = 10; // canvas points between the places tried for a new hole
+// Canvas points: where the left column is clicked in search of a text field, and how far apart.
+inline constexpr double field_searched_across = 30;
+inline constexpr double field_searched_every = 8;
 inline constexpr key_press hole_key{.key = SDLK_H, .held = held_modifier::none};
 inline constexpr key_press fit_key{.key = SDLK_F, .held = held_modifier::none};
 inline constexpr key_press labels_key{.key = SDLK_I, .held = held_modifier::none};
@@ -85,10 +89,12 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 [[nodiscard]] std::optional<source_failure> find_dead_view_key(case_window& window);
 [[nodiscard]] std::optional<source_failure> find_dead_step_key(case_window& window);
 [[nodiscard]] std::optional<source_failure> find_lost_step(case_window& window);
+[[nodiscard]] std::optional<source_failure> focus_text_field(case_window& window);
+[[nodiscard]] std::optional<source_failure> find_acting_key_in_field(case_window& window);
 
 std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 {
-    std::array<gesture_row, 10> const rows{{
+    std::array<gesture_row, 11> const rows{{
         {.name = "armed click", .driven = find_unplaced_click},
         {.name = "H", .driven = find_unplaced_key},
         {.name = "double click", .driven = find_uninserted_vertex},
@@ -99,6 +105,7 @@ std::optional<source_failure> find_failed_gesture(std::string const& case_file)
         {.name = "view keys", .driven = find_dead_view_key},
         {.name = "step keys", .driven = find_dead_step_key},
         {.name = "step keys without a snapshot", .driven = find_lost_step},
+        {.name = "key in a text field", .driven = find_acting_key_in_field},
     }};
     for (gesture_row const& row : rows)
     {
@@ -416,9 +423,19 @@ std::optional<source_failure> find_dead_view_key(case_window& window)
     {
         return failed;
     }
+    skeleton_solver_demo::selection const clicked{skeleton_solver_demo::loop_vertex{
+        .loop = skeleton_solver::loop_index{0}, .vertex = skeleton_solver::input_vertex_index{0}}};
+    if (window.state.current.selected != clicked)
+    {
+        return source_failure{.message = "the click did not select the vertex"};
+    }
     if (std::optional<source_failure> failed = push_wheel(window))
     {
         return failed;
+    }
+    if (std::get<camera>(window.state.camera).scale.value == fitted)
+    {
+        return source_failure{.message = "the wheel did not zoom"};
     }
     if (std::optional<source_failure> failed = push_key(window, fit_key))
     {
@@ -481,6 +498,65 @@ std::optional<source_failure> find_lost_step(case_window& window)
     if (window.state.current.step != std::optional{snapshot_index{0}})
     {
         return source_failure{.message = "an arrow key erased the step of a session that shows no snapshot"};
+    }
+    return std::nullopt;
+}
+
+// Clicks down the left column until a text field takes the focus.
+std::optional<source_failure> focus_text_field(case_window& window)
+{
+    auto const scale = static_cast<double>(skeleton_solver_demo::detail::get_style_scale().value);
+    auto const height = static_cast<double>(ImGui::GetIO().DisplaySize.y);
+    for (int place = 0; place * field_searched_every * scale < height; ++place)
+    {
+        window_position const at{.x = field_searched_across * scale, .y = place * field_searched_every * scale};
+        if (std::optional<source_failure> failed = push_click(window, at))
+        {
+            return failed;
+        }
+        // Dear ImGui says that a field wants text one frame after it takes the focus.
+        if (std::optional<source_failure> failed = draw_frame(window))
+        {
+            return failed;
+        }
+        if (ImGui::GetIO().WantTextInput)
+        {
+            return std::nullopt;
+        }
+    }
+    return source_failure{.message = "no click on the left column focused a text field"};
+}
+
+// Delete takes no vertex while a text field has the focus, and takes it once Escape has let the field go (viewer 23).
+std::optional<source_failure> find_acting_key_in_field(case_window& window)
+{
+    if (std::optional<source_failure> failed = focus_text_field(window))
+    {
+        return failed;
+    }
+    std::size_t const vertices = count_outline(window.state);
+    skeleton_solver_demo::select_element(
+        window.state.current, skeleton_solver_demo::loop_vertex{.loop = skeleton_solver::loop_index{0},
+                                                                .vertex = skeleton_solver::input_vertex_index{0}});
+    if (std::optional<source_failure> failed = push_key(window, delete_key))
+    {
+        return failed;
+    }
+    if (count_outline(window.state) != vertices)
+    {
+        return source_failure{.message = "Delete took a vertex while a text field had the focus"};
+    }
+    if (std::optional<source_failure> failed = push_key(window, escape_key))
+    {
+        return failed;
+    }
+    if (std::optional<source_failure> failed = push_key(window, delete_key))
+    {
+        return failed;
+    }
+    if (count_outline(window.state) != vertices - 1)
+    {
+        return source_failure{.message = "Delete took no vertex once the text field let go"};
     }
     return std::nullopt;
 }

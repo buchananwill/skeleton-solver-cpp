@@ -40,6 +40,7 @@ inline constexpr png_suffix opened_frame{".opened.png"};
 
 [[nodiscard]] frame_result drive_to_dragged_frame(std::string const& case_file, std::string const& png_file);
 [[nodiscard]] bool is_hidden(sdl_host const& host);
+[[nodiscard]] bool is_resizable(sdl_host const& host);
 [[nodiscard]] bool has_two_values(frame_image const& frame);
 [[nodiscard]] std::optional<source_failure> find_failed_row();
 [[nodiscard]] std::optional<source_failure> find_failed_frames(std::string const& case_file,
@@ -53,6 +54,11 @@ inline constexpr png_suffix opened_frame{".opened.png"};
 bool is_hidden(sdl_host const& host)
 {
     return (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_HIDDEN) != 0;
+}
+
+bool is_resizable(sdl_host const& host)
+{
+    return (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_RESIZABLE) != 0;
 }
 
 bool has_two_values(frame_image const& frame)
@@ -101,6 +107,10 @@ frame_result drive_to_dragged_frame(std::string const& case_file, std::string co
         return std::get<source_failure>(opened);
     }
     auto& window = std::get<case_window>(opened);
+    if (!is_resizable(window.host))
+    {
+        return source_failure{.message = "the window cannot be resized"};
+    }
     if (std::optional<source_failure> failed = draw_hidden_solved_frames(window))
     {
         return *failed;

@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
+#include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/selection.h>
@@ -26,6 +27,7 @@
 namespace skeleton_solver_demo::detail
 {
 inline constexpr double id_offset_right_and_up = 6;
+inline constexpr double count_inset = 6; // from the canvas's left and top
 
 void append_index_labels(canvas_drawing& drawing, canvas_composition const& composed);
 void append_vertex_labels(canvas_drawing& drawing, canvas_composition const& composed, shown_solve solve);
@@ -50,6 +52,16 @@ void append_labels(canvas_drawing& drawing, canvas_composition const& composed)
     append_node_ids(drawing, composed);
     append_exterior_edge_ids(drawing, composed, *composed.current_solve);
     append_interior_edge_ids(drawing, composed);
+}
+
+void append_not_drawn_label(canvas_drawing& drawing)
+{
+    if (drawing.not_drawn.value > 0)
+    {
+        drawing.labels.push_back({.at = {.x = count_inset, .y = count_inset + label_font_size.value},
+                                  .kind = label_kind::not_drawn,
+                                  .text = "not drawn " + std::to_string(drawing.not_drawn.value)});
+    }
 }
 
 void append_index_labels(canvas_drawing& drawing, canvas_composition const& composed)

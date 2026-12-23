@@ -98,7 +98,9 @@ void preview_edit(session& changed, edit change)
     }
     else
     {
+        // The case is edited from here, so nothing is listed against its record (demo 11 and 12).
         changed.selected = followed;
+        changed.differences.clear();
     }
 }
 

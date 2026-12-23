@@ -93,7 +93,13 @@ std::vector<refusal_choice_row> make_refusal_choice_rows()
                      .loop = std::nullopt,
                      .index = input_edge_index{1},
                      .detail = "no loop"},
-         .expected = "none"},
+         .expected = "edge 0 1"},
+        {.name = "with_a_vertex_index_and_no_loop",
+         .refusal = {.kind = refusal_kind::non_finite_vertex,
+                     .loop = std::nullopt,
+                     .index = input_vertex_index{2},
+                     .detail = "no loop"},
+         .expected = "vertex 0 2"},
     };
 }
 

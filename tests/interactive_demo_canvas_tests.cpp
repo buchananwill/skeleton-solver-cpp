@@ -165,6 +165,7 @@ void check_not_drawn()
     graph.edges[5].target = skeleton_solver::node_id{99};
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(record));
     EXPECT_EQ(drawing.not_drawn.value, 5);
+    EXPECT_EQ(describe_labels(drawing), (described_texts{"not drawn 5 6,18"}));
     EXPECT_EQ(drawing.strokes.size(), 4U);
     EXPECT_TRUE(drawing.fill.empty());
 }
@@ -240,6 +241,7 @@ void check_refused_unknown_element()
                                                .detail = {}});
     EXPECT_TRUE(describe_class(edge, skeleton_solver_demo::element_class::mark).empty());
     EXPECT_EQ(edge.not_drawn.value, 1);
+    EXPECT_EQ(describe_labels(edge), (described_texts{"not drawn 1 6,18"}));
     skeleton_solver_demo::canvas_drawing const vertex =
         compose_refused(make_canvas_record(), {.kind = skeleton_solver::refusal_kind::non_finite_vertex,
                                                .loop = skeleton_solver::loop_index{0},
@@ -258,6 +260,7 @@ void check_refused_nothing()
                                                .detail = {}});
     EXPECT_TRUE(describe_class(drawing, skeleton_solver_demo::element_class::mark).empty());
     EXPECT_EQ(drawing.not_drawn.value, 0);
+    EXPECT_TRUE(drawing.labels.empty());
 }
 
 void check_without_outcome()

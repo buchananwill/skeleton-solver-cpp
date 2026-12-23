@@ -124,23 +124,25 @@ selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported)
 
 void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused)
 {
-    if (!refused.loop)
+    bool const is_nothing_named = !refused.loop && !refused.index;
+    if (is_nothing_named)
     {
         selected = std::monostate{};
+        return;
     }
-    else if (!refused.index)
+    // An index with no loop named is the outline's, as the canvas marks it.
+    skeleton_solver::loop_index const loop = refused.loop.value_or(skeleton_solver::loop_index{0});
+    if (!refused.index)
     {
-        selected = *refused.loop;
+        selected = loop;
     }
     else if (std::holds_alternative<skeleton_solver::input_vertex_index>(*refused.index))
     {
-        selected =
-            loop_vertex{.loop = *refused.loop, .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)};
+        selected = loop_vertex{.loop = loop, .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)};
     }
     else
     {
-        selected =
-            loop_edge{.loop = *refused.loop, .edge = std::get<skeleton_solver::input_edge_index>(*refused.index)};
+        selected = loop_edge{.loop = loop, .edge = std::get<skeleton_solver::input_edge_index>(*refused.index)};
     }
 }
 }

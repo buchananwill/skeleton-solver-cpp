@@ -1,10 +1,13 @@
+#include "graph_fixtures.h"
 #include "interactive_demo_canvas_fixtures.h"
 #include "interactive_demo_rows.h"
 #include "interactive_demo_session_rows.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/element_ids.h>
+#include <skeleton_solver/graph.h>
 #include <skeleton_solver/input_refusal.h>
+#include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
 
@@ -12,6 +15,7 @@
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_oracle/case_record.h>
 #include <string>
 #include <vector>
 
@@ -70,8 +74,12 @@ std::vector<selection_row> make_selection_rows()
          .chosen = skeleton_solver::edge_id{2},
          .step = std::nullopt,
          .expected = {"outline 300,100 300,300 selected"}},
+        {.name = "node_born_later_in_the_result",
+         .chosen = skeleton_solver::node_id{5},
+         .step = std::nullopt,
+         .expected = {"skeleton 150,250 selected"}},
         {.name = "node_not_in_this_step",
-         .chosen = skeleton_solver::node_id{9},
+         .chosen = skeleton_solver::node_id{5},
          .step = skeleton_solver_demo::snapshot_index{0},
          .expected = {}},
     };
@@ -79,7 +87,10 @@ std::vector<selection_row> make_selection_rows()
 
 void check_selection(selection_row const& row)
 {
-    skeleton_solver_demo::session shown = make_recorded_session(make_canvas_record());
+    skeleton_solver_oracle::case_record record = make_canvas_record();
+    // Node 5 is the result's alone: no snapshot holds it.
+    get_stepped(record).result.graph.nodes.push_back(make_node({.x = 1, .y = 1}));
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     skeleton_solver_demo::show_step(shown, row.step);
     skeleton_solver_demo::select_element(shown, row.chosen);
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(shown);
