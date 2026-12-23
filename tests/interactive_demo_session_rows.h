@@ -43,6 +43,9 @@ inline constexpr int result_mark = 99;
 // The square, refused for too few vertices of its outline.
 [[nodiscard]] skeleton_solver_oracle::case_record make_too_few_vertices_record();
 
+// The session of an opened case that the person has switched to show as recorded.
+[[nodiscard]] skeleton_solver_demo::session make_recorded_session(skeleton_solver_oracle::case_record const& record);
+
 // Moving this vertex of loop 0 to the point.
 [[nodiscard]] skeleton_solver_demo::edit make_move(int vertex, skeleton_solver::vector2 position);
 // The square of the edit rows, with this vertex of its outline at the point.

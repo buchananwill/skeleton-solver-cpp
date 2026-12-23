@@ -343,8 +343,9 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
 28. **All fifteen presets are configured, built, tested and smoke-run, and `check` runs on the snapshot**; the gate
     holds each one's name and mode, so a deleted or switched preset fails, as does another clang on either host (SSC.D18).
 29. **A result is a report, for the test operation and the gate alike** (SSC.D64): both delete all old reports first
-    and then run CTest with `--no-tests=error --output-on-failure --test-output-truncation head`. A crash, abort, early
-    exit, timeout or sanitizer stop publishes none, so it fails every test of its suite and is never a known red.
+    and then run CTest with `--no-tests=error --output-on-failure --test-output-truncation head --parallel 8` (amended
+    by SSC.D499). A crash, abort, early exit, timeout or sanitizer stop publishes none, so it fails every test of its
+    suite and is never a known red.
 30. **A configuration holds when the executable's list, the manifest and the reports have the same unique names**, each
     unmarked test completed without failure, and each known red has a failure and an issue note that exists and
     contains its name (scope 35). A missing report or test, a skip, a disabled test and a leaked environment fail,

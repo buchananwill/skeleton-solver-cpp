@@ -1,4 +1,5 @@
 #include "inspection_lines.h"
+#include "kept_selection.h"
 #include "loop_site.h"
 #include "point_text.h"
 #include "shown_result.h"
@@ -15,6 +16,7 @@
 #include <optional>
 #include <skeleton_solver_demo/index_lookup.h>
 #include <skeleton_solver_demo/inspection.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/number_field.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
@@ -43,7 +45,7 @@ inspection_lines inspect(session const& shown, skeleton_solver::loop_index selec
     input_loop const& held = input.loops[*at];
     inspection_lines lines{"loop " + std::to_string(selected.value), "vertices " + std::to_string(held.vertices.size()),
                            "weights " + std::to_string(held.weights.size())};
-    auto const result = find_shown_result(shown);
+    auto const result = find_current_result(shown);
     auto const map = result ? find_element(result->get().loop_maps, *at) : std::nullopt;
     if (map)
     {
@@ -85,7 +87,7 @@ inspection_lines inspect(session const& shown, loop_edge selected)
 
 void append_vertex_node_line(session const& shown, loop_vertex selected, inspection_lines& lines)
 {
-    auto const result = find_shown_result(shown);
+    auto const result = find_current_result(shown);
     if (!result)
     {
         return;
@@ -115,7 +117,7 @@ std::string make_weight_text(input_loop const& held, element_slot edge)
 
 void append_solved_edge_lines(session const& shown, loop_edge selected, inspection_lines& lines)
 {
-    auto const result = find_shown_result(shown);
+    auto const result = find_current_result(shown);
     if (!result)
     {
         return;
@@ -137,6 +139,7 @@ void append_solved_edge_lines(session const& shown, loop_edge selected, inspecti
 
 std::vector<std::string> compose_inspection(session const& shown)
 {
-    return std::visit([&shown](auto selected) { return detail::inspect(shown, selected); }, shown.selected);
+    selection const inspected = is_solving(shown) ? detail::drop_graph_selection(shown.selected) : shown.selected;
+    return std::visit([&shown](auto selected) { return detail::inspect(shown, selected); }, inspected);
 }
 }

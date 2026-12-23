@@ -154,3 +154,11 @@ informational ones, no interior edge that is not culled ends at its own source, 
 - `apps/building-shell/tests/holed-grid-fuzz.test.ts`, red by design for draw 129, as upstream's note states; it was
   not run here.
 - `packages/core/tests/straight-skeleton/holed-guard.test.ts`, green on the guard for K2 and its rotated sibling.
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound_roster.family.exhibits_seed_795`

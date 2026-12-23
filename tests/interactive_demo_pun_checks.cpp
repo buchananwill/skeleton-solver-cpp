@@ -1,3 +1,4 @@
+#include "../demo/interaction/src/solve_boxes.h"
 #include "pun_check.h"
 #include "replay_source.h"
 
@@ -6,6 +7,7 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/input_file.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/located_failure.h>
 #include <skeleton_solver_demo/number_field.h>
 #include <skeleton_solver_demo/opened_input.h>
@@ -14,6 +16,9 @@
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_input.h>
+#include <skeleton_solver_demo/solve_stepped.h>
+#include <skeleton_solver_demo/solve_worker.h>
+#include <skeleton_solver_demo/solved_outcome.h>
 #include <skeleton_solver_demo/text_file.h>
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::input_loop, vertices, weights);
@@ -78,8 +83,8 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::zoom_by_wheel));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_canvas));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::map_to_caller));
 
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::session, history, preview, previewed, opened, origin, step,
-                             selected);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::session, history, preview, previewed, opened, first, requested,
+                             solved, differences, origin, step, selected);
 
 // A constructor's address cannot be taken, so its parameters are written out.
 SKELETON_SOLVER_CHECK_PARAMETERS(void(skeleton_solver_demo::solve_input const&));
@@ -94,6 +99,9 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_step));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::show_origin));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_element));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::select_diagnostic));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::note_solve_request));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::take_solved_outcome));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::update_solve));
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::opened_input, shown, kind, listed);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::entered_floor, value);
@@ -102,3 +110,11 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::find_vertex_posi
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::holds_edge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::find_weight));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_replay_case_path));
+
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::solved_outcome, generation, outcome);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::solve_worker, boxes, newest, thread);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::solve_request, generation, input);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::detail::solve_boxes, guard, requested, request, result);
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::solve_stepped));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::request_solve));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::poll_solve));

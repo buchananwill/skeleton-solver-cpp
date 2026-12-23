@@ -1,0 +1,21 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+// Which rows a case of the corpus or the families has (single-loop proof decisions 7, 11 and 17). No index says that
+// a record is refused or unsound, and reading every record to register the rows would cost each suite's process the
+// whole corpus: the refused are listed by id, and the unsound are the soundness rows the manifest marks known red.
+namespace skeleton_solver_tests::detail
+{
+struct listed_case;
+
+// Every row the test manifest marks known red, or none and a test failure.
+[[nodiscard]] std::vector<std::string> list_known_red_rows();
+// A step row: the case's bits, or its refusal, are a green test's expectation.
+[[nodiscard]] bool has_step_row(listed_case const& listed, std::vector<std::string> const& known_reds);
+// A soundness row: every solved single-loop case but `unwound`.
+[[nodiscard]] bool has_soundness_row(listed_case const& listed);
+// Every solved single-loop case, `unwound` included.
+[[nodiscard]] bool is_solved_single_loop(listed_case const& listed);
+}

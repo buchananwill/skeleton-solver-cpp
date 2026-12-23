@@ -10,6 +10,7 @@
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/solve_input.h>
+#include <skeleton_solver_demo/solved_outcome.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <skeleton_solver_oracle/case_record.h>
 #include <string>
@@ -20,6 +21,9 @@ namespace skeleton_solver_demo
 {
 using snapshot_index = skeleton_solver::strong_value<struct snapshot_index_tag, std::size_t>;
 using shown_outcome = std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_outcome const>>;
+// The generations of a session's first request of the worker and of the request for the input as shown.
+using first_generation = skeleton_solver::strong_value<struct first_generation_tag, solve_generation>;
+using requested_generation = skeleton_solver::strong_value<struct requested_generation_tag, solve_generation>;
 
 enum class shown_origin { solved, recorded };
 
@@ -57,12 +61,17 @@ struct session
     std::optional<solve_input> preview;                        // a drag in progress
     std::optional<edit> previewed;                             // the edit that made the preview, held with it
     std::optional<skeleton_solver_oracle::case_record> opened; // a replayed case, whole
-    shown_origin origin{};                                     // the person's choice, see get_shown_origin
-    std::optional<snapshot_index> step;                        // empty: the result
+    std::optional<first_generation> first;
+    std::optional<requested_generation> requested; // empty from each change of the input
+    std::optional<solved_outcome> solved;          // the newest to arrive, current or earlier
+    std::vector<std::string> differences;          // a current solved against opened
+    shown_origin origin{};                         // the person's choice, see get_shown_origin
+    std::optional<snapshot_index> step;            // empty: the result
     selection selected;
 };
 
 [[nodiscard]] session make_session(solve_input const& input);
+// The record's input, shown as solved until the person switches to the record (demo 10).
 [[nodiscard]] session make_replay_session(skeleton_solver_oracle::case_record const& record);
 [[nodiscard]] std::variant<session, source_failure> open_session(std::string const& path);
 
@@ -71,7 +80,8 @@ struct session
 // The record where the opened case is unedited and the origin is recorded, else solved: an edit hides the record and
 // an undo to the first state brings it back (demo 10 and 11).
 [[nodiscard]] shown_origin get_shown_origin(session const& shown);
-// Nothing where no outcome is shown: before node 7 that is any input but an opened case's own, shown as recorded.
+// The record where it is shown as recorded, else the newest live outcome to arrive, which may be of an earlier input
+// (worker 16); nothing where there is neither.
 [[nodiscard]] shown_outcome get_shown_outcome(session const& shown);
 // The shown step's graph, or the result's where the step names no snapshot; nothing for a refusal or no outcome.
 [[nodiscard]] std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown);
@@ -94,8 +104,8 @@ void show_step(session& changed, std::optional<snapshot_index> step);
 void show_origin(session& changed, shown_origin origin);
 void select_element(session& changed, selection element);
 // The element of the shown result's diagnostic at this place, selected at the result, or nothing where it names none.
-// A place the shown result does not hold changes nothing.
+// A place the shown result does not hold changes nothing, as does every place while solving.
 void select_diagnostic(session& changed, std::size_t place);
-// The vertex or edge a shown refusal names, else its loop, else nothing.
+// The vertex or edge a shown refusal names, else its loop, else nothing; while solving it changes nothing.
 void select_refusal(session& changed);
 }

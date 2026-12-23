@@ -74,3 +74,11 @@ by hand:
 - `packages/core/tests/straight-skeleton/along-edge-jitter.test.ts`, whose header records that cells of this family are
   wrong with the stage off. Its sampled cells do not include this one.
 - `packages/core/tests/straight-skeleton/jitter-helpers.ts`, the construction and the hand-derived skeleton.
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound_roster.family.exhibits_collinear_samples`

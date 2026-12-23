@@ -5,6 +5,7 @@
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/opened_input.h>
 #include <skeleton_solver_demo/session.h>
+#include <skeleton_solver_demo/solve_worker.h>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <utility>
 
@@ -14,6 +15,7 @@ viewer_state make_viewer_state(session const& opened, opening_kind opened_as, ca
 {
     return viewer_state{
         .current = opened,
+        .worker = start_solve_worker(),
         .camera = opened_as,
         .canvas = canvas_size{},
         .origin = screen_origin{},

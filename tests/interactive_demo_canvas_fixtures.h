@@ -6,6 +6,7 @@
 
 namespace skeleton_solver
 {
+struct diagnostic;
 struct input_refusal;
 struct stepped_solve_result;
 }
@@ -44,17 +45,21 @@ using described_texts = std::vector<std::string>;
 [[nodiscard]] skeleton_solver_oracle::case_record make_clipped_record();
 
 [[nodiscard]] skeleton_solver::stepped_solve_result& get_stepped(skeleton_solver_oracle::case_record& record);
+// A causality violation of the offset oracle at edge 4.
+[[nodiscard]] skeleton_solver::diagnostic make_edge_violation(std::string detail);
 // The drawing on that canvas with its labels hidden.
 [[nodiscard]] skeleton_solver_demo::canvas_drawing compose_plain(skeleton_solver_demo::session const& shown);
 [[nodiscard]] skeleton_solver_demo::canvas_drawing compose_refused(skeleton_solver_oracle::case_record record,
                                                                    skeleton_solver::input_refusal refusal);
 
 // Each stroke as `<class> <x1>,<y1> <x2>,<y2>` and each dot as `<class> <x>,<y>`, rounded to integers, in the drawing's
-// order and with ` selected` after one that is.
+// order and with ` selected` or ` dimmed` after one that is.
 [[nodiscard]] described_texts describe_strokes(skeleton_solver_demo::canvas_drawing const& drawing);
 [[nodiscard]] described_texts describe_dots(skeleton_solver_demo::canvas_drawing const& drawing);
 // Each label as `<text> <x>,<y>`, a removed vertex's with ` removed` after it.
 [[nodiscard]] described_texts describe_labels(skeleton_solver_demo::canvas_drawing const& drawing);
+// The labels of the drawing on that canvas with them shown.
+[[nodiscard]] described_texts list_labels(skeleton_solver_demo::session const& shown);
 // The strokes and dots of one class, strokes first.
 [[nodiscard]] described_texts describe_class(skeleton_solver_demo::canvas_drawing const& drawing,
                                              skeleton_solver_demo::element_class drawn_as);

@@ -32,11 +32,15 @@ shown_origin get_shown_origin(session const& shown)
 
 shown_outcome get_shown_outcome(session const& shown)
 {
-    if (!shown.opened.has_value() || get_shown_origin(shown) != shown_origin::recorded)
+    if (shown.opened && get_shown_origin(shown) == shown_origin::recorded)
+    {
+        return std::cref(shown.opened->outcome);
+    }
+    if (!shown.solved)
     {
         return std::nullopt;
     }
-    return std::cref(shown.opened->outcome);
+    return std::cref(shown.solved->outcome);
 }
 
 std::optional<std::reference_wrapper<skeleton_solver::graph const>> get_shown_graph(session const& shown)
@@ -73,7 +77,7 @@ void select_element(session& changed, selection element)
 void select_diagnostic(session& changed, std::size_t place)
 {
     std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_result const>> const stepped =
-        detail::find_shown<skeleton_solver::stepped_solve_result>(changed);
+        detail::find_current<skeleton_solver::stepped_solve_result>(changed);
     if (!stepped || place >= stepped->get().result.diagnostics.size())
     {
         return;
@@ -85,7 +89,7 @@ void select_diagnostic(session& changed, std::size_t place)
 void select_refusal(session& changed)
 {
     std::optional<std::reference_wrapper<skeleton_solver::input_refusal const>> const refused =
-        detail::find_shown<skeleton_solver::input_refusal>(changed);
+        detail::find_current<skeleton_solver::input_refusal>(changed);
     if (!refused)
     {
         return;

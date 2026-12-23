@@ -29,7 +29,7 @@ namespace detail
 canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels)
 {
     detail::canvas_composition const composed = detail::make_composition(shown, view);
-    canvas_drawing drawing{.ground = detail::get_ground(composed.solve),
+    canvas_drawing drawing{.ground = detail::get_ground(composed.current_solve),
                            .fill = fill_even_odd(get_input(shown), view),
                            .strokes = {},
                            .dots = {},
@@ -52,13 +52,15 @@ namespace detail
 {
 canvas_composition make_composition(session const& shown, canvas_view view)
 {
-    std::optional<shown_solve> const solve = find_shown_solve(shown);
+    std::optional<shown_solve> const skeleton = find_shown_solve(shown);
+    std::optional<shown_solve> const current = find_current_solve(shown);
     return {.view = view,
-            .solve = solve,
+            .current_solve = current,
+            .is_earlier = skeleton.has_value() && !current.has_value(),
             .input_lines = make_input_lines(get_input(shown), view),
             .input_points = make_input_points(get_input(shown), view),
-            .graph_edges = solve ? make_graph_lines(*solve, view) : drawn_edges{},
-            .graph_nodes = solve ? make_graph_nodes(get_graph(*solve), view) : std::vector<graph_node>{}};
+            .graph_edges = skeleton ? make_graph_lines(*skeleton, view) : drawn_edges{},
+            .graph_nodes = skeleton ? make_graph_nodes(get_graph(*skeleton), view) : std::vector<graph_node>{}};
 }
 
 region_ground get_ground(std::optional<shown_solve> solve)

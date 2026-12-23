@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <skeleton_solver_demo/inspection.h>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/report_line.h>
 #include <skeleton_solver_demo/report_lines.h>
 #include <skeleton_solver_demo/session.h>
@@ -23,6 +24,7 @@ void append_diagnostic_lines(std::vector<skeleton_solver::diagnostic> const& dia
                              std::vector<report_line>& lines);
 void append_known_defect_line(session const& shown, skeleton_solver_oracle::case_roster listed,
                               std::vector<report_line>& lines);
+void append_difference_lines(session const& shown, std::vector<report_line>& lines);
 
 void append_removed_line(session const& shown, std::vector<report_line>& lines)
 {
@@ -41,6 +43,14 @@ void append_known_defect_line(session const& shown, skeleton_solver_oracle::case
     if (is_known_defect_record)
     {
         lines.push_back({.text = "known defect case, shown as recorded", .selects = std::monostate{}});
+    }
+}
+
+void append_difference_lines(session const& shown, std::vector<report_line>& lines)
+{
+    for (std::string const& difference : shown.differences)
+    {
+        lines.push_back({.text = "differs from record: " + difference, .selects = std::monostate{}});
     }
 }
 
@@ -68,11 +78,11 @@ void append_diagnostic_lines(std::vector<skeleton_solver::diagnostic> const& dia
 std::vector<report_line> compose_report(session const& shown, skeleton_solver_oracle::case_roster listed)
 {
     auto const outcome = get_shown_outcome(shown);
-    if (!outcome)
+    if (is_solving(shown) || !outcome)
     {
-        return {report_line{.text = "not solved", .selects = std::monostate{}}};
+        return {report_line{.text = "solving", .selects = std::monostate{}}};
     }
-    auto const result = detail::find_shown_result(shown);
+    auto const result = detail::find_current_result(shown);
     bool const is_refusal = !result;
     report_target const outcome_press = is_refusal ? report_target{refusal_place{}} : report_target{std::monostate{}};
     std::vector<report_line> lines{report_line{.text = make_outcome_line(outcome->get()), .selects = outcome_press}};
@@ -82,6 +92,7 @@ std::vector<report_line> compose_report(session const& shown, skeleton_solver_or
     {
         detail::append_diagnostic_lines(result->get().diagnostics, lines);
     }
+    detail::append_difference_lines(shown, lines);
     return lines;
 }
 }

@@ -1,4 +1,5 @@
 #include "kept_selection.h"
+#include "record_differences.h"
 #include "replay_source.h"
 
 #include <optional>
@@ -20,28 +21,22 @@ namespace detail
 [[nodiscard]] bool has_same_text(solve_input const& left, solve_input const& right);
 // The selection as it stood before the preview, which is the committed input's.
 [[nodiscard]] selection get_selection_before_preview(session const& shown);
+// A session with this one state of input, before any request of a solve.
+[[nodiscard]] session make_session_of(solve_input const& input,
+                                      std::optional<skeleton_solver_oracle::case_record> opened);
+// Selects what still stands of the followed selection, makes the next update ask for the input as shown, and drops what
+// was compared with the outcome of the one before (worker 12).
+void record_input_change(session& changed, selection followed);
 }
 
 session make_session(solve_input const& input)
 {
-    return {.history = edit_history{input},
-            .preview = std::nullopt,
-            .previewed = std::nullopt,
-            .opened = std::nullopt,
-            .origin = shown_origin::solved,
-            .step = std::nullopt,
-            .selected = selection{}};
+    return detail::make_session_of(input, std::nullopt);
 }
 
 session make_replay_session(skeleton_solver_oracle::case_record const& record)
 {
-    return {.history = edit_history{make_solve_input(record.input)},
-            .preview = std::nullopt,
-            .previewed = std::nullopt,
-            .opened = record,
-            .origin = shown_origin::recorded,
-            .step = std::nullopt,
-            .selected = selection{}};
+    return detail::make_session_of(make_solve_input(record.input), record);
 }
 
 std::variant<session, source_failure> open_session(std::string const& path)
@@ -83,7 +78,7 @@ void make_edit(session& changed, edit change)
     }
     selection const followed = detail::follow_edit(changed.selected, change, *edited);
     changed.history.commit(std::move(*edited), change);
-    changed.selected = detail::drop_graph_selection(followed);
+    detail::record_input_change(changed, followed);
 }
 
 void preview_edit(session& changed, edit change)
@@ -95,9 +90,16 @@ void preview_edit(session& changed, edit change)
     }
     bool const is_changed = !detail::has_same_text(get_input(changed), *edited);
     selection const followed = detail::follow_edit(detail::get_selection_before_preview(changed), change, *edited);
-    changed.selected = is_changed ? detail::drop_graph_selection(followed) : followed;
     changed.preview = std::move(edited);
     changed.previewed = change;
+    if (is_changed)
+    {
+        detail::record_input_change(changed, followed);
+    }
+    else
+    {
+        changed.selected = followed;
+    }
 }
 
 void commit_preview(session& changed)
@@ -129,7 +131,16 @@ void cancel_preview(session& changed)
     selection const restored = detail::get_selection_before_preview(changed);
     changed.preview.reset();
     changed.previewed.reset();
-    changed.selected = is_changed ? detail::drop_graph_selection(restored) : restored;
+    if (is_changed)
+    {
+        detail::record_input_change(changed, restored);
+    }
+    else
+    {
+        // An outcome that arrived during the preview is still current and was not compared then (demo 11 and 12).
+        changed.selected = restored;
+        changed.differences = detail::find_record_differences(changed);
+    }
 }
 
 void undo_edit(session& changed)
@@ -140,8 +151,8 @@ void undo_edit(session& changed)
     {
         return;
     }
-    changed.selected = detail::drop_graph_selection(
-        detail::follow_edit_back(changed.selected, *taken_back, changed.history.get_current()));
+    detail::record_input_change(changed,
+                                detail::follow_edit_back(changed.selected, *taken_back, changed.history.get_current()));
 }
 
 void redo_edit(session& changed)
@@ -152,12 +163,34 @@ void redo_edit(session& changed)
     {
         return;
     }
-    changed.selected =
-        detail::drop_graph_selection(detail::follow_edit(changed.selected, *made_again, changed.history.get_current()));
+    detail::record_input_change(changed,
+                                detail::follow_edit(changed.selected, *made_again, changed.history.get_current()));
 }
 
 namespace detail
 {
+session make_session_of(solve_input const& input, std::optional<skeleton_solver_oracle::case_record> opened)
+{
+    return {.history = edit_history{input},
+            .preview = std::nullopt,
+            .previewed = std::nullopt,
+            .opened = std::move(opened),
+            .first = std::nullopt,
+            .requested = std::nullopt,
+            .solved = std::nullopt,
+            .differences = {},
+            .origin = shown_origin::solved,
+            .step = std::nullopt,
+            .selected = selection{}};
+}
+
+void record_input_change(session& changed, selection followed)
+{
+    changed.selected = drop_graph_selection(followed);
+    changed.requested.reset();
+    changed.differences.clear();
+}
+
 bool has_same_text(solve_input const& left, solve_input const& right)
 {
     return format_solve_input(left) == format_solve_input(right);

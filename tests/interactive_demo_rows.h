@@ -13,6 +13,8 @@ void add_number_field_rows();
 void add_replay_rows();
 void add_edit_rows();
 void add_session_rows();
+void add_solved_rows();
+void add_comparison_rows();
 void add_panel_query_rows();
 void add_inspection_rows();
 void add_mapping_rows();
@@ -27,4 +29,7 @@ void add_canvas_case_rows();
 void add_canvas_rows();
 void add_canvas_selection_rows();
 void add_numbering_label_rows();
+void add_solve_stepped_rows();
+void add_worker_rows();
+void add_dimmed_rows();
 }

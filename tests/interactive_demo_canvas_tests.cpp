@@ -1,5 +1,6 @@
 #include "interactive_demo_canvas_fixtures.h"
 #include "interactive_demo_rows.h"
+#include "interactive_demo_session_rows.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -65,13 +66,13 @@ void check_failed_ground_step()
 {
     skeleton_solver_oracle::case_record record = make_canvas_record();
     get_stepped(record).first_failed_snapshot = std::size_t{0};
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     EXPECT_EQ(compose_plain(shown).ground, skeleton_solver_demo::region_ground::plain);
     skeleton_solver_demo::show_step(shown, skeleton_solver_demo::snapshot_index{0});
     EXPECT_EQ(compose_plain(shown).ground, skeleton_solver_demo::region_ground::failed);
 
     get_stepped(record).first_failed_snapshot = std::size_t{1};
-    skeleton_solver_demo::session beyond = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session beyond = make_recorded_session(record);
     skeleton_solver_demo::show_step(beyond, skeleton_solver_demo::snapshot_index{0});
     EXPECT_EQ(compose_plain(beyond).ground, skeleton_solver_demo::region_ground::plain);
 }
@@ -84,7 +85,7 @@ void check_newly_targeted_step()
     skeleton_solver::graph second = stepped.snapshots[0];
     second.edges[5].target = skeleton_solver::node_id{4};
     stepped.snapshots.push_back(second);
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     skeleton_solver_demo::show_step(shown, skeleton_solver_demo::snapshot_index{1});
     EXPECT_EQ(describe_class(compose_plain(shown), skeleton_solver_demo::element_class::newly_targeted),
               (described_texts{"new 100,100 200,200"}));
@@ -100,7 +101,7 @@ void check_stubs()
     stepped.snapshots[0].edges[5].basis = {.x = 0, .y = 1};
     stepped.snapshots[0].edges[6].basis = {.x = 3, .y = 0};
     stepped.snapshots[0].edges[7].basis = {.x = std::numeric_limits<double>::quiet_NaN(), .y = 0};
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     skeleton_solver_demo::show_step(shown, skeleton_solver_demo::snapshot_index{0});
     EXPECT_EQ(describe_class(compose_plain(shown), skeleton_solver_demo::element_class::open),
               (described_texts{"open 100,100 100,76", "open 300,100", "open 300,300"}));
@@ -109,14 +110,8 @@ void check_stubs()
 void check_painting_order()
 {
     skeleton_solver_oracle::case_record record = make_canvas_record();
-    get_stepped(record).result.diagnostics = {
-        {.kind = skeleton_solver::diagnostic_kind::causality_violation,
-         .detail = {},
-         .causality = skeleton_solver::causality_detail{.oracle = skeleton_solver::causality_oracle::offset,
-                                                        .element_id = skeleton_solver::edge_id{4},
-                                                        .magnitude = 1}}};
-    skeleton_solver_demo::canvas_drawing const drawing =
-        compose_plain(skeleton_solver_demo::make_replay_session(record));
+    get_stepped(record).result.diagnostics = {make_edge_violation({})};
+    skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(record));
     EXPECT_EQ(describe_strokes(drawing),
               (described_texts{"outline 100,300 100,100", "outline 100,100 300,100", "outline 300,100 300,300",
                                "outline 300,300 100,300", "skeleton 100,300 200,200", "skeleton 100,100 200,200",
@@ -130,8 +125,7 @@ void check_painting_order()
 // not drawn and not counted.
 void check_clipping()
 {
-    skeleton_solver_demo::canvas_drawing const drawing =
-        compose_plain(skeleton_solver_demo::make_replay_session(make_clipped_record()));
+    skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(make_clipped_record()));
     EXPECT_EQ(describe_class(drawing, skeleton_solver_demo::element_class::skeleton),
               (described_texts{"skeleton 100,100 400,160", "skeleton 300,100 400,133", "skeleton 300,300 400,267",
                                "skeleton 600,200"}));
@@ -146,8 +140,7 @@ void check_far_ends()
     skeleton_solver::graph& graph = get_stepped(record).result.graph;
     graph.nodes[0].position = {.x = -1e20, .y = 2};
     graph.nodes[4].position = {.x = 1e20, .y = 2};
-    skeleton_solver_demo::canvas_drawing const drawing =
-        compose_plain(skeleton_solver_demo::make_replay_session(record));
+    skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(record));
     EXPECT_EQ(describe_strokes(drawing),
               (described_texts{"outline 100,300 100,100", "outline 100,100 300,100", "outline 300,100 300,300",
                                "outline 300,300 100,300", "skeleton 0,200 400,200", "skeleton 100,100 400,100",
@@ -155,7 +148,7 @@ void check_far_ends()
 
     skeleton_solver_oracle::case_record slanted = make_canvas_record();
     get_stepped(slanted).result.graph.nodes[4].position = {.x = 1e20, .y = -1e20};
-    EXPECT_EQ(describe_strokes(compose_plain(skeleton_solver_demo::make_replay_session(slanted))),
+    EXPECT_EQ(describe_strokes(compose_plain(make_recorded_session(slanted))),
               (described_texts{"outline 100,300 100,100", "outline 100,100 300,100", "outline 300,100 300,300",
                                "outline 300,300 100,300", "skeleton 100,300 200,400", "skeleton 100,100 400,400",
                                "skeleton 300,100 400,200", "skeleton 300,300 400,400"}));
@@ -170,8 +163,7 @@ void check_not_drawn()
     skeleton_solver::graph& graph = get_stepped(record).result.graph;
     graph.interior_edges[0].edge_id = skeleton_solver::edge_id{99};
     graph.edges[5].target = skeleton_solver::node_id{99};
-    skeleton_solver_demo::canvas_drawing const drawing =
-        compose_plain(skeleton_solver_demo::make_replay_session(record));
+    skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(record));
     EXPECT_EQ(drawing.not_drawn.value, 5);
     EXPECT_EQ(drawing.strokes.size(), 4U);
     EXPECT_TRUE(drawing.fill.empty());
@@ -187,7 +179,7 @@ void check_diagnostic_marks()
                                                         .element_id = skeleton_solver::node_id{4},
                                                         .magnitude = 1}},
         {.kind = skeleton_solver::diagnostic_kind::step_failure, .detail = {}, .causality = std::nullopt}};
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(record);
+    skeleton_solver_demo::session shown = make_recorded_session(record);
     EXPECT_EQ(describe_class(compose_plain(shown), skeleton_solver_demo::element_class::mark),
               (described_texts{"mark 200,200"}));
     skeleton_solver_demo::show_step(shown, skeleton_solver_demo::snapshot_index{0});
@@ -271,7 +263,6 @@ void check_refused_nothing()
 void check_without_outcome()
 {
     skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(make_canvas_record());
-    skeleton_solver_demo::show_origin(shown, skeleton_solver_demo::shown_origin::solved);
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(shown);
     EXPECT_EQ(drawing.strokes.size(), 4U);
     EXPECT_EQ(drawing.dots.size(), 4U);

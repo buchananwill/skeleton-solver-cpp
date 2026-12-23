@@ -57,8 +57,8 @@ std::optional<source_failure> find_missing_canvas_colour(frame_image const& imag
         {.name = "background", .colour = skeleton_solver_demo::background_colour},
         {.name = "region",
          .colour = skeleton_solver_demo::get_region_colour(skeleton_solver_demo::region_ground::plain)},
-        {.name = "skeleton edge",
-         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::skeleton)},
+        {.name = "unresolved edge",
+         .colour = skeleton_solver_demo::get_colour(skeleton_solver_demo::element_class::unresolved)},
     }};
     std::vector<std::uint32_t> const pixels = get_canvas_pixels(image, state);
     for (stated_colour const& stated : colours)
@@ -75,16 +75,12 @@ std::optional<source_failure> find_missing_canvas_colour(frame_image const& imag
 
 std::optional<source_failure> find_unbounded_paint(std::string const& case_file)
 {
-    case_window_result opened = open_case_window(case_file);
+    case_window_result opened = open_solved_window(case_file);
     if (std::holds_alternative<source_failure>(opened))
     {
         return std::get<source_failure>(opened);
     }
     auto& window = std::get<case_window>(opened);
-    if (std::optional<source_failure> failed = draw_settled_frames(window))
-    {
-        return failed;
-    }
     skeleton_solver_demo::loop_vertex const first{.loop = skeleton_solver::loop_index{0},
                                                   .vertex = skeleton_solver::input_vertex_index{0}};
     skeleton_solver_demo::make_edit(
@@ -93,7 +89,7 @@ std::optional<source_failure> find_unbounded_paint(std::string const& case_file)
             .vertex = first, .position = skeleton_solver::vector2{.x = typed_coordinate, .y = typed_coordinate}});
     skeleton_solver_demo::select_element(window.state.current, first);
     window.state.labels = skeleton_solver_demo::id_labels::shown;
-    if (std::optional<source_failure> failed = draw_frame(window))
+    if (std::optional<source_failure> failed = draw_solved_frames(window))
     {
         return failed;
     }

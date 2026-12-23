@@ -34,7 +34,7 @@ void add_origin_rows()
 
 void check_recorded_origin_refused_for_an_edited_case()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_origin(shown, shown_origin::solved);
     EXPECT_EQ(shown.origin, shown_origin::solved);
     EXPECT_FALSE(get_shown_mark(shown).has_value());
@@ -56,7 +56,7 @@ void check_recorded_origin_refused_without_an_opened_case()
 
 void check_origin_switch_keeps_step_and_selection()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{1});
     skeleton_solver_demo::select_element(shown, skeleton_solver::node_id{7});
     skeleton_solver_demo::show_origin(shown, shown_origin::solved);
@@ -70,7 +70,7 @@ void check_origin_switch_keeps_step_and_selection()
 // An edit leaves the person's choice as it was and shows solved, and undoing to the first state shows the choice again.
 void check_shown_origin_is_derived_from_the_state()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     EXPECT_EQ(skeleton_solver_demo::get_shown_origin(shown), shown_origin::recorded);
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = 5, .y = 6}));
     EXPECT_EQ(shown.origin, shown_origin::recorded);

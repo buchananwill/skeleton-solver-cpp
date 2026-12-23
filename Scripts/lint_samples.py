@@ -421,6 +421,65 @@ FRAMEWORK_WAIVER = Waiver(
     "GoogleTest's RegisterTest adopts the factory's raw testing::Test*, so no form of CPS.R73 can return it.")
 
 
+UNSIGNED_OPTIONAL_SOURCE = """#include <cstddef>
+#include <optional>
+
+using edge_total = std::optional<std::size_t>;
+
+[[nodiscard]] edge_total read_total(std::size_t count);
+[[nodiscard]] std::optional<int> read_signed();
+[[nodiscard]] std::optional<bool> read_flag();
+[[nodiscard]] edge_total widen_total(std::optional<unsigned> count);
+void reset_total(edge_total& kept, edge_total other);
+
+edge_total read_total(std::size_t count)
+{
+    return count == 0U ? edge_total{std::nullopt} : edge_total{count};
+}
+
+std::optional<int> read_signed()
+{
+    return 1;
+}
+
+std::optional<bool> read_flag()
+{
+    return 1;
+}
+
+edge_total widen_total(std::optional<unsigned> count)
+{
+    return count;
+}
+
+void reset_total(edge_total& kept, edge_total other)
+{
+    kept.emplace(0U);
+    kept = 0U;
+    kept = other;
+    kept = {};
+}
+"""
+
+DUPLICATE_TYPE_HEADER = """#pragma once
+
+namespace skeleton_solver::detail
+{
+struct input_line
+{
+    int number{};
+};
+}
+"""
+NUMBERED_TYPE_SOURCE = """namespace skeleton_solver::detail
+{
+struct numbered_line
+{
+    int number{};
+};
+}
+"""
+
 # -- the samples -------------------------------------------------------------------------------------------------------
 
 
@@ -597,6 +656,18 @@ def safety_samples() -> Iterator[Sample]:
     yield Sample("CSAFE.R23", "google-readability-casting", "int f(double x) { return (int)x; }")
     yield Sample("CSAFE.R23", "clang-diagnostic-implicit-int-float-conversion",
                  "#include <cstdint>\ndouble f(std::int64_t x) { return x; }")
+    # The forms that have broken an MSVC build (braces, an alias, a designated field and an assignment), then the others
+    # that convert in the same header: a signed variable, emplace and a signed optional.
+    for violating in ("auto f() { return std::optional<std::size_t>{1}; }",
+                      "using total = std::optional<std::size_t>;\nauto f() { return total{1}; }",
+                      "struct row { std::optional<std::size_t> first; };\nrow f() { return row{.first = 0}; }",
+                      "void f(std::optional<std::size_t>& first) { first = 0; }",
+                      "std::optional<unsigned> f(int value) { return value; }",
+                      "void f(std::optional<std::size_t>& first) { first.emplace(1); }",
+                      "std::optional<std::size_t> f(std::optional<int> value) { return value; }",
+                      "void f(std::optional<std::size_t>& first, std::optional<int> value) { first = value; }"):
+        yield Sample("CSAFE.R23", "custom-signed-to-unsigned-optional",
+                     f"#include <cstddef>\n#include <optional>\n{violating}", conforming=UNSIGNED_OPTIONAL_SOURCE)
     yield Sample("CSAFE.R24", "bugprone-infinite-loop",
                  "int f(int n) { int i = 0; int sum = 0; while (i < n) { ++sum; } return sum; }")
     yield Sample("CSAFE.R24", "clang-analyzer-security.FloatLoopCounter",
@@ -692,6 +763,10 @@ def defect_samples() -> Iterator[Sample]:
     yield Sample(COLLISIONS, "misc-definitions-in-headers", "#pragma once\nint f() { return 1; }", path=HEADER_PATH)
     yield Sample(COLLISIONS, "skeleton-pragma-once", "int f();", conforming=PRAGMA_ONCE_SOURCE, path=HEADER_PATH)
     yield Sample(COLLISIONS, "skeleton-pragma-once", "#pragma once\n", path=GUARD)
+    yield Sample(COLLISIONS, "skeleton-duplicate-type",
+                 "namespace skeleton_solver::detail\n{\nstruct input_line\n{\n};\n}\n",
+                 conforming=NUMBERED_TYPE_SOURCE,
+                 companions=((HEADER_PATH, DUPLICATE_TYPE_HEADER),))
 
 
 def raw_pointer_samples() -> Iterator[Sample]:

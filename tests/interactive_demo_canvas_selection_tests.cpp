@@ -1,5 +1,6 @@
 #include "interactive_demo_canvas_fixtures.h"
 #include "interactive_demo_rows.h"
+#include "interactive_demo_session_rows.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -78,7 +79,7 @@ std::vector<selection_row> make_selection_rows()
 
 void check_selection(selection_row const& row)
 {
-    skeleton_solver_demo::session shown = skeleton_solver_demo::make_replay_session(make_canvas_record());
+    skeleton_solver_demo::session shown = make_recorded_session(make_canvas_record());
     skeleton_solver_demo::show_step(shown, row.step);
     skeleton_solver_demo::select_element(shown, row.chosen);
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(shown);

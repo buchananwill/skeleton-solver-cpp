@@ -16,7 +16,7 @@ namespace skeleton_solver_demo
 {
 skeleton_solver::removed_vertex_count count_removed_vertices(session const& shown)
 {
-    auto const result = detail::find_shown_result(shown);
+    auto const result = detail::find_current_result(shown);
     if (!result)
     {
         return skeleton_solver::removed_vertex_count{0};

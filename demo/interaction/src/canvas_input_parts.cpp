@@ -16,9 +16,10 @@ void append_input_edges(canvas_drawing& drawing, canvas_composition const& compo
 {
     for (input_line const& line : composed.input_lines)
     {
-        append_line(drawing,
-                    {.drawn_as = line.drawn_as, .emphasis = get_edge_emphasis(composed.solve, selected, line.edge)},
-                    line.ends, composed.view.size);
+        append_line(
+            drawing,
+            {.drawn_as = line.drawn_as, .emphasis = get_edge_emphasis(composed.current_solve, selected, line.edge)},
+            line.ends, composed.view.size);
     }
 }
 
@@ -28,7 +29,7 @@ void append_input_handles(canvas_drawing& drawing, canvas_composition const& com
     {
         append_dot(drawing,
                    {.drawn_as = element_class::vertex,
-                    .emphasis = get_vertex_emphasis(composed.solve, selected, point.vertex)},
+                    .emphasis = get_vertex_emphasis(composed.current_solve, selected, point.vertex)},
                    point.at);
     }
 }

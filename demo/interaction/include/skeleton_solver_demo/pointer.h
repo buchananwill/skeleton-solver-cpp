@@ -23,6 +23,7 @@ struct vertex_drag
 
 // The nearest point within 8 points of the pointer, else the nearest segment within 8, else nothing. An input vertex
 // wins a tie with a node and an input edge with a graph edge; an exterior node and its edge are picked as the input's.
+// While solving only the input is picked.
 [[nodiscard]] selection pick_element(session const& shown, canvas_view view, canvas_point pointer);
 // The vertex moved by the pointer's movement, nothing under 3 points of it or where no finite position results.
 [[nodiscard]] std::optional<move_vertex> make_drag_edit(vertex_drag drag, canvas_view view, canvas_point pointer);

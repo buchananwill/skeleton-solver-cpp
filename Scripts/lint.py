@@ -17,6 +17,7 @@ import lint_source
 import lint_targets
 import lint_text_rules
 import lint_tidy
+import lint_type_names
 import programs
 from lint_files import Finding
 from lint_waivers import Waiver
@@ -24,7 +25,10 @@ from programs import Refusal
 from toolchains import Toolchain, Verdict, worst
 
 FORMAT_CHECK = "format"
-OWN_CHECKS = lint_text_rules.CHECKS | {lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK}  # lint's, not clang-tidy's
+# Each check that reads every file, whatever files a run selected.
+WHOLE_TREE_SCANS = {lint_type_names.CHECK: lint_type_names.duplicate_type_findings}
+OWN_CHECKS = lint_text_rules.CHECKS | {  # lint's, not clang-tidy's
+    lint_tidy.UNREACHED_BRANCH_CHECK, FORMAT_CHECK, *WHOLE_TREE_SCANS}
 WAIVER_CHECK = "waiver"
 UNWAIVABLE = frozenset({FORMAT_CHECK, lint_text_rules.SUPPRESSION_CHECK, lint_files.REFUSED_CONFIGURATION,
                         lint_files.REFUSED_EXTENSION, lint_text_rules.RAW_POINTER_MEMBER_CHECK, WAIVER_CHECK})
@@ -186,7 +190,7 @@ def judged_files(root: Path, paths: Sequence[str]) -> tuple[list[str], list[str]
     """The tree's listed files, the selected C++ files and those of them that lint judges."""
     listed = lint_files.listed_files(root)
     selected = lint_files.select(root, lint_files.cpp_files(listed), paths)
-    return listed, selected, [name for name in selected if lint_files.has_house_suffix(name)]
+    return listed, selected, lint_files.house_files(selected)
 
 
 def lock_where(root: Path, needed: bool) -> contextlib.AbstractContextManager[None]:
@@ -213,9 +217,16 @@ def refuse_moved_head(root: Path, head: str) -> None:
         raise Refusal("HEAD moved while the run waited for clang; run it again")
 
 
+def whole_tree_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
+    """What only the whole tree shows, which every run reports whatever files it selected."""
+    names = lint_files.house_files(lint_files.cpp_files(listed))
+    scanned = [finding for scan in WHOLE_TREE_SCANS.values() for finding in scan(root, names)]
+    return [*lint_files.tree_findings(listed), *scanned]
+
+
 def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: Sequence[Waiver],
                opening: Callable[[], None] = lambda: None, *, targets: lint_targets.Targets) -> Report:
-    """The tree's refusals, which every run reports, and what lint says of the selected files, waivers applied.
+    """The tree's findings, which every run reports, and what lint says of the selected files, waivers applied.
 
     The run has its turn at clang before it reads anything it reports, so that a wait leaves nothing stale. `opening`
     runs then, ahead of the reading, and prints what leads the report. `targets` chooses each file's lint targets and
@@ -235,15 +246,16 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
         clang = programs.parallel_map(run_passes, [passes for _, passes in stages])
     unheld = programs.parallel_map(run_passes, [passes for passes, _ in stages])
     linted = [waiver for waiver in waivers if not is_left_to_viewer_check(waiver)]
-    in_scope = [waiver for waiver in linted if not paths or waiver.path in selected]
-    report = report_of(root, judged, list(map(joined, unheld, clang)), in_scope, lint_files.tree_findings(listed))
+    in_scope = [waiver for waiver in linted
+                if not paths or waiver.path in selected or waiver.check in WHOLE_TREE_SCANS]
+    report = report_of(root, judged, list(map(joined, unheld, clang)), in_scope, whole_tree_findings(root, listed))
     return joined(report, Report([], targets.refusals))
 
 
 def window_files(root: Path) -> list[str]:
     """The files whose clang-tidy is `viewer check`'s."""
     listed = lint_files.cpp_files(lint_files.listed_files(root))
-    return [name for name in listed if lint_files.in_window(name) and lint_files.has_house_suffix(name)]
+    return [name for name in lint_files.house_files(listed) if lint_files.in_window(name)]
 
 
 def naming_unit(name: str, report: Report) -> Report:

@@ -72,6 +72,8 @@ date: 2026-12-17
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left
   unculled, a ring that cannot close or a misplaced node.
+- [Discarded request unobservable](./ISSUE-worker-discarded-request-unobservable.md): issue: no public path
+  shows what the worker discards, an overwritten or stopped request or an overwritten outcome (CT.R15).
 - [Three-run vertex event refused](./ISSUE-three-run-vertex-event-refused.md): issue: a valid event across two rings is
   declined by name.
 - [Coaxial completion dead end](./ISSUE-coaxial-completion-dead-end.md): issue: `Offset Cross Junction` fails a step at
@@ -84,6 +86,10 @@ date: 2026-12-17
   complete with causality violations.
 - [Jittered ring clearance](./ISSUE-jittered-ring-clearance.md): issue: a jittered 32-gon completes with a node past
   its clearance.
+- [Translated shape malformed skeleton](./ISSUE-translated-shape-malformed-skeleton.md): issue: some translations of
+  near-regular shapes complete cleanly with a skeleton that is no tree over its walls.
+- [Jittered outline malformed skeleton](./ISSUE-jittered-outline-malformed-skeleton.md): issue: some jittered outlines
+  do the same.
 - [Consumer bars in caller units](./ISSUE-consumer-bars-in-caller-units.md): issue: at small scale offset rings vanish
   and strips are not clipped.
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an

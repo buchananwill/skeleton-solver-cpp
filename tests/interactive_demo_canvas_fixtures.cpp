@@ -2,7 +2,9 @@
 
 #include "graph_fixtures.h"
 #include "interactive_demo_edit_rows.h"
+#include "interactive_demo_session_rows.h"
 
+#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/input_refusal.h>
@@ -105,12 +107,21 @@ skeleton_solver_demo::canvas_drawing compose_refused(skeleton_solver_oracle::cas
                                                      skeleton_solver::input_refusal refusal)
 {
     record.outcome = std::move(refusal);
-    return compose_plain(skeleton_solver_demo::make_replay_session(record));
+    return compose_plain(make_recorded_session(record));
 }
 
 skeleton_solver::stepped_solve_result& get_stepped(skeleton_solver_oracle::case_record& record)
 {
     return std::get<skeleton_solver::stepped_solve_result>(record.outcome);
+}
+
+skeleton_solver::diagnostic make_edge_violation(std::string detail)
+{
+    return {.kind = skeleton_solver::diagnostic_kind::causality_violation,
+            .detail = std::move(detail),
+            .causality = skeleton_solver::causality_detail{.oracle = skeleton_solver::causality_oracle::offset,
+                                                           .element_id = skeleton_solver::edge_id{4},
+                                                           .magnitude = 1}};
 }
 
 described_texts describe_strokes(skeleton_solver_demo::canvas_drawing const& drawing)
@@ -142,6 +153,12 @@ described_texts describe_labels(skeleton_solver_demo::canvas_drawing const& draw
         described.push_back(label.text + " " + make_point_text(label.at) + (is_removed ? " removed" : ""));
     }
     return described;
+}
+
+described_texts list_labels(skeleton_solver_demo::session const& shown)
+{
+    return describe_labels(
+        skeleton_solver_demo::compose_canvas(shown, make_canvas_view(), skeleton_solver_demo::id_labels::shown));
 }
 
 described_texts describe_class(skeleton_solver_demo::canvas_drawing const& drawing,
@@ -260,6 +277,10 @@ std::string make_point_text(skeleton_solver_demo::canvas_point point)
 
 std::string make_emphasis_text(skeleton_solver_demo::emphasis drawn_with)
 {
+    if (drawn_with == skeleton_solver_demo::emphasis::dimmed)
+    {
+        return " dimmed";
+    }
     return drawn_with == skeleton_solver_demo::emphasis::selected ? " selected" : "";
 }
 }
