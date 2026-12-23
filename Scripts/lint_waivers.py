@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import NamedTuple
+
+from hosts import IS_WINDOWS
 
 
 class Waiver(NamedTuple):
@@ -10,6 +13,7 @@ class Waiver(NamedTuple):
     check: str  # one exact clang-tidy check or text rule
     line: str  # the offending source line, stripped
     reason: str  # why it stands
+    linux_only: bool = False  # of what only a Linux lint target raises, so Windows neither applies it nor calls it stale
 
 
 PUN_CHECK_INCLUDE_REASON = (
@@ -28,6 +32,11 @@ DELETER_REASON = (
     "A unique_ptr calls its deleter's call operator with its own raw pointer, so that operator's parameter must be the "
     "pointer type and no form of CPS.R73 can stand in for it."
 )
+
+def waivers_on_host(waivers: Iterable[Waiver], is_windows: bool = IS_WINDOWS) -> tuple[Waiver, ...]:
+    """The waivers this host applies (SSC.D526)."""
+    return tuple(waiver for waiver in waivers if not (waiver.linux_only and is_windows))
+
 
 WAIVERS: tuple[Waiver, ...] = (
     Waiver("tests/test_main.cpp", "skeleton-raw-pointer", "int main(int argc, char** argv)",
@@ -119,4 +128,18 @@ WAIVERS: tuple[Waiver, ...] = (
            "#include <skeleton_solver/graph.h>", PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pipeline_pun_checks.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/solve_options.h>", PUN_CHECK_INCLUDE_REASON),
+    Waiver("solver/src/causality_readers.cpp", "bugprone-unchecked-optional-access",
+           "return edge_travel{.source = found.source, .target = *found.target, .basis = found.basis};",
+           "`has_target` returned early unless this same edge of the const graph has a target; the check does not follow "
+           "the two calls of get_edge to one edge.", linux_only=True),
+    Waiver("solver/src/collision_handling.cpp", "bugprone-unchecked-optional-access",
+           "return bear_strike(state, layer, site, *event.struck_segment);",
+           "is_split_event tests the type, and make_split_event alone makes that type, from a segment it holds by value; "
+           "make_pair_event's types and the out-of-bounds rewrite are others (collision_handling.h's precondition).",
+           linux_only=True),
+    Waiver("solver/src/loop_maps.cpp", "bugprone-unchecked-optional-access",
+           "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
+           "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
+           linux_only=True),
 )
+WAIVERS = waivers_on_host(WAIVERS)
