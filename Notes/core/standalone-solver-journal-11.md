@@ -236,6 +236,14 @@ spent worktrees (SSC.D265).
     conflict markers.
   - Unit 23's seven `skeleton.single_loop.parity.*` rows are accepted; proof decision 11's table gains them when the
     unit is merged.
+- **499. CTest runs a preset's suites in parallel, bounded at eight, and neither time limit is raised.** The split of
+  SSC.F140's three suites leaves the sanitised test stage at an estimated 6,300 s run serially against the 1,800 s stage
+  limit.
+  - The bound is under this machine's 24 cores, so that load does not cause a timeout; verification decision 11 asks
+    that it be set from a measurement, so the first runs record the slowest suite's time, and the bound moves if a suite
+    comes near 270 s.
+  - The split itself stands: suites named by feature, then by seed or size (proof 16), and one solve per step row
+    serving the trace and W1 to W4.
 
 ## Findings
 
