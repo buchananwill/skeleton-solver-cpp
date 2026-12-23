@@ -102,7 +102,7 @@ def compile_object(session: Session, copy: Path, source: Path, output: Path, fla
     else:
         words = [compiler_of(session), *target_flags(session), "-std=c++20", *flags, "-I", includes[0], "-I",
                  includes[1], "-c", spelt(session, source), "-o", spelt(session, output)]
-    return run_words(session, words)
+    return run_words(session, words, isolated=True)
 
 
 def compile_objects(session: Session, copy: Path, sources: Sequence[Path], directory: Path,
@@ -125,7 +125,7 @@ def link_and_ask(session: Session, objects: Sequence[Path], executable: Path, li
     else:
         words = [compiler_of(session), *target_flags(session), *[spelt(session, each) for each in objects], *link_flags,
                  "-o", spelt(session, executable)]
-    done = run_words(session, words)
+    done = run_words(session, words, isolated=True)
     require(done.returncode == 0, f"{session.preset}: the host did not link", output_of(done))
     return ask(session, executable)
 
