@@ -264,6 +264,16 @@ spent worktrees (SSC.D265).
     it cannot import until the Linux port lands, when `dev.py tooling` covers it.
   - No second review cycle: nothing here builds, and the Linux port's reviews exercise the SOP next. The user watches
     for fragmentation (SSC.D522).
+- **526. A lint finding only a Linux target raises is waived per site with a Linux-only marker in `lint_waivers.py`,
+  after its guard is checked; it changes no C++ and no Windows lint result. If the full tree raises too many to judge
+  one by one, the lead rules again.** This applies Linux workspace decision 21 to three
+  `bugprone-unchecked-optional-access` findings: `causality_readers.cpp:79`, `collision_handling.cpp:66` and
+  `loop_maps.cpp:94`.
+  - Each waiver's reason names the guard that makes the access safe, and the reviewers judge that reason, so a real
+    defect is fixed and not waived.
+  - Rejected: rewriting solver lines to suit a check on one host, which needs a build to prove the bits; turning the
+    check off on this host, which would drop a check that can find real defects here that Windows's target does not
+    report.
 
 ## Findings
 
@@ -321,3 +331,9 @@ spent worktrees (SSC.D265).
   - The limits of this result: one run, on one 95-line Python sample with clear violations. It shows the rules reach a
     delegate and get applied on an easy case, not that subtle violations in a C++ range will be caught. The brief named
     `role.py` itself, so the rule file's automatic pickup is untested until it reaches the main checkout.
+- **F149. A delegate spawned in the session that merged `.claude/rules/delegate-sop.md` did not have it injected: its
+  context held `CLAUDE.md` and `working-style.md` alone, so this session's memory files look fixed at its start.** (the
+  lead's probe delegate after the SOP's merge, 2026-12-23) The probe was told only its role's name, and found the rule
+  on disk by itself, from a hint in the commit list; it then loaded the role, and its receipt matched. That route is
+  luck, so this session's briefs name `role.py` outright. Whether a new session injects the rule is untested, and the
+  next session checks it first.
