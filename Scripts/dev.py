@@ -103,7 +103,7 @@ def tooling_operation(toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
 def agent_operation(_toolchain: Toolchain, _paths: Sequence[str]) -> Verdict:
     import agent_context
 
-    return agent_context.check(REPOSITORY, Path.home())
+    return agent_context.check(REPOSITORY)
 
 
 def is_source_input(name: str) -> bool:
@@ -238,7 +238,7 @@ OPERATIONS = {
                         "compare tests/oracle", fewest=1, most=2),
     "viewer": Operation(viewer_operation, f"{VIEWER_RUN} [case id]|{VIEWER_CHECK}", f"build {builds.VIEWER_PRESET}, then run the window, or "
                         "clang-tidy its sources and run the frame check", fewest=1, most=2),
-    "agent-check": Operation(agent_operation, "", "check agent guidance and locate user skills, read-only"),
+    "agent-check": Operation(agent_operation, "", "check agent guidance, read-only"),
     "validate-changes": Operation(validate_operation, "", "select checks for staged, unstaged and untracked changes, "
                                   "read-only"),
     "tooling": Operation(tooling_operation, "", "the Python tooling tests"),

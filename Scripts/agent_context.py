@@ -8,8 +8,8 @@ from typing import Any
 from programs import CLOSED_TREE
 from toolchains import Verdict
 
-USER_SKILLS = ("arc-lead", "low-entropy-design", "planning-session", "review-format", "spec-fidelity")
-SKILLS = ("cpp-style", "cpp-safety", "cpp-testing", "journal", "notes-protocol", "standing-cpp-team")
+SKILLS = ("arc-lead", "cpp-safety", "cpp-style", "cpp-testing", "journal", "low-entropy-design", "notes-protocol",
+          "planning-session", "review-format", "spec-fidelity", "standing-cpp-team")
 ROLES = ("cpp-implementer", "cpp-safety-correctness-reviewer", "cpp-style-decomposition-reviewer", "cpp-verifier")
 DENIALS = ("Read(//d/Coding/UnrealEngine/**)", "Read(//**/Epic Games/UE_*/**)", "Agent(ue-source-explorer)",
            "Skill(ue-reference)")
@@ -92,7 +92,7 @@ def findings(root: Path) -> list[str]:
     return errors
 
 
-def check(root: Path, home: Path) -> Verdict:
+def check(root: Path) -> Verdict:
     try:
         errors = findings(root)
     except (OSError, ValueError, KeyError, TypeError, re.error) as error:
@@ -100,11 +100,8 @@ def check(root: Path, home: Path) -> Verdict:
         return Verdict.INCOMPLETE
     for error in errors:
         print(error)
-    for name in USER_SKILLS:
-        path = home / ".claude" / "skills" / name / "SKILL.md"
-        print(f"{name}: {path if path.is_file() else 'unavailable for roles requiring this skill'}")
     return Verdict.FAIL if errors else Verdict.PASS
 
 
 if __name__ == "__main__":
-    raise SystemExit(check(Path(__file__).resolve().parents[1], Path.home()).value)
+    raise SystemExit(check(Path(__file__).resolve().parents[1]).value)

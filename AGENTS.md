@@ -38,11 +38,13 @@ Follow the linked instructions and preserve their rule identifiers when citing t
 
 | Task | Read before starting |
 |---|---|
-| Plan, write or review C++ | [cpp-style](./.claude/skills/cpp-style/SKILL.md) and [cpp-safety](./.claude/skills/cpp-safety/SKILL.md) |
+| Plan, write or review C++ | [cpp-style](./.claude/skills/cpp-style/SKILL.md), [cpp-safety](./.claude/skills/cpp-safety/SKILL.md), [low-entropy-design](./.claude/skills/low-entropy-design/SKILL.md) and [spec-fidelity](./.claude/skills/spec-fidelity/SKILL.md) |
+| Draft a plan or decision spec | [planning-session](./.claude/skills/planning-session/SKILL.md) |
+| Review code and report findings | [review-format](./.claude/skills/review-format/SKILL.md) |
 | Work on tests, fixtures, oracle comparisons or test seams | [cpp-testing](./.claude/skills/cpp-testing/SKILL.md) |
 | Work on notes, spec status or issue lifecycle | [notes-protocol](./.claude/skills/notes-protocol/SKILL.md) and [schema](./Notes/_schema.md) |
 | Bootstrap a journal session, look up or record decisions and findings | [journal](./.claude/skills/journal/SKILL.md) |
-| Lead a C++ arc | [standing-cpp-team](./.claude/skills/standing-cpp-team/SKILL.md) alongside the user-installed `arc-lead` skill |
+| Lead a C++ arc | [standing-cpp-team](./.claude/skills/standing-cpp-team/SKILL.md) alongside [arc-lead](./.claude/skills/arc-lead/SKILL.md) |
 
 Use the [notes index](./Notes/_index.md) to locate specifications. For journal context use
 `python Scripts/journal.py brief` and `python Scripts/journal.py show <id>`. Never read a journal end to end.
@@ -66,7 +68,7 @@ reporting scripts and finding format as Claude. Do not replace the role file wit
 Map client-specific tools to available equivalents within the role's permissions. Disclose unavailable model or
 tool requirements and any unmet review gates. Never count a substitute as a model-specific audit.
 
-## Roles and user-installed skills
+## Roles and skills
 
 Use the role body as the assignment instructions. Model names, colours and tool names belong to Claude Code.
 Preserve access limits and independent reviews. A self-review cannot stand in for another reviewer.
@@ -76,7 +78,7 @@ The authoritative role instructions are the [implementer](./.claude/agents/cpp-i
 [style reviewer](./.claude/agents/cpp-style-decomposition-reviewer.md) and
 [verifier](./.claude/agents/cpp-verifier.md). The team skill defines the spec writer and arc lead assignments.
 
-Resolve project skills from `.claude/skills/<name>/SKILL.md` and user skills from `~/.claude/skills/<name>/SKILL.md`.
+Resolve skills from `.claude/skills/<name>/SKILL.md`.
 A matching name in another client does not establish matching content. Use a mirror only if verified identical.
 The lead checks the actual loaded skills against the role body using existing reports or a separate handover.
 Record missing or partial loads and follow the role's failure procedure. An inventory pass only checks availability.

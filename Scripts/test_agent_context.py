@@ -70,7 +70,7 @@ class GuidanceTest(ScratchDirectory):
     def run_check(self) -> tuple[Verdict, str]:
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
-            return agent_context.check(self.root, self.root / "home"), printed.getvalue()
+            return agent_context.check(self.root), printed.getvalue()
 
     def test_the_repository_guidance_has_no_finding(self):
         self.assertEqual(agent_context.findings(self.root), [])
@@ -143,16 +143,23 @@ class GuidanceTest(ScratchDirectory):
         self.add_to_guide("\n[x](./../outside.md)\n")
         self.assertEqual(agent_context.findings(self.root), ["invalid local link ../outside.md"])
 
-    def test_findings_end_fail_and_report_the_user_skills(self):
+    def test_each_vendored_skill_needs_its_link_and_its_file(self):
+        for name in ("arc-lead", "low-entropy-design", "planning-session", "review-format", "spec-fidelity"):
+            with self.subTest(name=name):
+                path = f".claude/skills/{name}/SKILL.md"
+                guide = self.root / GUIDE
+                guide.write_text(guide.read_text(encoding="utf-8").replace(f"(./{path})", ""), encoding="utf-8")
+                (self.root / path).unlink()
+                self.assertEqual(agent_context.findings(self.root),
+                                 [f"AGENTS.md missing link to {path}", f"missing {path}"])
+                self.restore(GUIDE)
+                self.restore(path)
+
+    def test_findings_end_fail_and_are_printed(self):
         (self.root / ".claude/skills/cpp-style/SKILL.md").unlink()
-        skill = self.root / "home/.claude/skills/arc-lead/SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("x", encoding="utf-8")
         code, printed = self.run_check()
         self.assertEqual(code, Verdict.FAIL)
         self.assertIn("missing .claude/skills/cpp-style/SKILL.md", printed)
-        self.assertIn(f"arc-lead: {skill}", printed)
-        self.assertIn("spec-fidelity: unavailable for roles requiring this skill", printed)
 
     def test_clean_guidance_ends_pass(self):
         self.assertEqual(self.run_check()[0], Verdict.PASS)
