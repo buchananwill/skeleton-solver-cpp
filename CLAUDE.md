@@ -13,7 +13,7 @@ Unreal Engine C++ port of the same. Start from the [notes index](./Notes/_index.
 - **`ue-src/` is retired** (SSC.D98) **and stays closed to every agent** (SSC.D51): never open, search, quote, modify or
   commit a copy of it, wherever one is. What was proven in it arrives through node specs and the difference register.
 - **Never run `git clean` or `git stash --all` here**: either can destroy untracked work that has no other copy, such as
-  the audits under `Saved/` and the original paper.
+  the original paper.
 - Nothing proprietary enters a tracked file: no host-game code, assets or design notes. Naming the sibling project, Piste
   Perfect, is fine.
 
@@ -85,6 +85,7 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised`, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits. Then the parity check: `skeleton_solver_parity` compares every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure |
 | `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the three closing presets, or on all fifteen when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to `windows_msvc`'s |
 | `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
+| `python Scripts/dev.py viewer check` and `viewer run [case id]` | `check` builds the window, runs its frame check and lints the window's files, which `dev.py check` leaves to it; `run` builds the window and opens it |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py gate` | snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
