@@ -273,6 +273,15 @@ spent worktrees (SSC.D265).
     outside the comparison.
   - F8 and F9 amend the specs: single-loop decisions 22 and 23 list the `bear_births` refusal that SSC.D405 accepted,
     and decision 6 records that the comb solves complete in one-ring steps under the recorded-cuts bound.
+- **504. Rulings on the demo half of the Opus audit (Saved/Reviews/audit-s11-demo/audit.md, 12 findings): no lifetime,
+  ownership or race defect across the worker, session and window, by reading.** The fixes go to fix/audit-s11-demo.
+  - F1 (exit 17's ThreadSanitizer row is missing) is met by the gate's draft (SSC.D501), not by this branch.
+  - Accepted: F2, F3, F5, F6, F8, F9, F10, F11.
+  - F4: a refusal that names an index and no loop means loop 0, as the canvas already marks it, and a press on it
+    selects that element.
+  - F7 is declined: the frame check drives the canvas and keys, the panels hold no logic of their own (viewer 18), and
+    what they call is tested in the interaction.
+  - F12: the window is resizable, as viewer 20, 24 and 34 describe its behaviour at a resize.
 
 ## Findings
 
