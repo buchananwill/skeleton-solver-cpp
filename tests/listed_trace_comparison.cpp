@@ -3,6 +3,7 @@
 #include "corpus_read.h"
 #include "solve_case_list.h"
 #include "solve_comparison.h"
+#include "step_driver.h"
 
 #include <optional>
 #include <skeleton_solver_oracle/trace.h>

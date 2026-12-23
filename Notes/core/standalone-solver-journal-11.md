@@ -167,6 +167,11 @@ spent worktrees (SSC.D265).
     cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure.'
 28. **`get_shown_graph` has no production caller since unit 18** and is now read by two tests alone (CT.R13): remove it
     and rewrite those reads. `solve_deadline` is also spelled in both the interaction tests and the frame check.
+29. **For the user: does `gate` replace `check-full` as the gate before a merge to `main`?** Foundation 36 and
+    verification 5 name `gate`; SSC.D359 and CLAUDE.md name `check-full`. Unit 3's draft runs `check-full` inside
+    `gate`, so both hold meanwhile. Drafted CLAUDE.md row, not applied: '`python Scripts/dev.py gate` snapshots the tree
+    into build/gate/ and runs check-full, the tooling tests, all fifteen presets, viewer check, the lone copy, the
+    host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it.'
 
 ## Decisions
 
@@ -249,6 +254,15 @@ spent worktrees (SSC.D265).
   under `windows_clang_sanitised` with none red, and `viewer check` passed; records under Saved/Reviews/w4-integration/.
   - The merge also delivers the `skeleton.single_loop.demo.<id>` rows that unit 24 left owed to unit 22's suite (proof
     11).
+- **501. Node 1's unit 3, the merge gate, is dispatched on feature/n1-unit-3-gate, cut from integration/wave-4 at
+  587c7b5, while the wave is verified** (SSC.D497).
+  - It carries node 9 unit 21's share and what the roadmap's node 1 row says the gate owes. Nodes 1, 4, 5, 6, 7 and 9
+    wait on it.
+- **502. Wave 4 is merged into feature/standalone-solver, and the Opus audit deferred by SSC.D425 runs now, as nodes 7
+  and 9 are fully written.** Its range is 2715295 to the merge, split into two reviewers by module: `solver/` with its
+  tests, and the demo, the window and the lint and test tooling.
+  - The gate is built next, on its branch with the arc head merged in; its own `check-full` and `verify all` are the
+    closing sweep of nodes 7 and 9 (SSC.D427).
 
 ## Findings
 
@@ -257,3 +271,10 @@ spent worktrees (SSC.D265).
   a16289b, windows_clang_sanitised, 2026-12-23) Printed `parity 850 equal 849 excused 1 awaiting 357`.
   - It was on unit 23's branch with `check` passing. Unit 22's three whole-corpus suites each exceeded the 270 s limit
     in the same run, so their rows, the 59 known reds among them, are still unconfirmed.
+- **F141. Wave 4 is verified: 11,841 passed and 59 known reds on each of windows_msvc, windows_clang_sanitised and
+  linux_gcc_fma, the same 59 names as the manifest, with pictures identical, parity 849 equal and 1 excused of 850,
+  `viewer check` passing and `tooling` passing 604.** (the wave 4 verification of a195245, 2026-12-23) The 59 confirm
+  unit 22's scratch replay.
+  - The slowest suite is `skeleton.headless_demo` at 205.7 s of 270 under the sanitised preset with eight suites in
+    parallel; the rest are far under. It is the one to split or to unload if a run times out.
+  - Records: Saved/Reviews/w4-integration/record.txt.

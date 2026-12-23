@@ -27,22 +27,22 @@
 
 namespace skeleton_solver_tests::detail
 {
-enum class exit_code { agreed = 0, unread_input = 1, disagreed = 2 };
+enum class parity_exit { agreed = 0, unread_input = 1, disagreed = 2 };
 
-[[nodiscard]] exit_code check_parity();
+[[nodiscard]] parity_exit check_parity();
 [[nodiscard]] case_verdict check_case(listed_case const& listed, std::string_view register_text);
 // Nothing and a test failure where the case's record or trace cannot be read.
 [[nodiscard]] std::optional<std::vector<std::string>> find_case_differences(listed_case const& listed);
 void print_case(listed_case const& listed, case_verdict verdict, std::vector<std::string> const& differences);
 void print_summary(std::vector<case_verdict> const& verdicts);
 
-exit_code check_parity()
+parity_exit check_parity()
 {
     std::optional<std::string> const register_text =
         expect_read(skeleton_solver_oracle::read_text(SKELETON_SOLVER_DIFFERENCE_REGISTER));
     if (!register_text)
     {
-        return exit_code::unread_input;
+        return parity_exit::unread_input;
     }
     std::vector<case_verdict> verdicts;
     for (listed_case const& listed : list_solve_cases())
@@ -53,12 +53,12 @@ exit_code check_parity()
     // A file that could not be read is a test failure outside any test.
     if (testing::UnitTest::GetInstance()->ad_hoc_test_result().Failed())
     {
-        return exit_code::unread_input;
+        return parity_exit::unread_input;
     }
     bool const has_failure = std::ranges::any_of(verdicts, [](case_verdict verdict) {
         return verdict == case_verdict::differs || verdict == case_verdict::unknown_mark;
     });
-    return has_failure ? exit_code::disagreed : exit_code::agreed;
+    return has_failure ? parity_exit::disagreed : parity_exit::agreed;
 }
 
 case_verdict check_case(listed_case const& listed, std::string_view register_text)

@@ -1,6 +1,5 @@
 #include "source.h"
 
-#include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>

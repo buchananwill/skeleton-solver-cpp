@@ -17,6 +17,7 @@
 
 namespace skeleton_solver_tests::detail
 {
+void add_demo_row(listed_case const& listed);
 void check_demo_row(listed_case const& listed);
 
 void add_demo_rows(std::vector<listed_case> const& listed)
@@ -26,9 +27,14 @@ void add_demo_rows(std::vector<listed_case> const& listed)
     {
         if (each.origin == case_origin::corpus && has_step_row(each, known_reds))
         {
-            add_test(make_suite_name("single_loop_demo", each) + "." + each.id.value, [each] { check_demo_row(each); });
+            add_demo_row(each);
         }
     }
+}
+
+void add_demo_row(listed_case const& listed)
+{
+    add_test(make_suite_name("single_loop_demo", listed) + "." + listed.id.value, [listed] { check_demo_row(listed); });
 }
 
 void check_demo_row(listed_case const& listed)
