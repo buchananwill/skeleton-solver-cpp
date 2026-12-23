@@ -296,6 +296,12 @@ spent worktrees (SSC.D265).
   - Also deleted: the `Saved/scratch-*` folders, `Saved/tool_c.txt` and the loose notes in `Saved/worktrees/`. Kept:
     `Saved/Audits/`, `Saved/Reviews/` and `Saved/retired-node7-search-scripts/` (SSC.D357).
   - The user's exit 14 run was of the audit-fixes build in its worktree (fix/audit-s11-demo), not of a fresh clone.
+- **511. The user, 2026-12-23: `Saved/` is emptied: the three breakdowns with a future use are tracked under
+  `Notes/core/`, and the audits, the node 7 search scripts and the review files are deleted.** This sets aside
+  SSC.D357's keeping of the scripts. Journal citations of `Saved/` paths no longer resolve.
+  - `node7-solver-units.md`, `node8-seam-report.md` and `node10-offsets-units.md` moved in bdd9324.
+  - Node 9's exit 13 is met: on a new clone at 205c48d, `check` and `viewer check` passed; the clone is
+    D:/Coding/skeleton-fresh-proof.
 
 ## Findings
 
