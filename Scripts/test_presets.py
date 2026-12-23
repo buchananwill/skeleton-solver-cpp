@@ -13,6 +13,7 @@ from pathlib import Path
 
 import builds
 import cmake_cache
+import hosts
 import gate_checks
 import gate_hosts
 import lint_files
@@ -21,7 +22,7 @@ import pin_checks
 import programs
 import sessions
 import toolchains
-from test_support import ScratchDirectory, resolved_toolchain
+from test_support import ScratchDirectory, resolved_toolchain, windows_only
 from toolchains import REPOSITORY
 
 TESTS = REPOSITORY / "tests"
@@ -61,7 +62,7 @@ class ReconfigureTest(ScratchDirectory):
         """CMake writes each of a preset's cache variables into an existing cache as it is written, as `-D` does."""
         presets = declared_presets()
         toolchain = resolved_toolchain()
-        for name in (*builds.PRESETS, builds.VIEWER_PRESET):
+        for name in (*builds.HOST_PRESETS, builds.VIEWER_PRESET):
             with self.subTest(preset=name):
                 session = sessions.Session(name, toolchain)
                 given = toolchain.environment | builds.cmake_variables(session)
@@ -102,16 +103,16 @@ class ViewerPresetTest(unittest.TestCase):
 
     def test_the_viewer_preset_adds_the_option_and_a_c_compiler_to_the_msvc_preset_and_nothing_else(self):
         presets = declared_presets()
-        self.assertEqual(presets[builds.VIEWER_PRESET]["inherits"], "windows_msvc")
-        added = {variable: value for variable, value in cache_variables(presets, builds.VIEWER_PRESET).items()
+        self.assertEqual(presets["windows_viewer"]["inherits"], "windows_msvc")
+        added = {variable: value for variable, value in cache_variables(presets, "windows_viewer").items()
                  if cache_variables(presets, "windows_msvc").get(variable) != value}
         self.assertEqual(added, {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe",
                                  self.OPTION: "ON"})
 
-    def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_the_viewer_is_the_sixteenth(self):
+    def test_the_fifteen_presets_set_neither_the_option_nor_a_c_compiler_and_each_host_has_a_viewer_beside_them(self):
         presets = declared_presets()
         visible = sorted(name for name, preset in presets.items() if not preset.get("hidden"))
-        self.assertEqual(visible, sorted([*builds.PRESETS, builds.VIEWER_PRESET]))
+        self.assertEqual(visible, sorted([*builds.PRESETS, "windows_viewer", "linux_viewer"]))
         for name in builds.PRESETS:
             with self.subTest(preset=name):
                 self.assertTrue({self.OPTION, "CMAKE_C_COMPILER"}.isdisjoint(cache_variables(presets, name)))
@@ -182,6 +183,7 @@ class ViewerPresetTest(unittest.TestCase):
         self.assertEqual(definitions, [["skeleton_solver_imgui", "PUBLIC", *lint_tidy.WINDOW_DEFINITIONS]])
 
 
+@windows_only("the runtime it deploys is Windows's, and it runs Visual Studio's CMake")
 class SanitizerRuntimeTest(ScratchDirectory):
     DEPLOY = "skeleton_solver_deploy_sanitizer_runtime"
     RUNTIME = Path("lib") / "windows" / "clang_rt.asan_dynamic-x86_64.dll"
@@ -257,7 +259,8 @@ os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
 
 class SuiteRunnerTest(ScratchDirectory):
     def test_a_program_that_runs_past_the_limit_is_stopped_and_publishes_no_report(self):
-        cmake = resolved_toolchain().installation / builds.CMAKE_BIN / "cmake.exe"
+        cmake = (resolved_toolchain().installation / builds.CMAKE_BIN / "cmake.exe" if hosts.IS_WINDOWS
+                 else sessions.host_tool("cmake"))
         self.write("hang.py", HANGING_PROGRAM)
         report = self.root / "report.xml"
         command = [cmake, "-DEXECUTABLE=unused", "-DSUITE=skeleton.suite", f"-DREPORT={report.as_posix()}",

@@ -16,17 +16,30 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
+import provision
+from hosts import IS_WINDOWS
 from programs import PROGRAM_FILES_X86, SYSTEM32, WINDOWS, Refusal
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 LLVM_VERSION = "22.1.8"
+LINUX_WORKSPACE_CLANG_VERSION = "22.1.5"  # conda-forge has no clang 22.1.8 (Linux workspace decision 12)
+LINUX_WORKSPACE_GCC_VERSION = "15.2.0"
+LINUX_CLANG_VERSION = LLVM_VERSION if IS_WINDOWS else LINUX_WORKSPACE_CLANG_VERSION  # of the Linux presets' compiler
 WINDOWS_LLVM = Path(rf"C:\Toolchains\llvm-{LLVM_VERSION}")
-LINUX_LLVM = f"/usr/local/lib/llvm-{LLVM_VERSION}"
+LINUX_LLVM = f"/usr/local/lib/llvm-{LLVM_VERSION}" if IS_WINDOWS else provision.toolchain_root().as_posix()
+LINUX_GCC = "/usr/bin" if IS_WINDOWS else f"{LINUX_LLVM}/bin"  # where `g++` and `gcc` are, for a Linux preset
+# A Linux host's presets find the toolchain's programs before the host's, `llvm-symbolizer` among them (SSC.D519).
+LINUX_STAGE_PATH = programs.LINUX_SEARCH_PATH if IS_WINDOWS else f"{LINUX_LLVM}/bin:{programs.LINUX_SEARCH_PATH}"
 LLVM_VARIABLE = "SKELETON_SOLVER_LLVM"  # the host's pinned root, given to CMake alone
+GCC_VARIABLE = "SKELETON_SOLVER_GCC"  # and this its GCC's, for a Linux preset
+TOOLCHAIN_VARIABLE = "SKELETON_SOLVER_TOOLCHAIN"  # and this the provisioned toolchain's, where there is one
 VISUAL_STUDIO_LLVM = Path("VC") / "Tools" / "Llvm"  # under the installation: another LLVM
 OTHER_LINUX_LLVM = "/usr/lib/llvm-"  # how the path of a distribution's LLVM starts
 MSVC_TOOLSETS = ("tools", "msvc")  # the components, in lower case, under which each installed toolset lies
-TARGETS = ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")
+LINUX_TARGETS = ("x86_64-linux-gnu", "aarch64-linux-gnu")
+TARGETS = ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc") if IS_WINDOWS else LINUX_TARGETS  # lint's two
+CONDA_TARGET = "x86_64-conda-linux-gnu"  # what the provisioned clang compiles for, under its configuration file
+LINUX_CLANG_TARGETS = LINUX_TARGETS if IS_WINDOWS else (CONDA_TARGET,)  # what a Linux preset's compiler is asked about
 VISUAL_STUDIO_RELEASE = 2022
 VISUAL_STUDIO_VERSIONS = "[17.0,18.0)"  # that release's installer versions
 INSTALLER = PROGRAM_FILES_X86 / "Microsoft Visual Studio" / "Installer"
@@ -65,6 +78,16 @@ class Toolchain(NamedTuple):
 
 
 # -- reach -------------------------------------------------------------------------------------------------------------
+
+
+def target_flags(target: str) -> list[str]:
+    """What a lint target reads against beyond the compiler's own search: here, the target's provisioned sysroot and
+    GCC, whose conda triple clang-tidy's wheel does not search for."""
+    if IS_WINDOWS:
+        return []
+    triple = target.replace("-linux-gnu", "-conda-linux-gnu")
+    return [f"--sysroot={LINUX_LLVM}/{triple}/sysroot",
+            f"--gcc-install-dir={LINUX_LLVM}/lib/gcc/{triple}/{LINUX_WORKSPACE_GCC_VERSION}"]
 
 
 def windows_llvm_tool(name: str) -> Path:
@@ -158,14 +181,20 @@ def check_search_paths(bare: Mapping[str, str], built: Mapping[str, str], roots:
         programs.require_inside(part, roots)
 
 
+def is_provisioned_configuration(path: str) -> bool:
+    """The conda configuration file that the provisioned clang needs to find its headers (Linux workspace decision 22)."""
+    return not IS_WINDOWS and programs.is_inside(path, [Path(LINUX_LLVM)])
+
+
 def reported_paths(report: str) -> list[str]:
-    """The include directories and installation directory a `clang -v` report names; a configuration file is refused."""
+    """The include directories and installation directory a `clang -v` report names; a configuration file is refused
+    unless it is the provisioned toolchain's."""
     searched = re.search(r"^#include <\.\.\.> search starts here:\n(.*?)^End of search list\.", report,
                          re.MULTILINE | re.DOTALL)
     if not searched:
         raise Refusal("clang reported no include search list")
     configuration = re.search(r"^(?:User |System )?[Cc]onfiguration file: (.+)$", report, re.MULTILINE)
-    if configuration:
+    if configuration and not is_provisioned_configuration(configuration[1].strip()):
         raise Refusal(f"clang reported a configuration file, which would change every build: "
                       f"{configuration[1].strip()}")
     named = re.findall(r"^InstalledDir: (.+)$", report, re.MULTILINE)
@@ -223,15 +252,41 @@ def reported_version(done: subprocess.CompletedProcess[bytes]) -> str:
     return found[1] if found else "none"
 
 
-def require_version(tool: Path | str, run: Run) -> None:
-    """The answer of `<tool> --version` is exactly the pinned release."""
+def require_version(tool: Path | str, run: Run, pin: str = LLVM_VERSION) -> None:
+    """The answer of `<tool> --version` is exactly its pinned release."""
     done = run([tool, "--version"])
     version = reported_version(done)
-    if done.returncode != 0 or version != LLVM_VERSION:
-        raise Refusal(f"{tool} is version {version}, and the pin is {LLVM_VERSION}")
+    if done.returncode != 0 or version != pin:
+        raise Refusal(f"{tool} is version {version}, and the pin is {pin}")
+
+
+def resolve_provisioned() -> Toolchain:
+    """The toolchain `provision` built, refused unless it matches the lock, and each tool held to its own pin."""
+    provision.require_current(Path(LINUX_LLVM))
+    environment = programs.bare_environment()
+    root = Path(LINUX_LLVM)
+    roots = (root, REPOSITORY, provision.HOST_ROOT)
+    clang = programs.require_tool(root / "bin" / "clang++", roots)
+    clang_format = programs.require_tool(root / provision.CLANG_FORMAT, roots)
+    clang_tidy = programs.require_tool(root / provision.CLANG_TIDY, roots)
+    require_version(clang, run_in(environment), LINUX_WORKSPACE_CLANG_VERSION)
+    require_version(clang_format, run_in(environment))
+    require_version(clang_tidy, run_in(environment))
+    programs.require_tool(programs.GIT, [programs.GIT_ROOT])
+    return Toolchain(environment=environment, installation=root, roots=roots, clang=clang, clang_format=clang_format,
+                     clang_tidy=clang_tidy, msvc_version="", sdk_version="")
+
+
+def described(toolchain: Toolchain) -> str:
+    if IS_WINDOWS:
+        return f"LLVM {LLVM_VERSION} (pinned), MSVC {toolchain.msvc_version}, SDK {toolchain.sdk_version}"
+    return (f"clang {LINUX_WORKSPACE_CLANG_VERSION}, clang-format and clang-tidy {LLVM_VERSION}, "
+            f"GCC {LINUX_WORKSPACE_GCC_VERSION} (provisioned at {toolchain.installation})")
 
 
 def resolve() -> Toolchain:
+    if not IS_WINDOWS:
+        return resolve_provisioned()
     bare = programs.bare_environment()
     installation = find_visual_studio(bare)
     roots = allowed_roots(installation)

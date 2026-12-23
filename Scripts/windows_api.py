@@ -11,6 +11,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 CREATE_SUSPENDED = 0x00000004
+START_OPTIONS = {"creationflags": CREATE_SUSPENDED}  # so that it starts nothing before the job holds it
 STATUS_SUCCESS = 0
 PATH_CAPACITY = 32768  # the longest path Windows takes, in characters
 STOPPED_EXIT = 1  # what a stopped program's exit code is

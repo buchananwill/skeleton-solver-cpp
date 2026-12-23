@@ -14,7 +14,7 @@ from unittest import mock
 import lint_proof
 import programs
 import toolchains
-from test_support import junction, resolved_toolchain
+from test_support import junction, resolved_toolchain, windows_only
 from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
 from toolchains import Verdict
 
@@ -47,6 +47,7 @@ def vswhere_saying(stdout: bytes) -> mock.Mock:
     return mock.Mock(return_value=mock.Mock(returncode=0, stdout=stdout, stderr=b""))
 
 
+@windows_only("resolves Visual Studio's environment and the pinned install at its Windows path")
 class ResolveTest(unittest.TestCase):
     def test_hostile_caller_variables_change_nothing(self):
         with tempfile.TemporaryDirectory() as fake, mock.patch.dict(os.environ, {name: fake for name in HOSTILE}):
@@ -88,6 +89,7 @@ class ResolveTest(unittest.TestCase):
             toolchains.require_version(GIT, toolchains.run_in(TOOLCHAIN.environment))
 
 
+@windows_only("each check it breaks is one that Windows's resolve makes")
 class ResolveRefusalTest(unittest.TestCase):
     """Each check `resolve` makes, made to fail alone."""
 
@@ -143,6 +145,7 @@ class ResolveRefusalTest(unittest.TestCase):
         self.assertIn(f"not opened: {elsewhere}", self.refused("GIT", elsewhere, programs))
 
 
+@windows_only("vcvars64.bat is Windows's")
 class DeveloperEnvironmentTest(unittest.TestCase):
     def refusal_of(self, batch: str) -> str:
         with tempfile.TemporaryDirectory() as folder:
@@ -163,6 +166,7 @@ class DeveloperEnvironmentTest(unittest.TestCase):
                       self.refusal_of("@rem sets nothing\r\n"))
 
 
+@windows_only("Windows's roots, paths and junctions")
 class RootsTest(unittest.TestCase):
     def test_clang_s_resource_directory_is_held_to_the_roots(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(toolchains, "reported_paths",

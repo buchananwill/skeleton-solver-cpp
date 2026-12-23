@@ -27,7 +27,7 @@ from builds import PresetReport
 from lint_files import Finding
 from programs import Refusal
 from test_pictures import CASES, FakeSvg
-from test_support import ScratchDirectory, accept_every_tool, report_xml
+from test_support import ScratchDirectory, accept_every_tool, report_xml, windows_only
 from toolchains import Toolchain, Verdict
 
 LOOP = "windows_clang_sanitised"
@@ -166,6 +166,7 @@ class FakePrograms:
         return [words for words, _ in self.calls if all(needle in words for needle in needles)]
 
 
+@windows_only("its programs stand for Visual Studio's tools and for WSL's")
 class BuildsTest(ScratchDirectory):
     preset = LOOP
 
@@ -243,6 +244,7 @@ class BuildsTest(ScratchDirectory):
             self.assertIn(named, report.notes[0])
 
 
+@windows_only("names Windows's presets and its pinned compilers; test_hosts holds this host's")
 class RosterTest(unittest.TestCase):
     def test_there_are_fifteen_presets_and_the_closing_three_are_among_them(self):
         self.assertEqual(len(builds.PRESETS), 15)
@@ -330,7 +332,8 @@ class LinuxCommandsTest(BuildsTest):
         self.assertEqual(words[:9], [str(sessions.WSL), "-d", "Ubuntu", "--cd", sessions.wsl_path(self.repository),
                                      "--exec", "timeout", str(sessions.STAGE_SECONDS), "env"])
         root = f"{toolchains.LLVM_VARIABLE}={toolchains.LINUX_LLVM}"
-        self.assertEqual(words[9:], ["-i", *sessions.LINUX_VARIABLES, root, "cmake", "--preset", self.preset])
+        gcc = f"{toolchains.GCC_VARIABLE}=/usr/bin"
+        self.assertEqual(words[9:], ["-i", *sessions.LINUX_VARIABLES, root, gcc, "cmake", "--preset", self.preset])
         self.assertEqual(environment, programs.bare_environment())
 
     def test_a_caller_s_llvm_variable_changes_nothing_in_wsl(self):
@@ -363,7 +366,7 @@ class LinuxCommandsTest(BuildsTest):
 
     def test_wsl_failing_to_resolve_the_paths_leaves_the_preset_incomplete(self):
         self.fake.links = {}
-        with mock.patch.object(pin_checks, "resolved_in_wsl", side_effect=Refusal("WSL could not resolve")):
+        with mock.patch.object(pin_checks, "resolved_in_linux", side_effect=Refusal("WSL could not resolve")):
             self.assertEqual(self.perform("configure").verdict, Verdict.INCOMPLETE)
 
     def test_the_inner_timeout_and_the_outer_one_give_one_verdict(self):
@@ -1027,7 +1030,7 @@ class OperationTest(unittest.TestCase):
         return captured(lambda: builds.run_goal(goal, presets, mock.sentinel.toolchain))
 
     def test_each_preset_runs_and_prints_in_turn_in_the_declared_order_and_the_worst_verdict_is_returned(self):
-        reports = {"windows_msvc": PresetReport("windows_msvc", Verdict.PASS, "4 passed, red: none", ()),
+        reports = {"linux_gcc_fma": PresetReport("linux_gcc_fma", Verdict.PASS, "4 passed, red: none", ()),
                    "linux_gcc": PresetReport("linux_gcc", Verdict.FAIL, "", ("one", "two")),
                    "linux_clang": PresetReport("linux_clang", Verdict.INCOMPLETE, "", ("refused: no wsl",))}
         def stage(_goal: builds.Goal, session: sessions.Session) -> PresetReport:
@@ -1035,29 +1038,29 @@ class OperationTest(unittest.TestCase):
             return reports[session.preset]
 
         with mock.patch.object(builds, "perform", stage):
-            verdict, lines = self.captured_run(builds.test, ["windows_msvc", "linux_gcc", "linux_clang"])
+            verdict, lines = self.captured_run(builds.test, ["linux_gcc_fma", "linux_gcc", "linux_clang"])
         self.assertEqual(verdict, Verdict.FAIL)
-        self.assertEqual(lines, ["starting windows_msvc", "windows_msvc: PASS 4 passed, red: none",
+        self.assertEqual(lines, ["starting linux_gcc_fma", "linux_gcc_fma: PASS 4 passed, red: none",
                                  "starting linux_gcc", "  one", "  two", "linux_gcc: FAIL",
                                  "starting linux_clang", "  refused: no wsl", "linux_clang: INCOMPLETE"])
 
     def test_an_unforeseen_error_leaves_its_preset_incomplete_and_the_run_goes_on(self):
         def goal(session: sessions.Session) -> str:
-            if session.preset == "windows_msvc":
+            if session.preset == "linux_gcc_fma":
                 raise sessions.BuildFailure(["broken"])
             if session.preset == "linux_gcc":
                 raise KeyError("unforeseen")
             return "1 passed, red: none"
 
-        verdict, lines = self.captured_run(goal, ["windows_msvc", "linux_gcc", "linux_clang"])
+        verdict, lines = self.captured_run(goal, ["linux_gcc_fma", "linux_gcc", "linux_clang"])
         self.assertEqual(verdict, Verdict.FAIL)
         self.assertIn("  KeyError: 'unforeseen'", lines)
         self.assertEqual([line for line in lines if not line.startswith(" ")],
-                         ["windows_msvc: FAIL", "linux_gcc: INCOMPLETE", "linux_clang: PASS 1 passed, red: none"])
+                         ["linux_gcc_fma: FAIL", "linux_gcc: INCOMPLETE", "linux_clang: PASS 1 passed, red: none"])
 
     def test_an_unknown_preset_is_refused_before_any_runs(self):
         with mock.patch.object(builds, "perform") as perform, self.assertRaises(Refusal):
-            builds.run_goal(builds.build, ["windows_msvc", "nope"], mock.sentinel.toolchain)
+            builds.run_goal(builds.build, ["linux_gcc_fma", "nope"], mock.sentinel.toolchain)
         perform.assert_not_called()
 
 

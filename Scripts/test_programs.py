@@ -15,10 +15,13 @@ from pathlib import Path
 from unittest import mock
 
 import programs
-import windows_api
-from programs import GIT, GIT_ROOT, SYSTEM32, Refusal
-from test_support import ScratchDirectory, junction
+from hosts import IS_WINDOWS
+from programs import GIT, GIT_ROOT, SYSTEM32, Refusal, host_api
+from test_support import ScratchDirectory, junction, posix_only, windows_only
 from toolchains import REPOSITORY
+
+if IS_WINDOWS:
+    import windows_api
 
 LIMIT_SECONDS = 4  # the program's, within which its grandchild has to have started
 GRANDCHILD_SECONDS = 8  # past the limit, so that a grandchild that was stopped never gets this far
@@ -60,6 +63,14 @@ def recorded_programs() -> Iterator[list[subprocess.Popen]]:
 
 
 class BareEnvironmentTest(unittest.TestCase):
+    @posix_only("this host's four variables")
+    def test_this_host_holds_only_its_four_variables_and_none_of_the_caller_s(self):
+        with mock.patch.dict(os.environ, {"PATH": "/hostile", "HOME": "/hostile", "TMPDIR": "/hostile"}):
+            bare = programs.bare_environment()
+        self.assertEqual(bare, {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                                "LANG": "C.UTF-8", "TMPDIR": "/tmp", "HOME": str(host_api.profile_directory())})
+
+    @windows_only("Windows's variables")
     def test_holds_only_the_named_variables(self):
         bare = programs.bare_environment()
         self.assertEqual(set(bare), {"SystemRoot", "windir", "SystemDrive", "ComSpec", "PATH", "ProgramFiles",
@@ -70,7 +81,8 @@ class BareEnvironmentTest(unittest.TestCase):
 
 class RunningTest(unittest.TestCase):
     def test_a_program_that_fails_is_refused_with_what_it_said(self):
-        command = [SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"]
+        command = ([SYSTEM32 / "cmd.exe", "/d", "/c", "echo broken>&2 & exit /b 3"] if IS_WINDOWS
+                   else ["/bin/sh", "-c", "echo broken >&2; exit 3"])
         with self.assertRaisesRegex(Refusal, "the probe failed: broken"):
             programs.run_or_refuse("the probe", command, programs.bare_environment())
 
@@ -101,6 +113,7 @@ class RunningTest(unittest.TestCase):
             time.sleep(max(0.0, started + LOOK_SECONDS - time.perf_counter()))
             self.assertFalse(survived.exists())
 
+    @windows_only("a job object outlives its caller, and a session does not (Linux workspace decision 3)")
     def test_a_killed_caller_leaves_no_program_of_a_kill_on_close_run(self):
         with tempfile.TemporaryDirectory() as folder:
             told = Path(folder) / "pid"
@@ -119,6 +132,7 @@ class RunningTest(unittest.TestCase):
                 running.wait()
             self.assertTrue(became(lambda: windows_api.creation_time(process) is None))
 
+    @windows_only("a job object's limit")
     def test_a_job_that_cannot_be_given_its_limit_is_refused_before_its_program_starts(self):
         with mock.patch.object(windows_api.KERNEL32, "SetInformationJobObject", return_value=0), \
                 recorded_programs() as started, self.assertRaisesRegex(Refusal, "could not run"):
@@ -134,7 +148,7 @@ class RunningTest(unittest.TestCase):
         left = int(done.stdout)
         try:
             time.sleep(1)  # a job that stops what it holds does so as it closes, not at once
-            self.assertIsNotNone(windows_api.creation_time(left))
+            self.assertIsNotNone(host_api.creation_time(left))
         finally:
             with contextlib.suppress(OSError):
                 os.kill(left, signal.SIGTERM)
@@ -143,7 +157,7 @@ class RunningTest(unittest.TestCase):
         for name, call in run_and_stream(sleeper(12), seconds=1):
             with self.subTest(name):
                 started = time.perf_counter()
-                with mock.patch.object(windows_api.KERNEL32, "TerminateJobObject"), \
+                with mock.patch.object(host_api, "stop_job"), \
                         mock.patch.object(programs, "STOP_SECONDS", 1), self.assertRaises(programs.Timeout):
                     call()
                 self.assertLess(time.perf_counter() - started, 8)
@@ -164,6 +178,7 @@ class RunningTest(unittest.TestCase):
                     call()
                 self.assertIsNotNone(interrupted[0].poll())
 
+    @windows_only("only a job object can refuse to hold a program")
     def test_a_program_the_job_cannot_hold_is_killed_and_refused(self):
         cases = ((windows_api.KERNEL32, "AssignProcessToJobObject", 0), (windows_api.NTDLL, "NtResumeProcess", -1))
         for library, name, failure in cases:
@@ -191,7 +206,8 @@ class RunningTest(unittest.TestCase):
 
     def test_git_joins_a_path_only_where_it_is_asked_for(self):
         environment = programs.with_git({"PATH": str(SYSTEM32)})
-        self.assertEqual(environment["PATH"], f"{SYSTEM32};{GIT.parent}")
+        separator = ";" if IS_WINDOWS else ":"
+        self.assertEqual(environment["PATH"], f"{SYSTEM32}{separator}{GIT.parent}")
 
 
 class ReachTest(ScratchDirectory):
@@ -203,7 +219,11 @@ class ReachTest(ScratchDirectory):
     def test_a_root_holds_itself_and_what_is_under_it(self):
         root = self.root / "root"
         self.assertTrue(programs.is_inside(root, [root]))
-        self.assertTrue(programs.is_inside(str(root).upper() + "\\deeper\\file", [root]))
+        if IS_WINDOWS:
+            self.assertTrue(programs.is_inside(str(root).upper() + "\\deeper\\file", [root]))
+        else:
+            self.assertTrue(programs.is_inside(root / "deeper" / "file", [root]))
+            self.assertFalse(programs.is_inside(str(root).upper() + "/file", [root]))
         self.assertFalse(programs.is_inside(self.root / "rootless", [root]))
         self.assertFalse(programs.is_inside(root / ".." / "rootless", [root]))
 
@@ -213,12 +233,20 @@ class ReachTest(ScratchDirectory):
             self.assertFalse(programs.is_inside(outside, [self.root / "root"]))
         self.assertNotIn(mock.call(outside), resolve.call_args_list)
 
+    @windows_only("8.3 names are Windows's")
     def test_a_root_spelt_in_8_3_names_holds_what_it_holds_under_its_long_names(self):
         for path in (r"C:\PROGRA~1\Git\cmd\git.exe", r"c:\progra~1\git\cmd\git.exe"):
             with self.subTest(path=path):
                 self.assertTrue(programs.is_inside(path, [GIT_ROOT]))
         self.assertFalse(programs.is_inside(r"C:\PROGRA~1\nodejs\node.exe", [GIT_ROOT]))
 
+    @posix_only("a symbolic link is what leads out here")
+    def test_a_symbolic_link_is_followed(self):
+        root = self.root / "root"
+        (root / "link").symlink_to(self.root / "rootless")
+        self.assertFalse(programs.is_inside(root / "link" / "tool", [root]))
+
+    @windows_only("a junction is Windows's")
     def test_a_junction_is_followed(self):
         root = self.root / "root"
         with junction(root / "link", self.root / "rootless") as link:

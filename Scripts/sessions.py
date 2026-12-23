@@ -1,24 +1,30 @@
-"""The session of a preset, and where its stages run: on Windows, or in WSL (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11).
+"""The session of a preset, and where its stages run: on Windows, in WSL, or on a Linux host itself (foundation
+decisions 28 to 30, 40 to 44; verification decisions 7 to 11; Linux workspace decisions 9 and 19).
 
-Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage adds.
+From Windows, Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a
+stage adds. On a Linux host they run directly, in the bare environment and what a stage adds.
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
 import programs
+import provision
 import toolchains
-from programs import SYSTEM32, WINDOWS, Refusal
+from hosts import IS_WINDOWS
+from programs import LINUX_LANGUAGE, LINUX_SEARCH_PATH, LINUX_TEMPORARY, SYSTEM32, WINDOWS, Refusal
 from toolchains import Toolchain
 
 WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
-LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
+LINUX_VARIABLES = (f"PATH={LINUX_SEARCH_PATH}", f"LANG={LINUX_LANGUAGE}", f"TMPDIR={LINUX_TEMPORARY}")
+HOST_TOOLS = provision.HOST_ROOT / "bin"  # where a Linux host's CMake, CTest and the like are
+WINDOW_VARIABLES = ("DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR")  # what a window needs on this host (decision 19)
 STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
 BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
 TIMEOUT_EXIT = 124  # `timeout` stopped what it ran
@@ -74,6 +80,16 @@ def wsl_path(path: Path) -> str:
     return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
 
 
+def linux_path(path: Path) -> str:
+    """The path as a Linux preset's programs read it."""
+    return wsl_path(path) if IS_WINDOWS else path.as_posix()
+
+
+def window_variables() -> dict[str, str]:
+    """What a program that opens a window takes from the caller's environment, which is otherwise never read."""
+    return {} if IS_WINDOWS else {name: os.environ[name] for name in WINDOW_VARIABLES if name in os.environ}
+
+
 def last_lines(*streams: bytes) -> list[str]:
     """What is shown of a failed stage's streams, taken one after another: the end."""
     lines = "".join(programs.text_of(stream) for stream in streams).splitlines()
@@ -102,9 +118,23 @@ def run_wsl(words: Sequence[str], variables: Mapping[str, str], distribution: st
     return done
 
 
-def run_in_wsl(command: Sequence[str | Path]) -> Done:
-    """A program in WSL, in an environment of the three variables alone: a `toolchains.Run` for the Linux host."""
-    return run_wsl([str(word) for word in command], {})
+def host_tool(word: str) -> str:
+    """A program this host's `/usr` gives, by its absolute path."""
+    return word if os.path.isabs(word) else str(programs.require_tool(HOST_TOOLS / word, [provision.HOST_ROOT]))
+
+
+def run_linux(words: Sequence[str], variables: Mapping[str, str]) -> Done:
+    """A program of a Linux preset: in WSL from Windows, and otherwise here, in the bare environment and `variables`."""
+    if IS_WINDOWS:
+        return run_wsl(words, variables)
+    command = [host_tool(words[0]), *words[1:]]
+    environment = programs.bare_environment() | {"PATH": toolchains.LINUX_STAGE_PATH} | dict(variables)
+    return run_stage(command, environment, STAGE_SECONDS)
+
+
+def run_in_linux(command: Sequence[str | Path]) -> Done:
+    """A program of a Linux preset, with nothing added to its environment: a `toolchains.Run` for the Linux host."""
+    return run_linux([str(word) for word in command], {})
 
 
 def wsl_message(done: Done) -> str:

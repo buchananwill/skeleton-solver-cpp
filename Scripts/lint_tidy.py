@@ -14,6 +14,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import programs
+import provision
+import toolchains
+from hosts import IS_WINDOWS
 from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, VIEWER_PRESET,
                         Finding, in_solver, in_tests, in_window, is_header, relative_to_root)
 from lint_source import Source
@@ -24,9 +27,11 @@ UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
 CONFIGURATION_ERROR = "clang-tidy-config"  # an error under this name refuses the file's analysis
 ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
-# FetchContent's source directories, named for what demo/third_party declares.
+# FetchContent's source directories, named for what demo/third_party declares; a provisioned host substitutes its own.
 FETCHED = Path("build") / VIEWER_PRESET / "_deps"
-FETCHED_HEADERS = (FETCHED / "sdl3-src" / "include", FETCHED / "imgui-src", FETCHED / "imgui-src" / "backends")
+SDL_SOURCE = FETCHED / "sdl3-src" if IS_WINDOWS else Path(toolchains.LINUX_LLVM) / provision.SDL_SOURCE
+IMGUI_SOURCE = FETCHED / "imgui-src" if IS_WINDOWS else Path(toolchains.LINUX_LLVM) / provision.IMGUI_SOURCE
+FETCHED_HEADERS = (SDL_SOURCE / "include", IMGUI_SOURCE, IMGUI_SOURCE / "backends")
 # skeleton_solver_imgui's public definitions.
 WINDOW_DEFINITIONS = ("IMGUI_DISABLE_OBSOLETE_FUNCTIONS", "IMGUI_DISABLE_DEFAULT_FONT_BITMAP")
 BRANCH_MARKER = "#pragma lint_branch"
@@ -70,8 +75,8 @@ def cmake_public_includes(root: Path) -> Iterator[Path]:
 
 
 def compile_flags(root: Path, relative: str, target: str, development: Sequence[str]) -> list[str]:
-    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *development, "-I",
-             str(root / PUBLIC_INCLUDE)]
+    flags = ["--no-default-config", f"--target={target}", *toolchains.target_flags(target), "-std=c++20", *development,
+             "-I", str(root / PUBLIC_INCLUDE)]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
                   str(root / VENDORED / "include")]

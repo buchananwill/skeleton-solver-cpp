@@ -11,7 +11,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import msvcrt
 import os
 import subprocess
 import sys
@@ -34,16 +33,21 @@ import lint_targets
 import lint_text_rules
 import lint_tidy
 import programs
-import windows_api
-from programs import Refusal
-from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets
+from hosts import IS_WINDOWS
+from programs import Refusal, host_api
+from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets, posix_only, windows_only
 from toolchains import REPOSITORY, TARGETS, Verdict
+
+if IS_WINDOWS:
+    import msvcrt
+    import windows_api
 
 Result = TypeVar("Result")
 SCRIPTS = Path(__file__).resolve().parent
 STUB_ROOT = "stubroot"
 WAIT_SECONDS = 30.0  # well past any test, which refuses sooner or is released by its first look
 RETRY_SECONDS = 0.05
+ENDED_EXIT = 259 if IS_WINDOWS else 3  # on Windows, STILL_ACTIVE: an ended process that a test of exit codes would miss
 HELD_LINE = "waiting for clang: held by "
 NO_RECORD = "a run with no current record"
 
@@ -60,13 +64,14 @@ with lint_lock.held(Path(sys.argv[3])):
 """
 # It takes the lock and records nothing, as a run does that was killed after the record was emptied.
 BARE_STUB = """
-import msvcrt, sys
+import sys
 from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import lint_lock
 folder = Path(sys.argv[2])
 folder.mkdir(parents=True, exist_ok=True)
 with (folder / "lint.lock").open("a+b") as handle:
-    handle.seek(0)
-    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    lint_lock.take_without_waiting(handle)
     print("held", flush=True)
     sys.stdin.readline()
 """
@@ -133,9 +138,8 @@ class LockTest(ScratchDirectory):
 
     def is_free(self) -> bool:
         with (self.folder / lint_lock.LOCK_FILE).open("a+b") as handle:
-            handle.seek(0)
             try:
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                lint_lock.take_without_waiting(handle)
             except OSError:
                 return False
             return True
@@ -160,7 +164,7 @@ class HeldTest(LockTest):
         holder, lines = captured(inside)
         self.assertEqual(lines, [])
         self.assertEqual((holder.process, holder.root), (os.getpid(), str(self.root)))
-        self.assertEqual(holder.created, windows_api.creation_time(os.getpid()))
+        self.assertEqual(holder.created, host_api.creation_time(os.getpid()))
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
@@ -172,10 +176,11 @@ class HeldTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_a_profile_lookup_failure_refuses_acquisition_wherever_the_folder_points(self):
-        with (mock.patch.object(windows_api, "profile_directory", side_effect=OSError("lookup failed")),
+        with (mock.patch.object(host_api, "profile_directory", side_effect=OSError("lookup failed")),
               self.assertRaisesRegex(Refusal, "lookup failed"), lint_lock.held(self.root)):
             self.fail("the block ran")
 
+    @windows_only("msvcrt's calls: flock's are in test_hosts")
     def test_the_lock_is_unlocked_before_its_file_is_closed(self):
         calls: list[int] = []
         locking = msvcrt.locking
@@ -188,6 +193,21 @@ class HeldTest(LockTest):
             pass
         self.assertEqual(calls, [msvcrt.LK_NBLCK, msvcrt.LK_UNLCK])
 
+    @posix_only("flock's call")
+    def test_an_unlock_that_fails_here_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
+        flock = lint_lock.fcntl.flock
+
+        def failing(descriptor, operation):
+            if operation == lint_lock.fcntl.LOCK_UN:
+                raise OSError("unlock failed")
+            flock(descriptor, operation)
+
+        with mock.patch.object(lint_lock.fcntl, "flock", failing), self.assertRaises(KeyError), \
+                lint_lock.held(self.root):
+            raise KeyError
+        self.assertTrue(self.is_free())
+
+    @windows_only("msvcrt's call")
     def test_an_unlock_that_fails_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
         locking = msvcrt.locking
 
@@ -216,7 +236,7 @@ class HeldTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_unexpected_lock_error_refuses_without_waiting(self):
-        with (mock.patch.object(msvcrt, "locking", side_effect=OSError("unexpected")),
+        with (mock.patch.object(lint_lock, "take_without_waiting", side_effect=OSError("unexpected")),
               self.assertRaisesRegex(Refusal, "unexpected"), lint_lock.held(self.root)):
             self.fail("the block ran")
         self.assertTrue(self.is_free())
@@ -259,7 +279,7 @@ class HeldTest(LockTest):
                 self.fail("the block ran")
 
     def test_a_process_whose_creation_time_cannot_be_read_is_refused_and_lets_go(self):
-        with mock.patch.object(windows_api, "creation_time", return_value=None):
+        with mock.patch.object(host_api, "creation_time", return_value=None):
             with self.assertRaisesRegex(Refusal, "creation time"), lint_lock.held(self.root):
                 self.fail("the block ran")
         self.assertTrue(self.is_free())
@@ -329,13 +349,14 @@ class WaitTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_a_record_that_names_no_running_holder_gives_the_line_that_names_none(self):
-        ended = subprocess.Popen([sys.executable, "-I", "-c", "input(); raise SystemExit(259)"], stdin=subprocess.PIPE)
+        ended = subprocess.Popen([sys.executable, "-I", "-c", f"input(); raise SystemExit({ENDED_EXIT})"],
+                                 stdin=subprocess.PIPE)
         self.addCleanup(self.end, ended)
-        created = windows_api.creation_time(ended.pid)
+        created = host_api.creation_time(ended.pid)
         self.assertIsNotNone(created)
         ended.communicate(b"\n")
-        self.assertEqual(ended.returncode, 259)
-        running = windows_api.creation_time(os.getpid())
+        self.assertEqual(ended.returncode, ENDED_EXIT)
+        running = host_api.creation_time(os.getpid())
         records = {"empty": "",
                    "null id": lint_lock.Holder(None, 1, "gone", "then"),
                    "null time": lint_lock.Holder(ended.pid, None, "gone", "then"),
@@ -598,6 +619,7 @@ class ClangJobTest(ScratchDirectory):
         self.assertEqual(ran, [True] * len(TARGETS))
 
 
+@windows_only("the Win32 calls themselves")
 class WindowsCallsTest(ScratchDirectory):
     def test_the_profile_directory_is_an_existing_absolute_folder(self):
         folder = windows_api.profile_directory()
@@ -629,8 +651,8 @@ class WindowsCallsTest(ScratchDirectory):
             self.assertTrue((self.root / "AppData/Local/Temp/skeleton-solver-lint" / lint_lock.LOCK_FILE).is_file())
 
     def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
-        self.assertGreater(windows_api.creation_time(os.getpid()), 0)
-        self.assertIsNone(windows_api.creation_time(0x7FFFFFF0))
+        self.assertGreater(host_api.creation_time(os.getpid()), 0)
+        self.assertIsNone(host_api.creation_time(0x7FFFFFF0))
 
 
 if __name__ == "__main__":

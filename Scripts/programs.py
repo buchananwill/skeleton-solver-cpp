@@ -17,16 +17,24 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TypeVar
 
-import windows_api
+from hosts import IS_WINDOWS
+
+if IS_WINDOWS:
+    import windows_api as host_api
+else:
+    import posix_api as host_api
 
 WINDOWS = Path(r"C:\Windows")
 SYSTEM32 = WINDOWS / "System32"
 PROGRAM_FILES = Path(r"C:\Program Files")
 PROGRAM_FILES_X86 = Path(r"C:\Program Files (x86)")
-GIT_ROOT = PROGRAM_FILES / "Git"
-GIT = GIT_ROOT / "cmd" / "git.exe"
-NODE_ROOT = PROGRAM_FILES / "nodejs"
-NODE = NODE_ROOT / "node.exe"
+GIT_ROOT = PROGRAM_FILES / "Git" if IS_WINDOWS else Path("/usr")
+GIT = GIT_ROOT / "cmd" / "git.exe" if IS_WINDOWS else GIT_ROOT / "bin" / "git"
+NODE_ROOT = PROGRAM_FILES / "nodejs" if IS_WINDOWS else Path("/usr")
+NODE = NODE_ROOT / "node.exe" if IS_WINDOWS else NODE_ROOT / "bin" / "node"
+LINUX_SEARCH_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+LINUX_LANGUAGE = "C.UTF-8"
+LINUX_TEMPORARY = "/tmp"
 STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
 CLOSED_TREE = "ue-src"  # retired and closed to every agent (SSC.D51, SSC.D98)
 Item = TypeVar("Item")
@@ -68,7 +76,7 @@ def is_spelt_under(path: Path, root: Path) -> bool:
 
 def is_spelling_of(part: str, component: str, prefix: Path) -> bool:
     """Whether the part is the prefix's last component, by its long name or its 8.3 one."""
-    return part.casefold() == component.casefold() or part.casefold() == windows_api.short_name(prefix).casefold()
+    return part.casefold() == component.casefold() or part.casefold() == host_api.short_name(prefix).casefold()
 
 
 def is_inside(path: str | Path, roots: Iterable[Path]) -> bool:
@@ -101,6 +109,9 @@ def require_tool(tool: Path, roots: Iterable[Path]) -> Path:
 
 
 def bare_environment() -> dict[str, str]:
+    if not IS_WINDOWS:
+        return {"PATH": LINUX_SEARCH_PATH, "LANG": LINUX_LANGUAGE, "TMPDIR": LINUX_TEMPORARY,
+                "HOME": str(host_api.profile_directory())}
     temporary = tempfile.gettempdir()
     return {
         "SystemRoot": str(WINDOWS),
@@ -120,7 +131,7 @@ def bare_environment() -> dict[str, str]:
 
 def with_git(environment: Mapping[str, str]) -> dict[str, str]:
     """The environment with Git's directory on its PATH, for a program that runs git by name."""
-    return dict(environment) | {"PATH": f"{environment['PATH']};{GIT.parent}"}
+    return dict(environment) | {"PATH": f"{environment['PATH']}{os.pathsep}{GIT.parent}"}
 
 
 @contextlib.contextmanager
@@ -129,22 +140,22 @@ def process_tree(arguments: Sequence[str] | str, seconds: float | None, kill_on_
     """A started program, stopped with everything it started if the block leaves by an exception. The block's running
     past `seconds` is a Timeout.
 
-    A job object holds the tree, so a grandchild whose parent has ended is stopped too. The program starts suspended,
-    so that it starts nothing before the job holds it. With `kill_on_close`, nothing of the tree outlives the block or
-    this process.
+    A job object on Windows and a session elsewhere holds the tree, so a grandchild whose parent has ended is stopped
+    too. On Windows the program starts suspended, so that it starts nothing before the job holds it. With
+    `kill_on_close`, nothing of the tree outlives the block, and on Windows nothing outlives this process.
     """
-    with windows_api.job_object(kill_on_close) as job:
+    with host_api.job_object(kill_on_close) as job:
         # Popen is not used as a context manager: closing a pipe that something still holds would wait without limit.
-        process = subprocess.Popen(arguments, creationflags=windows_api.CREATE_SUSPENDED, **keywords)
+        process = subprocess.Popen(arguments, **host_api.START_OPTIONS, **keywords)
         try:
-            windows_api.start_in_job(job, process)
+            host_api.start_in_job(job, process)
         except BaseException:
             process.kill()
             raise
         try:
             yield process
         except BaseException as stopped:
-            windows_api.stop_job(job)
+            host_api.stop_job(job)
             with contextlib.suppress(subprocess.TimeoutExpired):
                 process.communicate(timeout=STOP_SECONDS)
             if isinstance(stopped, subprocess.TimeoutExpired):

@@ -16,12 +16,15 @@ from typing import NamedTuple
 
 try:
     import builds
+    import bundle
     import gate
+    import hosts
     import lint_files
     import gate_checks
     import lint
     import pictures
     import programs
+    import provision
     import toolchains
     from lint_files import Finding
     from lint_targets import Scope, Targets
@@ -156,9 +159,19 @@ def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     if targets not in ([], ["all"]):
         raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
     checked = check_operation(toolchain, [])
-    presets = builds.PRESETS if targets else builds.CLOSING_PRESETS
+    presets = builds.HOST_PRESETS if targets else builds.CLOSING_PRESETS
     tested = builds.run_goal(builds.test, presets, toolchain)
     return worst([checked, tested, builds.compare_pictures(presets)])
+
+
+def provision_operation(_toolchain: None, _targets: Sequence[str]) -> Verdict:
+    provision.run()
+    return Verdict.PASS
+
+
+def bundle_operation(_toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
+    bundle.run(REPOSITORY)
+    return Verdict.PASS
 
 
 def gate_operation(toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
@@ -217,21 +230,27 @@ class Operation(NamedTuple):
     summary: str
     fewest: int = 0
     most: int | None = 0  # None for no bound
+    host_refusal: str | None = None  # why this host does not perform it
+    needs_toolchain: bool = True
 
 
 OPERATIONS = {
     "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
     "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
     "check": Operation(check_operation, "", "lint everything and run source checks before each build"),
-    "check-full": Operation(check_full_operation, "", "check with both targets reading every file, the gate before a "
-                            "merge to main"),
+    "check-full": Operation(check_full_operation, "", "check with both targets reading every file, a stage of the gate "
+                            "before a merge to main"),
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
                       "pictures and check parity", fewest=1, most=2),
-    "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
-                        "pictures", most=1),
-    "gate": Operation(gate_operation, "", "test a snapshot of the tree on every preset and prove every detector"),
+    "verify": Operation(verify_operation, "[all]", f"check, test the closing presets, or all {hosts.PRESET_COUNT}, and "
+                        "compare their pictures", most=1),
+    "gate": Operation(gate_operation, "", "test a snapshot of the tree on every preset and prove every detector",
+                      host_refusal=gate.HOST_REFUSAL),
+    "provision": Operation(provision_operation, "", "build or confirm the Linux workspace's toolchain",
+                           host_refusal=provision.HOST_REFUSAL, needs_toolchain=False),
+    "bundle": Operation(bundle_operation, "", "write the branch's commits that origin lacks into build/bundles"),
     "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",
                         most=1),
     "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
@@ -261,9 +280,12 @@ def dispatch(name: str, targets: Sequence[str]) -> Verdict:
         raise Refusal(f"{name} does not take {' '.join(flags or targets)}")
     if len(targets) < operation.fewest:
         raise Refusal(f"{name} needs {operation.usage}")
+    if operation.host_refusal is not None:
+        raise Refusal(operation.host_refusal)
+    if not operation.needs_toolchain:
+        return operation.perform(None, targets)
     toolchain = toolchains.resolve()
-    print(f"toolchain: LLVM {toolchains.LLVM_VERSION} (pinned), MSVC {toolchain.msvc_version}, "
-          f"SDK {toolchain.sdk_version}")
+    print(f"toolchain: {toolchains.described(toolchain)}")
     return operation.perform(toolchain, targets)
 
 

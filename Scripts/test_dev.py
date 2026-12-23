@@ -46,7 +46,8 @@ class VerdictTest(unittest.TestCase):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
         self.assertEqual(listed, ["format", "lint", "check", "check-full", "configure", "build", "test", "verify",
-                                  "gate", "render", "oracle", "viewer", "agent-check", "validate-changes", "tooling"])
+                                  "gate", "provision", "bundle", "render", "oracle", "viewer", "agent-check", "validate-changes",
+                                  "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
@@ -111,7 +112,7 @@ class PresetOperationsTest(unittest.TestCase):
                 self.dispatch(name, targets)
 
     def test_verify_runs_the_closing_presets_or_all_after_check(self):
-        for targets, presets in (([], builds.CLOSING_PRESETS), (["all"], builds.PRESETS)):
+        for targets, presets in (([], builds.CLOSING_PRESETS), (["all"], builds.HOST_PRESETS)):
             with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
                     mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS) as compare, \
                     mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
@@ -176,6 +177,7 @@ class PresetOperationsTest(unittest.TestCase):
             self.dispatch("render", ["nothing"])
 
 
+@test_support.windows_only("the exporter runs on Windows, by Node at its fixed path there")
 class OracleOperationTest(test_support.ScratchDirectory):
     def setUp(self):
         super().setUp()

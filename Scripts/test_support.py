@@ -14,8 +14,10 @@ from pathlib import Path
 from unittest import mock
 
 import gate_checks
+import hosts
 import lint_proof
 import programs
+import provision
 import toolchains
 from lint_targets import Scope, Targets
 from lint_waivers import WAIVERS
@@ -28,6 +30,15 @@ MOST_SLOWER = GROWTH ** 1.5
 TIMING_FLOOR = 0.05  # seconds, below which a time is too small to take a ratio of
 PROBE_SECONDS = 20.0  # and no larger probe takes longer than this
 resolved_toolchain = functools.cache(toolchains.resolve)
+
+
+def windows_only(reason: str) -> Callable:
+    """Runs only on Windows, for the reason named (Linux workspace decision 24)."""
+    return unittest.skipUnless(hosts.IS_WINDOWS, reason)
+
+
+def posix_only(reason: str) -> Callable:
+    return unittest.skipIf(hosts.IS_WINDOWS, reason)
 
 
 def standard_targets() -> Targets:
@@ -109,6 +120,7 @@ def copy_tools(root: Path) -> None:
     (root / "Scripts").mkdir(parents=True)
     for script in (REPOSITORY / "Scripts").glob("*.py"):
         shutil.copy(script, root / "Scripts" / script.name)
+    shutil.copy(provision.LOCK, root / "Scripts" / provision.LOCK.name)
     # The real waivers name files of the real tree, and lint reports a waiver that matches no line as stale.
     waivers = (root / "Scripts" / "lint_waivers.py").read_text(encoding="utf-8")
     start = waivers.index("WAIVERS: tuple[Waiver, ...] = (")

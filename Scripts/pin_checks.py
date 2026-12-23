@@ -16,11 +16,12 @@ import programs
 import sessions
 import toolchains
 from cmake_cache import ToolPath
+from hosts import IS_WINDOWS
 from programs import Refusal
 from sessions import Session
 
 LINUX_ROOT = "/usr"
-LINUX_TARGETS = ("x86_64-linux-gnu", "aarch64-linux-gnu")
+LINUX_ROOTS = (LINUX_ROOT,) if IS_WINDOWS else (LINUX_ROOT, toolchains.LINUX_LLVM)
 
 
 class HeldTool(NamedTuple):
@@ -50,28 +51,29 @@ def require_inside_linux(value: str, roots: Sequence[str]) -> None:
         raise Refusal(f"outside the allowed roots, not opened: {value}")
 
 
-def resolved_in_wsl(values: Sequence[str]) -> list[str]:
+def resolved_in_linux(values: Sequence[str]) -> list[str]:
     """The values with their links followed, by `realpath` (which opens nothing); run on values already inside."""
-    done = sessions.run_wsl(["realpath", "-m", "--", *values], {})
+    done = sessions.run_linux(["realpath", "-m", "--", *values], {})
     resolved = programs.text_of(done.stdout).splitlines()
     if done.returncode != 0 or len(resolved) != len(values):
-        raise Refusal("WSL could not resolve the cached tool paths")
+        raise Refusal("WSL could not resolve the cached tool paths" if IS_WINDOWS
+                      else "realpath could not resolve the cached tool paths")
     return resolved
 
 
 def resolved_paths(session: Session, values: Sequence[str]) -> list[str]:
-    """The values with their links followed, to be compared: by `realpath` in WSL, and in Windows by its own, in the
-    one spelling that paths are compared in as text."""
+    """The values with their links followed, to be compared: by `realpath` for a Linux preset, and in Windows by its
+    own, in the one spelling that paths are compared in as text."""
     if not values:
         return []
     if sessions.is_linux(session):
-        return resolved_in_wsl(values)
+        return resolved_in_linux(values)
     return [toolchains.spelling(os.path.realpath(value)) for value in values]
 
 
 def require_cached_path(session: Session, name: str, value: str) -> None:
     if sessions.is_linux(session):
-        require_inside_linux(value, [LINUX_ROOT, sessions.wsl_path(toolchains.REPOSITORY)])
+        require_inside_linux(value, [*LINUX_ROOTS, sessions.linux_path(toolchains.REPOSITORY)])
     elif not os.path.isabs(value):
         raise Refusal(f"relative path in the cache: {name} is {value}")
     else:
@@ -132,14 +134,15 @@ def check_configured(session: Session, cache: Path) -> None:
 
 
 def require_linux_clang(session: Session) -> None:
-    """The pinned install's clang passes in WSL the checks that Windows clang passes: its version, and its resource and
-    search paths inside /usr, links followed, none inside another LLVM and no configuration file among them."""
+    """The pinned clang passes on its Linux host the checks that Windows clang passes: its version, and its resource
+    and search paths inside the host's roots, links followed, none inside another LLVM, and no configuration file among
+    them unless the provisioned toolchain's."""
     clang = toolchains.linux_llvm_tool("clang++")
-    toolchains.require_version(clang, sessions.run_in_wsl)
-    paths = toolchains.clang_reported_paths(clang, sessions.run_in_wsl, LINUX_TARGETS, "/dev/null")
+    toolchains.require_version(clang, sessions.run_in_linux, toolchains.LINUX_CLANG_VERSION)
+    paths = toolchains.clang_reported_paths(clang, sessions.run_in_linux, toolchains.LINUX_CLANG_TARGETS, "/dev/null")
     for path in paths:
-        require_inside_linux(path, [LINUX_ROOT])
+        require_inside_linux(path, LINUX_ROOTS)
     others = other_llvms(session)
-    for resolved in resolved_in_wsl(paths):
-        require_inside_linux(resolved, [LINUX_ROOT])
+    for resolved in resolved_in_linux(paths):
+        require_inside_linux(resolved, LINUX_ROOTS)
         toolchains.refuse_other_llvm(resolved, others)

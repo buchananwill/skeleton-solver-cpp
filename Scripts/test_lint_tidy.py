@@ -14,6 +14,8 @@ import lint
 import lint_files
 import lint_tidy
 import programs
+import toolchains
+from hosts import IS_WINDOWS
 from lint_waivers import Waiver
 from test_support import resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
@@ -92,8 +94,10 @@ class CompileFlagsTest(ScratchRepository):
 
     def test_only_a_window_file_sees_the_fetched_headers_as_system_headers_and_the_window_definitions(self):
         deps = self.root / "build" / lint_files.VIEWER_PRESET / "_deps"
-        fetched = [["-isystem", str(deps / "sdl3-src" / "include")], ["-isystem", str(deps / "imgui-src")],
-                   ["-isystem", str(deps / "imgui-src" / "backends")]]
+        sources = Path(toolchains.LINUX_LLVM) / "sources"
+        sdl, imgui = (deps / "sdl3-src", deps / "imgui-src") if IS_WINDOWS else (sources / "SDL3", sources / "IMGUI")
+        fetched = [["-isystem", str(sdl / "include")], ["-isystem", str(imgui)],
+                   ["-isystem", str(imgui / "backends")]]
         for relative, sees in (("demo/viewer/a.cpp", True), ("tests/viewer_check/main.cpp", True),
                                ("demo/drawing/src/a.cpp", False), ("tests/a.cpp", False)):
             with self.subTest(relative=relative):
