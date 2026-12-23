@@ -165,6 +165,8 @@ spent worktrees (SSC.D265).
     `test <preset> [filter]` row, after the picture check: 'Then the parity check: `skeleton_solver_parity` compares
     every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed
     cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure.'
+28. **`get_shown_graph` has no production caller since unit 18** and is now read by two tests alone (CT.R13): remove it
+    and rewrite those reads. `solve_deadline` is also spelled in both the interaction tests and the frame check.
 
 ## Decisions
 
