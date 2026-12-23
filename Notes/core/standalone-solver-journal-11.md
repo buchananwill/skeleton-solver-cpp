@@ -320,3 +320,10 @@ spent worktrees (SSC.D265).
   - `plant_guard` reports `linux_gcc_fma without the guard's end: the smoke` as undetected, the risk the gate's draft
     named.
   - Records: Saved/Reviews/n1-gate/gate-run-3/.
+- **F143. The merge gate passes and is merged into the arc branch with both audits' fixes: every stage, and 11,854
+  passed with the manifest's 59 known reds on each of all fifteen presets.** (the gate run on 31af37a, 2026-12-23) Unit
+  3 of node 1 and node 9's unit 21 are done.
+  - Slowest suites against 270 s: `skeleton.headless_demo` at 197.8 s under windows_clang_sanitised,
+    `skeleton.solve_steps_large_offedge_s47514` at 130.1 s under linux_clang_sanitised.
+  - The gate finished in far less than the three hours first estimated. Records: Saved/Reviews/n1-gate/gate-run-5/.
+  - Not covered by an Opus audit: the gate and the audit fixes, from 81670de. It is owed before a merge to main.
