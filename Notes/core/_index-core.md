@@ -66,9 +66,9 @@ date: 2026-12-17
   levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
 - [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, proposed: the tree
   data and its size, the tests, the root-floor issue note and parity over whole trees.
-- [Holed solver](./holed-solver-decisions.md): node 8's spec, proposed: steps of several rings, cross-ring merges,
+- [Holed solver](./holed-solver-decisions.md): node 8's spec, approved: steps of several rings, cross-ring merges,
   third fronts, flat rings, components, the named refusals and the holed guard.
-- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
+- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, approved: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
 - [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
   implementation units.

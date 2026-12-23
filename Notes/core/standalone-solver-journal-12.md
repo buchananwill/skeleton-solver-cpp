@@ -317,6 +317,16 @@ spent worktrees (SSC.D265).
   host before it is declared stable.** The lead expects this to be `gate` on a new clone from the bundle, which would
   also give node 1's owed fresh-clone run. Node 8's first wave may be written meanwhile, and its builds wait on that
   verdict only if the lead or the user say so.
+- **534. The user, 2026-12-23: Node 8's unit H13 changes the frame check's expected class from `unresolved` to
+  `skeleton`, and interactive-demo exit 6's and decision 14's wording follow.** The user's words: "yes agree". This is
+  the ruling proof 25 and SSC.D328 left to the user, and it is the one change node 8 makes to node 9's files.
+- **535. The user, 2026-12-23: About 0.3 MB of new holed oracle data is agreed, with an export over 3 MB still returning
+  to the user.** The user's words: "Yes, because this is the pragmatic path of least resistance to the other side of
+  Node 12." The lead takes that as a standing test for choices on the way to parity: prefer what reaches node 12 with
+  least resistance.
+- **536. Node 8's two specs are approved under the roadmap rule, with SSC.D532, SSC.D534 and SSC.D535 applied.** The
+  breakdown in `node8-solver-units.md` stands: 19 units, with a first wave of H1 to H8 and T1, and E1 beside them.
+  `low-entropy-design` was read before approving. Its questions section is settled by those rulings.
 
 ## Findings
 
