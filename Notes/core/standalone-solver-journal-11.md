@@ -263,6 +263,16 @@ spent worktrees (SSC.D265).
   tests, and the demo, the window and the lint and test tooling.
   - The gate is built next, on its branch with the arc head merged in; its own `check-full` and `verify all` are the
     closing sweep of nodes 7 and 9 (SSC.D427).
+- **503. Rulings on the solver half of the Opus audit of 2715295..81670de (Saved/Reviews/audit-s11-solver/report.md, 9
+  findings): it found no divergence from upstream and no lifetime, ownership or undefined-behaviour defect.** The fixes
+  go to fix/audit-s11-solver.
+  - Accepted: F1 (the 202-vertex comb row SSC.D330 requires is missing), F2 (the unreached list cites rows the manifest
+    does not hold, and nothing checks), F4, F5, F6.
+  - F3 is declined as SSC.D404 ruled it: the rows keep upstream's bit-identical phantom in-edge under an issue note.
+  - F7 is accepted for the forgiven first `-0` alone: a repeat solve is compared by bits. `detail` sentences stay
+    outside the comparison.
+  - F8 and F9 amend the specs: single-loop decisions 22 and 23 list the `bear_births` refusal that SSC.D405 accepted,
+    and decision 6 records that the comb solves complete in one-ring steps under the recorded-cuts bound.
 
 ## Findings
 
