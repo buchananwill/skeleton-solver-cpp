@@ -291,6 +291,11 @@ spent worktrees (SSC.D265).
   (edit an outline, a hole and a weight, step by the step bar, unit size and fit, the dimming at 0.6, a refusal).
   - The words: "1-7 all pass my eval in the viewer demo". Whether the run was from a fresh clone, as exit 14 asks, is
     put to them.
+- **510. The user, 2026-12-23: The spent worktrees and scratch files are cleared before this session closes.** All 44
+  linked worktrees were clean and held no commit off a branch; they are removed and every branch is kept.
+  - Also deleted: the `Saved/scratch-*` folders, `Saved/tool_c.txt` and the loose notes in `Saved/worktrees/`. Kept:
+    `Saved/Audits/`, `Saved/Reviews/` and `Saved/retired-node7-search-scripts/` (SSC.D357).
+  - The user's exit 14 run was of the audit-fixes build in its worktree (fix/audit-s11-demo), not of a fresh clone.
 
 ## Findings
 
