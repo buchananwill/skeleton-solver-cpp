@@ -21,7 +21,7 @@ only on a machine that has that skill installed.
 | CPS | cpp-style | project | .claude/skills/cpp-style |
 | CSAFE | cpp-safety | project | .claude/skills/cpp-safety |
 | CT | cpp-testing | project | .claude/skills/cpp-testing |
-| LE | low-entropy-design | user | ~/.claude/skills/low-entropy-design |
-| SF | spec-fidelity | user | ~/.claude/skills/spec-fidelity |
-| TS | typescript-style | user | ~/.claude/skills/typescript-style |
-| TSAFE | typescript-safety | user | ~/.claude/skills/typescript-safety |
+| LE | low-entropy-design | project | .claude/skills/low-entropy-design |
+| SF | spec-fidelity | project | .claude/skills/spec-fidelity |
+| TS | typescript-style | project | .claude/skills/typescript-style |
+| TSAFE | typescript-safety | project | .claude/skills/typescript-safety |
