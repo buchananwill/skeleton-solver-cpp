@@ -60,7 +60,8 @@ permanent**: the same version, input and options give the same bits on every sup
 - Everything under `Notes/` follows the [schema](./Notes/_schema.md) and the
   [notes-protocol skill](./.claude/skills/notes-protocol/SKILL.md). `python Scripts/notes_schema.py check` validates it
   (needs PyYAML).
-- An arc lead loads `standing-cpp-team` here, never `standing-ue-team`.
+- An arc lead loads the [standing-cpp-team skill](./.claude/skills/standing-cpp-team/SKILL.md). Every skill, agent,
+  hook and working rule this project uses is under [.claude](./.claude/).
 
 ## Branches
 
@@ -86,7 +87,7 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | `python Scripts/dev.py render [case id]` | builds `windows_msvc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
-| `python Scripts/dev.py agent-check` | checks the agent guidance and locates the user skills; read-only, part of no gate (foundation decision 96) |
+| `python Scripts/dev.py agent-check` | checks the agent guidance; read-only, part of no gate (foundation decision 96) |
 | `python Scripts/dev.py validate-changes` | selects the checks that staged, unstaged and untracked changes call for; read-only, part of no gate (foundation decision 97) |
 
 - Each takes no flag, and its last line is `<operation>: PASS`, `FAIL` or `INCOMPLETE`.

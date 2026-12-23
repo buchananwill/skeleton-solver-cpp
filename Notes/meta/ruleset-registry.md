@@ -12,9 +12,8 @@ Every skill whose rules carry citable serials. A rule's id is `{CODE}.R{n}`, and
 `python Scripts/journal.py show <id>` prints a rule, `rules <CODE>` lists a ruleset, and `verify --rules` checks every
 ruleset below.
 
-Rows are only ever added, and a ruleset code may not repeat an arc code in [the arc registry](./arc-registry.md). A
-project-scope path is relative to the repository root. A user-scope path is under the home directory, so it resolves
-only on a machine that has that skill installed.
+Rows are only ever added, and a ruleset code may not repeat an arc code in [the arc registry](./arc-registry.md).
+Every ruleset is in the repository: its scope is `project` and its path is relative to the repository root.
 
 | Code | Skill | Scope | Path |
 |---|---|---|---|

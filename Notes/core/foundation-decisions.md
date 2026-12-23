@@ -452,7 +452,7 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     hook registration, a missing denial of the four in `.claude/settings.json`, or a link out of the root or into
     `ue-src`, however spelt. A hook is registered by a `PostToolUse` group whose matcher selects `Write` and `Edit`: an
     empty, absent or `*` matcher selects every tool. It ends `INCOMPLETE` when the guidance cannot be read, a matcher
-    that is not a pattern among the causes, and it reports where each user skill is.
+    that is not a pattern among the causes. Every skill it requires is in the repository.
 97. **`validate-changes` reads the staged, unstaged and untracked changes and changes nothing** (SSC.D331); this is its
     one description, which `CLAUDE.md` and `AGENTS.md` point to. It always runs `agent-check`, and then:
     - refuses, `INCOMPLETE`, a file whose staged and working-tree content differ, so that what it checks is what a

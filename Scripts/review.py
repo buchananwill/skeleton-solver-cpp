@@ -1,6 +1,6 @@
 """Build a code review finding by finding, then render the findings that stood.
 
-    review.py open <report> --reviewer <agent> --skills ue-cpp-style,ue-safety [--title "..."] [--file <path>]...
+    review.py open <report> --reviewer <agent> --skills cpp-style,cpp-safety[--title "..."] [--file <path>]...
     review.py add <report> --at <path>:<line>[-<end>] [--at ...] (--rule "<id> <label>" | --statement "<text>")
               [--clause "<text>"] [--fragment "<code>"] [--unconfirmed]
     review.py revise <report> <n> [any add option]      replace finding n's fields; the old version stays in the draft

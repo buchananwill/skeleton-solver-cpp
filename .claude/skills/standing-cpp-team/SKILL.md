@@ -1,13 +1,13 @@
 ---
 name: standing-cpp-team
-description: The standing delegate team for an arc on this host-independent C++20 geometry library — who writes specs, writes code, verifies and reviews, on which model, what each gets from the lead, the clean-room boundary, and how builds shape the order of work. Loaded by name alongside arc-lead when an arc's work touches this repository's C++; it takes the place of standing-ue-team here. Do NOT trigger outside an arc.
+description: The standing delegate team for an arc on this host-independent C++20 geometry library — who writes specs, writes code, verifies and reviews, on which model, what each gets from the lead, the clean-room boundary, and how builds shape the order of work. Loaded by name alongside arc-lead when an arc's work touches this repository's C++. Do NOT trigger outside an arc.
 ---
 
 # Standing C++ Team
 
 The team for an arc on this library. The `arc-lead` skill holds the loop the team runs in, the review loop, the
 fresh-agent rule and the Opus audit. This skill holds who is on the team, on which model and what each member gets
-from you. **In this repository it replaces `standing-ue-team`: dispatch none of that team's agents here.**
+from you. **Dispatch only the members in this skill's table, and never an Unreal Engine agent.**
 
 ## Clean-room boundary
 
