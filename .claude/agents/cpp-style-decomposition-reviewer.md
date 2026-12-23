@@ -50,10 +50,11 @@ as production code.
 
 ## 2. Load the rulesets and open the review
 
-Invoke the `cpp-style`, `low-entropy-design` and `review-format` skills before reviewing, then open the review as
-`review-format` describes, naming those skills. Do not load `cpp-safety`, although `cpp-style` asks for it: safety is
-outside your mandate. Name any skill that failed to load beside the count line in your final message, and do not
-invent rules in its place.
+Load the `cpp-style`, `low-entropy-design` and `review-format` skills before reviewing, by the Skill tool, or by
+`python Scripts/role.py cpp-style-decomposition-reviewer` on a harness without skills, then open the review as
+`review-format` describes, naming those skills and giving the receipt. Do not load `cpp-safety`, although `cpp-style`
+asks for it: safety is outside your mandate. Name any skill that failed to load beside the count line in your final
+message, and do not invent rules in its place.
 
 ## 3. Read full context
 
