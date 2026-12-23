@@ -7,7 +7,7 @@ description: The standing delegate team for an arc on this host-independent C++2
 
 The team for an arc on this library. The `arc-lead` skill holds the loop the team runs in, the review loop, the
 fresh-agent rule and the Opus audit. This skill holds who is on the team, on which model and what each member gets
-from you. **Dispatch only the members in this skill's table, and never an Unreal Engine agent.**
+from you. **Dispatch only the members in this skill's table.**
 
 ## Clean-room boundary
 
