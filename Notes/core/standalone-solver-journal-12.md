@@ -202,6 +202,17 @@ spent worktrees (SSC.D265).
   - A planted proof: a diff with known `low-entropy-design` violations, given to a fresh reviewer under the SOP, which
     must catch them. A receipt shows only that the rules were printed.
   - After each read-only role the lead confirms the tree is clean and at the same commit.
+- **519. The clang presets' binary tools come from the provisioned toolchain: the lock adds conda-forge's `llvm-tools`,
+  and `lld` if CMake still finds a host one, at the nearest versions that resolve beside clang 22.1.5. Foundation 44's
+  refusal of another LLVM is not narrowed on this host.** That refusal is what keeps Ubuntu's LLVM 18 out of a build,
+  and the clang on `PATH` here is exactly the case it was written for.
+  - Rejected: narrowing the refusal, which would weaken foundation 44 to match a hand build; linking GNU binutils under
+    `llvm-*` names, which are false names; naming every tool by preset variable, which would split the shared
+    `linux_llvm` preset by host against decision 5.
+  - conda-forge has no `llvm-tools` or `lld` at 22.1.5. The newest listed are 22.1.2 and 22.1.6, and whether they
+    resolve beside clang 22.1.5 is untested: if none does, the implementer stops and reports.
+  - This is a further stated deviation, in tools that archive and inspect and do not compile. Spec decision 8 records
+    it, and the user is told.
 
 ## Findings
 
@@ -243,3 +254,11 @@ spent worktrees (SSC.D265).
   - The session was launched with `--project-config-root /var/lib/claude-code/data/config`, a root-owned folder holding
     no `agents` or `skills`, with `--setting-sources user,project,local`. That this flag is the cause is the lead's
     inference, not tested.
+- **F147. SSC.F145's clang figures were measured with Ubuntu's LLVM 18 binary tools likely in the build, since
+  `dev.py`'s other-LLVM check did not run on that hand build.** (the implementer's refusal report, read against the hand
+  build's method, 2026-12-23) For a Clang compiler CMake looks for `llvm-ar` and its like first, and conda's clang
+  package carries none, so `/usr/bin/llvm-*` leading into `/usr/lib/llvm-18` were probably used for archives and the
+  symbolizer. That they were used is inferred, not measured. The compile itself was clang 22.1.5's. The figures are to
+  be measured again through `dev.py` once the toolchain holds its own tools.
+  - The combined conda resolve matches spec decision 8. `libllvm22` resolves to 22.1.8 beneath clang 22.1.5, and
+    `gcc_impl_linux-aarch64` is build `_18` where x64 is `_19`, both 15.2.0.

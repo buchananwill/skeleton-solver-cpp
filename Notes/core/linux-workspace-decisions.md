@@ -60,6 +60,7 @@ the unmodified warnings, and gives the gate's figure.
    |---|---|---|
    | GCC, for x64 and ARM64 | 15.2.0 | conda-forge |
    | clang and compiler-rt | 22.1.5 | conda-forge |
+   | `llvm-tools`, and `lld` if CMake would otherwise find a host one | the nearest that resolve beside clang 22.1.5 (SSC.D519) | conda-forge |
    | clang-format and clang-tidy | 22.1.8 | PyPI wheels |
    | X11 headers and libraries | as resolved when the lock is written | conda-forge |
    | SDL | 3.4.18 | the `sdl3-src` crate |
