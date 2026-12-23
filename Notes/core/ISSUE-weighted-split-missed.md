@@ -171,3 +171,32 @@ Every case completes, and **no interior edge runs backwards in time**: for every
 Upstream's `6ae0121` reads reflexness from the walls' turn where the weights differ (SSC.D354, SSC.D366). Case 199 then
 solves soundly and is cured; its test there moved to the guard's sound block, and the C++ port carries the rule. Cases
 800, 139, 147 and 138 are measured only at the earlier pin above, and upstream's reproducers 2a, 2b, 3a and 3b stay red.
+
+## Family cases with the same symptom
+
+Five cases of the family `weighted_rosters`, the clean single fixtures under weights cycling 1, 1.5, 2, 1.25 from edge
+0, show this note's symptom in upstream's records at `6ae0121`, which carry the reflex fix. **That they share a cause
+with the five inputs above is not established.** Their inputs are the committed cases under
+`tests/oracle/solve/weighted_rosters/`, and each should complete with no edge running backwards in time.
+
+| Case | `complete` | What the record holds |
+|---|---|---|
+| `missing_edge_at_node_11` | true | Offset and direction `causality-violation` on edges 19 and 20 |
+| `premature_split_octagon` | true | Offset and direction `causality-violation` on edges 19 and 20 |
+| `premature_bisector_split_fails` | true | Offset and direction `causality-violation` on edges 88 and 91 |
+| `premature_bisector_split_passes` | true | Offset and direction `causality-violation` on edges 88 and 91 |
+| `slightly_deformed_peanut_1` | false | `step-failure`; edges 82, 87, 90 and 91 have no target |
+
+## Where it is pinned
+
+Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
+the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
+decides.
+
+- `skeleton.solve_sound_roster.family.exhibits_fuzz_147`
+- `skeleton.solve_sound_roster.family.exhibits_fuzz_138`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_missing_edge_at_node_11`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_split_octagon`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_fails`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_passes`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_slightly_deformed_peanut_1`

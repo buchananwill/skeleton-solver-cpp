@@ -111,6 +111,19 @@ class CompileFlagsTest(ScratchRepository):
             with self.subTest(relative=relative):
                 self.assertEqual(oracle in self.flags(relative), sees)
 
+    def test_a_test_file_alone_is_given_the_manifest_and_the_difference_register(self):
+        manifest = (self.root / "tests" / "test_manifest.txt").as_posix()
+        register = (self.root / "Notes" / "core" / "difference-register.md").as_posix()
+        definitions = (f'-DSKELETON_SOLVER_TEST_MANIFEST="{manifest}"',
+                       f'-DSKELETON_SOLVER_DIFFERENCE_REGISTER="{register}"')
+        for relative, sees in (("tests/a.cpp", True), ("tests/parity/main.cpp", True),
+                               ("demo/viewer/main.cpp", False), ("demo/drawing/src/a.cpp", False),
+                               ("solver/src/a.cpp", False)):
+            with self.subTest(relative=relative):
+                flags = self.flags(relative)
+                for definition in definitions:
+                    self.assertEqual(definition in flags, sees, definition)
+
     def test_a_header_is_read_as_one_and_the_end_guard_after_the_guard(self):
         flags = self.flags(lint_files.GUARD_END)
         self.assertEqual(flags[-4:], ["-x", "c++-header", "-include", str(self.root / lint_files.GUARD)])

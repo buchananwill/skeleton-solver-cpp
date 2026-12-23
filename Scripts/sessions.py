@@ -66,9 +66,14 @@ def wsl_path(path: Path) -> str:
     return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
 
 
-def tail_of(done: Done) -> list[str]:
-    lines = (programs.text_of(done.stdout) + programs.text_of(done.stderr)).splitlines()
+def last_lines(*streams: bytes) -> list[str]:
+    """What is shown of a failed stage's streams, taken one after another: the end."""
+    lines = "".join(programs.text_of(stream) for stream in streams).splitlines()
     return lines[-SHOWN_LINES:]
+
+
+def tail_of(done: Done) -> list[str]:
+    return last_lines(done.stdout, done.stderr)
 
 
 def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], seconds: float) -> Done:

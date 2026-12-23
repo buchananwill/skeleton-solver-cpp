@@ -1,6 +1,7 @@
 #include "solve_topology_invariants.h"
 
 #include "edge_queries.h"
+#include "solve_arcs.h"
 #include "solve_wall_count.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -12,7 +13,6 @@
 #include <cstddef>
 #include <numeric>
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -30,14 +30,6 @@ struct arc_ends
     std::size_t target{};
 };
 
-struct arc
-{
-    std::size_t lower{};
-    std::size_t higher{};
-
-    auto operator<=>(arc const&) const = default;
-};
-
 using walk_start = skeleton_solver::strong_value<struct walk_start_tag, std::size_t>;
 using walk_goal = skeleton_solver::strong_value<struct walk_goal_tag, std::size_t>;
 
@@ -49,9 +41,8 @@ struct arc_reach
 };
 
 [[nodiscard]] std::optional<arc_ends> find_arc_ends(graph const& solved, interior_edge const& interior);
-[[nodiscard]] arc make_arc(arc_ends ends);
-[[nodiscard]] arc_reach measure_reach(graph const& solved, std::set<arc> const& arcs);
-[[nodiscard]] std::ptrdiff_t measure_cycle_rank(std::set<arc> const& arcs, arc_reach const& reach);
+[[nodiscard]] arc_reach measure_reach(graph const& solved, std::vector<solve_arc> const& arcs);
+[[nodiscard]] std::ptrdiff_t measure_cycle_rank(std::vector<solve_arc> const& arcs, arc_reach const& reach);
 [[nodiscard]] std::size_t find_group_root(std::vector<std::size_t>& parents, std::size_t node);
 [[nodiscard]] std::vector<std::vector<std::size_t>> make_face_adjacency(graph const& solved, std::size_t wall);
 [[nodiscard]] bool is_walk_joined(std::vector<std::vector<std::size_t>> const& adjacency, walk_start start,
@@ -62,19 +53,14 @@ void push_unseen(std::vector<std::size_t> const& neighbours, std::vector<bool>& 
 std::vector<std::string> find_connectivity_breaches(graph const& solved)
 {
     std::vector<std::string> found;
-    std::set<arc> arcs;
     for (interior_edge const& interior : solved.interior_edges)
     {
-        std::optional<arc_ends> const ends = find_arc_ends(solved, interior);
-        if (!ends)
+        if (!get_edge(solved, interior.edge_id).target)
         {
             found.push_back("interior edge " + std::to_string(interior.edge_id.value) + " has no target");
         }
-        else if (!interior.culled)
-        {
-            arcs.insert(make_arc(*ends));
-        }
     }
+    std::vector<solve_arc> const arcs = list_solve_arcs(solved);
     arc_reach const reach = measure_reach(solved, arcs);
     if (reach.groups != 1)
     {
@@ -128,23 +114,18 @@ std::optional<arc_ends> find_arc_ends(graph const& solved, interior_edge const& 
                     .target = static_cast<std::size_t>(travelled.target->value)};
 }
 
-arc make_arc(arc_ends ends)
-{
-    bool const is_ordered = ends.source < ends.target;
-    return is_ordered ? arc{.lower = ends.source, .higher = ends.target}
-                      : arc{.lower = ends.target, .higher = ends.source};
-}
-
-arc_reach measure_reach(graph const& solved, std::set<arc> const& arcs)
+arc_reach measure_reach(graph const& solved, std::vector<solve_arc> const& arcs)
 {
     std::vector<std::size_t> parents(solved.nodes.size());
     std::iota(parents.begin(), parents.end(), std::size_t{0});
     std::vector<bool> is_touched(solved.nodes.size(), false);
-    for (arc const& each : arcs)
+    for (solve_arc const& each : arcs)
     {
-        is_touched[each.lower] = true;
-        is_touched[each.higher] = true;
-        parents[find_group_root(parents, each.lower)] = find_group_root(parents, each.higher);
+        auto const source = static_cast<std::size_t>(each.source.value);
+        auto const target = static_cast<std::size_t>(each.target.value);
+        is_touched[source] = true;
+        is_touched[target] = true;
+        parents[find_group_root(parents, source)] = find_group_root(parents, target);
     }
     std::size_t groups = 0;
     for (std::size_t node = 0; node < parents.size(); ++node)
@@ -158,7 +139,7 @@ arc_reach measure_reach(graph const& solved, std::set<arc> const& arcs)
     return arc_reach{.is_touched = is_touched, .groups = groups};
 }
 
-std::ptrdiff_t measure_cycle_rank(std::set<arc> const& arcs, arc_reach const& reach)
+std::ptrdiff_t measure_cycle_rank(std::vector<solve_arc> const& arcs, arc_reach const& reach)
 {
     std::ptrdiff_t const touched = std::ranges::count(reach.is_touched, true);
     return static_cast<std::ptrdiff_t>(arcs.size()) - touched + static_cast<std::ptrdiff_t>(reach.groups);

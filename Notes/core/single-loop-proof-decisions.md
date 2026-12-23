@@ -73,8 +73,9 @@ namespace skeleton_solver_oracle
 namespace skeleton_solver_tests
 {
 [[nodiscard]] skeleton_solver::stepped_solve_outcome solve_case(skeleton_solver_oracle::case_input const& input);
-[[nodiscard]] std::vector<std::string> find_trace_differences(
-    skeleton_solver_oracle::case_input const& input, skeleton_solver_oracle::trace const& expected);
+[[nodiscard]] std::vector<std::string> find_trace_differences( // `also` sees every boundary of the same solve
+    skeleton_solver_oracle::case_input const& input, skeleton_solver_oracle::trace const& expected,
+    skeleton_solver::detail::step_observer const& also = {});
 [[nodiscard]] std::vector<std::string> find_unsoundness(skeleton_solver::solve_result const& result,
                                                         skeleton_solver::perceptual_floor_length floor);
 [[nodiscard]] std::vector<std::string> find_wavefront_breaches(
@@ -162,8 +163,9 @@ tests/oracle/solve/index.txt
 7. **A case's bits are a green test's expectation only where nothing marks it wrong** (oracle 49, SSC.D77): it is not
    on the known-defect roster, no issue note names it, and upstream's record passes the soundness rules below. A
    refused case's expectation is its refusal.
-8. **The expected green step rows of the corpus number 679**: 714 less the roster's 7 and the 28 other cases that
-   signal trouble *(inferred; a case that upstream records as clean and that fails soundness lowers it)*.
+8. **The expected green step rows of the corpus number 659**: 714 less the roster's 7, the 28 other cases that signal
+   trouble and 20 that upstream records as clean and that fail soundness *(inferred from the records; amended by
+   SSC.D491)*.
 9. **A sound result is all of these, derived by the test from the public result and never from the solver's
    diagnostics alone** (CT.R8), and the output invariants are rows of their own (11; amended by SSC.D258, SSC.D263):
    - `complete`, and no diagnostic but `winding_normalised` and `vertices_canonicalised`;
@@ -175,24 +177,38 @@ tests/oracle/solve/index.txt
    - each wall's two ends are joined by a walk over the interior edges that name it as a parent;
    - the test's own copy of the four causality oracles finds nothing at the solve's floor.
 10. **A case that fails soundness with no issue note naming it stops the work and goes to the lead** (CT.R12): it is
-    given no waiver, exclusion or pinned count. Only the rule on diagnostics was measured over the corpus, and whether
-    the structural rules find more there is *(unmeasured)*.
+    given no waiver, exclusion or pinned count. The rule on diagnostics is not the only one that finds cases in the
+    corpus: decision 8 counts 20 that upstream records as clean and that fail soundness (amended by SSC.D491).
 
 ### Tests
 
 11. **The suites are these, one named row per case or table entry** (oracle 35, CT.R3), with corpus ids as
-    `<suite>_<name>` and family ids as `<family>_<name>`:
+    `<suite>_<name>` and family ids as `<family>_<name>`. A suite named with `<feature>` holds that part of its cases,
+    split as 16 says:
+
+    | `<feature>` | Cases |
+    |---|---|
+    | `roster` | `single`, `weighted`, `holed`, `exhibits`, `branches`, `sort`, `unwound` |
+    | `roster_reversed`, `weighted_rosters`, `sweep_corpus`, `sweep_holed`, `sweep_ladder`, `sweep_regular` | that family's or corpus suite's |
+    | `sweep_fine_<shape>` | `sweep_fine`'s of that shape, `circle48` or `rosette40` |
+    | `offedge_s<seed>`, `alongedge_s<seed>` | `sweep_offedge`'s and `sweep_alongedge`'s of that seed, every shape and size |
+
+    The step rows alone split once more, as each solves its case several times: `solve_steps_large_<feature>` holds the
+    jittered `plus` shapes of `k9` and `k10` and the regular polygons over 48 sides, and `solve_steps_<feature>` the
+    rest.
 
     | Test | Rows | Asserts |
     |---|---|---|
-    | `skeleton.solve_steps.corpus.<id>`, `.family.<id>` | the cases whose bits are expectations | the whole stepped outcome but `detail`, the trace at every boundary, W1 to W4 at every boundary, the last snapshot equal to the graph, `solve_skeleton` equal to the stepped result and a second solve identical |
-    | `skeleton.solve_sound.corpus.<id>`, `.family.<id>` | every solved single-loop case but `unwound` | soundness, and an exhibit's note's own correct result |
+    | `skeleton.solve_steps_<feature>.corpus.<id>`, `.family.<id>`, and `solve_steps_large_<feature>` | the cases whose bits are expectations | the whole stepped outcome but `detail`, the trace at every boundary, W1 to W4 at every boundary, the last snapshot equal to the graph, `solve_skeleton` equal to the stepped result and a second solve identical |
+    | `skeleton.solve_sound_<feature>.corpus.<id>`, `.family.<id>` | every solved single-loop case but `unwound` | soundness, and an exhibit's note's own correct result |
     | `skeleton.single_loop.unwound.<name>` | 3 | `complete` false, a blocking diagnostic and, with a failed step, its snapshot named |
     | `skeleton.single_loop.several_rings.<id>` | the 21 holed roster cases | snapshot 0 and trace boundary 0 bit for bit, then the named refusal, `step_failure`, `unresolved_edges` and incomplete |
-    | `skeleton.single_loop.invariants.<id>` | every case of the corpus and the families, `unwound` included | no double of the whole `stepped_solve_outcome`, the result and every snapshot, is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D263); an unbounded `max_offset` is returned absent, so no case of the corpus fails for an infinite one (amended by SSC.D300) |
+    | `skeleton.single_loop_invariants_<feature>.<id>` | every case of the corpus and the families, `unwound` included | no double of the whole `stepped_solve_outcome`, the result and every snapshot, is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D263); an unbounded `max_offset` is returned absent, so no case of the corpus fails for an infinite one (amended by SSC.D300) |
     | `skeleton.single_loop.diff_67.regular_27` | 1 | complete, sound and identical twice; no upstream bits |
     | `skeleton.single_loop.diff_70` | 1 | a case whose upstream basis holds `-0` solves to +0 there, a solved `pentagon_house` returns the `max_offset` of its bisectors 7 and 8, +infinity upstream, absent, and nothing inside either solve moves (retirement 9; amended by SSC.D263, SSC.D300) |
-    | `skeleton.single_loop.diff_07.<row>` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
+    | `skeleton.single_loop_diff_07_<feature>.<id>`, `skeleton.single_loop.diff_07.exhausted` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
+    | `skeleton.single_loop.parity.<row>` | 7 | what the parity check makes of a planted mark and planted differences (22, 23) |
+    | `skeleton.solve_invariants.exhibit_<row>` | 11 | each exhibit instrument of 19 on a sound graph and on planted breaches, as the rows that run it on a solve are red whatever it returns |
     | `skeleton.single_loop.demo.<id>` | the corpus's green step rows | the same SVG bytes from the solved scene as from the replay |
     | `skeleton.solve_stages.<feature>.<row>` | hand-written | below |
 
@@ -231,24 +247,28 @@ tests/oracle/solve/index.txt
 
 ### Known reds
 
-17. **Each known defect fails by its row's name, and its note contains that name** (foundation 30, scope 34). These 33
-    rows of `skeleton.solve_sound` are red, and no step row exists for any of them:
+17. **Each known defect fails by its row's name, and its note contains that name** (foundation 30, scope 34). These 59
+    rows of the `skeleton.solve_sound_<feature>` suites are red, and no step row exists for any of them (amended by
+    SSC.D491, which groups the new notes by symptom and establishes no cause):
 
-    | Note, after `ISSUE-` | Rows after `skeleton.solve_sound.` |
+    | Note, after `ISSUE-` | Rows after `skeleton.solve_sound_<feature>.` |
     |---|---|
-    | `coaxial-completion-dead-end` | `corpus.single_offset_cross_junction`, `corpus.sweep_corpus_corpus_0_000001_offset_cross_junction` |
+    | `coaxial-completion-dead-end` | `corpus.single_offset_cross_junction`, `corpus.sweep_corpus_corpus_0_000001_offset_cross_junction`, `family.roster_reversed_single_offset_cross_junction` |
     | `far-translation-causality` | `corpus.sweep_fine_fine_circle48_<t>` for `t` of 2e11, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, and `corpus.sweep_fine_fine_rosette40_<t>` for 4e10, 5e10, 6e10, 5e12, 6e12, 7e12, 8e12, 9e12 and 1e13, each `t` written out in digits |
     | `near-floor-jitter-backwards` | `corpus.sweep_offedge_offedge_l_` then `k2_s55433`, `k8_s47514`; `corpus.sweep_offedge_offedge_plus_` then `k10_s15838`, `k10_s23757`, `k10_s63352`, `k4_s47514`, `k4_s7919`, `k6_s15838`, `k8_s63352`, `k9_s63352` |
     | `collinear-samples-backwards` | `family.exhibits_collinear_samples` |
-    | `weighted-split-missed` | `family.exhibits_fuzz_147`, `family.exhibits_fuzz_138` |
+    | `weighted-split-missed` | `family.exhibits_fuzz_147`, `family.exhibits_fuzz_138`, and `family.weighted_rosters_` then `missing_edge_at_node_11`, `premature_split_octagon`, `premature_bisector_split_fails`, `premature_bisector_split_passes`, `slightly_deformed_peanut_1` |
     | `straight-bisector-collinear-walls` | `family.exhibits_seed_795` |
     | `jittered-ring-clearance`, a new note | `corpus.sweep_ladder_ladder_10x_s4` |
+    | `translated-shape-malformed-skeleton`, a new note | `corpus.sweep_fine_fine_circle48_<t>` for `t` of 2e9, 4e10, 5e10, 6e10, 3e11, 4e11 and 5e11, and `corpus.sweep_fine_fine_rosette40_<t>` for 7e10, 8e10, 9e10 and 1e11 |
+    | `jittered-outline-malformed-skeleton`, a new note | `corpus.sweep_offedge_offedge_plus_k7_s31676`, and `corpus.sweep_ladder_ladder_` then `1x_s1`, `1x_s2`, `1x_s5`, `1x_s6`, `3x_s2`, `3x_s3`, `3x_s6`, `3x_s7` |
 
 18. **`ladder_10x_s4` gets a note of its own**: a jittered 32-gon at its own place completes with node 49 past its
     clearance by 1.73e-6 in unit space *(measured)*, which is neither the far-translation defect nor samples off an
-    edge. That the other cells above share their note's cause is *(inferred)* from their family and oracle.
-19. **An exhibit's row also asserts its note's "Correct result"**: for the weighted two
-    `T(target) >= T(source) - 1e-9 * extent`, for seed 795 no two arcs crossing or overlapping, and for the collinear
+    edge. That the cells of `far-translation-causality` and `near-floor-jitter-backwards` share their note's cause is
+    *(inferred)* from their family and oracle; no cause is inferred for the notes that decision 17 marks new.
+19. **An exhibit's row also asserts its note's "Correct result"**: for the weighted two, and the five
+    `weighted_rosters` rows under the same note (amended by SSC.D491), `T(target) >= T(source) - 1e-9 * extent`, for seed 795 no two arcs crossing or overlapping, and for the collinear
     samples the bare shape's eight arcs, divided only where a sample's arc meets one, with one arc from each sample.
 20. **The six other cases of the known-defect roster keep a green soundness row and no step row**: their root solves
     signal nothing *(measured)*, their recorded defects are recursion's, node 11's, and translation's, which the
@@ -293,8 +313,8 @@ tests/oracle/solve/index.txt
 
 32. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say** (amended by SSC.D208).
 33. **The node exits on `gate` and `oracle check`** with the reds exactly the named list and parity at no unexcused
-    difference, and completes with `verified_by: [skeleton.solve_steps, skeleton.solve_sound, skeleton.solve_stages,
-    skeleton.single_loop]`.
+    difference, and completes with `verified_by` naming `skeleton.solve_stages`, `skeleton.single_loop` and every
+    suite that 11 splits by feature.
 34. **The parts wait as follows, and on nothing else** (SSC.D116):
 
     | Part | Waits on |

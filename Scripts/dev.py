@@ -223,7 +223,7 @@ OPERATIONS = {
     "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
     "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
     "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
-                      "pictures", fewest=1, most=2),
+                      "pictures and check parity", fewest=1, most=2),
     "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
                         "pictures", most=1),
     "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",

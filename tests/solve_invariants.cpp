@@ -1,5 +1,6 @@
 #include "solve_invariants.h"
 
+#include "finding_lines.h"
 #include "solve_causality_oracles.h"
 #include "solve_index_invariants.h"
 #include "solve_topology_invariants.h"
@@ -9,7 +10,6 @@
 #include <skeleton_solver/solve_result.h>
 
 #include <cstddef>
-#include <iterator>
 #include <skeleton_solver_oracle/diagnostic_names.h>
 #include <string>
 #include <vector>
@@ -19,7 +19,6 @@ namespace skeleton_solver_tests
 namespace detail
 {
 [[nodiscard]] std::vector<std::string> find_status_breaches(skeleton_solver::solve_result const& result);
-void append_findings(std::vector<std::string>& found, std::vector<std::string> more);
 }
 
 std::vector<std::string> find_unsoundness(skeleton_solver::solve_result const& result,
@@ -64,11 +63,6 @@ std::vector<std::string> find_status_breaches(skeleton_solver::solve_result cons
         }
     }
     return found;
-}
-
-void append_findings(std::vector<std::string>& found, std::vector<std::string> more)
-{
-    found.insert(found.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
 }
 }
 }

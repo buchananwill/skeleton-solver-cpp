@@ -86,6 +86,10 @@ date: 2026-12-17
   complete with causality violations.
 - [Jittered ring clearance](./ISSUE-jittered-ring-clearance.md): issue: a jittered 32-gon completes with a node past
   its clearance.
+- [Translated shape malformed skeleton](./ISSUE-translated-shape-malformed-skeleton.md): issue: some translations of
+  near-regular shapes complete cleanly with a skeleton that is no tree over its walls.
+- [Jittered outline malformed skeleton](./ISSUE-jittered-outline-malformed-skeleton.md): issue: some jittered outlines
+  do the same.
 - [Consumer bars in caller units](./ISSUE-consumer-bars-in-caller-units.md): issue: at small scale offset rings vanish
   and strips are not clipped.
 - [Offset rings lost beside an event](./ISSUE-offset-rings-lost-beside-event.md): issue: an offset a few ulps below an

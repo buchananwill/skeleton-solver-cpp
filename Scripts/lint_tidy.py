@@ -83,6 +83,11 @@ def compile_flags(root: Path, relative: str, target: str, development: Sequence[
     if in_tests(relative) or in_window(relative):  # what the test target and the viewer's window library define
         oracle = (root / "tests" / "oracle").as_posix()
         flags.append(f'-DSKELETON_SOLVER_ORACLE_DIRECTORY="{oracle}"')
+    if in_tests(relative):  # what the suites' program and the parity check define
+        manifest = (root / "tests" / "test_manifest.txt").as_posix()
+        register = (root / "Notes" / "core" / "difference-register.md").as_posix()
+        flags += [f'-DSKELETON_SOLVER_TEST_MANIFEST="{manifest}"',
+                  f'-DSKELETON_SOLVER_DIFFERENCE_REGISTER="{register}"']
     if is_header(relative):
         flags += ["-x", "c++-header"]
     if relative == GUARD_END:
