@@ -133,6 +133,13 @@ the unmodified warnings, and gives the gate's figure.
 26. **`README.md` gains the Linux commands for the viewer,** and
     [working-style.md](../../.claude/rules/working-style.md) no longer names only PowerShell's forms.
 
+### Propagation
+
+27. **`python Scripts/dev.py bundle` writes the current branch's commits not yet on `origin` to
+    `build/bundles/<branch-slug>-<short commit>.bundle`** (SSC.D522), verifies it with `git bundle verify`, and prints its
+    path and the `git fetch` line that takes it in on Windows. This host cannot reach `github.com`, so the last fetched
+    `origin/<branch>` is the base. It runs on either host and changes no ref.
+
 ## Exit
 
 - On this host, from a fresh clone: `provision`, `check`, `tooling`, `test linux_clang_sanitised`, `verify all` and

@@ -235,6 +235,15 @@ spent worktrees (SSC.D265).
     run here. It is to be measured and stated.
   - SSC.D520's toolchain stands under this test: clang-format and clang-tidy are on the gate's exact 22.1.8, and GCC on
     its 15.2. The clang compiler's patch level is a move the user accepts; a matched set is not needed.
+- **522. The user, 2026-12-23: Commits return to the Windows machine by `git bundle`, which the user downloads by hand,
+  accepted as a cost of this workspace; and the SOP gets no recurring planted violations.** The user's words:
+  "git-bundle is fine to propagate back. Some manual downloading by me is also a cost of business." and "I wouldn't
+  worry about needing to regularly plant l-e-d violations. Agents are entropy-producing machines by nature. I just need
+  to stay engaged on whether the codebase is fragmenting in that direction, and re-harden the SOP if it is
+  insufficient."
+  - The user watches for fragmentation and the SOP is re-hardened if it proves insufficient. SSC.F148's proof is a
+    one-off.
+  - `dev.py bundle` delivers the first part, as Linux workspace decision 27.
 
 ## Findings
 
@@ -284,3 +293,11 @@ spent worktrees (SSC.D265).
   be measured again through `dev.py` once the toolchain holds its own tools.
   - The combined conda resolve matches spec decision 8. `libllvm22` resolves to 22.1.8 beneath clang 22.1.5, and
     `gcc_impl_linux-aarch64` is build `_18` where x64 is `_19`, both 15.2.0.
+- **F148. A fresh general-purpose reviewer working under the SOP found all six of the planted `low-entropy-design`
+  violations: LE.R11, R13, R15, R16, R23 and R25, at the key's locations, with ten further findings.** (the planted
+  proof's run under the SOP, report read by the lead, 2026-12-23) Its receipt matched `role.py receipt`, and it left the
+  tree clean at the same commit.
+  - It had the role's name and one file under an ordinary name, with the answer key absent from its tree.
+  - The limits of this result: one run, on one 95-line Python sample with clear violations. It shows the rules reach a
+    delegate and get applied on an easy case, not that subtle violations in a C++ range will be caught. The brief named
+    `role.py` itself, so the rule file's automatic pickup is untested until it reaches the main checkout.
