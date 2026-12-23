@@ -244,6 +244,11 @@ spent worktrees (SSC.D265).
     comes near 270 s.
   - The split itself stands: suites named by feature, then by seed or size (proof 16), and one solve per step row
     serving the trace and W1 to W4.
+- **500. Node 7's units 22 to 24 merge into integration/wave-4 before the closing verification, so one `verify` covers
+  the whole wave.** The node 9 stack is green on 1a830b2: `check` passed, 1,813 `skeleton.interactive_demo` rows passed
+  under `windows_clang_sanitised` with none red, and `viewer check` passed; records under Saved/Reviews/w4-integration/.
+  - The merge also delivers the `skeleton.single_loop.demo.<id>` rows that unit 24 left owed to unit 22's suite (proof
+    11).
 
 ## Findings
 
