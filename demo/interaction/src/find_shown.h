@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <optional>
+#include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
 #include <variant>
 
@@ -17,5 +18,16 @@ template <typename Alternative>
         return std::nullopt;
     }
     return std::cref(std::get<Alternative>(outcome->get()));
+}
+
+// The same, or nothing while solving: an earlier outcome's ids, maps and diagnostics are another input's.
+template <typename Alternative>
+[[nodiscard]] std::optional<std::reference_wrapper<Alternative const>> find_current(session const& shown)
+{
+    if (is_solving(shown))
+    {
+        return std::nullopt;
+    }
+    return find_shown<Alternative>(shown);
 }
 }

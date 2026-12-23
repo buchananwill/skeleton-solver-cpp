@@ -55,14 +55,14 @@ std::vector<report_row> make_report_rows()
         {.name = "known_defect_edited_case_shows_no_record_and_no_label",
          .shown = inspected_case::edited,
          .listed = skeleton_solver_oracle::case_roster::known_defect,
-         .expected = {{.text = "not solved", .selects = std::monostate{}}}},
+         .expected = {{.text = "solving", .selects = std::monostate{}}}},
         {.name = "known_defect_roster_on_an_input_with_no_record_has_no_label",
          .shown = inspected_case::unsolved,
          .listed = skeleton_solver_oracle::case_roster::known_defect,
-         .expected = {{.text = "not solved", .selects = std::monostate{}}}},
-        {.name = "no_outcome_is_not_solved",
+         .expected = {{.text = "solving", .selects = std::monostate{}}}},
+        {.name = "no_outcome_is_solving",
          .shown = inspected_case::unsolved,
-         .expected = {{.text = "not solved", .selects = std::monostate{}}}},
+         .expected = {{.text = "solving", .selects = std::monostate{}}}},
     };
 }
 

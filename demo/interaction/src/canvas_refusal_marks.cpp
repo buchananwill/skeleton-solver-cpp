@@ -31,7 +31,7 @@ inline constexpr element_paint refusal_mark{.drawn_as = element_class::mark, .em
 void append_refusal_marks(canvas_drawing& drawing, canvas_composition const& composed, session const& shown)
 {
     std::optional<std::reference_wrapper<skeleton_solver::input_refusal const>> const found =
-        find_shown<skeleton_solver::input_refusal>(shown);
+        find_current<skeleton_solver::input_refusal>(shown);
     if (!found)
     {
         return;

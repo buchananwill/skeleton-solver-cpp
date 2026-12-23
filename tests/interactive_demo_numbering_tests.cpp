@@ -24,7 +24,6 @@ void check_removed_vertex_mark();
 void check_step_ids();
 void check_indices_without_outcome();
 void check_indices_on_refusal();
-[[nodiscard]] described_texts list_labels(skeleton_solver_demo::session const& shown);
 
 void add_numbering_label_rows()
 {
@@ -118,11 +117,5 @@ void check_indices_on_refusal()
                                                     .detail = {}};
     EXPECT_EQ(list_labels(make_recorded_session(record)),
               (described_texts{"v0 106,294", "v1 106,94", "v2 306,94", "v3 306,294"}));
-}
-
-described_texts list_labels(skeleton_solver_demo::session const& shown)
-{
-    return describe_labels(
-        skeleton_solver_demo::compose_canvas(shown, make_canvas_view(), skeleton_solver_demo::id_labels::shown));
 }
 }

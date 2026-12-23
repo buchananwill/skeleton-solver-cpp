@@ -67,7 +67,7 @@ std::optional<skeleton_solver::loop_index> find_selected_loop(selection chosen)
 
 std::optional<std::size_t> find_first_failed_snapshot(session const& shown)
 {
-    auto const stepped = detail::find_shown<skeleton_solver::stepped_solve_result>(shown);
+    auto const stepped = detail::find_current<skeleton_solver::stepped_solve_result>(shown);
     return stepped ? stepped->get().first_failed_snapshot : std::nullopt;
 }
 

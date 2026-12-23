@@ -110,12 +110,7 @@ void check_stubs()
 void check_painting_order()
 {
     skeleton_solver_oracle::case_record record = make_canvas_record();
-    get_stepped(record).result.diagnostics = {
-        {.kind = skeleton_solver::diagnostic_kind::causality_violation,
-         .detail = {},
-         .causality = skeleton_solver::causality_detail{.oracle = skeleton_solver::causality_oracle::offset,
-                                                        .element_id = skeleton_solver::edge_id{4},
-                                                        .magnitude = 1}}};
+    get_stepped(record).result.diagnostics = {make_edge_violation({})};
     skeleton_solver_demo::canvas_drawing const drawing = compose_plain(make_recorded_session(record));
     EXPECT_EQ(describe_strokes(drawing),
               (described_texts{"outline 100,300 100,100", "outline 100,100 300,100", "outline 300,100 300,300",

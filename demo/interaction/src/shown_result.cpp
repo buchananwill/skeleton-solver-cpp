@@ -13,17 +13,32 @@
 
 namespace skeleton_solver_demo::detail
 {
+// The solve at this step, or at the result where the step names no snapshot of it.
+[[nodiscard]] std::optional<shown_solve>
+make_shown_solve(std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_result const>> stepped,
+                 std::optional<snapshot_index> step);
+
 std::optional<shown_solve> find_shown_solve(session const& shown)
 {
-    std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_result const>> const stepped =
-        find_shown<skeleton_solver::stepped_solve_result>(shown);
+    return make_shown_solve(find_shown<skeleton_solver::stepped_solve_result>(shown), shown.step);
+}
+
+std::optional<shown_solve> find_current_solve(session const& shown)
+{
+    return make_shown_solve(find_current<skeleton_solver::stepped_solve_result>(shown), shown.step);
+}
+
+std::optional<shown_solve>
+make_shown_solve(std::optional<std::reference_wrapper<skeleton_solver::stepped_solve_result const>> stepped,
+                 std::optional<snapshot_index> step)
+{
     if (!stepped)
     {
         return std::nullopt;
     }
-    bool const is_snapshot = shown.step && shown.step->value < stepped->get().snapshots.size();
+    bool const is_snapshot = step && step->value < stepped->get().snapshots.size();
     return shown_solve{.stepped = *stepped,
-                       .snapshot = is_snapshot ? std::optional<std::size_t>{shown.step->value} : std::nullopt};
+                       .snapshot = is_snapshot ? std::optional<std::size_t>{step->value} : std::nullopt};
 }
 
 skeleton_solver::graph const& get_graph(shown_solve solve)
@@ -32,9 +47,19 @@ skeleton_solver::graph const& get_graph(shown_solve solve)
     return solve.snapshot ? stepped.snapshots[*solve.snapshot] : stepped.result.graph;
 }
 
-std::optional<std::reference_wrapper<skeleton_solver::solve_result const>> find_shown_result(session const& shown)
+std::optional<std::reference_wrapper<skeleton_solver::graph const>> find_current_graph(session const& shown)
 {
-    std::optional<shown_solve> const solve = find_shown_solve(shown);
+    std::optional<shown_solve> const solve = find_current_solve(shown);
+    if (!solve)
+    {
+        return std::nullopt;
+    }
+    return std::cref(get_graph(*solve));
+}
+
+std::optional<std::reference_wrapper<skeleton_solver::solve_result const>> find_current_result(session const& shown)
+{
+    std::optional<shown_solve> const solve = find_current_solve(shown);
     if (!solve)
     {
         return std::nullopt;

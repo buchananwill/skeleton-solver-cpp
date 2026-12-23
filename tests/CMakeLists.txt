@@ -194,6 +194,7 @@ add_executable(skeleton_solver_tests
     interactive_demo_solve_stepped_tests.cpp
     interactive_demo_worker_tests.cpp
     outcome_checks.cpp
+    interactive_demo_dimmed_tests.cpp
     interactive_demo_pun_checks.cpp
     oracle_reader_outcome_rows.cpp
     oracle_reader_outcome_tests.cpp

@@ -24,7 +24,7 @@ void offer_graph_edges(nearest_pick& best, shown_solve solve, canvas_view view, 
 selection pick_element(session const& shown, canvas_view view, canvas_point pointer)
 {
     solve_input const& input = get_input(shown);
-    std::optional<detail::shown_solve> const solve = detail::find_shown_solve(shown);
+    std::optional<detail::shown_solve> const solve = detail::find_current_solve(shown);
     detail::nearest_pick point;
     detail::offer_input_vertices(point, input, view, pointer);
     if (solve)
