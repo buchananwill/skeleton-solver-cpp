@@ -249,6 +249,10 @@ spent worktrees (SSC.D265).
   under `windows_clang_sanitised` with none red, and `viewer check` passed; records under Saved/Reviews/w4-integration/.
   - The merge also delivers the `skeleton.single_loop.demo.<id>` rows that unit 24 left owed to unit 22's suite (proof
     11).
+- **501. Node 1's unit 3, the merge gate, is dispatched on feature/n1-unit-3-gate, cut from integration/wave-4 at
+  587c7b5, while the wave is verified** (SSC.D497).
+  - It carries node 9 unit 21's share and what the roadmap's node 1 row says the gate owes. Nodes 1, 4, 5, 6, 7 and 9
+    wait on it.
 
 ## Findings
 
