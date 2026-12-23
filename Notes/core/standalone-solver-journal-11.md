@@ -228,5 +228,11 @@ spent worktrees (SSC.D265).
   - Node 9's exit 14 is the user's own run of the window, so node 9 is not marked complete without them.
   - Units 23 and 24 are written now, their predecessors being drafted and revised: 23 on a branch cut from unit 22's, 24
     on one cut from integration/wave-4.
+- **498. The lint rules are verified and merged into integration/wave-4.** On 76c6d5e `check` passed with no findings,
+  `tooling` passed 598 and `viewer check` passed; records under Saved/Reviews/w4-lint-rules/.
+  - Node 9's remaining units are merged by one implementer in the integration worktree, as their joins are code, not
+    conflict markers.
+  - Unit 23's seven `skeleton.single_loop.parity.*` rows are accepted; proof decision 11's table gains them when the
+    unit is merged.
 
 ## Findings
