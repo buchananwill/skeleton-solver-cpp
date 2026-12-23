@@ -149,9 +149,12 @@ bool skeleton_solver_smoke::detail::have_same_bits(double left, double right)
 
 int main()
 {
+    using fusion_probe = double (*)();
+    // A probe inlined into main takes main's floating-point options, so each is called through a volatile pointer.
+    fusion_probe const volatile before_sources = &skeleton_solver_smoke::detail::fusion_before_sources;
+    fusion_probe const volatile after_sources = &skeleton_solver_smoke::detail::fusion_after_sources;
     bool const environment_holds = skeleton_solver::detail::is_geometry_environment_supported();
-    bool const host_modes_agree = skeleton_solver_smoke::detail::have_same_bits(
-        skeleton_solver_smoke::detail::fusion_before_sources(), skeleton_solver_smoke::detail::fusion_after_sources());
+    bool const host_modes_agree = skeleton_solver_smoke::detail::have_same_bits(before_sources(), after_sources());
     bool const is_smoke_green = environment_holds && host_modes_agree;
     return is_smoke_green ? 0 : 1;
 }

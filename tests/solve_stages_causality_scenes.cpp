@@ -180,6 +180,22 @@ graph make_target_past_table_scene()
     return std::move(state.graph);
 }
 
+graph make_every_absent_element_scene()
+{
+    solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());
+    node_id const from = add_hand_node(state.graph, point(0.5, 1));
+    hand_bisector const upwards{.source = from,
+                                .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                                .basis = point(0, 1)};
+    edge_id const past_the_table = add_hand_bisector(state, upwards);
+    add_hand_bisector(state, upwards); // no target
+    state.graph.edges[static_cast<std::size_t>(past_the_table.value)].target = node_id{99};
+    state.graph.nodes[static_cast<std::size_t>(from.value)].out_edges.value.push_back(past_the_table);
+    add_hand_node(state.graph, point(5, 5)); // no interior edge, so no date
+    return std::move(state.graph);
+}
+
 graph make_source_past_table_scene()
 {
     solver_state state = skeleton_solver::detail::make_solver_state(make_square_boundary());

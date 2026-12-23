@@ -101,7 +101,7 @@ inline constexpr std::array<extent_row, 8> extent_rows{{
      .expected = (std::numeric_limits<int>::max)()},
 }};
 
-inline constexpr std::array<column_row, 7> column_rows{{
+inline constexpr std::array<column_row, 10> column_rows{{
     {.name = "the canvas at its extent",
      .available = pixel_length{1440},
      .padding = canvas_padding{0},
@@ -144,6 +144,24 @@ inline constexpr std::array<column_row, 7> column_rows{{
      .scale = display_scale{1},
      .expected_side = side_column_width{300},
      .expected_canvas = canvas_column_width{856}},
+    {.name = "a pixel of canvas between the sides at their least",
+     .available = pixel_length{401},
+     .padding = canvas_padding{0},
+     .scale = display_scale{1},
+     .expected_side = side_column_width{200},
+     .expected_canvas = canvas_column_width{1}},
+    {.name = "the sides give up extent once the canvas has none",
+     .available = pixel_length{301},
+     .padding = canvas_padding{0},
+     .scale = display_scale{1},
+     .expected_side = side_column_width{150},
+     .expected_canvas = canvas_column_width{1}},
+    {.name = "no column is under a pixel wide",
+     .available = pixel_length{0},
+     .padding = canvas_padding{0},
+     .scale = display_scale{1},
+     .expected_side = side_column_width{1},
+     .expected_canvas = canvas_column_width{1}},
 }};
 
 [[nodiscard]] source_failure make_row_failure(std::string_view row, std::string_view what);

@@ -8,13 +8,12 @@
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
 #include <skeleton_solver_demo/vertex_box.h>
-#include <vector>
 
 namespace skeleton_solver_demo
 {
 namespace detail
 {
-[[nodiscard]] std::vector<skeleton_solver::vector2> collect_finite_vertices(scene const& drawn);
+[[nodiscard]] finite_vertices collect_finite_vertices(scene const& drawn);
 [[nodiscard]] double round_to_units(double length, view_unit unit);
 [[nodiscard]] int make_inset(double extent, view_unit unit);
 [[nodiscard]] std::optional<int> map_axis(double offset, view_unit unit, int inset);
@@ -30,10 +29,10 @@ std::optional<panel_view> fit_view(scene const& drawn)
     {
         return std::nullopt;
     }
-    double const least_x = box->least.x;
-    double const greatest_y = box->greatest.y;
-    double const width = box->greatest.x - least_x;
-    double const height = greatest_y - box->least.y;
+    double const least_x = box->least.value.x;
+    double const greatest_y = box->greatest.value.y;
+    double const width = box->greatest.value.x - least_x;
+    double const height = greatest_y - box->least.value.y;
     bool const is_unbounded = !std::isfinite(width) || !std::isfinite(height);
     if (is_unbounded)
     {
@@ -60,9 +59,9 @@ std::optional<panel_point> map_point(panel_view const& view, skeleton_solver::ve
 
 namespace detail
 {
-std::vector<skeleton_solver::vector2> collect_finite_vertices(scene const& drawn)
+finite_vertices collect_finite_vertices(scene const& drawn)
 {
-    std::vector<skeleton_solver::vector2> vertices;
+    finite_vertices vertices;
     for (auto const& loop : drawn.loops)
     {
         append_finite_vertices(loop, vertices);

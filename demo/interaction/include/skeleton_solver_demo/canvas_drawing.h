@@ -21,8 +21,8 @@ using not_drawn_count = skeleton_solver::strong_value<struct not_drawn_count_tag
 using paint_opacity = skeleton_solver::strong_value<struct paint_opacity_tag, double>;
 
 enum class id_labels { hidden, shown };
-enum class label_kind { id, removed };          // at is an id's bottom left and an x's centre
-enum class emphasis { none, selected, dimmed }; // dimmed: an earlier skeleton while the next solves
+enum class label_kind { id, removed, not_drawn }; // at is an x's centre and any other label's bottom left
+enum class emphasis { none, selected, dimmed };   // dimmed: an earlier skeleton while the next solves
 
 inline constexpr paint_opacity dimmed_opacity{0.6};
 
@@ -76,5 +76,6 @@ inline constexpr std::size_t max_fill_crossings = 4'194'304;
 [[nodiscard]] std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view);
 // Strokes come as input edges, graph edges and then marks, and dots as zero-length edges, graph nodes, input handles
 // and then marks, the order they are painted in; a selected element keeps its class and takes emphasis::selected.
+// `labels` hides or shows the numbering alone: the count of the elements not drawn is a label either way (demo 52).
 [[nodiscard]] canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels);
 }

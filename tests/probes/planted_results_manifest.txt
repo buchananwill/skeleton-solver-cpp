@@ -1,0 +1,21 @@
+# The planted results of the gate. `absent` is registered nowhere, and neither is the suite planted_empty.
+skeleton.planted_green.passes
+skeleton.planted_green.known known_red Notes/core/ISSUE-planted.md
+skeleton.planted_green.absent
+skeleton.planted_red.unmarked
+skeleton.planted_skip.passes
+skeleton.planted_skip.skipped
+skeleton.planted_marked.passes_anyway known_red Notes/core/ISSUE-planted.md
+skeleton.planted_exit.leaves
+skeleton.planted_quick_exit.leaves
+skeleton.planted_fatal.survives
+skeleton.planted_fatal.aborts known_red Notes/core/ISSUE-planted.md
+skeleton.planted_empty.nothing
+skeleton.planted_leak.a_rounding
+skeleton.planted_leak.b_after
+skeleton.planted_leak.c_flushing known_red Notes/core/ISSUE-planted.md
+skeleton.planted_leak.d_after
+skeleton.planted_disabled.passes
+skeleton.planted_note.missing known_red Notes/core/ISSUE-nowhere.md
+skeleton.planted_note.unnamed known_red Notes/core/ISSUE-silent.md
+skeleton.planted_timeout.hangs

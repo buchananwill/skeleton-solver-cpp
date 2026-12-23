@@ -1,7 +1,7 @@
 // The solve data's gather, proof, index reader and block coverage, each refusal fired on a plant (oracle decision 42).
 // Run: node tools/oracle/oracle_solve.test.mjs [upstream-root]
 import assert from 'node:assert/strict';
-import {readFileSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {before, describe, it} from 'node:test';
 import {
@@ -21,7 +21,7 @@ import {WITNESS_23_ID, WITNESS_27_ID} from './solve_families.mjs';
 import {recordCase} from './solve_record.mjs';
 import {assertSortWitnesses} from './solve_sorts.mjs';
 import {
-    NEVER_CALLED, NOT_PORTED, SOLVER_FILES, STAGE_FEATURES, STAGE_TEST, UNREACHED_BLOCKS,
+    NEVER_CALLED, NO_ROW, NOT_PORTED, SOLVER_FILES, STAGE_TEST, UNREACHED_BLOCKS,
 } from './solve_unreached.mjs';
 import {readPinnedSources} from './upstream_checkout.mjs';
 import {loadUpstream} from './upstream_modules.mjs';
@@ -246,16 +246,20 @@ describe('the solve data', () => {
             assert.doesNotThrow(() => unreachedBlocksOf(breaching, [caseNamed(cases, 'unwound/square')]));
         });
 
-        it('keeps each reviewed entry to one verdict, one block, a ported file and a named stage row', () => {
+        it('keeps each reviewed entry to one verdict, one block, a ported file and what excuses it', () => {
             const keys = UNREACHED_BLOCKS.map(blockKey);
             assert.equal(new Set(keys).size, keys.length);
             const groups = UNREACHED_BLOCKS.map(({by}) => by).filter((by, i, all) => by !== all[i - 1]);
             assert.equal(new Set(groups).size, groups.length, 'a by that names two groups');
-            const rowOfFeature = new RegExp(`^skeleton\\.solve_stages\\.(${STAGE_FEATURES.join('|')})\\.[a-z0-9_]+$`);
+            const issueNote = /^Notes\/core\/ISSUE-[a-z-]+\.md$/;
+            const excuses = {
+                [NOT_PORTED]: by => by.startsWith('decision '),
+                [STAGE_TEST]: () => true, // the merge gate's cited-row check reads the row against the manifest
+                [NO_ROW]: by => issueNote.test(by) && existsSync(new URL(`../../${by}`, import.meta.url)),
+            };
             for (const {file, verdict, by} of UNREACHED_BLOCKS) {
                 assert.ok(SOLVER_FILES.includes(file));
-                assert.ok([NOT_PORTED, STAGE_TEST].includes(verdict));
-                assert.ok(verdict === NOT_PORTED ? by.startsWith('decision ') : rowOfFeature.test(by), by);
+                assert.ok(excuses[verdict]?.(by), by);
             }
         });
     });

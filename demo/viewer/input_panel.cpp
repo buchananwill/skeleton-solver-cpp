@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <optional>
 #include <skeleton_solver_demo/edit.h>
+#include <skeleton_solver_demo/input_selection.h>
 #include <skeleton_solver_demo/number_field.h>
 #include <skeleton_solver_demo/panel_queries.h>
 #include <skeleton_solver_demo/selection.h>
@@ -45,7 +46,7 @@ std::optional<double> draw_number_field(field_label const& label, field_text con
 
 void draw_selection_fields(session& changed)
 {
-    selection const chosen = changed.selected;
+    selection const chosen = get_input_selection(changed);
     if (std::holds_alternative<loop_vertex>(chosen))
     {
         draw_vertex_fields(changed, std::get<loop_vertex>(chosen));
@@ -89,7 +90,7 @@ void draw_weight_field(session& changed, loop_edge chosen)
 
 void draw_loop_buttons(session& changed)
 {
-    std::optional<skeleton_solver::loop_index> const loop = find_selected_loop(changed.selected);
+    std::optional<skeleton_solver::loop_index> const loop = find_selected_loop(get_input_selection(changed));
     draw_loop_button<reverse_loop>(changed, field_label{"reverse loop"}, loop);
     draw_loop_button<clear_weights>(changed, field_label{"clear weights"}, loop);
     draw_loop_button<delete_hole>(changed, field_label{"delete hole"}, loop);

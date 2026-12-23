@@ -62,6 +62,9 @@ LATER_LAYER = re.compile(r"(?<![a-z])demo(?![a-z])|oracle[\s_-]*reader|skeleton_
 VIEWER_LAYER = re.compile(r"(?<![a-z])sdl(?![a-z])|imgui|(?<![a-z])viewer(?![a-z])", re.IGNORECASE)
 FORBIDDEN_NAMES = ((NAMED_THING, "the framework or a tool"), (LATER_LAYER, "the demo or the reader"),
                    (VIEWER_LAYER, "SDL, Dear ImGui or the viewer"))
+# The test groups that the gate's ThreadSanitizer row runs (interactive demo exit decision 21).
+THREAD_CHECKED_TESTS = tuple(f"skeleton.interactive_demo.{group}"
+                             for group in ("worker", "worker_environment", "solved", "solving", "session"))
 VERSION_NUMBER = re.compile(r"\bversion_(major|minor|patch)\s*=\s*(\d+)")
 VERSION_STRING = re.compile(r'\bversion_string\s*=\s*"([^"]*)"')
 HEADING = re.compile(r"(#{2,3}) (.+)")

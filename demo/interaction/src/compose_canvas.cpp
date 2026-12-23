@@ -45,6 +45,7 @@ canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels 
     {
         detail::append_labels(drawing, composed);
     }
+    detail::append_not_drawn_label(drawing);
     return drawing;
 }
 

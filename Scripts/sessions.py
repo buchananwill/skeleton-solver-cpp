@@ -52,6 +52,14 @@ def is_clang(session: Session) -> bool:
     return "clang" in session.preset.split("_")
 
 
+def is_msvc(session: Session) -> bool:
+    return "msvc" in session.preset.split("_")
+
+
+def is_arm64(session: Session) -> bool:
+    return "arm64" in session.preset.split("_")
+
+
 def pinned_llvm_root(session: Session) -> str:
     """The pinned LLVM of the session's host, as CMake and clang spell a path."""
     return toolchains.LINUX_LLVM if is_linux(session) else toolchains.WINDOWS_LLVM.as_posix()
@@ -84,10 +92,10 @@ def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], sec
         raise BuildFailure([str(timeout)]) from timeout
 
 
-def run_wsl(words: Sequence[str], variables: Mapping[str, str]) -> Done:
+def run_wsl(words: Sequence[str], variables: Mapping[str, str], distribution: str = DISTRIBUTION) -> Done:
     programs.require_tool(WSL, [WINDOWS])
     inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
-    command = [WSL, "-d", DISTRIBUTION, "--cd", wsl_path(toolchains.REPOSITORY), "--exec", "timeout",
+    command = [WSL, "-d", distribution, "--cd", wsl_path(toolchains.REPOSITORY), "--exec", "timeout",
                str(STAGE_SECONDS), *inside]
     done = run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
     require_ran_in_wsl(" ".join(words), done)

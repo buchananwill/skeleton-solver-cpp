@@ -102,6 +102,8 @@ date: 2026-12-17
   against two anchors within the floor.
 - [Snap leaves a phantom in-edge](./ISSUE-snap-phantom-in-edge.md): issue: a node keeps the in-edge of a bisector that
   was retargeted after its snap.
+- [Acceptance returns unreachable](./ISSUE-acceptance-returns-unreachable.md): issue: no call reaches pricing's own
+  acceptance check.
 - [Snap retry untestable](./ISSUE-snap-retry-untestable.md): issue: no input tells the pair's snap retry from no retry.
 - [Known-defect label on an edited case untested](./ISSUE-known-defect-label-edited-case-untested.md): issue: no
   row can fail on the label's edited-case condition before node 7.

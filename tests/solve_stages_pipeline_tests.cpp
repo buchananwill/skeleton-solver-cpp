@@ -90,10 +90,10 @@ void check_stepped_result_is_the_solve()
     }
     expect_sound(stepped->result);
     expect_sound(std::get<solve_result>(plain));
-    expect_identical(stepped_solve_result{.snapshots = stepped->snapshots,
-                                          .result = std::get<solve_result>(plain),
-                                          .first_failed_snapshot = stepped->first_failed_snapshot},
-                     *stepped);
+    expect_identical_bits(stepped_solve_result{.snapshots = stepped->snapshots,
+                                               .result = std::get<solve_result>(plain),
+                                               .first_failed_snapshot = stepped->first_failed_snapshot},
+                          *stepped);
 }
 
 void check_second_solve_is_identical()
@@ -107,7 +107,7 @@ void check_second_solve_is_identical()
     }
     expect_sound(first->result);
     expect_sound(second->result);
-    expect_identical(*second, *first);
+    expect_identical_bits(*second, *first);
 }
 
 void check_refusal_is_returned()
@@ -128,7 +128,7 @@ void check_solved_l()
     }
     expect_sound(solved->result);
     EXPECT_TRUE(solved->result.complete);
-    EXPECT_EQ(list_kinds(solved->result.diagnostics), std::vector<diagnostic_kind>{});
+    EXPECT_TRUE(list_kinds(solved->result.diagnostics).empty());
     EXPECT_EQ(solved->first_failed_snapshot, std::nullopt);
     ASSERT_GE(solved->snapshots.size(), 2U);
     graph const& initial = solved->snapshots.front();

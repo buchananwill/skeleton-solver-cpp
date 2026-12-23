@@ -367,48 +367,19 @@ expect_pun_probe(pun_field fails "accidental type pun")
 expect_pun_probe(pun_parameter fails "accidental type pun")
 expect_pun_probe(pun_missed_field fails "decomposes into|names were provided|names provided|number of identifiers")
 
-set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")
-file(STRINGS "${manifest}" manifest_lines)
-
-set(suites "")
-foreach(line IN LISTS manifest_lines)
-    string(REGEX REPLACE "#.*$" "" line "${line}")
-    string(STRIP "${line}" line)
-    if(line STREQUAL "")
-        continue()
-    endif()
-    if(NOT line MATCHES "^(skeleton\\.[a-z0-9_]+)(\\.[a-z0-9_]+)+( known_red [^ ]+)?$")
-        message(FATAL_ERROR "test_manifest.txt: ill-formed line '${line}'")
-    endif()
-    list(APPEND suites "${CMAKE_MATCH_1}")
-endforeach()
-list(REMOVE_DUPLICATES suites)
-
-# A list cannot cross the command line of add_test, so the emulator's words are joined with a bar.
-string(REPLACE ";" "|" emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")
-set(reports "${CMAKE_BINARY_DIR}/test_reports")
+include("${CMAKE_CURRENT_SOURCE_DIR}/register_suites.cmake")
 # The runner stops a suite's program before CTest stops the runner, which would leave the program running.
 set(suite_program_seconds 270)
 set(suite_ctest_seconds 300)
-
-foreach(suite IN LISTS suites)
-    add_test(NAME "${suite}"
-        COMMAND "${CMAKE_COMMAND}"
-            "-DEXECUTABLE=$<TARGET_FILE:skeleton_solver_tests>"
-            "-DSUITE=${suite}"
-            "-DREPORT=${reports}/${suite}.xml"
-            "-DEMULATOR=${emulator}"
-            "-DSUITE_SECONDS=${suite_program_seconds}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/run_suite.cmake")
-    set_tests_properties("${suite}" PROPERTIES TIMEOUT ${suite_ctest_seconds})
-endforeach()
+skeleton_solver_register_suites(skeleton_solver_tests "${CMAKE_CURRENT_SOURCE_DIR}/test_manifest.txt"
+    ${suite_program_seconds} ${suite_ctest_seconds})
 
 if(SKELETON_SOLVER_VIEWER)
     add_executable(skeleton_solver_viewer_check viewer_check/canvas_checks.cpp viewer_check/drag_checks.cpp
         viewer_check/file_checks.cpp viewer_check/frame_driver.cpp viewer_check/frame_reading.cpp
         viewer_check/gesture_checks.cpp viewer_check/layout_checks.cpp viewer_check/main.cpp
-        viewer_check/show_checks.cpp viewer_check/step_checks.cpp viewer_check/viewer_pun_checks.cpp)
+        viewer_check/show_checks.cpp viewer_check/step_checks.cpp viewer_check/text_field_checks.cpp
+        viewer_check/viewer_pun_checks.cpp)
     target_include_directories(skeleton_solver_viewer_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(skeleton_solver_viewer_check PRIVATE skeleton_solver_demo_viewer)
     skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_viewer_check)

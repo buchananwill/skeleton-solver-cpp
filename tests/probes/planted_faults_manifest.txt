@@ -1,0 +1,7 @@
+# The planted faults of the gate.
+skeleton.planted_control.passes
+skeleton.planted_access.violation
+skeleton.planted_throw.thrown
+skeleton.planted_heap.overflow
+skeleton.planted_signed.overflow
+skeleton.planted_at_exit.fault

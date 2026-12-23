@@ -6,7 +6,9 @@
 
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
+#include <cstddef>
 #include <optional>
+#include <skeleton_solver_demo/selection.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
 #include <variant>
@@ -28,6 +30,12 @@ struct key_press
     SDL_Keycode key;
     held_modifier held;
 };
+
+inline constexpr key_press escape_key{.key = SDLK_ESCAPE, .held = held_modifier::none};
+inline constexpr key_press delete_key{.key = SDLK_DELETE, .held = held_modifier::none};
+// The outline's first vertex.
+inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton_solver::loop_index{0},
+                                                                .vertex = skeleton_solver::input_vertex_index{0}};
 
 enum class mouse_button { left = SDL_BUTTON_LEFT, right = SDL_BUTTON_RIGHT };
 enum class button_change { pressed, released };
@@ -53,6 +61,7 @@ push_motion(case_window& window, skeleton_solver_demo::detail::window_position a
                                                                               button_change change);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure>
 push_click(case_window& window, skeleton_solver_demo::detail::window_position at);
+[[nodiscard]] std::size_t count_outline(skeleton_solver_demo::viewer_state const& state);
 // Down and up again.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> push_key(case_window& window, key_press pressed);
 // One notch in, at the pointer.

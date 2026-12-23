@@ -196,6 +196,11 @@ def text_of(output: bytes) -> str:
     return output.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
+def output_of(done: subprocess.CompletedProcess[bytes]) -> str:
+    """Both streams of a program that ran, the standard one first."""
+    return text_of(done.stdout) + text_of(done.stderr)
+
+
 # -- git ---------------------------------------------------------------------------------------------------------------
 
 
@@ -207,9 +212,17 @@ def git(root: Path, *arguments: str) -> str:
     return done.stdout.decode("utf-8", errors="surrogateescape")
 
 
-def report_tree(root: Path) -> None:
+def status_paths(line: str) -> list[str]:
+    """The paths a line of `git status --porcelain` names, a rename's both."""
+    return [name.strip('"') for name in line[3:].split(" -> ")]
+
+
+def report_tree(root: Path, keeps: Callable[[str], bool] | None = None) -> None:
+    """The commit and whether the tree is clean; with `keeps`, only of the paths it keeps, each file by name."""
     commit = git(root, "rev-parse", "HEAD").strip()
-    changes = git(root, "status", "--porcelain").splitlines()
+    each_file = [] if keeps is None else ["--untracked-files=all"]
+    changes = [line for line in git(root, "status", "--porcelain", *each_file).splitlines()
+               if keeps is None or any(map(keeps, status_paths(line)))]
     print(f"commit: {commit}")
     print("tree: not clean" if changes else "tree: clean")
     for change in changes:

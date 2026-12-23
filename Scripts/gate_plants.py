@@ -181,6 +181,8 @@ PLANTS = (
            replaced(NOTICES, "No third-party", "tools/oracle_reader and no third-party")),
     firing("solver/ includes a header of the reader's namespace", FORBIDDEN_NAME_CHECK,
            replaced(NOTICES, "No third-party", "skeleton_solver_oracle and no third-party")),
+    firing("solver/ names the viewer's library", FORBIDDEN_NAME_CHECK,
+           replaced(NOTICES, "No third-party", "Dear ImGui and no third-party")),
     firing("a vendored file changes", VENDORED_DIGEST_CHECK, replaced(VENDORED_SOURCE, "int vendored", "int changed")),
     firing("a vendored file goes missing", VENDORED_DIGEST_CHECK, deleted(VENDORED_SOURCE)),
     firing("a vendored file is added", VENDORED_DIGEST_CHECK, created(f"{VENDORED}src/added.cc", "int added();\n")),

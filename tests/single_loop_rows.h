@@ -15,7 +15,7 @@ void add_several_rings_rows(std::vector<listed_case> const& listed);
 void add_invariant_rows(std::vector<listed_case> const& listed);
 // `skeleton.single_loop_diff_07_<feature>.<id>` and `skeleton.single_loop.diff_07.exhausted`: the step limit.
 void add_step_limit_rows(std::vector<listed_case> const& listed);
-// `diff_67.regular_27` and `diff_70`.
+// `diff_67.regular_27`, `diff_70` and `skeleton.single_loop_diff_71.comb`.
 void add_named_deviation_rows(std::vector<listed_case> const& listed);
 // `parity.<name>`: what the parity check makes of a case's mark and differences.
 void add_parity_verdict_rows();

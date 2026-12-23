@@ -30,7 +30,8 @@ def run_dev(*arguments: str, root: Path = REPOSITORY, variables: dict[str, str] 
 
 class VerdictTest(unittest.TestCase):
     def test_what_is_refused_is_incomplete_and_named(self):
-        cases = ((("gate",), "gate: INCOMPLETE", "no operation named gate"),
+        cases = ((("gat",), "gat: INCOMPLETE", "no operation named gat"),
+                 (("gate", "solver"), "gate: INCOMPLETE", "gate does not take solver"),
                  ((), "dev: INCOMPLETE", "no operation was given"),
                  (("lint", "--fix"), "lint: INCOMPLETE", "lint does not take --fix"),
                  (("check", "solver"), "check: INCOMPLETE", "check does not take solver"),
@@ -45,7 +46,7 @@ class VerdictTest(unittest.TestCase):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
         self.assertEqual(listed, ["format", "lint", "check", "check-full", "configure", "build", "test", "verify",
-                                  "render", "oracle", "viewer", "agent-check", "validate-changes", "tooling"])
+                                  "gate", "render", "oracle", "viewer", "agent-check", "validate-changes", "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
