@@ -70,12 +70,31 @@ permanent**: the same version, input and options give the same bits on every sup
 
 ## Commands
 
-Work on the code and its tooling goes through one script, `python Scripts/dev.py`, run at the repository root from
-PowerShell or Git Bash. **No agent types a tool's flags.** It runs the pinned LLVM 22.1.8's clang-format and clang-tidy
-by absolute path, under the root [.clang-format](./.clang-format) and [.clang-tidy](./.clang-tidy).
+Work on the code and its tooling goes through one script, `python Scripts/dev.py`, run at the repository root: from
+PowerShell or Git Bash on Windows, from any shell in the Linux workspace. **No agent types a tool's flags.** It runs the
+pinned LLVM 22.1.8's clang-format and clang-tidy by absolute path, under the root [.clang-format](./.clang-format) and
+[.clang-tidy](./.clang-tidy).
+
+**Two hosts.** The Linux workspace is the home of core coding and verification (SSC.D513); Windows with WSL keeps every
+operation and is the only place `gate` runs. On the Linux workspace:
+
+- `python Scripts/dev.py provision` builds the toolchain at `~/.local/share/skeleton-solver/toolchain` from
+  [linux_toolchain.lock](./Scripts/linux_toolchain.lock), with no root and no `github.com`. Every other operation is
+  refused by name until its stamp matches the lock, and none provisions as a side effect.
+- Six of the fifteen presets run: `linux_gcc`, `linux_gcc_fma`, `linux_gcc_exceptions_rtti`, `linux_clang`,
+  `linux_clang_fma` and `linux_clang_sanitised`. Every other is refused by name. `linux_viewer` is the window's preset.
+- `verify` closes on `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma`, `verify all` is the six, `render` and the
+  picture comparison take `linux_gcc` as their reference, and a verifier's loop runs `test linux_clang_sanitised`.
+- The stated deviations: clang is 22.1.5, with LLVM's binary tools and lld at 22.1.6 (SSC.D520), while clang-format and
+  clang-tidy stay 22.1.8; the window builds SDL 3.4.18 and Dear ImGui `1.93.1 WIP` from crates in place of the pins.
+- `gate` is refused by name: it runs on Windows with WSL. Nodes integrate and merge to the feature branch here, and a
+  merge to `main` needs the complete verification on that host (SSC.D514).
+
+The table below reads as Windows's where the two differ.
 
 | Operation | What it does |
 |---|---|
+| `python Scripts/dev.py provision` | on the Linux workspace, builds or confirms the toolchain from the lock; refused on Windows |
 | `python Scripts/dev.py format [path ...]` | applies the formatter |
 | `python Scripts/dev.py lint [path ...]` | formatting, text rules and clang-tidy, read-only; the ARM64 scope of `check` (SSC.D360) |
 | `python Scripts/dev.py check` | lints everything, and reports the commit and whether the tree is clean; the ARM64 target reads only the files that branch on the architecture (SSC.D360) |
@@ -89,6 +108,7 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
 | `python Scripts/dev.py gate` | snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
+| `python Scripts/dev.py bundle` | on either host, writes the current branch's commits that the last fetched `origin/<branch>` lacks to `build/bundles/<branch-slug>-<short commit>.bundle`, verifies it, and prints its path and the `git fetch` line that takes it in on Windows; changes no ref, and refuses a branch with no `origin/<branch>` or no new commits |
 | `python Scripts/dev.py agent-check` | checks the agent guidance; read-only, part of no gate (foundation decision 96) |
 | `python Scripts/dev.py validate-changes` | selects the checks that staged, unstaged and untracked changes call for; read-only, part of no gate (foundation decision 97) |
 
@@ -106,7 +126,8 @@ by absolute path, under the root [.clang-format](./.clang-format) and [.clang-ti
 - A test's result is its report: a missing report or test, a skip, a disabled test or a leaked floating-point environment
   fails, known red or not. [`tests/test_manifest.txt`](./tests/test_manifest.txt) is the one list of tests and known
   reds, and the vendored GoogleTest 1.17.0 is the framework. A figure is the count passed and the named reds.
-- **Never build with the `clang` on PATH**: it is an Unreal-oriented fork with no sanitizer runtimes (SSC.F21).
+- **Never build with the `clang` on PATH**: on Windows it is an Unreal-oriented fork with no sanitizer runtimes
+  (SSC.F21), and on the Linux workspace it is Ubuntu's 18.
 - **Never modify the `C:/Program Files/LLVM` install.**
-- Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, CMake, Ninja, the aarch64 cross GCC and `qemu-aarch64`;
+- From Windows, Linux x64 and ARM64 are checked in WSL Ubuntu, which has GCC, CMake, Ninja, the aarch64 cross GCC and `qemu-aarch64`;
   its clang is the pinned install at `/usr/local/lib/llvm-22.1.8`.
