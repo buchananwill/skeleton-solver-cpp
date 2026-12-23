@@ -34,12 +34,13 @@ No holed case records more than 12 snapshots, and the corpus never shows `simult
 
 ```text
 tests/                        holed_tests.cpp: skeleton.holed; per feature of skeleton.solve_stages that node 8 adds,
-                              solve_stages_<feature>_tests.cpp and <feature>_pun_checks.cpp (node 7 proof 11's form)
+                              solve_stages_<feature>_tests.cpp and solve_stages_<feature>_pun_checks.cpp (node 7 proof
+                              11's form)
 tests/oracle/solve/           index.txt gains the three families; holed_exhibits/, holed_specimens/, holed_branches/,
                               each <name>.case and <name>.trace
-tools/oracle/                 solve_holed_families.mjs (new); solve_families.mjs, solve_branches.mjs,
-                              solve_unreached.mjs, solve_corpus.mjs and their tests (feature/single-loop-vectors's)
-Scripts/dev.py                the parity check's holed half
+tools/oracle/                 solve_holed_families.mjs (new); solve_branches.mjs, solve_unreached.mjs, solve_corpus.mjs,
+                              solve_proof.mjs and oracle_solve.test.mjs, all merged
+tests/parity/                 main.cpp and parity_verdict.h: the parity check's holed half
 tests/test_manifest.txt       node 8's rows and reds
 ```
 
