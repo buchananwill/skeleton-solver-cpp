@@ -284,6 +284,11 @@ spent worktrees (SSC.D265).
   session does not dispatch node 8 work, which narrows SSC.D497's "potentially starting node 8".
   - The lead reads the merge as the one into the arc branch: no merge to `main` comes before nodes 1 to 9 are complete
     (SSC.D375), node 8 among them.
+- **508. The user, 2026-12-23: `CLAUDE.md` gains the `gate` row and the parity check's sentence, and node 7 is
+  complete.** `check-full` stays named as the gate before a merge to `main` (SSC.D359) until the user rules whether
+  `gate` replaces it.
+  - single-loop and single-loop-proof are `completed`, proof decision 35's line being applied.
+  - Node 1 still owes verification decision 14's two guidance texts and a gate run from a fresh clone.
 
 ## Findings
 

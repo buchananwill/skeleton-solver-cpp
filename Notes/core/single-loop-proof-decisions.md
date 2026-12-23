@@ -2,9 +2,10 @@
 title: "Single-Loop Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: completed
 date: 2026-12-18
 part_of: [single-loop-decisions.md]
+verified_by: [skeleton.solve_stages, skeleton.solve_steps, skeleton.solve_sound, skeleton.single_loop]
 ---
 
 # Single-Loop Proof

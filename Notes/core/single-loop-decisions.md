@@ -2,9 +2,10 @@
 title: "Single-Loop Solver: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: completed
 date: 2026-12-18
 part_of: [standalone-solver-roadmap.md]
+verified_by: [skeleton.solve_stages, skeleton.solve_steps, skeleton.single_loop]
 ---
 
 # Single-Loop Solver
