@@ -327,6 +327,16 @@ spent worktrees (SSC.D265).
 - **536. Node 8's two specs are approved under the roadmap rule, with SSC.D532, SSC.D534 and SSC.D535 applied.** The
   breakdown in `node8-solver-units.md` stands: 19 units, with a first wave of H1 to H8 and T1, and E1 beside them.
   `low-entropy-design` was read before approving. Its questions section is settled by those rulings.
+- **537. Rulings on the port's second review cycle: the findings are fixed except three ruled out under SSC.D535, and
+  this is the last revision before the first build; a third review cycle does not run unless the build or the Windows
+  check shows a need.** The user agrees that node 8's wave holds until the port clears review.
+  - Ruled out, safety F3: Ctrl-C during provisioning may wait out a running transfer, and nothing is harmed. Safety F7:
+    a process whose leading thread has exited while others run; no program this tooling runs does so. Safety F12: the
+    recycled session id needs a wrap of the whole id space between the reap and the walk.
+  - Upheld: safety F1, F2, F4, F5, F6, F8, F9, F10, F11 and F13, and style's four unconfirmed simplifications of
+    `posix_api.py`, which remove machinery. Safety's reading found no change of Windows behaviour, from reading alone.
+  - The reports of cycles 1 and 2 show convergence: 56 findings, then 50, with the branch count at 1 and the second
+    cycle's safety findings edge cases.
 
 ## Findings
 
