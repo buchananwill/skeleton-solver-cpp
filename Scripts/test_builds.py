@@ -396,6 +396,14 @@ class LinuxCommandsTest(BuildsTest):
         expected = ["env", "-i", *sessions.LINUX_VARIABLES, f"{builds.FILTER_VARIABLE}=skeleton.other", "ctest"]
         self.assertEqual(ctest[start:start + len(expected)], expected)
 
+    def test_ctest_in_wsl_is_told_to_run_eight_suites_at_once_natively_and_emulated(self):
+        for preset in (self.preset, "linux_arm64_gcc"):
+            with self.subTest(preset=preset):
+                self.fake.calls.clear()
+                builds.run_suites(sessions.Session(preset, self.toolchain), ["skeleton.other"])
+                (ctest,) = self.fake.ran("ctest")
+                self.assertEqual(ctest[ctest.index("--parallel") + 1], "8")
+
     def test_an_arm64_preset_runs_what_it_built_under_the_emulator(self):
         self.write_targets("linux_arm64_gcc")
         session = sessions.Session("linux_arm64_gcc", self.toolchain)
@@ -670,6 +678,7 @@ class TestGoalTest(BuildsTest):
         self.assertEqual(ctest[ctest.index("-R") + 1], r"^(skeleton\.other|skeleton\.suite)$")
         for needed in ("--output-on-failure", "--test-output-truncation", "head"):
             self.assertIn(needed, ctest)
+        self.assertEqual(ctest[ctest.index("--parallel") + 1], "8")
         self.assertNotIn(builds.FILTER_VARIABLE, self.fake.calls[2][1])
 
     def test_ctest_the_test_list_the_smoke_and_parity_run_in_the_bare_environment(self):

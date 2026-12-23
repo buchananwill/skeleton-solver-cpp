@@ -53,6 +53,7 @@ VIEWER_USAGE_EXIT = 2
 REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
+SUITE_BOUND = 8  # suites CTest runs at once, few enough that load does not time one out (SSC.D499)
 DOWNLOAD_FAILURE = "error: downloading '"  # CMake's, for a transfer that failed; a wrong hash prints no such line
 
 
@@ -193,7 +194,7 @@ def run_suites(session: Session, suites: Sequence[str]) -> Done:
     pattern = "^(" + "|".join(re.escape(suite) for suite in suites) + ")$"
     variables = {} if session.test_filter is None else {FILTER_VARIABLE: session.test_filter}
     arguments = ["--test-dir", f"build/{session.preset}", "--no-tests=error", "--output-on-failure",
-                 "--test-output-truncation", "head", "-R", pattern]
+                 "--test-output-truncation", "head", "--parallel", str(SUITE_BOUND), "-R", pattern]
     return run_ctest(session, arguments, variables)
 
 
