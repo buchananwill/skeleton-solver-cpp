@@ -26,13 +26,15 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-Checked on 2026-12-22 at session 11's bootstrap, on feature/standalone-solver at 338fcce before this journal was opened:
-the working tree is clean and HEAD is level with origin, so the pushes that SSC.D489's session left to the user are
-done. main is d736cb1; nothing merges to it until nodes 1 to 9 are complete (SSC.D375). The arc head holds waves 1 to 3:
-node 7 units 1 to 21 and node 9 units 1 to 15. The test figures are inherited from SSC.D488 and were not re-run: 7,463
-passed on each of windows_msvc, windows_clang_sanitised and linux_gcc_fma with none red and identical pictures at
-26278d9; check and viewer check pass at 6e3e5d8; tooling passed 590 at 50ce402. The other twelve presets and check-full
-have not run since wave 1. No delegate has been dispatched this session.
+As at 2026-12-23, late in session 11, on feature/standalone-solver. Waves 1 to 4 and node 1's unit 3 (the merge gate)
+are merged. `gate` passed on 31af37a: all fifteen presets at 11,854 passed with the manifest's 59 known reds, parity 849
+equal and 1 excused of 850, `viewer check` and `tooling` passing (SSC.F143). Commits after 31af37a change notes, the
+agent guidance, the vendored skills and two tooling files (`agent_context.py`, `dev.py`); the gate has not run on them.
+main is d736cb1; nothing merges to it until nodes 1 to 9 are complete (SSC.D375). The branch is not pushed past what the
+user last pushed.
+
+Every skill, agent, hook and working rule the project uses is now under .claude/ (65c6ace to 2de6b9d). Ignored files
+under Saved/ (reviews, unit breakdowns, run records) do not travel with a clone.
 
 ## 3. Operational manual
 
@@ -74,38 +76,22 @@ have not run since wave 1. No delegate has been dispatched this session.
 
 ## 4. Next work
 
-1. **Start with the user's first use of the demo window** (`python Scripts/dev.py viewer run [case id]`). Record what
-   they say about its look. Revert the quadrilateral line painting if it makes no visible difference on the GPU renderer
-   (SSC.D485).
-2. **Dispatch wave 4** (SSC.D451). Node 7: units 22 (suites; recheck proof 17's 33 known reds, which predate the reflex
-   fix), 23 (parity; its CLAUDE.md line goes to the user) and 24 (the demo's move to a solved source). Node 9: units 16
-   to 19 and 20, unblocked now that node 7's unit 20 is merged; unit 21 waits on node 1's unit 3, and unit 22 closes the
-   node. Expect the first whole-corpus comparison to find mismatches.
-3. **What unit 16 to 20 briefs carry:** a dimmed node or edge is never picked (owed since unit 5); exit 6 turns the
-   frame check's colour row from `skeleton` to `unresolved` for a holed case once the window solves live (SSC.D481), and
-   wants the drag's edit to reach a current outcome within 60 s; holed-solver proof decision 25 says the same frame
-   check and is checked then.
-4. **Lint work:** the rule rejecting a type name defined twice in one namespace (approved, SSC.D473), and the clang-tidy
-   query check for an `optional` of an unsigned type built from a signed argument, proved against the past failures
-   (SSC.D473).
-5. **The Opus audit** waits until the rest of nodes 7 and 9 is written (SSC.D425), from 2715295.
-6. **All fifteen presets and `check-full` wait until nodes 7 and 9 are ready to be marked complete** (SSC.D427). Add
-   `/utf-8` to the MSVC builds then (SSC.D480).
-7. **Node 18's first change** (SSC.D443): the harness, `bench`, the `check-full` experiment rule, the CLAUDE.md Branches
-   line and the `bench` row's wording for the user. Google Benchmark, Tracy and its viewer, numpy, scipy and libpfm are
-   approved (SSC.D430, SSC.D431, SSC.D433). Measuring the numeric and boundary code waits on nothing.
-8. **The sweep of rosters for types whose members must agree** (SSC.D409) is not started; `session::preview` and
-   `previewed` are one candidate (SSC.D412).
-9. **Housekeeping:** retire the many merged worktrees beside the repository and the two wave integration trees, copying
-   ignored notes out first (SSC.D265); delete docs/benchmark-spec's branch with the user's word, as it is superseded.
-10. **Spec tidying owed:** single-loop's status is still `approved` while it is built; `value_comparison.h`'s move and
-    `is_split_event`'s are in no spec; `shown_snapshot_count.h` and the window headers of units 12 and 13 are in no
-    roster; `_index-core.md` omits the newest journals.
-11. **The Bevy crate** (SSC.D389) may now be widened to the solve, node 7's public solves being merged; its other
-    adoption conditions stand. The per-file lint cache (SSC.D359) is not started.
-12. **A fine-grained UI clean-up session, once nodes 7, 8 and 9 have all landed in full** (the user). Start from the
-    text clippings and look again at the line painting (SSC.D485). The user's first use of the window is done: item 1 of
-    this list is answered.
+1. **Node 8, the holed solver, in a fresh session** (SSC.D507). Its specs are on the arc and `proposed`, their questions
+   approved and amended (SSC.D328); the lead may approve them under the roadmap rule. holed-solver-proof-decisions.md
+   still names the old `skeleton.solve_steps` and `skeleton.solve_sound` suites: amend it for the split by feature
+   before any unit is written.
+2. **Close node 1:** `CLAUDE.md` owes the `gate` row (the user's wording, drafted in §5), and verification decision 14
+   owes `standing-cpp-team` naming the tiers and `cpp-verifier` saying it never substitutes a narrower one. Node 1's
+   exit also asks for a gate run from a fresh clone, which none has been.
+3. **Close node 7:** single-loop-proof decision 35's `CLAUDE.md` parity line (drafted in §5) is put to the user; then it
+   and single-loop complete.
+4. **Close node 9:** the user's own run from a fresh clone over exit 14's list; then its six specs complete.
+5. **Before any merge to `main`:** an Opus audit from 81670de (the gate and both audits' fixes are unaudited), `gate` on
+   the head, and the user's agreement.
+6. **The fine-grained UI clean-up session** once nodes 7, 8 and 9 have landed (SSC.D489), and node 18's harness whenever
+   wanted.
+7. **Housekeeping:** retire the many spent worktrees, the wave 4 and audit ones included, after copying out their
+   ignored notes (SSC.D265).
 
 ## 5. Open items
 
