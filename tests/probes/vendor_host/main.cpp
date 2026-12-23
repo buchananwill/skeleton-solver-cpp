@@ -15,13 +15,15 @@ int main()
     std::array<skeleton_solver::vector2, 4> const square{
         {{.x = 0.0, .y = 0.0}, {.x = 0.0, .y = 10.0}, {.x = 10.0, .y = 10.0}, {.x = 10.0, .y = 0.0}}};
     skeleton_solver::solve_outcome const outcome = skeleton_solver::solve_skeleton(square);
-    auto const* const refusal = std::get_if<skeleton_solver::input_refusal>(&outcome);
-    if (refusal != nullptr && refusal->kind != skeleton_solver::refusal_kind::unsupported_floating_point_environment)
+    bool const is_refused = std::holds_alternative<skeleton_solver::input_refusal>(outcome);
+    if (is_refused
+        && std::get<skeleton_solver::input_refusal>(outcome).kind
+               != skeleton_solver::refusal_kind::unsupported_floating_point_environment)
     {
         std::puts("refused");
         return 1;
     }
-    bool const is_supported = refusal == nullptr && skeleton_solver::detail::is_geometry_environment_supported();
+    bool const is_supported = !is_refused && skeleton_solver::detail::is_geometry_environment_supported();
     std::puts(is_supported ? "supported" : "unsupported");
     return 0;
 }
