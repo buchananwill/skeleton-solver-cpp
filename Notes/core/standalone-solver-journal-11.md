@@ -167,6 +167,11 @@ spent worktrees (SSC.D265).
     cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure.'
 28. **`get_shown_graph` has no production caller since unit 18** and is now read by two tests alone (CT.R13): remove it
     and rewrite those reads. `solve_deadline` is also spelled in both the interaction tests and the frame check.
+29. **For the user: does `gate` replace `check-full` as the gate before a merge to `main`?** Foundation 36 and
+    verification 5 name `gate`; SSC.D359 and CLAUDE.md name `check-full`. Unit 3's draft runs `check-full` inside
+    `gate`, so both hold meanwhile. Drafted CLAUDE.md row, not applied: '`python Scripts/dev.py gate` snapshots the tree
+    into build/gate/ and runs check-full, the tooling tests, all fifteen presets, viewer check, the lone copy, the
+    host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it.'
 
 ## Decisions
 
