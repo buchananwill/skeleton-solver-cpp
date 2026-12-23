@@ -4,12 +4,15 @@
 
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <skeleton_solver_demo/live_solve.h>
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/solve_worker.h>
 #include <skeleton_solver_demo/solved_outcome.h>
+#include <span>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace skeleton_solver_tests::detail
 {

@@ -2,7 +2,6 @@
 #include "interactive_demo_rows.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/stepped_solve_result.h>
@@ -12,7 +11,6 @@
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
-#include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_class.h>
 #include <skeleton_solver_demo/element_colour.h>
 #include <skeleton_solver_demo/input_selection.h>

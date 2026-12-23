@@ -5,7 +5,6 @@
 #include "viewer_state.h"
 
 #include <skeleton_solver/input_refusal.h>
-#include <skeleton_solver/stepped_solve_result.h>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keyboard.h>

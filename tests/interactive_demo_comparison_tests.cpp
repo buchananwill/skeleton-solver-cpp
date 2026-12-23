@@ -34,7 +34,7 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver_demo::session;
-using preview_dropping = void (*)(session&);
+using preview_dropping = void (&)(session&);
 
 [[nodiscard]] skeleton_solver::stepped_solve_outcome make_one_bit_off();
 void arrive(session& shown, std::uint64_t generation, skeleton_solver::stepped_solve_outcome outcome);
@@ -177,7 +177,10 @@ void check_corpus_case_solves_without_a_difference()
     skeleton_solver_demo::solve_worker worker = skeleton_solver_demo::start_solve_worker();
     await_current_outcome(*opened, worker);
     skeleton_solver_demo::shown_outcome const awaited = skeleton_solver_demo::get_shown_outcome(*opened);
-    ASSERT_TRUE(awaited.has_value());
+    if (!awaited)
+    {
+        FAIL() << "the session shows no outcome";
+    }
     EXPECT_EQ(opened->differences, std::vector<std::string>{});
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(awaited->get()));
     EXPECT_EQ(find_unsoundness(std::get<skeleton_solver::stepped_solve_result>(awaited->get()).result, default_floor),

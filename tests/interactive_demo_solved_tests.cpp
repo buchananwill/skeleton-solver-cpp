@@ -7,7 +7,6 @@
 #include "solve_outcome_bits.h"
 #include "test_registry.h"
 
-#include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_skeleton_stepped.h>
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/strong_value.h>
@@ -17,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/live_solve.h>
@@ -34,8 +34,8 @@ using skeleton_solver_demo::session;
 using skeleton_solver_demo::shown_origin;
 using skeleton_solver_demo::snapshot_index;
 
-using session_action = void (*)(session&);
-using editing = void (*)(session&, skeleton_solver_demo::edit);
+using session_action = std::function<void(session&)>;
+using editing = void (&)(session&, skeleton_solver_demo::edit);
 
 using arranging = skeleton_solver::strong_value<struct arranging_tag, session_action>; // before the request stands
 using acting = skeleton_solver::strong_value<struct acting_tag, session_action>;
@@ -100,7 +100,10 @@ void check_edit_is_the_public_solve(editing apply, skeleton_solver_demo::edit ch
                            .noise_floor = std::nullopt,
                            .winding = skeleton_solver::winding_policy::normalise});
     skeleton_solver_demo::shown_outcome const awaited = skeleton_solver_demo::get_shown_outcome(shown);
-    ASSERT_TRUE(awaited.has_value());
+    if (!awaited)
+    {
+        FAIL() << "the session shows no outcome";
+    }
     EXPECT_EQ(list_outcome_bits(awaited->get()), list_outcome_bits(direct));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(awaited->get()));
     EXPECT_EQ(find_unsoundness(std::get<skeleton_solver::stepped_solve_result>(awaited->get()).result, default_floor),
@@ -180,15 +183,24 @@ void check_update_requests_only_where_no_request_stands()
     skeleton_solver_demo::solve_worker worker = skeleton_solver_demo::start_solve_worker();
     session shown = skeleton_solver_demo::make_session(make_square_input({}));
     skeleton_solver_demo::update_solve(shown, worker);
-    ASSERT_TRUE(shown.requested.has_value());
+    if (!shown.requested)
+    {
+        FAIL() << "the first update requests no solve";
+    }
     std::uint64_t const first_request = shown.requested->value.value;
     skeleton_solver_demo::update_solve(shown, worker);
-    ASSERT_TRUE(shown.requested.has_value());
+    if (!shown.requested)
+    {
+        FAIL() << "a second update empties the request";
+    }
     EXPECT_EQ(shown.requested->value.value, first_request);
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = -1, .y = 0}));
     EXPECT_FALSE(shown.requested.has_value());
     skeleton_solver_demo::update_solve(shown, worker);
-    ASSERT_TRUE(shown.requested.has_value());
+    if (!shown.requested)
+    {
+        FAIL() << "the update after an edit requests no solve";
+    }
     EXPECT_GT(shown.requested->value.value, first_request);
 }
 
