@@ -16,7 +16,7 @@ from lint_files import VIEWER_PRESET
 from sessions import Session
 
 FRAME_SOURCE = SNAPSHOT / "tests" / "viewer_check" / "main.cpp"
-HIDDEN_WINDOW = "SDL_WINDOW_HIDDEN) != 0;"  # which a tooling test holds to the tree
+HIDDEN_WINDOW = "!has_window_flag(window.host, SDL_WINDOW_HIDDEN)"  # which a tooling test holds to the tree
 
 
 def prove_wrong_hash(session: Session) -> None:
@@ -30,7 +30,7 @@ def prove_wrong_hash(session: Session) -> None:
 
 
 def prove_frame_assertion(session: Session) -> None:
-    with planted([FRAME_SOURCE], first_replaced(HIDDEN_WINDOW, "SDL_WINDOW_HIDDEN) == 0;")):
+    with planted([FRAME_SOURCE], first_replaced(HIDDEN_WINDOW, HIDDEN_WINDOW.removeprefix("!"))):
         require_built("the planted frame check", build_target(session, builds.FRAME_TARGET))
         program = builds.find_target(session, build_directory(SNAPSHOT, VIEWER_PRESET), builds.FRAME_TARGET)
         image = WORK / "planted_frame.png"
