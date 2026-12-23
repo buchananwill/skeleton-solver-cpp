@@ -172,6 +172,8 @@ spent worktrees (SSC.D265).
     `gate`, so both hold meanwhile. Drafted CLAUDE.md row, not applied: '`python Scripts/dev.py gate` snapshots the tree
     into build/gate/ and runs check-full, the tooling tests, all fifteen presets, viewer check, the lone copy, the
     host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it.'
+30. **Spec text owed after the demo audit fixes:** interactive-demo-decisions.md's `vertex_box` sample now has strong
+    corner types, and the canvas spec's `label_kind` roster gains `not_drawn`.
 
 ## Decisions
 
