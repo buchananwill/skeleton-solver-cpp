@@ -69,6 +69,8 @@ date: 2026-12-17
 - [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
   implementation units.
 - [Node 8 seam report](./node8-seam-report.md): commentary: where node 7's specs and unit plan meet node 8's paths.
+- [Node 8 solver units](./node8-solver-units.md): workflow: the implementation plan splitting node 8's solver, its proof
+  and the exporter work into units, with the first wave and the questions that need a ruling.
 - [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
   into units.
 - [Performance](./performance-decisions.md): node 18's spec, approved: the baseline audit, the lower bounds, the four
