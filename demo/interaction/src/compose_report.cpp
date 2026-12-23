@@ -23,6 +23,7 @@ void append_diagnostic_lines(std::vector<skeleton_solver::diagnostic> const& dia
                              std::vector<report_line>& lines);
 void append_known_defect_line(session const& shown, skeleton_solver_oracle::case_roster listed,
                               std::vector<report_line>& lines);
+void append_difference_lines(session const& shown, std::vector<report_line>& lines);
 
 void append_removed_line(session const& shown, std::vector<report_line>& lines)
 {
@@ -41,6 +42,14 @@ void append_known_defect_line(session const& shown, skeleton_solver_oracle::case
     if (is_known_defect_record)
     {
         lines.push_back({.text = "known defect case, shown as recorded", .selects = std::monostate{}});
+    }
+}
+
+void append_difference_lines(session const& shown, std::vector<report_line>& lines)
+{
+    for (std::string const& difference : shown.differences)
+    {
+        lines.push_back({.text = "differs from record: " + difference, .selects = std::monostate{}});
     }
 }
 
@@ -82,6 +91,7 @@ std::vector<report_line> compose_report(session const& shown, skeleton_solver_or
     {
         detail::append_diagnostic_lines(result->get().diagnostics, lines);
     }
+    detail::append_difference_lines(shown, lines);
     return lines;
 }
 }

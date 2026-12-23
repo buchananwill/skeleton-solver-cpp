@@ -35,6 +35,8 @@ case_window_result open_case_window(std::string const& case_file)
     {
         return std::get<source_failure>(opened);
     }
+    // The pixel checks read the record, which a case shows once it is switched to (demo 10).
+    skeleton_solver_demo::show_origin(std::get<session>(opened), skeleton_solver_demo::shown_origin::recorded);
     std::variant<sdl_host, source_failure> opening =
         skeleton_solver_demo::open_host(skeleton_solver_demo::renderer_choice::software);
     if (std::holds_alternative<source_failure>(opening))

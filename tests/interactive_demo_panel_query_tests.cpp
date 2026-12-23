@@ -118,7 +118,7 @@ void check_selected_loop()
 void check_unedited_case()
 {
     EXPECT_FALSE(skeleton_solver_demo::is_unedited_case(skeleton_solver_demo::make_session(make_square_input({}))));
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     EXPECT_TRUE(skeleton_solver_demo::is_unedited_case(shown));
     skeleton_solver_demo::preview_edit(shown, make_move(0, {.x = 1, .y = 1}));
     EXPECT_FALSE(skeleton_solver_demo::is_unedited_case(shown));
@@ -132,9 +132,9 @@ void check_unedited_case()
 // The record's index lies beyond its three snapshots; it is given as recorded, for the window to refuse.
 void check_first_failed_snapshot()
 {
-    session const solved = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session const solved = make_recorded_session(make_solved_record());
     EXPECT_EQ(skeleton_solver_demo::find_first_failed_snapshot(solved), std::optional<std::size_t>{9U});
-    session const refused = skeleton_solver_demo::make_replay_session(make_too_few_vertices_record());
+    session const refused = make_recorded_session(make_too_few_vertices_record());
     EXPECT_EQ(skeleton_solver_demo::find_first_failed_snapshot(refused), std::nullopt);
     session const unsolved = skeleton_solver_demo::make_session(make_square_input({}));
     EXPECT_EQ(skeleton_solver_demo::find_first_failed_snapshot(unsolved), std::nullopt);

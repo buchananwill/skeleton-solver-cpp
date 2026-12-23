@@ -39,14 +39,14 @@ void add_position_rows()
 
 void check_opening_is_at_the_result()
 {
-    session const shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session const shown = make_recorded_session(make_solved_record());
     EXPECT_FALSE(shown.step.has_value());
     EXPECT_EQ(get_shown_mark(shown), std::optional<int>{result_mark});
 }
 
 void check_each_snapshot_is_a_step()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{0});
     EXPECT_EQ(get_shown_mark(shown), std::optional<int>{get_snapshot_mark(0)});
     skeleton_solver_demo::show_step(shown, snapshot_index{1});
@@ -59,7 +59,7 @@ void check_each_snapshot_is_a_step()
 // The record's first failed snapshot is 9 among three, and stepping to it reaches the result and reads nothing beyond.
 void check_past_the_last_snapshot_is_the_result()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{2});
     skeleton_solver_demo::show_step(shown, snapshot_index{3});
     EXPECT_FALSE(shown.step.has_value());
@@ -71,7 +71,7 @@ void check_past_the_last_snapshot_is_the_result()
 
 void check_no_step_is_the_result()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{1});
     skeleton_solver_demo::show_step(shown, std::nullopt);
     EXPECT_FALSE(shown.step.has_value());
@@ -80,7 +80,7 @@ void check_no_step_is_the_result()
 
 void check_refusal_has_no_step()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_too_few_vertices_record());
+    session shown = make_recorded_session(make_too_few_vertices_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{0});
     EXPECT_FALSE(shown.step.has_value());
     EXPECT_FALSE(get_shown_mark(shown).has_value());
@@ -95,7 +95,7 @@ void check_edited_input_has_no_graph()
 
 void check_step_is_kept_through_an_edit_and_its_undo()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{1});
     skeleton_solver_demo::make_edit(shown, make_move(0, {.x = 5, .y = 6}));
     EXPECT_FALSE(get_shown_mark(shown).has_value());
@@ -106,7 +106,7 @@ void check_step_is_kept_through_an_edit_and_its_undo()
 // Demo 33: the same step is shown of an outcome that has it, and the result of one that has not.
 void check_changed_outcome_keeps_the_step_where_it_exists()
 {
-    session shown = skeleton_solver_demo::make_replay_session(make_solved_record());
+    session shown = make_recorded_session(make_solved_record());
     skeleton_solver_demo::show_step(shown, snapshot_index{2});
     shown.opened = make_solved_record_of(4);
     EXPECT_EQ(get_shown_mark(shown), std::optional<int>{get_snapshot_mark(2)});

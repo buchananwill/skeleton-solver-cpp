@@ -2,6 +2,7 @@
 
 #include "graph_fixtures.h"
 #include "interactive_demo_edit_rows.h"
+#include "interactive_demo_session_rows.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -105,7 +106,7 @@ skeleton_solver_demo::canvas_drawing compose_refused(skeleton_solver_oracle::cas
                                                      skeleton_solver::input_refusal refusal)
 {
     record.outcome = std::move(refusal);
-    return compose_plain(skeleton_solver_demo::make_replay_session(record));
+    return compose_plain(make_recorded_session(record));
 }
 
 skeleton_solver::stepped_solve_result& get_stepped(skeleton_solver_oracle::case_record& record)

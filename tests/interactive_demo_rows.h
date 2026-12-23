@@ -13,6 +13,8 @@ void add_number_field_rows();
 void add_replay_rows();
 void add_edit_rows();
 void add_session_rows();
+void add_solved_rows();
+void add_comparison_rows();
 void add_panel_query_rows();
 void add_inspection_rows();
 void add_mapping_rows();

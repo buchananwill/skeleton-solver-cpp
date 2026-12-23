@@ -160,6 +160,10 @@ add_executable(skeleton_solver_tests
     interactive_demo_session_origin_tests.cpp
     interactive_demo_session_selecting_tests.cpp
     interactive_demo_session_fixtures.cpp
+    interactive_demo_solve_fixtures.cpp
+    solve_outcome_bits.cpp
+    interactive_demo_solved_tests.cpp
+    interactive_demo_comparison_tests.cpp
     interactive_demo_inspection_tests.cpp
     interactive_demo_inspection_fixtures.cpp
     interactive_demo_inspection_input_rows.cpp
