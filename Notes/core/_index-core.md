@@ -64,6 +64,11 @@ date: 2026-12-17
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
+- [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
+  implementation units.
+- [Node 8 seam report](./node8-seam-report.md): commentary: where node 7's specs and unit plan meet node 8's paths.
+- [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
+  into units.
 - [Performance](./performance-decisions.md): node 18's spec, approved: the baseline audit, the lower bounds, the four
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed

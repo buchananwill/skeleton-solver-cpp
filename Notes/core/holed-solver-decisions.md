@@ -28,9 +28,9 @@ program was run. *(measured)* is a tally read from the committed oracle by text 
 
 **Two stages.** §2's decisions are stage one: they rest on the TypeScript and node 7's approved specs and are fixed
 here. §1 is stage two, **to confirm against node 7 units 15 to 18**: those units, and units 3 to 14, exist only as the
-plan in `Saved/Reviews/feature-standalone-solver/node7-solver-units.md`, so each declaration that touches their code
+plan in [node 7's unit plan](./node7-solver-units.md), so each declaration that touches their code
 says what it assumes of it. Where node 7's specs or that plan would have to change for node 8 to add paths and rewrite
-none (node 7 2), the lead's seam report, `Saved/Reviews/feature-standalone-solver/node8-seam-report.md`, asks the
+none (node 7 2), the lead's [seam report](./node8-seam-report.md) asks the
 question; §5 records the ones the user has ruled.
 
 ## 1. Type Roster (stage two: to confirm against node 7 units 15 to 18)
