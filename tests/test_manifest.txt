@@ -6196,6 +6196,7 @@ skeleton.solve_stages.triangle.solve.weights_move_the_meeting
 skeleton.solve_stages.triangle.solve.skewed_walls_round_as_upstream_does
 skeleton.solve_stages.triangle.solve.skewed_weighted_walls_round_as_upstream_does
 skeleton.solve_stages.triangle.solve.singular_determinant_is_refused
+skeleton.solve_stages.triangle.solve.negative_offset_within_the_bound_is_accepted
 skeleton.solve_stages.triangle.solve.negative_offset_beyond_the_bound_is_refused
 skeleton.solve_stages.triangle.three_lines_meet_at_one_point_and_all_terminate_there
 skeleton.solve_stages.triangle.the_last_pairing_alone_terminates_all_three_at_its_point
@@ -11233,6 +11234,7 @@ skeleton.single_loop_diff_07_roster.branches_event_order_tie_second
 skeleton.single_loop.diff_07.exhausted
 skeleton.single_loop.diff_67.regular_27
 skeleton.single_loop.diff_70
+skeleton.single_loop_diff_71.comb
 skeleton.single_loop.parity.equal
 skeleton.single_loop.parity.differs
 skeleton.single_loop.parity.excused

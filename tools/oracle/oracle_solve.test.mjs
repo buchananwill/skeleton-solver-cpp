@@ -251,7 +251,8 @@ describe('the solve data', () => {
             assert.equal(new Set(keys).size, keys.length);
             const groups = UNREACHED_BLOCKS.map(({by}) => by).filter((by, i, all) => by !== all[i - 1]);
             assert.equal(new Set(groups).size, groups.length, 'a by that names two groups');
-            const rowOfFeature = new RegExp(`^skeleton\\.solve_stages\\.(${STAGE_FEATURES.join('|')})\\.[a-z0-9_]+$`);
+            const rowOfFeature = new RegExp(
+                `^skeleton\\.(solve_stages\\.(${STAGE_FEATURES.join('|')})|wavefront_invariants)(\\.[a-z0-9_]+)+$`);
             for (const {file, verdict, by} of UNREACHED_BLOCKS) {
                 assert.ok(SOLVER_FILES.includes(file));
                 assert.ok([NOT_PORTED, STAGE_TEST].includes(verdict));

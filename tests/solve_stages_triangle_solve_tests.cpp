@@ -104,6 +104,14 @@ void add_triangle_solve_rows()
          .setup = make_solve_setup({{.wall = 2, .basis = point(0, 1)}}),
          .weights = {1, 1, 1, 1},
          .expected = std::nullopt},
+        // The lines of the walls 0, 2 and 1 all pass through (0.2, 0.1), so the offset is 0 but for rounding, which
+        // takes it below.
+        {.name = "negative_offset_within_the_bound_is_accepted",
+         .setup = make_solve_setup({{.wall = 0, .basis = point(0.2, 0.1)},
+                                    {.wall = 1, .basis = point(0.2, -1.9)},
+                                    {.wall = 2, .basis = point(-1.8, -1.9)}}),
+         .weights = {1, 1, 1, 1},
+         .expected = expected_solution{.position = point(0.2, 0.10000000000000014), .offset = -2.7755575615628914e-17}},
         // The lines meet at (-1, 1) at the offset -1.
         {.name = "negative_offset_beyond_the_bound_is_refused",
          .setup = make_outward_setup(),

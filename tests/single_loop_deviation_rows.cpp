@@ -1,5 +1,7 @@
 #include "default_floor.h"
+#include "diagnostic_queries.h"
 #include "finding_lines.h"
+#include "outcome_checks.h"
 #include "repeated_solve.h"
 #include "single_loop_rows.h"
 #include "solve_case_list.h"
@@ -7,11 +9,17 @@
 #include "solved_listed_case.h"
 #include "test_registry.h"
 
+#include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/solve_options.h>
+#include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/solve_skeleton.h>
 #include <skeleton_solver/stepped_solve_result.h>
+#include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -24,15 +32,20 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::stepped_solve_result;
+using skeleton_solver::vector2;
 
 void check_regular_27(listed_case const& listed);
 void check_positive_zero_basis(listed_case const& listed);
 void check_absent_offsets(listed_case const& listed);
+void check_comb();
+[[nodiscard]] std::vector<vector2> make_comb_outline();
 // Upstream's recorded graph beside the solve's, whose every other bit is held to it.
 [[nodiscard]] std::optional<solved_case> solve_beside_record(listed_case const& listed);
 
 void add_named_deviation_rows(std::vector<listed_case> const& listed)
 {
+    // A suite of its own: the 202-vertex solve is slow under a sanitiser.
+    add_test("skeleton.single_loop_diff_71.comb", check_comb);
     std::optional<listed_case> const regular = find_listed_case(listed, "sort_regular_27");
     if (regular)
     {
@@ -102,6 +115,32 @@ void check_absent_offsets(listed_case const& listed)
         EXPECT_TRUE(recorded && std::isinf(recorded->value) && recorded->value > 0) << "interior " << interior;
         EXPECT_FALSE(actual_graph.interior_edges[interior].max_offset.has_value()) << "interior " << interior;
     }
+}
+
+// Upstream's walk of cuts stops at 64 hops and leaves this comb incomplete (DIFF-71), so it has no record.
+void check_comb()
+{
+    skeleton_solver::solve_outcome const outcome =
+        skeleton_solver::solve_skeleton(make_comb_outline(), skeleton_solver::solve_options{});
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::solve_result>(outcome));
+    auto const& result = std::get<skeleton_solver::solve_result>(outcome);
+    EXPECT_TRUE(result.complete);
+    EXPECT_FALSE(has_diagnostic(result.diagnostics, skeleton_solver::diagnostic_kind::multi_ring_step_refused));
+    expect_sound(result);
+}
+
+// 66 equal notches under a flat wall, listed from the second vertex of the second notch from the right.
+std::vector<vector2> make_comb_outline()
+{
+    std::vector<vector2> outline{{.x = 0, .y = 8}, {.x = 670, .y = 8}, {.x = 670, .y = 0}};
+    for (int notch = 66; notch >= 1; --notch)
+    {
+        double const centre = 10.0 * notch;
+        outline.insert(outline.end(), {{.x = centre + 2, .y = 0}, {.x = centre, .y = 1}, {.x = centre - 2, .y = 0}});
+    }
+    outline.push_back({.x = 0, .y = 0});
+    std::ranges::rotate(outline, outline.begin() + 5);
+    return outline;
 }
 
 std::optional<solved_case> solve_beside_record(listed_case const& listed)

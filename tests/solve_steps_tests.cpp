@@ -8,6 +8,7 @@
 #include "repeated_solve.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
+#include "solve_outcome_bits.h"
 #include "solver_state.h"
 #include "step_driver.h"
 #include "step_failure.h"
@@ -113,7 +114,7 @@ void check_repeated_solves(skeleton_solver_oracle::case_input const& input, step
             return skeleton_solver::solve_skeleton(outline, options);
         });
     SCOPED_TRACE("solve_skeleton");
-    expect_identical(substitute_plain_result(outcome, std::move(plain)), outcome);
+    EXPECT_EQ(list_outcome_bits(substitute_plain_result(outcome, std::move(plain))), list_outcome_bits(outcome));
 }
 
 stepped_solve_outcome substitute_plain_result(stepped_solve_outcome const& outcome,
