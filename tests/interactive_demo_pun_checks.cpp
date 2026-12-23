@@ -65,6 +65,8 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::canvas_drawing, ground, fill,
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::fill_even_odd));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::get_dot_radius));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::make_dashes));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::find_heading));
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::segment_heading, step, length);
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver_demo::compose_canvas));
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_demo::vertex_drag, vertex, from, pressed);

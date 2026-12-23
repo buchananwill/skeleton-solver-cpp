@@ -23,6 +23,6 @@ struct vertex_box
 // Appends the vertices that have two finite coordinates, in order.
 void append_finite_vertices(std::span<skeleton_solver::vector2 const> loop, finite_vertices& finite);
 
-// The box of vertices that are all finite, nothing where there is none.
-[[nodiscard]] std::optional<vertex_box> find_vertex_box(std::span<skeleton_solver::vector2 const> vertices);
+// The box of the vertices, nothing where there is none.
+[[nodiscard]] std::optional<vertex_box> find_vertex_box(finite_vertices const& vertices);
 }

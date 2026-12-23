@@ -76,5 +76,6 @@ inline constexpr std::size_t max_fill_crossings = 4'194'304;
 [[nodiscard]] std::vector<fill_span> fill_even_odd(solve_input const& input, canvas_view view);
 // Strokes come as input edges, graph edges and then marks, and dots as zero-length edges, graph nodes, input handles
 // and then marks, the order they are painted in; a selected element keeps its class and takes emphasis::selected.
+// `labels` hides or shows the numbering alone: the count of the elements not drawn is a label either way (demo 52).
 [[nodiscard]] canvas_drawing compose_canvas(session const& shown, canvas_view view, id_labels labels);
 }

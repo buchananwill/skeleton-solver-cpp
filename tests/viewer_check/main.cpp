@@ -39,8 +39,7 @@ inline constexpr png_suffix second_run{".again.png"};
 inline constexpr png_suffix opened_frame{".opened.png"};
 
 [[nodiscard]] frame_result drive_to_dragged_frame(std::string const& case_file, std::string const& png_file);
-[[nodiscard]] bool is_hidden(sdl_host const& host);
-[[nodiscard]] bool is_resizable(sdl_host const& host);
+[[nodiscard]] bool has_window_flag(sdl_host const& host, SDL_WindowFlags flag);
 [[nodiscard]] bool has_two_values(frame_image const& frame);
 [[nodiscard]] std::optional<source_failure> find_failed_row();
 [[nodiscard]] std::optional<source_failure> find_failed_frames(std::string const& case_file,
@@ -51,14 +50,9 @@ inline constexpr png_suffix opened_frame{".opened.png"};
 [[nodiscard]] std::optional<source_failure> find_failed_assertion(std::vector<std::string> const& arguments);
 [[nodiscard]] exit_code run_command(std::vector<std::string> const& arguments);
 
-bool is_hidden(sdl_host const& host)
+bool has_window_flag(sdl_host const& host, SDL_WindowFlags flag)
 {
-    return (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_HIDDEN) != 0;
-}
-
-bool is_resizable(sdl_host const& host)
-{
-    return (SDL_GetWindowFlags(host.window.get()) & SDL_WINDOW_RESIZABLE) != 0;
+    return (SDL_GetWindowFlags(host.window.get()) & flag) != 0;
 }
 
 bool has_two_values(frame_image const& frame)
@@ -73,7 +67,7 @@ std::string replace_png_suffix(std::string const& png_file, png_suffix suffix)
 
 std::optional<source_failure> draw_hidden_solved_frames(case_window& window)
 {
-    if (!is_hidden(window.host))
+    if (!has_window_flag(window.host, SDL_WINDOW_HIDDEN))
     {
         return source_failure{.message = "the window was shown before the frames were drawn"};
     }
@@ -81,7 +75,7 @@ std::optional<source_failure> draw_hidden_solved_frames(case_window& window)
     {
         return failed;
     }
-    if (!is_hidden(window.host))
+    if (!has_window_flag(window.host, SDL_WINDOW_HIDDEN))
     {
         return source_failure{.message = "the window was shown while frames were drawn"};
     }
@@ -107,7 +101,7 @@ frame_result drive_to_dragged_frame(std::string const& case_file, std::string co
         return std::get<source_failure>(opened);
     }
     auto& window = std::get<case_window>(opened);
-    if (!is_resizable(window.host))
+    if (!has_window_flag(window.host, SDL_WINDOW_RESIZABLE))
     {
         return source_failure{.message = "the window cannot be resized"};
     }

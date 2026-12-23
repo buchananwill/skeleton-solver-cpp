@@ -43,8 +43,6 @@ enum class canvas_layer { elements, marks };
 
 [[nodiscard]] ImVec2 get_window_point(paint_frame frame, canvas_point point);
 [[nodiscard]] ImVec2 get_pixel_corner(paint_frame frame, canvas_point point);
-// The vector of this length from the segment's first end towards its second, or nothing where it has no length.
-[[nodiscard]] std::optional<canvas_offset> find_along(canvas_segment ends, double length);
 // The segment reaching this far beyond each of its ends.
 [[nodiscard]] canvas_segment extend_ends(canvas_segment ends, halo_margin margin);
 void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint);
@@ -95,12 +93,13 @@ ImVec2 get_pixel_corner(paint_frame frame, canvas_point point)
 void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint)
 {
     auto const [from, to] = ends;
-    std::optional<canvas_offset> const half = find_along(ends, paint.width.value / 2);
-    if (!half)
+    std::optional<segment_heading> const heading = find_heading(ends);
+    if (!heading)
     {
         return;
     }
-    canvas_point const aside{.x = -half->value.y, .y = half->value.x};
+    double const half = paint.width.value / 2;
+    canvas_point const aside{.x = -heading->step.value.y * half, .y = heading->step.value.x * half};
     // Clockwise on the screen, which Dear ImGui's anti-aliased fill takes to lie outside each side.
     std::array<ImVec2, 4> const corners{
         get_window_point(frame, canvas_point{.x = from.x - aside.x, .y = from.y - aside.y}),
@@ -110,31 +109,17 @@ void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_p
     list.AddConvexPolyFilled(corners.data(), static_cast<int>(corners.size()), paint.colour);
 }
 
-std::optional<canvas_offset> find_along(canvas_segment ends, double length)
-{
-    auto const [from, to] = ends;
-    double const across = to.x - from.x;
-    double const down = to.y - from.y;
-    double const span = std::sqrt((across * across) + (down * down));
-    bool const has_length = span > 0;
-    if (!has_length)
-    {
-        return std::nullopt;
-    }
-    double const share = length / span;
-    return canvas_offset{canvas_point{.x = across * share, .y = down * share}};
-}
-
 canvas_segment extend_ends(canvas_segment ends, halo_margin margin)
 {
-    std::optional<canvas_offset> const beyond = find_along(ends, margin.value);
-    if (!beyond)
+    std::optional<segment_heading> const heading = find_heading(ends);
+    if (!heading)
     {
         return ends;
     }
     auto const [from, to] = ends;
-    return canvas_segment{canvas_point{.x = from.x - beyond->value.x, .y = from.y - beyond->value.y},
-                          canvas_point{.x = to.x + beyond->value.x, .y = to.y + beyond->value.y}};
+    canvas_point const beyond{.x = heading->step.value.x * margin.value, .y = heading->step.value.y * margin.value};
+    return canvas_segment{canvas_point{.x = from.x - beyond.x, .y = from.y - beyond.y},
+                          canvas_point{.x = to.x + beyond.x, .y = to.y + beyond.y}};
 }
 
 ImU32 make_paint(element_colour colour, emphasis drawn_with)

@@ -25,6 +25,9 @@ column_widths split_columns(pixel_length available, canvas_padding padding, disp
     float const contents = available.value - padding.value;
     float const side = std::clamp((contents - (canvas_extent.value * scale.value)) / 2,
                                   narrowest_side_column.value * scale.value, widest_side_column.value * scale.value);
-    return column_widths{.side = side_column_width{side}, .canvas = canvas_column_width{available.value - (2 * side)}};
+    // Dear ImGui reads a child's width of 0 or less as a fill, which would push the next column out of the window.
+    float const fitting = (std::max)((std::min)(side, (available.value - 1) / 2), 1.0F);
+    return column_widths{.side = side_column_width{fitting},
+                         .canvas = canvas_column_width{(std::max)(available.value - (2 * fitting), 1.0F)}};
 }
 }

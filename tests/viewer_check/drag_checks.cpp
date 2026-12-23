@@ -55,8 +55,6 @@ using drag_check = std::optional<source_failure> (&)(case_window&, vertex_on_can
 
 // Past the threshold of three points and well within a new hole's half side.
 inline constexpr canvas_point dragged_by{.x = 12, .y = 8};
-inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton_solver::loop_index{0},
-                                                                .vertex = skeleton_solver::input_vertex_index{0}};
 
 [[nodiscard]] std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven);
 [[nodiscard]] std::optional<vertex_on_canvas> find_first_vertex(viewer_state const& state);

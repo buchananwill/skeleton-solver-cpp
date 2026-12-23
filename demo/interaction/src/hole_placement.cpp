@@ -68,7 +68,7 @@ std::optional<vertex_box> find_hole_box(add_hole hole)
     {
         return std::nullopt;
     }
-    std::optional<vertex_box> const box = find_vertex_box(alone->loops.back().vertices);
+    std::optional<vertex_box> const box = find_vertex_box(finite_vertices{alone->loops.back().vertices});
     bool const has_area =
         box && box->least.value.x < box->greatest.value.x && box->least.value.y < box->greatest.value.y;
     return has_area ? box : std::nullopt;

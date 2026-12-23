@@ -180,7 +180,7 @@ std::optional<finite_box> find_finite_box(solve_input const& input)
     {
         append_finite_vertices(loop.vertices, finite);
     }
-    std::optional<vertex_box> const box = find_vertex_box(finite.value);
+    std::optional<vertex_box> const box = find_vertex_box(finite);
     if (!box)
     {
         return std::nullopt;

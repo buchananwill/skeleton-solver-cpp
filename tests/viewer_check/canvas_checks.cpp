@@ -81,13 +81,11 @@ std::optional<source_failure> find_unbounded_paint(std::string const& case_file)
         return std::get<source_failure>(opened);
     }
     auto& window = std::get<case_window>(opened);
-    skeleton_solver_demo::loop_vertex const first{.loop = skeleton_solver::loop_index{0},
-                                                  .vertex = skeleton_solver::input_vertex_index{0}};
     skeleton_solver_demo::make_edit(
-        window.state.current,
-        skeleton_solver_demo::move_vertex{
-            .vertex = first, .position = skeleton_solver::vector2{.x = typed_coordinate, .y = typed_coordinate}});
-    skeleton_solver_demo::select_element(window.state.current, first);
+        window.state.current, skeleton_solver_demo::move_vertex{
+                                  .vertex = first_vertex,
+                                  .position = skeleton_solver::vector2{.x = typed_coordinate, .y = typed_coordinate}});
+    skeleton_solver_demo::select_element(window.state.current, first_vertex);
     window.state.labels = skeleton_solver_demo::id_labels::shown;
     if (std::optional<source_failure> failed = draw_solved_frames(window))
     {

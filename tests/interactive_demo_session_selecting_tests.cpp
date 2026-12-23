@@ -88,7 +88,7 @@ std::vector<refusal_choice_row> make_refusal_choice_rows()
          .refusal =
              {.kind = refusal_kind::input_too_large, .loop = std::nullopt, .index = std::nullopt, .detail = "nothing"},
          .expected = "none"},
-        {.name = "with_an_index_and_no_loop",
+        {.name = "with_an_edge_index_and_no_loop",
          .refusal = {.kind = refusal_kind::weight_count,
                      .loop = std::nullopt,
                      .index = input_edge_index{1},

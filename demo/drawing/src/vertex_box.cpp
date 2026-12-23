@@ -6,6 +6,7 @@
 #include <optional>
 #include <skeleton_solver_demo/vertex_box.h>
 #include <span>
+#include <vector>
 
 namespace skeleton_solver_demo
 {
@@ -16,16 +17,17 @@ void append_finite_vertices(std::span<skeleton_solver::vector2 const> loop, fini
     });
 }
 
-std::optional<vertex_box> find_vertex_box(std::span<skeleton_solver::vector2 const> vertices)
+std::optional<vertex_box> find_vertex_box(finite_vertices const& vertices)
 {
-    if (vertices.empty())
+    std::vector<skeleton_solver::vector2> const& points = vertices.value;
+    if (points.empty())
     {
         return std::nullopt;
     }
     return vertex_box{
-        .least = least_corner{{.x = std::ranges::min_element(vertices, {}, &skeleton_solver::vector2::x)->x,
-                               .y = std::ranges::min_element(vertices, {}, &skeleton_solver::vector2::y)->y}},
-        .greatest = greatest_corner{{.x = std::ranges::max_element(vertices, {}, &skeleton_solver::vector2::x)->x,
-                                     .y = std::ranges::max_element(vertices, {}, &skeleton_solver::vector2::y)->y}}};
+        .least = least_corner{{.x = std::ranges::min_element(points, {}, &skeleton_solver::vector2::x)->x,
+                               .y = std::ranges::min_element(points, {}, &skeleton_solver::vector2::y)->y}},
+        .greatest = greatest_corner{{.x = std::ranges::max_element(points, {}, &skeleton_solver::vector2::x)->x,
+                                     .y = std::ranges::max_element(points, {}, &skeleton_solver::vector2::y)->y}}};
 }
 }

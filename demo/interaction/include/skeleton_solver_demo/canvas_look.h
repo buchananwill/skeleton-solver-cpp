@@ -2,6 +2,7 @@
 
 #include <skeleton_solver/strong_value.h>
 
+#include <optional>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_colour.h>
 #include <vector>
@@ -15,6 +16,13 @@ using stroke_width = skeleton_solver::strong_value<struct stroke_width_tag, doub
 using dot_radius = skeleton_solver::strong_value<struct dot_radius_tag, double>;
 using halo_margin = skeleton_solver::strong_value<struct halo_margin_tag, double>;
 using label_size = skeleton_solver::strong_value<struct label_size_tag, double>;
+using segment_length = skeleton_solver::strong_value<struct segment_length_tag, double>;
+
+struct segment_heading
+{
+    canvas_offset step; // of length 1, from the first end towards the second
+    segment_length length;
+};
 
 inline constexpr element_colour selection_colour{0x40c057};
 inline constexpr halo_margin selection_margin{3}; // beyond the element on every side
@@ -25,6 +33,8 @@ inline constexpr double longest_dashed_line = 1'000'000;
 // Sizes are in points. A class with no stroke, or no dot, has the size 0, as `failed` has both.
 [[nodiscard]] stroke_width get_stroke_width(element_class drawn_as);
 [[nodiscard]] dot_radius get_dot_radius(element_class drawn_as, emphasis drawn_with);
+// Nothing where the segment has no length, or one that is not a number.
+[[nodiscard]] std::optional<segment_heading> find_heading(canvas_segment ends);
 // The dashes of a line already clipped to the canvas: 6 points drawn and 4 skipped from the first end, the last dash
 // cut at the second. A line that is empty, not finite or longer than longest_dashed_line points gives none, a
 // refusal and not a line without dashes.

@@ -25,7 +25,7 @@ inline constexpr double farthest_mapped = 1000000.0;
 
 std::optional<panel_view> fit_view(scene const& drawn)
 {
-    std::optional<vertex_box> const box = find_vertex_box(detail::collect_finite_vertices(drawn).value);
+    std::optional<vertex_box> const box = find_vertex_box(detail::collect_finite_vertices(drawn));
     if (!box)
     {
         return std::nullopt;

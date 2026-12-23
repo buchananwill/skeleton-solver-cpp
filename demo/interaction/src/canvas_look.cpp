@@ -3,6 +3,7 @@
 #include <skeleton_solver/strong_value.h>
 
 #include <cmath>
+#include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -41,20 +42,34 @@ dot_radius get_dot_radius(element_class drawn_as, emphasis drawn_with)
     return dot_radius{drawn_with == emphasis::selected ? size.selected.value : size.resting.value};
 }
 
-std::vector<canvas_segment> make_dashes(canvas_segment clipped)
+std::optional<segment_heading> find_heading(canvas_segment ends)
 {
-    canvas_point const from = clipped[0];
-    canvas_point const to = clipped[1];
+    auto const [from, to] = ends;
     double const across = to.x - from.x;
     double const down = to.y - from.y;
     canvas_point const span{.x = across, .y = down};
     double const length = std::sqrt(detail::get_dot_product(span, span));
-    bool const is_dashable = std::isfinite(length) && length > 0 && length <= longest_dashed_line;
+    bool const has_length = length > 0;
+    if (!has_length)
+    {
+        return std::nullopt;
+    }
+    return segment_heading{.step = canvas_offset{canvas_point{.x = across / length, .y = down / length}},
+                           .length = segment_length{length}};
+}
+
+std::vector<canvas_segment> make_dashes(canvas_segment clipped)
+{
+    std::optional<segment_heading> const heading = find_heading(clipped);
+    bool const is_dashable =
+        heading && std::isfinite(heading->length.value) && heading->length.value <= longest_dashed_line;
     if (!is_dashable)
     {
         return {};
     }
-    detail::canvas_direction const direction{canvas_point{.x = across / length, .y = down / length}};
+    auto const [from, to] = clipped;
+    double const length = heading->length.value;
+    detail::canvas_direction const direction{heading->step.value};
     std::vector<canvas_segment> dashes;
     for (int place = 0; place * detail::dash_period < length; ++place)
     {

@@ -1,4 +1,5 @@
 #include "find_shown.h"
+#include "refused_element.h"
 #include "shown_result.h"
 
 #include <skeleton_solver/diagnostic.h>
@@ -20,8 +21,6 @@ namespace skeleton_solver_demo
 namespace detail
 {
 [[nodiscard]] selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported);
-// Writes in place, as GCC's -Wmaybe-uninitialized rejects the copy of a returned selection that holds only a loop.
-void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused);
 }
 
 shown_origin get_shown_origin(session const& shown)
@@ -94,7 +93,7 @@ void select_refusal(session& changed)
     {
         return;
     }
-    detail::select_refused_element(changed.selected, refused->get());
+    detail::set_refused_element(changed.selected, refused->get());
 }
 
 namespace detail
@@ -122,28 +121,5 @@ selection get_diagnostic_selection(skeleton_solver::diagnostic const& reported)
     return std::visit([](auto element) { return selection{element}; }, reported.causality->element_id);
 }
 
-void select_refused_element(selection& selected, skeleton_solver::input_refusal const& refused)
-{
-    bool const is_nothing_named = !refused.loop && !refused.index;
-    if (is_nothing_named)
-    {
-        selected = std::monostate{};
-        return;
-    }
-    // An index with no loop named is the outline's, as the canvas marks it.
-    skeleton_solver::loop_index const loop = refused.loop.value_or(skeleton_solver::loop_index{0});
-    if (!refused.index)
-    {
-        selected = loop;
-    }
-    else if (std::holds_alternative<skeleton_solver::input_vertex_index>(*refused.index))
-    {
-        selected = loop_vertex{.loop = loop, .vertex = std::get<skeleton_solver::input_vertex_index>(*refused.index)};
-    }
-    else
-    {
-        selected = loop_edge{.loop = loop, .edge = std::get<skeleton_solver::input_edge_index>(*refused.index)};
-    }
-}
 }
 }

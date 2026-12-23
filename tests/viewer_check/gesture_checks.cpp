@@ -3,6 +3,7 @@
 #include "canvas_mapping.h"
 #include "frame_driver.h"
 #include "style_scale.h"
+#include "text_field_checks.h"
 #include "viewer_state.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -16,7 +17,6 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
-#include <imgui.h>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -54,14 +54,9 @@ struct gesture_row
 enum class hole_part { vertex, exterior_node, exterior_edge };
 
 inline constexpr double searched_every = 10; // canvas points between the places tried for a new hole
-// Canvas points: where the left column is clicked in search of a text field, and how far apart.
-inline constexpr double field_searched_across = 30;
-inline constexpr double field_searched_every = 8;
 inline constexpr key_press hole_key{.key = SDLK_H, .held = held_modifier::none};
 inline constexpr key_press fit_key{.key = SDLK_F, .held = held_modifier::none};
 inline constexpr key_press labels_key{.key = SDLK_I, .held = held_modifier::none};
-inline constexpr key_press escape_key{.key = SDLK_ESCAPE, .held = held_modifier::none};
-inline constexpr key_press delete_key{.key = SDLK_DELETE, .held = held_modifier::none};
 inline constexpr key_press delete_hole_key{.key = SDLK_DELETE, .held = held_modifier::shift};
 inline constexpr key_press undo_key{.key = SDLK_Z, .held = held_modifier::control};
 inline constexpr key_press redo_key{.key = SDLK_Y, .held = held_modifier::control};
@@ -71,7 +66,6 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 
 [[nodiscard]] std::optional<source_failure> check_gesture(std::string const& case_file, gesture_row const& row);
 [[nodiscard]] std::size_t count_loops(viewer_state const& state);
-[[nodiscard]] std::size_t count_outline(viewer_state const& state);
 [[nodiscard]] window_position get_whole_position(viewer_state const& state, canvas_point point);
 [[nodiscard]] canvas_point get_pointed(viewer_state const& state, window_position at);
 [[nodiscard]] std::optional<window_position> find_hole_position(viewer_state const& state);
@@ -89,8 +83,6 @@ inline constexpr key_press home_key{.key = SDLK_HOME, .held = held_modifier::non
 [[nodiscard]] std::optional<source_failure> find_dead_view_key(case_window& window);
 [[nodiscard]] std::optional<source_failure> find_dead_step_key(case_window& window);
 [[nodiscard]] std::optional<source_failure> find_lost_step(case_window& window);
-[[nodiscard]] std::optional<source_failure> focus_text_field(case_window& window);
-[[nodiscard]] std::optional<source_failure> find_acting_key_in_field(case_window& window);
 
 std::optional<source_failure> find_failed_gesture(std::string const& case_file)
 {
@@ -133,12 +125,6 @@ std::optional<source_failure> check_gesture(std::string const& case_file, gestur
 std::size_t count_loops(viewer_state const& state)
 {
     return skeleton_solver_demo::get_input(state.current).loops.size();
-}
-
-std::size_t count_outline(viewer_state const& state)
-{
-    solve_input const& input = skeleton_solver_demo::get_input(state.current);
-    return input.loops.empty() ? 0 : input.loops.front().vertices.size();
 }
 
 // Dear ImGui floors the pointer's position, so whole units go in and are what the window reads back.
@@ -423,9 +409,7 @@ std::optional<source_failure> find_dead_view_key(case_window& window)
     {
         return failed;
     }
-    skeleton_solver_demo::selection const clicked{skeleton_solver_demo::loop_vertex{
-        .loop = skeleton_solver::loop_index{0}, .vertex = skeleton_solver::input_vertex_index{0}}};
-    if (window.state.current.selected != clicked)
+    if (window.state.current.selected != selection{first_vertex})
     {
         return source_failure{.message = "the click did not select the vertex"};
     }
@@ -502,62 +486,4 @@ std::optional<source_failure> find_lost_step(case_window& window)
     return std::nullopt;
 }
 
-// Clicks down the left column until a text field takes the focus.
-std::optional<source_failure> focus_text_field(case_window& window)
-{
-    auto const scale = static_cast<double>(skeleton_solver_demo::detail::get_style_scale().value);
-    auto const height = static_cast<double>(ImGui::GetIO().DisplaySize.y);
-    for (int place = 0; place * field_searched_every * scale < height; ++place)
-    {
-        window_position const at{.x = field_searched_across * scale, .y = place * field_searched_every * scale};
-        if (std::optional<source_failure> failed = push_click(window, at))
-        {
-            return failed;
-        }
-        // Dear ImGui says that a field wants text one frame after it takes the focus.
-        if (std::optional<source_failure> failed = draw_frame(window))
-        {
-            return failed;
-        }
-        if (ImGui::GetIO().WantTextInput)
-        {
-            return std::nullopt;
-        }
-    }
-    return source_failure{.message = "no click on the left column focused a text field"};
-}
-
-// Delete takes no vertex while a text field has the focus, and takes it once Escape has let the field go (viewer 23).
-std::optional<source_failure> find_acting_key_in_field(case_window& window)
-{
-    if (std::optional<source_failure> failed = focus_text_field(window))
-    {
-        return failed;
-    }
-    std::size_t const vertices = count_outline(window.state);
-    skeleton_solver_demo::select_element(
-        window.state.current, skeleton_solver_demo::loop_vertex{.loop = skeleton_solver::loop_index{0},
-                                                                .vertex = skeleton_solver::input_vertex_index{0}});
-    if (std::optional<source_failure> failed = push_key(window, delete_key))
-    {
-        return failed;
-    }
-    if (count_outline(window.state) != vertices)
-    {
-        return source_failure{.message = "Delete took a vertex while a text field had the focus"};
-    }
-    if (std::optional<source_failure> failed = push_key(window, escape_key))
-    {
-        return failed;
-    }
-    if (std::optional<source_failure> failed = push_key(window, delete_key))
-    {
-        return failed;
-    }
-    if (count_outline(window.state) != vertices - 1)
-    {
-        return source_failure{.message = "Delete took no vertex once the text field let go"};
-    }
-    return std::nullopt;
-}
 }
