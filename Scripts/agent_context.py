@@ -11,7 +11,7 @@ from toolchains import Verdict
 
 SKILLS = ("arc-lead", "cpp-safety", "cpp-style", "cpp-testing", "journal", "low-entropy-design", "notes-protocol",
           "planning-session", "review-format", "spec-fidelity", "standing-cpp-team")
-ALWAYS_LOADED_RULES = (".claude/rules/delegate-sop.md",)  # no front matter, and reaches agents with no link to it
+DELEGATE_RULE = ".claude/rules/delegate-sop.md"  # no front matter, and reaches agents with no link to it
 DENIALS = ("Read(//d/Coding/UnrealEngine/**)", "Read(//**/Epic Games/UE_*/**)", "Agent(ue-source-explorer)",
            "Skill(ue-reference)")
 HOOKS = ("format-cpp.py", "check-notes-schema.py")
@@ -84,7 +84,8 @@ def findings(root: Path) -> list[str]:
             name = file.parent.name if file.name == "SKILL.md" else file.stem
             if not header_is_valid(file, name):
                 errors.append(f"invalid name or description in {path}")
-    errors += [f"missing {path}" for path in ALWAYS_LOADED_RULES if not (root / path).is_file()]
+    if not (root / DELEGATE_RULE).is_file():
+        errors.append(f"missing {DELEGATE_RULE}")
     settings = json.loads((root / ".claude/settings.json").read_text(encoding="utf-8"))
     for hook in HOOKS:
         path = f".claude/hooks/{hook}"

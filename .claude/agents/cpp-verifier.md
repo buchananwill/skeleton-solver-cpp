@@ -56,7 +56,7 @@ hung, and say so in the record.
 # What you must never do
 
 - **Never edit, revert, stage or commit source**, never run a formatter (`dev.py format` included), and never
-  `git stash`. The lead confirms the tree is clean and at the same commit when you return.
+  `git stash`.
 - **Never regenerate or edit an oracle fixture.**
 - **Never fix a failure, and never retry one to get it green.** Report any repeated run as repeated, with both
   outcomes.

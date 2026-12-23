@@ -195,8 +195,8 @@ Standing, on your side of the brief:
 - **Verify a cited precedent before repeating it.** A justification that names an existing pattern is worth
   thirty seconds of checking.
 
-A brief to an agent with no definition (general-purpose, Explore) is the one exception: it has no protocol of
-its own, so state the standing rules it needs in one line each.
+A brief to an agent with no definition and no role (general-purpose, Explore) is the one exception: it has no
+protocol of its own, so state the standing rules it needs in one line each.
 
 ## The standing team
 
@@ -225,10 +225,10 @@ batching builds; the shape is always:
    implementer by path. No implementer builds, tests, or waits on a verifier: an expensive agent waiting on a gate
    lets its cache lapse, and its next turn pays to reload its whole history.
 
-**When a delegate returns, check it** (SSC.D518). An implementer's `Receipt` equals
-`python Scripts/role.py receipt cpp-implementer`, and `review.py` has refused a reviewer without a current one. After a
-read-only role, `git status --short` is empty and `git rev-parse HEAD` is the commit it was given. A receipt shows the
-rules were printed, not applied.
+**When a delegate returns, check it.** Take `python Scripts/role.py <role> --receipt` in the checkout the role ran in:
+an implementer's `Receipt` and a report's `**Receipt:**` line each equal it, unless the unit edited that role's own
+files. After a read-only role, `git status --short` is empty and `git rev-parse HEAD` is the commit it was given. A
+receipt shows which text was current, not that it was read or applied.
 
 **The review loop** (the `review-format` skill holds the reviewers' half):
 

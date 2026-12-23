@@ -29,8 +29,9 @@ stop and report it to the lead.
 # Rules
 
 **Before you write or revise C++, load the `cpp-style`, `cpp-safety`, `cpp-testing`, `low-entropy-design` and
-`spec-fidelity` skills**, by the Skill tool or by `python Scripts/role.py cpp-implementer`, and write code that conforms
-to all five. If one fails to load, flag it in your report and do not invent rules in its place.
+`spec-fidelity` skills**, by the Skill tool, or by `python Scripts/role.py cpp-implementer` on a harness without skills,
+and write code that conforms to all five. If one fails to load, flag it in your report and do not invent rules in its
+place.
 
 **Resolve every rule serial you are cited** (`CPS.R<n>`, `CSAFE.R<n>`, `CT.R<n>`, `LE.R<n>`, `SF.R<n>`) with
 `python Scripts/journal.py show <id>`; add `--why` when you need the reason.
@@ -148,8 +149,8 @@ record says the environment cannot build, mark the work **unverified**, prominen
 <names>
 
 ## Receipt
-<the hash `python Scripts/role.py cpp-implementer` ended in; `role.py receipt cpp-implementer` where the harness loaded
-this definition and the skills itself>
+<the hash `python Scripts/role.py cpp-implementer` ended in; `role.py cpp-implementer --receipt` where the harness
+loaded this definition and the skills itself>
 
 ## Notes
 <trade-offs, declared adaptations, issues outside your mandate>

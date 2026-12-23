@@ -28,9 +28,10 @@ from pathlib import Path
 
 from journal_model import JournalError, find_notes_root
 from journal_rules import RULE_ID, Rules
-from role import RoleError, receipt
+from role import ROLE_SKILLS, RoleError, current_receipt
 
 FRAGMENT_WINDOW = 3
+REVIEW_SKILL = "review-format"
 LOCATION = re.compile(r"^(?P<path>.+?):(?P<line>\d+)(?:-(?P<end>\d+))?$")
 STATE_BLOCK = re.compile(r"```json\n(?P<body>.*?)\n```", re.DOTALL)
 UNCONFIRMED_LINE = re.compile(r"^F\d+\? ")
@@ -212,21 +213,25 @@ def item_from_args(ctx: Context, state: dict, base: dict | None) -> dict:
     return item
 
 
-def check_receipt(ctx: Context) -> None:
+def check_reviewer(ctx: Context, skills: list[str]) -> None:
     reviewer, given = ctx.args.reviewer, ctx.args.receipt
-    current = receipt(ctx.repo_root, reviewer)
-    run = f"run `python Scripts/role.py {reviewer}` and pass its receipt"
-    if not given:
-        raise ReviewError(f"no --receipt for {reviewer}; {run}")
-    if given != current:
-        raise ReviewError(f"--receipt {given} is stale or wrong for {reviewer}; {run}")
+    if given != current_receipt(ctx.repo_root, reviewer):
+        script = (ctx.repo_root / "Scripts" / "role.py").as_posix()
+        raise ReviewError(f"--receipt {given} is stale or wrong for {reviewer} in {ctx.repo_root}; "
+                          f"run `python {script} {reviewer}` and pass its receipt")
+    allowed = ROLE_SKILLS[reviewer]
+    if REVIEW_SKILL not in allowed:
+        raise ReviewError(f"{reviewer} writes no review; its role does not load {REVIEW_SKILL}")
+    beyond = [skill for skill in skills if skill not in allowed]
+    if beyond:
+        raise ReviewError(f"{reviewer} does not load {', '.join(beyond)}; its skills are: {', '.join(allowed)}")
 
 
 def cmd_open(ctx: Context) -> int:
     if draft_path(ctx.report).exists():
         raise ReviewError(f"{draft_path(ctx.report)} already exists; a review is opened once")
-    check_receipt(ctx)
     skills = [s.strip() for chunk in ctx.args.skills for s in chunk.split(",") if s.strip()]
+    check_reviewer(ctx, skills)
     files = []
     for name in ctx.args.file or []:
         path = name.replace("\\", "/")
@@ -319,6 +324,8 @@ def cmd_rank(ctx: Context) -> int:
 
 def cmd_render(ctx: Context) -> int:
     state = load(ctx.report)
+    if "receipt" not in state:
+        raise ReviewError(f"{draft_path(ctx.report)} was opened without a receipt; open a new review")
     order = rendered_order(state)
     lines = [f"# Review: {state['title']}", "", f"**Reviewer:** {state['reviewer']}",
              f"**Receipt:** {state['receipt']}", f"**Skills loaded:** {', '.join(state['skills']) or 'none'}", "",
@@ -399,7 +406,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("open", cmd_open, "start a review's draft")
     p.add_argument("--reviewer", required=True)
-    p.add_argument("--receipt", help="required: the hash `role.py <reviewer>` prints; its refusal says what to run")
+    p.add_argument("--receipt", required=True, help="the hash `role.py <reviewer>` ends in")
     p.add_argument("--skills", action="append", required=True, help="comma-separated skill names loaded")
     p.add_argument("--title")
     p.add_argument("--file", action="append", help="a file under review, relative to the repository root")
