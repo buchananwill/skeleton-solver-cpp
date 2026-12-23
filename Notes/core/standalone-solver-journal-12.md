@@ -213,6 +213,28 @@ spent worktrees (SSC.D265).
     resolve beside clang 22.1.5 is untested: if none does, the implementer stops and reports.
   - This is a further stated deviation, in tools that archive and inspect and do not compile. Spec decision 8 records
     it, and the user is told.
+  - **AMENDED by decision SSC.D520:** llvm-tools resolves at no version beside clang 22.1.5; the versioned package
+    llvm-tools-22 does.
+- **520. The lock holds `llvm-tools-22=22.1.6` and `lld=22.1.6` beside clang 22.1.5, with `provision` linking the
+  unversioned `llvm-*` names to their `-22` binaries where CMake needs them.** This keeps the clang version the user
+  accepted by name (SSC.D514), and the other-LLVM refusal stays whole.
+  - Every `llvm-tools` requires its own exact clang, per the implementer's resolver output, so the package first named
+    in SSC.D519 cannot be installed. `llvm-tools-22` is conda-forge's own split and resolves. Rejected for now: moving
+    clang to a matched set at 22.1.2 or 22.1.0, which would change a version the user accepted.
+  - Side effect: `libllvm22` beneath clang moves from 22.1.8 to 22.1.6, so this compiler is not the one SSC.F145
+    measured. The verifier's figures on the clang presets, parity among them, are the evidence for it. Until they exist,
+    the clang figures are provisional.
+- **521. The user, 2026-12-23: The tooling here is judged by outcome, not by matching every version: it must bootstrap
+  easily in this workspace, provide clang-tidy and clang-format, and build without false positives with respect to the
+  Windows gate, so that this workspace can credibly move development forward and propagate commits back to the full
+  Windows verification.** The user's words: "I will accept some moves as long as the result is something that allows
+  this workspace to credibly move the code development forward, and propagate commits back to the full Windows
+  verification suite."
+  - The lead reads a false positive in both directions: a red here that the gate would not raise, and a green here that
+    the gate turns red. The second cannot be removed entirely, since MSVC's warnings and the Windows lint targets do not
+    run here. It is to be measured and stated.
+  - SSC.D520's toolchain stands under this test: clang-format and clang-tidy are on the gate's exact 22.1.8, and GCC on
+    its 15.2. The clang compiler's patch level is a move the user accepts; a matched set is not needed.
 
 ## Findings
 
