@@ -80,17 +80,15 @@ under Saved/ (reviews, unit breakdowns, run records) do not travel with a clone.
    approved and amended (SSC.D328); the lead may approve them under the roadmap rule. holed-solver-proof-decisions.md
    still names the old `skeleton.solve_steps` and `skeleton.solve_sound` suites: amend it for the split by feature
    before any unit is written.
-2. **Close node 1:** `CLAUDE.md` owes the `gate` row (the user's wording, drafted in §5), and verification decision 14
-   owes `standing-cpp-team` naming the tiers and `cpp-verifier` saying it never substitutes a narrower one. Node 1's
-   exit also asks for a gate run from a fresh clone, which none has been.
-3. **Close node 7:** single-loop-proof decision 35's `CLAUDE.md` parity line (drafted in §5) is put to the user; then it
-   and single-loop complete.
-4. **Close node 9:** the user's own run from a fresh clone over exit 14's list; then its six specs complete.
-5. **Before any merge to `main`:** an Opus audit from 81670de (the gate and both audits' fixes are unaudited), `gate` on
+2. **Close node 1:** verification decision 14 owes `standing-cpp-team` naming the tiers and `cpp-verifier` saying it
+   never substitutes a narrower one. Node 1's exit also asks for a gate run from a fresh clone, which none has been.
+3. **Close node 9:** the user's own run from a fresh clone over exit 14's list; then its six specs complete. Node 7 is
+   complete (SSC.D508).
+4. **Before any merge to `main`:** an Opus audit from 81670de (the gate and both audits' fixes are unaudited), `gate` on
    the head, and the user's agreement.
-6. **The fine-grained UI clean-up session** once nodes 7, 8 and 9 have landed (SSC.D489), and node 18's harness whenever
+5. **The fine-grained UI clean-up session** once nodes 7, 8 and 9 have landed (SSC.D489), and node 18's harness whenever
    wanted.
-7. **Housekeeping:** retire the many spent worktrees, the wave 4 and audit ones included, after copying out their
+6. **Housekeeping:** retire the many spent worktrees, the wave 4 and audit ones included, after copying out their
    ignored notes (SSC.D265).
 
 ## 5. Open items
