@@ -27,6 +27,8 @@ the unmodified warnings, and gives the gate's figure.
 | [`Scripts/linux_toolchain.lock`](../../Scripts/linux_toolchain.lock) | new file | Every download, by URL and hash |
 | [`Scripts/hosts.py`](../../Scripts/hosts.py) | new module | Which host this is, and what differs by host |
 | [`Scripts/posix_api.py`](../../Scripts/posix_api.py) | new module | The POSIX twin of `windows_api.py` |
+| `host_roster.py`, `linux_side.py`, `lint_host.py`, `toolchain_layout.py` | new modules | What differs by host, as data |
+| `toolchain_windows.py`, `toolchain_provisioned.py`, `bundle.py` | new modules | Each host's resolve, and decision 27 |
 | `linux_viewer` | new preset | The viewer on Linux, X11 alone |
 | [`CMakePresets.json`](../../CMakePresets.json) | changed | The compiler's root becomes a variable |
 | [`Scripts/programs.py`](../../Scripts/programs.py), `toolchains.py`, `sessions.py`, `builds.py`, `pin_checks.py`, `lint_lock.py`, `lint_files.py`, `lint_targets.py`, `lint_tidy.py`, `dev.py` and `gate.py` | changed | Host-aware |
@@ -40,11 +42,11 @@ the unmodified warnings, and gives the gate's figure.
    It holds the presets, paths, variables and host twin that differ, as data or a chosen module, so another module reads
    the answer and does not branch on the host. A module branches on `IS_WINDOWS` only where the two hosts do different
    work and no data can say so, and that branch is rare enough to justify itself.
-2. **A Windows-only module is imported only on Windows.** `programs.py` and `lint_lock.py` import `windows_api` or
-   `msvcrt` behind `IS_WINDOWS`, and importing `dev.py` on Linux loads neither `ctypes.WinDLL` nor `msvcrt`.
+2. **A Windows-only module is imported only on Windows.** `hosts.py` chooses the host's module, and importing `dev.py`
+   on Linux loads neither `ctypes.WinDLL` nor `msvcrt`.
 3. **`posix_api.py` gives what `windows_api.py` gives, with the same names where the meaning is the same.** It provides
-   the process tree, the account's home directory and a process's start time. The tree is a new session, stopped by
-   `killpg`. The start time is field 22 of `/proc/<pid>/stat`.
+   the process tree, the account's home directory and a process's start time. The tree is a new session, and stopping
+   it can reach no recycled process group (SSC.D529). The start time is field 22 of `/proc/<pid>/stat`.
 4. **The lint lock uses `fcntl.flock` on Linux** (SSC.D310). Its holder record, its 60-minute wait and its report of the
    holder do not change.
 5. **No Windows behaviour changes.** Every existing path, refusal, preset and stage on Windows stays as it is, and
@@ -99,7 +101,7 @@ the unmodified warnings, and gives the gate's figure.
     provisioned `bin` here. The conda compiler's triple-prefixed name is linked as `g++` and `gcc` in a folder of the
     toolchain, so that one preset spells one name.
 17. **`linux_viewer` inherits `linux_gcc`,** adds `SKELETON_SOLVER_VIEWER`, `SDL_WAYLAND`, `SDL_KMSDRM`, `SDL_LIBTHAI`
-    and `SDL_LIBURING` off, and is not counted among the fifteen. `lint_files.VIEWER_PRESET` is read through `hosts.py`.
+    and `SDL_LIBURING` off, and is not counted among the fifteen. The viewer preset is `hosts.ROSTER.viewer`.
     The toolchain is its `CMAKE_PREFIX_PATH`, which finds the X11 headers.
 18. **On this host `verify`'s closing presets are `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma`,** `verify
     all` is the six, and `render` and the picture comparison take `linux_gcc` as their reference. A verifier's loop runs
@@ -140,7 +142,7 @@ the unmodified warnings, and gives the gate's figure.
 27. **`python Scripts/dev.py bundle` writes the current branch's commits not yet on `origin` to
     `build/bundles/<branch-slug>-<short commit>.bundle`** (SSC.D522), verifies it with `git bundle verify`, and prints its
     path and the `git fetch` line that takes it in on Windows. This host cannot reach `github.com`, so the last fetched
-    `origin/<branch>` is the base. It runs on either host and changes no ref.
+    `origin/<branch>` is the base, or everything fetched from `origin` for a branch made here. It runs on either host and changes no ref.
 
 ## Exit
 

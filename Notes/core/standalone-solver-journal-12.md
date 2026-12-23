@@ -279,6 +279,8 @@ spent worktrees (SSC.D265).
   - `ISSUE-weighted-split-missed.md` stays open for its other symptoms, which are a known red and no part of this.
   - The one thing left is the user's: merging `fix/weighted-reflex-test` to `main` in their upstream repository, so its
     `main` holds the pin. Nothing here waits on it.
+  - **AMENDED by the user, 2026-12-23:** The user merged the fix to upstream's main, a straight merge with no code
+    change, so nothing is left of this. The pin stays 6ae0121 and no new bundle is needed.
 - **528. The user, 2026-12-23: The oracle export is to run in this workspace too: the runtime pin admits Linux, provided
   an export here matches the committed `tests/oracle` byte for byte, apart from the line that names the runtime.** The
   user's words: "Yes A. Ongoing low-maintenance cross-platform reproducibility is one of the mandates of this project."
@@ -296,6 +298,45 @@ spent worktrees (SSC.D265).
   - `programs.NODE` resolves by host, as data. The oracle's runtime pin is untouched here: that is SSC.D528's later
     work.
   - A second review cycle follows this revision, given its size.
+- **530. While the Linux port is in revision, two documents go to spec writers: node 8's proof amendment and unit
+  breakdown, on `docs/node8-units`, and node 11's spec, on `docs/recursive-subdivision-spec`.** Neither needs a build or
+  `dev.py`, and upstream is readable at 6ae0121 (SSC.F150). The user asked what could proceed in the interim. The specs
+  remain the lead's or the user's to approve.
+- **531. Rulings on the port's first revision: host branches outside `hosts.py` fell from 34 in 11 modules to 1,
+  measured by the lead, and the revision goes to a second review cycle.** Settled and not to be raised again: help text
+  counting `all 15` is outside decision 5; a leftover aside folder waits for the next provision that builds, under
+  decision 10's literal reading; WSL's GCC stays unpinned. Open for cycle 2: whether the process handling in
+  `posix_api.py` (a `/proc` walk, pidfd signals and a watcher process, 247 lines) is more than the findings required,
+  against LE.R7.
+- **532. Rulings on node 8's unit questions: scan 2072 becomes the red row `holed_specimens_scan_2072` on
+  `ISSUE-weighted-split-missed.md`, as SSC.D368 and SSC.D369 rule; proof 12's `skeleton.holed.invariants` row is
+  dropped, since node 7's invariant rows already walk every listed case; and fuzz 199, `grid_523` and `grid_1977` take
+  step rows, since `has_step_row` reads known reds and their bits are what upstream records.** The frame check's
+  expected class and the data's size stay with the user, as proof 25, proof 6 and SSC.D328 leave them.
+- **533. The user, 2026-12-23: The user downloads the repository after the tooling lands and verifies it on the Windows
+  host before it is declared stable.** The lead expects this to be `gate` on a new clone from the bundle, which would
+  also give node 1's owed fresh-clone run. Node 8's first wave may be written meanwhile, and its builds wait on that
+  verdict only if the lead or the user say so.
+- **534. The user, 2026-12-23: Node 8's unit H13 changes the frame check's expected class from `unresolved` to
+  `skeleton`, and interactive-demo exit 6's and decision 14's wording follow.** The user's words: "yes agree". This is
+  the ruling proof 25 and SSC.D328 left to the user, and it is the one change node 8 makes to node 9's files.
+- **535. The user, 2026-12-23: About 0.3 MB of new holed oracle data is agreed, with an export over 3 MB still returning
+  to the user.** The user's words: "Yes, because this is the pragmatic path of least resistance to the other side of
+  Node 12." The lead takes that as a standing test for choices on the way to parity: prefer what reaches node 12 with
+  least resistance.
+- **536. Node 8's two specs are approved under the roadmap rule, with SSC.D532, SSC.D534 and SSC.D535 applied.** The
+  breakdown in `node8-solver-units.md` stands: 19 units, with a first wave of H1 to H8 and T1, and E1 beside them.
+  `low-entropy-design` was read before approving. Its questions section is settled by those rulings.
+- **537. Rulings on the port's second review cycle: the findings are fixed except three ruled out under SSC.D535, and
+  this is the last revision before the first build; a third review cycle does not run unless the build or the Windows
+  check shows a need.** The user agrees that node 8's wave holds until the port clears review.
+  - Ruled out, safety F3: Ctrl-C during provisioning may wait out a running transfer, and nothing is harmed. Safety F7:
+    a process whose leading thread has exited while others run; no program this tooling runs does so. Safety F12: the
+    recycled session id needs a wrap of the whole id space between the reap and the walk.
+  - Upheld: safety F1, F2, F4, F5, F6, F8, F9, F10, F11 and F13, and style's four unconfirmed simplifications of
+    `posix_api.py`, which remove machinery. Safety's reading found no change of Windows behaviour, from reading alone.
+  - The reports of cycles 1 and 2 show convergence: 56 findings, then 50, with the branch count at 1 and the second
+    cycle's safety findings edge cases.
 
 ## Findings
 

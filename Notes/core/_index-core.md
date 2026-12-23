@@ -62,13 +62,19 @@ date: 2026-12-17
   with grouping and corner correction, and the measures.
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
-- [Holed solver](./holed-solver-decisions.md): node 8's spec, proposed: steps of several rings, cross-ring merges,
+- [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, proposed: the driver over results, its
+  levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
+- [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, proposed: the tree
+  data and its size, the tests, the root-floor issue note and parity over whole trees.
+- [Holed solver](./holed-solver-decisions.md): node 8's spec, approved: steps of several rings, cross-ring merges,
   third fronts, flat rings, components, the named refusals and the holed guard.
-- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
+- [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, approved: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
 - [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
   implementation units.
 - [Node 8 seam report](./node8-seam-report.md): commentary: where node 7's specs and unit plan meet node 8's paths.
+- [Node 8 solver units](./node8-solver-units.md): workflow: the implementation plan splitting node 8's solver, its proof
+  and the exporter work into units, with the first wave and the questions that need a ruling.
 - [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
   into units.
 - [Performance](./performance-decisions.md): node 18's spec, approved: the baseline audit, the lower bounds, the four

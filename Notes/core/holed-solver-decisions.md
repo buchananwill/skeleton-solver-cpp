@@ -2,7 +2,7 @@
 title: "Holed Solver: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-19
 part_of: [standalone-solver-roadmap.md]
 depends_on: [single-loop-decisions.md]
@@ -18,8 +18,9 @@ exit measurable, "the holed roster and sweep match, and every named refusal has 
 (§1) and behaviour (§2), without function bodies. [Single-loop](./single-loop-decisions.md) is "node 7 n",
 [single-loop events](./single-loop-events-decisions.md) "events n", [single-loop proof](./single-loop-proof-decisions.md)
 "node 7 proof n", [boundary](./boundary-decisions.md) "node 6 n" and the
-[retirement spec](./reference-retirement-decisions.md) "retirement n". `DIFF-nn` is a row of the
-[register](./difference-register.md) or of the retirement spec.
+[retirement spec](./reference-retirement-decisions.md) "retirement n". Events 54 to 71 stand in the
+[layer spec](./single-loop-layer-decisions.md) and 72 to 82 in the [terminal spec](./single-loop-terminal-decisions.md),
+under those numbers. `DIFF-nn` is a row of the [register](./difference-register.md) or of the retirement spec.
 
 Upstream was read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, and the pin is now `6ae0121` (SSC.D527), which differs from it only in `solver-context.ts`'s `isReflexEdge` and tests, under `packages/core/src/straight-skeleton`. No
 program was run. *(measured)* is a tally read from the committed oracle by text search on 2026-12-19,
@@ -27,27 +28,27 @@ program was run. *(measured)* is a tally read from the committed oracle by text 
 *(unmeasured)* what was not tried.
 
 **Two stages.** §2's decisions are stage one: they rest on the TypeScript and node 7's approved specs and are fixed
-here. §1 is stage two, **to confirm against node 7 units 15 to 18**: those units, and units 3 to 14, exist only as the
-plan in [node 7's unit plan](./node7-solver-units.md), so each declaration that touches their code
-says what it assumes of it. Where node 7's specs or that plan would have to change for node 8 to add paths and rewrite
-none (node 7 2), the lead's [seam report](./node8-seam-report.md) asks the
-question; §5 records the ones the user has ruled.
+here. §1 is stage two, **read against node 7's merged code at `ee5865a`**, so each declaration that touches that code
+says where it stands. Where node 7's specs or its plan would have had to change for node 8 to add paths and rewrite none
+(node 7 2), the lead's [seam report](./node8-seam-report.md) asked the question; §5 records the ones the user has ruled.
 
-## 1. Type Roster (stage two: to confirm against node 7 units 15 to 18)
+## 1. Type Roster
 
 ```text
-solver/src/   new: cross_ring_runs, third_fronts, layer_refusals, ring_components, flat_rings, ring_children,
-              holed_guard: each {h,cpp}
-              amended: step_failure.h, graph_edits.h, wall_time.h (node 7 unit 1 and 2's, merged or planned);
-              vertex_event.h, whole_events.h, layer_links.h (units 13 to 15's, planned); the bodies of
-              advance_steps (unit 19), handle_layer (unit 18) and solve_observed (unit 20)
+solver/src/   new: layer_refusals, ring_components, flat_rings, ring_children, holed_guard: each {h,cpp};
+              cross_ring_runs.cpp and third_fronts.cpp, beside the type-only headers node 7 merged
+              amended: step_failure.{h,cpp}, wall_time.{h,cpp}, cross_ring_runs.h, third_fronts.h,
+              whole_events.{h,cpp}, layer_links.{h,cpp}, solve_summary.{h,cpp}; the bodies of dispatch_step
+              (step_driver.cpp), handle_layer and climb_ladder_for_layer (layer.cpp), resolve_layer_events
+              (layer_resolution.cpp) and solve_prepared (solve_pipeline.cpp)
 solver/CHANGELOG.md   one line under `### Output changes`
 ```
 
 All in `skeleton_solver::detail`. `[[nodiscard]]` is on every function that returns a value and is omitted here. Types
 not declared here are node 5's, node 6's or node 7's §1.
 
-`solver/src/step_failure.h` (unit 1's, merged; enumerators appended, and the table of SSC.D323 gains a column)
+`solver/src/step_failure.h` (merged; enumerators appended, and the table of SSC.D323 in `step_failure.cpp`, which holds
+the refusal column, gains their rows)
 
 ```cpp
 enum class step_failure_kind
@@ -63,38 +64,42 @@ enum class step_failure_kind
     third_front_refused, merge_across_rings_unpaired, merges_share_across_rings, split_meets_third_front,
     count, // SSC.D323's last member, which is no failure; every kind stands before it
 };
-// SSC.D323's constexpr array of {kind, description} rows gains a third column, each row's refusal diagnostic, a
-// std::optional<diagnostic_kind>. A static_assert holds that the array's size is count, that row i holds kind i and
-// that no description is empty. describe_step_failure and find_refusal_diagnostic are bounds-checked indexes into it.
-// Assumes unit 19 pushes a refusal's diagnostic from find_refusal_diagnostic (seam S9); several_rings' row holds
-// multi_ring_step_refused in node 7 already.
+// step_failure.cpp's constexpr array of {kind, description, refusal} rows, merged, grows from 11 rows to 32. Its
+// static_asserts hold that the array's size is count, that row i holds kind i and that every description is present
+// and distinct. describe_step_failure and find_refusal_diagnostic are its bounds-checked indexes, and the driver's
+// add_step_failure pushes a refusal's diagnostic from the second (seam S9). Merged and unchanged:
 std::optional<diagnostic_kind> find_refusal_diagnostic(step_failure_kind kind);
 ```
 
-`solver/src/graph_edits.h` (unit 1's, merged)
+`solver/src/graph_edits.h` (merged and unchanged)
 
 ```cpp
-step_result<node_id> find_or_add_node(solver_state& state, vector2 position); // findOrAddNode; assumes unit 1's helper
+step_result<node_id> find_or_add_node(graph& solved, vector2 position); // findOrAddNode
 ```
 
-`solver/src/wall_time.h` (unit 2's)
+`solver/src/wall_time.h` (merged; this is added)
 
 ```cpp
 bool are_walls_antiparallel(solver_state const& state, clockwise_parent_id clockwise,
                             widdershins_parent_id widdershins); // wallsAreAntiparallel
 ```
 
-`solver/src/vertex_event.h` (unit 15's; assumed declared there, seam S3)
+`solver/src/merge_types.h` (merged and unchanged; `merge_gap` stands here too)
 
 ```cpp
 using merge_run = strong_value<struct merge_run_tag, std::vector<edge_id>>; // contiguous, in its ring's clockwise order
+```
+
+`solver/src/vertex_event.h` (merged and unchanged, seam S3)
+
+```cpp
 std::vector<merge_run> find_contiguous_runs(wavefront_ring const& ring, std::span<edge_id const> members);
 std::vector<merge_gap> make_merge_gaps(graph const& solved, std::span<merge_run const> runs);    // mergeGaps
 std::vector<birth_token> bear_gaps(solver_state& state, layer_links& layer, std::span<merge_gap const> gaps,
                                    node_id source);                                             // bearGaps
 ```
 
-`solver/src/cross_ring_runs.h`
+`solver/src/cross_ring_runs.h` (its two aliases merged; the function is added)
 
 ```cpp
 using cross_ring_runs = std::array<merge_run, 2>; // the run on the ring that comes first in the step's rings, then the other
@@ -103,7 +108,7 @@ std::optional<cross_ring_runs> find_cross_ring_runs(std::span<wavefront_ring con
                                                     std::span<edge_id const> merge_edges); // crossRingRuns
 ```
 
-`solver/src/third_fronts.h`
+`solver/src/third_fronts.h` (`facing_gap`, `third_front_cut` and `third_front` merged; the rest is added)
 
 ```cpp
 using facing_gap = strong_value<struct facing_gap_tag, int>;     // an index into the merge's gaps
@@ -120,20 +125,21 @@ std::vector<birth_token> bear_merge_on_wall(solver_state& state, layer_links& la
                                             wall_meeting at);                                     // bisectionsForMergeOnWall
 ```
 
-`solver/src/whole_events.h` (unit 15's, amended)
+`solver/src/whole_events.h` (merged, and amended as these say)
 
 ```cpp
 struct whole_merge
 {
     coincident_merge merge;
-    merge_placement placement;          // was: wavefront_ring ring
-    std::optional<third_front> meeting; // was: absent; set only on a step of several rings
+    merge_placement placement;
+    std::optional<third_front> meeting; // set only on a step of several rings
 };
 struct merge_termination { merge_arrivals arrivals; node_id node; };
 // find_whole_events keeps events §1's signature and gains the cross-ring placement.
 void attach_third_fronts(solver_state const& state, std::span<whole_merge> merges,
                          std::span<collision_event const> events);                               // withThirdFronts
-// Assumes unit 15 declares this over the ring placement and unit 18 calls it (seam S2).
+// resolve_whole_merge calls this (seam S2), and it retires the arrivals once after bearing (SSC.D393).
+// was: step_result<std::vector<birth_token>>, whose one failure is the cross placement's stand-in, which goes.
 std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& layer, whole_merge const& whole,
                                           merge_termination const& at);                           // bisectionsOfWholeMerge
 ```
@@ -146,11 +152,11 @@ std::optional<step_failure_kind> find_pairwise_layer_refusal(solver_state const&
     std::span<wavefront_ring const> rings, std::span<collision_event const> events); // may also be unanchored_merge
 ```
 
-`solver/src/layer_links.h` (units 13 and 14's, amended)
+`solver/src/layer_links.h` (merged; these are added)
 
 ```cpp
 struct wall_cut { merge_gap gap; wavefront_segment segment; vector2 position; }; // the facing gap, and where its wall is cut
-// Assumes unit 14's struck-piece helper takes the striker's ring from its caller (seam S19).
+// layer_links.cpp's find_struck_piece takes the striker's ring from its caller (seam S19).
 std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_links& layer, wall_cut const& cut,
                                                   std::array<bisection, 2> born);                // linkMergeGapOnWall
 ```
@@ -163,7 +169,7 @@ using newborn_ids = strong_value<struct newborn_ids_tag, std::vector<edge_id>>; 
 struct layer_reading { layer_time time; newborn_ids newborn; };
 struct ring_area { std::vector<vector2> polygon; double area; bool is_degenerate; };                // RingArea
 struct ring_component { wavefront_ring outer; std::vector<wavefront_ring> inner; };                 // RingComponent
-// Assumes unit 6 declares vertexAtOffset (seam S17).
+// Reads split_validation.h's make_vertex_at_offset (seam S17).
 vector2 find_wavefront_vertex(solver_state const& state, edge_id bisector, layer_time time);       // wavefrontVertexAt
 std::vector<vector2> find_ring_polygon(solver_state const& state, wavefront_ring const& ring,
                                        layer_reading const& at);                                    // ringPolygonAt
@@ -204,7 +210,7 @@ step_result<std::vector<edge_id>> close_flat_rings(solver_state& state, std::spa
 
 ```cpp
 layer_time find_layer_time(std::span<collision_event const> events);
-// Assumes unit 17's order_child_steps takes neutral groups and an explicit outgoing list (seam S7).
+// Calls layer_children.h's order_child_steps, over child_group groups and an explicit outgoing list (seam S7).
 step_result<std::vector<step_input>> find_children_of_several_rings(solver_state& state, step_input const& input,
     std::span<collision_event const> events, layer_births const& births);                       // childrenOfSeveralRings
 ```
