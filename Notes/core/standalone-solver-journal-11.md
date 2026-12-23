@@ -238,3 +238,9 @@ spent worktrees (SSC.D265).
     unit is merged.
 
 ## Findings
+
+- **F140. The C++ single-loop solver matches upstream bit for bit on 849 of 850 single-loop cases, the other being the
+  registered deviation DIFF-67 (`sort_regular_27`); 357 holed cases await node 8.** (the unit 23 verifier run on
+  a16289b, windows_clang_sanitised, 2026-12-23) Printed `parity 850 equal 849 excused 1 awaiting 357`.
+  - It was on unit 23's branch with `check` passing. Unit 22's three whole-corpus suites each exceeded the 270 s limit
+    in the same run, so their rows, the 59 known reds among them, are still unconfirmed.
