@@ -30,7 +30,7 @@ def copy_guidance(root: Path) -> Path:
     for name in (GUIDE, "CLAUDE.md", "Notes/_index.md", "Notes/_schema.md"):
         (resolved / name).parent.mkdir(exist_ok=True)
         shutil.copyfile(REPOSITORY / name, resolved / name)
-    for name in ("agents", "hooks", "skills"):
+    for name in ("agents", "hooks", "rules", "skills"):
         shutil.copytree(REPOSITORY / ".claude" / name, resolved / ".claude" / name)
     shutil.copyfile(REPOSITORY / SETTINGS, resolved / SETTINGS)
     return resolved
@@ -154,6 +154,10 @@ class GuidanceTest(ScratchDirectory):
                                  [f"AGENTS.md missing link to {path}", f"missing {path}"])
                 self.restore(GUIDE)
                 self.restore(path)
+
+    def test_the_delegate_rule_is_required_without_a_link_from_the_guide(self):
+        (self.root / ".claude/rules/delegate-sop.md").unlink()
+        self.assertEqual(agent_context.findings(self.root), ["missing .claude/rules/delegate-sop.md"])
 
     def test_findings_end_fail_and_are_printed(self):
         (self.root / ".claude/skills/cpp-style/SKILL.md").unlink()

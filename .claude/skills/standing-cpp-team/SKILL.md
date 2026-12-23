@@ -43,6 +43,11 @@ periodic audit.
 Every member but the spec writer is a defined agent, so its brief carries no standing rules: the definition holds
 them. Pass `model` only where the table says so.
 
+**Where the harness loads no definitions or skills** (SSC.F146), dispatch each member as a general-purpose agent whose
+brief names its role and holds the boundary above. [delegate-sop](../../rules/delegate-sop.md) has it run
+`python Scripts/role.py <role>`. The Model column and the definitions' tool limits are then lost, an accepted cost
+(SSC.D517).
+
 ## Order of work: review before the build
 
 Nothing is built until it has been reviewed. A finding that lands before the build costs no rebuild.

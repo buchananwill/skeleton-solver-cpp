@@ -178,6 +178,102 @@ spent worktrees (SSC.D265).
 - **515. The Linux workspace spec is approved under the roadmap rule, as node 1's component spec, with decision 14
   amended for SSC.D514.** It goes to the standing team on `feature/linux-workspace`, cut from the arc branch. It is
   tooling, so the team's reviewers read it against `low-entropy-design` and the spec rather than a TypeScript source.
+- **516. In this environment the standing team's defined agents cannot be dispatched, so each role goes to a
+  general-purpose agent told to follow that role's definition under `.claude/agents/`, with the clean-room boundary word
+  for word in its brief.** The harness offers only Explore, general-purpose and Plan, and takes no model per dispatch,
+  so the team table's model assignments do not apply here. Raised to the user at the first dispatch, as `arc-lead`
+  requires.
+  - A worktree at `/home/me/Uploads/skeleton-linux-workspace` holds `feature/linux-workspace`, cut from 516cf85.
+- **517. The user, 2026-12-23: The loss of per-role models and tool limits is accepted as a cost of this workspace, and
+  the rest of the agent SOP is to be hardened.** The user's words: "The Model and Tool constraints are accepted as 'cost
+  of business in this workspace'. The rest we should try to harden." `low-entropy-design` is named by the user as a
+  critical part of the SOP.
+- **518. The hardened SOP, on `feature/agent-sop`, has these fixed parts, and no review of `feature/linux-workspace`
+  starts until it is merged and its planted proof has passed.**
+  - A short always-loaded rule, `.claude/rules/delegate-sop.md`: a delegate given a role runs
+    `python Scripts/role.py <role>` before anything else, and treats that output as its definition.
+  - `Scripts/role.py`: prints the role's definition and the whole of every skill that role needs, with a receipt hash of
+    that text. The skill and agent files stay the one source of the text; nothing is copied.
+  - The role-to-skill table follows the definitions' own lists: the style reviewer gets `cpp-style`,
+    `low-entropy-design` and `review-format` and not `cpp-safety`.
+  - `review.py open` refuses a missing or stale receipt. An implementer's report carries its receipt, which the lead
+    checks.
+  - Hooks do not fire here, so the SOP tells implementers to run `dev.py format` and `notes_schema.py check` themselves.
+  - A planted proof: a diff with known `low-entropy-design` violations, given to a fresh reviewer under the SOP, which
+    must catch them. A receipt shows only that the rules were printed.
+  - After each read-only role the lead confirms the tree is clean and at the same commit.
+  - **AMENDED by decision SSC.D525:** role.py <role> --receipt gives the hash with nothing printed, so a receipt shows
+    the role's text was current, not that it was printed. The planted sample is deleted after its one run (SSC.D524).
+- **519. The clang presets' binary tools come from the provisioned toolchain: the lock adds conda-forge's `llvm-tools`,
+  and `lld` if CMake still finds a host one, at the nearest versions that resolve beside clang 22.1.5. Foundation 44's
+  refusal of another LLVM is not narrowed on this host.** That refusal is what keeps Ubuntu's LLVM 18 out of a build,
+  and the clang on `PATH` here is exactly the case it was written for.
+  - Rejected: narrowing the refusal, which would weaken foundation 44 to match a hand build; linking GNU binutils under
+    `llvm-*` names, which are false names; naming every tool by preset variable, which would split the shared
+    `linux_llvm` preset by host against decision 5.
+  - conda-forge has no `llvm-tools` or `lld` at 22.1.5. The newest listed are 22.1.2 and 22.1.6, and whether they
+    resolve beside clang 22.1.5 is untested: if none does, the implementer stops and reports.
+  - This is a further stated deviation, in tools that archive and inspect and do not compile. Spec decision 8 records
+    it, and the user is told.
+  - **AMENDED by decision SSC.D520:** llvm-tools resolves at no version beside clang 22.1.5; the versioned package
+    llvm-tools-22 does.
+- **520. The lock holds `llvm-tools-22=22.1.6` and `lld=22.1.6` beside clang 22.1.5, with `provision` linking the
+  unversioned `llvm-*` names to their `-22` binaries where CMake needs them.** This keeps the clang version the user
+  accepted by name (SSC.D514), and the other-LLVM refusal stays whole.
+  - Every `llvm-tools` requires its own exact clang, per the implementer's resolver output, so the package first named
+    in SSC.D519 cannot be installed. `llvm-tools-22` is conda-forge's own split and resolves. Rejected for now: moving
+    clang to a matched set at 22.1.2 or 22.1.0, which would change a version the user accepted.
+  - Side effect: `libllvm22` beneath clang moves from 22.1.8 to 22.1.6, so this compiler is not the one SSC.F145
+    measured. The verifier's figures on the clang presets, parity among them, are the evidence for it. Until they exist,
+    the clang figures are provisional.
+- **521. The user, 2026-12-23: The tooling here is judged by outcome, not by matching every version: it must bootstrap
+  easily in this workspace, provide clang-tidy and clang-format, and build without false positives with respect to the
+  Windows gate, so that this workspace can credibly move development forward and propagate commits back to the full
+  Windows verification.** The user's words: "I will accept some moves as long as the result is something that allows
+  this workspace to credibly move the code development forward, and propagate commits back to the full Windows
+  verification suite."
+  - The lead reads a false positive in both directions: a red here that the gate would not raise, and a green here that
+    the gate turns red. The second cannot be removed entirely, since MSVC's warnings and the Windows lint targets do not
+    run here. It is to be measured and stated.
+  - SSC.D520's toolchain stands under this test: clang-format and clang-tidy are on the gate's exact 22.1.8, and GCC on
+    its 15.2. The clang compiler's patch level is a move the user accepts; a matched set is not needed.
+- **522. The user, 2026-12-23: Commits return to the Windows machine by `git bundle`, which the user downloads by hand,
+  accepted as a cost of this workspace; and the SOP gets no recurring planted violations.** The user's words:
+  "git-bundle is fine to propagate back. Some manual downloading by me is also a cost of business." and "I wouldn't
+  worry about needing to regularly plant l-e-d violations. Agents are entropy-producing machines by nature. I just need
+  to stay engaged on whether the codebase is fragmenting in that direction, and re-harden the SOP if it is
+  insufficient."
+  - The user watches for fragmentation and the SOP is re-hardened if it proves insufficient. SSC.F148's proof is a
+    one-off.
+  - `dev.py bundle` delivers the first part, as Linux workspace decision 27.
+- **523. The user, 2026-12-23: `dev.py gate` on the Windows and WSL host replaces `check-full` as the check required
+  before a merge to `main`.** `check-full` stays a stage inside `gate`, and can still be run alone. The user answered
+  "Yes" to this question, which confirms the lead's reading of SSC.D514. This settles the disagreement between SSC.D359
+  and `CLAUDE.md` on one side and foundation 36 and verification 5 on the other.
+- **524. Rulings on the SOP's first reviews: the five unconfirmed safety findings stand except that the planted sample
+  and its key are deleted from the repository.** SSC.D522 makes the proof a one-off and SSC.F148 records its result, so
+  `Scripts/sop_proof/` is dead code, which also answers the finding that its key is reachable through git.
+  - A role's rule applies to the delegate a brief names as that role, and not to a native agent or to an implementer
+    whose brief merely mentions another role.
+  - The lead compares a report's Receipt line with the current receipt taken in the same checkout.
+- **525. The SOP's first review cycle is closed and the branch merges to the arc: all 38 findings fixed or closed, and
+  three rebuttals upheld.** Upheld: `AGENTS.md` is outside the range and `review-format` already says how to get a
+  receipt; adopting `test_support` and `lint_proof` waits until the Linux port lets them import; and `role.py`'s
+  `newline="\n"` write is no copy of journal.py's, since the receipt hashes what it prints.
+  - The lead ran `test_role` and `test_review` (50 passing). `test_agent_context`'s `ValidateChangesTest` has not run:
+    it cannot import until the Linux port lands, when `dev.py tooling` covers it.
+  - No second review cycle: nothing here builds, and the Linux port's reviews exercise the SOP next. The user watches
+    for fragmentation (SSC.D522).
+- **526. A lint finding only a Linux target raises is waived per site with a Linux-only marker in `lint_waivers.py`,
+  after its guard is checked; it changes no C++ and no Windows lint result. If the full tree raises too many to judge
+  one by one, the lead rules again.** This applies Linux workspace decision 21 to three
+  `bugprone-unchecked-optional-access` findings: `causality_readers.cpp:79`, `collision_handling.cpp:66` and
+  `loop_maps.cpp:94`.
+  - Each waiver's reason names the guard that makes the access safe, and the reviewers judge that reason, so a real
+    defect is fixed and not waived.
+  - Rejected: rewriting solver lines to suit a check on one host, which needs a build to prove the bits; turning the
+    check off on this host, which would drop a check that can find real defects here that Windows's target does not
+    report.
 
 ## Findings
 
@@ -205,3 +301,39 @@ spent worktrees (SSC.D265).
   - clang-format and clang-tidy 22.1.8 run from PyPI's wheels at `<package>/data/bin`, and clang-tidy's wheel holds its
     builtin headers. Lint has not been run on Linux targets.
   - These builds were by hand, in trial folders, with no `dev.py`. There is no `sudo` here.
+- **F146. In this harness a delegate inherits `CLAUDE.md` and `.claude/rules/` but not the project's skills, agent
+  definitions or hooks.** (the lead's probe delegate and its own checks, 2026-12-23) So `low-entropy-design` reaches a
+  delegate only if something makes it read the file, and no rule of the SOP that depends on a skill loading or a
+  definition applying holds by itself.
+  - Probe delegate: "Shell Command Granularity" and the clean-room boundary were in its context; no `LE` rule text was;
+    its skills were the six built-ins; the Skill tool answered `Unknown skill: low-entropy-design`; it could dispatch
+    only Explore, general-purpose and Plan; its context names no model.
+  - `python Scripts/journal.py show LE.R23` printed the rule for it, so the serials resolve from a delegate.
+  - Hooks: a Write of a Notes file with no front matter drew no feedback, and `notes_schema.py check` then reported it
+    as an error, so the PostToolUse hooks did not fire. `format-cpp.py` and `check-notes-schema.py` are therefore not
+    running here.
+  - The session was launched with `--project-config-root /var/lib/claude-code/data/config`, a root-owned folder holding
+    no `agents` or `skills`, with `--setting-sources user,project,local`. That this flag is the cause is the lead's
+    inference, not tested.
+- **F147. SSC.F145's clang figures were measured with Ubuntu's LLVM 18 binary tools likely in the build, since
+  `dev.py`'s other-LLVM check did not run on that hand build.** (the implementer's refusal report, read against the hand
+  build's method, 2026-12-23) For a Clang compiler CMake looks for `llvm-ar` and its like first, and conda's clang
+  package carries none, so `/usr/bin/llvm-*` leading into `/usr/lib/llvm-18` were probably used for archives and the
+  symbolizer. That they were used is inferred, not measured. The compile itself was clang 22.1.5's. The figures are to
+  be measured again through `dev.py` once the toolchain holds its own tools.
+  - The combined conda resolve matches spec decision 8. `libllvm22` resolves to 22.1.8 beneath clang 22.1.5, and
+    `gcc_impl_linux-aarch64` is build `_18` where x64 is `_19`, both 15.2.0.
+- **F148. A fresh general-purpose reviewer working under the SOP found all six of the planted `low-entropy-design`
+  violations: LE.R11, R13, R15, R16, R23 and R25, at the key's locations, with ten further findings.** (the planted
+  proof's run under the SOP, report read by the lead, 2026-12-23) Its receipt matched `role.py receipt`, and it left the
+  tree clean at the same commit.
+  - It had the role's name and one file under an ordinary name, with the answer key absent from its tree.
+  - The limits of this result: one run, on one 95-line Python sample with clear violations. It shows the rules reach a
+    delegate and get applied on an easy case, not that subtle violations in a C++ range will be caught. The brief named
+    `role.py` itself, so the rule file's automatic pickup is untested until it reaches the main checkout.
+- **F149. A delegate spawned in the session that merged `.claude/rules/delegate-sop.md` did not have it injected: its
+  context held `CLAUDE.md` and `working-style.md` alone, so this session's memory files look fixed at its start.** (the
+  lead's probe delegate after the SOP's merge, 2026-12-23) The probe was told only its role's name, and found the rule
+  on disk by itself, from a hint in the commit list; it then loaded the role, and its receipt matched. That route is
+  luck, so this session's briefs name `role.py` outright. Whether a new session injects the rule is untested, and the
+  next session checks it first.

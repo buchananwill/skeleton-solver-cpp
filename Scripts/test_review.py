@@ -10,12 +10,16 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import review
+import role
+
+REVIEWER = "cpp-style-decomposition-reviewer"
+DEFINITION = f".claude/agents/{REVIEWER}.md"
 
 REGISTRY = """\
 | Code | Skill | Scope | Path |
 |---|---|---|---|
-| RS | rs-skill | project | .claude/skills/rs-skill |
-| OT | other-skill | project | .claude/skills/other-skill |
+| RS | cpp-style | project | .claude/skills/cpp-style |
+| OT | cpp-safety | project | .claude/skills/cpp-safety |
 """
 
 SKILL = """\
@@ -54,19 +58,28 @@ class ReviewCase(unittest.TestCase):
         (self.root / "Notes" / "meta").mkdir(parents=True)
         (self.root / "Notes" / "_schema.md").write_text("---\n---\n", encoding="utf-8")
         (self.root / "Notes" / "meta" / "ruleset-registry.md").write_text(REGISTRY, encoding="utf-8")
-        for name, text in (("rs-skill", SKILL), ("other-skill", OTHER)):
-            skill = self.root / ".claude" / "skills" / name
-            skill.mkdir(parents=True)
-            (skill / "SKILL.md").write_text(text, encoding="utf-8")
+        for name in role.role_files(REVIEWER):
+            self.write(name, f"{name} text\n")
+        self.write(".claude/skills/cpp-style/SKILL.md", SKILL)
+        self.write(".claude/skills/cpp-safety/SKILL.md", OTHER)
         (self.root / "Source").mkdir()
         (self.root / "Source" / "Foo.cpp").write_text(SOURCE, encoding="utf-8")
         (self.root / "Source" / "Other.cpp").write_text(SOURCE, encoding="utf-8")
         self.report = self.root / "Saved" / "Reviews" / "branch" / "cycle1-style.md"
-        code, out = self.run_cli("open", "--reviewer", "style", "--skills", "rs-skill", "--file", "Source/Foo.cpp")
+        code, out = self.run_cli("open", "--reviewer", REVIEWER, "--receipt", self.receipt(), "--skills", "cpp-style",
+                                 "--file", "Source/Foo.cpp")
         self.assertEqual(code, 0, out)
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def write(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def receipt(self, reviewer: str = REVIEWER) -> str:
+        return role.current_receipt(self.root, reviewer)
 
     def run_cli(self, command: str, *argv: str) -> tuple[int, str]:
         out = io.StringIO()
@@ -93,7 +106,7 @@ class RefusalTests(ReviewCase):
         return out
 
     def test_open_refuses_an_existing_draft(self):
-        code, out = self.run_cli("open", "--reviewer", "style", "--skills", "rs-skill")
+        code, out = self.run_cli("open", "--reviewer", REVIEWER, "--receipt", self.receipt(), "--skills", "cpp-style")
         self.assertEqual(code, 2)
         self.assertIn("already exists", out)
 
@@ -120,7 +133,97 @@ class RefusalTests(ReviewCase):
         self.assertIn("at least one --at", self.refused("--rule", "RS.R1 first-rule"))
 
 
+class ReceiptTests(ReviewCase):
+    def setUp(self):
+        super().setUp()
+        self.report = self.report.with_name("fresh.md")
+
+    def open_review(self, *argv: str) -> tuple[int, str]:
+        return self.run_cli("open", "--skills", "cpp-style", *argv)
+
+    def assert_refused(self, out: str, code: int) -> None:
+        self.assertEqual(code, 2, out)
+        self.assertFalse(review.draft_path(self.report).exists())
+
+    def assert_refused_saying_what_to_run(self, out: str, code: int) -> None:
+        self.assert_refused(out, code)
+        self.assertIn(f"python {self.root.as_posix()}/Scripts/role.py {REVIEWER}", out)
+
+    def write_role(self, name: str) -> None:
+        for file in role.role_files(name):
+            self.write(file, f"{file} text\n")
+
+    def test_a_missing_receipt_is_refused(self):
+        with self.assertRaises(SystemExit) as refused:
+            self.open_review("--reviewer", REVIEWER)
+        self.assertEqual(refused.exception.code, 2)
+        self.assertFalse(review.draft_path(self.report).exists())
+
+    def test_a_wrong_receipt_is_refused_without_giving_the_right_one(self):
+        code, out = self.open_review("--reviewer", REVIEWER, "--receipt", "000000000000")
+        self.assert_refused_saying_what_to_run(out, code)
+        self.assertIn("000000000000", out)
+        self.assertNotIn(self.receipt(), out)
+
+    def test_a_receipt_goes_stale_when_the_definition_changes(self):
+        before = self.receipt()
+        self.write(DEFINITION, "changed\n")
+        code, out = self.open_review("--reviewer", REVIEWER, "--receipt", before)
+        self.assert_refused_saying_what_to_run(out, code)
+
+    def test_a_role_that_writes_no_review_is_refused_with_its_own_receipt(self):
+        for name in ("cpp-verifier", "cpp-implementer"):
+            with self.subTest(role=name):
+                self.write_role(name)
+                code, out = self.open_review("--reviewer", name, "--receipt", self.receipt(name))
+                self.assert_refused(out, code)
+                self.assertIn(f"{name} writes no review", out)
+
+    def test_a_skill_the_role_does_not_load_is_refused(self):
+        code, out = self.run_cli("open", "--reviewer", REVIEWER, "--receipt", self.receipt(),
+                                 "--skills", "cpp-safety,review-format")
+        self.assert_refused(out, code)
+        self.assertIn(f"{REVIEWER} does not load cpp-safety;", out)
+
+    def test_the_roles_whole_list_of_skills_opens(self):
+        code, out = self.run_cli("open", "--reviewer", REVIEWER, "--receipt", self.receipt(),
+                                 "--skills", ",".join(role.ROLE_SKILLS[REVIEWER]))
+        self.assertEqual(code, 0, out)
+
+    def test_another_roles_receipt_is_refused(self):
+        self.write(".claude/agents/cpp-verifier.md", "verifier\n")
+        code, out = self.open_review("--reviewer", REVIEWER, "--receipt", self.receipt("cpp-verifier"))
+        self.assert_refused_saying_what_to_run(out, code)
+
+    def test_an_unknown_reviewer_is_refused_by_name_listing_the_roles(self):
+        code, out = self.open_review("--reviewer", "style", "--receipt", self.receipt())
+        self.assertEqual(code, 2, out)
+        self.assertIn("unknown role 'style'", out)
+        self.assertIn(REVIEWER, out)
+        self.assertFalse(review.draft_path(self.report).exists())
+
+    def test_a_current_receipt_opens_and_the_report_header_records_it(self):
+        current = self.receipt()
+        code, out = self.open_review("--reviewer", REVIEWER, "--receipt", current)
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"**Receipt:** {current}\n", self.rendered())
+
+
 class CurationTests(ReviewCase):
+    def test_only_open_checks_the_receipt(self):
+        self.write(DEFINITION, "changed while the review was open\n")
+        self.add("--at", "Source/Foo.cpp:4", "--rule", "RS.R1 first-rule")
+        self.assertIn("F1 Source/Foo.cpp:4", self.rendered())
+
+    def test_a_draft_opened_without_a_receipt_is_refused_by_name_at_render(self):
+        state = review.load(self.report)
+        del state["receipt"]
+        review.save(self.report, state)
+        code, out = self.run_cli("render")
+        self.assertEqual(code, 2, out)
+        self.assertIn("opened without a receipt", out)
+        self.assertFalse(self.report.exists())
+
     def test_add_numbers_and_records_new_files(self):
         self.assertEqual(self.add("--at", "Source/Foo.cpp:4", "--rule", "RS.R1 first-rule"), "1")
         self.assertEqual(self.add("--at", "Source/Other.cpp:11", "--statement", "Leaks a raw pointer"), "2")

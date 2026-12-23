@@ -60,6 +60,7 @@ the unmodified warnings, and gives the gate's figure.
    |---|---|---|
    | GCC, for x64 and ARM64 | 15.2.0 | conda-forge |
    | clang and compiler-rt | 22.1.5 | conda-forge |
+   | `llvm-tools-22` and `lld`, with unversioned `llvm-*` links where CMake needs them | 22.1.6 (SSC.D520) | conda-forge |
    | clang-format and clang-tidy | 22.1.8 | PyPI wheels |
    | X11 headers and libraries | as resolved when the lock is written | conda-forge |
    | SDL | 3.4.18 | the `sdl3-src` crate |
@@ -109,9 +110,10 @@ the unmodified warnings, and gives the gate's figure.
 
 20. **On this host lint's two targets are `x86_64-linux-gnu` and `aarch64-linux-gnu`,** read against the provisioned
     sysroots. `pin_checks.LINUX_TARGETS` names them already. What Windows's two targets read does not change.
-21. **A finding that only a Linux target raises is a real finding,** fixed in the code or listed in
-    [lint_waivers.py](../../Scripts/lint_waivers.py), as any other. Lint on the two hosts may then differ, so
-    `check-full` in the gate stays the one that decides a merge to `main` (SSC.D359).
+21. **A finding that only a Linux target raises is judged by whether the gate would also be wrong to pass it** (SSC.D521).
+    A real defect is fixed in the code. A finding that comes from the Linux headers alone, and says nothing about the
+    code, is a false positive: it goes to the lead, who rules how this host excludes it, and it changes no source and
+    no Windows lint result. `gate` on the Windows and WSL host decides a merge to `main` (SSC.D523).
 22. **A configuration file is accepted only inside the toolchain.** The provisioned clang needs its conda configuration
     file to find its headers. The refusal in `toolchains.reported_paths` stands for every other path.
 
@@ -130,6 +132,13 @@ the unmodified warnings, and gives the gate's figure.
     18 and is never built with.
 26. **`README.md` gains the Linux commands for the viewer,** and
     [working-style.md](../../.claude/rules/working-style.md) no longer names only PowerShell's forms.
+
+### Propagation
+
+27. **`python Scripts/dev.py bundle` writes the current branch's commits not yet on `origin` to
+    `build/bundles/<branch-slug>-<short commit>.bundle`** (SSC.D522), verifies it with `git bundle verify`, and prints its
+    path and the `git fetch` line that takes it in on Windows. This host cannot reach `github.com`, so the last fetched
+    `origin/<branch>` is the base. It runs on either host and changes no ref.
 
 ## Exit
 
