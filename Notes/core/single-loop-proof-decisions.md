@@ -152,9 +152,10 @@ tests/oracle/solve/index.txt
    - every block of upstream's functions that node 7 ports is observed reached, by the block coverage node 5's exporter
      uses, or is on a reviewed list of unreached blocks with the stage test that covers it.
 
-   That list cites each stage row by its full name, `skeleton.solve_stages.<feature>.<row>`, which the change that
-   creates the row fixes, and the gate fails when a cited row is not in `tests/test_manifest.txt` (amended by
-   SSC.D228).
+   That list cites each stage row by its full name, `skeleton.solve_stages.<feature>.<row>`, or for the test-side
+   wavefront check `skeleton.wavefront_invariants.<row>`, which the change that creates the row fixes, and the gate
+   fails when a cited row is not in `tests/test_manifest.txt` (amended by SSC.D228 and SSC.D503). A block that no row can run is listed with the issue note that says why in place
+   of a row.
 6. **About 2 MB is committed on the user's agreement** *(unmeasured: 134 cases at the rosters' mean of 14 KB, and the
    `branches` family)*, and an export over 3 MB returns to the user before it is committed, as under SSC.D113.
 
@@ -205,6 +206,7 @@ tests/oracle/solve/index.txt
     | `skeleton.single_loop.several_rings.<id>` | the 21 holed roster cases | snapshot 0 and trace boundary 0 bit for bit, then the named refusal, `step_failure`, `unresolved_edges` and incomplete |
     | `skeleton.single_loop_invariants_<feature>.<id>` | every case of the corpus and the families, `unwound` included | no double of the whole `stepped_solve_outcome`, the result and every snapshot, is NaN, infinite or `-0` (scope 47, DIFF-70; amended by SSC.D263); an unbounded `max_offset` is returned absent, so no case of the corpus fails for an infinite one (amended by SSC.D300) |
     | `skeleton.single_loop.diff_67.regular_27` | 1 | complete, sound and identical twice; no upstream bits |
+    | `skeleton.single_loop_diff_71.comb` | 1 | the 202-vertex comb of DIFF-71 solves complete and sound, with no step of two rings; no upstream bits (amended by SSC.D330, SSC.D503) |
     | `skeleton.single_loop.diff_70` | 1 | a case whose upstream basis holds `-0` solves to +0 there, a solved `pentagon_house` returns the `max_offset` of its bisectors 7 and 8, +infinity upstream, absent, and nothing inside either solve moves (retirement 9; amended by SSC.D263, SSC.D300) |
     | `skeleton.single_loop_diff_07_<feature>.<id>`, `skeleton.single_loop.diff_07.exhausted` | every solved single-loop case, and an exhausted solve | at most half the limit; with a limit of 1, the failure, its boundary and no input left |
     | `skeleton.single_loop.parity.<row>` | 7 | what the parity check makes of a planted mark and planted differences (22, 23) |

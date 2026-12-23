@@ -239,7 +239,9 @@ void check_a_layer_splits_only_its_own_segments()
     link_ring(outside, {7, 8, 9, 10, 11, 12});
     std::vector<step_input> const without_the_end{make_step_input({7, 8, 9, 10, 11, 12})};
     step_output const output = skeleton_solver::detail::advance_steps(outside, without_the_end);
-    EXPECT_EQ(count_nodes_near(outside, struck), 0U) << output.failures.size() << " failures";
+    EXPECT_TRUE(output.failures.empty());
+    EXPECT_EQ(list_step_inputs(output.child_steps), (std::vector<std::vector<int>>{{7, 10, 14, 15}}));
+    EXPECT_EQ(count_nodes_near(outside, struck), 0U);
 }
 
 std::size_t count_nodes_near(solver_state const& state, vector2 at)

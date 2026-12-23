@@ -39,6 +39,7 @@ struct position_row
 void check_accepted_end_reads_its_successor();
 void check_accepted_to_end_reads_its_successor();
 void check_live_end_ignores_a_successor_entry();
+void check_accepted_end_without_a_successor();
 void check_ring_decides_the_piece();
 void check_position_decides_without_a_ring_piece(position_row const& row);
 void check_position_decides_among_ring_pieces(position_row const& row);
@@ -84,6 +85,8 @@ void add_layer_link_strike_rows()
              check_walk_is_bounded_by_the_cuts_recorded);
     add_test("skeleton.solve_stages.layer_links.strike.walk_passes_more_than_sixty_four_cuts",
              check_walk_passes_more_than_sixty_four_cuts);
+    add_test("skeleton.solve_stages.layer_links.strike.accepted_end_without_a_successor_stands_for_itself",
+             check_accepted_end_without_a_successor);
 }
 
 // Bisector `instigator` strikes the segment of wall 3 from 8 to 9; the births are numbered by the caller's layer.
@@ -152,6 +155,19 @@ void check_live_end_ignores_a_successor_entry()
     expect_birth_links(layer, birth_token{0}, clockwise_number{9}, widdershins_number{7});
     expect_birth_links(layer, birth_token{1}, clockwise_number{6}, widdershins_number{8});
     expect_links(state, edge_id{8}, clockwise_number{to_token_number(1)}, widdershins_number{7});
+}
+
+// 8 has been accepted and the layer records no successor for it, so the segment is still read from 8.
+void check_accepted_end_without_a_successor()
+{
+    solver_state state = make_linked_six_ring_state();
+    skeleton_solver::detail::accept_edges(state, make_edge_ids({8}));
+    layer_links layer;
+    strike_wall_three(state, layer, strike_instigator_number{5}, make_cut_position());
+    expect_birth_links(layer, birth_token{0}, clockwise_number{6}, widdershins_number{8});
+    expect_birth_links(layer, birth_token{1}, clockwise_number{9}, widdershins_number{4});
+    expect_links(state, edge_id{8}, clockwise_number{to_token_number(0)}, widdershins_number{7});
+    expect_links(state, edge_id{4}, clockwise_number{to_token_number(1)}, widdershins_number{9});
 }
 
 // 60: the segment from 8 to 9 was cut by an earlier split, leaving the piece from 8 to the cut and the piece from the

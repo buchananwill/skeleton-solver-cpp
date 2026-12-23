@@ -260,8 +260,10 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
    loop, and a snapshot 0 equal to upstream's bit for bit.
 6. **A single-loop solve takes every step as a step of one ring** *(inferred from upstream's comments and its child
    rule; unmeasured over the traces)*, and the export proves it for every case it writes. Upstream breaks it on the
-   202-vertex comb of DIFF-71, taking a step of two rings (SSC.F124). Whether this library still does, under DIFF-71's
-   bound, is unchecked: the check on that input settles this decision (SSC.D330).
+   202-vertex comb of DIFF-71, taking a step of two rings (SSC.F124), and only by its bound of 64 on the walk of cuts:
+   with that bound raised to 1000 it solves the comb complete in 203 dispatched steps, each of one ring. Under
+   DIFF-71's bound this library does the same, which `skeleton.single_loop_diff_71.comb` holds, as a step of two rings
+   would leave the solve incomplete (amended by SSC.D330 and SSC.D503).
 
 ### The public solves
 
@@ -321,9 +323,14 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
     | `stepAlgorithm`, a child of one bisector | `one_bisector_child` | that input's whole step, and its other children still go on |
     | none (DIFF-07) | `step_limit_reached` | the steps taken |
 
+    `bear_births` also fails with `broken_wavefront_link`, before any birth of the layer is borne, where an unborn
+    partition or collapse token is unknown to the layer or either of its parents lies in no loop. No solve reaches it
+    (amended by SSC.D405 and SSC.D503).
+
 23. **A throw that no solve can reach gets no branch** (LE.R16): the three arity guards and the guard on fewer than two
     bisectors, which the driver's dispatch decides, `weightOf` of an interior edge, segments asked of an interior edge,
-    and the loop lookups' three. The parameter types and node 6's table hold each.
+    and the loop lookups' three. The parameter types and node 6's table hold each. The one exception is the refusal of
+    `bear_births` under 22 (amended by SSC.D405 and SSC.D503).
 24. **`detail` is one fixed sentence per failure and per diagnostic, built with no stream, locale or number formatting**
     (DIFF-12, scope 20), and a step refusal's diagnostic and failure share theirs.
 

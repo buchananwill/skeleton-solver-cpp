@@ -15,6 +15,6 @@ void expect_identical_second_solve(skeleton_solver_oracle::case_input const& inp
                                    skeleton_solver::stepped_solve_outcome const& first)
 {
     SCOPED_TRACE("a second solve");
-    expect_identical(solve_case(input), first);
+    expect_identical_bits(solve_case(input), first);
 }
 }

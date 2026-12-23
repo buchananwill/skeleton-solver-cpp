@@ -12,6 +12,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
@@ -45,7 +47,9 @@ struct solve_row
 
 [[nodiscard]] terminal_setup make_solve_setup(std::vector<turned_wall> turned);
 [[nodiscard]] terminal_setup make_outward_setup();
+[[nodiscard]] terminal_setup make_two_parent_setup();
 void check_solve(solve_row const& row);
+void check_refusals(std::vector<solve_row> const& rows);
 
 // The walls 0, 2 and 1 of the square, in that order of first sight, under the three bisectors 4, 5 and 6.
 terminal_setup make_solve_setup(std::vector<turned_wall> turned)
@@ -73,6 +77,14 @@ terminal_setup make_outward_setup()
                                 parented(clockwise_parent_id{edge_id{3}}, widdershins_parent_id{edge_id{0}}),
                                 parented(clockwise_parent_id{edge_id{1}}, widdershins_parent_id{edge_id{3}})}},
         .turned = {{.wall = 1, .basis = point(-1, 0)}, {.wall = 3, .basis = point(1, 0)}}};
+}
+
+terminal_setup make_two_parent_setup()
+{
+    hand_bisector const between_two = make_parented_bisector(node_id{0}, point(1, 1), clockwise_parent_id{edge_id{0}},
+                                                             widdershins_parent_id{edge_id{2}});
+    return terminal_setup{.scene = {.hand_nodes = {}, .bisectors = {between_two, between_two, between_two}},
+                          .turned = {}};
 }
 
 void add_triangle_solve_rows()
@@ -104,14 +116,40 @@ void add_triangle_solve_rows()
          .setup = make_solve_setup({{.wall = 2, .basis = point(0, 1)}}),
          .weights = {1, 1, 1, 1},
          .expected = std::nullopt},
+        // The lines of the walls 0, 2 and 1 all pass through (0.2, 0.1), so the offset is 0 but for rounding, which
+        // takes it below.
+        {.name = "negative_offset_within_the_bound_is_accepted",
+         .setup = make_solve_setup({{.wall = 0, .basis = point(0.2, 0.1)},
+                                    {.wall = 1, .basis = point(0.2, -1.9)},
+                                    {.wall = 2, .basis = point(-1.8, -1.9)}}),
+         .weights = {1, 1, 1, 1},
+         .expected = expected_solution{.position = point(0.2, 0.10000000000000014), .offset = -2.7755575615628914e-17}},
         // The lines meet at (-1, 1) at the offset -1.
         {.name = "negative_offset_beyond_the_bound_is_refused",
          .setup = make_outward_setup(),
+         .weights = {1, 1, 1, 1},
+         .expected = std::nullopt},
+        {.name = "two_distinct_parents_are_refused",
+         .setup = make_two_parent_setup(),
          .weights = {1, 1, 1, 1},
          .expected = std::nullopt}};
     for (solve_row const& row : solve_rows)
     {
         add_test("skeleton.solve_stages.triangle.solve." + row.name, [row] { check_solve(row); });
+    }
+    std::vector<solve_row> refusals;
+    std::ranges::copy_if(solve_rows, std::back_inserter(refusals),
+                         [](solve_row const& row) { return !row.expected.has_value(); });
+    add_test("skeleton.solve_stages.triangle.solve.every_refusal_answers_nothing",
+             [refusals] { check_refusals(refusals); });
+}
+
+void check_refusals(std::vector<solve_row> const& rows)
+{
+    for (solve_row const& row : rows)
+    {
+        SCOPED_TRACE(row.name);
+        check_solve(row);
     }
 }
 

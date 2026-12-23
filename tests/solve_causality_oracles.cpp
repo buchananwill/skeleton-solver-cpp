@@ -6,12 +6,10 @@
 #include "geometry_roles.h"
 #include "hypotenuse.h"
 #include "number_semantics.h"
-#include "planar_geometry.h"
 #include "segment.h"
 #include "solve_wall_count.h"
 #include "tolerances.h"
 #include "vector_math.h"
-#include "wall_time.h"
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
@@ -19,6 +17,7 @@
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/vector2.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <iomanip>
@@ -34,24 +33,25 @@ using skeleton_solver::edge_id;
 using skeleton_solver::exterior_id;
 using skeleton_solver::graph;
 using skeleton_solver::interior_edge;
-using skeleton_solver::node_id;
+using skeleton_solver::node;
 using skeleton_solver::perceptual_floor_length;
 using skeleton_solver::to_unit_factor;
 using skeleton_solver::vector2;
+using skeleton_solver::detail::add;
 using skeleton_solver::detail::arrival;
 using skeleton_solver::detail::arrival_distance;
 using skeleton_solver::detail::clockwise_basis;
 using skeleton_solver::detail::compute_angular_resolution;
-using skeleton_solver::detail::compute_distance_to_segment;
 using skeleton_solver::detail::compute_hypotenuse_slow;
 using skeleton_solver::detail::cross;
-using skeleton_solver::detail::distance_to_wall_line;
 using skeleton_solver::detail::dot;
 using skeleton_solver::detail::edge_weight;
-using skeleton_solver::detail::find_dating_wall;
+using skeleton_solver::detail::maximum;
 using skeleton_solver::detail::minimum;
 using skeleton_solver::detail::minimum_of;
 using skeleton_solver::detail::negate;
+using skeleton_solver::detail::scale;
+using skeleton_solver::detail::scale_factor;
 using skeleton_solver::detail::segment;
 using skeleton_solver::detail::segment_end;
 using skeleton_solver::detail::segment_start;
@@ -71,8 +71,14 @@ using dates = std::vector<std::optional<arrival>>; // by node id
 [[nodiscard]] std::string spell(double number);
 [[nodiscard]] double read_weight(graph const& solved, std::size_t wall);
 [[nodiscard]] dates derive_dates(graph const& solved);
+[[nodiscard]] std::optional<exterior_id> find_dating_clockwise_wall(graph const& solved, node const& dated);
+[[nodiscard]] std::optional<exterior_id> find_first_clockwise_parent(graph const& solved,
+                                                                     std::vector<edge_id> const& ids);
+[[nodiscard]] double measure_to_line(segment wall, vector2 position);
+[[nodiscard]] double measure_to_segment(segment wall, vector2 position);
 void add_offset_breaches(graph const& solved, dates const& dated, unit_bar bar, std::vector<std::string>& found);
 void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar bar, std::vector<std::string>& found);
+[[nodiscard]] std::optional<segment> make_wall(graph const& solved, edge const& wall);
 [[nodiscard]] std::vector<segment> list_wall_segments(graph const& solved);
 [[nodiscard]] double read_slowest_weight(graph const& solved);
 [[nodiscard]] double measure_nearest_wall(std::vector<segment> const& walls, vector2 position);
@@ -115,15 +121,59 @@ dates derive_dates(graph const& solved)
             dated[at] = arrival{.distance = arrival_distance{0}, .weight = edge_weight{read_weight(solved, at)}};
             continue;
         }
-        std::optional<exterior_id> const wall = find_dating_wall(solved, node_id{static_cast<int>(at)});
-        if (wall)
+        std::optional<exterior_id> const wall = find_dating_clockwise_wall(solved, solved.nodes[at]);
+        if (!wall)
         {
-            double const distance = distance_to_wall_line(solved, *wall, solved.nodes[at].position);
-            dated[at] = arrival{.distance = arrival_distance{distance},
-                                .weight = edge_weight{read_weight(solved, static_cast<std::size_t>(wall->value))}};
+            continue;
+        }
+        auto const index = static_cast<std::size_t>(wall->value);
+        std::optional<segment> const line = make_wall(solved, solved.edges[index]);
+        if (line)
+        {
+            double const distance = measure_to_line(*line, solved.nodes[at].position);
+            dated[at] =
+                arrival{.distance = arrival_distance{distance}, .weight = edge_weight{read_weight(solved, index)}};
         }
     }
     return dated;
+}
+
+std::optional<exterior_id> find_dating_clockwise_wall(graph const& solved, node const& dated)
+{
+    std::optional<exterior_id> const entering = find_first_clockwise_parent(solved, dated.in_edges.value);
+    return entering ? entering : find_first_clockwise_parent(solved, dated.out_edges.value);
+}
+
+std::optional<exterior_id> find_first_clockwise_parent(graph const& solved, std::vector<edge_id> const& ids)
+{
+    for (edge_id const id : ids)
+    {
+        auto const held = std::ranges::find(solved.interior_edges, id, &interior_edge::edge_id);
+        if (held != solved.interior_edges.end())
+        {
+            return exterior_id{held->clockwise_parent.value.value};
+        }
+    }
+    return std::nullopt;
+}
+
+double measure_to_line(segment wall, vector2 position)
+{
+    vector2 const step = subtract(wall.end.value, wall.start.value);
+    vector2 const offset = subtract(position, wall.start.value);
+    double const length = compute_hypotenuse_slow(step.x, step.y);
+    return length == 0 ? compute_hypotenuse_slow(offset.x, offset.y) : std::fabs(cross(offset, step)) / length;
+}
+
+double measure_to_segment(segment wall, vector2 position)
+{
+    vector2 const step = subtract(wall.end.value, wall.start.value);
+    double const length_squared = dot(step, step);
+    double const along = length_squared == 0
+                             ? 0
+                             : minimum(1, maximum(0, dot(subtract(position, wall.start.value), step) / length_squared));
+    vector2 const away = subtract(position, add(wall.start.value, scale(step, scale_factor{along})));
+    return compute_hypotenuse_slow(away.x, away.y);
 }
 
 void add_offset_breaches(graph const& solved, dates const& dated, unit_bar bar, std::vector<std::string>& found)
@@ -177,17 +227,26 @@ void add_clearance_breaches(graph const& solved, dates const& dated, unit_bar ba
     }
 }
 
+// A wall without a target has no segment, and is the face rule's finding.
+std::optional<segment> make_wall(graph const& solved, edge const& wall)
+{
+    if (!wall.target)
+    {
+        return std::nullopt;
+    }
+    return segment{.start = segment_start{solved.nodes[static_cast<std::size_t>(wall.source.value)].position},
+                   .end = segment_end{solved.nodes[static_cast<std::size_t>(wall.target->value)].position}};
+}
+
 std::vector<segment> list_wall_segments(graph const& solved)
 {
     std::vector<segment> walls;
     for (std::size_t wall = 0; wall < count_walls(solved); ++wall)
     {
-        edge const& wall_edge = solved.edges[wall];
-        if (wall_edge.target) // a wall without a target is the face rule's finding
+        std::optional<segment> const line = make_wall(solved, solved.edges[wall]);
+        if (line)
         {
-            walls.push_back(
-                segment{.start = segment_start{solved.nodes[static_cast<std::size_t>(wall_edge.source.value)].position},
-                        .end = segment_end{solved.nodes[static_cast<std::size_t>(wall_edge.target->value)].position}});
+            walls.push_back(*line);
         }
     }
     return walls;
@@ -208,7 +267,7 @@ double measure_nearest_wall(std::vector<segment> const& walls, vector2 position)
     std::vector<double> distances;
     for (segment const& wall : walls)
     {
-        distances.push_back(compute_distance_to_segment(position, wall));
+        distances.push_back(measure_to_segment(wall, position));
     }
     return minimum_of(distances);
 }

@@ -1,4 +1,6 @@
+#include "exterior_graph.h"
 #include "graph_edits.h"
+#include "layer_link_slots.h"
 #include "layer_links.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_layer_link_states.h"
@@ -14,7 +16,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,7 +27,9 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::edge_id;
 using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::layer_links;
+using skeleton_solver::detail::ring_direction;
 using skeleton_solver::detail::solver_state;
+using skeleton_solver::detail::wavefront_member;
 
 using ring_member_number = skeleton_solver::strong_value<struct ring_member_number_tag, int>;
 using expected_arc_number = skeleton_solver::strong_value<struct expected_arc_number_tag, int>;
@@ -66,6 +72,7 @@ void check_droppable_run_between_neighbours_that_are_not_live_goes();
 void check_droppable_run_before_a_neighbour_that_is_not_live_goes();
 void check_droppable_run_before_a_birth_that_is_born_goes();
 void check_droppable_pending_candidates_follow_the_others_once();
+void check_absent_links_read_as_none();
 [[nodiscard]] token_list list_tokens(std::vector<birth_token> const& tokens);
 [[nodiscard]] token_list list_droppable(solver_state const& state, layer_links const& layer,
                                         token_list const& candidates);
@@ -139,6 +146,7 @@ void add_layer_link_partition_rows()
              check_droppable_run_before_a_birth_that_is_born_goes);
     add_test("skeleton.solve_stages.layer_links.droppable.pending_candidates_follow_the_others_once",
              check_droppable_pending_candidates_follow_the_others_once);
+    add_test("skeleton.solve_stages.layer_links.read.absent_links_read_as_none", check_absent_links_read_as_none);
 }
 
 token_list list_tokens(std::vector<birth_token> const& tokens)
@@ -428,5 +436,25 @@ void check_droppable_pending_candidates_follow_the_others_once()
     solver_state state = make_linked_square_state();
     layer_links const layer = make_birth_after_four_layer(state, ring_member_number{5});
     EXPECT_EQ(list_droppable(state, layer, {0, 7, 0, 7}), (token_list{7, 0}));
+}
+
+// A birth that has been born, a token the layer never held, an id of -1 and one past the slots have no link on either
+// side, though the born birth still holds its own.
+void check_absent_links_read_as_none()
+{
+    solver_state const state = make_linked_square_state();
+    layer_links layer = make_worked_gap_birth_layer();
+    layer.births[0].is_pending = false;
+    std::vector<wavefront_member> const holders{wavefront_member{birth_token{0}}, wavefront_member{birth_token{9}},
+                                                wavefront_member{edge_id{-1}}, wavefront_member{edge_id{99}}};
+    for (ring_direction const side : {ring_direction::clockwise, ring_direction::widdershins})
+    {
+        for (std::size_t at = 0; at < holders.size(); ++at)
+        {
+            std::optional<wavefront_member> const link = skeleton_solver::detail::read_neighbour(
+                state, layer, skeleton_solver::detail::neighbour_slot{.holder = holders[at], .side = side});
+            EXPECT_FALSE(link.has_value()) << "holder " << at << ", side " << static_cast<int>(side);
+        }
+    }
 }
 }

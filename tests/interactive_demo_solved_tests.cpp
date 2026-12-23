@@ -3,8 +3,8 @@
 #include "interactive_demo_rows.h"
 #include "interactive_demo_session_rows.h"
 #include "interactive_demo_solve_fixtures.h"
+#include "outcome_checks.h"
 #include "solve_invariants.h"
-#include "solve_outcome_bits.h"
 #include "test_registry.h"
 
 #include <skeleton_solver/solve_skeleton_stepped.h>
@@ -104,7 +104,7 @@ void check_edit_is_the_public_solve(editing apply, skeleton_solver_demo::edit ch
     {
         FAIL() << "the session shows no outcome";
     }
-    EXPECT_EQ(list_outcome_bits(awaited->get()), list_outcome_bits(direct));
+    expect_identical_bits(awaited->get(), direct);
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(awaited->get()));
     EXPECT_EQ(find_unsoundness(std::get<skeleton_solver::stepped_solve_result>(awaited->get()).result, default_floor),
               std::vector<std::string>{});
