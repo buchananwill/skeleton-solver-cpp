@@ -5,7 +5,6 @@
 #include "style_scale.h"
 #include "viewer_state.h"
 
-#include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>

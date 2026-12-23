@@ -5,8 +5,6 @@
 #include "style_scale.h"
 #include "viewer_state.h"
 
-#include <skeleton_solver/input_refusal.h>
-
 #include <cstddef>
 #include <imgui.h>
 #include <optional>
