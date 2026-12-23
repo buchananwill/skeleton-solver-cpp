@@ -8,7 +8,6 @@
 #include <skeleton_solver_demo/panel_view.h>
 #include <skeleton_solver_demo/scene.h>
 #include <skeleton_solver_demo/vertex_box.h>
-#include <vector>
 
 namespace skeleton_solver_demo
 {
