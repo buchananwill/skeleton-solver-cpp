@@ -62,6 +62,10 @@ date: 2026-12-17
   with grouping and corner correction, and the measures.
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
+- [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, proposed: the driver over results, its
+  levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
+- [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, proposed: the tree
+  data and its size, the tests, the root-floor issue note and parity over whole trees.
 - [Holed solver](./holed-solver-decisions.md): node 8's spec, proposed: steps of several rings, cross-ring merges,
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, proposed: the holed families, the
