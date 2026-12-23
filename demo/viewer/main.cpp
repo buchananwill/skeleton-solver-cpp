@@ -13,27 +13,27 @@
 
 namespace skeleton_solver_demo::detail
 {
-enum class exit_code { closed = 0, unread_input = 1, usage = 2, no_window = 3 };
+enum class viewer_exit_code { closed = 0, unread_input = 1, usage = 2, no_window = 3 };
 
 inline constexpr std::size_t program_name_and_case_file = 2;
 
-[[nodiscard]] exit_code run_command(std::vector<std::string> const& arguments);
+[[nodiscard]] viewer_exit_code run_command(std::vector<std::string> const& arguments);
 [[nodiscard]] std::variant<opened_input, source_failure> open_start(std::vector<std::string> const& arguments);
-[[nodiscard]] exit_code show_window(viewer_state& state);
+[[nodiscard]] viewer_exit_code show_window(viewer_state& state);
 void run_frames(sdl_host& host, viewer_state& state);
 
-exit_code run_command(std::vector<std::string> const& arguments)
+viewer_exit_code run_command(std::vector<std::string> const& arguments)
 {
     if (arguments.size() > program_name_and_case_file)
     {
         std::cerr << "usage: skeleton_viewer [case file]\n";
-        return exit_code::usage;
+        return viewer_exit_code::usage;
     }
     std::variant<opened_input, source_failure> start = open_start(arguments);
     if (std::holds_alternative<source_failure>(start))
     {
         std::cerr << std::get<source_failure>(start).message << '\n';
-        return exit_code::unread_input;
+        return viewer_exit_code::unread_input;
     }
     auto const& opened = std::get<opened_input>(start);
     viewer_state state =
@@ -50,16 +50,16 @@ std::variant<opened_input, source_failure> open_start(std::vector<std::string> c
     return open_input(arguments[1], skeleton_solver_oracle::case_roster::none);
 }
 
-exit_code show_window(viewer_state& state)
+viewer_exit_code show_window(viewer_state& state)
 {
     std::variant<sdl_host, source_failure> opened = open_host(renderer_choice::preferred);
     if (std::holds_alternative<source_failure>(opened))
     {
         std::cerr << std::get<source_failure>(opened).message << '\n';
-        return exit_code::no_window;
+        return viewer_exit_code::no_window;
     }
     run_frames(std::get<sdl_host>(opened), state);
-    return exit_code::closed;
+    return viewer_exit_code::closed;
 }
 
 void run_frames(sdl_host& host, viewer_state& state)

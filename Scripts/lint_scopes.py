@@ -53,6 +53,7 @@ CONST_OBJECT = re.compile(r"[^(]*?\bconst\s+(?:\w+::)*\w+\s*\(")
 INITIALISER = re.compile(
     r"""[^(=]*\(\s*(?:[-&!~"'{\d]|\.\d|(?:nullptr|true|false|this|sizeof|alignof|new|\w+_cast)\b)""")
 DETAIL = "detail"
+NOT_A_NAMESPACE_NAME = frozenset({"inline", "__attribute__", "__declspec"})  # what a namespace's head can also hold
 
 
 class Kind(Enum):
@@ -72,11 +73,15 @@ class Scope(NamedTuple):
 
     kind: Kind
     within_function: bool
-    within_detail: bool  # a namespace whose qualified name has the component `detail`
+    names: tuple[str, ...]  # the components of the enclosing namespaces' qualified names
     namespaces_only: bool  # every brace open is a namespace's
 
+    @property
+    def within_detail(self) -> bool:
+        return DETAIL in self.names
 
-FILE_SCOPE = Scope(Kind.NAMESPACE, False, False, True)
+
+FILE_SCOPE = Scope(Kind.NAMESPACE, False, (), True)
 
 
 class Declarations(NamedTuple):
@@ -199,7 +204,8 @@ def head_kind(head: str) -> Kind:
 
 def namespace_components(head: str) -> list[str]:
     """The names a namespace head qualifies: `skeleton_solver` and `detail` for `skeleton_solver::detail`."""
-    return re.findall(r"\w+", cleaned_head(head).partition("namespace")[2])
+    words = re.findall(r"\w+", cleaned_head(head).partition("namespace")[2])
+    return [word for word in words if word not in NOT_A_NAMESPACE_NAME]
 
 
 def declarator_text(declaration: str) -> str:
@@ -226,8 +232,9 @@ def declares_object(declaration: str, terminator: str) -> bool:
 
 def entered(head: str, enclosing: Scope) -> Scope:
     kind = head_kind(head)
+    names = namespace_components(head) if kind == Kind.NAMESPACE else []
     return Scope(kind, enclosing.within_function or kind == Kind.FUNCTION,
-                 enclosing.within_detail or (kind == Kind.NAMESPACE and DETAIL in namespace_components(head)),
+                 (*enclosing.names, *names),
                  enclosing.namespaces_only and kind == Kind.NAMESPACE)
 
 

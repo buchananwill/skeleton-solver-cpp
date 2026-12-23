@@ -59,10 +59,12 @@ def plant(toolchain: Toolchain, repository: Path, planting: Planting) -> list[Fi
         copy_lint_inputs(repository, tree)
         if planting.needs:
             shutil.copytree(repository / planting.needs, tree / planting.needs)
-        for path, text in (*planting.companions, (planting.at, planting.source)):
+        planted = (*planting.companions, (planting.at, planting.source))
+        for path, text in planted:
             write(tree, path, text)
         report = lint.file_findings(toolchain, tree, planting.at)
-        found = lint.apply_waivers(tree, report.findings, planting.waivers)
+        across = lint.whole_tree_findings(tree, [path for path, _ in planted])
+        found = lint.apply_waivers(tree, [*report.findings, *across], planting.waivers)
     if report.refusals:
         raise Refusal("; ".join(report.refusals))
     return found

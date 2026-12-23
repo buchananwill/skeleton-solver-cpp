@@ -22,9 +22,8 @@ from toolchains import REPOSITORY, TARGETS, Toolchain, Verdict
 TARGET = TARGETS[0]
 OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
 SOURCE = "solver/src/a.cpp"
-LIST_END = "  readability-use-anyofallof\nWarningsAsErrors"
-CUSTOM_CHECK = """CustomChecks:
-  - Name: demo
+LIST_END = "\nWarningsAsErrors"
+CUSTOM_CHECK = """  - Name: demo
     Query: |
       {query}
     Diagnostic:
@@ -159,9 +158,10 @@ class ExitCodeTest(ScratchRepository):
 
 
 def with_custom_check(config: str, query: str) -> str:
-    """The root configuration in the form of a custom check: its name at the end of the list and its section last."""
-    assert LIST_END in config
-    listed = config.replace(LIST_END, "  readability-use-anyofallof,\n  custom-demo\nWarningsAsErrors")
+    """The root configuration with one more custom check: its name at the end of the list, and the check at the end of
+    the custom checks' section, which is the file's last."""
+    assert LIST_END in config and "\nCustomChecks:\n" in config and config.endswith("\n")
+    listed = config.replace(LIST_END, ",\n  custom-demo" + LIST_END)
     return listed + CUSTOM_CHECK.format(query=query)
 
 
