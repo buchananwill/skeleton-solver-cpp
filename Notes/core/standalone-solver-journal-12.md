@@ -279,6 +279,23 @@ spent worktrees (SSC.D265).
   - `ISSUE-weighted-split-missed.md` stays open for its other symptoms, which are a known red and no part of this.
   - The one thing left is the user's: merging `fix/weighted-reflex-test` to `main` in their upstream repository, so its
     `main` holds the pin. Nothing here waits on it.
+- **528. The user, 2026-12-23: The oracle export is to run in this workspace too: the runtime pin admits Linux, provided
+  an export here matches the committed `tests/oracle` byte for byte, apart from the line that names the runtime.** The
+  user's words: "Yes A. Ongoing low-maintenance cross-platform reproducibility is one of the mandates of this project."
+  - `provision` gains Node 24.6.0 and TypeScript 5.9.3, the second checked against the pin's hash. The work follows the
+    Linux port's merge, and is measured before any pin moves.
+  - If the bytes differ, the difference is a finding about reproducibility to be understood, since that is itself the
+    mandate, and until it is understood the export runs on Windows and its data returns by bundle.
+- **529. Rulings on the Linux port's first reviews: the host difference becomes one design behind `hosts.py`, not
+  conditionals across the tooling, and spec decision 1, which licensed the scatter, is corrected.** The style review
+  counted 34 host branches in 11 modules with 4 in `hosts.py`. This is the fragmentation the user watches for
+  (SSC.D522), and the port is the first large test of the SOP.
+  - The two unconfirmed safety findings stand: micromamba runs with the account's real `HOME`, so its package cache lies
+    outside the toolchain and could bypass the hashes; and `killpg` on a reaped leader's id could reach a recycled
+    group.
+  - `programs.NODE` resolves by host, as data. The oracle's runtime pin is untouched here: that is SSC.D528's later
+    work.
+  - A second review cycle follows this revision, given its size.
 
 ## Findings
 
