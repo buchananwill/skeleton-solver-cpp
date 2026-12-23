@@ -6,10 +6,13 @@
 #include <gtest/gtest.h>
 
 #include <cfenv>
+#include <chrono>
 #include <cstdlib>
+#include <thread>
 
 void add_outcome_rows();
 void add_leak_rows();
+void add_manifest_rows();
 
 void add_outcome_rows()
 {
@@ -24,6 +27,18 @@ void add_outcome_rows()
     add_test("skeleton.planted_quick_exit.leaves", [] { std::_Exit(0); });
     add_test("skeleton.planted_fatal.survives", [] {});
     add_test("skeleton.planted_fatal.aborts", [] { std::abort(); });
+}
+
+// What the manifest, the issue notes and the runner's limit must each refuse.
+void add_manifest_rows()
+{
+    using skeleton_solver_tests::add_test;
+    add_test("skeleton.planted_green.unlisted", [] {});
+    add_test("skeleton.planted_disabled.passes", [] {});
+    add_test("skeleton.planted_disabled.DISABLED_off", [] {});
+    add_test("skeleton.planted_note.missing", [] { ADD_FAILURE() << "a known red"; });
+    add_test("skeleton.planted_note.unnamed", [] { ADD_FAILURE() << "a known red"; });
+    add_test("skeleton.planted_timeout.hangs", [] { std::this_thread::sleep_for(std::chrono::minutes(10)); });
 }
 
 // Registration order is run order: each culprit is followed by a test that must pass.
@@ -43,5 +58,6 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_fp_environment_listener();
     add_outcome_rows();
     add_leak_rows();
+    add_manifest_rows();
     return RUN_ALL_TESTS();
 }

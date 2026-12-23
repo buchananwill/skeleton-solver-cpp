@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import subprocess
 import unittest
 from unittest import mock
@@ -13,10 +15,14 @@ import gate
 import gate_checks
 import gate_hosts
 import gate_objects
+import gate_proof_guard
+import gate_proof_programs
+import gate_proof_window
 import gate_proofs
 import gate_runs
 import gate_sites
 import judging
+import programs
 from sessions import BuildFailure
 from test_support import ScratchDirectory
 from toolchains import REPOSITORY
@@ -40,7 +46,35 @@ class SnapshotTest(unittest.TestCase):
 
     def test_a_change_is_named_only_where_the_snapshot_takes_it(self):
         status = " M README.md\n M solver/src/a.cpp\nR  docs/a.cpp -> docs/b.md\n?? Scripts/new.py\n"
-        self.assertEqual(gate.changed_names(status), ["Scripts/new.py", "docs/a.cpp", "solver/src/a.cpp"])
+        cases = ((status, ["tree: not clean", "   M solver/src/a.cpp", "  R  docs/a.cpp -> docs/b.md",
+                           "  ?? Scripts/new.py"]),
+                 (" M README.md\n", ["tree: clean"]))
+        for changes, wanted in cases:
+            printed = io.StringIO()
+            with self.subTest(changes=changes), contextlib.redirect_stdout(printed), mock.patch.object(
+                    programs, "git", side_effect=["abc\n", changes]):
+                programs.report_tree(REPOSITORY, gate.is_snapshotted)
+                self.assertEqual(printed.getvalue().splitlines(), ["commit: abc", *wanted])
+
+
+class MakeSnapshotTest(ScratchDirectory):
+    def test_it_deletes_build_gate_alone_copies_the_downloads_and_commits(self):
+        snapshot = self.root / "build" / "gate" / "tree"
+        for name, text in (("CMakeLists.txt", "project(a)\n"), (".gitignore", "build/\n"), ("README.md", "a\n"),
+                           ("build/downloads/archive", "held\n"), ("build/other/kept", "kept\n"),
+                           ("build/gate/tree/stale.txt", "stale\n")):
+            self.write(name, text)
+        programs.git(self.root, "init", "-q")
+        with mock.patch.object(gate, "REPOSITORY", self.root), mock.patch.object(gate, "SNAPSHOT", snapshot), \
+                mock.patch.object(gate, "GATE", snapshot.parent):
+            gate.make_snapshot()
+        self.assertTrue((self.root / "build" / "other" / "kept").is_file())
+        self.assertFalse((snapshot / "stale.txt").exists())
+        self.assertFalse((snapshot / "README.md").exists())
+        self.assertEqual((snapshot / "build" / "downloads" / "archive").read_text(encoding="utf-8"), "held\n")
+        self.assertEqual(programs.git(snapshot, "ls-files").split(), [".gitignore", "CMakeLists.txt"])
+        self.assertEqual(programs.git(snapshot, "status", "--porcelain"), "")
+        self.assertEqual(programs.git(snapshot, "rev-list", "--count", "HEAD").strip(), "1")
 
 
 class StageTest(unittest.TestCase):
@@ -108,9 +142,9 @@ class HostTest(ScratchDirectory):
 
     def test_the_table_s_refused_rows_name_the_guard_s_texts(self):
         guard = (REPOSITORY / "solver" / "src" / "fp_guard.h").read_text(encoding="utf-8")
-        for row in gate_hosts.ROWS:
+        for row in gate_hosts.REFUSED_ROWS:
             with self.subTest(flag=row.flag):
-                self.assertEqual(row.wanted == gate_hosts.REFUSED, bool(row.guard_text))
+                self.assertTrue(row.guard_text)
                 self.assertIn(row.guard_text, guard)
 
 
@@ -118,7 +152,7 @@ class PlantTest(ScratchDirectory):
     def test_a_plant_is_made_and_undone(self):
         path = self.root / "a.cpp"
         path.write_bytes(b"one\ntwo\n")
-        with gate_sites.planted([path], gate_sites.replaced("one", "three")):
+        with gate_sites.planted([path], gate_sites.first_replaced("one", "three")):
             self.assertEqual(path.read_bytes(), b"three\ntwo\n")
         self.assertEqual(path.read_bytes(), b"one\ntwo\n")
 
@@ -126,14 +160,36 @@ class PlantTest(ScratchDirectory):
         path = self.root / "a.cpp"
         path.write_bytes(b"one\n")
         with self.assertRaises(BuildFailure):
-            with gate_sites.planted([path], gate_sites.replaced("absent", "x")):
+            with gate_sites.planted([path], gate_sites.first_replaced("absent", "x")):
                 pass
 
+    def test_a_raising_block_and_a_partly_made_plant_are_undone(self):
+        first, second = self.root / "a.cpp", self.root / "b.cpp"
+        first.write_bytes(b"one\n")
+        second.write_bytes(b"two\n")
+        edit = gate_sites.first_replaced("one", "three")
+        with self.assertRaises(KeyError):
+            with gate_sites.planted([first], edit):
+                raise KeyError
+        self.assertEqual(first.read_bytes(), b"one\n")
+        # The edit changes the first file and nothing in the second, so the plant stops half made.
+        with self.assertRaises(BuildFailure):
+            with gate_sites.planted([first, second], edit):
+                pass
+        self.assertEqual((first.read_bytes(), second.read_bytes()), (b"one\n", b"two\n"))
+
+    def test_a_plant_can_delete_a_file_and_restore_it(self):
+        path = self.root / "a.cpp"
+        path.write_bytes(b"one\n")
+        with gate_sites.planted([path], gate_sites.deleted):
+            self.assertFalse(path.exists())
+        self.assertEqual(path.read_bytes(), b"one\n")
+
     def test_each_text_the_plants_replace_is_in_the_tree(self):
-        cases = (("solver/src/fp_environment.cpp", "(std::numeric_limits<double>::min)()"),
-                 ("solver/src/fp_environment.cpp", '#include "fp_environment.h"\n'),
-                 ("solver/src/vector_math.cpp", '#include "fp_guard_end.h"'),
-                 ("tests/viewer_check/main.cpp", "SDL_WINDOW_HIDDEN) != 0;"))
+        cases = (("solver/src/fp_environment.cpp", gate_proof_guard.PARENTHESISED_MIN),
+                 ("solver/src/fp_environment.cpp", gate_proof_guard.OWN_INCLUDE),
+                 ("solver/src/vector_math.cpp", gate_proof_guard.END_DIRECTIVE),
+                 ("tests/viewer_check/main.cpp", gate_proof_window.HIDDEN_WINDOW))
         for name, text in cases:
             with self.subTest(name=name, text=text):
                 self.assertIn(text, (REPOSITORY / name).read_text(encoding="utf-8"))
@@ -141,13 +197,22 @@ class PlantTest(ScratchDirectory):
         self.assertNotEqual(gate_proofs.changed_by_one_bit(square), square)
 
     def test_a_planted_test_judged_otherwise_than_planted_is_named(self):
-        problems = ["s.bad: failed", "no report: s.good"]
-        self.assertEqual(gate_proofs.judged_problems(["s.good"], ["s.bad", "s.unseen"], problems),
-                         ["undetected: s.unseen", "a holding test is a problem: s.good"])
+        problems = ["s.bad: failed", "s.leaks: a known red that passes", "no report: s.good"]
+        wanted = ["s.bad: failed", "s.leaks: leaked"]
+        self.assertEqual(gate_proof_programs.judged_problems(["s.good"], wanted, problems),
+                         ["undetected: s.leaks: leaked", "a holding test is a problem: s.good"])
+
+    def test_every_planted_problem_names_a_planted_test(self):
+        source = (REPOSITORY / "tests" / "probes" / "planted_results_main.cpp").read_text(encoding="utf-8")
+        manifest = judging.read_manifest_file(REPOSITORY / gate_proof_programs.RESULTS_MANIFEST)
+        for line in gate_proof_programs.PLANTED_PROBLEMS:
+            with self.subTest(line=line):
+                self.assertTrue(any(name in line for name in manifest) or any(
+                    f'"{word}"' in source for word in line.split()))
 
     def test_the_planted_manifests_are_well_formed(self):
         for name in ("planted_results_manifest.txt", "planted_faults_manifest.txt"):
-            manifest = judging.read_manifest_text(REPOSITORY / "tests" / "probes" / name)
+            manifest = judging.read_manifest_file(REPOSITORY / "tests" / "probes" / name)
             source = (REPOSITORY / "tests" / "probes" / name.replace("manifest.txt", "main.cpp")).read_text("utf-8")
             unregistered = [each for each in manifest if f'"{each}"' not in source]
             expected = (["skeleton.planted_green.absent", "skeleton.planted_empty.nothing"]
@@ -160,6 +225,13 @@ class PlantTest(ScratchDirectory):
 
 
 class RunTest(ScratchDirectory):
+    def test_an_uninstrumented_source_of_the_thread_row_is_named(self):
+        instrumented = {"file": "a.cpp", "command": "clang++ -fsanitize=thread -c a.cpp"}
+        plain = {"file": "b.cpp", "command": "clang++ -c b.cpp"}
+        self.assertEqual(gate_runs.uninstrumented([instrumented]), [])
+        self.assertEqual(len(gate_runs.uninstrumented([instrumented, plain])), 1)
+        self.assertEqual(len(gate_runs.uninstrumented([])), 1)
+
     def test_a_cited_row_that_the_manifest_lacks_is_named(self):
         text = "...group(STAGE_TEST, 'skeleton.solve_stages.a.b', [\n...group(NOT_PORTED, 'decision 1', never("
         self.assertEqual(gate_runs.cited_rows(text), ["skeleton.solve_stages.a.b"])

@@ -182,7 +182,7 @@ def tidy_findings(job: Job) -> list[Finding]:
         command = [job.toolchain.clang_tidy, "--quiet", CUSTOM_CHECKS_FLAG, f"--config-file={job.root / TIDY_CONFIG}",
                    job.root / relative, "--", *compile_flags(job.root, relative, target, development)]
         done = programs.run(command, job.toolchain.environment, kill_on_close=True)
-        output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
+        output = programs.output_of(done)
         if CONFIGURATION_ERROR_LINE.search(output):
             raise Refusal(f"clang-tidy refused its configuration on {relative} for {target}: {output.strip()}")
         diagnostics = list(DIAGNOSTIC.finditer(output))

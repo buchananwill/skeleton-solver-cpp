@@ -6,14 +6,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from pathlib import Path
 
 import builds
 import gate_checks
+import gate_objects
 import judging
 import programs
 import sessions
 import toolchains
-from gate_sites import TREE, WORK, built, on, output_of, raise_problems, require, run_words, spelt
+from gate_sites import SNAPSHOT, WORK, cmake_build, compiler_of, on, raise_problems, require, run_words, spelt
 from programs import Refusal
 from sessions import Session
 
@@ -26,6 +28,8 @@ RACE_PROBE = "tests/probes/planted_race.cpp"
 RACE_REPORT = "WARNING: ThreadSanitizer: data race"
 ANY_REPORT = "WARNING: ThreadSanitizer"
 SANITIZE_THREAD = "-fsanitize=thread"
+THREAD_BUILD = "thread_sanitizer"  # the gate's own build of the snapshot, and no preset
+RUNTIME_SYMBOL = "__tsan_init"
 PASSED_COUNT = re.compile(r"\[  PASSED  \] (\d+) tests?")
 
 
@@ -34,10 +38,13 @@ def missing_in_wsl(distribution: str, tools: Sequence[str]) -> list[str]:
     programs.require_tool(sessions.WSL, [programs.WINDOWS])
 
     def runs(*words: str) -> bool:
-        command = [sessions.WSL, "-d", distribution, "--exec", "env", "-i", *sessions.LINUX_VARIABLES, *words]
-        return programs.run(command, programs.bare_environment()).returncode == 0
+        return sessions.run_wsl(words, {}, distribution).returncode == 0
 
-    if not runs("true"):
+    try:
+        is_present = runs("true")
+    except Refusal:  # wsl.exe's own failure, which a distribution it does not have is
+        is_present = False
+    if not is_present:
         return [f"the WSL distribution {distribution}"]
     missing = [tool for tool in tools if not runs("which", tool)]
     return missing + ([] if runs("unshare", "-rn", "true") else ["unshare -rn"])
@@ -61,24 +68,26 @@ def uncited(rows: Sequence[str], names: Sequence[str]) -> list[str]:
 def check_cited_rows(_session: Session) -> str:
     rows = cited_rows(UNREACHED_LIST.read_text(encoding="utf-8"))
     require(bool(rows), f"{UNREACHED_LIST.name} cites no stage row, so the check reads nothing")
-    raise_problems(uncited(rows, list(judging.read_manifest(TREE))))
+    raise_problems(uncited(rows, list(judging.read_manifest(SNAPSHOT))))
     return f"{len(rows)} cited rows in the manifest"
 
 
 def prove_race_is_reported(session: Session) -> None:
     """The plant fails the row. A runtime that is absent or cannot start leaves it unrun, never passed."""
-    directory = WORK / "thread_sanitizer"
+    directory = WORK / THREAD_BUILD
     directory.mkdir(parents=True, exist_ok=True)
     executable = directory / "planted_race"
-    done = run_words(session, [toolchains.linux_llvm_tool("clang++"), "-std=c++20", "-g", "-O1", SANITIZE_THREAD,
-                               "-pthread", spelt(session, TREE / RACE_PROBE), "-o", spelt(session, executable)])
+    done = run_words(session, [compiler_of(session).path, "-std=c++20", "-g", "-O1", SANITIZE_THREAD, "-pthread",
+                               spelt(session, SNAPSHOT / RACE_PROBE), "-o", spelt(session, executable)])
     if done.returncode != 0:
-        raise Refusal(f"the thread sanitizer's runtime is absent from the pinned LLVM: {output_of(done).strip()}")
+        said = "\n".join(sessions.tail_of(done))
+        raise Refusal(f"the thread sanitizer's runtime is absent from the pinned LLVM: {said}")
     ran = builds.run_built(session, executable)
-    if RACE_REPORT in output_of(ran):
+    if RACE_REPORT in programs.output_of(ran):
         return
     require(ran.returncode != 0, "the planted data race was not reported")
-    raise Refusal(f"the thread sanitizer cannot start, exit {ran.returncode}: {output_of(ran).strip()}")
+    said = "\n".join(sessions.tail_of(ran))
+    raise Refusal(f"the thread sanitizer cannot start, exit {ran.returncode}: {said}")
 
 
 def thread_filter(names: Sequence[str]) -> str:
@@ -93,26 +102,40 @@ def thread_checked(names: Sequence[str], groups: Sequence[str]) -> list[str]:
     return [name for tests in selected.values() for name in tests]
 
 
+def uninstrumented(entries: Sequence[dict[str, str]]) -> list[str]:
+    """Each source of the row's build that the thread sanitizer does not instrument."""
+    problems = [f"compiled without {SANITIZE_THREAD}: {entry['file']}" for entry in entries
+                if SANITIZE_THREAD not in entry["command"]]
+    return problems if entries else ["the thread-sanitised build compiled nothing"]
+
+
+def build_thread_checked(host: Session) -> Path:
+    """The tests built with the thread sanitizer, each source seen to be instrumented and the runtime linked."""
+    directory = SNAPSHOT / "build" / THREAD_BUILD
+    definitions = ["-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler_of(host).path}",
+                   f"-DCMAKE_CXX_FLAGS={SANITIZE_THREAD} -g", f"-DCMAKE_EXE_LINKER_FLAGS={SANITIZE_THREAD}"]
+    cmake_build(host, SNAPSHOT, directory, definitions, "the thread-sanitised build", target=builds.TESTS_TARGET)
+    raise_problems(uninstrumented(gate_objects.database(THREAD_BUILD)))
+    tests = builds.find_target(host, directory, builds.TESTS_TARGET)
+    symbols = gate_objects.llvm_output(host, "llvm-nm", "--defined-only", spelt(host, tests))
+    require(RUNTIME_SYMBOL in symbols, f"the tests define no {RUNTIME_SYMBOL}, so no thread sanitizer is linked")
+    return tests
+
+
+def require_race_free(ran: sessions.Done, selected: int) -> None:
+    output = programs.output_of(ran)
+    require(ran.returncode == 0 and ANY_REPORT not in output, f"exit {ran.returncode} under the thread sanitizer",
+            *sessions.tail_of(ran))
+    passed = PASSED_COUNT.search(output)
+    require(passed is not None and int(passed[1]) == selected,
+            f"{passed[1] if passed else 'no'} tests passed of the {selected} selected")
+
+
 def check_threads(session: Session) -> str:
     host = on(session, "linux_clang")
     prove_race_is_reported(host)
-    directory = TREE / "build" / "thread_sanitizer"  # the gate's own, and no preset
-    flags = f"{SANITIZE_THREAD} -g"
-    steps = (
-        ["-S", spelt(host, TREE), "-B", spelt(host, directory), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
-         f"-DCMAKE_CXX_COMPILER={toolchains.linux_llvm_tool('clang++')}", f"-DCMAKE_CXX_FLAGS={flags}",
-         f"-DCMAKE_EXE_LINKER_FLAGS={SANITIZE_THREAD}"],
-        ["--build", spelt(host, directory), "--target", builds.TESTS_TARGET])
-    for step in steps:
-        done = builds.run_cmake(host, *step)
-        require(done.returncode == 0, "the thread-sanitised build failed", output_of(done))
-    selected = thread_checked(list(judging.read_manifest(TREE)), gate_checks.THREAD_CHECKED_TESTS)
-    ran = builds.run_built(host, built(host, directory, builds.TESTS_TARGET),
-                           f"--gtest_filter={thread_filter(gate_checks.THREAD_CHECKED_TESTS)}")
-    output = output_of(ran)
-    passed = PASSED_COUNT.search(output)
-    require(ran.returncode == 0 and ANY_REPORT not in output, f"exit {ran.returncode} under the thread sanitizer",
-            *sessions.tail_of(ran))
-    require(passed is not None and int(passed[1]) == len(selected),
-            f"{passed[1] if passed else 'no'} tests passed of the {len(selected)} selected")
+    tests = build_thread_checked(host)
+    selected = thread_checked(list(judging.read_manifest(SNAPSHOT)), gate_checks.THREAD_CHECKED_TESTS)
+    ran = builds.run_built(host, tests, f"--gtest_filter={thread_filter(gate_checks.THREAD_CHECKED_TESTS)}")
+    require_race_free(ran, len(selected))
     return f"{len(selected)} passed, the planted race reported"

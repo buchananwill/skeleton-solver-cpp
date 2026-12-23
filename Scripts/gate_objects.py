@@ -11,8 +11,10 @@ from pathlib import Path
 
 import builds
 import programs
+import sessions
 import toolchains
-from gate_sites import (TREE, WORK, build_directory, on, output_of, raise_problems, require, run_words, spelt)
+from gate_sites import (SNAPSHOT, WORK, build_directory, compiler_of, on, raise_problems, require, run_words,
+                        spelt)
 from lint_files import UNITY_PROBE, VIEWER_PRESET
 from sessions import Session
 
@@ -22,7 +24,8 @@ FUSED_PREFIXES = ("fmla", "fmls")
 INSTRUCTION = re.compile(r"^\s*[0-9a-f]+:\s+([a-z][a-z0-9.]*)", re.MULTILINE)
 UNDEFINED_FMA = re.compile(r"^\s*U\s+(fmaf?)$", re.MULTILINE)
 ARM64_PRESETS = ("linux_arm64_gcc", "linux_arm64_clang")
-ARCHIVES = ("libskeleton_solver_core.a", "libskeleton_solver_geometry.a")
+CORE_ARCHIVE = "libskeleton_solver_core.a"
+ARCHIVES = (CORE_ARCHIVE, "libskeleton_solver_geometry.a")
 COMPILE_DATABASE = "compile_commands.json"
 FORCED_CHECK = "build_mode_check.h"
 EXPECTED_MODE = "SKELETON_SOLVER_EXPECT_EXCEPTIONS_AND_RTTI="
@@ -44,7 +47,7 @@ def object_problems(name: str, disassembly: str, undefined: str) -> list[str]:
 
 def llvm_output(session: Session, tool: str, *arguments: str) -> str:
     done = run_words(session, [toolchains.linux_llvm_tool(tool), *arguments])
-    require(done.returncode == 0, f"{tool} failed", output_of(done))
+    require(done.returncode == 0, f"{tool} failed", *sessions.tail_of(done))
     return programs.text_of(done.stdout)
 
 
@@ -57,7 +60,7 @@ def scan(session: Session, path: Path) -> list[str]:
 
 
 def archive_problems(session: Session, preset: str, archive: str) -> list[str]:
-    return scan(on(session, preset), build_directory(TREE, preset) / "solver" / archive)
+    return scan(on(session, preset), build_directory(SNAPSHOT, preset) / "solver" / archive)
 
 
 def scan_archives(session: Session) -> str:
@@ -72,11 +75,11 @@ def unity_problems(session: Session) -> list[str]:
     directory = WORK / "unity"
     directory.mkdir(parents=True, exist_ok=True)
     output = directory / "numeric_unity.o"
-    words = ["/usr/bin/aarch64-linux-gnu-g++", "-std=c++20", "-Os", "-ffp-contract=off", "-fno-exceptions",
-             "-fno-rtti", "-I", spelt(host, TREE / "solver" / "include"), "-I", spelt(host, TREE / "solver" / "src"),
-             "-c", spelt(host, TREE / UNITY_PROBE), "-o", spelt(host, output)]
+    words = [compiler_of(host).path, "-std=c++20", "-Os", "-ffp-contract=off", "-fno-exceptions", "-fno-rtti", "-I",
+             spelt(host, SNAPSHOT / "solver" / "include"), "-I", spelt(host, SNAPSHOT / "solver" / "src"), "-c",
+             spelt(host, SNAPSHOT / UNITY_PROBE), "-o", spelt(host, output)]
     done = run_words(host, words)
-    require(done.returncode == 0, "the unity probe did not compile", output_of(done))
+    require(done.returncode == 0, "the unity probe did not compile", *sessions.tail_of(done))
     return scan(host, output)
 
 
@@ -86,7 +89,7 @@ def check_unity_probe(session: Session) -> str:
 
 
 def database(preset: str) -> list[dict[str, str]]:
-    path = build_directory(TREE, preset) / COMPILE_DATABASE
+    path = build_directory(SNAPSHOT, preset) / COMPILE_DATABASE
     require(path.is_file(), f"{preset} left no {COMPILE_DATABASE}")
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -103,18 +106,19 @@ def mode_problems(preset: str, entries: Sequence[dict[str, str]]) -> list[str]:
     return problems if entries else [f"{preset}: the compile database is empty"]
 
 
+def slashed(path: str) -> str:
+    return path.replace("\\", "/")
+
+
 def library_commands(entries: Sequence[dict[str, str]], directory: str) -> dict[str, str]:
     """Each library source's compile command, its build directory written as one placeholder."""
-    def placed(text: str) -> str:
-        return text.replace("\\", "/").replace(directory.replace("\\", "/"), "<build>")
-
-    return {entry["file"].replace("\\", "/"): placed(entry["command"]) for entry in entries
-            if "/solver/src/" in entry["file"].replace("\\", "/")}
+    return {slashed(entry["file"]): slashed(entry["command"]).replace(slashed(directory), "<build>")
+            for entry in entries if "/solver/src/" in slashed(entry["file"])}
 
 
 def viewer_problems() -> list[str]:
     """The viewer's preset compiles the library exactly as windows_msvc does."""
-    commands = {preset: library_commands(database(preset), str(build_directory(TREE, preset)))
+    commands = {preset: library_commands(database(preset), str(build_directory(SNAPSHOT, preset)))
                 for preset in (builds.REFERENCE_PRESET, VIEWER_PRESET)}
     reference, viewer = commands[builds.REFERENCE_PRESET], commands[VIEWER_PRESET]
     differing = sorted(name for name in reference.keys() | viewer.keys() if reference.get(name) != viewer.get(name))

@@ -21,6 +21,7 @@ void overflow_the_heap()
 void add_fault_rows()
 {
     using skeleton_solver_tests::add_test;
+    add_test("skeleton.planted_control.passes", [] {});
     add_test("skeleton.planted_access.violation", [] {
         int* volatile nowhere = nullptr;
         *nowhere = 1;

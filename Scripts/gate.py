@@ -16,13 +16,16 @@ from pathlib import Path
 import builds
 import gate_hosts
 import gate_objects
+import gate_proof_guard
+import gate_proof_programs
+import gate_proof_window
 import gate_proofs
 import gate_runs
 import judging
 import lint_files
 import programs
 import toolchains
-from gate_sites import GATE, TREE, remove_tree
+from gate_sites import GATE, SNAPSHOT, remove_tree
 from programs import Refusal
 from sessions import BuildFailure, Session
 from toolchains import REPOSITORY, Toolchain, Verdict, worst
@@ -41,32 +44,18 @@ def is_snapshotted(name: str) -> bool:
             or judging.ISSUE_NOTE.fullmatch(name) is not None)
 
 
-def changed_names(status: str) -> list[str]:
-    """The snapshotted paths that `git status --porcelain` names, a rename by either of its names."""
-    named = [name.strip('"') for line in status.splitlines() for name in line[3:].split(" -> ")]
-    return sorted({name for name in named if is_snapshotted(name)})
-
-
-def report_repository() -> None:
-    print(f"commit: {programs.git(REPOSITORY, 'rev-parse', 'HEAD').strip()}")
-    changes = changed_names(programs.git(REPOSITORY, "status", "--porcelain", "--untracked-files=all"))
-    print("tree: not clean" if changes else "tree: clean")
-    for name in changes:
-        print(f"  {name}")
-
-
 def make_snapshot() -> None:
     """Delete build/gate/ and nothing else, copy the tree into it and make it a repository, which the operations it
     runs list their files from. The held archives are copied too: they are hashed input and no reused result."""
     remove_tree(GATE)
     for name in filter(is_snapshotted, lint_files.listed_files(REPOSITORY)):
-        (TREE / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(REPOSITORY / name, TREE / name)
+        (SNAPSHOT / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPOSITORY / name, SNAPSHOT / name)
     if (REPOSITORY / DOWNLOADS).is_dir():
-        shutil.copytree(REPOSITORY / DOWNLOADS, TREE / DOWNLOADS)
-    programs.git(TREE, "init", "-q")
-    programs.git(TREE, "add", "-A")
-    programs.git(TREE, *IDENTITY, "commit", "-q", "-m", "the gate's snapshot")
+        shutil.copytree(REPOSITORY / DOWNLOADS, SNAPSHOT / DOWNLOADS)
+    programs.git(SNAPSHOT, "init", "-q")
+    programs.git(SNAPSHOT, "add", "-A")
+    programs.git(SNAPSHOT, *IDENTITY, "commit", "-q", "-m", "the gate's snapshot")
 
 
 def operation(root: Path, *words: str) -> builds.Goal:
@@ -88,11 +77,11 @@ def stages() -> Sequence[tuple[str, builds.Goal]]:
     """In order: what builds comes before what reads it, and the plants, which change the snapshot, come last."""
     return (
         ("preflight", gate_runs.preflight),
-        ("check_full", operation(TREE, "check-full")),
+        ("check_full", operation(SNAPSHOT, "check-full")),
         ("tooling", operation(REPOSITORY, "tooling")),
         ("cited_rows", gate_runs.check_cited_rows),
-        ("presets", operation(TREE, "verify", "all")),
-        ("viewer_check", operation(TREE, "viewer", "check")),
+        ("presets", operation(SNAPSHOT, "verify", "all")),
+        ("viewer_check", operation(SNAPSHOT, "viewer", "check")),
         ("build_modes", gate_objects.check_modes),
         ("lone_copy", gate_hosts.prove_lone_copy),
         ("host_flags", gate_hosts.prove_host_flags),
@@ -104,18 +93,18 @@ def stages() -> Sequence[tuple[str, builds.Goal]]:
         ("plant_parity", gate_proofs.prove_parity),
         ("plant_build_modes", gate_proofs.prove_modes),
         ("plant_warnings", gate_proofs.prove_warnings),
-        ("plant_programs", gate_proofs.prove_planted_programs),
-        ("plant_lone_include", gate_proofs.prove_lone_include),
-        ("plant_refusals", gate_proofs.prove_refusals),
-        ("plant_smoke", gate_proofs.prove_smoke_macros),
-        ("plant_unity", gate_proofs.prove_unity),
-        ("plant_window", gate_proofs.prove_window),
-        ("plant_guard", gate_proofs.prove_guard),
+        ("plant_programs", gate_proof_programs.prove_planted_programs),
+        ("plant_lone_include", gate_proof_guard.prove_lone_include),
+        ("plant_refusals", gate_proof_guard.prove_refusals),
+        ("plant_smoke", gate_proof_guard.prove_smoke_macros),
+        ("plant_unity", gate_proof_guard.prove_unity),
+        ("plant_window", gate_proof_window.prove_window),
+        ("plant_guard", gate_proof_guard.prove_guard),
     )
 
 
 def run(toolchain: Toolchain) -> Verdict:
-    report_repository()
+    programs.report_tree(REPOSITORY, is_snapshotted)
     make_snapshot()
     verdicts = [builds.print_report(builds.perform(goal, Session(name, toolchain))) for name, goal in stages()]
     return worst(verdicts)

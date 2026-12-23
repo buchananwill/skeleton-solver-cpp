@@ -14,6 +14,7 @@ from pathlib import Path
 import builds
 import cmake_cache
 import gate_checks
+import gate_hosts
 import lint_files
 import lint_tidy
 import pin_checks
@@ -203,7 +204,7 @@ os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
         """A later executable that skips the call would fail to start in the sanitised Windows clang build."""
         listed = lint_files.listed_files(REPOSITORY)
         # The vendor host is a host of solver/ alone, which the gate never builds sanitised.
-        for relative in set(gate_checks.cmake_files(listed)) - {"tests/probes/vendor_host/CMakeLists.txt"}:
+        for relative in set(gate_checks.cmake_files(listed)) - {f"{gate_hosts.HOST_SOURCES}/CMakeLists.txt"}:
             commands = gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
             executables = sorted(each.arguments[0].text for each in commands if each.name == "add_executable")
             deployed = sorted(each.arguments[0].text for each in commands if each.name == self.DEPLOY)
@@ -273,8 +274,10 @@ class SuiteRunnerTest(ScratchDirectory):
         lists = (TESTS / "CMakeLists.txt").read_text(encoding="utf-8")
         limits = {name: int(seconds) for name, seconds in re.findall(r"set\((suite_\w+_seconds) (\d+)\)", lists)}
         self.assertLess(limits["suite_program_seconds"], limits["suite_ctest_seconds"])
-        self.assertIn('"-DSUITE_SECONDS=${suite_program_seconds}"', lists)
-        self.assertIn("PROPERTIES TIMEOUT ${suite_ctest_seconds})", lists)
+        self.assertIn("${suite_program_seconds} ${suite_ctest_seconds})", lists)
+        register = (TESTS / "register_suites.cmake").read_text(encoding="utf-8")
+        self.assertIn('"-DSUITE_SECONDS=${program_seconds}"', register)
+        self.assertIn("PROPERTIES TIMEOUT ${ctest_seconds})", register)
 
 
 if __name__ == "__main__":

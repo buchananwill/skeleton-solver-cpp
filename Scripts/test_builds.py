@@ -407,10 +407,10 @@ class LinuxCommandsTest(BuildsTest):
     def test_an_arm64_preset_runs_what_it_built_under_the_emulator(self):
         self.write_targets("linux_arm64_gcc")
         session = sessions.Session("linux_arm64_gcc", self.toolchain)
-        builds.run_built(session, builds.find_target(session, builds.SMOKE_TARGET))
+        builds.run_built(session, builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
         words = self.fake.calls[0][0]
         start = words.index(builds.ARM_EMULATOR[0])
-        smoke = sessions.wsl_path(builds.find_target(session, builds.SMOKE_TARGET))
+        smoke = sessions.wsl_path(builds.find_target(session, builds.build_directory(session), builds.SMOKE_TARGET))
         self.assertEqual(words[start:], [*builds.ARM_EMULATOR, smoke])
 
     def test_an_arm64_preset_configures_with_the_emulator_by_its_absolute_path_alone(self):

@@ -23,8 +23,8 @@ import toolchains
 from lint_files import VIEWER_PRESET
 from lint_waivers import WAIVERS
 from programs import Refusal
-from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_clang, is_linux, last_lines, pinned_llvm_root,
-                      run_stage, run_wsl, tail_of, wsl_path)
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, last_lines,
+                      pinned_llvm_root, run_stage, run_wsl, tail_of, wsl_path)
 from toolchains import Toolchain, Verdict, worst
 
 PRESETS = (
@@ -116,16 +116,20 @@ def run_ctest(session: Session, arguments: Sequence[str], variables: Mapping[str
 def run_built(session: Session, executable: Path, *arguments: str) -> Done:
     """A program this preset built, at run time: the bare environment, and the emulator of an ARM64 preset."""
     if is_linux(session):
-        emulator = ARM_EMULATOR if "_arm64_" in session.preset else ()
+        emulator = ARM_EMULATOR if is_arm64(session) else ()
         return run_wsl([*emulator, wsl_path(executable), *arguments], {})
     return run_stage([executable, *arguments], programs.bare_environment(), STAGE_SECONDS)
 
 
-def find_target(session: Session, target: str) -> Path:
-    name = target if is_linux(session) else f"{target}.exe"
-    found = [path for path in build_directory(session).rglob(name) if path.is_file()]
+def executable_name(session: Session, target: str) -> str:
+    return target if is_linux(session) else f"{target}.exe"
+
+
+def find_target(session: Session, directory: Path, target: str) -> Path:
+    name = executable_name(session, target)
+    found = [path for path in directory.rglob(name) if path.is_file()]
     if len(found) != 1:
-        raise BuildFailure([f"expected one {name} under {build_directory(session)}, found {len(found)}"])
+        raise BuildFailure([f"expected one {name} under {directory}, found {len(found)}"])
     return found[0]
 
 
@@ -146,8 +150,7 @@ def require_build_type(session: Session, cache: Path) -> None:
 
 def require_fetched(done: Done) -> None:
     """An archive neither held nor downloadable leaves a preset incomplete, not failed."""
-    output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
-    if done.returncode != 0 and DOWNLOAD_FAILURE in output:
+    if done.returncode != 0 and DOWNLOAD_FAILURE in programs.output_of(done):
         raise Refusal("an archive is neither held in build/downloads nor downloadable")
 
 
@@ -177,8 +180,7 @@ def configure(session: Session) -> str:
 
 def require_no_command_line_warning(done: Done) -> None:
     """MSVC's command-line warnings are not errors under /WX (warning decision 17)."""
-    output = programs.text_of(done.stdout) + programs.text_of(done.stderr)
-    warned = [line for line in output.splitlines() if COMMAND_LINE_WARNING.search(line)]
+    warned = [line for line in programs.output_of(done).splitlines() if COMMAND_LINE_WARNING.search(line)]
     if warned:
         raise BuildFailure(["the compiler warned of its command line", *warned[:SHOWN_WARNINGS]])
 
@@ -194,12 +196,12 @@ def build(session: Session) -> str:
 
 
 def smoke_problems(session: Session) -> list[str]:
-    done = run_built(session, find_target(session, SMOKE_TARGET))
+    done = run_built(session, find_target(session, build_directory(session), SMOKE_TARGET))
     return [f"the smoke exited with {done.returncode}", *tail_of(done)] if done.returncode != 0 else []
 
 
 def list_tests(session: Session) -> list[str]:
-    done = run_built(session, find_target(session, TESTS_TARGET), "--gtest_list_tests")
+    done = run_built(session, find_target(session, build_directory(session), TESTS_TARGET), "--gtest_list_tests")
     require_success("the test list", done)
     return judging.listed_names(programs.text_of(done.stdout))
 
@@ -217,7 +219,7 @@ def picture_directory(preset: str) -> str:
 
 
 def svg_tool(session: Session) -> pictures.Run:
-    tool = find_target(session, SVG_TARGET)
+    tool = find_target(session, build_directory(session), SVG_TARGET)
     return lambda *arguments: run_built(session, tool, *arguments).returncode
 
 
@@ -231,7 +233,7 @@ def picture_problems(session: Session) -> list[str]:
 def parity_problems(session: Session) -> list[str]:
     """The parity check of one preset: what the program says, shown whole whatever it exits with, and a problem unless
     it exits 0. Its counts are no part of a suite's figure."""
-    done = run_built(session, find_target(session, PARITY_TARGET))
+    done = run_built(session, find_target(session, build_directory(session), PARITY_TARGET))
     print(programs.text_of(done.stdout), end="")
     if done.returncode == 0:
         return []
@@ -344,7 +346,8 @@ def frame_case() -> pictures.Case:
 
 def run_frame_check(session: Session, case: pictures.Case, image: Path) -> None:
     """One run of the frame check's program, which must write the image."""
-    done = run_built(session, find_target(session, FRAME_TARGET), str(toolchains.REPOSITORY / case.path), str(image))
+    program = find_target(session, build_directory(session), FRAME_TARGET)
+    done = run_built(session, program, str(toolchains.REPOSITORY / case.path), str(image))
     require_success("the frame check", done)
     if not image.is_file():
         raise BuildFailure([f"the frame check wrote no {image.relative_to(toolchains.REPOSITORY).as_posix()}"])
@@ -367,7 +370,7 @@ def check_frames(session: Session) -> str:
 
 def check_refusals(session: Session) -> None:
     """A bad argument opens no window: too many exits 2, and a case file that cannot be read exits 1 (viewer 19)."""
-    viewer = find_target(session, VIEWER_TARGET)
+    viewer = find_target(session, build_directory(session), VIEWER_TARGET)
     unread = toolchains.REPOSITORY / FRAME_DIRECTORY / "no_such.case"
     for arguments, code in (((str(unread),), VIEWER_UNREAD_EXIT), (("a", "b"), VIEWER_USAGE_EXIT)):
         done = run_built(session, viewer, *arguments)
@@ -391,8 +394,8 @@ def show_viewer_of(case_file: Path | None) -> Goal:
     def show(session: Session) -> str:
         build(session)
         arguments = [] if case_file is None else [str(case_file)]
-        code = programs.stream([find_target(session, VIEWER_TARGET), *arguments], programs.bare_environment(),
-                               toolchains.REPOSITORY)
+        viewer = find_target(session, build_directory(session), VIEWER_TARGET)
+        code = programs.stream([viewer, *arguments], programs.bare_environment(), toolchains.REPOSITORY)
         if code != 0:
             raise BuildFailure([f"the viewer exited with {code}"])
         return "closed"

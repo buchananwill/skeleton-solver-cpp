@@ -1,4 +1,4 @@
-#include "geometry_environment.h"
+#include "solver/src/geometry_environment.h"
 
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/solve_result.h>

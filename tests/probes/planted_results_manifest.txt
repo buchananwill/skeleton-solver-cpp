@@ -15,3 +15,7 @@ skeleton.planted_leak.a_rounding
 skeleton.planted_leak.b_after
 skeleton.planted_leak.c_flushing known_red Notes/core/ISSUE-planted.md
 skeleton.planted_leak.d_after
+skeleton.planted_disabled.passes
+skeleton.planted_note.missing known_red Notes/core/ISSUE-nowhere.md
+skeleton.planted_note.unnamed known_red Notes/core/ISSUE-silent.md
+skeleton.planted_timeout.hangs
