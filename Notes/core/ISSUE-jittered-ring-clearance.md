@@ -60,7 +60,7 @@ slowest wall's front had travelled by its date, within the perceptual floor.
 
 ## Where it is pinned
 
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_10x_s4` is its known-red row, which asserts that correct result
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_10x_s4` is its known-red row, which asserts that correct result
   (node 7's decision spec, decision 17). The invariant that finds the node is `find_unsoundness`'s clearance oracle in
   `tests/solve_invariants.h`.
 - No step row exists for this case, as upstream records it signalling (decisions 7 and 17). The node and its shortfall

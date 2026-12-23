@@ -108,13 +108,13 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_l_k2_s55433`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_l_k8_s47514`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k4_s7919`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k4_s47514`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k6_s15838`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k8_s63352`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k9_s63352`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s15838`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s23757`
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k10_s63352`
+- `skeleton.solve_sound_offedge_s55433.corpus.sweep_offedge_offedge_l_k2_s55433`
+- `skeleton.solve_sound_offedge_s47514.corpus.sweep_offedge_offedge_l_k8_s47514`
+- `skeleton.solve_sound_offedge_s7919.corpus.sweep_offedge_offedge_plus_k4_s7919`
+- `skeleton.solve_sound_offedge_s47514.corpus.sweep_offedge_offedge_plus_k4_s47514`
+- `skeleton.solve_sound_offedge_s15838.corpus.sweep_offedge_offedge_plus_k6_s15838`
+- `skeleton.solve_sound_offedge_s63352.corpus.sweep_offedge_offedge_plus_k8_s63352`
+- `skeleton.solve_sound_offedge_s63352.corpus.sweep_offedge_offedge_plus_k9_s63352`
+- `skeleton.solve_sound_offedge_s15838.corpus.sweep_offedge_offedge_plus_k10_s15838`
+- `skeleton.solve_sound_offedge_s23757.corpus.sweep_offedge_offedge_plus_k10_s23757`
+- `skeleton.solve_sound_offedge_s63352.corpus.sweep_offedge_offedge_plus_k10_s63352`

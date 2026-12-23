@@ -42,14 +42,14 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_2000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_40000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_50000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_60000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_300000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_400000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_500000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_70000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_80000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_90000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_100000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_2000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_40000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_50000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_60000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_300000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_400000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_500000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_70000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_80000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_90000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_100000000000`

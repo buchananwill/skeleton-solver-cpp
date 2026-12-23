@@ -193,10 +193,10 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.family.exhibits_fuzz_147`
-- `skeleton.solve_sound.family.exhibits_fuzz_138`
-- `skeleton.solve_sound.family.weighted_rosters_missing_edge_at_node_11`
-- `skeleton.solve_sound.family.weighted_rosters_premature_split_octagon`
-- `skeleton.solve_sound.family.weighted_rosters_premature_bisector_split_fails`
-- `skeleton.solve_sound.family.weighted_rosters_premature_bisector_split_passes`
-- `skeleton.solve_sound.family.weighted_rosters_slightly_deformed_peanut_1`
+- `skeleton.solve_sound_roster.family.exhibits_fuzz_147`
+- `skeleton.solve_sound_roster.family.exhibits_fuzz_138`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_missing_edge_at_node_11`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_split_octagon`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_fails`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_passes`
+- `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_slightly_deformed_peanut_1`

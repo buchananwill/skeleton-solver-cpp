@@ -81,4 +81,4 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.family.exhibits_collinear_samples`
+- `skeleton.solve_sound_roster.family.exhibits_collinear_samples`

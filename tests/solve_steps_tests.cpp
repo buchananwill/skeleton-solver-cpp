@@ -1,6 +1,5 @@
 // skeleton.solve_steps: a case whose bits are expectations solves to them, at every step (single-loop proof
 // decisions 7, 11, 12 and 13).
-#include "case_observation.h"
 #include "case_options.h"
 #include "case_solve.h"
 #include "finding_lines.h"
@@ -31,6 +30,7 @@
 #include <skeleton_solver_oracle/outcome_comparison.h>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -41,6 +41,8 @@ using skeleton_solver::stepped_solve_outcome;
 using skeleton_solver::stepped_solve_result;
 
 void add_step_row(listed_case const& listed);
+// The largest polygons of two sweeps, which stand in suites of their own (single-loop proof decision 16).
+[[nodiscard]] bool is_costly_to_step(listed_case const& listed);
 void check_step_row(listed_case const& listed);
 void check_repeated_solves(skeleton_solver_oracle::case_input const& input, stepped_solve_outcome const& outcome);
 // The stepped outcome with `plain` standing where its own result stands, so that one comparison reads both solves.
@@ -48,7 +50,6 @@ void check_repeated_solves(skeleton_solver_oracle::case_input const& input, step
                                                             skeleton_solver::solve_outcome plain);
 void check_last_snapshot(skeleton_solver_oracle::case_input const& input, stepped_solve_result const& solved);
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input);
-[[nodiscard]] std::vector<std::string> find_boundary_breaches(skeleton_solver_oracle::case_input const& input);
 }
 
 namespace skeleton_solver_tests
@@ -70,7 +71,19 @@ namespace skeleton_solver_tests::detail
 {
 void add_step_row(listed_case const& listed)
 {
-    add_test(make_row_name("solve_steps", listed), [listed] { check_step_row(listed); });
+    std::string_view const suite = is_costly_to_step(listed) ? "solve_steps_large" : "solve_steps";
+    add_test(make_row_name(suite, listed), [listed] { check_step_row(listed); });
+}
+
+bool is_costly_to_step(listed_case const& listed)
+{
+    std::string_view const name = listed.name.value;
+    bool const is_widest_jitter =
+        name.find("_plus_k9_") != std::string_view::npos || name.find("_plus_k10_") != std::string_view::npos;
+    // `regular_<sides>`, whose two-figure side counts order as text.
+    bool const is_many_sided = listed.id.value.starts_with("sweep_regular_")
+                               && name.size() == std::string_view{"regular_00"}.size() && name > "regular_48";
+    return is_widest_jitter || is_many_sided;
 }
 
 void check_step_row(listed_case const& listed)
@@ -130,17 +143,6 @@ void check_last_snapshot(skeleton_solver_oracle::case_input const& input, steppe
 
 void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_input const& input)
 {
-    std::optional<std::vector<std::string>> const differences = find_listed_trace_differences(listed, input);
-    if (!differences)
-    {
-        return;
-    }
-    expect_no_findings(*differences, "against the trace");
-    expect_no_findings(find_boundary_breaches(input), "the wavefront");
-}
-
-std::vector<std::string> find_boundary_breaches(skeleton_solver_oracle::case_input const& input)
-{
     std::vector<std::string> breaches;
     std::size_t boundary = 0;
     skeleton_solver::detail::step_observer const observer =
@@ -153,8 +155,13 @@ std::vector<std::string> find_boundary_breaches(skeleton_solver_oracle::case_inp
             }
             ++boundary;
         };
-    // The outcome is the stepped solve's, which the record is compared with.
-    static_cast<void>(observe_case(input, observer));
-    return breaches;
+    // One solve is read by both, against the trace and against W1 to W4.
+    std::optional<std::vector<std::string>> const differences = find_listed_trace_differences(listed, input, observer);
+    if (!differences)
+    {
+        return;
+    }
+    expect_no_findings(*differences, "against the trace");
+    expect_no_findings(breaches, "the wavefront");
 }
 }

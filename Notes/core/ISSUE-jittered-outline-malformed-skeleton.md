@@ -42,12 +42,12 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.corpus.sweep_offedge_offedge_plus_k7_s31676`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_1x_s1`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_1x_s2`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_1x_s5`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_1x_s6`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_3x_s2`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_3x_s3`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_3x_s6`
-- `skeleton.solve_sound.corpus.sweep_ladder_ladder_3x_s7`
+- `skeleton.solve_sound_offedge_s31676.corpus.sweep_offedge_offedge_plus_k7_s31676`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_1x_s1`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_1x_s2`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_1x_s5`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_1x_s6`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_3x_s2`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_3x_s3`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_3x_s6`
+- `skeleton.solve_sound_sweep_ladder.corpus.sweep_ladder_ladder_3x_s7`

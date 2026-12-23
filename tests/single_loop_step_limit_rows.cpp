@@ -49,7 +49,8 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
 
 void add_step_limit_row(listed_case const& listed)
 {
-    add_test("skeleton.single_loop.diff_07." + listed.id.value, [listed] { check_step_limit_row(listed); });
+    add_test(make_suite_name("single_loop_diff_07", listed) + "." + listed.id.value,
+             [listed] { check_step_limit_row(listed); });
 }
 
 void check_step_limit_row(listed_case const& listed)

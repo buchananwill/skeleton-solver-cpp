@@ -11,9 +11,9 @@ struct listed_case;
 void add_unwound_rows(std::vector<listed_case> const& listed);
 // `several_rings.<id>`: a holed roster case is refused at its first step, by name.
 void add_several_rings_rows(std::vector<listed_case> const& listed);
-// `invariants.<id>`: no double of the outcome is NaN, infinite or -0.
+// `skeleton.single_loop_invariants_<feature>.<id>`: no double of the outcome is NaN, infinite or -0.
 void add_invariant_rows(std::vector<listed_case> const& listed);
-// `diff_07.<id>` and `diff_07.exhausted`: the step limit.
+// `skeleton.single_loop_diff_07_<feature>.<id>` and `skeleton.single_loop.diff_07.exhausted`: the step limit.
 void add_step_limit_rows(std::vector<listed_case> const& listed);
 // `diff_67.regular_27` and `diff_70`.
 void add_named_deviation_rows(std::vector<listed_case> const& listed);

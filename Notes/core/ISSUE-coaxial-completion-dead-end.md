@@ -66,6 +66,6 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.corpus.single_offset_cross_junction`
-- `skeleton.solve_sound.corpus.sweep_corpus_corpus_0_000001_offset_cross_junction`
-- `skeleton.solve_sound.family.roster_reversed_single_offset_cross_junction`
+- `skeleton.solve_sound_roster.corpus.single_offset_cross_junction`
+- `skeleton.solve_sound_sweep_corpus.corpus.sweep_corpus_corpus_0_000001_offset_cross_junction`
+- `skeleton.solve_sound_roster_reversed.family.roster_reversed_single_offset_cross_junction`

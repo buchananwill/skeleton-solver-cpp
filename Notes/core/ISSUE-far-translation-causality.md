@@ -104,19 +104,19 @@ Each row asserts the correct result above and is a known red. It is predicted fr
 the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
 decides.
 
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_200000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_5000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_6000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_7000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_8000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_9000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_circle48_10000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_40000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_50000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_60000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_5000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_6000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_7000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_8000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_9000000000000`
-- `skeleton.solve_sound.corpus.sweep_fine_fine_rosette40_10000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_200000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_5000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_6000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_7000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_8000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_9000000000000`
+- `skeleton.solve_sound_sweep_fine_circle48.corpus.sweep_fine_fine_circle48_10000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_40000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_50000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_60000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_5000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_6000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_7000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_8000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_9000000000000`
+- `skeleton.solve_sound_sweep_fine_rosette40.corpus.sweep_fine_fine_rosette40_10000000000000`

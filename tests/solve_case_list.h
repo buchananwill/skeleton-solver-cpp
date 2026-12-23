@@ -46,6 +46,9 @@ struct listed_case
 [[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed);
 [[nodiscard]] std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id);
 [[nodiscard]] bool is_holed(case_shape shape);
-// `skeleton.<suite>.<corpus or family>.<id>`
+// `skeleton.<suite>_<feature>`, the feature being the part of the cases that keeps the suite inside the time limit
+// (single-loop proof decision 16).
+[[nodiscard]] std::string make_suite_name(std::string_view suite, listed_case const& listed);
+// `skeleton.<suite>_<feature>.<corpus or family>.<id>`
 [[nodiscard]] std::string make_row_name(std::string_view suite, listed_case const& listed);
 }

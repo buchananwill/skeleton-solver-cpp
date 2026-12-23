@@ -39,14 +39,19 @@ void add_boundary_differences(trace_comparison& comparison, skeleton_solver::det
 }
 
 std::vector<std::string> find_trace_differences(skeleton_solver_oracle::case_input const& input,
-                                                skeleton_solver_oracle::trace const& expected)
+                                                skeleton_solver_oracle::trace const& expected,
+                                                skeleton_solver::detail::step_observer const& also)
 {
     detail::trace_comparison comparison;
     skeleton_solver::detail::step_observer const observer =
-        [&comparison, &expected](skeleton_solver::detail::solver_state const& state,
-                                 std::span<skeleton_solver::detail::step_input const> inputs,
-                                 std::span<skeleton_solver::detail::step_failure_kind const> /*failures*/) {
+        [&comparison, &expected, &also](skeleton_solver::detail::solver_state const& state,
+                                        std::span<skeleton_solver::detail::step_input const> inputs,
+                                        std::span<skeleton_solver::detail::step_failure_kind const> failures) {
             detail::add_boundary_differences(comparison, state, inputs, expected);
+            if (also)
+            {
+                also(state, inputs, failures);
+            }
         };
     skeleton_solver::solve_outcome const outcome = detail::observe_case(input, observer);
     if (std::holds_alternative<skeleton_solver::input_refusal>(outcome))

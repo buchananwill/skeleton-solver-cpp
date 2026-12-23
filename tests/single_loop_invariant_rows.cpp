@@ -20,7 +20,8 @@ void add_invariant_rows(std::vector<listed_case> const& listed)
 {
     for (listed_case const& each : listed)
     {
-        add_test("skeleton.single_loop.invariants." + each.id.value, [each] { check_invariant_row(each); });
+        add_test(make_suite_name("single_loop_invariants", each) + "." + each.id.value,
+                 [each] { check_invariant_row(each); });
     }
 }
 
