@@ -52,4 +52,7 @@ struct flat_ring_plan
 [[nodiscard]] step_result<flat_ring_plan> find_flat_ring_plan(solver_state const& state, wavefront_ring const& ring,
                                                               layer_reading const& at,
                                                               std::span<vector2 const> polygon);
+// closeFlatRings: every candidate is tested before any is closed; gives the ids closed.
+[[nodiscard]] step_result<std::vector<edge_id>>
+close_flat_rings(solver_state& state, std::span<wavefront_ring const> rings, layer_reading const& at);
 }

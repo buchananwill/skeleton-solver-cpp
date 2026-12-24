@@ -17,3 +17,4 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::flat_ring_plan, ring, node
                              ridges);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_flat_ring_plan));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::close_flat_rings));
