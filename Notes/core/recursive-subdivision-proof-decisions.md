@@ -2,7 +2,7 @@
 title: "Recursive Subdivision Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-23
 part_of: [recursive-subdivision-decisions.md]
 depends_on: [offsets-faces-proof-decisions.md]

@@ -50,7 +50,7 @@ date: 2026-12-17
   canonicalisation, winding, loop tables and maps.
 - [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
   the order of work.
-- [Self-contact door](./self-contact-door-decisions.md): one unit, proposed, under SSC.D576: an outline whose every
+- [Self-contact door](./self-contact-door-decisions.md): one unit, approved, under SSC.D576: an outline whose every
   contact separates the outside is solved as upstream; the predicate, its open points and its tests.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
@@ -66,9 +66,9 @@ date: 2026-12-17
   with grouping and corner correction, and the measures.
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
-- [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, proposed: the driver over results, its
+- [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, approved: the driver over results, its
   levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
-- [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, proposed: the tree
+- [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, approved: the tree
   data and its size, the tests, the root-floor issue note and parity over whole trees.
 - [Holed solver](./holed-solver-decisions.md): node 8's spec, approved: steps of several rings, cross-ring merges,
   third fronts, flat rings, components, the named refusals and the holed guard.
