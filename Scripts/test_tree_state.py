@@ -4,6 +4,7 @@ Scripts/dev.py tooling` runs them.
 
 from __future__ import annotations
 
+import gate
 import programs
 import test_support
 import tree_state
@@ -54,3 +55,12 @@ class ReadTreeTest(test_support.ScratchDirectory):
         state = tree_state.read_tree(self.root, keeps)
         self.assertEqual(state.changes, ())
         self.assertIs(state.keeps, keeps)
+
+    def test_the_gate_s_reading_counts_an_uncompared_file_it_judges_and_only_that(self):
+        self.write("README.md", "a\n")
+        test_support.commit_all(self.root)
+        for flag, tag in (("--skip-worktree", "S"), ("--assume-unchanged", "h")):
+            with self.subTest(flag=flag):
+                programs.git(self.root, "update-index", flag, TRACKED, "README.md")
+                self.assertEqual(tree_state.read_tree(self.root, gate.is_judged).changes, (f"{tag}  {TRACKED}",))
+                programs.git(self.root, "update-index", flag.replace("--", "--no-"), TRACKED, "README.md")

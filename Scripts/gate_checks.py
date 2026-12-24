@@ -165,15 +165,18 @@ def smoke_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
 
 def unity_probe_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
     """The probe holds every library source, each straight after the pragma, as each source's guard restores the mode
-    it found and an unloosened source proves nothing (numeric decision 28). Its pragmas are read once it holds them."""
-    if found := unity_findings(root, listed, UNITY_PROBE, UNITY_PROBE_CHECK, "no build loosens the library's sources"):
+    it found and an unloosened source proves nothing (numeric decision 28). It lists both kinds of source at once."""
+    found = unity_findings(root, listed, UNITY_PROBE, UNITY_PROBE_CHECK, "no build loosens the library's sources")
+    if UNITY_PROBE not in listed:
         return found
-    code = scan(read_source(root / UNITY_PROBE)).uncommented  # which keeps the pragma's literal
-    directives = [each[0] for each in DIRECTIVE_WITH_CONTINUATIONS.finditer(code)]
+    source = scan(read_source(root / UNITY_PROBE))
+    directives = [each[0] for each in DIRECTIVE_WITH_CONTINUATIONS.finditer(source.uncommented)]  # keeps the literal
+    named = paths_included(UNITY_PROBE, [source.code])
     loosened = paths_included(UNITY_PROBE, [each for before, each in pairwise(directives)
                                             if is_same_directive(before, PROBE_LOOSENING)])
-    return [Finding(UNITY_PROBE, 1, UNITY_PROBE_CHECK, f"includes {name} with no {PROBE_LOOSENING} straight before")
-            for name in solver_files(listed, ".cpp") if name not in loosened]
+    return found + [Finding(UNITY_PROBE, 1, UNITY_PROBE_CHECK,
+                            f"includes {name} with no {PROBE_LOOSENING} straight before")
+                    for name in solver_files(listed, ".cpp") if name in named and name not in loosened]
 
 
 CHECKS: tuple[Callable[[Path, Sequence[str]], list[Finding]], ...] = (

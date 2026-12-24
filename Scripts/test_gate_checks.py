@@ -129,6 +129,11 @@ class UnityProbeTest(test_support.ScratchDirectory):
         self.assertEqual(len(found), 1)
         self.assertIn("includes solver/src/b.cpp", found[0])
 
+    def test_a_source_left_out_and_a_source_without_its_pragma_are_named_together_and_once_each(self):
+        self.assertEqual(self.messages('#include "a.cpp"\n'),
+                         ["does not include solver/src/b.cpp",
+                          f"includes solver/src/a.cpp with no {self.LOOSENING} straight before"])
+
     def test_a_pragma_that_a_comment_holds_or_a_line_between_separates_does_not_count(self):
         for before in (f"// {self.LOOSENING}\n", f"{self.LOOSENING}\n#include <cmath>\n"):
             with self.subTest(before=before):

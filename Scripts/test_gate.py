@@ -124,7 +124,7 @@ class MakeSnapshotTest(ScratchDirectory):
         self.assertFalse((snapshot / "README.md").exists())
         self.assertEqual((snapshot / "build" / "downloads" / "archive").read_text(encoding="utf-8"), "held\n")
         self.assertEqual(programs.git(snapshot, "ls-files").split(), [".gitignore", "CMakeLists.txt"])
-        self.assertEqual(tree_state.read_tree(snapshot, gate.is_judged).changes, ())
+        self.assertEqual(tree_state.read_tree(snapshot).changes, ())
         self.assertEqual(programs.git(snapshot, "rev-list", "--count", "HEAD").strip(), "1")
 
 
