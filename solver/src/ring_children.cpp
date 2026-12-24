@@ -25,7 +25,6 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] std::vector<edge_id> find_ids_outside(std::span<edge_id const> ids, std::span<edge_id const> excluded);
 [[nodiscard]] std::vector<wavefront_ring> find_unclosed_rings(std::span<wavefront_ring const> rings,
                                                               std::span<edge_id const> closed);
 [[nodiscard]] child_group make_component_group(ring_component const& component);
@@ -33,6 +32,8 @@ namespace skeleton_solver::detail
 layer_time find_layer_time(std::span<collision_event const> events)
 {
     arrival earliest = events.front().arrival;
+    // A loop, not `min_element` (node 7 47): the comparison computes on a double, which stays out of a standard
+    // algorithm.
     for (collision_event const& event : events.subspan(1))
     {
         if (compare_by_arrival(event.arrival, earliest) == arrival_order::earlier)
@@ -43,25 +44,26 @@ layer_time find_layer_time(std::span<collision_event const> events)
     return layer_time{get_time(earliest)};
 }
 
-step_result<std::vector<step_input>> find_children_of_several_rings(solver_state& state, step_input const& input,
-                                                                    std::span<collision_event const> events,
-                                                                    layer_births const& births)
+step_result<std::vector<step_input>> close_rings_into_children(solver_state& state, step_input const& input,
+                                                               std::span<collision_event const> events,
+                                                               layer_births const& births)
 {
     if (events.empty())
     {
         return step_failure_kind::no_final_event;
     }
-    layer_reading const at{.time = find_layer_time(events),
-                           .newborn = newborn_ids{find_ids_outside(births.outgoing, input.members)}};
-    std::vector<wavefront_ring> const left = find_rings_among(state, births.outgoing);
-    step_result<std::vector<edge_id>> const closing = close_flat_rings(state, left, at);
+    layer_reading const at{
+        .time = find_layer_time(events),
+        .newborn = newborn_ids{find_values_outside<edge_id>(births.outgoing, excluded_values<edge_id>{input.members})}};
+    std::vector<wavefront_ring> const remaining_rings = find_rings_among(state, births.outgoing);
+    step_result<std::vector<edge_id>> const closing = close_flat_rings(state, remaining_rings, at);
     if (std::holds_alternative<step_failure_kind>(closing))
     {
         return std::get<step_failure_kind>(closing);
     }
     auto const& closed = std::get<std::vector<edge_id>>(closing);
     step_result<std::vector<ring_component>> const components =
-        find_ring_components(state, find_unclosed_rings(left, closed), at);
+        find_ring_components(state, find_unclosed_rings(remaining_rings, closed), at);
     if (std::holds_alternative<step_failure_kind>(components))
     {
         return std::get<step_failure_kind>(components);
@@ -69,15 +71,8 @@ step_result<std::vector<step_input>> find_children_of_several_rings(solver_state
     std::vector<child_group> groups;
     std::ranges::transform(std::get<std::vector<ring_component>>(components), std::back_inserter(groups),
                            make_component_group);
-    return order_child_steps(groups, find_ids_outside(births.outgoing, closed), births.partitions);
-}
-
-std::vector<edge_id> find_ids_outside(std::span<edge_id const> ids, std::span<edge_id const> excluded)
-{
-    std::vector<edge_id> outside;
-    std::ranges::copy_if(ids, std::back_inserter(outside),
-                         [excluded](edge_id id) { return !contains_value(excluded, id); });
-    return outside;
+    return order_child_steps(groups, find_values_outside<edge_id>(births.outgoing, excluded_values<edge_id>{closed}),
+                             births.partitions);
 }
 
 // A ring is closed whole, so its first member answers for it; find_rings_among never gives an empty ring.

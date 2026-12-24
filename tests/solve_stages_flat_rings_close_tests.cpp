@@ -110,7 +110,7 @@ void expect_ended_where_they_stand(skeleton_solver::graph const& solved, std::ve
 // The base ring linked as one ring with m moved by `lift` off y = 2, read as the rings among its members.
 flat_layer make_lifted_layer(double lift)
 {
-    solver_state state = make_flat_state(make_base_walls(), make_flat_tolerances(default_floor));
+    solver_state state = make_base_state(default_floor);
     wavefront_ring const ring = add_base_members(state, {point(2, 2), point(5, 2 + lift), point(8, 2)});
     link_ring(state, list_ids(ring.value));
     std::vector<wavefront_ring> rings = skeleton_solver::detail::find_rings_among(state, ring.value);
@@ -170,7 +170,7 @@ void check_ridge_closing()
 // the bar; the first failure is named and the base ring is not closed.
 void check_refused_candidate()
 {
-    solver_state state = make_flat_state(make_base_walls(), make_flat_tolerances(default_floor));
+    solver_state state = make_base_state(default_floor);
     double const short_step = 3 * default_floor.value;
     std::vector<wavefront_ring> rings{
         add_base_members(state, {point(2, 2), point(5, 2), point(8, 2)}),
@@ -241,8 +241,7 @@ void check_accepted_ridge_parent()
 // flat ring is finite.
 void check_non_finite_node()
 {
-    solver_state state =
-        make_flat_state(make_base_walls(), make_flat_tolerances(perceptual_floor_length{positive_infinity}));
+    solver_state state = make_base_state(perceptual_floor_length{positive_infinity});
     node_id const distant = add_hand_node(state.graph, point(positive_infinity, 2));
     wavefront_ring const ring{
         {add_flat_member(state, distant, clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}),

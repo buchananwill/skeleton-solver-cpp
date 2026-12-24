@@ -74,6 +74,7 @@ make_newborn_reading(double time, skeleton_solver::detail::wavefront_ring const&
 [[nodiscard]] flat_scene make_flat_scene(skeleton_solver::detail::solver_state state,
                                          skeleton_solver::detail::wavefront_ring const& ring, double time);
 [[nodiscard]] std::vector<flat_wall> make_base_walls();
+[[nodiscard]] skeleton_solver::detail::solver_state make_base_state(skeleton_solver::perceptual_floor_length floor);
 // a {T1 | B}, m {T2 | T1} and b {B | T2}, of ids 5, 6 and 7, at the three positions.
 [[nodiscard]] skeleton_solver::detail::wavefront_ring
 add_base_members(skeleton_solver::detail::solver_state& state, std::array<skeleton_solver::vector2, 3> positions);
