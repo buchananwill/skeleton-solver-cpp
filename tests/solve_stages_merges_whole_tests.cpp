@@ -20,7 +20,6 @@
 #include <gtest/gtest.h>
 
 #include <optional>
-#include <string>
 #include <vector>
 
 namespace skeleton_solver_tests::detail

@@ -69,11 +69,13 @@ std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& laye
 std::vector<birth_token> bear_whole_merge_births(solver_state& state, layer_links& layer, whole_merge const& whole,
                                                  merge_termination const& at)
 {
-    bool const has_cut = whole.meeting.has_value() && whole.meeting->cut.has_value();
-    if (has_cut)
+    if (whole.meeting.has_value())
     {
-        return bear_merge_on_wall(state, layer, *whole.meeting->cut,
-                                  wall_meeting{.position = whole.merge.position, .source = at.node});
+        if (whole.meeting->cut.has_value())
+        {
+            return bear_merge_on_wall(state, layer, *whole.meeting->cut,
+                                      wall_meeting{.position = whole.merge.position, .source = at.node});
+        }
     }
     if (std::holds_alternative<cross_ring_runs>(whole.placement))
     {

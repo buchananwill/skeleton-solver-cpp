@@ -191,7 +191,7 @@ void check_seed_added_closing()
     ASSERT_EQ(solved.nodes.size(), added_node + 1);
     ASSERT_EQ(solved.edges.size(), 9U);
     expect_same_vector(solved.nodes[added_node].position, point(2, 2), "the added node");
-    int const added_number = static_cast<int>(added_node);
+    auto const added_number = static_cast<int>(added_node);
     EXPECT_EQ(target_of(solved, 4), added_number) << "p1";
     EXPECT_EQ(target_of(solved, 7), added_number) << "p2";
     EXPECT_FALSE(skeleton_solver::detail::get_interior_edge(solved, edge_id{4}).culled) << "p1";

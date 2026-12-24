@@ -109,7 +109,7 @@ flat_scene make_same_way_scene()
     return make_flat_scene(std::move(state), ring, 1);
 }
 
-// Two walls tilted 0.01 either way of the line from P (0, 0) to Q (1, 0), 0.02 from antiparallel, at the tilted floor;
+// Two walls tilted 0.01 either way of the line from P (0, 0) to Q (1, 0), 0.02 from antiparallel, at the tilted floor:
 // the two components are the cosine and sine of 0.01. A third wall, north, is the clockwise parent of a member at Q
 // that begins no segment.
 std::vector<flat_wall> make_tilted_walls()

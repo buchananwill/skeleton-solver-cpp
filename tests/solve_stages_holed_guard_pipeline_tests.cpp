@@ -81,7 +81,7 @@ void check_guard_leaves_the_graph_unchanged()
     skeleton_solver::stepped_solve_outcome const outcome =
         skeleton_solver::solve_skeleton_stepped(make_holed_square_outline(), make_holed_options(holes));
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome));
-    skeleton_solver::stepped_solve_result const& solved = std::get<skeleton_solver::stepped_solve_result>(outcome);
+    auto const& solved = std::get<skeleton_solver::stepped_solve_result>(outcome);
     ASSERT_FALSE(solved.snapshots.empty());
     expect_same_graph(solved.snapshots.back(), solved.result.graph);
 }

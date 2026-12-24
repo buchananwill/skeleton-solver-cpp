@@ -4,7 +4,6 @@
 #include "solver_state.h"
 #include "wavefront_member.h"
 
-#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/vector2.h>
 
 #include <vector>
