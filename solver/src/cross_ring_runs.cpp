@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <optional>
 #include <span>
@@ -20,14 +21,15 @@ namespace skeleton_solver::detail
 {
 [[nodiscard]] std::vector<edge_id> list_members(std::span<edge_id const> merge_edges);
 [[nodiscard]] bool is_ring_touched(wavefront_ring const& ring, std::span<edge_id const> members);
-[[nodiscard]] std::size_t count_placed(std::span<wavefront_ring const> touched, std::span<edge_id const> members);
+[[nodiscard]] std::size_t count_placed(std::span<std::reference_wrapper<wavefront_ring const> const> touched,
+                                       std::span<edge_id const> members);
 [[nodiscard]] std::optional<merge_run> find_partial_run(wavefront_ring const& ring, std::span<edge_id const> members);
 
 std::optional<cross_ring_runs> find_cross_ring_runs(std::span<wavefront_ring const> rings,
                                                     std::span<edge_id const> merge_edges)
 {
     std::vector<edge_id> const members = list_members(merge_edges);
-    std::vector<wavefront_ring> touched;
+    std::vector<std::reference_wrapper<wavefront_ring const>> touched;
     std::ranges::copy_if(rings, std::back_inserter(touched),
                          [&members](wavefront_ring const& ring) { return is_ring_touched(ring, members); });
     bool const is_every_member_on_two_rings = touched.size() == 2 && count_placed(touched, members) == members.size();
@@ -35,8 +37,8 @@ std::optional<cross_ring_runs> find_cross_ring_runs(std::span<wavefront_ring con
     {
         return std::nullopt;
     }
-    std::optional<merge_run> first = find_partial_run(touched[0], members);
-    std::optional<merge_run> second = find_partial_run(touched[1], members);
+    std::optional<merge_run> first = find_partial_run(touched[0].get(), members);
+    std::optional<merge_run> second = find_partial_run(touched[1].get(), members);
     bool const is_one_partial_run_on_each = first.has_value() && second.has_value();
     if (!is_one_partial_run_on_each)
     {
@@ -51,26 +53,24 @@ std::vector<edge_id> list_members(std::span<edge_id const> merge_edges)
     std::vector<edge_id> members;
     for (edge_id const edge : merge_edges)
     {
-        if (!contains_value(members, edge))
-        {
-            members.push_back(edge);
-        }
+        append_if_absent(members, edge);
     }
     return members;
 }
 
 bool is_ring_touched(wavefront_ring const& ring, std::span<edge_id const> members)
 {
-    return std::ranges::any_of(ring.value, [members](edge_id edge) { return contains_value(members, edge); });
+    return std::ranges::any_of(ring.value, is_member_of<edge_id>{.members = members});
 }
 
-std::size_t count_placed(std::span<wavefront_ring const> touched, std::span<edge_id const> members)
+std::size_t count_placed(std::span<std::reference_wrapper<wavefront_ring const> const> touched,
+                         std::span<edge_id const> members)
 {
     std::size_t placed = 0;
     for (wavefront_ring const& ring : touched)
     {
-        placed += static_cast<std::size_t>(
-            std::ranges::count_if(ring.value, [members](edge_id edge) { return contains_value(members, edge); }));
+        placed +=
+            static_cast<std::size_t>(std::ranges::count_if(ring.value, is_member_of<edge_id>{.members = members}));
     }
     return placed;
 }

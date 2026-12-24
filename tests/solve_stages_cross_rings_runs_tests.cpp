@@ -79,6 +79,7 @@ void add_cross_ring_run_rows()
          .rings = two_rings,
          .edges = merge_edge_numbers{{20, 21}},
          .expected = std::nullopt},
+        {.name = "merge_with_no_edges", .rings = two_rings, .edges = merge_edge_numbers{}, .expected = std::nullopt},
         {.name = "arrival_on_no_ring",
          .rings = two_rings,
          .edges = merge_edge_numbers{{5, 9, 20}},

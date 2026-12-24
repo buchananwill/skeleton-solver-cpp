@@ -7335,6 +7335,7 @@ skeleton.solve_stages.cross_rings.runs.whole_first_ring_run
 skeleton.solve_stages.cross_rings.runs.whole_second_ring_run
 skeleton.solve_stages.cross_rings.runs.merge_on_one_ring
 skeleton.solve_stages.cross_rings.runs.merge_on_no_ring
+skeleton.solve_stages.cross_rings.runs.merge_with_no_edges
 skeleton.solve_stages.cross_rings.runs.arrival_on_no_ring
 skeleton.solve_stages.driver.drive.rectangle_takes_a_layer_and_then_a_pair
 skeleton.solve_stages.driver.drive.limit_of_one_step_stops_after_it
