@@ -7,6 +7,7 @@
 #include "step_failure.h"
 #include "wavefront_member.h"
 
+#include <cstddef>
 #include <span>
 #include <vector>
 
@@ -17,6 +18,8 @@ struct layer_reading;
 struct solver_state;
 
 using plan_node = strong_value<struct plan_node_tag, int>; // an index into a plan's nodes
+[[nodiscard]] std::size_t to_node_index(plan_node node);
+[[nodiscard]] plan_node to_plan_node(std::size_t index);
 
 // FlatStretch: a stretch between two plan nodes, covered once each way (SSC.D327).
 struct flat_stretch

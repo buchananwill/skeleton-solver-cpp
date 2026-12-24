@@ -63,6 +63,7 @@ add_library(skeleton_solver_core STATIC
     src/vertex_event.cpp
     src/whole_events.cpp
     src/flat_rings.cpp
+    src/flat_ring_closing.cpp
     src/layer.cpp
     src/layer_resolution.cpp
     src/unaccepted_edges.cpp

@@ -9,4 +9,5 @@
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::create_collisions));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::select_layer_window));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::handle_collision_event));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::end_edge_at_position));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::is_split_event));

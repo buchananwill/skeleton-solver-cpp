@@ -355,7 +355,7 @@ DECLARED: tuple[Waiver, ...] = (
     Waiver("solver/src/flat_rings.cpp", "readability-use-anyofallof",
            "for (front_span const tested : segments)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/flat_rings.cpp", "readability-use-anyofallof",
-           "for (std::vector<front_span> const& covers : pairs)", PREDICATE_ON_DOUBLE_REASON),
+           "for (flat_stretch const covered : stretches)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/flat_rings.cpp", "readability-use-anyofallof",
            "for (flat_stretch const stretch : stretches)", PREDICATE_ON_DOUBLE_REASON),
     Waiver("solver/src/flat_rings.cpp", "readability-use-anyofallof",

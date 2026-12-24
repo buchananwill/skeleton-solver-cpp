@@ -38,7 +38,6 @@ struct far_walls
     widdershins_parent_id widdershins;
 };
 
-[[nodiscard]] step_result<node_id> end_edge_at_position(solver_state& state, edge_id ending, vector2 position);
 [[nodiscard]] std::array<bisection, 2> make_instigator_bisections(graph const& solved, resolution_site site,
                                                                   far_walls beyond);
 [[nodiscard]] step_result<std::vector<birth_token>> bear_collapse(solver_state& state, layer_links& layer,
