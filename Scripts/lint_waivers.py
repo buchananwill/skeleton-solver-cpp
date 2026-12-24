@@ -33,7 +33,13 @@ DELETER_REASON = (
     "pointer type and no form of CPS.R73 can stand in for it."
 )
 
-UNSEEN_ASSERTION_RESULT = "the check does not see through GoogleTest's AssertionResult."
+STD_ARRAY_ITERATOR_REASON = (
+    "A bare `auto const` is the project's form for a found iterator: over a std::array the `auto const*` the check "
+    "asks for does not compile with MSVC, whose iterator is a class, and a spelled `std::ranges::iterator_t<...>` "
+    "draws modernize-use-auto (SSC.D544)."
+)
+
+UNSEEN_ASSERTION_RESULT ="the check does not see through GoogleTest's AssertionResult."
 
 UNFOLLOWED_NAMED_CONDITION = "the check does not follow the named condition."
 
@@ -164,6 +170,9 @@ DECLARED: tuple[Waiver, ...] = (
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
            linux_only=True),
+    Waiver("demo/document/src/record_words.cpp", "readability-qualified-auto",
+           "auto const found = std::ranges::find(winding_policies, word, spell_winding);",
+           STD_ARRAY_ITERATOR_REASON, linux_only=True),
     Waiver("tests/headless_demo_tests.cpp", "bugprone-unchecked-optional-access",
            "check_loops_inside(*view, drawn.loops);",
            after_assertion("ASSERT_TRUE(view.has_value())"), linux_only=True),
@@ -334,5 +343,8 @@ DECLARED: tuple[Waiver, ...] = (
            "return is_split ? *std::get<std::optional<collision_event>>(actual) : collision_event{};",
            "`is_split` is true only where the variant holds the optional and `has_value()` holds, and the ternary "
            "reads the value only when `is_split` is true; " + UNFOLLOWED_NAMED_CONDITION, linux_only=True),
+    Waiver("tools/oracle_reader/src/index_entry.cpp", "readability-qualified-auto",
+           "auto const named =",
+           STD_ARRAY_ITERATOR_REASON, linux_only=True),
 )
 WAIVERS = waivers_on_host(DECLARED, hosts.LINT.applies_linux_only_waivers)

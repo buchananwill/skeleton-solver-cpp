@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <array>
 #include <optional>
-#include <ranges>
 #include <string_view>
 
 namespace skeleton_solver_demo::detail
@@ -28,8 +27,7 @@ std::string_view spell_winding(skeleton_solver::winding_policy policy)
 
 std::optional<skeleton_solver::winding_policy> find_winding(std::string_view word)
 {
-    std::ranges::iterator_t<decltype(winding_policies)> const found =
-        std::ranges::find(winding_policies, word, spell_winding);
+    auto const found = std::ranges::find(winding_policies, word, spell_winding);
     if (found == winding_policies.end())
     {
         return std::nullopt;
