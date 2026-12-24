@@ -327,6 +327,18 @@ spent worktrees (SSC.D265).
     this shape. Spikes stay `outline_touches_itself`.
   - Still to test: that opposite winding side by side always means a true crossing, the lead's reasoning, over the 600
     crossing shapes.
+- **584. The user, 2026-12-24: The user, 2026-12-24: three rulings. Node 11's question 5 is ruled as recommended: one
+  issue note, `ISSUE-root-floor-reconciliation.md`, with proof 13's rows. The Opus audit owed by SSC.D566 and SSC.D568
+  will run in another workspace. A new public `refusal_kind` before the first release carries no weight as a cost.** The
+  user's words: "it would normally but we're not at release yet so don't sweat it", "Opus audit will happen in another
+  workspace" and "Q5 A".
+  - Question 5's rows: `near_flat_rectangle_drift` and `seed_15838_drift`, red by inference, and
+    `floor_monotone_demo_floor`, red or green as its first run shows; the sliver-ratio table is the note's condition
+    with no row.
+  - The door unit keeps its one changelog line, as `CLAUDE.md` and every API change so far have it, with no further
+    ceremony.
+  - This workspace's audits (SSC.D572) stand as recorded, their Opus requirement unmet here and owed there before a
+    merge to main. The spec's §5 takes question 5 when node 11's questions are all ruled.
 
 ## Findings
 
