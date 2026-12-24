@@ -182,6 +182,8 @@ spent worktrees (SSC.D265).
 35. **The node 8 units file's H1 item 2 and H4 item 2 name tests renamed or split in the wave**
     (`check_only_several_rings_is_a_refusal`, `solve_stages_third_fronts_tests.cpp`). Correct them when the file is next
     touched.
+36. **For the user: the project has no Python style skill.** The tooling fix's style reviewer held 30 findings on Python
+    to `low-entropy-design` alone (SSC.D582). Whether one is wanted is the user's.
 
 ## Decisions
 
@@ -269,6 +271,62 @@ spent worktrees (SSC.D265).
     the stop at 1% of the uniform grid: recursion §5 question 1's recommendation.
   - The test between the two kinds, sub-loops of opposite or alike winding, is the lead's reading and has not been run
     as a predicate; several contacts and contact within the floor are unspecified. The unit's spec amendment fixes them.
+- **577. The user, 2026-12-24: The user, 2026-12-24: node 11's question 2 is ruled as recommended: a non-finite root is
+  refused as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range` before any node exists, and
+  the drift is +0 where the area is 0 (DIFF-72).** The user's words: "I agree A. 'Outlandish' is exactly how I was about
+  to describe them."
+  - Measured on upstream at the pin, Node 22.24: drift is 0 on squares to side 2^511, and NaN at 2^513, at 2^1000, on a
+    NaN or infinite vertex and on three coincident points.
+  - Accepted with it: sides between 2^500 and 2^512 solve upstream and are refused here, and a square of side 2^600
+    solves plainly under DIFF-68 but cannot be subdivided. The refusal is named. That none of the corpus is near 2^500
+    is inferred, not measured.
+  - The spec's §5 takes this when node 11's questions are all ruled; the contact door's amendment touches only
+    question 1.
+- **578. The tooling audit fix's readings stand: a `verify` or `gate` run on a tree that is not clean at both ends of
+  one commit ends `INCOMPLETE`, never `PASS`, and `FAIL` outranks it; tooling stays on the live repository with the
+  paths it reads joining that judgement (foundation 26); the new `source-unity-probe` check closes SSC.F156's item.** No
+  check failed in such a run, but it cannot claim one clean commit. Its review loop follows, it closes on `verify` and
+  `viewer check`, and `CLAUDE.md`'s two rows go to the user with the wording drafted at its merge. Five points need the
+  Windows run: `gate.run`'s verdict, `check_cited_rows` reading the snapshot, `compile_entry`'s MSVC path,
+  `prove_wrong_hash`'s words on Visual Studio's CMake, and the snapshot's inner `verify all`.
+- **579. The solver audit fixes' review is ruled: the unconfirmed F1, no row with a first newborn's source away from the
+  seed in `flat_ring_closing.cpp`, is upheld and goes to the reviser, who may rebut it if both arms cannot differ; every
+  other finding of both reports stands, F1's three-way split of `solve_stages_flat_rings_tests.cpp` among them.** The
+  safety reviewer's hand traces confirm each new row answers its audit finding and could fail, and F9's NaN ring of four
+  reads as a crossing in upstream too.
+- **580. The user, 2026-12-24: The user, 2026-12-24: node 11's question 3 is ruled as recommended: per-node digests over
+  the grid with values for 14 small trees, about 3.5 MB, agreed up to 5 MB, above which the size returns to the user
+  before it is committed.** The user's words: "A is fine. Now this project is traversing between workspaces regularly,
+  the cost of re-generable data goes up."
+  - The lead takes the user's reason as a standing weight on oracle data: while work crosses workspaces by bundle, data
+    an export can regenerate is costlier to commit.
+  - The 3.5 MB is an estimate with nothing exported. The spec's 31,693 nodes include the 720 roots, by the lead's census
+    at the pin (SSC.F160), so its 32,400 is about 2% high and changes nothing.
+  - The spec's §5 takes this when node 11's questions are all ruled.
+- **581. The user, 2026-12-24: The user, 2026-12-24: node 11's question 4 is ruled as recommended: the spec's
+  `depends_on` names node 10 alone, so its driver, data and demos may start before node 8 lands, and completion waits on
+  node 8 by decision 39.** The user's words: "A." The spec's §5 takes this when node 11's questions are all ruled.
+- **582. The tooling audit fix's cycle-1 reviews stand as reported, 30 style and 7 safety, with no unconfirmed finding,
+  and go to a fresh implementer, who may rebut; that the project has no Python style skill is raised as an open item for
+  the user, and the Python is held meanwhile to `low-entropy-design` and `spec-fidelity`.** The safety reviewer found no
+  case of INCOMPLETE on a run that should pass, `tooling` ended PASS with 819 run and 92 skipped on 4ec870a, no picture
+  byte changes through `find_heading`, and `does not match expected value` appears on CMake 3.28 and 3.31.6 on Linux,
+  not the Windows build.
+- **583. The user, 2026-12-24: The user, 2026-12-24: a loop crossing itself exactly at a vertex, whose lobes wind
+  oppositely side by side, is refused by a dedicated kind, `ambivalent_winding_order`: the library returns it to the
+  caller to say what they intend.** The user's words: "Return-to-sender, i.e. refuse and ask the user what they intend,
+  seems to me like the most rigorous. Depending on the context it could be valid to take the first path, solving both
+  and returning with a warning, but I'd reject that policy from a hot path, like a real-time GUI. It needs a dedicated
+  refusal message though."
+  - The shape has three readings: both lobes, the clockwise lobe alone, or a mistake (upstream does not recognise it:
+    incomplete with `step-failure`). It therefore carries no failing test, since no one result is correct.
+  - Solving both lobes with a warning is only ever a policy the caller opts into, at node 13's sanitiser, and never a
+    default on a hot path.
+  - A new public `refusal_kind` is an API change, tracked in `solver/CHANGELOG.md` and the door spec's unit. This
+    supersedes the lead's proposal to rename it `self_intersecting`, and the door spec's `outline_touches_itself` for
+    this shape. Spikes stay `outline_touches_itself`.
+  - Still to test: that opposite winding side by side always means a true crossing, the lead's reasoning, over the 600
+    crossing shapes.
 
 ## Findings
 
@@ -323,3 +381,17 @@ spent worktrees (SSC.D265).
     throw when no terminal rung applies, and why some shapes reach it was not traced.
   - Limits as SSC.F162: star-shaped, unweighted, one contact, maximum offset rather than skeletons compared, and this
     library's solver not run. Joining the pieces' graphs at the contact was not tried.
+- **F164. The lead's winding test of SSC.D576 is not sufficient: a loop crossing itself exactly at a vertex has two
+  side-by-side lobes of opposite winding, `find_first_crossing` forgives it as an endpoint touch, and all 600 such
+  shapes are incomplete on upstream.** (the spec writer's scratch runs of upstream at the pin on Node 22.24, a0bfe15 on
+  docs/contact-door, checked against its report by the lead, 2026-12-24) Failing case: (0,0) (0,-10) (-10,-10) (-10,0)
+  (0,0) (4,1) (4,4) (1,4). The draft adds a nesting condition: both sub-rings have area, their winding is opposite, and
+  the lesser ring's vertex farthest from the contact lies inside the greater.
+  - With it and every contact of a loop required to separate, the rule opens 2,800 of 2,800 exact outside contacts and
+    1,595 of 1,600 gaps within the floor, all clean on upstream, and refuses all 3,000 pinch, spike and crossing shapes;
+    460 of those solve clean upstream and stay refused, the cure's concern.
+  - Testing the first contact alone would open 159 of 300 mixed loops, 83 of which fail.
+  - Weighted keyholes: 544 of 600 clean, and all 56 failures also fail opened, so the contact is not their cause.
+    Reversed keyholes under `as_given`: 0 of 400 clean, and 0 of 200 opened, likewise.
+  - Limits: completeness and maximum offset compared, not skeletons; this library's solver not run. Notch tips within
+    the floor of a wall stay refused though 800 of 800 are clean upstream.
