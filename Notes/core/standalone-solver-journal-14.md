@@ -233,6 +233,11 @@ spent worktrees (SSC.D265).
   - Not reached, as each report states: nothing was executed; older helpers the new units call were taken as ported;
     several tooling test files had only a scan, and waiver reasons were checked in part. The reports stay in Saved/
     under the audit worktrees, and are copied out before those are retired (SSC.D265).
+- **573. H9's safety review: its unconfirmed F2, that H9 has no row for a third front attached only on several rings, is
+  ruled out for H9 and that row moves to H12.** The condition is upstream's `rings.length > 1` at the call in
+  `resolve_layer_events`, which is H12's; H9's function has no ring count to test. The units file's H12 now names the
+  row. Every other finding of H9's two cycle-1 reports stands as reported, and the omitted `rings.length > 1` before
+  `find_cross_ring_runs` stands, the reviewer having traced it to no change.
 
 ## Findings
 

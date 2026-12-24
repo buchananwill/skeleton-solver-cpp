@@ -443,7 +443,8 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    settled with
    no ring closed for the flat rows; and that with every flat ring closed for the component rows. A hand-written join
    and divide through
-   `handle_layer`.
+   `handle_layer`. That `attach_third_fronts` runs on several rings and not on one, since the condition stands at this
+   unit's call (SSC.D573).
 6. **Questions:** none.
 
 ## Unit H13: The driver's branch
