@@ -13,7 +13,7 @@ The route to the [vision](./standalone-solver-vision.md), within the [scope spec
 Each node gets its own decision spec before code is written. The order is an estimate and binds nothing.
 
 It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug.
-**Nodes 13 to 18 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
+**Nodes 13 to 19 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
 faster. Node 18's measuring may start before parity (SSC.D415), and its changes follow the first release, node 17
 (SSC.D438).
 
@@ -106,10 +106,10 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
     *Exit:* a blank Godot project loads the package and, run headless in the local gate, gets the goldens' bits.
 
 17. **First release.** An install and package config, a guide to vendoring `solver/` and to updating a vendored copy, API
-    documentation and the Godot package, released below 1.0 under the versioning policy. Wrapping for Unreal happens
-    downstream, outside this repository.
-    *Exit:* an outside CMake project, a bare copy of `solver/` and a blank Godot project each consume a tagged release
-    and report its version, and the library covers every capability listed in node 2.
+    documentation and the Godot and Bevy packages, released below 1.0 under the versioning policy. Wrapping for Unreal
+    happens downstream, outside this repository.
+    *Exit:* an outside CMake project, a bare copy of `solver/`, a blank Godot project and a blank Bevy project each
+    consume a tagged release and report its version, and the library covers every capability listed in node 2.
 
 18. **Performance** (SSC.D413). A baseline audit times the main sections of the library, and an operational analysis
     gives each timing an expected lower bound to compare it with. Four studies then propose: what determinism costs and
@@ -120,6 +120,11 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
     does not wait for this node (SSC.D438), and each is ruled before it is made.
     *Exit:* every section has a measured time beside its lower bound on clang and MSVC, every proposal of the four
     studies has a ruling, and every approved change has merged with its effect on output proved or recorded.
+
+19. **Bevy package** (SSC.D389, SSC.D589). A crate over `solver/` through the hand-written C interface, adopting and
+    widening the spike's crate, with a lint scope, a `dev.py` operation, a pinned Rust version and vendorable paths in
+    `build.rs`. Numbered last so that no citation moves; node 17 waits on it.
+    *Exit:* a blank Bevy project consumes the package and, run headless in the local gate, gets the goldens' bits.
 
 ## Spikes
 
@@ -172,8 +177,9 @@ so it cannot show nodes without one.
 | 14 | Hardening | None | Not started. | Node 12. |
 | 15 | Parcels | None | Not started. | Node 12. |
 | 16 | Godot package | None | Not started. | Node 12. |
-| 17 | First release | None | Not started. | Nodes 13 to 16. |
+| 17 | First release | None | Not started. | Nodes 13 to 16, and 19. |
 | 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (approved) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | Measuring the numeric and boundary code waits on no node, single-loop whole solves are timed provisionally after node 7, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 17 (SSC.D442). |
+| 19 | Bevy package | None | The spike's crate is on `feature/bevy-spike`, unmerged, and covers numeric and boundary (SSC.D389). | Node 12, by roadmap order. |
 
 ## Units of the live nodes
 

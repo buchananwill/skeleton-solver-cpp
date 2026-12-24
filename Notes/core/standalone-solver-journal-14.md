@@ -376,6 +376,13 @@ spent worktrees (SSC.D265).
     sweep with door 25's 800 of 800.
   - The door spec returns to `proposed` until the lead approves the amendment; no code has been written for it. Node
     11's specs stay approved.
+- **589. The user, 2026-12-24: The user, 2026-12-24: the roadmap gains node 19, the Bevy package, and node 17, the first
+  release, waits on it.** The user's words: "yes to both questions". The vision says the project releases with Godot and
+  Bevy bindings (SSC.D389) and the roadmap had carried Bevy only as a finished spike, an omission on the lead's side. It
+  takes the last number so that no citation moves; the order binds nothing. Its exit: a blank Bevy project consumes the
+  package and, run headless in the local gate, gets the goldens' bits.
+  - On this host: cargo 1.97.1 and Godot 4.4.1 are present, neither in the toolchain lock; no godot-cpp build has been
+    tried and its licence is unconfirmed (SSC.F28).
 
 ## Findings
 

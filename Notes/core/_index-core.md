@@ -13,7 +13,7 @@ date: 2026-12-17
   decisions.
 - [Standalone solver versioning](./standalone-solver-versioning-decisions.md): the scope spec's component, split from it:
   what a version promises and what counts as a change.
-- [Standalone solver roadmap](./standalone-solver-roadmap.md): the eighteen nodes: foundation to parity, then
+- [Standalone solver roadmap](./standalone-solver-roadmap.md): the nineteen nodes: foundation to parity, then
   hardening, packaging, the first release and performance.
 - [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
   the one command and the local gate.
