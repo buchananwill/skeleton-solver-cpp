@@ -147,7 +147,7 @@ tests/oracle/solve/index.txt
    names a deviation and judges nothing else.
 5. **The export fails unless the data proves itself**:
    - each case passes node 3's assertions and proofs, and none meets an outline predicate of DIFF-02, DIFF-03 or
-     DIFF-66, a contact with `contact_separating` not being one (SSC.D576);
+     DIFF-66, a contact with `contact_open` not being one (SSC.D576, SSC.D588);
    - no single-loop input at any boundary, the corpus's included, is a step of several rings, by upstream's
      `ringsOfWavefront` observed at that boundary;
    - every block of upstream's functions that node 7 ports is observed reached, by the block coverage node 5's exporter
