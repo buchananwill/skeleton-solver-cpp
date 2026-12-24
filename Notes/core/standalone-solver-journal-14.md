@@ -392,6 +392,12 @@ spent worktrees (SSC.D265).
   its tests.
   - **AMENDED by decision SSC.D590:** the citation of SSC.D584 is wrong: the user approved this review in conversation
     on 2026-12-24, and no entry records it but this one.
+- **591. The lead approves the self-contact door's amended spec, under the roadmap rule, with `exact_contact_bar` at 4
+  units of roundoff, the sector test for a tip past the wall, and `ISSUE-window-box-gap-band.md` with its two red
+  rows.** `low-entropy-design` was read for this spec. The turn between two refusing kinds at exactly 1.00 floors and
+  the translated limit are accepted as door 52 states them: neither changes whether a shape solves in a way upstream
+  would not, and a cure for either is a second tolerance. The door's merge waits on SSC.D528, and it moves
+  `near_contact_below_1` and `_2` to `contact_open` with the export. The user may still overrule these two points.
 
 ## Findings
 
@@ -485,3 +491,21 @@ spent worktrees (SSC.D265).
   - The band is unexplained and was not traced. The spec's 800 of 800 (door 25) did not show it, though its gaps of 0.01
     to 0.9 floors may not land in it: the gap's measure and scale differ between the two scripts, and this was not
     reconciled.
+- **F167. The near-contact failure band of SSC.F166 is the space between two upstream bars, `HELD_SIMULTANEITY_WINDOW`
+  and `ARITHMETIC_SAME_POINT_BOX`: a perpendicular gap in unit space from 1e-8 to under 2e-8.** (the spec writer's
+  scratch runs and moved bars on a copy of upstream at the pin, Node 22.24, 3a04612 on docs/contact-door, 2026-12-24) It
+  fails 770 of 780 at 1.02e-8 and 0 of 780 at both 9.8e-9 and 2e-8, and follows unit space under scaling. Raising the
+  window to 1e-7 or lowering the box to 1e-9 removes it; the other two 1e-8 bars change nothing.
+  - The mechanism is inferred, not watched step by step: events between the edges fall in separate layers, and
+    `findOrAddNode` still joins the later one to the tip's node. Why the bottom edge reads the perpendicular gap is not
+    derived. Keyholes show 0 of 100 failures at each of ten gaps; other near contacts were not swept.
+  - SSC.F166's sweep and door 25's 800 of 800 are reconciled: the latter stopped just under the band.
+  - Exact contact is a least distance of at most 4 units of roundoff on the prepared ring in unit space, as an oblique
+    wall has no exact midpoint: a tip short by under 1 unit is clean 4,348 of 4,681, by 1 to 2 units 4,270 of 4,276, by
+    2 or more all 12,130.
+  - A tip past the wall is told from one short of it by which side of the other branch the contact point lies: past is 0
+    clean of 1,400, and overlapping waists and bridges 0 of 1,200.
+  - Outside the band, every shape the door solves at unit weight and `normalise` is clean on upstream, 8,195 of 8,195,
+    and no shape's kind turned in 12 views. Limits: a waist overlapping by 1.00 floors to within rounding turns between
+    two refusing kinds, 531 and 514 views; and notch tips translated by 1e6 have no exact contact to read, 134 refused
+    and 66 following upstream of 200. This library's solver has not run any of these.
