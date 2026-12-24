@@ -10,11 +10,13 @@ SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::layer_links, births, clock
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::split_strike, instigator, segment, position);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::merge_gap, last_arrival, first_departure, clockwise_wall,
                              widdershins_wall);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::wall_cut, gap, segment, position);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_pair_collapse));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_vertex_to_vertex));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_split));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_merge_gap));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_merge_gap_on_wall));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::link_birth));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::measure_partition_arc));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_births_closed_at_one_node));

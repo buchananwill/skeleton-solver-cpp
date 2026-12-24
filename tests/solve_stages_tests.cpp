@@ -46,14 +46,25 @@ void add_solve_stages_tests()
     detail::add_layer_link_split_rows();
     detail::add_layer_link_strike_rows();
     detail::add_layer_link_partition_rows();
+    detail::add_third_front_link_rows();
     detail::add_merge_run_rows();
     detail::add_merge_bear_rows();
     detail::add_whole_event_rows();
+    detail::add_cross_ring_run_rows();
+    detail::add_third_front_find_rows();
+    detail::add_third_front_facing_rows();
+    detail::add_third_front_bear_rows();
+    detail::add_layer_refusal_rows();
+    detail::add_flat_ring_rows();
+    detail::add_flat_ring_close_rows();
     detail::add_layer_rows();
     detail::add_driver_solve_rows();
     detail::add_driver_step_rows();
+    detail::add_refusal_rows();
     detail::add_pipeline_rows();
     detail::add_summary_rows();
     detail::add_public_doubles_rows();
+    detail::add_component_rows();
+    detail::add_holed_guard_rows();
 }
 }

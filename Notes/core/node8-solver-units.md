@@ -252,8 +252,9 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 
 ## Unit H5: Ring components
 
-1. **Delivers** all of `ring_components.h`: `layer_time`, `newborn_ids`, `layer_reading`, `ring_area`, `ring_component`,
-   `find_wavefront_vertex`, `find_ring_polygon`, `measure_ring_area` and `find_ring_components`.
+1. **Delivers** all of `ring_components.h`: `layer_time`, `newborn_ids`, `layer_reading`, `measured_ring` (§1's
+   `ring_area` renamed by SSC.D562), `ring_component`, `find_wavefront_vertex`, `find_ring_polygon`, `measure_ring_area`
+   and `find_ring_components`.
    - Decisions: node 8 24, 25, 31 to 34, and the four kinds of 7's last row.
    - Upstream: all of `ring-components.ts`; `solver-context.ts` `wavefrontVertexAt`.
 2. **Files.** New `solver/src/ring_components.{h,cpp}` (probed), `tests/solve_stages_components_tests.cpp`,

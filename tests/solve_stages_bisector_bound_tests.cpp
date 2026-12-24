@@ -55,7 +55,6 @@ void check_bound(bisector_bound_row const& row);
 [[nodiscard]] solver_state make_state_with_earlier_later_wall();
 [[nodiscard]] bisector_bound_row make_nan_source_offset_row();
 [[nodiscard]] solver_state make_state_with_node_at(solver_state scene, node_id node, vector2 position);
-[[nodiscard]] solver_state make_state_with_wall_basis(solver_state scene, exterior_id wall, vector2 basis);
 [[nodiscard]] solver_state make_state_with_wall_ends(solver_state scene, exterior_id wall, node_id source,
                                                      node_id target);
 
@@ -201,12 +200,6 @@ solver_state make_state_with_earlier_later_wall()
 solver_state make_state_with_node_at(solver_state scene, node_id node, vector2 position)
 {
     get_node(scene.graph, node).position = position;
-    return scene;
-}
-
-solver_state make_state_with_wall_basis(solver_state scene, exterior_id wall, vector2 basis)
-{
-    scene.graph = make_scene_with_wall_basis(std::move(scene.graph), wall, basis);
     return scene;
 }
 

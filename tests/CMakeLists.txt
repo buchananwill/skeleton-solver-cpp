@@ -136,11 +136,24 @@ add_executable(skeleton_solver_tests
     solve_stages_layer_links_strike_tests.cpp
     solve_stages_layer_links_partition_tests.cpp
     solve_stages_layer_links_pun_checks.cpp
+    solve_stages_third_fronts_link_tests.cpp
     solve_stages_merge_states.cpp
     solve_stages_merges_runs_tests.cpp
     solve_stages_merges_bear_tests.cpp
     solve_stages_merges_whole_tests.cpp
     solve_stages_merges_pun_checks.cpp
+    solve_stages_cross_rings_runs_tests.cpp
+    solve_stages_cross_rings_pun_checks.cpp
+    solve_stages_third_fronts_facing_tests.cpp
+    solve_stages_third_fronts_find_tests.cpp
+    solve_stages_third_fronts_bear_tests.cpp
+    solve_stages_third_fronts_pun_checks.cpp
+    solve_stages_layer_refusals_tests.cpp
+    solve_stages_layer_refusals_pun_checks.cpp
+    solve_stages_flat_ring_states.cpp
+    solve_stages_flat_rings_tests.cpp
+    solve_stages_flat_rings_close_tests.cpp
+    solve_stages_flat_rings_pun_checks.cpp
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
     solve_stages_layer_pun_checks.cpp
@@ -149,6 +162,10 @@ add_executable(skeleton_solver_tests
     solve_stages_summary_tests.cpp
     solve_stages_public_doubles_tests.cpp
     solve_stages_pipeline_pun_checks.cpp
+    solve_stages_components_tests.cpp
+    solve_stages_components_pun_checks.cpp
+    solve_stages_holed_guard_tests.cpp
+    solve_stages_holed_guard_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp
@@ -254,6 +271,8 @@ add_executable(skeleton_solver_tests
     solve_stages_driver_step_tests.cpp
     solve_stages_driver_states.cpp
     solve_stages_driver_pun_checks.cpp
+    solve_stages_refusals_tests.cpp
+    solve_stages_refusals_pun_checks.cpp
     wavefront_invariants.cpp
     wavefront_invariants_tests.cpp
     solve_stages_pricing_pun_checks.cpp

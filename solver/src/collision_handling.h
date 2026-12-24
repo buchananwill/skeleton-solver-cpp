@@ -1,5 +1,7 @@
 #pragma once
 
+#include "skeleton_solver/element_ids.h"
+#include "skeleton_solver/vector2.h"
 #include "step_failure.h"
 #include "wavefront_member.h"
 
@@ -20,4 +22,6 @@ struct solver_state;
 // guarded. A target that is no bisector must be the wall of a split-typed event.
 [[nodiscard]] step_result<std::vector<birth_token>> handle_collision_event(solver_state& state, layer_links& layer,
                                                                            collision_event event);
+// terminateEdgesAtPoint of one edge: ends it at the node found or added at `position`, and gives that node.
+[[nodiscard]] step_result<node_id> end_edge_at_position(solver_state& state, edge_id ending, vector2 position);
 }

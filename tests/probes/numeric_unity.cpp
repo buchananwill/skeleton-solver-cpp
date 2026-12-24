@@ -35,6 +35,7 @@
 #include "binary_exponent.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "tolerances.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "vector_finiteness.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "vector_math.cpp"
@@ -94,6 +95,8 @@
 #include "causality_readers.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "causality_check.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "holed_guard.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"
 #pragma GCC optimize("fp-contract=fast")
@@ -165,7 +168,19 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "vertex_event.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "cross_ring_runs.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "whole_events.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "layer_refusals.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "ring_components.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "third_fronts.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "flat_rings.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "flat_ring_closing.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")

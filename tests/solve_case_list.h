@@ -10,7 +10,8 @@
 #include <string_view>
 #include <vector>
 
-// The solver's corpus and families (single-loop proof decisions 1 and 11), as the solve's suites walk them.
+// The solver's corpus and families (single-loop proof decisions 1 and 11, holed proof decisions 1 and 12), as the
+// solve's suites walk them.
 namespace skeleton_solver_tests::detail
 {
 using solve_case_id = skeleton_solver::strong_value<struct solve_case_id_tag, std::string>;
@@ -24,6 +25,7 @@ enum class case_shape {
     unwound, // one loop wound against the solve's contract, given as it stands
     holed_roster,
     holed_sweep,
+    holed_family,
 };
 
 // What the case's index says against its recorded bits.
@@ -43,6 +45,8 @@ struct listed_case
 
 // Every case of the corpus and then of the families, or a test failure and whatever could be listed.
 [[nodiscard]] std::vector<listed_case> list_solve_cases();
+// One entry of the solve index as the list holds it, its shape given by its family's name.
+[[nodiscard]] listed_case make_family_case(skeleton_solver_oracle::solve_case_entry const& entry);
 [[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed);
 [[nodiscard]] std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id);
 [[nodiscard]] bool is_holed(case_shape shape);

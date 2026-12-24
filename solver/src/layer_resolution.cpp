@@ -143,9 +143,7 @@ std::vector<collision_event> find_sited_splits(solver_state const& state, std::s
 {
     std::vector<collision_event> splits;
     std::ranges::copy_if(events, std::back_inserter(splits), is_split_event);
-    sort_stably(std::span<collision_event>{splits}, [](collision_event first, collision_event second) {
-        return compare_edge_ids(first.edges, second.edges) < 0;
-    });
+    sort_stably(std::span<collision_event>{splits}, precedes_by_edge_ids);
     std::vector<vector2> const positions = find_sited_positions(splits, state.tolerances.floor);
     for (std::size_t index = 0; index < splits.size(); ++index)
     {

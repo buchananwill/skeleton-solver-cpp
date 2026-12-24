@@ -302,4 +302,25 @@ prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
                              .diagnostics = {},
                              .perceptual_floor = skeleton_solver::perceptual_floor_length{1e-6}};
 }
+
+skeleton_solver::detail::solver_state make_state_with_wall_basis(skeleton_solver::detail::solver_state scene,
+                                                                 skeleton_solver::exterior_id wall,
+                                                                 skeleton_solver::vector2 basis)
+{
+    scene.graph = make_scene_with_wall_basis(std::move(scene.graph), wall, basis);
+    return scene;
+}
+
+prepared_boundary make_holed_boundary(std::vector<double> weights)
+{
+    prepared_boundary boundary = make_holed_boundary();
+    boundary.weights = std::move(weights);
+    return boundary;
+}
+
+void expect_optional_failure_kind(std::optional<skeleton_solver::detail::step_failure_kind> actual,
+                                  std::optional<skeleton_solver::detail::step_failure_kind> expected)
+{
+    EXPECT_EQ(actual, expected);
+}
 }

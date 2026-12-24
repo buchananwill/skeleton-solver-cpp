@@ -167,13 +167,13 @@ std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_lin
 using layer_time = strong_value<struct layer_time_tag, double>;
 using newborn_ids = strong_value<struct newborn_ids_tag, std::vector<edge_id>>; // born in this layer
 struct layer_reading { layer_time time; newborn_ids newborn; };
-struct ring_area { std::vector<vector2> polygon; double area; bool is_degenerate; };                // RingArea
+struct measured_ring { std::vector<vector2> polygon; double area; bool is_degenerate; };            // RingArea (SSC.D562)
 struct ring_component { wavefront_ring outer; std::vector<wavefront_ring> inner; };                 // RingComponent
 // Reads split_validation.h's make_vertex_at_offset (seam S17).
 vector2 find_wavefront_vertex(solver_state const& state, edge_id bisector, layer_time time);       // wavefrontVertexAt
 std::vector<vector2> find_ring_polygon(solver_state const& state, wavefront_ring const& ring,
                                        layer_reading const& at);                                    // ringPolygonAt
-ring_area measure_ring_area(solver_state const& state, wavefront_ring const& ring, layer_reading const& at);
+measured_ring measure_ring_area(solver_state const& state, wavefront_ring const& ring, layer_reading const& at);
 step_result<std::vector<ring_component>> find_ring_components(solver_state const& state,
     std::span<wavefront_ring const> rings, layer_reading const& at);                               // componentsOfRings
 ```
@@ -389,16 +389,17 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 36. **Its findings are pushed after `unresolved_edges`, only where no diagnostic yet blocks and an interior edge
     exists**, and `complete` is read after them (node 7 41, 42). The guard changes nothing in the graph.
 37. **An arc is a node pair joined by a non-culled interior edge with a target other than its source, kept in
-    first-seen order with its lowest edge id and its set of wall pairs.** A non-culled self-loop is one informational
-    `holed_unculled_self_loop` each, in interior-edge order.
+    first-seen order with its set of wall pairs**; upstream's lowest edge id names an arc only in a detail, so none is
+    kept (SSC.D560). A non-culled self-loop is one informational `holed_unculled_self_loop` each, in interior-edge
+    order.
 38. **The findings are ordered: self-loops, components other than one, a cycle rank other than the hole count, each arc
     with more than one wall pair, equal time by node, time order by edge, then planarity by pair.**
 39. **A gap on the faster wall is `(later.distance * earlier.weight - earlier.distance * later.weight) /
     minimum(later.weight, earlier.weight)`, positive where `later` is the later.** Worked: later (3, 1) against earlier
     (1, 2), times 3 and 0.5, gives `(6 - 1) / 1 = 5`; exchanged it gives -5.
 40. **Equal time takes each interior node in ascending id with the walls that are parents of its non-culled incident
-    edges (a source with no target still counting, DIFF-32), and reports its largest gap over every ordered pair where
-    one exceeds the floor**, the first kept on a tie. Time order reads each node at its least wall, an exterior node or
+    edges (a source with no target still counting, DIFF-32), and reports the node, with no number, where some ordered
+    pair's gap exceeds the floor** (SSC.D560). Time order reads each node at its least wall, an exterior node or
     one with no wall at `(0, 1)`, and reports an edge whose gap from source to target exceeds the floor.
 41. **Planarity compares every pair of arcs longer than the floor by `compute_hypotenuse_slow`**, each side's signed
     distance from the other's line being `(p.x - from.x) * uy - (p.y - from.y) * ux`; a pair crosses where each arc's

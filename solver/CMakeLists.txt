@@ -38,6 +38,7 @@ add_library(skeleton_solver_core STATIC
     src/wall_time.cpp
     src/causality_readers.cpp
     src/causality_check.cpp
+    src/holed_guard.cpp
     src/graph_denormalisation.cpp
     src/wavefront_links.cpp
     src/arrivals.cpp
@@ -61,7 +62,13 @@ add_library(skeleton_solver_core STATIC
     src/layer_births.cpp
     src/layer_children.cpp
     src/vertex_event.cpp
+    src/cross_ring_runs.cpp
     src/whole_events.cpp
+    src/third_fronts.cpp
+    src/ring_components.cpp
+    src/layer_refusals.cpp
+    src/flat_rings.cpp
+    src/flat_ring_closing.cpp
     src/layer.cpp
     src/layer_resolution.cpp
     src/unaccepted_edges.cpp

@@ -166,4 +166,12 @@ void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::gr
 // Every field of every interior edge but the max offset, which denormalisation moves.
 void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
+[[nodiscard]] skeleton_solver::detail::solver_state
+make_state_with_wall_basis(skeleton_solver::detail::solver_state scene, skeleton_solver::exterior_id wall,
+                           skeleton_solver::vector2 basis);
+// The holed boundary with a weight for each wall, in place of 1 for them all.
+[[nodiscard]] skeleton_solver::detail::prepared_boundary make_holed_boundary(std::vector<double> weights);
+// A refusal of the expected kind, or none where none is expected.
+void expect_optional_failure_kind(std::optional<skeleton_solver::detail::step_failure_kind> actual,
+                                  std::optional<skeleton_solver::detail::step_failure_kind> expected);
 }

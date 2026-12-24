@@ -64,15 +64,14 @@ struct coaxial_completion
                                                                     std::optional<coaxial_completion> candidate);
 [[nodiscard]] std::vector<edge_id> find_unresolved(graph const& solved, std::span<edge_id const> ids);
 void cull_self_loops(graph& solved, std::span<edge_id const> ids);
-void add_parent_once(std::vector<exterior_id>& parents, exterior_id parent);
 
 std::vector<exterior_id> find_distinct_parents(graph const& solved, std::span<edge_id const> ids)
 {
     std::vector<exterior_id> parents;
     for (edge_id const id : ids)
     {
-        add_parent_once(parents, get_clockwise_parent(solved, id));
-        add_parent_once(parents, get_widdershins_parent(solved, id));
+        append_if_absent(parents, get_clockwise_parent(solved, id));
+        append_if_absent(parents, get_widdershins_parent(solved, id));
     }
     return parents;
 }
@@ -133,14 +132,6 @@ void close_edges(solver_state& state, std::span<edge_id const> ids)
 {
     accept_edges(state, ids);
     retire_bisectors(state, ids);
-}
-
-void add_parent_once(std::vector<exterior_id>& parents, exterior_id parent)
-{
-    if (!contains_value(parents, parent))
-    {
-        parents.push_back(parent);
-    }
 }
 
 bool does_anchor_lie_on_ray(separation_vector separation, ray_basis basis, coaxiality_floor_length lane)

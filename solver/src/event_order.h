@@ -16,4 +16,6 @@ struct solver_state;
 // inArrivalOrder, as resolvePairwise hands it its tie-break and its precedence
 [[nodiscard]] std::vector<collision_event> order_pairwise_events(solver_state const& state,
                                                                  std::span<collision_event const> events);
+// compareEdgeIdLists as a sort's precedence
+[[nodiscard]] bool precedes_by_edge_ids(collision_event first, collision_event second);
 }
