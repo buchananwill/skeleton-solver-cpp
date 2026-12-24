@@ -29,6 +29,7 @@ struct step_refusal_row
 
 [[nodiscard]] std::vector<step_refusal_row> make_step_refusal_rows();
 void check_step_refusal(step_refusal_row const& row);
+void check_no_final_event_is_no_refusal();
 void check_every_sentence_is_distinct();
 
 void add_refusal_rows()
@@ -37,6 +38,7 @@ void add_refusal_rows()
     {
         add_test("skeleton.solve_stages.refusals." + row.name, [row] { check_step_refusal(row); });
     }
+    add_test("skeleton.solve_stages.refusals.no_final_event_is_no_refusal", check_no_final_event_is_no_refusal);
     add_test("skeleton.solve_stages.refusals.every_sentence_is_distinct", check_every_sentence_is_distinct);
 }
 
@@ -148,6 +150,14 @@ void check_step_refusal(step_refusal_row const& row)
     EXPECT_EQ(skeleton_solver::detail::describe_step_failure(row.kind), row.sentence);
 }
 
+// SSC.D569: upstream pushes nothing for this throw, so it has its sentence and no diagnostic.
+void check_no_final_event_is_no_refusal()
+{
+    EXPECT_EQ(skeleton_solver::detail::find_refusal_diagnostic(step_failure_kind::no_final_event), std::nullopt);
+    EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::no_final_event),
+              "A layer of several rings has an empty final event set, so it has no time.");
+}
+
 // Every kind before count, node 7's and node 8's, and the sentence of a value that names no failure.
 void check_every_sentence_is_distinct()
 {
@@ -156,7 +166,7 @@ void check_every_sentence_is_distinct()
     {
         sentences.push_back(skeleton_solver::detail::describe_step_failure(static_cast<step_failure_kind>(index)));
     }
-    EXPECT_EQ(sentences.size(), std::size_t{33});
+    EXPECT_EQ(sentences.size(), std::size_t{34});
     std::ranges::sort(sentences);
     EXPECT_EQ(std::ranges::adjacent_find(sentences), sentences.end());
 }

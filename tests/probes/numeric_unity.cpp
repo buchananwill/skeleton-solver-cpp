@@ -182,6 +182,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "flat_ring_closing.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "ring_children.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"
