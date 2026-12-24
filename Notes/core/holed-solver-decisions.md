@@ -167,13 +167,13 @@ std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_lin
 using layer_time = strong_value<struct layer_time_tag, double>;
 using newborn_ids = strong_value<struct newborn_ids_tag, std::vector<edge_id>>; // born in this layer
 struct layer_reading { layer_time time; newborn_ids newborn; };
-struct ring_area { std::vector<vector2> polygon; double area; bool is_degenerate; };                // RingArea
+struct measured_ring { std::vector<vector2> polygon; double area; bool is_degenerate; };            // RingArea (SSC.D562)
 struct ring_component { wavefront_ring outer; std::vector<wavefront_ring> inner; };                 // RingComponent
 // Reads split_validation.h's make_vertex_at_offset (seam S17).
 vector2 find_wavefront_vertex(solver_state const& state, edge_id bisector, layer_time time);       // wavefrontVertexAt
 std::vector<vector2> find_ring_polygon(solver_state const& state, wavefront_ring const& ring,
                                        layer_reading const& at);                                    // ringPolygonAt
-ring_area measure_ring_area(solver_state const& state, wavefront_ring const& ring, layer_reading const& at);
+measured_ring measure_ring_area(solver_state const& state, wavefront_ring const& ring, layer_reading const& at);
 step_result<std::vector<ring_component>> find_ring_components(solver_state const& state,
     std::span<wavefront_ring const> rings, layer_reading const& at);                               // componentsOfRings
 ```

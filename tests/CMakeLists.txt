@@ -156,6 +156,8 @@ add_executable(skeleton_solver_tests
     solve_stages_summary_tests.cpp
     solve_stages_public_doubles_tests.cpp
     solve_stages_pipeline_pun_checks.cpp
+    solve_stages_components_tests.cpp
+    solve_stages_components_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp
