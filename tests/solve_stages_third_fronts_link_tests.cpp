@@ -1,5 +1,4 @@
 #include "bisection.h"
-#include "collision_event.h"
 #include "edge_queries.h"
 #include "layer_links.h"
 #include "merge_types.h"

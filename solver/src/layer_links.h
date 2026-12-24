@@ -75,8 +75,8 @@ struct wall_cut
                                                     std::array<bisection, 2> born);
 // linkMergeGap
 [[nodiscard]] birth_token link_merge_gap(solver_state& state, layer_links& layer, merge_gap gap, bisection born);
-// linkMergeGapOnWall: `born` is the bisection towards the clockwise side, then the one towards the widdershins side;
-// the gap's arrivals are not retired, and each records its successor.
+// linkMergeGapOnWall: `born` is the bisection towards the clockwise side, then the one towards the widdershins side.
+// The gap's arrivals are not retired, and each records its successor.
 [[nodiscard]] std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_links& layer, wall_cut cut,
                                                                 std::array<bisection, 2> born);
 // linkBirth: the token is replaced by `born` wherever it stands; a token that is not pending changes nothing. A `born`
