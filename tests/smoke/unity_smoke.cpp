@@ -129,6 +129,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "terminal_cases.cpp"
 #include "terminal_ladder.cpp"
 #include "terminal_solve.cpp"
+#include "third_fronts.cpp"
 #include "tolerances.cpp"
 #include "unaccepted_edges.cpp"
 #include "vector_finiteness.cpp"

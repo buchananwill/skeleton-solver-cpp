@@ -19,6 +19,7 @@ namespace skeleton_solver::detail
 [[nodiscard]] bool split_offset_avoids_fusion();
 [[nodiscard]] bool split_validation_avoids_fusion();
 [[nodiscard]] bool terminal_solve_avoids_fusion();
+[[nodiscard]] bool third_fronts_avoids_fusion();
 [[nodiscard]] bool tolerances_avoids_fusion();
 [[nodiscard]] bool vector_math_avoids_fusion();
 [[nodiscard]] bool weight_door_avoids_fusion();
