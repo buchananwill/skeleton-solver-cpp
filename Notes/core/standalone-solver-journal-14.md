@@ -383,6 +383,15 @@ spent worktrees (SSC.D265).
   package and, run headless in the local gate, gets the goldens' bits.
   - On this host: cargo 1.97.1 and Godot 4.4.1 are present, neither in the toolchain lock; no godot-cpp build has been
     tried and its licence is unconfirmed (SSC.F28).
+- **590. The batch's second safety cycle (SSC.D584's user-approved review, a65edf0 and c97f5f5) found no false `fixed`
+  among cycle 1's answers, and its five findings are ruled: tooling F1, F2 and F5 go to a fresh implementer on
+  `fix/audit-s14-tooling`; the unconfirmed F3, `guard_leaves_the_graph_unchanged` losing its non-empty-findings check,
+  is upheld, restored on the integration after r2's verdict, never during a run; the unconfirmed F4, the halo's colour
+  now read from production's `make_paint`, is ruled out, as `find_missing_canvas_colour` still checks that function's
+  alpha and channels independently.** Nothing was executed, and the `gate_checks` split was compared by sorted diff with
+  its tests.
+  - **AMENDED by decision SSC.D590:** the citation of SSC.D584 is wrong: the user approved this review in conversation
+    on 2026-12-24, and no entry records it but this one.
 
 ## Findings
 
