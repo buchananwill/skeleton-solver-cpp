@@ -1,10 +1,13 @@
 #include "canvas_checks.h"
 
+#include "canvas_mapping.h"
+#include "colour_channels.h"
 #include "frame_driver.h"
 #include "frame_image.h"
 #include "style_scale.h"
 #include "viewer_state.h"
 
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/vector2.h>
 
 #include <algorithm>
@@ -15,6 +18,7 @@
 #include <imgui.h>
 #include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
+#include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/edit.h>
 #include <skeleton_solver_demo/element_class.h>
@@ -31,6 +35,7 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver_demo::canvas_point;
+using skeleton_solver_demo::canvas_stroke;
 using skeleton_solver_demo::element_colour;
 using skeleton_solver_demo::source_failure;
 using skeleton_solver_demo::viewer_state;
@@ -44,11 +49,16 @@ struct stated_colour
 // Far past anything a window of these checks could hold, and far short of a typed coordinate.
 inline constexpr float farthest_vertex = 100'000;
 inline constexpr double typed_coordinate = 1e300;
+// Dear ImGui's anti-aliased fill holds its opaque vertices inside each corner by under one of its units.
+inline constexpr double halo_corner_slack = 1;
 
 [[nodiscard]] std::vector<std::uint32_t> get_canvas_pixels(frame_image const& image, viewer_state const& state);
 [[nodiscard]] std::size_t get_pixel_index(double coordinate, std::size_t count);
 [[nodiscard]] bool is_bounded(ImDrawList const& drawn);
 [[nodiscard]] std::optional<source_failure> find_unbounded_vertex();
+[[nodiscard]] std::array<canvas_point, 4> get_halo_corners(canvas_stroke stroke);
+[[nodiscard]] bool has_halo_vertex_at(skeleton_solver_demo::detail::window_position corner);
+[[nodiscard]] bool is_halo_drawn(canvas_stroke stroke, viewer_state const& state);
 
 std::optional<source_failure> find_missing_canvas_colour(frame_image const& image, viewer_state const& state)
 {
@@ -91,6 +101,93 @@ std::optional<source_failure> find_unbounded_paint(std::string const& case_file)
         return failed;
     }
     return find_unbounded_vertex();
+}
+
+std::optional<source_failure> find_short_stroke_halo(std::string const& case_file)
+{
+    case_window_result opened = open_solved_window(case_file);
+    if (std::holds_alternative<source_failure>(opened))
+    {
+        return std::get<source_failure>(opened);
+    }
+    auto& window = std::get<case_window>(opened);
+    skeleton_solver_demo::select_element(window.state.current,
+                                         skeleton_solver_demo::loop_edge{.loop = skeleton_solver::loop_index{0},
+                                                                         .edge = skeleton_solver::input_edge_index{0}});
+    if (std::optional<source_failure> failed = draw_solved_frames(window))
+    {
+        return failed;
+    }
+    std::optional<skeleton_solver_demo::canvas_view> const view =
+        skeleton_solver_demo::detail::get_canvas_view(window.state);
+    if (!view)
+    {
+        return source_failure{.message = "the solved window framed no camera"};
+    }
+    skeleton_solver_demo::canvas_drawing const drawing =
+        skeleton_solver_demo::compose_canvas(window.state.current, *view, window.state.labels);
+    auto const is_selected = [](canvas_stroke const& stroke) {
+        return stroke.emphasis == skeleton_solver_demo::emphasis::selected;
+    };
+    if (std::ranges::none_of(drawing.strokes, is_selected))
+    {
+        return source_failure{.message = "selecting the outline's first edge selected no stroke"};
+    }
+    for (canvas_stroke const& stroke : drawing.strokes)
+    {
+        if (is_selected(stroke) && !is_halo_drawn(stroke, window.state))
+        {
+            return source_failure{.message = "a selected stroke's halo does not reach past its ends"};
+        }
+    }
+    return std::nullopt;
+}
+
+// From the spec's own statement of a halo: the margin beyond the element on every side, its ends among them.
+std::array<canvas_point, 4> get_halo_corners(canvas_stroke stroke)
+{
+    auto const [from, to] = stroke.ends;
+    double const across = to.x - from.x;
+    double const down = to.y - from.y;
+    double const length = std::sqrt((across * across) + (down * down));
+    double const margin = skeleton_solver_demo::selection_margin.value;
+    double const half = (skeleton_solver_demo::get_stroke_width(stroke.drawn_as).value / 2) + margin;
+    canvas_point const along{.x = across / length * margin, .y = down / length * margin};
+    canvas_point const aside{.x = -down / length * half, .y = across / length * half};
+    return {canvas_point{.x = from.x - along.x - aside.x, .y = from.y - along.y - aside.y},
+            canvas_point{.x = from.x - along.x + aside.x, .y = from.y - along.y + aside.y},
+            canvas_point{.x = to.x + along.x - aside.x, .y = to.y + along.y - aside.y},
+            canvas_point{.x = to.x + along.x + aside.x, .y = to.y + along.y + aside.y}};
+}
+
+// Of the frame last rendered. A fill's fringe fades to nothing, so an opaque vertex is of the polygon itself.
+bool has_halo_vertex_at(skeleton_solver_demo::detail::window_position corner)
+{
+    element_colour const colour = skeleton_solver_demo::selection_colour;
+    ImU32 const opaque =
+        ImU32{ImColor{skeleton_solver_demo::detail::get_red(colour), skeleton_solver_demo::detail::get_green(colour),
+                      skeleton_solver_demo::detail::get_blue(colour), 255}};
+    auto const is_at_corner = [opaque, corner](ImDrawVert const& vertex) {
+        return vertex.col == opaque && std::abs(static_cast<double>(vertex.pos.x) - corner.x) <= halo_corner_slack
+               && std::abs(static_cast<double>(vertex.pos.y) - corner.y) <= halo_corner_slack;
+    };
+    int const lists = ImGui::GetDrawData()->CmdLists.Size;
+    for (int list = 0; list < lists; ++list)
+    {
+        if (std::ranges::any_of(ImGui::GetDrawData()->CmdLists[list]->VtxBuffer, is_at_corner))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_halo_drawn(canvas_stroke stroke, viewer_state const& state)
+{
+    return std::ranges::all_of(get_halo_corners(stroke), [&state](canvas_point corner) {
+        return has_halo_vertex_at(skeleton_solver_demo::detail::get_window_position(
+            corner, state.origin, skeleton_solver_demo::detail::get_style_scale()));
+    });
 }
 
 // The frame's pixels that lie wholly inside the canvas, so that Dear ImGui's own colours cannot stand in for its.

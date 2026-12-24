@@ -4,6 +4,7 @@ runs them."""
 from __future__ import annotations
 
 import ast
+import os
 import re
 import subprocess
 import sys
@@ -48,7 +49,7 @@ def names_read_of_the_twin() -> set[str]:
 
 class OneAskerTest(unittest.TestCase):
     def test_the_host_is_what_the_system_says(self):
-        self.assertEqual(hosts.IS_WINDOWS, sys.platform == "win32")
+        self.assertEqual(hosts.IS_WINDOWS, os.sep == "\\")
 
     def test_no_other_module_asks_which_host_this_is(self):
         askers = [path.name for path in sorted(SCRIPTS.glob("*.py"))

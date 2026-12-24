@@ -254,7 +254,7 @@ describe('the solve data', () => {
             const issueNote = /^Notes\/core\/ISSUE-[a-z-]+\.md$/;
             const excuses = {
                 [NOT_PORTED]: by => by.startsWith('decision '),
-                [STAGE_TEST]: () => true, // the merge gate's cited-row check reads the row against the manifest
+                [STAGE_TEST]: () => true, // the gate's cited-row check reads the row, and a tooling test on either host
                 [NO_ROW]: by => issueNote.test(by) && existsSync(new URL(`../../${by}`, import.meta.url)),
             };
             for (const {file, verdict, by} of UNREACHED_BLOCKS) {

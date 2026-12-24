@@ -159,10 +159,11 @@ def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Ve
 def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     if targets not in ([], ["all"]):
         raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
+    opening = programs.read_tree(REPOSITORY)
     checked = check_operation(toolchain, [])
     presets = hosts.ROSTER.presets if targets else hosts.ROSTER.closing
     tested = builds.run_goal(builds.test, presets, toolchain)
-    return worst([checked, tested, builds.compare_pictures(presets)])
+    return worst([checked, tested, builds.compare_pictures(presets), programs.judge_tree(REPOSITORY, opening)])
 
 
 def provision_operation(_targets: Sequence[str]) -> Verdict:

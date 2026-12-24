@@ -10,14 +10,14 @@ from __future__ import annotations
 import hashlib
 import posixpath
 import re
-from collections.abc import Callable, Sequence
-from itertools import takewhile
+from collections.abc import Callable, Iterable, Sequence
+from itertools import pairwise, takewhile
 from pathlib import Path
 from typing import NamedTuple
 
 import programs
-from lint_files import (GUARD, GUARD_END, PUBLIC_INCLUDE, SMOKE, VENDORED, Finding, has_house_suffix, in_solver,
-                        listed_files, read_source)
+from lint_files import (GUARD, GUARD_END, PUBLIC_INCLUDE, SMOKE, UNITY_PROBE, VENDORED, Finding, has_house_suffix,
+                        in_solver, listed_files, read_source)
 from lint_source import DIRECTIVE, DIRECTIVE_WITH_CONTINUATIONS, Source, line_finder, scan
 from lint_text_rules import SNAKE_STEM
 from vendored_digest import RECORDED_DIGEST
@@ -27,6 +27,7 @@ GUARD_FIRST_CHECK = f"{PREFIX}guard-first"
 GUARD_LAST_CHECK = f"{PREFIX}guard-last"
 SOURCE_LIST_CHECK = f"{PREFIX}source-list"
 SMOKE_INCLUDES_CHECK = f"{PREFIX}smoke-includes"
+UNITY_PROBE_CHECK = f"{PREFIX}unity-probe"
 ANGLE_INCLUDE_CHECK = f"{PREFIX}angle-include"
 QUOTED_INCLUDE_CHECK = f"{PREFIX}quoted-include"
 INCLUDE_FORM_CHECK = f"{PREFIX}include-form"
@@ -44,8 +45,9 @@ ROOT_LICENCE = "LICENSE"
 CHANGELOG_PATH = "solver/CHANGELOG.md"
 VERSION_HEADER = "solver/include/skeleton_solver/version.h"
 VENDOR_BUILD = "tests/third_party/CMakeLists.txt"
-SOURCE_INPUTS = (ROOT_CMAKE, ROOT_LICENCE, "tests/CMakeLists.txt", "tests/run_suite.cmake", SMOKE,
+SOURCE_INPUTS = (ROOT_CMAKE, ROOT_LICENCE, "tests/CMakeLists.txt", "tests/run_suite.cmake", SMOKE, UNITY_PROBE,
                  "solver", "tests/third_party")  # what the checks read of a tree: files and directories
+PROBE_LOOSENING = '#pragma GCC optimize("fp-contract=fast")'  # numeric decision 28's, before every library source
 POLICY_HEADING = "Versioning policy"
 BREAKING_MARKER = "breaking"
 CHANGELOG_SECTIONS = ("API changes", "Output changes", "Upgrade steps")
@@ -169,12 +171,35 @@ def smoke_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
     """The unity smoke exists and includes every library source, each by the path it resolves to."""
     if SMOKE not in listed:
         return [Finding(SMOKE, 1, SMOKE_INCLUDES_CHECK, "is missing, so no unity build holds the library's sources")]
-    text = read_source(root / SMOKE)
-    includes = includes_of(scan(text).code, line_finder(text))
-    named = {path for each in includes if each.bracket == '"'
-             for path in include_candidates(SMOKE, each.target, SMOKE_INCLUDES)}
+    named = paths_included(SMOKE, [scan(read_source(root / SMOKE)).code])
     return [Finding(SMOKE, 1, SMOKE_INCLUDES_CHECK, f"does not include {name}")
             for name in solver_files(listed, ".cpp") if name not in named]
+
+
+def paths_included(relative: str, texts: Iterable[str]) -> set[str]:
+    """Each path that a quoted include of the texts can name, seen from the file at `relative`."""
+    return {path for text in texts for each in includes_of(text, line_finder(text)) if each.bracket == '"'
+            for path in include_candidates(relative, each.target, SMOKE_INCLUDES)}
+
+
+def is_loosening(directive: str) -> bool:
+    return re.sub(r"\s+", "", directive) == re.sub(r"\s+", "", PROBE_LOOSENING)
+
+
+def unity_probe_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
+    """The probe exists and includes every library source, each straight after the pragma, as each source's guard
+    restores the mode it found and an unloosened source proves nothing (numeric decision 28)."""
+    if UNITY_PROBE not in listed:
+        return [Finding(UNITY_PROBE, 1, UNITY_PROBE_CHECK, "is missing, so no build loosens the library's sources")]
+    code = scan(read_source(root / UNITY_PROBE)).uncommented  # which keeps the pragma's literal
+    directives = [found[0] for found in DIRECTIVE_WITH_CONTINUATIONS.finditer(code)]
+    named = paths_included(UNITY_PROBE, directives)
+    loosened = paths_included(UNITY_PROBE, [each for before, each in pairwise(directives) if is_loosening(before)])
+    sources = solver_files(listed, ".cpp")
+    return ([Finding(UNITY_PROBE, 1, UNITY_PROBE_CHECK, f"does not include {name}")
+             for name in sources if name not in named]
+            + [Finding(UNITY_PROBE, 1, UNITY_PROBE_CHECK, f"includes {name} with no {PROBE_LOOSENING} straight before")
+               for name in sources if name in named and name not in loosened])
 
 
 # -- CMake -------------------------------------------------------------------------------------------------------------
@@ -436,7 +461,7 @@ def version_findings(root: Path, listed: Sequence[str]) -> list[Finding]:
 
 
 CHECKS: tuple[Callable[[Path, Sequence[str]], list[Finding]], ...] = (
-    solver_file_findings, cmake_findings, smoke_findings, licence_findings, version_findings)
+    solver_file_findings, cmake_findings, smoke_findings, unity_probe_findings, licence_findings, version_findings)
 
 
 def source_findings(root: Path, recorded: str = RECORDED_DIGEST) -> list[Finding]:

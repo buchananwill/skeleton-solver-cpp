@@ -295,8 +295,8 @@ tests/oracle/solve/index.txt
     on every preset and under its emulator. It prints `parity <compared> equal <n> excused <n> awaiting <n>` and each
     differing id, a difference fails the operation, and none of it enters a suite's figure. It goes into `test` and
     `verify` before node 1's gate exists, and into the gate when the gate lands (amended by SSC.D228).
-26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's, and a
-    missing case each fail it.
+26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's while any
+    single-loop case is a known red (SSC.D572), and a missing case each fail it.
 
 ### The demo
 

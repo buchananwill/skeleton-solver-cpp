@@ -111,6 +111,33 @@ std::vector<dash_row> make_dash_rows()
     };
 }
 
+std::vector<heading_row> make_heading_rows()
+{
+    constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    return {
+        {.name = "of_a_slant_of_3_4_5_is_a_unit_step",
+         .line = {{{.x = 0, .y = 0}, {.x = 3, .y = 4}}},
+         .expected =
+             skeleton_solver_demo::segment_heading{
+                 .step = skeleton_solver_demo::canvas_offset{skeleton_solver_demo::canvas_point{.x = 0.6, .y = 0.8}},
+                 .length = skeleton_solver_demo::segment_length{5}}},
+        {.name = "of_no_length_is_none", .line = {{{.x = 3, .y = 3}, {.x = 3, .y = 3}}}, .expected = std::nullopt},
+        {.name = "to_a_point_that_is_not_a_number_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = not_a_number, .y = 0}}},
+         .expected = std::nullopt},
+        {.name = "to_a_point_at_infinity_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = infinity, .y = 0}}},
+         .expected = std::nullopt},
+        {.name = "to_a_point_at_infinity_on_both_axes_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = infinity, .y = infinity}}},
+         .expected = std::nullopt},
+        {.name = "of_finite_ends_whose_length_overflows_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = 1e308, .y = 1e308}}},
+         .expected = std::nullopt},
+    };
+}
+
 std::vector<long_dash_row> make_long_dash_rows()
 {
     return {

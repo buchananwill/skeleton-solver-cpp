@@ -9,14 +9,13 @@ import re
 import builds
 import hosts
 import lint
-import programs
-import sessions
 from gate_sites import (SNAPSHOT, WORK, build_directory, build_target, first_replaced, on, planted, require,
                         require_built, require_fails)
 from sessions import Session
 
 FRAME_SOURCE = SNAPSHOT / "tests" / "viewer_check" / "main.cpp"
 HIDDEN_WINDOW = "!has_window_flag(window.host, SDL_WINDOW_HIDDEN)"  # which a tooling test holds to the tree
+HASH_MISMATCH = "does not match expected value"  # CMake's, for a download whose hash is not the one it was given
 
 
 def prove_wrong_hash(session: Session) -> None:
@@ -25,8 +24,7 @@ def prove_wrong_hash(session: Session) -> None:
     edit = lambda text: re.sub(r"SHA256=[0-9a-f]{64}", "SHA256=" + "0" * 64, text, count=1)
     with planted([lists], edit):
         done = builds.run_cmake(session, "-S", str(SNAPSHOT), "--preset", hosts.ROSTER.viewer, "-B", str(directory))
-        require(done.returncode != 0 and "hash" in programs.output_of(done).casefold(), "undetected: a wrong hash",
-                *sessions.tail_of(done))
+        require_fails("a wrong hash", done, HASH_MISMATCH)
 
 
 def prove_frame_assertion(session: Session) -> None:

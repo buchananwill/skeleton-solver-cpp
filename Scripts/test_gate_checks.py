@@ -12,7 +12,7 @@ import gate_checks
 import gate_plants
 import lint
 import test_support
-from lint_files import SMOKE, VENDORED, Finding
+from lint_files import SMOKE, UNITY_PROBE, VENDORED, Finding
 from lint_waivers import Waiver
 
 LISTED = ("solver/src/a.cpp", "solver/src/a.h", "solver/src/fp_guard.h", "solver/src/fp_guard_end.h")
@@ -101,6 +101,44 @@ class SmokeTest(unittest.TestCase):
                 found = gate_checks.smoke_findings(test_support.REPOSITORY, listed)
                 self.assertEqual([(each.path, each.check) for each in found],
                                  [(SMOKE, gate_checks.SMOKE_INCLUDES_CHECK)])
+                self.assertIn("is missing", found[0].message)
+
+
+class UnityProbeTest(test_support.ScratchDirectory):
+    SOURCES = ("solver/src/a.cpp", "solver/src/b.cpp")
+    LOOSENING = gate_checks.PROBE_LOOSENING
+
+    def messages(self, text: str) -> list[str]:
+        self.write(UNITY_PROBE, text)
+        found = gate_checks.unity_probe_findings(self.root, (*self.SOURCES, UNITY_PROBE))
+        self.assertEqual({each.check for each in found} - {gate_checks.UNITY_PROBE_CHECK}, set())
+        return [each.message for each in found]
+
+    def test_every_source_after_its_pragma_is_silent(self):
+        self.assertEqual(self.messages(f'{self.LOOSENING}\n#include "a.cpp"\n{self.LOOSENING}\n#include "b.cpp"\n'), [])
+
+    def test_a_source_left_out_is_named(self):
+        self.assertEqual(self.messages(f'{self.LOOSENING}\n#include "a.cpp"\n'),
+                         ["does not include solver/src/b.cpp"])
+
+    def test_a_source_that_a_merge_left_without_its_pragma_is_named_and_the_one_before_it_is_not(self):
+        found = self.messages(f'{self.LOOSENING}\n#include "a.cpp"\n#include "b.cpp"\n')
+        self.assertEqual(len(found), 1)
+        self.assertIn("includes solver/src/b.cpp", found[0])
+
+    def test_a_pragma_that_a_comment_holds_or_a_line_between_separates_does_not_count(self):
+        for before in (f"// {self.LOOSENING}\n", f"{self.LOOSENING}\n#include <cmath>\n"):
+            with self.subTest(before=before):
+                found = self.messages(f'{before}#include "a.cpp"\n{self.LOOSENING}\n#include "b.cpp"\n')
+                self.assertEqual(len(found), 1)
+                self.assertIn("includes solver/src/a.cpp", found[0])
+
+    def test_a_tree_without_the_probe_is_a_finding_even_with_no_library_source(self):
+        for listed in (self.SOURCES, ()):
+            with self.subTest(listed=listed):
+                found = gate_checks.unity_probe_findings(self.root, listed)
+                self.assertEqual([(each.path, each.check) for each in found],
+                                 [(UNITY_PROBE, gate_checks.UNITY_PROBE_CHECK)])
                 self.assertIn("is missing", found[0].message)
 
 

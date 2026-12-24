@@ -14,9 +14,10 @@ import traceback
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import TypeVar
+from typing import NamedTuple, TypeVar
 
 import hosts
+from verdicts import Verdict
 
 STOP_SECONDS = 30  # how long a stopped tree has to end and let go of its pipes
 CLOSED_TREE = "ue-src"  # retired and closed to every agent (SSC.D51, SSC.D98)
@@ -199,13 +200,35 @@ def status_paths(line: str) -> list[str]:
     return [name.strip('"') for name in line[3:].split(" -> ")]
 
 
-def report_tree(root: Path, keeps: Callable[[str], bool] | None = None) -> None:
-    """The commit and whether the tree is clean; with `keeps`, only of the paths it keeps, each file by name."""
+class TreeState(NamedTuple):
+    commit: str
+    changes: tuple[str, ...]  # `git status --porcelain`'s lines
+
+
+def read_tree(root: Path, keeps: Callable[[str], bool] | None = None) -> TreeState:
+    """The commit and what differs from it; with `keeps`, only of the paths it keeps, each file by name."""
     commit = git(root, "rev-parse", "HEAD").strip()
     each_file = [] if keeps is None else ["--untracked-files=all"]
     changes = [line for line in git(root, "status", "--porcelain", *each_file).splitlines()
                if keeps is None or any(map(keeps, status_paths(line)))]
-    print(f"commit: {commit}")
-    print("tree: not clean" if changes else "tree: clean")
-    for change in changes:
+    return TreeState(commit, tuple(changes))
+
+
+def report_tree(root: Path, keeps: Callable[[str], bool] | None = None) -> TreeState:
+    state = read_tree(root, keeps)
+    print(f"commit: {state.commit}")
+    print("tree: not clean" if state.changes else "tree: clean")
+    for change in state.changes:
         print(f"  {change}")
+    return state
+
+
+def judge_tree(root: Path, opening: TreeState, keeps: Callable[[str], bool] | None = None) -> Verdict:
+    """PASS only where a run opened on a clean tree and closes on it at the same commit, so that what it passed is that
+    commit. No check failed otherwise, so the run is INCOMPLETE, and its last lines say why."""
+    closing = report_tree(root, keeps)
+    if opening.changes or closing.changes or opening.commit != closing.commit:
+        print(f"tree: this run opened at {opening.commit} with {len(opening.changes)} changes, so it stands on no one "
+              "clean commit")
+        return Verdict.INCOMPLETE
+    return Verdict.PASS

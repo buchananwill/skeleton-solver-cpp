@@ -15,7 +15,6 @@ import hosts
 import judging
 import programs
 import sessions
-import toolchains
 from gate_sites import SNAPSHOT, WORK, cmake_build, compiler_of, on, raise_problems, require, run_words, spelt
 from programs import Refusal
 from sessions import Session
@@ -23,7 +22,7 @@ from sessions import Session
 LINUX_TOOLS = ("cmake", "ctest", "ninja", "g++", "aarch64-linux-gnu-g++", "qemu-aarch64",
                hosts.LINUX_SIDE.tool("clang++"), hosts.LINUX_SIDE.tool("llvm-objdump"),
                hosts.LINUX_SIDE.tool("llvm-nm"))
-UNREACHED_LIST = toolchains.REPOSITORY / "tools" / "oracle" / "solve_unreached.mjs"
+UNREACHED_LIST = "tools/oracle/solve_unreached.mjs"
 CITED_ROW = re.compile(r"group\(\s*STAGE_TEST,\s*'([^']+)'")
 STAGE_GROUP = re.compile(r"group\(\s*STAGE_TEST\b")
 STAGE_ROW_PREFIXES = ("skeleton.solve_stages.", "skeleton.wavefront_invariants.")
@@ -73,8 +72,8 @@ def uncited(rows: Sequence[str], names: Sequence[str]) -> list[str]:
 
 
 def check_cited_rows(_session: Session) -> str:
-    rows = cited_rows(UNREACHED_LIST.read_text(encoding="utf-8"))
-    require(bool(rows), f"{UNREACHED_LIST.name} cites no stage row, so the check reads nothing")
+    rows = cited_rows((SNAPSHOT / UNREACHED_LIST).read_text(encoding="utf-8"))
+    require(bool(rows), f"{UNREACHED_LIST} cites no stage row, so the check reads nothing")
     raise_problems(uncited(rows, list(judging.read_manifest(SNAPSHOT))))
     return f"{len(rows)} cited rows in the manifest"
 

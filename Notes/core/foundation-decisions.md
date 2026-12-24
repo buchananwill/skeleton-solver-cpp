@@ -335,7 +335,10 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     with the probed `PATH` of `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, `LANG` and `TMPDIR`.
 26. **It tests a snapshot and deletes only `build/gate/`**: `git ls-files --cached --others --exclude-standard` over the
     two root CMake files, `cmake`, the tool configurations, `.gitattributes`, `LICENSE`, `solver`, `tests`, every other
-    C++ file and `Notes/**/ISSUE-*.md`. It reports the commit and whether those paths and `Scripts` are clean.
+    C++ file, `Notes/**/ISSUE-*.md` and the unreached list its cited-row stage reads. It reports the commit and whether
+    those paths, `Scripts` and what the tooling stage reads on the repository (`.claude`, `AGENTS.md`, `CLAUDE.md`,
+    `Notes`) are clean, at its start and again at its end, and ends `INCOMPLETE` unless they were clean at both on one
+    commit (SSC.D572).
 27. **A skipped platform never passes**: preflight proves each tool, WSL and `unshare -rn`, the rest still runs, and
     every operation's last line is `<operation>: ` and `PASS` (exit 0), `FAIL` (1: a check failed or a plant went
     undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused), so that no partial run
@@ -368,8 +371,8 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
 
 33. **Each ARM64 library archive fails on a fused mnemonic** (`fmadd`, `fmsub`, `fnmadd`, `fnmsub`, `fmla*`, `fmls*`,
     `fcmla`, `fmad`, `fmsb`, `fnmad`, `fnmsb`, `fnmla`, `fnmls`), an undefined `fma` or `fmaf`, or no `fmul` at all.
-34. **Source checks cover the rest, and need no build**: guard first and end last; every source in the solver's list and
-    the smoke; angle includes in `solver/` without dot or slash, quoted ones resolving inside it; nothing in `solver/`
+34. **Source checks cover the rest, and need no build**: guard first and end last; every source in the solver's list,
+    the smoke and the unity probe, there straight after its pragma (SSC.D572); angle includes in `solver/` without dot or slash, quoted ones resolving inside it; nothing in `solver/`
     naming the framework, either tool or a suppression; the vendored digest; CMake target names in snake case; equal
     licences; newest changelog heading equal to the version, with its three sections.
 35. **Every full run proves each detector on planted scratch copies**, where a planted main and manifest replace

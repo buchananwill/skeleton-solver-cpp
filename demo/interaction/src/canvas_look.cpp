@@ -49,8 +49,8 @@ std::optional<segment_heading> find_heading(canvas_segment ends)
     double const down = to.y - from.y;
     canvas_point const span{.x = across, .y = down};
     double const length = std::sqrt(detail::get_dot_product(span, span));
-    bool const has_length = length > 0;
-    if (!has_length)
+    bool const has_unit_step = length > 0 && std::isfinite(length);
+    if (!has_unit_step)
     {
         return std::nullopt;
     }
@@ -61,8 +61,7 @@ std::optional<segment_heading> find_heading(canvas_segment ends)
 std::vector<canvas_segment> make_dashes(canvas_segment clipped)
 {
     std::optional<segment_heading> const heading = find_heading(clipped);
-    bool const is_dashable =
-        heading && std::isfinite(heading->length.value) && heading->length.value <= longest_dashed_line;
+    bool const is_dashable = heading && heading->length.value <= longest_dashed_line;
     if (!is_dashable)
     {
         return {};

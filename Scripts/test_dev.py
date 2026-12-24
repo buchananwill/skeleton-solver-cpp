@@ -115,9 +115,36 @@ class PresetOperationsTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(Refusal):
                 self.dispatch(name, targets)
 
+    def held_tree(self) -> mock._patch:
+        """The tree clean at one commit throughout, whatever the working tree these tests run in holds."""
+        def answer(_root: Path, word: str, *_rest: str) -> str:
+            return "abc\n" if word == "rev-parse" else ""
+
+        return mock.patch.object(programs, "git", side_effect=answer)
+
+    def test_verify_passes_only_on_a_tree_clean_at_both_ends_at_one_commit(self):
+        cases = (("abc\n", "", "abc\n", "", Verdict.PASS), ("abc\n", " M a.cpp\n", "abc\n", "", Verdict.INCOMPLETE),
+                 ("abc\n", "", "abc\n", " M a.cpp\n", Verdict.INCOMPLETE),
+                 ("abc\n", "", "def\n", "", Verdict.INCOMPLETE), ("abc\n", " M a.cpp\n", "def\n", "", Verdict.INCOMPLETE))
+        for first, opened, last, closed, expected in cases:
+            with self.subTest(first=first, opened=opened, last=last, closed=closed), \
+                    mock.patch.object(programs, "git", side_effect=[first, opened, last, closed]), \
+                    mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+                    mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS), \
+                    mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
+                self.assertEqual(self.dispatch("verify", []), expected)
+
+    def test_a_failed_check_outranks_a_tree_that_is_not_clean(self):
+        with mock.patch.object(programs, "git", side_effect=["abc\n", " M a.cpp\n", "abc\n", " M a.cpp\n"]), \
+                mock.patch.object(dev, "check_operation", return_value=Verdict.FAIL), \
+                mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS), \
+                mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
+            self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
+
     def test_verify_runs_the_closing_presets_or_all_after_check(self):
         for targets, presets in (([], hosts.ROSTER.closing), (["all"], hosts.ROSTER.presets)):
             with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+                    self.held_tree(), \
                     mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS) as compare, \
                     mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
                 self.assertEqual(self.dispatch("verify", targets), Verdict.PASS)
@@ -132,7 +159,7 @@ class PresetOperationsTest(unittest.TestCase):
         cases = ((Verdict.FAIL, Verdict.PASS, Verdict.FAIL), (Verdict.PASS, Verdict.INCOMPLETE, Verdict.INCOMPLETE),
                  (Verdict.INCOMPLETE, Verdict.FAIL, Verdict.FAIL), (Verdict.PASS, Verdict.PASS, Verdict.PASS))
         for checked, presets, expected in cases:
-            with self.subTest(checked=checked, presets=presets), \
+            with self.subTest(checked=checked, presets=presets), self.held_tree(), \
                     mock.patch.object(dev, "check_operation", return_value=checked), \
                     mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS), \
                     mock.patch.object(builds, "run_goal", return_value=presets) as run_goal:
@@ -140,7 +167,7 @@ class PresetOperationsTest(unittest.TestCase):
                 run_goal.assert_called_once()
 
     def test_verify_fails_on_pictures_that_differ(self):
-        with mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
+        with self.held_tree(), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
                 mock.patch.object(builds, "compare_pictures", return_value=Verdict.FAIL), \
                 mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
             self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
