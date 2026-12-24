@@ -95,6 +95,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "causality_check.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "holed_guard.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "graph_denormalisation.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "wavefront_links.cpp"

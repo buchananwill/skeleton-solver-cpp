@@ -60,4 +60,5 @@ void add_pipeline_rows();
 void add_summary_rows();
 void add_public_doubles_rows();
 void add_component_rows();
+void add_holed_guard_rows();
 }

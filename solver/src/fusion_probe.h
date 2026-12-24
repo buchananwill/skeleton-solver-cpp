@@ -11,6 +11,7 @@ namespace skeleton_solver::detail
 [[nodiscard]] bool event_order_avoids_fusion();
 [[nodiscard]] bool event_precedence_avoids_fusion();
 [[nodiscard]] bool fp_environment_avoids_fusion();
+[[nodiscard]] bool holed_guard_avoids_fusion();
 [[nodiscard]] bool hypotenuse_avoids_fusion();
 [[nodiscard]] bool loop_crossing_avoids_fusion();
 [[nodiscard]] bool normalisation_conversions_avoids_fusion();
