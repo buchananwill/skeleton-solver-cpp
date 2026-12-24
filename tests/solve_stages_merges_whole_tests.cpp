@@ -1,13 +1,12 @@
 #include "collision_event.h"
-#include "cross_ring_runs.h"
 #include "layer_links.h"
-#include "merge_types.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_hand_events.h"
 #include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_whole_merge_states.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "test_registry.h"
@@ -20,10 +19,8 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <optional>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -35,24 +32,9 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::collision_type;
 using skeleton_solver::detail::layer_links;
-using skeleton_solver::detail::merge_arrivals;
-using skeleton_solver::detail::merge_placement;
-using skeleton_solver::detail::merge_termination;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
-using skeleton_solver::detail::step_result;
 using skeleton_solver::detail::wavefront_ring;
-using skeleton_solver::detail::whole_merge;
-
-using whole_result = step_result<std::optional<std::vector<whole_merge>>>;
-
-struct expected_whole
-{
-    merge_edge_numbers edges;
-    ring_numbers ring;
-};
-
-using expected_wholes = std::vector<expected_whole>;
 
 // A merge whose edges are its arrivals, on one ring, and the node it terminates at.
 struct ring_bearing
@@ -62,17 +44,8 @@ struct ring_bearing
     node_id node;
 };
 
-struct whole_row
-{
-    std::string name;
-    std::vector<ring_numbers> rings;
-    std::vector<hand_event> given;
-    std::optional<expected_wholes> expected; // absent where the events are not whole
-};
-
 void add_find_whole_rows();
 void add_bear_whole_rows();
-void check_find_whole(whole_row const& row);
 void check_find_whole_passes_unanchored_through();
 void check_bear_whole_ring_placement_bears_what_bear_merge_bears_and_retires();
 void check_bear_whole_bears_the_terminations_arrivals_and_node();
@@ -80,8 +53,6 @@ void check_bear_whole_collapse_links_before_it_retires();
 void check_bear_whole_two_runs_link_every_gap_before_any_retires();
 void check_bear_whole_ring_of_two_links_as_read_before_the_retire();
 void check_bear_whole_whole_ring_bears_nothing_and_retires();
-[[nodiscard]] whole_merge make_ring_merge(merge_edge_numbers const& edges, ring_numbers const& ring);
-[[nodiscard]] merge_termination make_termination(arrival_numbers const& arrivals, node_id node);
 [[nodiscard]] std::vector<birth_token> bear_on_ring(solver_state& state, layer_links& layer,
                                                     ring_bearing const& bearing);
 
@@ -99,18 +70,18 @@ void add_find_whole_rows()
          .rings = {ring_numbers{{4, 5, 6, 7}}},
          .given = {{.distance{1}, .position = point(0, 0), .instigator{4}, .target{5}},
                    {.distance{1}, .position = point(5, 0), .instigator{6}, .target{7}}},
-         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .ring = ring_numbers{{4, 5, 6, 7}}},
-                                     {.edges = merge_edge_numbers{{6, 7}}, .ring = ring_numbers{{4, 5, 6, 7}}}}},
+         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .placement = ring_numbers{{4, 5, 6, 7}}},
+                                     {.edges = merge_edge_numbers{{6, 7}}, .placement = ring_numbers{{4, 5, 6, 7}}}}},
         {.name = "merges_in_canonical_order",
          .rings = {ring_numbers{{4, 5, 6, 7}}},
          .given = {{.distance{1}, .position = point(0, 0), .instigator{6}, .target{7}},
                    {.distance{2}, .position = point(5, 0), .instigator{4}, .target{5}}},
-         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .ring = ring_numbers{{4, 5, 6, 7}}},
-                                     {.edges = merge_edge_numbers{{6, 7}}, .ring = ring_numbers{{4, 5, 6, 7}}}}},
+         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .placement = ring_numbers{{4, 5, 6, 7}}},
+                                     {.edges = merge_edge_numbers{{6, 7}}, .placement = ring_numbers{{4, 5, 6, 7}}}}},
         {.name = "a_merge_is_placed_on_the_first_ring_that_holds_it",
          .rings = {ring_numbers{{8, 9}}, ring_numbers{{4, 5, 6, 7}}, ring_numbers{{4, 5}}},
          .given = {{.distance{1}, .position = point(0, 0), .instigator{4}, .target{5}}},
-         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .ring = ring_numbers{{4, 5, 6, 7}}}}},
+         .expected = expected_wholes{{.edges = merge_edge_numbers{{4, 5}}, .placement = ring_numbers{{4, 5, 6, 7}}}}},
         {.name = "a_merge_on_no_one_ring_is_not_whole",
          .rings = {ring_numbers{{4, 5}}, ring_numbers{{6, 7}}},
          .given = {{.distance{1}, .position = point(0, 0), .instigator{4}, .target{5}},
@@ -150,7 +121,7 @@ void add_find_whole_rows()
                     .target{6},
                     .type = collision_type::out_of_bounds}},
          .expected =
-             expected_wholes{{.edges = merge_edge_numbers{{4, 5, 6, 8}}, .ring = ring_numbers{{4, 5, 6, 7, 8}}}}},
+             expected_wholes{{.edges = merge_edge_numbers{{4, 5, 6, 8}}, .placement = ring_numbers{{4, 5, 6, 7, 8}}}}},
         {.name = "no_event_is_whole_with_no_merge",
          .rings = {ring_numbers{{4, 5, 6, 7}}},
          .given = {},
@@ -185,39 +156,6 @@ void add_bear_whole_rows()
              check_bear_whole_ring_of_two_links_as_read_before_the_retire);
     add_test("skeleton.solve_stages.merges.whole.bear.whole_ring_bears_nothing_and_retires",
              check_bear_whole_whole_ring_bears_nothing_and_retires);
-}
-
-void check_find_whole(whole_row const& row)
-{
-    solver_state const state = make_linked_square_state();
-    std::vector<collision_event> const events = make_hand_events(row.given);
-    std::vector<wavefront_ring> const rings = make_rings(row.rings);
-    whole_result const result = skeleton_solver::detail::find_whole_events(state, rings, events);
-    ASSERT_TRUE(std::holds_alternative<std::optional<std::vector<whole_merge>>>(result))
-        << "a failure where a verdict was expected";
-    auto const& whole = std::get<std::optional<std::vector<whole_merge>>>(result);
-    if (!row.expected.has_value())
-    {
-        EXPECT_FALSE(whole.has_value()) << "merges where none were whole";
-        return;
-    }
-    if (!whole.has_value())
-    {
-        ADD_FAILURE() << "no merges where the events were whole";
-        return;
-    }
-    expected_wholes const& expected = row.expected.value();
-    ASSERT_EQ(whole->size(), expected.size());
-    for (std::size_t index = 0; index < expected.size(); ++index)
-    {
-        std::string const name = "merge " + std::to_string(index);
-        whole_merge const& placed = whole->at(index);
-        EXPECT_EQ(list_ids(placed.merge.edges), expected[index].edges.value) << name << " edges";
-        ASSERT_TRUE(std::holds_alternative<wavefront_ring>(placed.placement)) << name << " is not on a ring";
-        EXPECT_EQ(list_ids(std::get<wavefront_ring>(placed.placement).value), expected[index].ring.value)
-            << name << " ring";
-        EXPECT_FALSE(placed.meeting.has_value()) << name << " meeting";
-    }
 }
 
 void check_find_whole_passes_unanchored_through()
@@ -262,7 +200,7 @@ void check_bear_whole_bears_the_terminations_arrivals_and_node()
     solver_state state = make_linked_square_state();
     layer_links layer;
     std::vector<birth_token> const born = skeleton_solver::detail::bear_whole_merge(
-        state, layer, make_ring_merge(merge_edge_numbers{{4, 5, 6}}, ring_numbers{{4, 5, 6, 7}}),
+        state, layer, make_ring_merge(merge_edge_numbers{{4, 5, 6}}, ring_numbers{{4, 5, 6, 7}}, std::nullopt),
         make_termination(arrival_numbers{{4, 5}}, node_id{3}));
     ASSERT_EQ(born.size(), 1U);
     EXPECT_EQ(layer.births.front().born.source.value, 3);
@@ -334,19 +272,7 @@ void check_bear_whole_whole_ring_bears_nothing_and_retires()
 std::vector<birth_token> bear_on_ring(solver_state& state, layer_links& layer, ring_bearing const& bearing)
 {
     return skeleton_solver::detail::bear_whole_merge(
-        state, layer, make_ring_merge(merge_edge_numbers{bearing.arrivals.value}, bearing.ring),
+        state, layer, make_ring_merge(merge_edge_numbers{bearing.arrivals.value}, bearing.ring, std::nullopt),
         make_termination(bearing.arrivals, bearing.node));
-}
-
-whole_merge make_ring_merge(merge_edge_numbers const& edges, ring_numbers const& ring)
-{
-    return whole_merge{.merge = make_origin_merge(edges.value),
-                       .placement = merge_placement{make_ring(ring)},
-                       .meeting = std::nullopt};
-}
-
-merge_termination make_termination(arrival_numbers const& arrivals, node_id node)
-{
-    return merge_termination{.arrivals = merge_arrivals{make_edge_ids(arrivals.value)}, .node = node};
 }
 }

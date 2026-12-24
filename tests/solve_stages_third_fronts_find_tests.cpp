@@ -4,10 +4,10 @@
 #include "merge_types.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
-#include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_whole_merge_states.h"
 #include "solver_state.h"
 #include "test_registry.h"
 #include "third_fronts.h"
@@ -17,12 +17,8 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <cstddef>
-#include <iterator>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -32,14 +28,11 @@ using skeleton_solver::exterior_id;
 using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::collision_type;
 using skeleton_solver::detail::cross_ring_runs;
-using skeleton_solver::detail::facing_gap;
-using skeleton_solver::detail::merge_gap;
 using skeleton_solver::detail::merge_placement;
 using skeleton_solver::detail::merge_run;
 using skeleton_solver::detail::segment_from_id;
 using skeleton_solver::detail::segment_to_id;
 using skeleton_solver::detail::solver_state;
-using skeleton_solver::detail::third_front;
 using skeleton_solver::detail::third_front_cut;
 using skeleton_solver::detail::wavefront_segment;
 
@@ -48,12 +41,6 @@ struct meeting_row
     std::string name;
     collision_event event;
     bool expected{false};
-};
-
-struct expected_third_front
-{
-    std::vector<int> instigators; // of the splits, in their order
-    std::optional<third_front_cut> cut;
 };
 
 struct third_front_row
@@ -72,10 +59,6 @@ void check_meeting(meeting_row const& row);
 void check_find_third_front(third_front_row const& row);
 // A merge event of 9 and 10 that carries a struck segment, one that a split by 9 would meet.
 [[nodiscard]] collision_event make_struck_merge_event();
-[[nodiscard]] std::vector<int> list_instigators(std::vector<collision_event> const& splits);
-void expect_third_front(std::optional<third_front> const& actual, std::optional<expected_third_front> const& expected);
-void expect_same_cut(third_front_cut const& actual, third_front_cut const& expected);
-void expect_same_gap(merge_gap actual, merge_gap expected, std::string_view what);
 
 void add_third_front_find_rows()
 {
@@ -120,17 +103,12 @@ void add_meeting_rows()
 // normal is (0, 1), and wall 4's normal is (0, -1).
 void add_find_third_front_rows()
 {
-    wavefront_segment const on_six =
-        make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}}, segment_to_id{edge_id{13}});
+    wavefront_segment const on_six = make_segment_on_wall_six();
     wavefront_segment const later_on_six =
         make_square_segment(exterior_id{6}, segment_from_id{edge_id{14}}, segment_to_id{edge_id{15}});
     wavefront_segment const on_four =
         make_square_segment(exterior_id{4}, segment_from_id{edge_id{12}}, segment_to_id{edge_id{13}});
-    third_front_cut const run_cut{
-        .gaps = {make_hand_merge_gap(gap_last_number{10}, gap_first_number{9}, clockwise_parent_number{2},
-                                     widdershins_parent_number{0})},
-        .facing = facing_gap{0},
-        .segment = on_six};
+    third_front_cut const run_cut = make_cut_on_outer_ring();
     std::vector<third_front_row> const rows{
         {.name = "no_split_meeting_the_merge_is_no_third_front",
          .merge = merge_edge_numbers{{9, 10}},
@@ -179,20 +157,9 @@ void add_find_third_front_rows()
         {.name = "placement_across_rings_reads_its_two_runs",
          .merge = merge_edge_numbers{{9, 10, 13}},
          .placement = cross_ring_runs{merge_run{make_edge_ids({9, 10})}, merge_run{make_edge_ids({13})}},
-         .events = {make_member_split(
-             hand_instigator{13},
-             make_square_segment(exterior_id{2}, segment_from_id{edge_id{11}}, segment_to_id{edge_id{8}}))},
+         .events = {make_member_split(hand_instigator{13}, make_segment_on_wall_two())},
          .accepted = {},
-         .expected = expected_third_front{
-             .instigators = {13},
-             .cut = third_front_cut{
-                 .gaps = {make_hand_merge_gap(gap_last_number{10}, gap_first_number{13}, clockwise_parent_number{2},
-                                              widdershins_parent_number{4}),
-                          make_hand_merge_gap(gap_last_number{13}, gap_first_number{9}, clockwise_parent_number{5},
-                                              widdershins_parent_number{0})},
-                 .facing = facing_gap{1},
-                 .segment =
-                     make_square_segment(exterior_id{2}, segment_from_id{edge_id{11}}, segment_to_id{edge_id{8}})}}}};
+         .expected = expected_third_front{.instigators = {13}, .cut = make_cut_across()}}};
     for (third_front_row const& row : rows)
     {
         add_test("skeleton.solve_stages.third_fronts.find." + row.name, [row] { check_find_third_front(row); });
@@ -220,54 +187,6 @@ collision_event make_struck_merge_event()
 {
     return make_split_event(
         {.event = {.instigator = hand_instigator{9}, .target = hand_target{10}, .type = collision_type::interior_pair},
-         .segment = make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}}, segment_to_id{edge_id{13}})});
-}
-
-std::vector<int> list_instigators(std::vector<collision_event> const& splits)
-{
-    std::vector<int> instigators;
-    std::ranges::transform(splits, std::back_inserter(instigators),
-                           [](collision_event const& split) { return split.edges.instigator.value.value; });
-    return instigators;
-}
-
-void expect_third_front(std::optional<third_front> const& actual, std::optional<expected_third_front> const& expected)
-{
-    ASSERT_EQ(actual.has_value(), expected.has_value()) << "whether a third front was found";
-    bool const are_both_found = actual.has_value() && expected.has_value();
-    if (!are_both_found)
-    {
-        return;
-    }
-    EXPECT_EQ(list_instigators(actual->splits), expected->instigators);
-    ASSERT_EQ(actual->cut.has_value(), expected->cut.has_value()) << "whether the meeting has a cut";
-    bool const are_both_cut = actual->cut.has_value() && expected->cut.has_value();
-    if (!are_both_cut)
-    {
-        return;
-    }
-    expect_same_cut(*actual->cut, *expected->cut);
-}
-
-void expect_same_cut(third_front_cut const& actual, third_front_cut const& expected)
-{
-    ASSERT_EQ(actual.gaps.size(), expected.gaps.size()) << "the cut's gaps";
-    for (std::size_t index = 0; index < actual.gaps.size(); ++index)
-    {
-        expect_same_gap(actual.gaps[index], expected.gaps[index], "gap " + std::to_string(index));
-    }
-    EXPECT_EQ(actual.facing.value, expected.facing.value) << "the facing gap";
-    EXPECT_EQ(actual.segment.wall.value, expected.segment.wall.value) << "the segment's wall";
-    EXPECT_EQ(actual.segment.from.value.value, expected.segment.from.value.value) << "the segment's from";
-    EXPECT_EQ(actual.segment.to.value.value, expected.segment.to.value.value) << "the segment's to";
-}
-
-void expect_same_gap(merge_gap actual, merge_gap expected, std::string_view what)
-{
-    EXPECT_EQ(actual.last_arrival.value.value, expected.last_arrival.value.value) << what << " last arrival";
-    EXPECT_EQ(actual.first_departure.value.value, expected.first_departure.value.value) << what << " first departure";
-    EXPECT_EQ(actual.clockwise_wall.value.value, expected.clockwise_wall.value.value) << what << " clockwise wall";
-    EXPECT_EQ(actual.widdershins_wall.value.value, expected.widdershins_wall.value.value)
-        << what << " widdershins wall";
+         .segment = make_segment_on_wall_six()});
 }
 }

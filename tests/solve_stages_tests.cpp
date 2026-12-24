@@ -55,6 +55,7 @@ void add_solve_stages_tests()
     detail::add_third_front_facing_rows();
     detail::add_third_front_bear_rows();
     detail::add_cross_ring_whole_rows();
+    detail::add_third_front_attach_rows();
     detail::add_layer_refusal_rows();
     detail::add_flat_ring_rows();
     detail::add_flat_ring_close_rows();
