@@ -327,6 +327,36 @@ spent worktrees (SSC.D265).
     this shape. Spikes stay `outline_touches_itself`.
   - Still to test: that opposite winding side by side always means a true crossing, the lead's reasoning, over the 600
     crossing shapes.
+- **584. The user, 2026-12-24: The user, 2026-12-24: three rulings. Node 11's question 5 is ruled as recommended: one
+  issue note, `ISSUE-root-floor-reconciliation.md`, with proof 13's rows. The Opus audit owed by SSC.D566 and SSC.D568
+  will run in another workspace. A new public `refusal_kind` before the first release carries no weight as a cost.** The
+  user's words: "it would normally but we're not at release yet so don't sweat it", "Opus audit will happen in another
+  workspace" and "Q5 A".
+  - Question 5's rows: `near_flat_rectangle_drift` and `seed_15838_drift`, red by inference, and
+    `floor_monotone_demo_floor`, red or green as its first run shows; the sliver-ratio table is the note's condition
+    with no row.
+  - The door unit keeps its one changelog line, as `CLAUDE.md` and every API change so far have it, with no further
+    ceremony.
+  - This workspace's audits (SSC.D572) stand as recorded, their Opus requirement unmet here and owed there before a
+    merge to main. The spec's §5 takes question 5 when node 11's questions are all ruled.
+- **585. The tooling fix's revision c97f5f5 is accepted: safety F1's rebuttal is upheld, since catching an edit undone
+  before the closing read would take a snapshot build or a watcher at a cost beyond its worth, and the limit is stated
+  in `judge_tree` and foundation 26.** It merges into the integration after r2's verdict, never during a run, and it
+  closes on `verify` and `viewer check`. For the user's Windows run: `plant_parity` now plants every single-loop known
+  red, the tree reads also run `git ls-files -v`, and `viewer_check` compiles revised checks. `CLAUDE.md`'s two rows go
+  to the user.
+- **586. The user, 2026-12-24: The user, 2026-12-24: the contact door's test is branch alternation, and node 11's
+  question 6 is ruled as recommended: "the rosters" of node 11's exit are `single` alone, all 60.** The user's words:
+  "Q6: A (your recommendation). Door rule: yes alternation."
+  - The door asks at each contact: do the loop's two branches alternate round it? Yes is `ambivalent_winding_order`, and
+    any crossing on a loop takes that kind. Otherwise opposite winding separates the outside and is solved, and alike
+    winding or a sub-loop with no area is `outline_touches_itself`. This replaces SSC.F164's nesting condition, as
+    SSC.F165 found it wrong and rotation-dependent; SSC.D576's four parts and SSC.D583 stand.
+  - The rule runs as the door across every family before the lead approves the spec, the gap-within-floor shapes
+    included, with orientation tests rather than angles.
+  - A crossing whose lobes cancel exactly stays `outline_without_area`, and the mid-edge figure eight stays
+    `self_intersecting`, with the kinds' boundary a register candidate after parity.
+  - All six of node 11's questions are now ruled: SSC.D576, D577, D580, D581, D584 and this.
 
 ## Findings
 
@@ -395,3 +425,17 @@ spent worktrees (SSC.D265).
     Reversed keyholes under `as_given`: 0 of 400 clean, and 0 of 200 opened, likewise.
   - Limits: completeness and maximum offset compared, not skeletons; this library's solver not run. Notch tips within
     the floor of a wall stay refused though 800 of 800 are clean upstream.
+- **F165. The one-vertex nesting test of SSC.F164 gives wrong and rotation-dependent answers, and the lead's claim that
+  opposite winding side by side always means a crossing is refuted; the independent reading that held is whether the
+  loop's two branches alternate around the contact point.** (the spec writer's scratch runs of upstream at the pin on
+  Node 22.24, 9bb1e3e on docs/contact-door, 2026-12-24) A crossing in a pocket whose small lobe's far corner rests on
+  the wall opens the door on 1,093 of 3,840 shapes, all incomplete on upstream. When the tested vertex is itself a
+  second contact on the greater ring's boundary, `is_point_in_polygon` has no stable answer, so the result turns with
+  rotation.
+  - Alternation found a crossing in all 950 crossing shapes and all 3,840 resting crossings, and none in 5,760 resting
+    rings or 1,800 shapes of the exact-contact opening families. Scored pair by pair, not run as the door, and the
+    gap-under-the-floor families were not read this way.
+  - A limaçon, an inner loop nested and wound alike, is a crossing under alternation and an `outline_touches_itself`
+    under winding; none of 100 is clean on upstream.
+  - A crossing whose lobes cancel exactly stays `outline_without_area`, as that rule runs first. An axis-aligned eight
+    running straight through its vertex is `self_intersecting`, as canonicalisation removes the vertex first.
