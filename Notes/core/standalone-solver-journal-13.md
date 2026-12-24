@@ -248,6 +248,8 @@ spent worktrees (SSC.D265).
   until the Linux oracle export of SSC.D528 has compared with `tests/oracle`. The drafts are written and reviewed
   together; they build one at a time in the units table's order, H1 first, and merge into the arc branch in that order,
   each merge resolving the shared lists' one-line conflicts.
+  - **AMENDED by decision SSC.D553:** the wave is verified as one batch on an integration branch, not built one unit at
+    a time.
 - **550. The port's three worktrees and branches are retired, their `Saved/` copied to `Saved/retired-worktrees/` first
   (38 files, SSC.D265), and the six trial folders under `~/.local/share/skeleton-solver/` are deleted: `trial-gcc15`,
   `trial-clang`, `mamba-root`, `micromamba`, `llvm-wheels` and `wheels`, about 3.4 GB.** `provision.py` reads only
@@ -262,6 +264,113 @@ spent worktrees (SSC.D265).
   beside `optional<node_id>` under scope 68.
   - Rejected: a strong type for `inner`, which changes §1 for H6 and H10 to satisfy a check whose risk is absent;
     leaving the struct out of the check, which would also drop its other pairs from a later edit.
+- **552. The user, 2026-12-24: This session closes once node 8's first wave, H1 to H8 and T1, is integrated and merged
+  into the arc branch.** The user's guess at a suitable close; the lead then writes next work and open items for
+  session 14.
+- **553. Node 8's first wave is verified as one batch, not unit by unit: once every draft has cleared review, the nine
+  branches merge in the units table's order into an integration branch `feature/node8-wave1`, and one verifier runs
+  `check` and `verify all` on its head; that branch then merges into the arc branch.** Raised by the user's question,
+  2026-12-24. Amends SSC.D549's build order and node8-solver-units.md's serial building for this wave.
+  - The wave's order is a compile-time dependency only: H2 to H8 are written against node 8 §1's names, which H1
+    supplies, so one build tests every unit against H1 and against each other at once, which serial builds would do only
+    at the end.
+  - `verify all` is the tier any way, since H4 to H7 add probes and change the environment check; nine serial runs at
+    that tier would cost about nine times as much for no added coverage.
+  - Failures stay attributable: each unit owns its files and its `solve_stages_<feature>` rows. A fix goes to the owning
+    unit's branch, is merged again, and the head is verified again.
+- **554. T1's first review: safety's F1 is upheld, and the other three findings are ruled out.** Upheld: a planted index
+  row exercises `find_family_shape` sending a holed family to `holed_family` and `is_holed` returning true, as the unit
+  allows where a reviewer asks.
+  - Style F1 ruled out: `case_shape` is what every consumer switches on, and `holed_roster` and `holed_sweep` already
+    pair holedness with where a case comes from; `origin` alone does not say a family is holed, and neither existing
+    value fits one (the implementer's reasons stand).
+  - Style F2 ruled out: `find_case_feature`'s list and `find_family_shape` answer different questions over different
+    name sets, corpus suites and families mixed in the first; one table would couple them for one shared word.
+  - Safety F2 ruled out: a misspelled or renamed holed family falling to `single_loop` is not silent, because its
+    single-loop step and soundness rows are missing from the manifest and the run fails; the manifest is the closed
+    set's guard.
+- **555. H2's first review: safety's F1 and style's F1 to F3 are upheld, and style's F4 is ruled out.** Upheld: a row
+  for a merge with no edges; one append-if-absent helper beside `contains_value` in `membership.h`, which
+  `terminal_ladder.cpp`'s `add_parent_once` and `cross_ring_runs.cpp` both use; one named membership predicate in place
+  of the three like lambdas, `vertex_event.cpp`'s `flag_members` included; the touched rings held by index or reference,
+  not copied.
+  - The edits to node 7's `terminal_ladder.cpp` and `vertex_event.cpp` compare ids and move no floating-point bit; no
+    other first-wave unit lists either file.
+  - Style F4 ruled out: summing by hand is the form every count under `solver/src` takes, and `std::transform_reduce`
+    would be the library's first use for no gain in what the code says (LE.R22).
+- **556. H8's first review: safety's F1 to F4 and style's F1 to F3 and F5 to F12 are upheld as reported; safety's F5 and
+  style's F4, both unconfirmed, are ruled out.** Safety F4 holds under node 8 47: the ring of each edge is read from one
+  map built once, as upstream's `ringOf` is. Style F1 is met by H2's `append_if_absent` in `membership.h` (H2 at
+  c717ec1), which H8 calls and does not copy; H8's `check` may fail on that name until the wave's integration, as on
+  H1's, H2's and H4's.
+  - Safety F5 ruled out: a stage row hand-writes the state its stage reads (proof 14), and the pairwise refusal reads
+    the events, the rings and `tolerances.floor` alone; the graph's missing bisectors are not an input to it.
+  - Style F4 ruled out: `find_whole_events` and the pairwise refusal share two lines, a filter and a call of
+    `cluster_merges`; a shared helper would couple event discovery to a refusal for no fewer lines (LE.R7).
+- **557. H3's first review: safety's F1 and F2 and style's F1, F2 and F4 to F8 are upheld as reported; style's F3,
+  unconfirmed, is ruled out; `wall_cut` by value stands.** The pun checks of `wall_cut` and `link_merge_gap_on_wall`
+  move to `tests/solve_stages_layer_links_pun_checks.cpp`, beside `split_strike`'s, although that file is not on H3's
+  list: the rule that a feature's pun checks live in its pun-check file outranks the list.
+  - `wall_cut` by value is upheld under CPS.R74: it allocates nothing, and a call written against §1's `const&` compiles
+    either way; §1's sample is a sketch, not a signature to match.
+  - Style F3 ruled out: `layer_links.cpp` at about 365 lines passes CPS.R11's question, since the piece rule serves
+    `link_split` and `link_merge_gap_on_wall` alone and both live there; moving it while H9 is yet to edit the layer's
+    links would split one concern across files for no reader's gain.
+- **558. H4's first review: every finding is upheld as reported, safety's F1 to F3 and style's F1 to F14; safety found
+  no arithmetic or ordering difference from upstream.** H4 reuses its siblings' test helpers, not copies: H3's
+  `make_hand_merge_gap` (H3 at 25b4673) and H8's `make_split_event` (H8 at 0bfdc43). Its `check` may then fail on those
+  two names beside H1's and H3's until the wave's integration, whose head alone is built (SSC.D553).
+  - Helpers moved into a shared test header are appended, as every first-wave unit's are; the integration resolves
+    neighbouring appends.
+- **559. H1's first review is upheld in full, both unconfirmed findings included: the six antiparallel rows take the
+  `wall_time.` prefix the unit names, and at least one row fails if `are_walls_antiparallel` were written with
+  causality's root-of-squares test.** Decision 43 keeps the two tests apart because their bits differ, so a row that
+  cannot tell them apart does not guard it; the implementer finds an input on which they disagree, near the bar if need
+  be.
+  - Style F1 to F4 and safety F3 are upheld as reported.
+  - `several_rings`' sentence is reworded by H13, which narrows that kind; H1 leaves it (units file, H13).
+- **560. H7's first review: safety's F1 to F8 and style's F1 to F5, F7 to F10, F12 and F13 are upheld as reported;
+  style's F6 is upheld conditionally; style's F11, F14 and F15 are ruled out. Safety found the guard faithful to
+  upstream on every input traced, NaN included, and the equal-time reading equivalent to upstream's.** Safety F1 and F2
+  disprove the working note's claim that the planarity length filter cannot be tested: rounding decides it below the
+  noise, and the reviewer's inputs give a row.
+  - Safety F5: decision 40's "reports its largest gap" is reworded in holed-solver-decisions.md to say the guard reports
+    the node where some ordered pair's gap exceeds the floor, with no number, citing this decision; the implementer
+    makes that edit.
+  - Style F6: `guard_arc::lowest_edge` stays only if upstream reads its counterpart for an order or a finding, in which
+    case H7 reads it too; if upstream records it and never reads it, it is dropped and the spec's mention of it is
+    reworded likewise.
+  - Style F11 ruled out: `holed_guard.cpp` at 462 lines is one concern, the guard, as the unit's one pair of files
+    states; as for SSC.D557.
+  - Style F14 ruled out: §1 fixes `wall_reading`'s shape. Style F15 ruled out: the `guard_` prefix keeps these names
+    apart from the test-side arcs of `solve_arcs.h`, which the unit says are not a model.
+- **561. A first-wave unit's deliberate deviations go into `Scripts/lint_waivers.py` although no unit lists that file,
+  and H6's row for `non_finite_node` from a node may hand-write an infinite floor.** CLAUDE.md makes `lint_waivers.py`
+  the one place for a deviation; H4, H6 and H7 each add waivers there for loops kept under node 7 47 and for pun-check
+  includes, and the reviewers judge each reason. A stage row calls its stage with an exact hand-written state (proof
+  14), so a branch that valid inputs do not reach is still shown by one; the row's name or comment says the state is
+  hand-made, and no issue note is needed for a branch upstream also carries.
+- **562. H5's first review: safety's F1 and F2 and style's F1 to F4 and F6 to F8 are upheld; style's F5 is ruled out.
+  Node 8 §1's `ring_area` is renamed `measured_ring`, because in `skeleton_solver::detail` it hid the public
+  `skeleton_solver::ring_area`, a signed-area strong double, giving one name to two types.** The struct holds a ring's
+  polygon, area and degeneracy, so the new name says what it is. §1 in holed-solver-decisions.md and the units file
+  follow; `measure_ring_area` keeps its name. H6 does not spell the type, so only H5 changes.
+  - Safety F2: the default member initialisers on the struct are kept and declared in the working note and the commit as
+    an adaptation under SF.R5.
+  - Style F5 ruled out: `layer_time`, `newborn_ids` and `layer_reading` stay in `ring_components.h` as §1 places them;
+    H6 and H10 include that header, which costs nothing, and a separate header for three small types would serve no
+    reader.
+- **563. H6's first review: safety's F1 to F7 and all 22 of style's findings are upheld, both unconfirmed ones included;
+  safety found no divergence from upstream in the production code.** Style's file split is upheld against §1's one
+  source: `close_flat_rings`, which changes the state, moves to its own source beside the read-only plan, at the unit's
+  own cut; `flat_rings.h` keeps both declarations as §1 states them. The new source follows the shared-list rules, a
+  probe included if its own code computes on doubles.
+  - Style's reuse of `collision_handling.cpp`'s `end_edge_at_position` declares it in `collision_handling.h`; the folds
+    of repeated geometry keep each operation's order, and the bits do not move.
+  - Safety F5 and F6 hold within the rule for every unit: the row asserts what `close_flat_rings`' own call changed
+    before its failure and that nothing changed after it; what callers changed stays the caller's row.
+  - Safety F1 is a row that would be red when built: the revision replaces it with a ring that reaches the bar, as the
+    reviewer shows.
 
 ## Findings
 
