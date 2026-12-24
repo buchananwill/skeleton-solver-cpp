@@ -212,6 +212,9 @@ spent worktrees (SSC.D265).
     leaves undefined behaviour on a reachable path (CSAFE.R22).
   - H10's roster gains `step_failure.h`, `step_failure.cpp` and the `refusals` rows, for this one kind. The spec's
     decision 9 states it. Whether a real holed input reaches the path is unmeasured: a row plants the state by hand.
+  - **AMENDED by decision SSC.D575:** the guard and the kind stand, but the reachability stated here was not shown: a
+    non-finite pair arrival turns phantom and a non-finite split fails validation, leaving only overflow near 1.8e300 or
+    a direct strike on a parallel first ray with both bisectors along the wall.
 - **570. H11's helper `find_holed_reports` stands and is no test seam: style review's unconfirmed finding on it is ruled
   out.** Its production caller is `solve_prepared`, and it holds the one branch decision 35 states, more than one loop,
   so its purpose is not only to be called from tests (CT.R13). The declared adaptation changes no argument or point in
@@ -244,6 +247,12 @@ spent worktrees (SSC.D265).
   lives in `ISSUE-holed-guard-order-unshown.md` with homes at H13 and H14.** `holed_guard.h` and its pun checks join
   H11's roster with the helper's move, now `find_violations_if_holed`, which SSC.D570's standing covers under its new
   name. H13's scan 2072 row gains `complete` false.
+- **575. H10's cycle-1 rulings: safety F1 is upheld as a correction to SSC.D569's stated route, with `no_final_event`
+  kept as a defence on what remains reachable; the row's comment states those narrow routes and no wider claim. Safety
+  F4, linear membership tests in `ring_children.cpp` where upstream uses a Set, is ruled out: `contains_value` is the
+  shared primitive the units file names, `createCollisions`' quadratic pairing dominates, no bit depends on it, and node
+  18 owns cost. Style F17 is upheld.** Every other finding of both reports stands as reported. The three rows the author
+  calls unobservable are confirmed so by the safety reviewer, by reading, and need no seam.
 
 ## Findings
 
