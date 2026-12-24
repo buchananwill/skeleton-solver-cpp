@@ -2,7 +2,7 @@
 title: "Self-Contact Door: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: proposed
 date: 2026-12-24
 part_of: [standalone-solver-roadmap.md]
 ---

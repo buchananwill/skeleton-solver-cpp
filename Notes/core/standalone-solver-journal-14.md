@@ -363,6 +363,19 @@ spent worktrees (SSC.D265).
   door's table shows no view-dependent kind, and a simpler test has failed twice (SSC.F164, F165). Known costs stand as
   recorded: 800 notch tips within the floor stay refused though upstream solves them, and the door's order ahead of node
   11's code rests on recursion 39's text, not on `depends_on`. The door's merge waits on SSC.D528.
+  - **AMENDED by decision SSC.D588:** the self-contact door's approval is withdrawn until its amendment for exact
+    contact is approved; node 11's two specs stay approved.
+- **588. The user, 2026-12-24: The user, 2026-12-24: the self-contact door is reopened, and an inside pinch is refused
+  only at exact contact: below the floor but not touching, the solve follows upstream, its failures included.** The
+  user's words: "Yes, I agree with your revised recommendation." It amends SSC.D576's second part and door 25, on the
+  evidence of SSC.F166, and removes that loss from DIFF-03.
+  - The failure band near 1e-8 of a side becomes a known defect with an issue note and a failing test of the correct
+    result (SSC.D10), once traced.
+  - The amendment fixes what exact means, judged where the door reads it, and how a tip past the wall by under the floor
+    stays refused without the floor deciding it, as upstream fails all 200. It traces the band and reconciles SSC.F166's
+    sweep with door 25's 800 of 800.
+  - The door spec returns to `proposed` until the lead approves the amendment; no code has been written for it. Node
+    11's specs stay approved.
 
 ## Findings
 
