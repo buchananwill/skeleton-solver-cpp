@@ -99,6 +99,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "layer_link_partitions.cpp"
 #include "layer_link_slots.cpp"
 #include "layer_links.cpp"
+#include "layer_refusals.cpp"
 #include "layer_resolution.cpp"
 #include "loop_crossing.cpp"
 #include "loop_maps.cpp"
