@@ -22,6 +22,7 @@
 #include <skeleton_solver_oracle/read_fault.h>
 #include <skeleton_solver_oracle/solve_index.h>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -118,7 +119,11 @@ inline constexpr std::size_t committed_solve_count = 136;
 inline constexpr std::size_t committed_deviation_count = 1;
 
 void check_sample_is_read();
-void check_planted_holed_family();
+inline constexpr std::array<std::string_view, 3> holed_family_names{"holed_exhibits", "holed_specimens",
+                                                                    "holed_branches"};
+
+void add_planted_holed_family_rows();
+void check_planted_holed_family(std::string_view family);
 void check_committed_solve_index();
 void check_committed_deviation(std::vector<solve_case_entry> const& entries);
 void check_committed_families(std::vector<solve_case_entry> const& entries);
@@ -131,7 +136,7 @@ void add_oracle_reader_solve_index_tests()
 {
     add_test("skeleton.oracle_reader.solve_index.sample", detail::check_sample_is_read);
     add_test("skeleton.oracle_reader.solve_index.committed", detail::check_committed_solve_index);
-    add_test("skeleton.oracle_reader.solve_index.planted_holed_family", detail::check_planted_holed_family);
+    detail::add_planted_holed_family_rows();
     detail::add_fault_rows("skeleton.oracle_reader.solve_index_faults", detail::solve_index_faults);
     detail::add_committed_solve_rows();
 }
@@ -157,12 +162,21 @@ void check_sample_is_read()
     EXPECT_EQ(skeleton_solver_oracle::make_solve_trace_path((*entries)[1]), "solve/sort/regular_27.trace");
 }
 
-// Holed proof decision 1: a holed family's case lists as holed, beside a family that stays single-loop.
-void check_planted_holed_family()
+void add_planted_holed_family_rows()
 {
-    std::optional<std::string> const planted =
-        replace_lines(sample_solve_index, replaced_lines{"case exhibits seed_795 -"},
-                      replacing_text{"case holed_exhibits seed_10 -"});
+    for (std::string_view const family : holed_family_names)
+    {
+        add_test("skeleton.oracle_reader.solve_index.planted_holed_family." + std::string{family},
+                 [family] { check_planted_holed_family(family); });
+    }
+}
+
+// Holed proof decision 1: a holed family's case lists as holed, beside a family that stays single-loop.
+void check_planted_holed_family(std::string_view family)
+{
+    std::string const replacement = "case " + std::string{family} + " seed_10 -";
+    std::optional<std::string> const planted = replace_lines(
+        sample_solve_index, replaced_lines{"case exhibits seed_795 -"}, replacing_text{std::string_view{replacement}});
     if (!planted)
     {
         ADD_FAILURE() << "the sample solve index has no line `case exhibits seed_795 -`";
@@ -176,7 +190,7 @@ void check_planted_holed_family()
     }
     ASSERT_EQ(entries->size(), 2U);
     listed_case const holed = make_family_case((*entries)[0]);
-    EXPECT_EQ(holed.id.value, "holed_exhibits_seed_10");
+    EXPECT_EQ(holed.id.value, std::string{family} + "_seed_10");
     EXPECT_EQ(holed.shape, case_shape::holed_family);
     EXPECT_TRUE(is_holed(holed.shape));
     listed_case const single = make_family_case((*entries)[1]);

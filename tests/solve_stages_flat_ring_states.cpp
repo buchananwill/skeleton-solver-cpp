@@ -190,4 +190,15 @@ flat_scene make_ridge_scene()
                                                  {.at = p, .clockwise = clockwise_parent_number{2}}});
     return make_flat_scene(std::move(state), ring, 1);
 }
+
+flat_scene make_one_node_scene()
+{
+    flat_scene scene = make_base_line();
+    vector2 const at = point(3, 2);
+    wavefront_ring const ring{
+        {add_flat_member(scene.state, at, clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}),
+         add_flat_member(scene.state, at, clockwise_parent_number{base_b}, widdershins_parent_number{base_t2}),
+         add_flat_member(scene.state, at, clockwise_parent_number{base_t2}, widdershins_parent_number{base_t1})}};
+    return make_flat_scene(std::move(scene.state), ring, 1);
+}
 }

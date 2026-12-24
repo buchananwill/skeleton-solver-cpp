@@ -163,6 +163,13 @@ void add_find_third_front_rows()
                     make_member_split(strike_instigator_number{9}, on_six)},
          .accepted = {},
          .expected = expected_third_front{.instigators = {9, 10}, .cut = std::nullopt}},
+        // The one gap goes (0, -1), away from wall 4, whose normal is (0, -1), so it is clear.
+        {.name = "splits_on_one_wall_that_no_gap_faces_leave_no_cut",
+         .merge = merge_edge_numbers{{9, 10}},
+         .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
+         .events = {make_member_split(strike_instigator_number{9}, on_four)},
+         .accepted = {},
+         .expected = expected_third_front{.instigators = {9}, .cut = std::nullopt}},
         // Read as a run, the whole ring's one gap, walls 3 and 3, goes (0, 1) and would face wall 4.
         {.name = "ring_placement_that_is_its_whole_ring_leaves_no_cut",
          .merge = merge_edge_numbers{{8, 9, 10, 11}},

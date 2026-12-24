@@ -10,6 +10,7 @@
 #include "step_failure.h"
 #include "test_registry.h"
 #include "tolerances.h"
+#include "vector_math.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -19,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <iterator>
@@ -38,11 +40,13 @@ using skeleton_solver::detail::find_flat_ring_plan;
 using skeleton_solver::detail::flat_ring_plan;
 using skeleton_solver::detail::layer_reading;
 using skeleton_solver::detail::layer_time;
+using skeleton_solver::detail::negate;
 using skeleton_solver::detail::newborn_ids;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::solver_tolerances;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_result;
+using skeleton_solver::detail::subtract;
 using skeleton_solver::detail::wall_basis;
 using skeleton_solver::detail::wavefront_ring;
 
@@ -86,25 +90,30 @@ void add_flat_plan_rows();
 void add_flat_clause_rows();
 void add_flat_order_rows();
 void add_flat_bar_rows();
+void add_flat_meet_rows();
 
-[[nodiscard]] flat_scene make_one_node_scene();
 [[nodiscard]] flat_scene make_rotated_base_line();
+[[nodiscard]] flat_scene make_two_cuts_scene();
+[[nodiscard]] flat_scene make_tilted_segment_scene(vector2 front_through);
 [[nodiscard]] flat_scene make_cover_count_scene();
 [[nodiscard]] flat_scene make_same_way_scene();
 [[nodiscard]] std::vector<flat_wall> make_tilted_walls();
 [[nodiscard]] flat_scene make_not_antiparallel_scene();
 [[nodiscard]] flat_scene make_not_antiparallel_then_same_way_scene();
-[[nodiscard]] flat_scene make_meeting_scene();
+[[nodiscard]] flat_scene make_tour_scene(std::array<vector2, 4> nodes);
 [[nodiscard]] flat_scene make_cycle_scene();
 [[nodiscard]] flat_scene make_l_scene(vector2 q, vector2 r);
+[[nodiscard]] flat_scene make_bent_line_scene(std::array<vector2, 3> nodes, vector2 first_basis, vector2 second_basis);
 [[nodiscard]] flat_scene
-make_level_scene(std::vector<std::pair<clockwise_parent_number, widdershins_parent_number>> const& extra_walls);
+make_level_scene(vector2 at,
+                 std::vector<std::pair<clockwise_parent_number, widdershins_parent_number>> const& extra_walls);
 [[nodiscard]] flat_scene make_old_level_scene();
 [[nodiscard]] flat_scene make_old_level_on_one_node_scene();
 [[nodiscard]] flat_scene make_doubled_pair_count_scene();
 [[nodiscard]] flat_scene make_off_stretch_before_old_scene();
 [[nodiscard]] flat_scene make_doubled_after_off_stretch_scene();
 [[nodiscard]] flat_scene make_bar_scene(double length, perceptual_floor_length floor);
+[[nodiscard]] flat_scene make_pair_scene(solver_tolerances tolerances);
 [[nodiscard]] flat_scene make_pair_at_nan_floor_scene();
 [[nodiscard]] step_result<flat_ring_plan> read_verdict(flat_scene const& scene);
 void check_plan_row(plan_row const& row);
@@ -121,6 +130,7 @@ void add_flat_ring_rows()
     add_flat_clause_rows();
     add_flat_order_rows();
     add_flat_bar_rows();
+    add_flat_meet_rows();
 }
 
 // The base ring: a, level {T1 | B}, at P (2, 2); m, the straight vertex {T2 | T1}, at M (5, 2); b, level {B | T2}, at
@@ -178,6 +188,42 @@ void add_flat_plan_rows()
                                                                  .clockwise_wall = clockwise_parent_number{0},
                                                                  .widdershins_wall = widdershins_parent_number{1}}}});
     });
+    // p runs forward along the one stretch and q backward, so each way holds one and the stretch is no ridge.
+    add_test("skeleton.solve_stages.flat_rings.plan.one_level_member_each_way_along_a_stretch", [] {
+        check_plan(make_pair_scene(make_flat_tolerances(default_floor)),
+                   expected_plan{.nodes = {point(2, 2), point(8, 2)},
+                                 .node_of = {0, 1},
+                                 .stretches = {{.from = 0,
+                                                .to = 1,
+                                                .clockwise_wall = clockwise_parent_number{0},
+                                                .widdershins_wall = widdershins_parent_number{1}}},
+                                 .level_ends = {{.member = edge_id{4}, .end = 1}, {.member = edge_id{5}, .end = 0}},
+                                 .ridges = {}});
+    });
+    // The segment Q–P meets its cuts in node order, M at 4 along it before N at 2, and runs through N first. Left in
+    // node order its pieces would cover M–N twice the same way and leave Q–M and N–P covered once.
+    add_test("skeleton.solve_stages.flat_rings.plan.two_cuts_on_one_segment_in_their_order_along_it", [] {
+        check_plan(make_two_cuts_scene(),
+                   expected_plan{.nodes = {point(2, 2), point(4, 2), point(6, 2), point(8, 2)},
+                                 .node_of = {0, 1, 2, 3},
+                                 .stretches = {{.from = 0,
+                                                .to = 1,
+                                                .clockwise_wall = clockwise_parent_number{0},
+                                                .widdershins_wall = widdershins_parent_number{3}},
+                                               {.from = 1,
+                                                .to = 2,
+                                                .clockwise_wall = clockwise_parent_number{1},
+                                                .widdershins_wall = widdershins_parent_number{3}},
+                                               {.from = 2,
+                                                .to = 3,
+                                                .clockwise_wall = clockwise_parent_number{2},
+                                                .widdershins_wall = widdershins_parent_number{3}}},
+                                 .level_ends = {{.member = edge_id{4}, .end = 1}, {.member = edge_id{7}, .end = 2}},
+                                 .ridges = {{.from = 1,
+                                             .to = 2,
+                                             .clockwise_wall = clockwise_parent_number{1},
+                                             .widdershins_wall = widdershins_parent_number{3}}}});
+    });
 }
 
 // One row for each clause, on upstream's ring that fails it.
@@ -190,6 +236,12 @@ void add_flat_clause_rows()
         {.name = "segment_off_front",
          .make_scene = [] { return make_base_scene({point(2, 2), point(5, 2), point(8, 2)}, 1.5, default_floor); },
          .expected = step_failure_kind::flat_segment_off_front},
+        {.name = "segment_off_front_at_its_to_end_alone",
+         .make_scene = [] { return make_tilted_segment_scene(point(0, 0)); },
+         .expected = step_failure_kind::flat_segment_off_front},
+        {.name = "segment_off_front_at_its_from_end_alone",
+         .make_scene = [] { return make_tilted_segment_scene(point(1, 0.0125)); },
+         .expected = step_failure_kind::flat_segment_off_front},
         {.name = "stretch_cover_count",
          .make_scene = make_cover_count_scene,
          .expected = step_failure_kind::flat_stretch_cover_count},
@@ -199,12 +251,29 @@ void add_flat_clause_rows()
         {.name = "stretch_walls_not_antiparallel",
          .make_scene = make_not_antiparallel_scene,
          .expected = step_failure_kind::flat_stretch_walls_not_antiparallel},
+        // A–B and C–D cross at (2, 0), which is no node.
         {.name = "stretches_meet",
-         .make_scene = make_meeting_scene,
+         .make_scene = [] { return make_tour_scene({point(0, 0), point(4, 0), point(2, -2), point(2, 2)}); },
          .expected = step_failure_kind::flat_stretches_meet},
         {.name = "not_a_tree", .make_scene = make_cycle_scene, .expected = step_failure_kind::flat_not_a_tree},
         {.name = "not_one_line",
          .make_scene = [] { return make_l_scene(point(4, 0), point(0, 4)); },
+         .expected = step_failure_kind::flat_not_one_line},
+        // Every node lies on the x axis. The walls each tilt 1 in 100 from it, under the resolution of about 0.01414 at
+        // this floor, so each runs along its segment; the two pairs lie about 0.02 from each other, over it.
+        {.name = "not_one_line_by_walls_alone",
+         .make_scene =
+             [] {
+                 return make_bent_line_scene({point(0, 0), point(1, 0), point(2, 0)}, point(100, 1), point(100, -1));
+             },
+         .expected = step_failure_kind::flat_not_one_line},
+        // The second pair of walls tilts 1 in 100 from the first, under the resolution, and R stands 0.02 off the first
+        // stretch's line, over the floor.
+        {.name = "not_one_line_by_a_node_alone",
+         .make_scene =
+             [] {
+                 return make_bent_line_scene({point(0, 0), point(1, 0), point(3, 0.02)}, point(1, 0), point(100, 1));
+             },
          .expected = step_failure_kind::flat_not_one_line},
         {.name = "stretch_under_bar",
          .make_scene = [] { return make_bar_scene(3 * default_floor.value, default_floor); },
@@ -217,11 +286,25 @@ void add_flat_clause_rows()
          .expected = step_failure_kind::flat_level_not_newborn},
         {.name = "level_off_stretch",
          .make_scene =
-             [] { return make_level_scene({{clockwise_parent_number{base_t3}, widdershins_parent_number{base_b2}}}); },
+             [] {
+                 return make_level_scene(point(2, 2),
+                                         {{clockwise_parent_number{base_t3}, widdershins_parent_number{base_b2}}});
+             },
          .expected = step_failure_kind::flat_level_off_stretch},
         {.name = "level_doubled",
          .make_scene =
-             [] { return make_level_scene({{clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}}}); },
+             [] {
+                 return make_level_scene(point(2, 2),
+                                         {{clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}}});
+             },
+         .expected = step_failure_kind::flat_level_doubled},
+        // x runs b's way along M–Q, from its far end.
+        {.name = "level_doubled_backward",
+         .make_scene =
+             [] {
+                 return make_level_scene(point(8, 2),
+                                         {{clockwise_parent_number{base_b}, widdershins_parent_number{base_t2}}});
+             },
          .expected = step_failure_kind::flat_level_doubled}};
     for (plan_row const& row : rows)
     {
@@ -298,16 +381,28 @@ void add_flat_bar_rows()
     }
 }
 
-// The base ring's state with a ring of three members, {T1 | B}, {B | T2} and {T2 | T1}, all at (3, 2).
-flat_scene make_one_node_scene()
+// Decision 16 on two stretches of A, B, C and D joined by A–C. Overlapping stretches must stand under the floor from
+// each other's ends both along and across, or a node would cut the segment, and over it diagonally, or the nodes would
+// be one: 0.9 floors each way is both.
+void add_flat_meet_rows()
 {
-    flat_scene scene = make_base_line();
-    vector2 const at = point(3, 2);
-    wavefront_ring const ring{
-        {add_flat_member(scene.state, at, clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}),
-         add_flat_member(scene.state, at, clockwise_parent_number{base_b}, widdershins_parent_number{base_t2}),
-         add_flat_member(scene.state, at, clockwise_parent_number{base_t2}, widdershins_parent_number{base_t1})}};
-    return make_flat_scene(std::move(scene.state), ring, 1);
+    double const off = 0.9 * default_floor.value;
+    std::vector<plan_row> const rows{
+        {.name = "parallel_stretches_overlapping_meet",
+         .make_scene =
+             [off] { return make_tour_scene({point(0, 0), point(10, 0), point(off, off), point(10 + off, off)}); },
+         .expected = step_failure_kind::flat_stretches_meet},
+        {.name = "parallel_stretches_off_each_others_line_do_not_meet",
+         .make_scene = [] { return make_tour_scene({point(0, 0), point(4, 0), point(0, 2), point(4, 2)}); },
+         .expected = step_failure_kind::flat_not_one_line},
+        // A–B's line passes C–D beyond D, at (2, 0).
+        {.name = "stretches_that_do_not_cross_do_not_meet",
+         .make_scene = [] { return make_tour_scene({point(0, 0), point(4, 0), point(2, -2), point(2, -1)}); },
+         .expected = step_failure_kind::flat_not_one_line}};
+    for (plan_row const& row : rows)
+    {
+        add_test("skeleton.solve_stages.flat_rings.meet." + row.name, [row] { check_plan_row(row); });
+    }
 }
 
 flat_scene make_rotated_base_line()
@@ -316,6 +411,34 @@ flat_scene make_rotated_base_line()
     return flat_scene{.state = std::move(scene.state),
                       .ring = wavefront_ring{{scene.ring.value[1], scene.ring.value[2], scene.ring.value[0]}},
                       .at = std::move(scene.at)};
+}
+
+// a at P (2, 2), m1 at M (4, 2), m2 at N (6, 2) and b at Q (8, 2): the top walls run P–M, M–N and N–Q, and one bottom
+// wall runs Q–P.
+flat_scene make_two_cuts_scene()
+{
+    solver_state state = make_flat_state(
+        {make_front_wall(point(0, 2), wall_basis{make_east()}), make_front_wall(point(5, 2), wall_basis{make_east()}),
+         make_front_wall(point(7, 2), wall_basis{make_east()}), make_front_wall(point(10, 2), wall_basis{make_west()})},
+        make_flat_tolerances(default_floor));
+    wavefront_ring const ring = add_walk(state, {{.at = point(2, 2), .clockwise = clockwise_parent_number{0}},
+                                                 {.at = point(4, 2), .clockwise = clockwise_parent_number{1}},
+                                                 {.at = point(6, 2), .clockwise = clockwise_parent_number{2}},
+                                                 {.at = point(8, 2), .clockwise = clockwise_parent_number{3}}});
+    return make_flat_scene(std::move(state), ring, 1);
+}
+
+// P (0, 0) to Q (1, 0.0125) at the floor 1e-2, whose resolution is about 0.01414: the first wall runs east through
+// `front_through`, along the segment at the resolution and off one of its ends by 0.0125, and the second back along it.
+flat_scene make_tilted_segment_scene(vector2 front_through)
+{
+    vector2 const p = point(0, 0);
+    solver_state state = make_flat_state(
+        {make_front_wall(front_through, wall_basis{make_east()}), make_front_wall(p, wall_basis{point(-1, -0.0125)})},
+        make_flat_tolerances(perceptual_floor_length{1e-2}));
+    wavefront_ring const ring = add_walk(state, {{.at = p, .clockwise = clockwise_parent_number{0}},
+                                                 {.at = point(1, 0.0125), .clockwise = clockwise_parent_number{1}}});
+    return make_flat_scene(std::move(state), ring, 1);
 }
 
 // P to Q and back twice, on four walls.
@@ -404,18 +527,18 @@ flat_scene make_not_antiparallel_then_same_way_scene()
     return make_flat_scene(std::move(state), ring, 1);
 }
 
-// Stretches A (0, 0)–B (4, 0) and C (2, -2)–D (2, 2) cross at (2, 0), which is no node; A–C joins them into one tour.
-flat_scene make_meeting_scene()
+// Stretches A–B and C–D, which A–C joins into one tour, each on a pair of walls running along it.
+flat_scene make_tour_scene(std::array<vector2, 4> nodes)
 {
-    vector2 const a = point(0, 0);
-    vector2 const b_point = point(4, 0);
-    vector2 const c = point(2, -2);
-    vector2 const d = point(2, 2);
-    solver_state state =
-        make_flat_state({make_front_wall(a, wall_basis{make_east()}), make_front_wall(a, wall_basis{make_west()}),
-                         make_front_wall(a, wall_basis{point(1, -1)}), make_front_wall(c, wall_basis{make_north()}),
-                         make_front_wall(c, wall_basis{make_south()}), make_front_wall(a, wall_basis{point(-1, 1)})},
-                        make_flat_tolerances(default_floor));
+    vector2 const a = nodes[0];
+    vector2 const b_point = nodes[1];
+    vector2 const c = nodes[2];
+    vector2 const d = nodes[3];
+    solver_state state = make_flat_state(
+        {make_front_wall(a, wall_basis{subtract(b_point, a)}), make_front_wall(a, wall_basis{subtract(a, b_point)}),
+         make_front_wall(a, wall_basis{subtract(c, a)}), make_front_wall(c, wall_basis{subtract(d, c)}),
+         make_front_wall(c, wall_basis{subtract(c, d)}), make_front_wall(a, wall_basis{subtract(a, c)})},
+        make_flat_tolerances(default_floor));
     wavefront_ring const ring = add_walk(state, {{.at = a, .clockwise = clockwise_parent_number{0}},
                                                  {.at = b_point, .clockwise = clockwise_parent_number{1}},
                                                  {.at = a, .clockwise = clockwise_parent_number{2}},
@@ -460,15 +583,34 @@ flat_scene make_l_scene(vector2 q, vector2 r)
     return make_flat_scene(std::move(state), ring, 1);
 }
 
-// The base ring with a level member at P for each pair of walls, after b, all newborn.
+// Two stretches end to end at the floor 1e-2, each on a pair of walls through its middle: the walk P, M, Q, M on the
+// first basis, the second, the second reversed and the first reversed.
+flat_scene make_bent_line_scene(std::array<vector2, 3> nodes, vector2 first_basis, vector2 second_basis)
+{
+    vector2 const first_middle = point((nodes[0].x + nodes[1].x) / 2, (nodes[0].y + nodes[1].y) / 2);
+    vector2 const second_middle = point((nodes[1].x + nodes[2].x) / 2, (nodes[1].y + nodes[2].y) / 2);
+    solver_state state = make_flat_state({make_front_wall(first_middle, wall_basis{first_basis}),
+                                          make_front_wall(second_middle, wall_basis{second_basis}),
+                                          make_front_wall(second_middle, wall_basis{negate(second_basis)}),
+                                          make_front_wall(first_middle, wall_basis{negate(first_basis)})},
+                                         make_flat_tolerances(perceptual_floor_length{1e-2}));
+    wavefront_ring const ring = add_walk(state, {{.at = nodes[0], .clockwise = clockwise_parent_number{0}},
+                                                 {.at = nodes[1], .clockwise = clockwise_parent_number{1}},
+                                                 {.at = nodes[2], .clockwise = clockwise_parent_number{2}},
+                                                 {.at = nodes[1], .clockwise = clockwise_parent_number{3}}});
+    return make_flat_scene(std::move(state), ring, 1);
+}
+
+// The base ring with a level member at `at` for each pair of walls, after b, all newborn.
 flat_scene
-make_level_scene(std::vector<std::pair<clockwise_parent_number, widdershins_parent_number>> const& extra_walls)
+make_level_scene(vector2 at,
+                 std::vector<std::pair<clockwise_parent_number, widdershins_parent_number>> const& extra_walls)
 {
     flat_scene scene = make_base_line();
     wavefront_ring ring = scene.ring;
     for (auto const& [clockwise, widdershins] : extra_walls)
     {
-        ring.value.push_back(add_flat_member(scene.state, point(2, 2), clockwise, widdershins));
+        ring.value.push_back(add_flat_member(scene.state, at, clockwise, widdershins));
     }
     return make_flat_scene(std::move(scene.state), ring, 1);
 }
@@ -532,8 +674,8 @@ flat_scene make_off_stretch_before_old_scene()
 // x1 runs a's way along P–M, doubling it, and x2, after it, runs along no stretch.
 flat_scene make_doubled_after_off_stretch_scene()
 {
-    return make_level_scene({{clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}},
-                             {clockwise_parent_number{base_t3}, widdershins_parent_number{base_b2}}});
+    return make_level_scene(point(2, 2), {{clockwise_parent_number{base_t1}, widdershins_parent_number{base_b}},
+                                          {clockwise_parent_number{base_t3}, widdershins_parent_number{base_b2}}});
 }
 
 // The base ring with stretches of `length`.
@@ -542,17 +684,22 @@ flat_scene make_bar_scene(double length, perceptual_floor_length floor)
     return make_base_scene({point(2, 2), point(2 + length, 2), point(2 + 2 * length, 2)}, 1, floor);
 }
 
-// p {T | B} at P (2, 2) and q {B | T} at Q (8, 2), at a NaN floor: two nodes and one stretch, which every earlier
-// clause passes.
-flat_scene make_pair_at_nan_floor_scene()
+// p {T | B} at P (2, 2) and q {B | T} at Q (8, 2), of ids 4 and 5: two nodes and one stretch.
+flat_scene make_pair_scene(solver_tolerances tolerances)
 {
-    solver_state state = make_ridge_state(
-        solver_tolerances{.floor = perceptual_floor_length{not_a_number},
-                          .lane = skeleton_solver::detail::coaxiality_floor_length{not_a_number},
-                          .resolution = skeleton_solver::detail::compute_angular_resolution(default_floor)});
+    solver_state state = make_ridge_state(tolerances);
     wavefront_ring const ring = add_walk(state, {{.at = point(2, 2), .clockwise = clockwise_parent_number{0}},
                                                  {.at = point(8, 2), .clockwise = clockwise_parent_number{1}}});
     return make_flat_scene(std::move(state), ring, 1);
+}
+
+// The pair at a NaN floor, which every earlier clause passes.
+flat_scene make_pair_at_nan_floor_scene()
+{
+    return make_pair_scene(
+        solver_tolerances{.floor = perceptual_floor_length{not_a_number},
+                          .lane = skeleton_solver::detail::coaxiality_floor_length{not_a_number},
+                          .resolution = skeleton_solver::detail::compute_angular_resolution(default_floor)});
 }
 
 // ringPolygonAt is the polygon flatRingVerdict reads when none is passed in.

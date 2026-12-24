@@ -86,4 +86,7 @@ add_base_members(skeleton_solver::detail::solver_state& state, std::array<skelet
 make_ridge_state(skeleton_solver::detail::solver_tolerances tolerances);
 // p1 {T | W1} at P (2, 2), q1 {W2 | T} and q2 {B | W2} at Q (8, 2), p2 {W1 | B} at P: one stretch, and no level member.
 [[nodiscard]] flat_scene make_ridge_scene();
+// The base ring's state with a ring of three members, {T1 | B}, {B | T2} and {T2 | T1}, of ids 8, 9 and 10, all at (3,
+// 2).
+[[nodiscard]] flat_scene make_one_node_scene();
 }
