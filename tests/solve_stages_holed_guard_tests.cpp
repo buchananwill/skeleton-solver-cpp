@@ -79,7 +79,7 @@ void cull_guard_edge(solver_state& state, edge_id culled);
 [[nodiscard]] std::vector<guard_edge> drop_side_from_ten_to_eleven(std::vector<guard_edge> edges);
 [[nodiscard]] prepared_boundary make_holed_boundary_with_weight(exterior_id wall, double weight);
 [[nodiscard]] prepared_boundary make_two_hole_boundary();
-[[nodiscard]] solver_state make_crossing_state();
+[[nodiscard]] solver_state make_crossing_diagonals_state();
 [[nodiscard]] solver_state make_thin_crossing_state();
 [[nodiscard]] solver_state make_two_hole_state();
 [[nodiscard]] solver_state make_node_eight_off_state();
@@ -136,12 +136,13 @@ void add_holed_guard_rows()
     add_test("skeleton.solve_stages.holed_guard.time_order_reads_each_node_at_its_least_wall",
              check_time_order_reads_each_node_at_its_least_wall);
     add_test("skeleton.solve_stages.holed_guard.planarity_arcs_cross", [] {
-        check_guard_kinds(make_crossing_state(), guard_floor, {diagnostic_kind::holed_planarity_violation});
+        check_guard_kinds(make_crossing_diagonals_state(), guard_floor, {diagnostic_kind::holed_planarity_violation});
     });
     add_test("skeleton.solve_stages.holed_guard.planarity_ends_at_the_floor_are_clean",
-             [] { check_guard_kinds(make_crossing_state(), perceptual_floor_length{crossing_across}, {}); });
+             [] { check_guard_kinds(make_crossing_diagonals_state(), perceptual_floor_length{crossing_across}, {}); });
     add_test("skeleton.solve_stages.holed_guard.planarity_ends_beyond_the_floor_cross", [] {
-        check_guard_kinds(make_crossing_state(), perceptual_floor_length{std::nextafter(crossing_across, 0.0)},
+        check_guard_kinds(make_crossing_diagonals_state(),
+                          perceptual_floor_length{std::nextafter(crossing_across, 0.0)},
                           {diagnostic_kind::holed_planarity_violation});
     });
     add_test("skeleton.solve_stages.holed_guard.planarity_skips_an_arc_no_longer_than_the_floor", [] {
@@ -338,7 +339,7 @@ prepared_boundary make_two_hole_boundary()
 }
 
 // Outline corners joined by both diagonals, which cross at (3, 3), and by two sides: one cycle, and no interior node.
-solver_state make_crossing_state()
+solver_state make_crossing_diagonals_state()
 {
     std::vector<guard_edge> const edges{
         make_guard_edge({0, 2}, guard_clockwise(0), guard_widdershins(2)),
