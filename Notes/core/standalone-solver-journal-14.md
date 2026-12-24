@@ -358,3 +358,17 @@ spent worktrees (SSC.D265).
     throw when no terminal rung applies, and why some shapes reach it was not traced.
   - Limits as SSC.F162: star-shaped, unweighted, one contact, maximum offset rather than skeletons compared, and this
     library's solver not run. Joining the pieces' graphs at the contact was not tried.
+- **F164. The lead's winding test of SSC.D576 is not sufficient: a loop crossing itself exactly at a vertex has two
+  side-by-side lobes of opposite winding, `find_first_crossing` forgives it as an endpoint touch, and all 600 such
+  shapes are incomplete on upstream.** (the spec writer's scratch runs of upstream at the pin on Node 22.24, a0bfe15 on
+  docs/contact-door, checked against its report by the lead, 2026-12-24) Failing case: (0,0) (0,-10) (-10,-10) (-10,0)
+  (0,0) (4,1) (4,4) (1,4). The draft adds a nesting condition: both sub-rings have area, their winding is opposite, and
+  the lesser ring's vertex farthest from the contact lies inside the greater.
+  - With it and every contact of a loop required to separate, the rule opens 2,800 of 2,800 exact outside contacts and
+    1,595 of 1,600 gaps within the floor, all clean on upstream, and refuses all 3,000 pinch, spike and crossing shapes;
+    460 of those solve clean upstream and stay refused, the cure's concern.
+  - Testing the first contact alone would open 159 of 300 mixed loops, 83 of which fail.
+  - Weighted keyholes: 544 of 600 clean, and all 56 failures also fail opened, so the contact is not their cause.
+    Reversed keyholes under `as_given`: 0 of 400 clean, and 0 of 200 opened, likewise.
+  - Limits: completeness and maximum offset compared, not skeletons; this library's solver not run. Notch tips within
+    the floor of a wall stay refused though 800 of 800 are clean upstream.
