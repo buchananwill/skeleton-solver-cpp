@@ -172,6 +172,11 @@ std::vector<flat_wall> make_base_walls()
         make_front_wall(point(0, 7), wall_basis{make_west()})};
 }
 
+solver_state make_base_state(perceptual_floor_length floor)
+{
+    return make_flat_state(make_base_walls(), make_flat_tolerances(floor));
+}
+
 wavefront_ring add_base_members(solver_state& state, std::array<vector2, 3> positions)
 {
     return add_walk(state, {{.at = positions[0], .clockwise = clockwise_parent_number{base_t1}},
@@ -181,7 +186,7 @@ wavefront_ring add_base_members(solver_state& state, std::array<vector2, 3> posi
 
 flat_scene make_base_scene(std::array<vector2, 3> positions, double time, perceptual_floor_length floor)
 {
-    solver_state state = make_flat_state(make_base_walls(), make_flat_tolerances(floor));
+    solver_state state = make_base_state(floor);
     wavefront_ring const ring = add_base_members(state, positions);
     return make_flat_scene(std::move(state), ring, time);
 }

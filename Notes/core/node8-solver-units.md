@@ -376,11 +376,18 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 
 ## Unit H10: Children of several rings
 
-1. **Delivers** `find_layer_time` and `find_children_of_several_rings`. Decisions: node 8 22, 23. Upstream:
+1. **Delivers** `find_layer_time` and `close_rings_into_children`. Decisions: node 8 9's `no_final_event`, 22, 23.
+   Upstream:
    `childrenOfSeveralRings`,
    `componentsAsChildren`.
 2. **Files.** New `solver/src/ring_children.{h,cpp}`, `tests/solve_stages_ring_children_tests.cpp`,
-   `tests/solve_stages_ring_children_pun_checks.cpp`.
+   `tests/solve_stages_ring_children_pun_checks.cpp`, `tests/solve_stages_wound_rings.{h,cpp}`.
+   [step_failure.h](../../solver/src/step_failure.h) and [step_failure.cpp](../../solver/src/step_failure.cpp) gain
+   `no_final_event`, with rows in [solve_stages_refusals_tests.cpp](../../tests/solve_stages_refusals_tests.cpp)
+   (SSC.D569). [membership.h](../../solver/src/membership.h) gains `find_values_outside`, which
+   [layer_births.cpp](../../solver/src/layer_births.cpp) also takes.
+   [solve_stages_flat_ring_states.h](../../tests/solve_stages_flat_ring_states.h) gains `make_base_state`, and
+   [solve_stages_components_tests.cpp](../../tests/solve_stages_components_tests.cpp) moves to the new test pair.
 3. **Uses** `compare_by_arrival` and `get_time`; `find_rings_among`; `close_flat_rings` (H6); `find_ring_components`
    (H5);
    `order_child_steps` over `child_group`. A ring's polygon and its time reach H5 and H6 as one `layer_reading`.
@@ -433,7 +440,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    [layer_resolution.cpp](../../solver/src/layer_resolution.cpp). New
    `tests/solve_stages_layer_refusals_step_tests.cpp`, and rows in
    [solve_stages_layer_tests.cpp](../../tests/solve_stages_layer_tests.cpp).
-3. **Uses** H8's two functions, H9's `attach_third_fronts` and H10's `find_children_of_several_rings`.
+3. **Uses** H8's two functions, H9's `attach_third_fronts` and H10's `close_rings_into_children`.
 4. **Depends on** H8, H9, H10. `handle_layer` is callable from rows with two rings while the driver still refuses them,
    so this merges
    before H13. **Written alongside** H11.

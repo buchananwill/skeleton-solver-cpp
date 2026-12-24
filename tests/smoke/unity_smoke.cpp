@@ -119,6 +119,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "ray_intersection.cpp"
 #include "refusal.cpp"
 #include "ring.cpp"
+#include "ring_children.cpp"
 #include "ring_components.cpp"
 #include "skeleton_hole_count.cpp"
 #include "skeleton_normalisation.cpp"

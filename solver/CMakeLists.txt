@@ -69,6 +69,7 @@ add_library(skeleton_solver_core STATIC
     src/layer_refusals.cpp
     src/flat_rings.cpp
     src/flat_ring_closing.cpp
+    src/ring_children.cpp
     src/layer.cpp
     src/layer_resolution.cpp
     src/unaccepted_edges.cpp

@@ -26,7 +26,7 @@ inline constexpr step_failure_row unnamed_step_failure_row{
 
 [[nodiscard]] step_failure_row get_failure_row(step_failure_kind kind);
 
-inline constexpr std::array<step_failure_row, 32> step_failure_rows{{
+inline constexpr std::array<step_failure_row, 33> step_failure_rows{{
     {.kind = step_failure_kind::several_rings,
      .description = "The step spans several rings, which the solver does not yet take.",
      .refusal = diagnostic_kind::multi_ring_step_refused},
@@ -118,6 +118,8 @@ inline constexpr std::array<step_failure_row, 32> step_failure_rows{{
      .description = "A split meets a third front: its instigator arrives at a vertex event that neither end of its "
                     "struck segment reaches.",
      .refusal = diagnostic_kind::simultaneous_across_rings},
+    {.kind = step_failure_kind::no_final_event,
+     .description = "A layer of several rings has an empty final event set, so it has no time."},
 }};
 
 static_assert(step_failure_rows.size() == static_cast<std::size_t>(step_failure_kind::count));
