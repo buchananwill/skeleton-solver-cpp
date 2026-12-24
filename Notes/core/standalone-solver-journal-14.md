@@ -93,6 +93,8 @@ main need `gate` on the Windows and WSL host (SSC.D523).
    never substitutes a narrower one.
 7. **Node 11's six questions** to the user, one per turn, when they say "next question". Not urgent.
 8. **Before any merge to main:** the Windows `gate`, the audit of item 2, and the user's agreement.
+9. **The contact door's unit** (SSC.D576): a spec amendment, then a small unit behind wave 2 and ahead of node 11's
+   code. Node 11's remaining five questions follow when the user says "next question".
 
 ## 5. Open items
 
@@ -253,6 +255,20 @@ spent worktrees (SSC.D265).
   shared primitive the units file names, `createCollisions`' quadratic pairing dominates, no bit depends on it, and node
   18 owns cost. Style F17 is upheld.** Every other finding of both reports stands as reported. The three rows the author
   calls unobservable are confirmed so by the safety reviewer, by reading, and need no seam.
+- **576. The user, 2026-12-24: The user, 2026-12-24: node 11's question 1 and the self-contact door are ruled in four
+  parts, amending SSC.D44 and scope 21.** The user's words: "It satisfies both the simpler path (parity till n12) and
+  the rigorous one (how it will ultimately be fixed)."
+  - **The door narrows now:** an outline whose contact separates the outside is solved, following upstream (SSC.F161,
+    SSC.F162). It lands as one small unit behind node 8's second wave and ahead of node 11's code, and the parity check
+    compares it with upstream by bits on those shapes.
+  - **A contact that pinches the inside stays refused by name until it is cured,** with an issue note and a failing test
+    of the correct result from that unit on (SSC.D10).
+  - **The cure is splitting at the contact, after parity** (SSC.F163), in node 13's scope, with a candidate row in the
+    register. Node 14 remains the fallback home.
+  - **A tree records whatever is still refused as `region_failed`,** checks its head bits and excuses its subtree, with
+    the stop at 1% of the uniform grid: recursion §5 question 1's recommendation.
+  - The test between the two kinds, sub-loops of opposite or alike winding, is the lead's reading and has not been run
+    as a predicate; several contacts and contact within the floor are unspecified. The unit's spec amendment fixes them.
 
 ## Findings
 

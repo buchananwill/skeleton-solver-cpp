@@ -374,6 +374,8 @@ For the lead:
     decisions 69 to 78. Computing a release's bump by replay is left to node 17's spec.
 - **44. The user, 2026-12-17: an eighth deviation is approved: the solve refuses, by name, an outline that touches
   itself or has no visible area (SSC.F30).**
+  - **AMENDED by the user, 2026-12-24:** 2026-12-24, by SSC.D576: only a contact that pinches the inside stays refused,
+    until its cure after parity; a contact that separates the outside is solved.
 - **45. The user, 2026-12-17: open data structs do not mean blindness to strong-typing protections: accidental type-puns
   are avoided.**
   - The exception is ubiquitous conventions such as struct point {double x; double y;}, where the ordering is a
