@@ -85,8 +85,7 @@ std::vector<birth_token> bear_merge(solver_state& state, layer_links& layer, rin
 std::vector<bool> flag_members(wavefront_ring const& ring, std::span<edge_id const> members)
 {
     std::vector<bool> flags;
-    std::ranges::transform(ring.value, std::back_inserter(flags),
-                           [members](edge_id edge) { return contains_value(members, edge); });
+    std::ranges::transform(ring.value, std::back_inserter(flags), is_member_of<edge_id>{.members = members});
     return flags;
 }
 
