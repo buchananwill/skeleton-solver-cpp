@@ -10,7 +10,8 @@
 #include <string_view>
 #include <vector>
 
-// The solver's corpus and families (single-loop proof decisions 1 and 11), as the solve's suites walk them.
+// The solver's corpus and families (single-loop proof decisions 1 and 11, holed proof decisions 1 and 12), as the
+// solve's suites walk them.
 namespace skeleton_solver_tests::detail
 {
 using solve_case_id = skeleton_solver::strong_value<struct solve_case_id_tag, std::string>;
@@ -24,6 +25,7 @@ enum class case_shape {
     unwound, // one loop wound against the solve's contract, given as it stands
     holed_roster,
     holed_sweep,
+    holed_family,
 };
 
 // What the case's index says against its recorded bits.

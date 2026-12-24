@@ -16,6 +16,7 @@ namespace skeleton_solver_tests::detail
 void add_corpus_cases(std::vector<listed_case>& listed);
 void add_family_cases(std::vector<listed_case>& listed);
 [[nodiscard]] case_shape find_corpus_shape(skeleton_solver_oracle::suite_name const& suite);
+[[nodiscard]] case_shape find_family_shape(skeleton_solver_oracle::solve_family_name const& family);
 [[nodiscard]] index_mark find_corpus_mark(skeleton_solver_oracle::case_roster roster);
 [[nodiscard]] std::string find_case_feature(listed_case const& listed);
 
@@ -47,6 +48,7 @@ bool is_holed(case_shape shape)
         return false;
     case case_shape::holed_roster:
     case case_shape::holed_sweep:
+    case case_shape::holed_family:
         return true;
     }
     return false;
@@ -90,7 +92,7 @@ void add_family_cases(std::vector<listed_case>& listed)
         listed.push_back({.id = solve_case_id{entry.family.value + "_" + entry.name.value},
                           .name = entry.name,
                           .origin = case_origin::family,
-                          .shape = entry.family.value == "unwound" ? case_shape::unwound : case_shape::single_loop,
+                          .shape = find_family_shape(entry.family),
                           .mark = entry.deviation ? index_mark::marked : index_mark::none,
                           .deviation = entry.deviation,
                           .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
@@ -126,6 +128,17 @@ case_shape find_corpus_shape(skeleton_solver_oracle::suite_name const& suite)
         return case_shape::holed_roster;
     }
     return suite.value == "sweep_holed" ? case_shape::holed_sweep : case_shape::single_loop;
+}
+
+case_shape find_family_shape(skeleton_solver_oracle::solve_family_name const& family)
+{
+    if (family.value == "unwound")
+    {
+        return case_shape::unwound;
+    }
+    bool const is_holed_family =
+        family.value == "holed_exhibits" || family.value == "holed_specimens" || family.value == "holed_branches";
+    return is_holed_family ? case_shape::holed_family : case_shape::single_loop;
 }
 
 index_mark find_corpus_mark(skeleton_solver_oracle::case_roster roster)
