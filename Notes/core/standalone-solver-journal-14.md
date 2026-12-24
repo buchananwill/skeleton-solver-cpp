@@ -238,6 +238,12 @@ spent worktrees (SSC.D265).
   `resolve_layer_events`, which is H12's; H9's function has no ring count to test. The units file's H12 now names the
   row. Every other finding of H9's two cycle-1 reports stands as reported, and the omitted `rings.length > 1` before
   `find_cross_ring_runs` stands, the reviewer having traced it to no change.
+- **574. H11's revision rulings: style F11 is upheld, and H11's rows move to their own
+  `tests/solve_stages_holed_guard_pipeline_tests.cpp`, as the units file's rule on several files whose middle word names
+  the part allows; safety F1's rebuttal is upheld, as no row can fail at H11 while every holed solve blocks, and the gap
+  lives in `ISSUE-holed-guard-order-unshown.md` with homes at H13 and H14.** `holed_guard.h` and its pun checks join
+  H11's roster with the helper's move, now `find_violations_if_holed`, which SSC.D570's standing covers under its new
+  name. H13's scan 2072 row gains `complete` false.
 
 ## Findings
 
