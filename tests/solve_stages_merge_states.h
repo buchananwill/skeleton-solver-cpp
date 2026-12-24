@@ -32,5 +32,6 @@ using merge_edge_numbers = skeleton_solver::strong_value<struct merge_edge_numbe
                                             skeleton_solver::edge_id id);
 // A retired bisector keeps no link.
 void expect_retired(skeleton_solver::detail::solver_state const& state, std::vector<int> const& ids);
+void expect_accepted(skeleton_solver::detail::solver_state const& state, std::vector<int> const& ids);
 void expect_live(skeleton_solver::detail::solver_state const& state, std::vector<int> const& ids);
 }

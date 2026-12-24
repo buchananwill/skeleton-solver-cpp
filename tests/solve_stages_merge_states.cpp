@@ -14,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <vector>
 
@@ -72,6 +73,14 @@ void expect_retired(solver_state const& state, std::vector<int> const& ids)
     for (int const id : ids)
     {
         expect_links(state, edge_id{id}, clockwise_number{-1}, widdershins_number{-1});
+    }
+}
+
+void expect_accepted(solver_state const& state, std::vector<int> const& ids)
+{
+    for (int const id : ids)
+    {
+        EXPECT_TRUE(state.accepted[static_cast<std::size_t>(id)]) << "edge " << id << " accepted";
     }
 }
 
