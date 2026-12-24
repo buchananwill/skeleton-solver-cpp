@@ -10,6 +10,7 @@ namespace skeleton_solver::detail
 [[nodiscard]] bool collision_avoids_fusion();
 [[nodiscard]] bool event_order_avoids_fusion();
 [[nodiscard]] bool event_precedence_avoids_fusion();
+[[nodiscard]] bool flat_rings_avoids_fusion();
 [[nodiscard]] bool fp_environment_avoids_fusion();
 [[nodiscard]] bool hypotenuse_avoids_fusion();
 [[nodiscard]] bool loop_crossing_avoids_fusion();

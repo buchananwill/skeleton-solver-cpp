@@ -167,6 +167,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "whole_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "flat_rings.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"
