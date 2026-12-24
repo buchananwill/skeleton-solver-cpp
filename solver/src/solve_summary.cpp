@@ -4,8 +4,10 @@
 
 #include "diagnostic_construction.h"
 #include "edge_queries.h"
+#include "holed_guard.h"
 #include "skeleton_solver/diagnostic.h"
 #include "skeleton_solver/diagnostic_blocking.h"
+#include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/graph.h"
 #include "step_failure.h"
 
@@ -23,6 +25,11 @@ inline constexpr std::string_view unresolved_edges_sentence =
 
 [[nodiscard]] bool has_unresolved_edge(graph const& solved);
 
+holed_reports find_holed_reports(graph const& solved, perceptual_floor_length floor)
+{
+    return solved.loops.size() > 1 ? holed_reports{find_holed_violations(solved, floor)} : holed_reports{};
+}
+
 std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& solved)
 {
     std::vector<diagnostic> gathered = std::move(reports.boundary.value);
@@ -34,6 +41,10 @@ std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& s
     if (has_unresolved_edge(solved))
     {
         gathered.push_back(make_diagnostic(diagnostic_kind::unresolved_edges, unresolved_edges_sentence));
+    }
+    if (is_complete(gathered, solved))
+    {
+        std::ranges::move(reports.holed.value, std::back_inserter(gathered));
     }
     return gathered;
 }
