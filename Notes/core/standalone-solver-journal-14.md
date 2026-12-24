@@ -345,6 +345,18 @@ spent worktrees (SSC.D265).
   closes on `verify` and `viewer check`. For the user's Windows run: `plant_parity` now plants every single-loop known
   red, the tree reads also run `git ls-files -v`, and `viewer_check` compiles revised checks. `CLAUDE.md`'s two rows go
   to the user.
+- **586. The user, 2026-12-24: The user, 2026-12-24: the contact door's test is branch alternation, and node 11's
+  question 6 is ruled as recommended: "the rosters" of node 11's exit are `single` alone, all 60.** The user's words:
+  "Q6: A (your recommendation). Door rule: yes alternation."
+  - The door asks at each contact: do the loop's two branches alternate round it? Yes is `ambivalent_winding_order`, and
+    any crossing on a loop takes that kind. Otherwise opposite winding separates the outside and is solved, and alike
+    winding or a sub-loop with no area is `outline_touches_itself`. This replaces SSC.F164's nesting condition, as
+    SSC.F165 found it wrong and rotation-dependent; SSC.D576's four parts and SSC.D583 stand.
+  - The rule runs as the door across every family before the lead approves the spec, the gap-within-floor shapes
+    included, with orientation tests rather than angles.
+  - A crossing whose lobes cancel exactly stays `outline_without_area`, and the mid-edge figure eight stays
+    `self_intersecting`, with the kinds' boundary a register candidate after parity.
+  - All six of node 11's questions are now ruled: SSC.D576, D577, D580, D581, D584 and this.
 
 ## Findings
 
