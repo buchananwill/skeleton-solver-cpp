@@ -171,9 +171,9 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "whole_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
-#include "third_fronts.cpp"
-#include "ring_components.cpp"
 #include "layer_refusals.cpp"
+#include "ring_components.cpp"
+#include "third_fronts.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
