@@ -437,3 +437,10 @@ spent worktrees (SSC.D265).
   leave Windows's lint unchanged.** (the user, running the bundle on a fresh Windows clone, 2026-12-24) The clone, the
   bundle's verification, the fetch and the fast-forward passed first. `gate` follows; it is the run that declares the
   tooling stable (SSC.D533).
+- **F159. Node 8's first wave, H1 to H8 and T1 integrated at b48d4ab, passes on Linux: `check` PASS with 0 findings;
+  `verify all` PASS with all six Linux presets at 12,049 passed and exactly the manifest's 59 known reds, compared by
+  name, parity 849 equal and 1 excused of 850 with 357 awaiting, and `pictures: PASS`; `tooling` PASS, 802 tests with 98
+  skipped.** (the verifier's record at b48d4ab, Saved/verify/node8-wave1-r2/ in the wave's worktree, checked by the
+  lead, 2026-12-24) The wave adds 195 rows net and no known red. Parity and pictures do not move, as no solve reaches
+  the new code before H13. `linux_clang_sanitised`'s parity binary ran about 15 minutes silent at full CPU before
+  finishing.
