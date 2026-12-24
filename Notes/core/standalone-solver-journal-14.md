@@ -398,6 +398,17 @@ spent worktrees (SSC.D265).
   the translated limit are accepted as door 52 states them: neither changes whether a shape solves in a way upstream
   would not, and a cure for either is a second tolerance. The door's merge waits on SSC.D528, and it moves
   `near_contact_below_1` and `_2` to `contact_open` with the export. The user may still overrule these two points.
+- **592. The user, 2026-12-24: The user, 2026-12-24: nodes 16 and 19 are pulled forward as long-game parallel tracks, to
+  shorten the critical path to release, and whenever the solver's frontier needs a resource they yield.** The user's
+  words: "The aim is to get started early on work that is unblocked, not to slow down work that isn't finished and also
+  blocks."
+  - After wave 2's merge: node 19 in its own worktree, widening the spike's C interface to the solve and matching the
+    oracle's bits. Node 10's and 11's surface wait for those nodes. Node 16 is a small probe alone: can godot-cpp be
+    fetched from the mirror, what is its licence, and does a minimal GDExtension load headless?
+  - Yielding covers the verifier's queue, `Scripts/` and the toolchain lock, review, and the lead's attention: the
+    frontier's unit goes first, a track's work is paused rather than a frontier's delayed, and neither track asks a
+    frontier unit to wait.
+  - Their exits still close after node 12, as goldens exist only then. The roadmap's table says so.
 
 ## Findings
 
