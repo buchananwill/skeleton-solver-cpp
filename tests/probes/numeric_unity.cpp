@@ -173,6 +173,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "third_fronts.cpp"
 #include "ring_components.cpp"
+#include "layer_refusals.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")

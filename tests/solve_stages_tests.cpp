@@ -54,6 +54,7 @@ void add_solve_stages_tests()
     detail::add_third_front_find_rows();
     detail::add_third_front_facing_rows();
     detail::add_third_front_bear_rows();
+    detail::add_layer_refusal_rows();
     detail::add_layer_rows();
     detail::add_driver_solve_rows();
     detail::add_driver_step_rows();

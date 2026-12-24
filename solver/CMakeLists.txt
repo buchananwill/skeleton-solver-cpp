@@ -66,6 +66,7 @@ add_library(skeleton_solver_core STATIC
     src/whole_events.cpp
     src/third_fronts.cpp
     src/ring_components.cpp
+    src/layer_refusals.cpp
     src/layer.cpp
     src/layer_resolution.cpp
     src/unaccepted_edges.cpp

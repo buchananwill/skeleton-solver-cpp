@@ -317,4 +317,10 @@ prepared_boundary make_holed_boundary(std::vector<double> weights)
     boundary.weights = std::move(weights);
     return boundary;
 }
+
+void expect_optional_failure_kind(std::optional<skeleton_solver::detail::step_failure_kind> actual,
+                                  std::optional<skeleton_solver::detail::step_failure_kind> expected)
+{
+    EXPECT_EQ(actual, expected);
+}
 }
