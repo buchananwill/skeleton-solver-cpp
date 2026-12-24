@@ -199,5 +199,86 @@ spent worktrees (SSC.D265).
   draft on its own branch has not landed, so the order of landing is kept and nothing stalls. An upheld safety or
   correctness finding is fixed before the wave merges. Its record says the Opus requirement was not met, as this harness
   offers no choice of model, and the user decides whether a run on Opus is owed before a merge to main.
+- **569. H10's stop is ruled: a layer of several rings whose final event set is empty fails as a new kind,
+  `no_final_event`, raised by `find_children_of_several_rings` before it reads the time, with no diagnostic pushed;
+  `find_layer_time` states a non-empty precondition.** The implementer traced this by reading, not running: an infinite
+  arrival's NaN difference empties the window while collisions exist, nothing refuses or resolves, and upstream's
+  `reduce` with no initial value throws a TypeError that `stepAlgorithm` catches. C++'s `front()` there would be
+  undefined behaviour.
+  - This fails at upstream's point with upstream's state: births settled, no ring closed. It is no refusal, as upstream
+    pushes nothing, so `find_refusal_diagnostic` gives none. Only the sentence differs from the engine's message, which
+    DIFF-12 and node 8 8 already cover, so no new register row.
+  - Rejected: reusing `no_layer_event`, whose sentence would misdescribe it (LE naming); and a bare precondition, which
+    leaves undefined behaviour on a reachable path (CSAFE.R22).
+  - H10's roster gains `step_failure.h`, `step_failure.cpp` and the `refusals` rows, for this one kind. The spec's
+    decision 9 states it. Whether a real holed input reaches the path is unmeasured: a row plants the state by hand.
+- **570. H11's helper `find_holed_reports` stands and is no test seam: style review's unconfirmed finding on it is ruled
+  out.** Its production caller is `solve_prepared`, and it holds the one branch decision 35 states, more than one loop,
+  so its purpose is not only to be called from tests (CT.R13). The declared adaptation changes no argument or point in
+  the pipeline.
+- **571. H11's safety review: its unconfirmed F4 is ruled out as SSC.D570 ruled the style finding, and its unconfirmed
+  F6, on the row that repeats `solve_prepared`'s gather then `is_complete`, is upheld and goes to the reviser, who may
+  rebut it.** Every other finding of both cycle-1 reports stands as reported, including that the gap at
+  `solve_prepared`'s own order needs a named home.
+- **572. The audit over 81670de..edec000 (SSC.D566, SSC.D568) is in, and every finding of both reports is upheld: 10 on
+  the solver and its tests, 17 on the tooling and demo. Both go to fresh implementers on `fix/audit-s14-solver` and
+  `fix/audit-s14-tooling`, and wave 2 merges into the arc branch only after their fixes.** The Opus requirement was not
+  met or confirmable on this harness, and the user decides whether an Opus run is owed before a merge to main.
+  - Solver: no memory-safety, lifetime or arithmetic defect and no divergence from the TypeScript, by reading with
+    nothing built or run. All ten are test gaps: nine of coverage, largest on H6's flat rings, and one vacuous assertion
+    in `expect_components_refused`.
+  - Tooling's two unconfirmed findings are upheld: F10, a gate proof whose `hash` word matches any output, should
+    require CMake's mismatch words (SF.R17); F17, that Linux tooling tests need Node at `/usr/local/bin/node`, which
+    linux-workspace 9's list of host tools omits, so that exit fails on a host providing only what the spec names.
+  - Not reached, as each report states: nothing was executed; older helpers the new units call were taken as ported;
+    several tooling test files had only a scan, and waiver reasons were checked in part. The reports stay in Saved/
+    under the audit worktrees, and are copied out before those are retired (SSC.D265).
+- **573. H9's safety review: its unconfirmed F2, that H9 has no row for a third front attached only on several rings, is
+  ruled out for H9 and that row moves to H12.** The condition is upstream's `rings.length > 1` at the call in
+  `resolve_layer_events`, which is H12's; H9's function has no ring count to test. The units file's H12 now names the
+  row. Every other finding of H9's two cycle-1 reports stands as reported, and the omitted `rings.length > 1` before
+  `find_cross_ring_runs` stands, the reviewer having traced it to no change.
 
 ## Findings
+
+- **F160. A merged strip's boundary does pass through one skeleton node twice, on a demonstrated input, but only where
+  the clip depth meets a node; over node 11's uniform grid no tree node repeats a vertex exactly.** (the lead's scratch
+  run of upstream's bundled source at the pin, on Node 22.24 rather than the pinned runtime, 2026-12-24) This bears on
+  question 1 of node 11's spec, which held both as inferred and unmeasured.
+  - Demonstrated: a square of side 20 chamfered at one corner so that the chamfer's face peaks at (15, 15), height 5,
+    with maximum offset 10, at depth 5 and merge group 4. The strip of the four other walls has 10 vertices with
+    (15, 15) twice. At 4.9 it has no repeat, and at 5.1 it is an outer contour and a hole. Upstream solves that outline
+    as child r0.0.
+  - Census over `FULL_CORPUS`'s 60 cases, fractions 0.25, 0.6 and 1, groups 1 to 4, three levels: 31,693 nodes, 0 with
+    an exact repeat, 29 (0.09%) with a vertex within 1e-6 of its extent from a non-adjacent edge, all at fraction 1, and
+    28 failures in upstream, none of them among the 29.
+  - The 1e-6 test only approximates `outline_touches_itself`, and crossing and area rules were not tried: this library
+    was not run, so the count of nodes it would refuse is still to be measured. The 29 include group 1, where nothing
+    merges, so merging is not their only source.
+- **F161. The self-contact refusal is a false refusal on the merged strip of SSC.F160: this library refuses it as
+  `outline_touches_itself`, while upstream solves it complete with no diagnostics, and by hand its skeleton is right.**
+  (the lead's runs of upstream at the pin on Node 22.24, and of this library's built skeleton_svg in build/linux_gcc,
+  2026-12-24) The band is 5 wide, its ridge runs at 2.5, and pulling one touching corner 1e-3 apart gives the same nodes
+  within about 1e-3, maximum offset 2.5004 against 2.5.
+  - Six hand-made contacts on upstream: two keyholes, where the contact separates the outside, complete with no
+    diagnostics. Two lobes sharing a corner, a notch tip on the far wall, and a spike out and back, where the contact
+    pinches the inside or has no width, each fail a step with no named cause. The same notch 1e-3 short of the wall is
+    complete.
+  - So the contact rule, SSC.D44, is a door for a class upstream handles unreliably (SSC.F30), not a statement that
+    every touching outline is unsolvable. Six shapes suggest the split, outside against inside, and do not prove it.
+  - The same keyhole written as an outline and a touching hole is refused by upstream's own contact rule, which scope 21
+    cites.
+  - SSC.F30 had already measured the door at 0 of 12,758 recursion regions at upstream 206b78d, which question 1's text
+    and the lead's first answer missed.
+- **F162. Whether a self-contact solves on upstream follows which side it pinches: contacts that separate the outside
+  were clean on 1,000 of 1,000 seeded shapes, and contacts that pinch the inside failed on 287 of 500.** (the lead's
+  seeded run of upstream at the pin on Node 22.24, 500 shapes a family, scratch script split.mjs, 2026-12-24) This tests
+  SSC.F161's six shapes. The loop splits at the contact into two sub-loops, opposite in winding where the outside is
+  separated and alike where the inside is pinched (the lead's reading, not yet run as a predicate).
+  - Vertex meeting vertex, and vertex meeting edge, 500 each of random star-shaped rings: all complete with no
+    diagnostics, and each maximum offset within 3e-5 of the same shape opened by 1e-4.
+  - A notch tip landing on the facing wall, 500: 212 clean with maximum offsets agreeing likewise, 287 incomplete with
+    `step-failure`, 1 complete but flagged; `causality-violation` on 100 of them. All 500 opened controls were clean, so
+    the contact is the cause.
+  - Limits: star-shaped, unweighted, one contact each, near no other event. Completeness and maximum offset were
+    compared, not skeletons node by node, and this library's solver has not run these, because its door refuses them.
