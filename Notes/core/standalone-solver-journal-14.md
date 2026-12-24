@@ -182,6 +182,8 @@ spent worktrees (SSC.D265).
 35. **The node 8 units file's H1 item 2 and H4 item 2 name tests renamed or split in the wave**
     (`check_only_several_rings_is_a_refusal`, `solve_stages_third_fronts_tests.cpp`). Correct them when the file is next
     touched.
+36. **For the user: the project has no Python style skill.** The tooling fix's style reviewer held 30 findings on Python
+    to `low-entropy-design` alone (SSC.D582). Whether one is wanted is the user's.
 
 ## Decisions
 
@@ -304,6 +306,12 @@ spent worktrees (SSC.D265).
 - **581. The user, 2026-12-24: The user, 2026-12-24: node 11's question 4 is ruled as recommended: the spec's
   `depends_on` names node 10 alone, so its driver, data and demos may start before node 8 lands, and completion waits on
   node 8 by decision 39.** The user's words: "A." The spec's §5 takes this when node 11's questions are all ruled.
+- **582. The tooling audit fix's cycle-1 reviews stand as reported, 30 style and 7 safety, with no unconfirmed finding,
+  and go to a fresh implementer, who may rebut; that the project has no Python style skill is raised as an open item for
+  the user, and the Python is held meanwhile to `low-entropy-design` and `spec-fidelity`.** The safety reviewer found no
+  case of INCOMPLETE on a run that should pass, `tooling` ended PASS with 819 run and 92 skipped on 4ec870a, no picture
+  byte changes through `find_heading`, and `does not match expected value` appears on CMake 3.28 and 3.31.6 on Linux,
+  not the Windows build.
 
 ## Findings
 
