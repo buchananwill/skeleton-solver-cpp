@@ -371,6 +371,13 @@ spent worktrees (SSC.D265).
     before its failure and that nothing changed after it; what callers changed stays the caller's row.
   - Safety F1 is a row that would be red when built: the revision replaces it with a ring that reaches the bar, as the
     reviewer shows.
+- **564. The integration restores the pragma before every source in the probe, `vector_finiteness.cpp`'s included, in
+  feature/node8-wave1, and the wave was merged H1 to H5, H7, H8, T1, then H6, which was still in revision.** The
+  pre-existing gap is fixed here, not on its own branch, because it lies in the shared list this wave edits, is one
+  line, and the wave's verification covers it; no solver bit can move, as the pragma changes only the probe's object.
+  Merge order changes nothing built, since only the head is verified (SSC.D553).
+  - Open for later: a mechanical check that each source of the probe follows its pragma, so the next merge cannot drop
+    one unseen (SSC.F156).
 
 ## Findings
 
@@ -405,3 +412,11 @@ spent worktrees (SSC.D265).
   frame check holding; `tooling` PASS, 802 tests with 98 skipped by host gates.** (the verifier's record at d1720cb,
   Saved/verify/arc-after-port/, checked by the lead, 2026-12-24) This is the Linux verdict SSC.D542 waits on, so node
   8's first wave may start. Builds from nothing took 40 min 56 s for `verify all`.
+- **F156. Keeping both sides of a conflict in `tests/probes/numeric_unity.cpp` drops the
+  `#pragma GCC optimize("fp-contract=fast")` each source needs before it, so a source joins the ARM64 probe unloosened
+  and the probe proves nothing about it; nothing checks the pattern mechanically. The wave's H4, H5 and H8 merges had
+  left `ring_components.cpp` and `third_fronts.cpp` unguarded, and node 10's unit G1 (acab5ba) had left
+  `vector_finiteness.cpp` so on the arc branch.** (the lead, resolving H6's merge into feature/node8-wave1, 2026-12-24)
+  Each source's `fp_guard.h` restores the mode it found, which is why the file repeats the pragma before every include
+  (its own header comment). Found by reading the H6 conflict; an awk scan for two adjacent source includes finds every
+  case.
