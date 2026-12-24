@@ -145,12 +145,7 @@ birth_token link_worked_gap_between(solver_state& state, layer_links& layer, gap
                                     gap_first_number first)
 {
     return skeleton_solver::detail::link_merge_gap(
-        state, layer,
-        skeleton_solver::detail::merge_gap{
-            .last_arrival = skeleton_solver::detail::last_arrival_id{edge_id{last.value}},
-            .first_departure = skeleton_solver::detail::first_departure_id{edge_id{first.value}},
-            .clockwise_wall = skeleton_solver::clockwise_parent_id{edge_id{2}},
-            .widdershins_wall = skeleton_solver::widdershins_parent_id{edge_id{0}}},
+        state, layer, make_hand_merge_gap(last, first, clockwise_parent_number{2}, widdershins_parent_number{0}),
         make_worked_bisection());
 }
 
@@ -180,12 +175,8 @@ skeleton_solver::detail::split_strike make_wall_three_strike(strike_instigator_n
 void split_and_expect_tokens(solver_state& state, layer_links& layer, skeleton_solver::detail::split_strike strike)
 {
     std::size_t const first = layer.births.size();
-    std::array<birth_token, 2> const tokens = skeleton_solver::detail::link_split(
-        state, layer, strike,
-        {make_hand_bisection(clockwise_parent_number{1}, widdershins_parent_number{3}),
-         make_hand_bisection(clockwise_parent_number{3}, widdershins_parent_number{0})});
-    EXPECT_EQ(static_cast<std::size_t>(tokens[0].value), first);
-    EXPECT_EQ(static_cast<std::size_t>(tokens[1].value), first + 1);
+    expect_cut_tokens(skeleton_solver::detail::link_split(state, layer, strike, make_wall_three_cut_bisections()),
+                      first);
 }
 
 skeleton_solver::vector2 make_cut_position()
@@ -252,5 +243,28 @@ void expect_square_ring_unchanged(solver_state const& state)
     expect_links(state, edge_id{5}, clockwise_number{6}, widdershins_number{4});
     expect_links(state, edge_id{6}, clockwise_number{7}, widdershins_number{5});
     expect_links(state, edge_id{7}, clockwise_number{4}, widdershins_number{6});
+}
+
+skeleton_solver::detail::merge_gap make_hand_merge_gap(gap_last_number last, gap_first_number first,
+                                                       clockwise_parent_number clockwise_wall,
+                                                       widdershins_parent_number widdershins_wall)
+{
+    return skeleton_solver::detail::merge_gap{
+        .last_arrival = skeleton_solver::detail::last_arrival_id{edge_id{last.value}},
+        .first_departure = skeleton_solver::detail::first_departure_id{edge_id{first.value}},
+        .clockwise_wall = skeleton_solver::clockwise_parent_id{edge_id{clockwise_wall.value}},
+        .widdershins_wall = skeleton_solver::widdershins_parent_id{edge_id{widdershins_wall.value}}};
+}
+
+std::array<skeleton_solver::detail::bisection, 2> make_wall_three_cut_bisections()
+{
+    return {make_hand_bisection(clockwise_parent_number{1}, widdershins_parent_number{3}),
+            make_hand_bisection(clockwise_parent_number{3}, widdershins_parent_number{0})};
+}
+
+void expect_cut_tokens(std::array<birth_token, 2> tokens, std::size_t first)
+{
+    EXPECT_EQ(static_cast<std::size_t>(tokens[0].value), first);
+    EXPECT_EQ(static_cast<std::size_t>(tokens[1].value), first + 1);
 }
 }

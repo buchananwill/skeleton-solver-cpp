@@ -3,6 +3,7 @@
 #include "bisection.h"
 #include "collision_event.h"
 #include "layer_links.h"
+#include "merge_types.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "wavefront_member.h"
@@ -11,6 +12,8 @@
 #include <skeleton_solver/strong_value.h>
 #include <skeleton_solver/vector2.h>
 
+#include <array>
+#include <cstddef>
 #include <map>
 #include <vector>
 
@@ -103,4 +106,14 @@ void add_lone_ring(skeleton_solver::detail::solver_state& state);
 [[nodiscard]] skeleton_solver::detail::layer_links make_cut_layer(clockwise_number first_clockwise,
                                                                   widdershins_number second_widdershins);
 void expect_square_ring_unchanged(skeleton_solver::detail::solver_state const& state);
+
+// A merge's gap from `first` round to `last`, facing the walls given.
+[[nodiscard]] skeleton_solver::detail::merge_gap make_hand_merge_gap(gap_last_number last, gap_first_number first,
+                                                                     clockwise_parent_number clockwise_wall,
+                                                                     widdershins_parent_number widdershins_wall);
+// The two births of a cut of wall 3: the first with clockwise parent 1 and the wall as its widdershins parent, the
+// second with the wall as its clockwise parent and widdershins parent 0.
+[[nodiscard]] std::array<skeleton_solver::detail::bisection, 2> make_wall_three_cut_bisections();
+// A cut's two tokens are the layer's next two, `first` and the one after it.
+void expect_cut_tokens(std::array<skeleton_solver::detail::birth_token, 2> tokens, std::size_t first);
 }

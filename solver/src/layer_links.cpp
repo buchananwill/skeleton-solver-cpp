@@ -91,6 +91,8 @@ find_holding_piece(solver_state const& state, std::span<segment_piece const> can
                                          segment_strike strike, std::set<orbit_key> const& striker_ring);
 [[nodiscard]] segment_piece find_struck_piece(solver_state const& state, layer_links const& layer,
                                               segment_strike strike, std::set<orbit_key> const& striker_ring);
+[[nodiscard]] std::set<orbit_key> find_ring_through_gap(solver_state const& state, layer_links const& layer,
+                                                        merge_gap gap);
 
 step_result<birth_token> link_pair_collapse(solver_state& state, layer_links& layer, collapse_sides sides,
                                             bisection born)
@@ -133,15 +135,11 @@ std::array<birth_token, 2> link_split(solver_state& state, layer_links& layer, s
     return cut_segment(state, layer, cut_site{.gap = gap, .struck = struck, .strike = struck_at}, born);
 }
 
-// The striker's ring is the union of the rings through the gap's two arrivals, so a piece on either is on it.
 std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_links& layer, wall_cut cut,
                                                   std::array<bisection, 2> born)
 {
     segment_strike const struck_at{.segment = cut.segment, .position = cut.position};
-    std::set<orbit_key> striker_ring = find_ring_through(state, layer, wavefront_member{cut.gap.last_arrival.value});
-    std::set<orbit_key> const departure_ring =
-        find_ring_through(state, layer, wavefront_member{cut.gap.first_departure.value});
-    striker_ring.insert(departure_ring.begin(), departure_ring.end());
+    std::set<orbit_key> const striker_ring = find_ring_through_gap(state, layer, cut.gap);
     segment_piece const struck = find_struck_piece(state, layer, struck_at, striker_ring);
     gap_bracket const gap = read_bracket(state, layer, cut.gap.last_arrival, cut.gap.first_departure);
     return cut_segment(state, layer, cut_site{.gap = gap, .struck = struck, .strike = struck_at}, born);
@@ -359,6 +357,15 @@ segment_piece find_struck_piece(solver_state const& state, layer_links const& la
                                 std::set<orbit_key> const& striker_ring)
 {
     return choose_piece(state, collect_pieces(state, layer, strike), strike, striker_ring);
+}
+
+std::set<orbit_key> find_ring_through_gap(solver_state const& state, layer_links const& layer, merge_gap gap)
+{
+    std::set<orbit_key> ring = find_ring_through(state, layer, wavefront_member{gap.last_arrival.value});
+    std::set<orbit_key> const departure_ring =
+        find_ring_through(state, layer, wavefront_member{gap.first_departure.value});
+    ring.insert(departure_ring.begin(), departure_ring.end());
+    return ring;
 }
 }
 
