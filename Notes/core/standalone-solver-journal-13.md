@@ -194,6 +194,25 @@ spent worktrees (SSC.D265).
     hosts to suit one host's checker; turning the check off for `tests/` on Linux, which hides a real unguarded access.
   - The work is a short branch, `fix/linux-lint-waivers`, cut from b1f3d9b in its own worktree, because a verifier is
     running on the port's worktree.
+  - **AMENDED by decision SSC.D543:** class 2's two sites are fixed with an explicit iterator type instead of waived.
+- **541. Where two guarded sites in one file share a line's text, the locals of one are renamed so that each site has
+  its own waiver; `Waiver` is not extended to name several lines.** Applies SSC.D540 to
+  `tests/interactive_demo_mapping_tests.cpp`, whose lines 114 and 135, and 120 and 140, match in pairs in
+  `check_worked_zoom` and `check_zoom_keeps_the_pointer_still`, each after a fatal `has_value` assertion;
+  `lint.apply_waivers` refuses a waiver that matches more than one finding line.
+  - The rename is test-only, changes no behaviour, and adds no tooling; it needs a build, which the branch's
+    verification gives.
+  - Rejected: a waiver naming several lines, which is new machinery for one file and loosens what a waiver points at.
+- **542. The user, 2026-12-24: Node 8's new C++ may start once the port's verification passes on this Linux host; it
+  does not wait on the Windows `gate` from the bundle (SSC.D533), whose divergence the user expects to be small if
+  any.** This releases the hold of SSC.D537 at the Linux verdict. The Windows run still declares the tooling stable, and
+  still precedes any merge to main.
+- **543. The two `readability-qualified-auto` sites of SSC.D540's class 2 are fixed, not waived: each names its iterator
+  as `std::ranges::iterator_t<...> const`, the form `solver/src/loop_maps.cpp` already uses, which passes on both hosts
+  and meets CPS.R41.** The style review of 00d3565 showed the deviation was not forced, since only the `auto const*`
+  form fails on Windows. Its other five findings are upheld as reported and revised with it: the rename moves to
+  `check_worked_zoom` so that `still` keeps its name, the repeated reason phrases are shared, `after_assertion` agrees
+  in number, and long reasons are split as the file's existing ones are. The safety review found nothing.
 
 ## Findings
 
