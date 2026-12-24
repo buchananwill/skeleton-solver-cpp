@@ -248,6 +248,11 @@ spent worktrees (SSC.D265).
   until the Linux oracle export of SSC.D528 has compared with `tests/oracle`. The drafts are written and reviewed
   together; they build one at a time in the units table's order, H1 first, and merge into the arc branch in that order,
   each merge resolving the shared lists' one-line conflicts.
+- **550. The port's three worktrees and branches are retired, their `Saved/` copied to `Saved/retired-worktrees/` first
+  (38 files, SSC.D265), and the six trial folders under `~/.local/share/skeleton-solver/` are deleted: `trial-gcc15`,
+  `trial-clang`, `mamba-root`, `micromamba`, `llvm-wheels` and `wheels`, about 3.4 GB.** `provision.py` reads only
+  `Scripts/linux_toolchain.lock`, builds in a temporary folder beside the toolchain, and keeps its wheels inside
+  `toolchain/`; after the deletion `provision` still reports the toolchain current.
 
 ## Findings
 
