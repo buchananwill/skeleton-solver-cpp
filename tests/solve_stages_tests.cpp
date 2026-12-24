@@ -66,5 +66,6 @@ void add_solve_stages_tests()
     detail::add_public_doubles_rows();
     detail::add_component_rows();
     detail::add_holed_guard_rows();
+    detail::add_holed_guard_pipeline_rows();
 }
 }

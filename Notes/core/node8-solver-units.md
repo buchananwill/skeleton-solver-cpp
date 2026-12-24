@@ -411,8 +411,12 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
      pushed.
 2. **Files.** [solve_pipeline.cpp](../../solver/src/solve_pipeline.cpp),
    [solve_summary.h](../../solver/src/solve_summary.h),
-   [solve_summary.cpp](../../solver/src/solve_summary.cpp), rows in `tests/solve_stages_holed_guard_tests.cpp` and
-   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp).
+   [solve_summary.cpp](../../solver/src/solve_summary.cpp), [holed_guard.h](../../solver/src/holed_guard.h),
+   [holed_guard.cpp](../../solver/src/holed_guard.cpp),
+   [solve_stages_holed_guard_pun_checks.cpp](../../tests/solve_stages_holed_guard_pun_checks.cpp), rows in
+   [solve_stages_holed_guard_pipeline_tests.cpp](../../tests/solve_stages_holed_guard_pipeline_tests.cpp) and
+   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp), and the crossing states they share in
+   [solve_stages_holed_guard_states.h](../../tests/solve_stages_holed_guard_states.h).
 3. **Uses** H7's function; `is_blocking`.
 4. **Depends on** H7. **Written alongside** H9, H10, H12.
 5. **Stage rows** (`holed_guard`): no guard on one loop; nothing pushed beside a blocker or with no interior edge; the
