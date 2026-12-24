@@ -26,8 +26,20 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Not yet measured.** Session 12's §2 is the last measured state; re-measure, then replace this with
-`journal.py set state`.
+As at 2026-12-24, closing session 13, on feature/standalone-solver after the merge of node 8's first wave (274881b) and
+the notes that follow it, all local: nothing is pushed, as this workspace cannot reach github.com. This is the Linux
+workspace (SSC.D513); merges to main need `gate` on the Windows and WSL host (SSC.D523).
+- **The Linux port is merged** (efd5fb1, SSC.D548), with Linux-only lint waivers for `check`'s 56 findings (SSC.D540 to
+  D545) and SDL's system iconv off so the viewer links (SSC.F153, D546, D547). On Linux, `check`, `verify all`,
+  `viewer check` and `tooling` pass (SSC.F155). Its worktrees and the trial toolchain folders are retired (SSC.D550).
+- **Node 8's first wave, H1 to H8 and T1, is merged**, reviewed unit by unit and verified as one batch (SSC.D553): on
+  Linux, `check` PASS, `verify all` PASS with every preset at 12,049 passed and exactly the manifest's 59 known reds,
+  parity 849 equal and 1 excused of 850 with 357 awaiting, pictures PASS, `tooling` PASS with 802 tests and 98 skipped
+  (SSC.F159). Measured by the verifier at b48d4ab; the merge adds the journal alone.
+- **Windows:** the user's fresh clone from the port's bundle passes `check` (SSC.F158); `gate` is owed. The bundle and
+  its instructions are in `build/bundles/`, untracked.
+- **Upstream** is cloned read-only at `/home/me/Uploads/procedural-geometry-ideas`, detached at the pin 6ae0121.
+- The delegate SOP loads by itself here (SSC.F152): a brief may name the role alone.
 
 ## 3. Operational manual
 
@@ -69,31 +81,23 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 4. Next work
 
-1. **Check first whether `.claude/rules/delegate-sop.md` loads by itself** in this new session (SSC.F149): spawn a
-   delegate told only its role's name. Until it does, briefs name `role.py` outright. The team's agents do not load
-   here, so each role is a general-purpose agent (SSC.D516), with its boundary word for word in the brief.
-2. **Finish the port's verification.** Read `Saved/verify/linux-first-verify/` in the port's worktree. Rerun whatever
-   did not finish: `test linux_clang_sanitised`, the picture comparison, `viewer check` and `tooling`. Baseline: 11,854
-   passed, the manifest's 59 reds, parity 849 and 1 of 850.
-3. **Judge `check`'s 56 findings under SSC.D526 and Linux workspace decision 21.** Each real defect is fixed; a finding
-   from Linux headers alone is waived per site with a Linux-only marker and a named guard. If there are too many to
-   judge one by one, the lead rules again and tells the user. A fix to C++ needs a build.
-4. **Merge the port to the arc branch,** then delete its worktree and
-   `~/.local/share/skeleton-solver/{trial-gcc15,trial-clang,mamba-root,micromamba,llvm-wheels,wheels}`, after checking
-   that provisioning does not use them. `Scripts/linux_toolchain.lock` is what provisioning reads.
-5. **Give the user a bundle from `dev.py bundle`, for `gate` on a new clone on Windows** (SSC.D533), which is also node
-   1's owed fresh-clone run. The tooling is not stable until that passes. Expect small MSVC fixes. Ask them to try
-   `skeleton_solver_viewer`'s MSVC path too, since the moved Windows code has never run.
-6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121, and compare with
-   `tests/oracle`. A difference is a finding about reproducibility. This comes before node 8's exporter units E1 and E2.
-7. **Node 8's first wave:** H1 to H8 and T1, with E1 beside them (`node8-solver-units.md`). It holds until the port
-   clears (the user agreed).
-8. **Node 1's two guidance texts** (verification 14): `standing-cpp-team` names the tiers, and `cpp-verifier` says it
+1. **The Opus audit over 81670de to the head** (SSC.D566), before any further C++ lands. Rule on its findings as on any
+   review; an upheld safety or correctness finding is fixed before node 8's second wave merges.
+2. **The user's Windows `gate`**, from the newest bundle in `build/bundles/` and `windows-verification.md` beside it
+   (SSC.D533). It declares the tooling stable and is node 1's owed fresh-clone run. Expect small MSVC fixes; ask the
+   user to try `viewer run` too.
+3. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121, compare with
+   `tests/oracle`. A difference is a finding about reproducibility. It comes before E1 and E2.
+4. **Node 8's second wave: H9, H10 and H11** (`node8-solver-units.md`), written in parallel against the merged first
+   wave, reviewed, then integrated and verified as one batch (SSC.D553). Every reviewer brief asks for a search of all
+   of `tests/` and `solver/src` for each new helper name (SSC.D565), and the lead checks the probe's pragmas after each
+   merge (SSC.F156). H13 rewords `several_rings`' sentence (SSC.D559).
+5. **A mechanical check that every source in `tests/probes/numeric_unity.cpp` follows its pragma** (SSC.F156, SSC.D564),
+   so a merge cannot drop one unseen. Tooling; small.
+6. **Node 1's two guidance texts** (verification 14): `standing-cpp-team` names the tiers, and `cpp-verifier` says it
    never substitutes a narrower one.
-9. **Node 11's six questions** go to the user one per turn, when they say "next question"
-   (`recursive-subdivision-decisions.md` §5). Not urgent.
-10. **Before any merge to main:** `gate` on Windows, the owed audit from 81670de, whose Opus requirement needs a ruling
-    since models can't be chosen here, and the user's agreement.
+7. **Node 11's six questions** to the user, one per turn, when they say "next question". Not urgent.
+8. **Before any merge to main:** the Windows `gate`, the audit of item 1, and the user's agreement.
 
 ## 5. Open items
 
@@ -167,6 +171,20 @@ spent worktrees (SSC.D265).
     output arrives as a preview and a saved file. Hooks do not fire here (SSC.F146), so run `dev.py format` and
     `notes_schema.py check` by hand. Reviews under the SOP found real fragmentation at cycle 1, so the SOP is working on
     tooling; it is unproven on C++.
+33. **Lessons of session 13 for the manual.** Keeping both sides of a shared-list conflict is right for the CMake lists,
+    the rows and the manifest, but the probe needs its pragma before each source (SSC.F156), `fp_environment.cpp`'s
+    chain needs one semicolon, and a shared test source can lose a closing brace: read each resolved hunk. Lint passes
+    file by file, so only a link finds one helper defined twice (SSC.F157); an `nm` scan over the failed build's objects
+    lists every clash at once. A verifier's session may be cut off while its `dev.py` runs on: resume the agent, never
+    start a second copy, and read the log's verdict lines with `grep`, each cut to about 90 characters, as a passing
+    preset's line carries all 59 red names. A revision to a unit whose check fails on a sibling's names lints with those
+    headers copied in uncommitted.
+34. **Drafted for the user, not applied:** CLAUDE.md's Commands could say that on the Linux host `verify all` runs the
+    six Linux presets and `dev.py bundle` writes the branch for a Windows clone. Unverified wording; raise it with the
+    Windows gate's result.
+35. **The node 8 units file's H1 item 2 and H4 item 2 name tests renamed or split in the wave**
+    (`check_only_several_rings_is_a_refusal`, `solve_stages_third_fronts_tests.cpp`). Correct them when the file is next
+    touched.
 
 ## Decisions
 
@@ -382,6 +400,12 @@ spent worktrees (SSC.D265).
   integration head; the repair goes straight to the rebuild without review, as a build blip after satisfied reviews.** A
   reviewer brief for a unit written in parallel says from now on to search all of `tests/` and `solver/src` for every
   new helper name, not only the sibling branches.
+- **566. The Opus audit that node 8's first wave triggers runs first in session 14, over 81670de to the arc branch's
+  head, as the cpp-safety-correctness-reviewer with the audit mandate, on the model this harness gives, because no model
+  can be chosen here; its record says the Opus requirement was not met, and the user decides whether a run on Opus is
+  owed before a merge to main.** The last audit covered 2715295..81670de (SSC.D503). Since then the gate, the audit's
+  fixes, the Linux port with its two fixes and nine node 8 units have landed, well past the three-unit trigger. The
+  range is large, so the audit may be split by area, the tooling and the solver, each with the full mandate.
 
 ## Findings
 
