@@ -86,7 +86,9 @@ using canonicalise_outcome = std::variant<canonical_polygon, input_refusal>;
 here (CPS.R72), and the header is the declaration: a built header is named by its path and carries no copy. A file's
 own helpers are declared at the top of its `.cpp`. Named by path, built, each in `solver/src/`: `refusal.h`,
 `boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h`, `loop_crossing.h`, `boundary.h`, `weight_door.h`,
-`skeleton_normalisation.h`, `canonicalisation.h`, `loop_maps.h`, `loop_relations.h` and `outline_rules.h`.
+`skeleton_normalisation.h`, `canonicalisation.h`, `loop_maps.h`, `loop_relations.h` and `outline_rules.h`. Named by
+path and not yet built: `outline_contact.h`, whose declaration is the [self-contact door](./self-contact-door-decisions.md)'s
+§1, as are the two helpers it moves into `loop_relations.h`.
 
 ## 2. Decisions / Specification
 
@@ -253,11 +255,17 @@ own helpers are declared at the top of its `.cpp`. Named by path, built, each in
     `is_endpoint_touch` on both edges, each length a `hypotenuse`; contact is the `minimum_of` four
     `distance_to_segment` in upstream's order, strictly below the floor; degenerate is
     `std::fabs(signed_area) < degenerate_area_bar(floor, ring_perimeter)`; nesting tests vertex 0 by
-    `is_point_in_polygon`.
+    `is_point_in_polygon`. The outline rule asks the same contact test of every pair of a loop's edges that share no
+    vertex (decision 39), and `find_loop_conflict` keeps naming the kind and loops alone.
 39. **With no holes, the outline rules run on the prepared outline, in this order**: `find_first_crossing` finds a
     crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
-    `outline_without_area` (DIFF-03, DIFF-66); `find_loop_conflict` of the outline alone finds contact,
-    `outline_touches_itself` (DIFF-03). The order is `findLoopConflict`'s own.
+    `outline_without_area` (DIFF-03, DIFF-66); `detail::does_every_contact_separate_outside` false,
+    `outline_touches_itself` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by SSC.D576, and unbuilt until
+    the [self-contact door](./self-contact-door-decisions.md) lands; until then the third rule refuses any contact.**
+    It asks each contact of the ring: the ring splits there into two sub-rings, and the contact separates the outside
+    where both have area, their winding is opposite and the lesser lies inside the greater. Any other contact refuses the
+    outline. Worked example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a
+    notch tip on the far wall, two sub-rings both negative, is refused.
 40. **A zero perimeter stands for DIFF-66's coincident points** *(interpretation: the register gives no predicate, and
     canonicalisation leaves three of three or four coincident points, whose area rule is `0 < 0`)*.
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and

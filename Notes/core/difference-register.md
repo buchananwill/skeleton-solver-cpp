@@ -14,7 +14,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`.
 
 - **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
-  is **DIFF-72**; DIFF-69 is held by node 10's spec (SSC.D229).
+  is **DIFF-74**; DIFF-69 is held by node 10's spec (SSC.D229) and DIFF-72 by node 11's, §5 question 2.
 - **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
   change is held for a decision after it.
 - **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that
@@ -30,7 +30,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 |---|---|---|---|---|---|---|
 | DIFF-01 | Refusal transport | Throws, from the stepped entry too | Returns the refusal with upstream's kind and fields, and no snapshot when stepped | deviation | scope 21 | none set |
 | DIFF-02 | A single loop that crosses itself | Decomposes, merges and can report complete, with a lobe lost and culled flags dropped | Refuses as `self_intersecting` where upstream finds its first crossing, stepped or not | deviation | scope 8, 21 | none set |
-| DIFF-03 | An outline that touches itself or has no visible area | With no holes, solves it, sometimes as complete | Refuses as `outline_touches_itself` or `outline_without_area`; an input upstream already refuses keeps upstream's refusal | deviation | scope 21, SSC.D44 | none set |
+| DIFF-03 | An outline with no visible area, or with a self-contact that does not separate the outside | With no holes, solves it, sometimes as complete | Refuses as `outline_without_area` or `outline_touches_itself`; an outline whose every contact separates the outside is solved as upstream ([door](./self-contact-door-decisions.md)); an input upstream already refuses keeps upstream's refusal | deviation | scope 21, SSC.D44, SSC.D576 | none set; DIFF-73, if adopted, ends it for an inside pinch |
 | DIFF-04 | Invalid options | An infinite floor gives a complete wrong answer, NaN fails a step, and 0 and −1 are refused as `weight-ratio` | Refuses them as invalid options | deviation | scope 21 | none set |
 | DIFF-05 | Input too large to index | No check in the entry or boundary stage | Refuses | deviation | scope 21 | none set |
 | DIFF-06 | An unsupported floating-point environment | No check; the language fixes the arithmetic | Refuses the solve, and refuses every entry of the geometry layer, whose own sources' fusion probes join the check; `compute_strip_area`, `compute_ring_area` and `compute_boundary_scale` check nothing, and their bits are guaranteed only in a supported environment (amended by SSC.D281, SSC.D345) | deviation | scope 21, 29, geometry 3, 10 | none set |
@@ -53,6 +53,7 @@ The library's deliberate deviations from upstream, and the candidate changes hel
 
 | Id | Difference | Upstream | This library | Ruling | Authority | Until |
 |---|---|---|---|---|---|---|
+| DIFF-73 | An outline pinched on its inside | Solves it whole, failing a step on more than half of a seeded family (SSC.F162) | Refused under DIFF-03 until parity, with [a failing test](./ISSUE-inside-pinch-refused.md); held: splitting at the contact and solving each piece, in node 13, node 14 being the fallback. Both pieces were clean on 500 of 500, and a whole solve agrees only to within 7.2e-15 (SSC.F163), so the cure differs from upstream by bits | candidate | SSC.D576 | parity (node 12) |
 | DIFF-15 | Culling a shared-source pair | Not marked culled: edges 27 and 33 of `Offset Cross Junction` end unmarked at their source | As upstream until parity; held: marking both culled | candidate | scope 23 | parity (node 12) |
 | DIFF-16 | The normalisation exponent | `round(log2(side))`, halves towards +infinity; it differs from exact rounding up to 251 ulps from a half step, in 341,982 doubles, both figures computed from the table | As upstream until parity, by table; held: exact rounding | candidate | scope 24 | parity (node 12) |
 | DIFF-17 | The space of offsets, strips and slicing | The caller's, so the absolute bars are in caller units | As upstream until parity; held: computing in unit space | candidate | scope 26 | parity (node 12) |

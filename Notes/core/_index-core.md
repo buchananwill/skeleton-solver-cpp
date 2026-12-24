@@ -11,6 +11,8 @@ date: 2026-12-17
 - [Standalone skeleton solver](./standalone-solver-vision.md): the vision, drafted from the user's charter.
 - [Standalone solver scope](./standalone-solver-scope-decisions.md): the targets, the public API and the project-wide
   decisions.
+- [Standalone solver versioning](./standalone-solver-versioning-decisions.md): the scope spec's component, split from it:
+  what a version promises and what counts as a change.
 - [Standalone solver roadmap](./standalone-solver-roadmap.md): the eighteen nodes: foundation to parity, then
   hardening, packaging, the first release and performance.
 - [Foundation](./foundation-decisions.md): node 1's spec: the layout, the self-guarding floating point, the tests,
@@ -48,6 +50,8 @@ date: 2026-12-17
   canonicalisation, winding, loop tables and maps.
 - [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
   the order of work.
+- [Self-contact door](./self-contact-door-decisions.md): one unit, proposed, under SSC.D576: an outline whose every
+  contact separates the outside is solved as upstream; the predicate, its open points and its tests.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
 - [Single-loop events](./single-loop-events-decisions.md): node 7's component spec: wavefront links, bisectors, events
@@ -81,6 +85,8 @@ date: 2026-12-17
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
+- [Inside pinch refused](./ISSUE-inside-pinch-refused.md): issue: an outline pinched on its inside, solvable by
+  splitting at the contact, stays refused until the cure after parity.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

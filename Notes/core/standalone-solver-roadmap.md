@@ -83,7 +83,9 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
 
 13. **Input sanitisation.** Core gains an explicit sanitiser, so that users need not write their own: dirty loops go in,
     and regions the solve accepts come out, with a report of what was repaired and where each edge came from. It is new
-    work with no upstream, and the demos gain a switch for it.
+    work with no upstream, and the demos gain a switch for it. It is also the home of the cure for an outline pinched on
+    its inside, by splitting it at the contact (SSC.D576, SSC.F163, DIFF-73), with node 14 the fallback, and that cure
+    deletes [its issue note](./ISSUE-inside-pinch-refused.md).
     *Exit:* over a dirty-input corpus and fuzzed loops, every returned region passes the solve's boundary, sanitising
     twice changes nothing, and results are bit-identical on every supported platform.
 

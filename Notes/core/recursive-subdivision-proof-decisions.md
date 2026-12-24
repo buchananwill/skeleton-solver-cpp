@@ -227,7 +227,7 @@ tests/oracle/trees/values/<name>.values
     other class equals only itself, with diagnostic kinds compared in order and no `detail` (DIFF-12).
 23. **A node this library refuses as `outline_touches_itself`, `outline_without_area` or `extent_out_of_range`, with its head
     bits equal, is excused under DIFF-03, DIFF-66 or DIFF-68, and its subtree is skipped and counted** (recursion §5 question
-    1), so sibling ids still line up, as a child's id depends on its parent's strips and not on its neighbours' depth. The
+    1, ruled by SSC.D576), so sibling ids still line up, as a child's id depends on its parent's strips and not on its neighbours' depth. The
     lead stops and asks again if excused nodes exceed 1% of the uniform grid.
 24. **A node with `multi_ring_step_refused` among its diagnostics, where upstream solved it, with its head bits equal, is
     `awaiting` node 8 until that node lands** (recursion 38, node 7 proof 24), and its subtree is skipped. The count must reach

@@ -5,7 +5,7 @@ area: core
 status: proposed
 date: 2026-12-23
 part_of: [standalone-solver-roadmap.md]
-depends_on: [offsets-faces-decisions.md]
+depends_on: [offsets-faces-decisions.md, self-contact-door-decisions.md]
 ---
 
 # Recursive Subdivision
@@ -318,7 +318,8 @@ struct solved_outcome
     and the proof compares by class.
 33. **`region_failed`'s `input_refusal` holds the solve's refusal as it is**, including the library's own kinds, so a
     region upstream solves and this library refuses is visible as such (DIFF-02, DIFF-03, DIFF-66, DIFF-68; §5 question
-    1).
+    1, ruled by SSC.D576). A tree records whatever is still refused as `region_failed`, and after the
+    [self-contact door](./self-contact-door-decisions.md) that leaves a contact which does not separate the outside.
 
 ### Numbers
 
@@ -410,7 +411,7 @@ struct solved_outcome
 
 | # | Question | Recommendation | Alternative |
 |---|---|---|---|
-| 1 | A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
+| 1 | **Ruled by the user, SSC.D576, 2026-12-24: the recommendation, over the door narrowed first (SSC.F161, SSC.F162).** A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
 | 2 | A new deviation, DIFF-72: scope 47 allows no NaN or infinite public double, and upstream's node can hold them: NaN drift on a non-finite root or an area of 0, and an infinite area or bar above about 2^512. What is done? | **Refuse a non-finite root as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range`, before any node exists, and set the drift to +0 where the area is 0.** With 2^20 vertices at most, 2^500 keeps every area and perimeter in any region of that box finite. None of the corpus is near it *(inferred)*. | Keep upstream's failed root and make `drift`, `area` and `bar` optional on the node: closer in shape to upstream, with absent-value handling at every reader for inputs no one wants. |
 | 3 | How much tree data is committed, and in which form? See proof §2, "Size", for the sums. | **Per-node digests over the grid, with values for a few small trees, about 3.5 MB, agreed up to 5 MB** (7% on today's 50 MB). | Values everywhere, about 40 MB *(inferred)*, doubling the oracle; or one digest per tree, about 50 KB, which cannot say where a tree first differs. |
 | 4 | Does this spec's `depends_on` name node 8? The roadmap's table says "Nodes 7, 8 and 10, by roadmap order", and that order binds nothing. | **It names node 10 alone, so the driver, data and demos can start before node 8 lands; completion waits on node 8** (decision 39), as a region's several-ring step is all that reaches it. | `depends_on` node 8's spec too: simpler to state, and the reports then show this node blocked until node 8, which is `proposed`. |
