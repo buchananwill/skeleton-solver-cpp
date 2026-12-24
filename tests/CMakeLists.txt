@@ -254,6 +254,8 @@ add_executable(skeleton_solver_tests
     solve_stages_driver_step_tests.cpp
     solve_stages_driver_states.cpp
     solve_stages_driver_pun_checks.cpp
+    solve_stages_refusals_tests.cpp
+    solve_stages_refusals_pun_checks.cpp
     wavefront_invariants.cpp
     wavefront_invariants_tests.cpp
     solve_stages_pricing_pun_checks.cpp

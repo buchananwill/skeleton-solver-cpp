@@ -184,9 +184,11 @@ void check_no_wall_is_accepted_before_the_first_births()
     EXPECT_TRUE(list_accepted_walls(state).empty());
 }
 
+// Node 7's kinds, those before no_event_across_rings, and count; the refusals rows hold node 8's kinds.
 void check_only_several_rings_is_a_refusal()
 {
-    for (int index = 0; index <= static_cast<int>(step_failure_kind::count); ++index)
+    EXPECT_EQ(skeleton_solver::detail::find_refusal_diagnostic(step_failure_kind::count), std::nullopt);
+    for (int index = 0; index < static_cast<int>(step_failure_kind::no_event_across_rings); ++index)
     {
         auto const kind = static_cast<step_failure_kind>(index);
         std::optional<skeleton_solver::diagnostic_kind> const expected =

@@ -27,7 +27,6 @@ namespace skeleton_solver::detail
 {
 [[nodiscard]] step_result<std::vector<birth_token>>
 bear_placement(solver_state& state, layer_links& layer, merge_placement const& placement, merge_termination const& at);
-[[nodiscard]] bool is_merge_event(collision_event event);
 [[nodiscard]] bool does_ring_hold_merge(wavefront_ring const& ring, coincident_merge const& merge);
 [[nodiscard]] std::optional<whole_merge> place_merge(std::span<wavefront_ring const> rings,
                                                      coincident_merge const& merge);
