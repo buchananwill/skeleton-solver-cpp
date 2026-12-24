@@ -13,7 +13,7 @@ inline constexpr bool
 }
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::layer_reading, time, newborn);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::ring_area, polygon, area, is_degenerate);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::measured_ring, polygon, area, is_degenerate);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::ring_component, outer, inner);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_wavefront_vertex));

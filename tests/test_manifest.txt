@@ -7385,6 +7385,7 @@ skeleton.solve_stages.components.refused_ring_by_ring
 skeleton.solve_stages.components.outer_on_negative_area
 skeleton.solve_stages.components.witness_is_clockwise_parent_source
 skeleton.solve_stages.components.witness_beside_later_outer
+skeleton.solve_stages.components.witness_beside_outer_outside_it
 skeleton.solve_stages.components.least_area_container
 skeleton.solve_stages.components.first_container_on_tie
 skeleton.solve_stages.components.witness_in_no_outer_ring
