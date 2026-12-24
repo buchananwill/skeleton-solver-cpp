@@ -302,4 +302,10 @@ prepared_boundary make_boundary(std::vector<skeleton_solver::vector2> vertices,
                              .diagnostics = {},
                              .perceptual_floor = skeleton_solver::perceptual_floor_length{1e-6}};
 }
+
+void expect_optional_failure_kind(std::optional<skeleton_solver::detail::step_failure_kind> actual,
+                                  std::optional<skeleton_solver::detail::step_failure_kind> expected)
+{
+    EXPECT_EQ(actual, expected);
+}
 }

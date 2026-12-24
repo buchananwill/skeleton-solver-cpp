@@ -16,8 +16,8 @@ struct whole_merge;
 
 // third_front_refused, by the first merge whose third front has no cut.
 [[nodiscard]] std::optional<step_failure_kind> find_whole_layer_refusal(std::span<whole_merge const> merges);
-// merge_across_rings_unpaired, merges_share_across_rings, then split_meets_third_front; unanchored_merge is the
-// clustering's failure. A bisector on no ring counts as on one and the same ring, as upstream's absent map entries do.
+// The first of merge_across_rings_unpaired, merges_share_across_rings and split_meets_third_front, or the clustering's
+// unanchored_merge, with every bisector on no ring counted on one and the same ring, as upstream's absent entries are.
 [[nodiscard]] std::optional<step_failure_kind> find_pairwise_layer_refusal(solver_state const& state,
                                                                            std::span<wavefront_ring const> rings,
                                                                            std::span<collision_event const> events);

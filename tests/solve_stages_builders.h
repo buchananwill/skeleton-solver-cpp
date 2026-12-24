@@ -34,4 +34,6 @@ void plant_split(skeleton_solver::detail::solver_state& state, hand_split split)
 [[nodiscard]] skeleton_solver::detail::wavefront_segment
 make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
                     skeleton_solver::detail::segment_to_id to);
+// The split's event, striking its segment.
+[[nodiscard]] skeleton_solver::detail::collision_event make_split_event(hand_split split);
 }

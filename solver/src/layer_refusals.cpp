@@ -3,6 +3,7 @@
 #include "layer_refusals.h"
 
 #include "coincident_events.h"
+#include "collision.h"
 #include "collision_event.h"
 #include "cross_ring_runs.h"
 #include "membership.h"
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <span>
 #include <variant>
@@ -23,11 +25,15 @@
 
 namespace skeleton_solver::detail
 {
+using ring_by_id = std::map<int, std::size_t>;
+
 [[nodiscard]] bool has_refused_meeting(whole_merge const& whole);
-[[nodiscard]] std::optional<std::size_t> find_ring_of(std::span<wavefront_ring const> rings, edge_id edge);
-[[nodiscard]] std::size_t count_rings_of(std::span<wavefront_ring const> rings, coincident_merge const& merge);
-[[nodiscard]] bool is_merge_unpaired(std::span<wavefront_ring const> rings, coincident_merge const& merge);
-[[nodiscard]] bool is_event_across_rings(std::span<wavefront_ring const> rings, collision_event event);
+[[nodiscard]] ring_by_id index_rings_by_edge(std::span<wavefront_ring const> rings);
+[[nodiscard]] std::optional<std::size_t> find_ring_of(ring_by_id const& ring_of, edge_id edge);
+[[nodiscard]] std::size_t count_rings_of(ring_by_id const& ring_of, coincident_merge const& merge);
+[[nodiscard]] bool is_merge_unpaired(std::span<wavefront_ring const> rings, ring_by_id const& ring_of,
+                                     coincident_merge const& merge);
+[[nodiscard]] bool is_event_across_rings(ring_by_id const& ring_of, collision_event event);
 [[nodiscard]] bool does_split_meet_third_front(std::span<coincident_merge const> merges, collision_event split);
 
 std::optional<step_failure_kind> find_whole_layer_refusal(std::span<whole_merge const> merges)
@@ -43,6 +49,7 @@ std::optional<step_failure_kind> find_pairwise_layer_refusal(solver_state const&
                                                              std::span<wavefront_ring const> rings,
                                                              std::span<collision_event const> events)
 {
+    ring_by_id const ring_of = index_rings_by_edge(rings);
     std::vector<collision_event> interior;
     std::ranges::copy_if(events, std::back_inserter(interior), is_merge_event);
     step_result<std::vector<coincident_merge>> const clustered = cluster_merges(interior, state.tolerances.floor);
@@ -51,22 +58,23 @@ std::optional<step_failure_kind> find_pairwise_layer_refusal(solver_state const&
         return std::get<step_failure_kind>(clustered);
     }
     auto const& merges = std::get<std::vector<coincident_merge>>(clustered);
-    bool const has_unpaired_merge =
-        std::ranges::any_of(merges, [rings](coincident_merge const& merge) { return is_merge_unpaired(rings, merge); });
+    bool const has_unpaired_merge = std::ranges::any_of(
+        merges, [rings, &ring_of](coincident_merge const& merge) { return is_merge_unpaired(rings, ring_of, merge); });
     if (has_unpaired_merge)
     {
         return step_failure_kind::merge_across_rings_unpaired;
     }
     bool const is_shared_across_rings =
-        do_merges_share_an_edge(merges) && std::ranges::any_of(interior, [rings](collision_event event) {
-            return is_event_across_rings(rings, event);
+        do_merges_share_an_edge(merges) && std::ranges::any_of(interior, [&ring_of](collision_event event) {
+            return is_event_across_rings(ring_of, event);
         });
     if (is_shared_across_rings)
     {
         return step_failure_kind::merges_share_across_rings;
     }
-    bool const has_third_front_meeting = std::ranges::any_of(
-        events, [&merges](collision_event split) { return does_split_meet_third_front(merges, split); });
+    bool const has_third_front_meeting = std::ranges::any_of(events, [&merges](collision_event event) {
+        return is_split_event(event) && does_split_meet_third_front(merges, event);
+    });
     if (has_third_front_meeting)
     {
         return step_failure_kind::split_meets_third_front;
@@ -79,43 +87,44 @@ bool has_refused_meeting(whole_merge const& whole)
     return whole.meeting.has_value() && !whole.meeting->cut.has_value();
 }
 
-// The last ring that holds the edge, as upstream's map keeps the last index set for an id.
-std::optional<std::size_t> find_ring_of(std::span<wavefront_ring const> rings, edge_id edge)
+// An edge on several rings maps to the last of them, as upstream's `ringOf` keeps the last index set for an id.
+ring_by_id index_rings_by_edge(std::span<wavefront_ring const> rings)
 {
-    std::optional<std::size_t> found;
+    ring_by_id ring_of;
     for (std::size_t index = 0; index < rings.size(); ++index)
     {
-        if (contains_value(rings[index].value, edge))
+        for (edge_id const edge : rings[index].value)
         {
-            found = index;
+            ring_of.insert_or_assign(edge.value, index);
         }
     }
-    return found;
+    return ring_of;
 }
 
-// Every bisector on no ring counts as on one and the same ring, as upstream's set holds `undefined` once.
-std::size_t count_rings_of(std::span<wavefront_ring const> rings, coincident_merge const& merge)
+std::optional<std::size_t> find_ring_of(ring_by_id const& ring_of, edge_id edge)
+{
+    auto const found = ring_of.find(edge.value);
+    return found == ring_of.end() ? std::nullopt : std::optional<std::size_t>{found->second};
+}
+
+std::size_t count_rings_of(ring_by_id const& ring_of, coincident_merge const& merge)
 {
     std::vector<std::optional<std::size_t>> touched;
     for (edge_id const edge : merge.edges)
     {
-        std::optional<std::size_t> const ring = find_ring_of(rings, edge);
-        if (!contains_value(touched, ring))
-        {
-            touched.push_back(ring);
-        }
+        append_if_absent(touched, find_ring_of(ring_of, edge));
     }
     return touched.size();
 }
 
-bool is_merge_unpaired(std::span<wavefront_ring const> rings, coincident_merge const& merge)
+bool is_merge_unpaired(std::span<wavefront_ring const> rings, ring_by_id const& ring_of, coincident_merge const& merge)
 {
-    return count_rings_of(rings, merge) > 1 && !find_cross_ring_runs(rings, merge.edges).has_value();
+    return count_rings_of(ring_of, merge) > 1 && !find_cross_ring_runs(rings, merge.edges).has_value();
 }
 
-bool is_event_across_rings(std::span<wavefront_ring const> rings, collision_event event)
+bool is_event_across_rings(ring_by_id const& ring_of, collision_event event)
 {
-    return find_ring_of(rings, event.edges.instigator.value) != find_ring_of(rings, event.edges.target.value);
+    return find_ring_of(ring_of, event.edges.instigator.value) != find_ring_of(ring_of, event.edges.target.value);
 }
 
 // The split is read against the first merge holding its instigator, and no other.

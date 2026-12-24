@@ -34,14 +34,20 @@ solver_state make_initialised_state(prepared_boundary const& prepared)
 
 void plant_split(solver_state& state, hand_split split)
 {
-    std::vector<skeleton_solver::detail::collision_event> events = make_hand_events({split.event});
-    events.front().struck_segment = split.segment;
-    state.memo.events.insert_or_assign({split.event.instigator.value, split.event.instigator.value}, events);
+    state.memo.events.insert_or_assign({split.event.instigator.value, split.event.instigator.value},
+                                       std::vector<skeleton_solver::detail::collision_event>{make_split_event(split)});
 }
 
 wavefront_segment make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
                                       skeleton_solver::detail::segment_to_id to)
 {
     return wavefront_segment{.wall = wall, .from = from, .to = to};
+}
+
+skeleton_solver::detail::collision_event make_split_event(hand_split split)
+{
+    std::vector<skeleton_solver::detail::collision_event> events = make_hand_events({split.event});
+    events.front().struck_segment = split.segment;
+    return events.front();
 }
 }

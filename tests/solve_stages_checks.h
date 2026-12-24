@@ -166,4 +166,7 @@ void expect_same_edges(skeleton_solver::graph const& actual, skeleton_solver::gr
 // Every field of every interior edge but the max offset, which denormalisation moves.
 void expect_same_interior_edges(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
 void expect_same_graph(skeleton_solver::graph const& actual, skeleton_solver::graph const& expected);
+// A refusal of the expected kind, or none where none is expected.
+void expect_optional_failure_kind(std::optional<skeleton_solver::detail::step_failure_kind> actual,
+                                  std::optional<skeleton_solver::detail::step_failure_kind> expected);
 }

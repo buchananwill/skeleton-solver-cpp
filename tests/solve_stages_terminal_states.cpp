@@ -35,7 +35,6 @@ using skeleton_solver::detail::wavefront_links;
 
 [[nodiscard]] std::optional<step_failure_kind> run_terminal(solver_state& state, std::vector<edge_id> const& ids);
 [[nodiscard]] bool is_member(std::vector<int> const& members, int id);
-void check_failure(std::optional<step_failure_kind> actual, std::optional<step_failure_kind> expected);
 void check_targets(solver_state const& state, terminal_expectation const& expected);
 void check_nodes(solver_state const& state, solver_state const& before, terminal_expectation const& expected);
 void check_old_nodes(solver_state const& state, solver_state const& before, terminal_expectation const& expected);
@@ -96,7 +95,7 @@ void check_terminal_row(terminal_row const& row)
 {
     solver_state state = row.state;
     std::vector<edge_id> const ids = make_edge_ids(row.ids);
-    check_failure(run_terminal(state, ids), row.expected.failure);
+    expect_optional_failure_kind(run_terminal(state, ids), row.expected.failure);
     check_targets(state, row.expected);
     check_nodes(state, row.state, row.expected);
     check_culled(state, row.expected);
@@ -116,15 +115,6 @@ std::optional<step_failure_kind> run_terminal(solver_state& state, std::vector<e
 bool is_member(std::vector<int> const& members, int id)
 {
     return std::ranges::find(members, id) != members.end();
-}
-
-void check_failure(std::optional<step_failure_kind> actual, std::optional<step_failure_kind> expected)
-{
-    ASSERT_EQ(actual.has_value(), expected.has_value());
-    if (actual.has_value() && expected.has_value())
-    {
-        expect_failure_kind(*actual, *expected);
-    }
 }
 
 void check_targets(solver_state const& state, terminal_expectation const& expected)
