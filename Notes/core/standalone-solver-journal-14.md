@@ -312,6 +312,21 @@ spent worktrees (SSC.D265).
   case of INCOMPLETE on a run that should pass, `tooling` ended PASS with 819 run and 92 skipped on 4ec870a, no picture
   byte changes through `find_heading`, and `does not match expected value` appears on CMake 3.28 and 3.31.6 on Linux,
   not the Windows build.
+- **583. The user, 2026-12-24: The user, 2026-12-24: a loop crossing itself exactly at a vertex, whose lobes wind
+  oppositely side by side, is refused by a dedicated kind, `ambivalent_winding_order`: the library returns it to the
+  caller to say what they intend.** The user's words: "Return-to-sender, i.e. refuse and ask the user what they intend,
+  seems to me like the most rigorous. Depending on the context it could be valid to take the first path, solving both
+  and returning with a warning, but I'd reject that policy from a hot path, like a real-time GUI. It needs a dedicated
+  refusal message though."
+  - The shape has three readings: both lobes, the clockwise lobe alone, or a mistake (upstream does not recognise it:
+    incomplete with `step-failure`). It therefore carries no failing test, since no one result is correct.
+  - Solving both lobes with a warning is only ever a policy the caller opts into, at node 13's sanitiser, and never a
+    default on a hot path.
+  - A new public `refusal_kind` is an API change, tracked in `solver/CHANGELOG.md` and the door spec's unit. This
+    supersedes the lead's proposal to rename it `self_intersecting`, and the door spec's `outline_touches_itself` for
+    this shape. Spikes stay `outline_touches_itself`.
+  - Still to test: that opposite winding side by side always means a true crossing, the lead's reasoning, over the 600
+    crossing shapes.
 
 ## Findings
 
