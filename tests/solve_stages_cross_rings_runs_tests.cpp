@@ -32,6 +32,7 @@ struct cross_ring_row
 };
 
 void check_cross_ring_runs(cross_ring_row const& row);
+[[nodiscard]] std::optional<expected_cross_runs> number_cross_runs(std::optional<cross_ring_runs> const& runs);
 
 // Each ring is clockwise, and the merge's edges are given in no ring order, so a run is read from its ring alone.
 void add_cross_ring_run_rows()
@@ -94,12 +95,15 @@ void check_cross_ring_runs(cross_ring_row const& row)
     std::vector<edge_id> const edges = make_edge_ids(row.edges.value);
     std::optional<cross_ring_runs> const runs = skeleton_solver::detail::find_cross_ring_runs(
         std::span<wavefront_ring const>{rings}, std::span<edge_id const>{edges});
-    ASSERT_EQ(runs.has_value(), row.expected.has_value());
+    EXPECT_EQ(number_cross_runs(runs), row.expected);
+}
+
+std::optional<expected_cross_runs> number_cross_runs(std::optional<cross_ring_runs> const& runs)
+{
     if (!runs.has_value())
     {
-        return;
+        return std::nullopt;
     }
-    EXPECT_EQ(list_ids((*runs)[0].value), (*row.expected)[0].value) << "first run";
-    EXPECT_EQ(list_ids((*runs)[1].value), (*row.expected)[1].value) << "second run";
+    return expected_cross_runs{run_numbers{list_ids(runs->front().value)}, run_numbers{list_ids(runs->back().value)}};
 }
 }
