@@ -225,7 +225,7 @@ tests/oracle/trees/values/<name>.values
     operation, and none of it enters a suite's figure (node 7 proof 25).
 22. **One mapping judges the failure classes by DIFF-02**: upstream's `merged` equals `refused self_intersecting`, and every
     other class equals only itself, with diagnostic kinds compared in order and no `detail` (DIFF-12).
-23. **A node this library refuses as `outline_touches_itself`, `outline_without_area` or `extent_out_of_range`, with its head
+23. **A node this library refuses as `outline_touches_itself`, `ambivalent_winding_order`, `outline_without_area` or `extent_out_of_range`, with its head
     bits equal, is excused under DIFF-03, DIFF-66 or DIFF-68, and its subtree is skipped and counted** (recursion §5 question
     1, ruled by SSC.D576), so sibling ids still line up, as a child's id depends on its parent's strips and not on its neighbours' depth. The
     lead stops and asks again if excused nodes exceed 1% of the uniform grid.

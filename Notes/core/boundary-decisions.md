@@ -136,8 +136,8 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
    passes, the solve always hands it the boundary's own table, and this library has no public graph construction, so
    no caller data reaches it *(interpretation of scope §1, which omits the kind, and of DIFF-39)*. Node 7's graph
    construction takes `prepared_boundary`'s table, whose tiling decision 35 makes an invariant.
-8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself` and
-   `outline_without_area` name loop 0 and no index, as upstream's `loop-conflict` names its loop alone; `invalid_option`,
+8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself`,
+   `ambivalent_winding_order` (SSC.D583) and `outline_without_area` name loop 0 and no index, as upstream's `loop-conflict` names its loop alone; `invalid_option`,
    `input_too_large`, `unsupported_floating_point_environment` and `extent_out_of_range` (decision 44) name neither.
 9. **`detail` is one fixed sentence per kind, built with no stream, locale or `printf`** (scope 20, DIFF-12), and its
    wording is patch (scope 74). `extent_out_of_range`'s is "The extent of the loops cannot be scaled into the unit
@@ -259,13 +259,16 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     vertex (decision 39), and `find_loop_conflict` keeps naming the kind and loops alone.
 39. **With no holes, the outline rules run on the prepared outline, in this order**: `find_first_crossing` finds a
     crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
-    `outline_without_area` (DIFF-03, DIFF-66); `detail::does_every_contact_separate_outside` false,
-    `outline_touches_itself` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by SSC.D576, and unbuilt until
-    the [self-contact door](./self-contact-door-decisions.md) lands; until then the third rule refuses any contact.**
-    It asks each contact of the ring: the ring splits there into two sub-rings, and the contact separates the outside
-    where both have area, their winding is opposite and the lesser lies inside the greater. Any other contact refuses the
-    outline. Worked example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a
-    notch tip on the far wall, two sub-rings both negative, is refused.
+    `outline_without_area` (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind,
+    `outline_touches_itself` or `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by
+    SSC.D576 and SSC.D583, and unbuilt until the [self-contact door](./self-contact-door-decisions.md) lands; until then
+    the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring: the ring splits
+    there into two sub-rings, and the contact separates the outside where both have area, their winding is opposite and
+    the lesser lies inside the greater. A loop with a contact wound oppositely and not nested, and none alike or without
+    area, is `ambivalent_winding_order`, and any other contact that does not separate is `outline_touches_itself`. Worked
+    example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a notch tip on the far
+    wall, two sub-rings both negative, is `outline_touches_itself`; lobes of -100 and +12 side by side at a vertex are
+    `ambivalent_winding_order`.
 40. **A zero perimeter stands for DIFF-66's coincident points** *(interpretation: the register gives no predicate, and
     canonicalisation leaves three of three or four coincident points, whose area rule is `0 < 0`)*.
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and

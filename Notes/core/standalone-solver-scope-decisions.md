@@ -193,6 +193,7 @@ enum class refusal_kind
     self_intersecting, outline_touches_itself, outline_without_area, // not upstream's
     invalid_option, input_too_large, unsupported_floating_point_environment, // not upstream's
     extent_out_of_range, // not upstream's; amended in by SSC.D147, 2026-12-18
+    ambivalent_winding_order, // not upstream's; amended in by SSC.D583, 2026-12-24
 };
 
 using loop_index = strong_value<struct loop_index_tag, int>;
@@ -293,6 +294,8 @@ nodes' specs.
       separates the outside, which is solved as upstream; a contact that pinches the inside stays refused until its cure
       after parity (amended by SSC.D576, 2026-12-24; the rule is the
       [self-contact door](./self-contact-door-decisions.md));
+    - a loop crossing itself exactly at a vertex, lobes wound oppositely side by side, is refused as
+      `ambivalent_winding_order`, and the caller says what is meant (SSC.D583, 2026-12-24);
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
