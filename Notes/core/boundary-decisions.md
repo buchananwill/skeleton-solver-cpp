@@ -261,14 +261,13 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
     `outline_without_area` (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind,
     `outline_touches_itself` or `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by
-    SSC.D576 and SSC.D583, and unbuilt until the [self-contact door](./self-contact-door-decisions.md) lands; until then
-    the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring: the ring splits
-    there into two sub-rings, and the contact separates the outside where both have area, their winding is opposite and
-    the lesser lies inside the greater. A loop with a contact wound oppositely and not nested, and none alike or without
-    area, is `ambivalent_winding_order`, and any other contact that does not separate is `outline_touches_itself`. Worked
-    example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a notch tip on the far
-    wall, two sub-rings both negative, is `outline_touches_itself`; lobes of -100 and +12 side by side at a vertex are
-    `ambivalent_winding_order`.
+    SSC.D576, SSC.D583 and SSC.D586, and unbuilt until the [self-contact door](./self-contact-door-decisions.md) lands;
+    until then the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring whether
+    the loop's two branches alternate round it, and any that do make the loop `ambivalent_winding_order`. Otherwise the
+    ring splits at each contact into two sub-rings: opposite winding separates the outside and is solved, and alike
+    winding or a sub-ring with no area is `outline_touches_itself`. Worked example: a ring of area +16 hung at one corner
+    on an outline whose rest has area -96 is solved; a notch tip on the far wall, two sub-rings both negative, is
+    `outline_touches_itself`; lobes of -100 and +12 crossing at a vertex are `ambivalent_winding_order`.
 40. **A zero perimeter stands for DIFF-66's coincident points** *(interpretation: the register gives no predicate, and
     canonicalisation leaves three of three or four coincident points, whose area rule is `0 < 0`)*.
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and

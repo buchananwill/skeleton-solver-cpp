@@ -103,7 +103,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     `isDegenerateHole`, `ringPerimeter`, `findLoopConflict` and `isBlockingDiagnosticKind`. The exporter restates only
     `solveSkeletonObserved`'s three defaults, which decision 56 proves against the solve, and node 6 44's refusal, and
     it implements the library's own `contact_separating` and `contact_ambivalent` words (the
-    [self-contact door](./self-contact-door-decisions.md), decision 26), which upstream has no predicate for.
+    [self-contact door](./self-contact-door-decisions.md), decision 34), which upstream has no predicate for.
 55. **The families supply what the corpus lacks** (oracle 52: one refusal kind of eight, no reversed loop, no
     `as_given`), from integers and upstream's own constants:
 

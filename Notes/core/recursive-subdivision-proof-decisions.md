@@ -11,7 +11,7 @@ depends_on: [offsets-faces-proof-decisions.md]
 # Recursive Subdivision Proof
 
 This spec narrows node 11's [recursive subdivision](./recursive-subdivision-decisions.md) ("recursion n", with its §5
-questions) to what proves it: the oracle data, its size, the tests, the invariants, the issue note and the parity check's
+rulings) to what proves it: the oracle data, its size, the tests, the invariants, the issue note and the parity check's
 tree half. It makes measurable the exit "whole trees match upstream bit for bit over the rosters, depth fractions, merge
 groups and levels on every supported platform". It fixes declarations (§1) and behaviour (§2), without function bodies.
 [Offsets and faces proof](./offsets-faces-proof-decisions.md) is "geometry proof n",
@@ -32,7 +32,7 @@ tools/oracle/              tree_corpus.mjs, tree_plan.mjs, tree_record.mjs, tree
                            oracle_tree.test.mjs; main.mjs gains the `node` mode
 tools/oracle_reader/       gains tree_record.h, its reader and its comparison
 Scripts/dev.py             `oracle node <case> <tree> <region id> [upstream-root]`, writing build/oracle/node.txt
-Notes/core/                ISSUE-root-floor-reconciliation.md; the register gains DIFF-72
+Notes/core/                ISSUE-root-floor-reconciliation.md; the register holds DIFF-72 (SSC.D577)
 CLAUDE.md                  the Commands table's `oracle`, `test` and `render` rows
 ```
 
@@ -94,7 +94,7 @@ tests/oracle/trees/values/<name>.values
    decisions 5 to 7's proofs holds.
 2. **The exporter restates only the level specs and the exhibits' inputs**, through upstream's `uniformLevelSpecs`, and the
    rest is upstream's evaluation.
-3. **The trees are these** (recursion §5 question 6):
+3. **The trees are these** (recursion §5 question 6, ruled by SSC.D586: `single` alone, all 60):
 
    | Name | Cases | Levels | Floor | Form | Trees |
    |---|---|---|---|---|---:|
@@ -140,9 +140,9 @@ tests/oracle/trees/values/<name>.values
     commits no coordinates (`invisible-vertex-rectangle.ts` says so and stands them clear); and three small roots from
     upstream's tests, of too few vertices, of no area and a sliver. The export fails unless `near_flat_rectangle` drifts above 1e-14 at level 1 in
     upstream, against upstream's
-    measured 2.3e-10, so a reconstruction that lost the property stops here (recursion §5 question 5).
+    measured 2.3e-10, so a reconstruction that lost the property stops here (recursion §5 question 5, ruled by SSC.D584).
 13. **`ISSUE-root-floor-reconciliation.md` is written by this node, from upstream's `cpp-port-handoff.md` §7, and names these
-    rows after `skeleton.recursion.exhibits.`** (SSC.D10, CT.R11, retirement 18):
+    rows after `skeleton.recursion.exhibits.`** (SSC.D10, CT.R11, retirement 18, SSC.D584):
 
     | Row | Asserts, as upstream's acceptance criteria do | Known state |
     |---|---|---|
@@ -161,8 +161,7 @@ tests/oracle/trees/values/<name>.values
 
     | Quantity | Figure | Source |
     |---|---|---|
-    | Nodes below the root on the uniform grid | 31,693 | upstream's harness README *(measured there, at an older pin)* |
-    | Nodes with the 720 roots | about 32,400 | the sum |
+    | Nodes on the uniform grid, the 720 roots among them | 31,693 | the lead's census at the pin (SSC.F160, SSC.D580), so the 32,400 first written here was about 2% high, and the sum does not change |
     | Other digest trees | about 8,600 nodes | 192 trees at the grid's mean of 45 nodes a tree *(inferred)* |
     | One node line | about 60 bytes | `node r0.12.3 solved ` and two 16-digit digests |
     | Node lines in all | about 2.5 MB | 41,000 by 60 |
@@ -171,7 +170,8 @@ tests/oracle/trees/values/<name>.values
     | Values for all 720 trees instead | about 40 MB | about 100,000 strips at 268 to 400 bytes, with each node's boundary |
     | One digest per tree instead | about 50 KB | no place of first difference |
 
-    Above 5 MB the lead puts the size to the user before it is committed, as SSC.D186 did for node 7.
+    The size is an estimate, with nothing exported, and is agreed up to 5 MB (SSC.D580). Above that the lead puts it to the
+    user before it is committed, as SSC.D186 did for node 7.
 15. **An export's added time is about a minute a pass** *(unmeasured)*: upstream's test comment has the clean roster at all
     three level counts running in about a second and a half, F22's slowest tree took 38 ms, and digesting adds a pass over about 30 MB of
     text. Trees at one and

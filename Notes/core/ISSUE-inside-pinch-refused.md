@@ -12,7 +12,8 @@ A single loop that touches itself so that its interior narrows to a point, such 
 two lobes sharing a corner, is refused as `outline_touches_itself`. The region it encloses is sound: it is two pieces
 joined at a point, and each piece solves. The user ruled on 2026-12-24 that it stays refused by name until it is cured
 (SSC.D576), so this note holds the defect under [DIFF-03 and DIFF-73](./difference-register.md), and upstream's behaviour
-on these shapes is not followed: upstream solves them whole, and fails or flags most of them.
+on these shapes is not followed: upstream solves them whole, and fails or flags most of them. A loop that also crosses
+itself anywhere, such as an inner loop wound alike, is `ambivalent_winding_order` and no part of this note (SSC.D586).
 
 ## Exhibit
 
@@ -43,7 +44,7 @@ and `unresolved-edges`. Each of their two pieces solved alone is complete with n
 
 ## The tests
 
-[The door's unit](./self-contact-door-decisions.md), decision 33, adds them, and they are red from that unit on:
+[The door's unit](./self-contact-door-decisions.md), decision 40, adds them, and they are red from that unit on:
 
 - `skeleton.solve_contact.inside_pinch.two_lobes`
 - `skeleton.solve_contact.inside_pinch.notch_tip`

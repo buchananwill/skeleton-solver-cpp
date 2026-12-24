@@ -294,8 +294,8 @@ nodes' specs.
       separates the outside, which is solved as upstream; a contact that pinches the inside stays refused until its cure
       after parity (amended by SSC.D576, 2026-12-24; the rule is the
       [self-contact door](./self-contact-door-decisions.md));
-    - a loop crossing itself exactly at a vertex, lobes wound oppositely side by side, is refused as
-      `ambivalent_winding_order`, and the caller says what is meant (SSC.D583, 2026-12-24);
+    - a loop whose branches cross at a contact is refused as `ambivalent_winding_order`, over any other reading of
+      the loop, and the caller says what is meant (SSC.D583, SSC.D586, 2026-12-24);
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals

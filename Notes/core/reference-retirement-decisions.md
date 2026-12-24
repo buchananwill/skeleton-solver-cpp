@@ -85,8 +85,8 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | Id | Difference | Upstream | This library | Reference C++ (audit's claim) | Authority |
 |---|---|---|---|---|---|
 | DIFF-01 | Refusal transport | Throws, from the stepped entry too | Returns the refusal with upstream's kind and fields, and no snapshot when stepped | Returns an empty result with a blocking diagnostic (P:D11, A5; C:D10, D19) | scope 21 |
-| DIFF-02 | A single loop that crosses itself | Decomposes, merges and can report complete, with a lobe lost and culled flags dropped *[M]* | Refuses as `self_intersecting` where upstream finds its first crossing, stepped or not; a crossing exactly at a vertex is DIFF-03's (SSC.D583) | Refuses with an empty graph (P:G1, A6; C:D9) | scope 8, 21 |
-| DIFF-03 | An outline with no visible area, or with a self-contact that does not separate the outside | With no holes, solves it, sometimes as complete *[M]* | Refuses by scope 21's three names, and solves as upstream an outline whose every contact separates the outside (SSC.D576, SSC.D583). An input upstream already refuses keeps upstream's refusal | None stated; degenerate triangles read as upstream's (P:U8) | scope 21, SSC.D44, SSC.D576, SSC.D583 |
+| DIFF-02 | A single loop that crosses itself | Decomposes, merges and can report complete, with a lobe lost and culled flags dropped *[M]* | Refuses as `self_intersecting` where upstream finds its first crossing, stepped or not; a crossing at a contact is DIFF-03's (SSC.D583, SSC.D586) | Refuses with an empty graph (P:G1, A6; C:D9) | scope 8, 21 |
+| DIFF-03 | An outline with no visible area, or with a self-contact that does not separate the outside | With no holes, solves it, sometimes as complete *[M]* | Refuses by scope 21's three names, and solves as upstream an outline whose every contact separates the outside (SSC.D576, SSC.D583, SSC.D586). An input upstream already refuses keeps upstream's refusal | None stated; degenerate triangles read as upstream's (P:U8) | scope 21, SSC.D44, SSC.D576, SSC.D583, SSC.D586 |
 | DIFF-04 | Invalid options | An infinite floor gives a complete wrong answer, NaN fails a step, 0 and −1 are refused as `weight-ratio` *[M]* | Refuses them as invalid options | As upstream (P:U9) | scope 21 |
 | DIFF-05 | Input too large to index | No check found in the entry or boundary stage, both read whole | Refuses | Not stated | scope 21 |
 | DIFF-06 | An unsupported floating-point environment | No check; the language fixes the arithmetic | Refuses the solve | None: a compile-time pin only (P:H1, A9) | scope 21, 29 |
@@ -252,7 +252,7 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | P:U5j, corner guards unfuzzed | **No defect shown**: untested territory, for node 14's fuzzing |
 | The intransitive arrival comparator (P:H3) | No wrong solve shown from it. DIFF-24 rules the sort |
 | P:U6, U7, merge and decomposition | Removed by DIFF-02; both confirmed *[M]* |
-| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact door's decision 6; the ten were not rerun)* |
+| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact door's decision 10; the ten were not rerun)* |
 | P:U8, coincident points | Removed by DIFF-66: DIFF-03's rule does not catch them *[M]* |
 | P:U9, the unvalidated floor | Removed by DIFF-04 |
 | P:U12, absolute parcel area | Removed by DIFF-08 |
