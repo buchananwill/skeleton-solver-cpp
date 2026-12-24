@@ -155,6 +155,8 @@ DECLARED: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_merges_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_third_fronts_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pipeline_pun_checks.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/graph.h>", PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pipeline_pun_checks.cpp", "misc-include-cleaner",

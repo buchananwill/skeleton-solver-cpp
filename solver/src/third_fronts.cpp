@@ -164,7 +164,7 @@ std::vector<merge_run> find_placement_runs(merge_placement const& placement, std
 {
     if (std::holds_alternative<cross_ring_runs>(placement))
     {
-        cross_ring_runs const& runs = std::get<cross_ring_runs>(placement);
+        auto const& runs = std::get<cross_ring_runs>(placement);
         return std::vector<merge_run>(runs.begin(), runs.end());
     }
     return find_contiguous_runs(std::get<wavefront_ring>(placement), members);

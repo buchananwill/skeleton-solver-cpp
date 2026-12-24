@@ -36,7 +36,6 @@ using skeleton_solver::exterior_id;
 using skeleton_solver::node_id;
 using skeleton_solver::vector2;
 using skeleton_solver::detail::birth_token;
-using skeleton_solver::detail::coincident_merge;
 using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::collision_type;
 using skeleton_solver::detail::cross_ring_runs;
