@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 12 Journal
 
-**This is the head of the thread**, continuing [session 11](standalone-solver-journal-11.md). Decisions continue at 512
-and findings at F144, cited project-wide as SSC.D512 and SSC.F144.
+**Superseded as head by [session 13](standalone-solver-journal-13.md),** closed at a new session after a clear on
+2026-12-24 with decision 538 and finding F151. Continues [session 11](standalone-solver-journal-11.md). Decisions
+continue at 512 and findings at F144, cited project-wide as SSC.D512 and SSC.F144.
 
 ## Reading order for a fresh context
 
