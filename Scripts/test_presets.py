@@ -197,7 +197,8 @@ class ViewerPresetTest(unittest.TestCase):
         options_at = trimmed.index("ITEMS") + 1  # past the loop's variable and `IN ITEMS`
         self.assertEqual(trimmed[options_at:], [
             "SDL_SHARED", "SDL_TEST_LIBRARY", "SDL_TESTS", "SDL_EXAMPLES", "SDL_INSTALL", "SDL_AUDIO", "SDL_CAMERA",
-            "SDL_GPU", "SDL_HAPTIC", "SDL_HIDAPI", "SDL_JOYSTICK", "SDL_POWER", "SDL_SENSOR"])
+            "SDL_GPU", "SDL_HAPTIC", "SDL_HIDAPI", "SDL_JOYSTICK", "SDL_POWER", "SDL_SENSOR",
+            "SDL_SYSTEM_ICONV"])
         sets = [[argument.text for argument in each.arguments] for each in commands if each.name == "set"]
         self.assertIn(["SDL_STATIC", "ON"], sets)
         definitions = [[argument.text for argument in each.arguments] for each in commands
