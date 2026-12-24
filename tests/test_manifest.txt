@@ -6475,6 +6475,7 @@ skeleton.geometry.measures.boundary_scale.empty_span_is_infinite
 skeleton.geometry.measures.boundary_scale.not_a_number_point_nan
 skeleton.oracle_reader.solve_index.sample
 skeleton.oracle_reader.solve_index.committed
+skeleton.oracle_reader.solve_index.planted_holed_family
 skeleton.oracle_reader.solve_index_faults.format_of_the_corpus_index
 skeleton.oracle_reader.solve_index_faults.count_unmet
 skeleton.oracle_reader.solve_index_faults.deviation_not_a_register_name

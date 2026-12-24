@@ -89,15 +89,20 @@ void add_family_cases(std::vector<listed_case>& listed)
     }
     for (skeleton_solver_oracle::solve_case_entry const& entry : *entries)
     {
-        listed.push_back({.id = solve_case_id{entry.family.value + "_" + entry.name.value},
-                          .name = entry.name,
-                          .origin = case_origin::family,
-                          .shape = find_family_shape(entry.family),
-                          .mark = entry.deviation ? index_mark::marked : index_mark::none,
-                          .deviation = entry.deviation,
-                          .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
-                          .trace = trace_file_path{skeleton_solver_oracle::make_solve_trace_path(entry)}});
+        listed.push_back(make_family_case(entry));
     }
+}
+
+listed_case make_family_case(skeleton_solver_oracle::solve_case_entry const& entry)
+{
+    return {.id = solve_case_id{entry.family.value + "_" + entry.name.value},
+            .name = entry.name,
+            .origin = case_origin::family,
+            .shape = find_family_shape(entry.family),
+            .mark = entry.deviation ? index_mark::marked : index_mark::none,
+            .deviation = entry.deviation,
+            .record = case_file_path{skeleton_solver_oracle::make_solve_case_path(entry)},
+            .trace = trace_file_path{skeleton_solver_oracle::make_solve_trace_path(entry)}};
 }
 
 std::string find_case_feature(listed_case const& listed)
