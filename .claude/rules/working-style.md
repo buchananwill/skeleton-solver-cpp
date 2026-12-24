@@ -10,9 +10,9 @@ Whichever format: single-layer, literal, and self-contained. No nested decision 
 
 Prefer several small, simple tool calls over one compound shell command. Complex one-liners trigger permission-classifier false positives that block automation; simple single-purpose commands auto-approve cleanly.
 
-- One command, one purpose. Do not chain steps with `;`, `&&`, `||`, subshells, or long pipelines when they can run as separate Bash/PowerShell tool calls. Issue independent commands as parallel tool calls in one message; dependent commands as sequential calls.
-- Use the dedicated tools instead of shell equivalents: Read (not `cat`/`Get-Content`), Grep (not `grep`/`rg`/`Select-String`), Glob (not `find`/`Get-ChildItem -Recurse`), Edit/Write (not `sed`/`echo >`/`Set-Content` heredocs).
-- Avoid inline scripting in a command string (loops, `xargs -exec` chains, multi-statement `python -c`/`pwsh -Command` blocks). If a step genuinely needs scripting, write the script to a file with Write, then execute the file with a plain, short command.
+- One command, one purpose. Do not chain steps with `;`, `&&`, `||`, subshells, or long pipelines when they can run as separate shell tool calls. Issue independent commands as parallel tool calls in one message; dependent commands as sequential calls.
+- Use the dedicated tools instead of shell equivalents: Read (not `cat` or PowerShell's `Get-Content`), Grep (not `grep`, `rg` or `Select-String`), Glob (not `find` or `Get-ChildItem -Recurse`), Edit/Write (not `sed`, `echo >`, heredocs or `Set-Content`).
+- Avoid inline scripting in a command string (loops, `xargs -exec` chains, multi-statement `python -c` or `pwsh -Command` blocks). If a step genuinely needs scripting, write the script to a file with Write, then execute the file with a plain, short command.
 - Keep flags minimal and conventional; exotic flag combinations and command substitution (`$(...)`) also raise classifier suspicion.
 
 This applies to subagents as well — they inherit these instructions.

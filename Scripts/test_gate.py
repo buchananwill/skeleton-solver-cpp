@@ -24,7 +24,7 @@ import gate_sites
 import judging
 import programs
 from sessions import BuildFailure
-from test_support import ScratchDirectory
+from test_support import ScratchDirectory, windows_only
 from toolchains import REPOSITORY
 
 DISASSEMBLY = "\n".join([
@@ -224,6 +224,7 @@ class PlantTest(ScratchDirectory):
         self.assertEqual(gate_proofs.interfaces(table), ["lo", "eth0"])
 
 
+@windows_only("the gate's stages run on Windows with WSL")
 class RunTest(ScratchDirectory):
     def test_an_uninstrumented_source_of_the_thread_row_is_named(self):
         instrumented = {"file": "a.cpp", "command": "clang++ -fsanitize=thread -c a.cpp"}

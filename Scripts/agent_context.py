@@ -7,7 +7,7 @@ from typing import Any
 
 from programs import CLOSED_TREE
 from role import ROLE_SKILLS
-from toolchains import Verdict
+from verdicts import Verdict
 
 SKILLS = ("arc-lead", "cpp-safety", "cpp-style", "cpp-testing", "journal", "low-entropy-design", "notes-protocol",
           "planning-session", "review-format", "spec-fidelity", "standing-cpp-team")

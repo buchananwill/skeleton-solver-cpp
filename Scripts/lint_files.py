@@ -36,7 +36,6 @@ NOT_LINTED = frozenset({
     "tests/probes/planted_switch.cpp",
     "tests/probes/planted_try.cpp",
 })
-VIEWER_PRESET = "windows_viewer"  # in neither `builds.PRESETS` nor its closing presets
 WINDOW_DIRECTORIES = ("demo/viewer/", "tests/viewer_check/")  # clang-tidy is `viewer check`'s
 GUARD = "solver/src/fp_guard.h"
 GUARD_END = "solver/src/fp_guard_end.h"

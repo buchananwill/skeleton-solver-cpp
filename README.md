@@ -28,6 +28,16 @@ build\windows_viewer\demo\viewer\skeleton_viewer.exe
 
 `python Scripts/dev.py viewer run [case id]` does the same from an ordinary shell.
 
+On Linux, the tooling builds its own toolchain once, without root, from the package mirrors, and the window then runs
+over X11:
+
+```text
+python Scripts/dev.py provision
+python Scripts/dev.py viewer run [case id]
+```
+
+`python Scripts/dev.py viewer check` builds the window and runs its frame check.
+
 ## Reference
 
 The straight skeleton was introduced in:

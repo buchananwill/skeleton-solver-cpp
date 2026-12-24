@@ -13,13 +13,16 @@ from unittest import mock
 
 import builds
 import dev
+import host_toolchain
+import hosts
 import lint
 import lint_targets
 import programs
+import provision
 import test_support
-import toolchains
 from programs import Refusal
-from toolchains import REPOSITORY, Verdict
+from toolchains import REPOSITORY
+from verdicts import Verdict
 
 
 def run_dev(*arguments: str, root: Path = REPOSITORY, variables: dict[str, str] | None = None) -> tuple[int, list[str]]:
@@ -46,7 +49,8 @@ class VerdictTest(unittest.TestCase):
         _, lines = run_dev()
         listed = [line.split()[2] for line in lines if line.startswith("    python Scripts/dev.py ")]
         self.assertEqual(listed, ["format", "lint", "check", "check-full", "configure", "build", "test", "verify",
-                                  "gate", "render", "oracle", "viewer", "agent-check", "validate-changes", "tooling"])
+                                  "gate", "provision", "bundle", "render", "oracle", "viewer", "agent-check", "validate-changes",
+                                  "tooling"])
         formatter = [line for line in lines if line.startswith("    python Scripts/dev.py format [path ...] ")]
         self.assertTrue(formatter and formatter[0].endswith("  apply the formatter"))
 
@@ -60,13 +64,14 @@ class VerdictTest(unittest.TestCase):
 
 class ArgumentsTest(unittest.TestCase):
     def test_an_operation_is_held_to_the_arguments_it_declares(self):
-        probe = dev.Operation(lambda _toolchain, _targets: Verdict.PASS, "<preset> [filter]", "", fewest=1, most=2)
+        probe = dev.Operation(dev.with_toolchain(lambda _toolchain, _targets: Verdict.PASS), "<preset> [filter]", "", fewest=1,
+                              most=2)
         with mock.patch.dict(dev.OPERATIONS, {"probe": probe}), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(Refusal, r"probe needs <preset> \[filter\]"):
                 dev.dispatch("probe", [])
             with self.assertRaisesRegex(Refusal, "probe does not take a b c"):
                 dev.dispatch("probe", ["a", "b", "c"])
-            with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain):
+            with mock.patch.object(host_toolchain, "resolve", test_support.resolved_toolchain):
                 self.assertEqual(dev.dispatch("probe", ["a", "b"]), Verdict.PASS)
 
 
@@ -93,7 +98,7 @@ class LintScopeTest(unittest.TestCase):
 
 class PresetOperationsTest(unittest.TestCase):
     def dispatch(self, name: str, targets: list[str]) -> Verdict:
-        with mock.patch.object(toolchains, "resolve", test_support.resolved_toolchain), \
+        with mock.patch.object(host_toolchain, "resolve", test_support.resolved_toolchain), \
                 contextlib.redirect_stdout(io.StringIO()):
             return dev.dispatch(name, targets)
 
@@ -111,7 +116,7 @@ class PresetOperationsTest(unittest.TestCase):
                 self.dispatch(name, targets)
 
     def test_verify_runs_the_closing_presets_or_all_after_check(self):
-        for targets, presets in (([], builds.CLOSING_PRESETS), (["all"], builds.PRESETS)):
+        for targets, presets in (([], hosts.ROSTER.closing), (["all"], hosts.ROSTER.presets)):
             with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
                     mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS) as compare, \
                     mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
@@ -171,11 +176,48 @@ class PresetOperationsTest(unittest.TestCase):
     def test_render_draws_on_the_reference_preset_and_refuses_an_unknown_case(self):
         with mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
             self.assertEqual(self.dispatch("render", []), Verdict.PASS)
-        self.assertEqual(run_goal.call_args.args[1], [builds.REFERENCE_PRESET])
+        self.assertEqual(run_goal.call_args.args[1], [hosts.ROSTER.reference])
         with self.assertRaisesRegex(Refusal, "no case named nothing"):
             self.dispatch("render", ["nothing"])
 
 
+class HostRefusalTest(unittest.TestCase):
+    def test_what_this_host_refuses_is_refused_by_its_reason_with_no_toolchain_resolved(self):
+        for name, reason in hosts.ROSTER.refused_operations.items():
+            with self.subTest(name=name), \
+                    mock.patch.object(host_toolchain, "resolve", side_effect=AssertionError("resolved")), \
+                    self.assertRaisesRegex(Refusal, reason):
+                dev.dispatch(name, [])
+
+    def test_what_this_host_refuses_ends_by_name_as_incomplete(self):
+        for name, reason in hosts.ROSTER.refused_operations.items():
+            code, lines = run_dev(name)
+            self.assertEqual((code, lines[-1]), (2, f"{name}: INCOMPLETE"))
+            self.assertTrue([line for line in lines if "refused:" in line and reason in line])
+
+    @test_support.posix_only("provision is this host's")
+    def test_provision_takes_no_argument_and_resolves_no_toolchain_first(self):
+        with self.assertRaisesRegex(Refusal, "provision does not take a"):
+            dev.dispatch("provision", ["a"])
+        with mock.patch.object(host_toolchain, "resolve", side_effect=AssertionError("resolved")), \
+                mock.patch.object(provision, "run") as run:
+            self.assertEqual(dev.dispatch("provision", []), Verdict.PASS)
+        run.assert_called_once_with()
+
+
+@test_support.posix_only("Node's path on this host, whose runtime the exporter refuses by name (SSC.D528)")
+class OracleHereTest(test_support.ScratchDirectory):
+    def test_it_runs_the_exporter_by_this_host_s_node_and_gives_git_by_its_path(self):
+        with mock.patch.object(programs, "require_tool", side_effect=lambda tool, _roots: tool) as require, \
+                mock.patch.object(programs, "stream", return_value=0) as stream:
+            self.assertEqual(dev.oracle_operation(mock.sentinel.toolchain, ["check"]), Verdict.PASS)
+        self.assertEqual(require.call_args.args, (Path("/usr/local/bin/node"), [Path("/usr/local")]))
+        command, environment, _cwd, _seconds = stream.call_args.args
+        self.assertEqual(command[0], Path("/usr/local/bin/node"))
+        self.assertTrue(environment["PATH"].endswith(":/usr/bin"))
+
+
+@test_support.windows_only("the exporter runs on Windows, by Node at its fixed path there")
 class OracleOperationTest(test_support.ScratchDirectory):
     def setUp(self):
         super().setUp()
@@ -192,10 +234,10 @@ class OracleOperationTest(test_support.ScratchDirectory):
         verdict, (command, environment, cwd, seconds) = self.perform(["check", str(self.upstream)])
         self.assertEqual(verdict, Verdict.PASS)
         self.assertEqual([str(part) for part in command],
-                         [str(programs.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
+                         [str(hosts.host_api.NODE), str(REPOSITORY / "tools" / "oracle" / "main.mjs"), "check",
                           str(self.upstream.resolve())])
         self.assertEqual((environment["PATH"], cwd, seconds),
-                         (f"{programs.SYSTEM32};{programs.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
+                         (f"{hosts.host_api.SYSTEM32};{hosts.host_api.GIT.parent}", REPOSITORY, dev.ORACLE_SECONDS))
 
     def test_a_relative_root_is_read_from_the_repository(self):
         _, (command, *_rest) = self.perform(["check", "Scripts"])

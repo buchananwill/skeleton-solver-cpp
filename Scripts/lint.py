@@ -22,7 +22,8 @@ import programs
 from lint_files import Finding
 from lint_waivers import Waiver
 from programs import Refusal
-from toolchains import Toolchain, Verdict, worst
+from toolchains import Toolchain
+from verdicts import Verdict, worst
 
 FORMAT_CHECK = "format"
 # Each check that reads every file, whatever files a run selected.

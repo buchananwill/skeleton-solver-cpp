@@ -24,11 +24,11 @@ import gate_runs
 import judging
 import lint_files
 import programs
-import toolchains
 from gate_sites import GATE, SNAPSHOT, remove_tree
 from programs import Refusal
 from sessions import BuildFailure, Session
-from toolchains import REPOSITORY, Toolchain, Verdict, worst
+from toolchains import REPOSITORY, Toolchain
+from verdicts import Verdict, verdict_of, worst
 
 ROOT_FILES = ("CMakeLists.txt", "CMakePresets.json", lint_files.FORMAT_CONFIG, lint_files.TIDY_CONFIG,
               ".gitattributes", ".gitignore", "LICENSE")
@@ -63,7 +63,7 @@ def operation(root: Path, *words: str) -> builds.Goal:
 
     def run(session: Session) -> str:
         command = [sys.executable, "-B", root / "Scripts" / "dev.py", *words]
-        verdict = toolchains.verdict_of(programs.stream(command, session.toolchain.environment, root))
+        verdict = verdict_of(programs.stream(command, session.toolchain.environment, root))
         if verdict is Verdict.FAIL:
             raise BuildFailure([f"{' '.join(words)} failed, as shown above"])
         if verdict is Verdict.INCOMPLETE:

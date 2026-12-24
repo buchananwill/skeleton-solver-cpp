@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 CACHE_NAME = "CMakeCache.txt"
 CXX_COMPILER = "CMAKE_CXX_COMPILER"  # the cache entry that holds the compiler
+C_COMPILER = "CMAKE_C_COMPILER"  # and the C compiler, where a preset builds C
 COMPILER_RECORD = "CMakeCXXCompiler.cmake"  # under CMakeFiles/<version>/; the compiler CMake builds with
 CACHED_TOOLS = re.compile(r"CMAKE_((C|CXX|ASM|RC)_COMPILER(_AR|_RANLIB|_LAUNCHER)?"
                           r"|(C|CXX)_(CLANG_TIDY|CPPCHECK|CPPLINT|INCLUDE_WHAT_YOU_USE|LINKER_LAUNCHER)"

@@ -13,10 +13,10 @@ import lint_files
 import lint_tidy
 import programs
 from lint_files import Finding
-from lint_waivers import Waiver
+from lint_waivers import Waiver, waivers_on_host
 from test_support import resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
-from toolchains import Verdict
+from verdicts import Verdict
 
 
 def setUpModule() -> None:
@@ -258,6 +258,37 @@ class VerdictTest(unittest.TestCase):
             with self.subTest(report=report), contextlib.redirect_stdout(io.StringIO()) as printed:
                 self.assertEqual(lint.report_findings(report), verdict)
             self.assertEqual(printed.getvalue().count("refused: "), len(report.refusals))
+
+
+class HostScopedWaiverTest(ScratchRepository):
+    PATH = "solver/src/a.cpp"
+    LINE = "int f();"
+    CHECK = "bugprone-unchecked-optional-access"
+
+    def setUp(self):
+        super().setUp()
+        self.write(self.PATH, f"{self.LINE}\n")
+        self.scoped = Waiver(self.PATH, self.CHECK, self.LINE, "a guard the check does not follow", linux_only=True)
+        self.everywhere = Waiver(self.PATH, "clang-diagnostic-unused", self.LINE, "why")
+
+    def applied(self, findings: list[Finding], waivers: tuple[Waiver, ...]) -> list[Finding]:
+        return lint.apply_waivers(self.root, findings, waivers)
+
+    def test_this_linux_host_applies_a_linux_only_waiver(self):
+        waivers = waivers_on_host([self.scoped, self.everywhere], applies_linux_only=True)
+        self.assertEqual(waivers, (self.scoped, self.everywhere))
+        finding = Finding(self.PATH, 1, self.CHECK, "unchecked access")
+        self.assertEqual(self.applied([finding], (self.scoped,)), [])
+
+    def test_windows_ignores_a_linux_only_waiver_so_it_never_calls_it_stale(self):
+        waivers = waivers_on_host([self.scoped, self.everywhere], applies_linux_only=False)
+        self.assertEqual(waivers, (self.everywhere,))
+        self.assertEqual(self.applied([], waivers_on_host([self.scoped], applies_linux_only=False)), [])
+
+    def test_a_linux_only_waiver_that_matches_nothing_on_linux_is_stale(self):
+        (stale,) = self.applied([], waivers_on_host([self.scoped], applies_linux_only=True))
+        self.assertEqual((stale.check, stale.path), (lint.WAIVER_CHECK, self.PATH))
+        self.assertIn("stale", stale.message)
 
 
 if __name__ == "__main__":

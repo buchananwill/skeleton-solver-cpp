@@ -11,7 +11,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import msvcrt
 import os
 import subprocess
 import sys
@@ -24,6 +23,7 @@ from unittest import mock
 
 import dev
 import gate_checks
+import hosts
 import lint
 import lint_files
 import lint_lock
@@ -34,16 +34,21 @@ import lint_targets
 import lint_text_rules
 import lint_tidy
 import programs
-import windows_api
 from programs import Refusal
-from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets
-from toolchains import REPOSITORY, TARGETS, Verdict
+from test_support import commit_all, resolved_toolchain, ScratchDirectory, ScratchRepository, standard_targets, windows_only
+from toolchains import REPOSITORY
+from verdicts import Verdict
 
+if hosts.IS_WINDOWS:
+    import windows_api
+
+TARGETS = hosts.LINT.targets
 Result = TypeVar("Result")
 SCRIPTS = Path(__file__).resolve().parent
 STUB_ROOT = "stubroot"
 WAIT_SECONDS = 30.0  # well past any test, which refuses sooner or is released by its first look
 RETRY_SECONDS = 0.05
+ENDED_EXIT = 259 if hosts.IS_WINDOWS else 3  # on Windows, STILL_ACTIVE: an ended process that a test of exit codes would miss
 HELD_LINE = "waiting for clang: held by "
 NO_RECORD = "a run with no current record"
 
@@ -52,21 +57,23 @@ RECORDING_STUB = """
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
+import hosts
 import lint_lock
-lint_lock.LOCK_FOLDER = Path(sys.argv[2])
+hosts.host_api.LOCK_FOLDER = Path(sys.argv[2])
 with lint_lock.held(Path(sys.argv[3])):
     print("held", flush=True)
     sys.stdin.readline()
 """
 # It takes the lock and records nothing, as a run does that was killed after the record was emptied.
 BARE_STUB = """
-import msvcrt, sys
+import sys
 from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import hosts
 folder = Path(sys.argv[2])
 folder.mkdir(parents=True, exist_ok=True)
 with (folder / "lint.lock").open("a+b") as handle:
-    handle.seek(0)
-    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    hosts.host_api.take_lock(handle)
     print("held", flush=True)
     sys.stdin.readline()
 """
@@ -96,9 +103,10 @@ class LockTest(ScratchDirectory):
         self.addCleanup(directory.cleanup)
         self.folder = Path(directory.name) / "lock"
         self.releasing: subprocess.Popen[str] | None = None
-        for name, value in (("LOCK_FOLDER", self.folder), ("WAIT_SECONDS", WAIT_SECONDS),
-                            ("RETRY_SECONDS", RETRY_SECONDS), ("read_holder", self.look_then_release)):
-            patcher = mock.patch.object(lint_lock, name, value)
+        for patcher in (mock.patch.object(hosts.host_api, "LOCK_FOLDER", self.folder),
+                        mock.patch.object(lint_lock, "WAIT_SECONDS", WAIT_SECONDS),
+                        mock.patch.object(lint_lock, "RETRY_SECONDS", RETRY_SECONDS),
+                        mock.patch.object(lint_lock, "read_holder", self.look_then_release)):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -133,9 +141,8 @@ class LockTest(ScratchDirectory):
 
     def is_free(self) -> bool:
         with (self.folder / lint_lock.LOCK_FILE).open("a+b") as handle:
-            handle.seek(0)
             try:
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                hosts.host_api.take_lock(handle)
             except OSError:
                 return False
             return True
@@ -160,7 +167,7 @@ class HeldTest(LockTest):
         holder, lines = captured(inside)
         self.assertEqual(lines, [])
         self.assertEqual((holder.process, holder.root), (os.getpid(), str(self.root)))
-        self.assertEqual(holder.created, windows_api.creation_time(os.getpid()))
+        self.assertEqual(holder.created, hosts.host_api.creation_time(os.getpid()))
         self.assertEqual(self.record(), b"")
         self.assertTrue(self.is_free())
 
@@ -172,33 +179,53 @@ class HeldTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_a_profile_lookup_failure_refuses_acquisition_wherever_the_folder_points(self):
-        with (mock.patch.object(windows_api, "profile_directory", side_effect=OSError("lookup failed")),
+        with (mock.patch.object(hosts.host_api, "profile_directory", side_effect=OSError("lookup failed")),
               self.assertRaisesRegex(Refusal, "lookup failed"), lint_lock.held(self.root)):
             self.fail("the block ran")
 
+    def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
+        self.assertGreater(hosts.host_api.creation_time(os.getpid()), 0)
+        self.assertIsNone(hosts.host_api.creation_time(0x7FFFFFF0))
+
     def test_the_lock_is_unlocked_before_its_file_is_closed(self):
-        calls: list[int] = []
-        locking = msvcrt.locking
+        calls: list[str] = []
+        take, free = hosts.host_api.take_lock, hosts.host_api.free_lock
 
-        def recorded(descriptor, mode, size):
-            calls.append(mode)
-            locking(descriptor, mode, size)
+        def took(handle):
+            calls.append("take")
+            take(handle)
 
-        with mock.patch.object(msvcrt, "locking", recorded), lint_lock.held(self.root):
+        def freed(handle):
+            calls.append(f"free, {'closed' if handle.closed else 'open'}")
+            free(handle)
+
+        with mock.patch.object(hosts.host_api, "take_lock", took), \
+                mock.patch.object(hosts.host_api, "free_lock", freed), \
+                lint_lock.held(self.root):
             pass
-        self.assertEqual(calls, [msvcrt.LK_NBLCK, msvcrt.LK_UNLCK])
+        self.assertEqual(calls, ["take", "free, open"])
 
     def test_an_unlock_that_fails_leaves_the_block_s_outcome_and_the_close_frees_the_lock(self):
-        locking = msvcrt.locking
-
-        def failing(descriptor, mode, size):
-            if mode == msvcrt.LK_UNLCK:
-                raise OSError("unlock failed")
-            locking(descriptor, mode, size)
-
-        with mock.patch.object(msvcrt, "locking", failing), self.assertRaises(KeyError), lint_lock.held(self.root):
+        with mock.patch.object(hosts.host_api, "free_lock", side_effect=OSError("unlock failed")), \
+                self.assertRaises(KeyError), lint_lock.held(self.root):
             raise KeyError
         self.assertTrue(self.is_free())
+
+    def test_a_second_handle_does_not_take_the_lock_and_takes_it_once_it_is_free(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / "second"
+        with path.open("a+b") as first, path.open("a+b") as second:
+            self.assertTrue(lint_lock.try_lock(first))
+            self.assertFalse(lint_lock.try_lock(second))
+            lint_lock.unlock(first)
+            self.assertTrue(lint_lock.try_lock(second))
+
+    def test_any_other_failure_to_take_it_is_a_refusal(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        with (self.folder / "third").open("a+b") as handle, \
+                mock.patch.object(hosts.host_api, "take_lock", side_effect=OSError(5, "bad")), \
+                self.assertRaisesRegex(Refusal, "cannot take the lint lock"):
+            lint_lock.try_lock(handle)
 
     def test_a_record_that_cannot_be_emptied_changes_neither_the_result_nor_what_is_raised(self):
         write_record = lint_lock.write_record
@@ -216,7 +243,7 @@ class HeldTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_unexpected_lock_error_refuses_without_waiting(self):
-        with (mock.patch.object(msvcrt, "locking", side_effect=OSError("unexpected")),
+        with (mock.patch.object(hosts.host_api, "take_lock", side_effect=OSError("unexpected")),
               self.assertRaisesRegex(Refusal, "unexpected"), lint_lock.held(self.root)):
             self.fail("the block ran")
         self.assertTrue(self.is_free())
@@ -254,12 +281,12 @@ class HeldTest(LockTest):
 
     def test_a_folder_that_cannot_be_made_is_a_refusal_and_no_run_goes_on_unlocked(self):
         blocker = self.write("plain", "not a folder")
-        with mock.patch.object(lint_lock, "LOCK_FOLDER", blocker / "inner"):
+        with mock.patch.object(hosts.host_api, "LOCK_FOLDER", blocker / "inner"):
             with self.assertRaisesRegex(Refusal, "cannot be opened"), lint_lock.held(self.root):
                 self.fail("the block ran")
 
     def test_a_process_whose_creation_time_cannot_be_read_is_refused_and_lets_go(self):
-        with mock.patch.object(windows_api, "creation_time", return_value=None):
+        with mock.patch.object(hosts.host_api, "creation_time", return_value=None):
             with self.assertRaisesRegex(Refusal, "creation time"), lint_lock.held(self.root):
                 self.fail("the block ran")
         self.assertTrue(self.is_free())
@@ -329,13 +356,14 @@ class WaitTest(LockTest):
         self.assertTrue(self.is_free())
 
     def test_a_record_that_names_no_running_holder_gives_the_line_that_names_none(self):
-        ended = subprocess.Popen([sys.executable, "-I", "-c", "input(); raise SystemExit(259)"], stdin=subprocess.PIPE)
+        ended = subprocess.Popen([sys.executable, "-I", "-c", f"input(); raise SystemExit({ENDED_EXIT})"],
+                                 stdin=subprocess.PIPE)
         self.addCleanup(self.end, ended)
-        created = windows_api.creation_time(ended.pid)
+        created = hosts.host_api.creation_time(ended.pid)
         self.assertIsNotNone(created)
         ended.communicate(b"\n")
-        self.assertEqual(ended.returncode, 259)
-        running = windows_api.creation_time(os.getpid())
+        self.assertEqual(ended.returncode, ENDED_EXIT)
+        running = hosts.host_api.creation_time(os.getpid())
         records = {"empty": "",
                    "null id": lint_lock.Holder(None, 1, "gone", "then"),
                    "null time": lint_lock.Holder(ended.pid, None, "gone", "then"),
@@ -598,6 +626,7 @@ class ClangJobTest(ScratchDirectory):
         self.assertEqual(ran, [True] * len(TARGETS))
 
 
+@windows_only("the Win32 calls themselves")
 class WindowsCallsTest(ScratchDirectory):
     def test_the_profile_directory_is_an_existing_absolute_folder(self):
         folder = windows_api.profile_directory()
@@ -620,17 +649,13 @@ class WindowsCallsTest(ScratchDirectory):
         for environment in (moved, {"SystemRoot": os.environ["SystemRoot"]}):
             done = subprocess.run([sys.executable, "-I", "-c", code, str(SCRIPTS)], env=environment, text=True,
                                   capture_output=True, check=True)
-            self.assertEqual(Path(done.stdout.strip()), windows_api.profile_directory() / lint_lock.LOCK_FOLDER)
-        self.assertEqual(lint_lock.LOCK_FOLDER, Path("AppData/Local/Temp/skeleton-solver-lint"))
+            self.assertEqual(Path(done.stdout.strip()), windows_api.profile_directory() / windows_api.LOCK_FOLDER)
+        self.assertEqual(windows_api.LOCK_FOLDER, Path("AppData/Local/Temp/skeleton-solver-lint"))
 
     def test_the_lock_stands_in_its_folder_under_the_profile_directory(self):
         with (mock.patch.object(windows_api, "profile_directory", return_value=self.root),
               lint_lock.held(self.root)):
             self.assertTrue((self.root / "AppData/Local/Temp/skeleton-solver-lint" / lint_lock.LOCK_FILE).is_file())
-
-    def test_a_running_process_has_a_creation_time_and_an_unused_id_has_none(self):
-        self.assertGreater(windows_api.creation_time(os.getpid()), 0)
-        self.assertIsNone(windows_api.creation_time(0x7FFFFFF0))
 
 
 if __name__ == "__main__":

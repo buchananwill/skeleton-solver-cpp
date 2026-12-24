@@ -10,15 +10,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import hosts
 import lint
 import lint_files
 import lint_tidy
 import programs
 from lint_waivers import Waiver
-from test_support import resolved_toolchain, ScratchRepository, standard_targets
+from test_support import ScratchDirectory, resolved_toolchain, ScratchRepository, standard_targets
 from programs import Refusal
-from toolchains import REPOSITORY, TARGETS, Toolchain, Verdict
+from toolchains import REPOSITORY, Toolchain
+from verdicts import Verdict
 
+TARGETS = hosts.LINT.targets
 TARGET = TARGETS[0]
 OFF = '"exceptions_and_rtti": {"off": {"gnu_and_clang": [], "windows_definitions": []}}'
 SOURCE = "solver/src/a.cpp"
@@ -91,9 +94,9 @@ class CompileFlagsTest(ScratchRepository):
         self.assertNotIn(str(self.root / "demo" / "one" / "include"), self.flags("solver/src/a.cpp"))
 
     def test_only_a_window_file_sees_the_fetched_headers_as_system_headers_and_the_window_definitions(self):
-        deps = self.root / "build" / lint_files.VIEWER_PRESET / "_deps"
-        fetched = [["-isystem", str(deps / "sdl3-src" / "include")], ["-isystem", str(deps / "imgui-src")],
-                   ["-isystem", str(deps / "imgui-src" / "backends")]]
+        sdl, imgui = lint_tidy.window_source_roots(self.root)
+        fetched = [["-isystem", str(sdl / "include")], ["-isystem", str(imgui)],
+                   ["-isystem", str(imgui / "backends")]]
         for relative, sees in (("demo/viewer/a.cpp", True), ("tests/viewer_check/main.cpp", True),
                                ("demo/drawing/src/a.cpp", False), ("tests/a.cpp", False)):
             with self.subTest(relative=relative):
@@ -239,6 +242,20 @@ class CustomCheckTest(ScratchRepository):
                 self.assertNotEqual(planted, text)
                 path.write_text(planted, encoding="utf-8", newline="\n")
                 self.assertTrue(self.verified(path))
+
+
+class WindowSourcesTest(ScratchDirectory):
+    def test_sources_a_build_fetched_stand_in_the_tree_that_is_linted(self):
+        with mock.patch.object(hosts, "LINT", hosts.WINDOWS_LINT):
+            self.assertEqual(lint_tidy.window_source_roots(self.root),
+                             (self.root / "build/windows_viewer/_deps/sdl3-src",
+                              self.root / "build/windows_viewer/_deps/imgui-src"))
+
+    def test_provisioned_sources_stand_in_the_toolchain_whatever_tree_is_linted(self):
+        toolchain = Path("/home/a/toolchain")
+        with mock.patch.object(hosts, "LINT", hosts.provisioned_lint(toolchain)):
+            self.assertEqual(lint_tidy.window_source_roots(self.root),
+                             (toolchain / "sources/SDL3", toolchain / "sources/IMGUI"))
 
 
 if __name__ == "__main__":

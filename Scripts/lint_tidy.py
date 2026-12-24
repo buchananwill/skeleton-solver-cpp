@@ -13,9 +13,10 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
+import hosts
 import programs
-from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, VIEWER_PRESET,
-                        Finding, in_solver, in_tests, in_window, is_header, relative_to_root)
+from lint_files import (DEVELOPMENT_FLAGS, GUARD, GUARD_END, PUBLIC_INCLUDE, TIDY_CONFIG, VENDORED, Finding, in_solver,
+                        in_tests, in_window, is_header, relative_to_root)
 from lint_source import Source
 from programs import Refusal
 from toolchains import Toolchain
@@ -24,9 +25,6 @@ UNREACHED_BRANCH_CHECK = "skeleton-unreached-branch"
 CUSTOM_CHECKS_FLAG = "--experimental-custom-checks"  # on every run: without it clang-tidy 22 ignores custom checks
 CONFIGURATION_ERROR = "clang-tidy-config"  # an error under this name refuses the file's analysis
 ERRORS_EXIT_CODE = 1  # clang-tidy's where it has printed an error, and every warning is one
-# FetchContent's source directories, named for what demo/third_party declares.
-FETCHED = Path("build") / VIEWER_PRESET / "_deps"
-FETCHED_HEADERS = (FETCHED / "sdl3-src" / "include", FETCHED / "imgui-src", FETCHED / "imgui-src" / "backends")
 # skeleton_solver_imgui's public definitions.
 WINDOW_DEFINITIONS = ("IMGUI_DISABLE_OBSOLETE_FUNCTIONS", "IMGUI_DISABLE_DEFAULT_FONT_BITMAP")
 BRANCH_MARKER = "#pragma lint_branch"
@@ -38,6 +36,13 @@ CHECK_NAME = r"[\w.+=-]+"
 CONFIGURATION_ERROR_LINE = re.compile(rf"\[(?:{CHECK_NAME},)*{CONFIGURATION_ERROR}(?:,{CHECK_NAME})*\]")
 DIAGNOSTIC = re.compile(rf"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error|fatal error): (?P<message>.*) "
                         rf"\[(?P<checks>{CHECK_NAME}(?:,{CHECK_NAME})*)\]$", re.MULTILINE)
+
+
+def window_source_roots(root: Path) -> tuple[Path, Path]:
+    """SDL's and Dear ImGui's sources for the tree at `root`: in it where a build fetched them, and otherwise provisioned."""
+    sources = hosts.LINT.window_sources
+    base = root if sources.provisioned_at is None else sources.provisioned_at
+    return base / sources.sdl, base / sources.imgui
 
 
 def flag_list(value: object) -> list[str]:
@@ -70,15 +75,17 @@ def cmake_public_includes(root: Path) -> Iterator[Path]:
 
 
 def compile_flags(root: Path, relative: str, target: str, development: Sequence[str]) -> list[str]:
-    flags = ["--no-default-config", f"--target={target}", "-std=c++20", *development, "-I",
-             str(root / PUBLIC_INCLUDE)]
+    flags = ["--no-default-config", f"--target={target}", *hosts.LINT.target_flags[target], "-std=c++20", *development,
+             "-I", str(root / PUBLIC_INCLUDE)]
     if not in_solver(relative):
         flags += ["-I", str(root), "-I", str(root / "solver" / "src"), "-I", str(root / "tests"), "-isystem",
                   str(root / VENDORED / "include")]
         for directory in cmake_public_includes(root):
             flags += ["-I", str(directory)]
     if in_window(relative):
-        flags += [flag for directory in FETCHED_HEADERS for flag in ("-isystem", str(root / directory))]
+        sdl, imgui = window_source_roots(root)
+        flags += [flag for directory in (sdl / "include", imgui, imgui / "backends")
+                  for flag in ("-isystem", str(directory))]
         flags += [f"-D{definition}" for definition in WINDOW_DEFINITIONS]
     if in_tests(relative) or in_window(relative):  # what the test target and the viewer's window library define
         oracle = (root / "tests" / "oracle").as_posix()

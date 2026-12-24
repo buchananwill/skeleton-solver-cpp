@@ -34,7 +34,7 @@
         {
             "name": "gcc",
             "hidden": true,
-            "cacheVariables": {"CMAKE_CXX_COMPILER": "/usr/bin/g++"}
+            "cacheVariables": {"CMAKE_CXX_COMPILER": "$env{SKELETON_SOLVER_GCC}/g++"}
         },
         {
             "name": "linux_llvm",
@@ -125,6 +125,21 @@
             "name": "windows_viewer",
             "inherits": "windows_msvc",
             "cacheVariables": {"CMAKE_C_COMPILER": "$env{VCToolsInstallDir}bin/Hostx64/x64/cl.exe", "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"}}
+        },
+        {
+            "name": "linux_viewer",
+            "inherits": "linux_gcc",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "$env{SKELETON_SOLVER_GCC}/gcc",
+                "CMAKE_PREFIX_PATH": "$env{SKELETON_SOLVER_TOOLCHAIN}",
+                "FETCHCONTENT_SOURCE_DIR_SDL3": "$env{SKELETON_SOLVER_TOOLCHAIN}/sources/SDL3",
+                "FETCHCONTENT_SOURCE_DIR_IMGUI": "$env{SKELETON_SOLVER_TOOLCHAIN}/sources/IMGUI",
+                "SKELETON_SOLVER_VIEWER": {"type": "BOOL", "value": "ON"},
+                "SDL_WAYLAND": {"type": "BOOL", "value": "OFF"},
+                "SDL_KMSDRM": {"type": "BOOL", "value": "OFF"},
+                "SDL_LIBTHAI": {"type": "BOOL", "value": "OFF"},
+                "SDL_LIBURING": {"type": "BOOL", "value": "OFF"}
+            }
         }
     ]
 }

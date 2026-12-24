@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import builds
+import hosts
 import programs
 import sessions
 import toolchains
@@ -43,7 +44,7 @@ def compiler_of(session: Session) -> Compiler:
         cl = Path(session.toolchain.environment["VCToolsInstallDir"]) / "bin" / "Hostx64" / "x64" / "cl.exe"
         return Compiler(str(cl), host_flags=("/O2", "/arch:AVX2"))
     if sessions.is_clang(session):
-        path = toolchains.linux_llvm_tool("clang++") if sessions.is_linux(session) else str(session.toolchain.clang)
+        path = hosts.LINUX_SIDE.tool("clang++") if sessions.is_linux(session) else str(session.toolchain.clang)
     else:
         path = "/usr/bin/aarch64-linux-gnu-g++" if sessions.is_arm64(session) else "/usr/bin/g++"
     if not sessions.is_arm64(session):
@@ -61,7 +62,7 @@ def on(session: Session, preset: str) -> Session:
 
 def spelt(session: Session, path: Path) -> str:
     """The path as the session's host reads it."""
-    return sessions.wsl_path(path) if sessions.is_linux(session) else str(path)
+    return hosts.host_api.linux_path(path) if sessions.is_linux(session) else str(path)
 
 
 def require(holds: bool, *lines: str) -> None:
@@ -130,7 +131,7 @@ def run_words(session: Session, words: Sequence[str], *, isolated: bool = False)
     WSL can."""
     if sessions.is_linux(session):
         inside = ["unshare", "-rn", *words] if isolated else list(words)
-        return sessions.run_wsl(inside, builds.cmake_variables(session))
+        return sessions.run_linux(inside, builds.cmake_variables(session))
     return sessions.run_stage(words, session.toolchain.environment, sessions.STAGE_SECONDS)
 
 

@@ -1,9 +1,10 @@
 """The presets' operations: configure, build, test, verify and render (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11; headless demo decisions 16 and 33; LLVM 22 toolchain decisions 12 to 22).
+verification decisions 7 to 11; headless demo decisions 16 and 33; LLVM 22 toolchain decisions 12 to 22; Linux workspace
+decisions 13, 15, 18 and 19).
 
-Windows presets run in the environment `toolchains.resolve` built, and CTest and what a preset built run in the bare
+Windows presets run in the environment `host_toolchain.resolve` built, and CTest and what a preset built run in the bare
 one. Nothing here reads the caller's PATH, and no tool is reached but by an absolute path inside the allowed roots, or
-in WSL by a name its own `PATH` resolves under `/usr`.
+by a name that resolves under the Linux host's `/usr`.
 """
 
 from __future__ import annotations
@@ -14,25 +15,21 @@ from pathlib import Path
 from typing import NamedTuple
 
 import cmake_cache
+import hosts
 import judging
 import lint
+import lint_tidy
 import pictures
 import pin_checks
 import programs
 import toolchains
-from lint_files import VIEWER_PRESET
 from lint_waivers import WAIVERS
 from programs import Refusal
 from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, last_lines,
-                      pinned_llvm_root, run_stage, run_wsl, tail_of, wsl_path)
-from toolchains import Toolchain, Verdict, worst
+                      pinned_llvm_root, run_linux, run_stage, tail_of, window_variables)
+from toolchains import Toolchain
+from verdicts import Verdict, worst
 
-PRESETS = (
-    "windows_msvc", "windows_clang", "linux_gcc", "linux_clang", "windows_msvc_fma", "windows_clang_fma",
-    "windows_clang_sanitised", "linux_gcc_fma", "linux_clang_fma", "linux_clang_sanitised", "linux_arm64_gcc",
-    "linux_arm64_clang", "windows_msvc_exceptions_rtti", "linux_gcc_exceptions_rtti", "windows_clang_exceptions_rtti",
-)
-CLOSING_PRESETS = ("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma")
 DEBUG_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # every other preset is Release
 
 CMAKE_DIRECTORY = Path("Common7") / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
@@ -47,10 +44,9 @@ SVG_TARGET = "skeleton_svg"
 VIEWER_TARGET = "skeleton_viewer"
 FRAME_TARGET = "skeleton_solver_viewer_check"
 FRAME_SUITE = "holed"
-FRAME_DIRECTORY = f"build/{VIEWER_PRESET}/check"
+FRAME_DIRECTORY = f"build/{hosts.ROSTER.viewer}/check"
 VIEWER_UNREAD_EXIT = 1  # the viewer's exit codes of a bad argument (viewer 19)
 VIEWER_USAGE_EXIT = 2
-REFERENCE_PRESET = "windows_msvc"  # whose pictures the others must equal, and which `render` builds
 RENDER_DIRECTORY = "build/render"
 FILTER_VARIABLE = "SKELETON_SOLVER_TEST_FILTER"
 SUITE_BOUND = 8  # suites CTest runs at once, few enough that load does not time one out (SSC.D499)
@@ -70,8 +66,10 @@ Goal = Callable[[Session], str]
 
 
 def require_preset(preset: str) -> None:
-    if preset not in PRESETS:
-        raise Refusal(f"no preset named {preset}; the presets are {' '.join(PRESETS)}")
+    if preset not in hosts.PRESETS:
+        raise Refusal(f"no preset named {preset}; the presets are {' '.join(hosts.PRESETS)}")
+    if preset not in hosts.ROSTER.presets:
+        raise Refusal(f"{preset} does not run on this host; this host runs {' '.join(hosts.ROSTER.presets)}")
 
 
 def build_directory(session: Session) -> Path:
@@ -91,13 +89,16 @@ def cmake_tool(session: Session, name: str) -> Path:
 
 def cmake_variables(session: Session) -> dict[str, str]:
     """What CMake alone is given beyond its environment: the host's pinned root, whatever the caller's value."""
-    return {toolchains.LLVM_VARIABLE: pinned_llvm_root(session)}
+    given = {toolchains.LLVM_VARIABLE: pinned_llvm_root(session)}
+    if is_linux(session):
+        given |= {toolchains.GCC_VARIABLE: hosts.LINUX_SIDE.gcc_bin, **hosts.LINUX_SIDE.viewer_variables}
+    return given
 
 
 def run_cmake(session: Session, *arguments: str) -> Done:
     """CMake in the environment the toolchain built, with CMake's Ninja beside it."""
     if is_linux(session):
-        return run_wsl(["cmake", *arguments], cmake_variables(session))
+        return run_linux(["cmake", *arguments], cmake_variables(session))
     installation = session.toolchain.installation
     path = ";".join([str(installation / CMAKE_BIN), str(installation / NINJA_DIRECTORY),
                      session.toolchain.environment["PATH"]])
@@ -108,17 +109,20 @@ def run_cmake(session: Session, *arguments: str) -> Done:
 def run_ctest(session: Session, arguments: Sequence[str], variables: Mapping[str, str]) -> Done:
     """CTest in the bare environment, as every program a preset built runs (foundation decision 43)."""
     if is_linux(session):
-        return run_wsl(["ctest", *arguments], variables)
+        return run_linux(["ctest", *arguments], variables)
     return run_stage([cmake_tool(session, "ctest"), *arguments], programs.bare_environment() | dict(variables),
                      STAGE_SECONDS)
 
 
-def run_built(session: Session, executable: Path, *arguments: str) -> Done:
-    """A program this preset built, at run time: the bare environment, and the emulator of an ARM64 preset."""
+def run_built(session: Session, executable: Path, *arguments: str,
+              variables: Mapping[str, str] | None = None) -> Done:
+    """A program this preset built, at run time: the bare environment with `variables`, and the emulator of an ARM64
+    preset."""
+    given = variables or {}
     if is_linux(session):
         emulator = ARM_EMULATOR if is_arm64(session) else ()
-        return run_wsl([*emulator, wsl_path(executable), *arguments], {})
-    return run_stage([executable, *arguments], programs.bare_environment(), STAGE_SECONDS)
+        return run_linux([*emulator, hosts.host_api.linux_path(executable), *arguments], given)
+    return run_stage([executable, *arguments], programs.bare_environment() | dict(given), STAGE_SECONDS)
 
 
 def executable_name(session: Session, target: str) -> str:
@@ -167,7 +171,7 @@ def configure(session: Session) -> str:
     """The cache CMake writes is checked before anything is built."""
     cache = build_directory(session) / cmake_cache.CACHE_NAME
     if is_linux(session) and is_clang(session):
-        pin_checks.require_linux_clang(session)
+        pin_checks.require_linux_clang()
     done = run_cmake(session, *configure_arguments(session, cache))
     require_fetched(done)
     require_success("configure", done)
@@ -190,7 +194,7 @@ def build(session: Session) -> str:
     done = run_cmake(session, "--build", f"build/{session.preset}")
     require_success("build", done)
     # The viewer's preset builds fetched sources under switches of their own.
-    if session.preset in PRESETS:
+    if session.preset in hosts.PRESETS:
         require_no_command_line_warning(done)
     return ""
 
@@ -347,7 +351,8 @@ def frame_case() -> pictures.Case:
 def run_frame_check(session: Session, case: pictures.Case, image: Path) -> None:
     """One run of the frame check's program, which must write the image."""
     program = find_target(session, build_directory(session), FRAME_TARGET)
-    done = run_built(session, program, str(toolchains.REPOSITORY / case.path), str(image))
+    done = run_built(session, program, str(toolchains.REPOSITORY / case.path), str(image),
+                     variables=window_variables())
     require_success("the frame check", done)
     if not image.is_file():
         raise BuildFailure([f"the frame check wrote no {image.relative_to(toolchains.REPOSITORY).as_posix()}"])
@@ -379,8 +384,27 @@ def check_refusals(session: Session) -> None:
                                 *tail_of(done)])
 
 
+def sdl_version(sdl: Path) -> str:
+    header = (sdl / "include" / "SDL3" / "SDL_version.h").read_text(encoding="utf-8")
+    return ".".join(re.search(rf"^#define SDL_{part}_VERSION\s+(\d+)", header, re.MULTILINE)[1]
+                    for part in ("MAJOR", "MINOR", "MICRO"))
+
+
+def imgui_version(imgui: Path) -> str:
+    header = (imgui / "imgui.h").read_text(encoding="utf-8")
+    return re.search(r'^#define IMGUI_VERSION\s+"([^"]+)"', header, re.MULTILINE)[1]
+
+
+def print_substituted_versions() -> None:
+    """What stands for the pins (Linux workspace decision 13)."""
+    sdl, imgui = lint_tidy.window_source_roots(toolchains.REPOSITORY)
+    print(f"built: SDL {sdl_version(sdl)}, Dear ImGui {imgui_version(imgui)}")
+
+
 def prove_window(session: Session) -> str:
     build(session)
+    if hosts.ROSTER.substitutes_window_pins:
+        print_substituted_versions()
     tidy_window(session)
     figure = check_frames(session)
     check_refusals(session)
@@ -395,7 +419,8 @@ def show_viewer_of(case_file: Path | None) -> Goal:
         build(session)
         arguments = [] if case_file is None else [str(case_file)]
         viewer = find_target(session, build_directory(session), VIEWER_TARGET)
-        code = programs.stream([viewer, *arguments], programs.bare_environment(), toolchains.REPOSITORY)
+        code = programs.stream([viewer, *arguments], programs.bare_environment() | window_variables(),
+                               toolchains.REPOSITORY)
         if code != 0:
             raise BuildFailure([f"the viewer exited with {code}"])
         return "closed"
@@ -405,12 +430,12 @@ def show_viewer_of(case_file: Path | None) -> Goal:
 
 def run_viewer(toolchain: Toolchain, case_file: Path | None) -> Verdict:
     """`viewer run`: the window, for a person."""
-    return print_report(perform(show_viewer_of(case_file), Session(VIEWER_PRESET, toolchain)))
+    return print_report(perform(show_viewer_of(case_file), Session(hosts.ROSTER.viewer, toolchain)))
 
 
 def check_viewer(toolchain: Toolchain) -> Verdict:
     """`viewer check`: the viewer preset built, the window's sources tidied, and then the frame check."""
-    return print_report(perform(prove_window, Session(VIEWER_PRESET, toolchain)))
+    return print_report(perform(prove_window, Session(hosts.ROSTER.viewer, toolchain)))
 
 
 def compare_pictures(presets: Sequence[str]) -> Verdict:
@@ -419,9 +444,9 @@ def compare_pictures(presets: Sequence[str]) -> Verdict:
     cases = pictures.roster_cases(pictures.read_cases(toolchains.REPOSITORY))
     directories = {preset: toolchains.REPOSITORY / picture_directory(preset) for preset in presets}
     undrawn = [preset for preset, directory in directories.items() if not directory.is_dir()]
-    reference = toolchains.REPOSITORY / picture_directory(REFERENCE_PRESET)
+    reference = toolchains.REPOSITORY / picture_directory(hosts.ROSTER.reference)
     drawn = [directory for preset, directory in directories.items()
-             if preset != REFERENCE_PRESET and preset not in undrawn]
+             if preset != hosts.ROSTER.reference and preset not in undrawn]
     problems = [problem for directory in drawn if reference.is_dir()
                 for problem in pictures.compare_problems(reference, directory, cases)]
     for line in [*(f"{preset}: no pictures to compare" for preset in undrawn), *problems]:

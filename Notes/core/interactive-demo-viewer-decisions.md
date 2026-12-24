@@ -50,6 +50,7 @@ FetchContent_Declare(imgui
 # SDL   on: SDL_STATIC
 #       off: SDL_SHARED SDL_TEST_LIBRARY SDL_TESTS SDL_EXAMPLES SDL_INSTALL
 #            SDL_AUDIO SDL_CAMERA SDL_GPU SDL_HAPTIC SDL_HIDAPI SDL_JOYSTICK SDL_POWER SDL_SENSOR
+#            SDL_SYSTEM_ICONV
 # skeleton_solver_imgui, static
 #   sources: imgui, imgui_draw, imgui_tables, imgui_widgets, backends/imgui_impl_{sdl3,sdlrenderer3}: each .cpp
 #   public definitions: IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEFAULT_FONT_BITMAP
@@ -213,7 +214,10 @@ void draw_outcome_switches(session& changed);
 5. **Nothing that an agent writes goes to SDL** (SSC.D115): no report, patch or pull request. The agent instructions
    inside SDL's archive are another project's, govern contributions to it and bind nothing here.
 6. **SDL is static and trimmed as §1 lists**, which built and ran *(spike)*, and drops hidapi with its choice of
-   licences.
+   licences. Its system iconv is off (SSC.D546): a toolchain's `iconv.h` can rename the calls to a library nothing
+   links, and the window needs only SDL's own UTF conversions. Turning it off also skips SDL's `HAVE_SA_SIGACTION`
+   and `HAVE_ST_MTIM` checks, which SDL 3.4.18, the Linux preset's SDL, makes only with it on; the viewer reaches
+   neither (SSC.D547).
 7. **The notices name everything compiled into the viewer and live in `demo/`, never in `solver/`**, as a host that
    vendors the library owes none of them. §1's table is the spike's scan and this writer's search of SDL's sources for
    other holders, narrowed by the options. It may name more than is linked, and the implementer settles it from the

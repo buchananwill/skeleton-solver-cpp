@@ -16,18 +16,22 @@ from typing import NamedTuple
 
 try:
     import builds
+    import bundle
     import gate
+    import host_toolchain
+    import hosts
     import lint_files
     import gate_checks
     import lint
     import pictures
     import programs
-    import toolchains
+    import provision
     from lint_files import Finding
     from lint_targets import Scope, Targets
     from lint_waivers import WAIVERS
     from programs import Refusal
-    from toolchains import REPOSITORY, Toolchain, Verdict, verdict_of, worst
+    from toolchains import REPOSITORY, Toolchain
+    from verdicts import Verdict, verdict_of, worst
 except Exception:  # a tool that cannot be loaded, hand-edited waivers among them, still ends with its verdict line
     if __name__ != "__main__":
         raise
@@ -156,9 +160,19 @@ def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     if targets not in ([], ["all"]):
         raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
     checked = check_operation(toolchain, [])
-    presets = builds.PRESETS if targets else builds.CLOSING_PRESETS
+    presets = hosts.ROSTER.presets if targets else hosts.ROSTER.closing
     tested = builds.run_goal(builds.test, presets, toolchain)
     return worst([checked, tested, builds.compare_pictures(presets)])
+
+
+def provision_operation(_targets: Sequence[str]) -> Verdict:
+    provision.run()
+    return Verdict.PASS
+
+
+def bundle_operation(_toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
+    bundle.run(REPOSITORY)
+    return Verdict.PASS
 
 
 def gate_operation(toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
@@ -167,7 +181,7 @@ def gate_operation(toolchain: Toolchain, _targets: Sequence[str]) -> Verdict:
 
 def render_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     cases = pictures.select_cases(pictures.read_cases(REPOSITORY), targets[0] if targets else None)
-    return builds.run_goal(builds.render_of(cases), [builds.REFERENCE_PRESET], toolchain)
+    return builds.run_goal(builds.render_of(cases), [hosts.ROSTER.reference], toolchain)
 
 
 def upstream_root(argument: str) -> str:
@@ -182,7 +196,7 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     mode, *roots = targets
     if mode not in ORACLE_MODES:
         raise Refusal(f"oracle does not take {mode}: {' or '.join(ORACLE_MODES)}")
-    node = programs.require_tool(programs.NODE, [programs.NODE_ROOT])
+    node = programs.require_tool(hosts.host_api.NODE, [hosts.host_api.NODE_ROOT])
     # The exporter reads upstream through git by name.
     command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *map(upstream_root, roots)]
     try:
@@ -212,36 +226,55 @@ def viewer_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
 
 
 class Operation(NamedTuple):
-    perform: Callable[[Toolchain, Sequence[str]], Verdict]
+    perform: Callable[[Sequence[str]], Verdict]
     usage: str  # what it acts on, as its usage line shows it
     summary: str
     fewest: int = 0
     most: int | None = 0  # None for no bound
 
 
+def with_toolchain(perform: Callable[[Toolchain, Sequence[str]], Verdict]) -> Callable[[Sequence[str]], Verdict]:
+    """What resolves this host's toolchain, says which it is and gives it to the operation."""
+
+    def resolved(targets: Sequence[str]) -> Verdict:
+        toolchain = host_toolchain.resolve()
+        print(f"toolchain: {toolchain.description}")
+        return perform(toolchain, targets)
+
+    return resolved
+
+
 OPERATIONS = {
-    "format": Operation(format_operation, "[path ...]", "apply the formatter", most=None),
-    "lint": Operation(lint_operation, "[path ...]", "formatting, text rules and clang-tidy, read-only", most=None),
-    "check": Operation(check_operation, "", "lint everything and run source checks before each build"),
-    "check-full": Operation(check_full_operation, "", "check with both targets reading every file, the gate before a "
-                            "merge to main"),
-    "configure": Operation(goal_operation(builds.configure), "<preset>", "configure a preset", fewest=1, most=1),
-    "build": Operation(goal_operation(builds.build), "<preset>", "build a preset, configuring first", fewest=1, most=1),
-    "test": Operation(goal_operation(builds.test), "<preset> [filter]", "build, test and judge a preset; unfiltered, draw its "
-                      "pictures and check parity", fewest=1, most=2),
-    "verify": Operation(verify_operation, "[all]", "check, test the closing presets, or all fifteen, and compare their "
-                        "pictures", most=1),
-    "gate": Operation(gate_operation, "", "test a snapshot of the tree on every preset and prove every detector"),
-    "render": Operation(render_operation, "[case id]", f"draw the roster, or one case, into {builds.RENDER_DIRECTORY}",
-                        most=1),
-    "oracle": Operation(oracle_operation, "export|check [upstream-root]", "prove the oracle export, then replace or "
-                        "compare tests/oracle", fewest=1, most=2),
-    "viewer": Operation(viewer_operation, f"{VIEWER_RUN} [case id]|{VIEWER_CHECK}", f"build {builds.VIEWER_PRESET}, then run the window, or "
-                        "clang-tidy its sources and run the frame check", fewest=1, most=2),
-    "agent-check": Operation(agent_operation, "", "check agent guidance, read-only"),
-    "validate-changes": Operation(validate_operation, "", "select checks for staged, unstaged and untracked changes, "
-                                  "read-only"),
-    "tooling": Operation(tooling_operation, "", "the Python tooling tests"),
+    "format": Operation(with_toolchain(format_operation), "[path ...]", "apply the formatter", most=None),
+    "lint": Operation(with_toolchain(lint_operation), "[path ...]", "formatting, text rules and clang-tidy, read-only",
+                      most=None),
+    "check": Operation(with_toolchain(check_operation), "", "lint everything and run source checks before each build"),
+    "check-full": Operation(with_toolchain(check_full_operation), "", "check with both targets reading every file, a "
+                            "stage of the gate before a merge to main"),
+    "configure": Operation(with_toolchain(goal_operation(builds.configure)), "<preset>", "configure a preset", fewest=1,
+                           most=1),
+    "build": Operation(with_toolchain(goal_operation(builds.build)), "<preset>", "build a preset, configuring first",
+                       fewest=1, most=1),
+    "test": Operation(with_toolchain(goal_operation(builds.test)), "<preset> [filter]", "build, test and judge a preset; "
+                      "unfiltered, draw its pictures and check parity", fewest=1, most=2),
+    "verify": Operation(with_toolchain(verify_operation), "[all]", f"check, test the closing presets, or all "
+                        f"{len(hosts.ROSTER.presets)}, and compare their pictures", most=1),
+    "gate": Operation(with_toolchain(gate_operation), "", "test a snapshot of the tree on every preset and prove every "
+                      "detector"),
+    "provision": Operation(provision_operation, "", "build or confirm the Linux workspace's toolchain"),
+    "bundle": Operation(with_toolchain(bundle_operation), "", "write the branch's commits that origin lacks into "
+                        "build/bundles"),
+    "render": Operation(with_toolchain(render_operation), "[case id]", f"draw the roster, or one case, into "
+                        f"{builds.RENDER_DIRECTORY}", most=1),
+    "oracle": Operation(with_toolchain(oracle_operation), "export|check [upstream-root]", "prove the oracle export, then "
+                        "replace or compare tests/oracle", fewest=1, most=2),
+    "viewer": Operation(with_toolchain(viewer_operation), f"{VIEWER_RUN} [case id]|{VIEWER_CHECK}",
+                        f"build {hosts.ROSTER.viewer}, then run the window, or clang-tidy its sources and run the frame "
+                        "check", fewest=1, most=2),
+    "agent-check": Operation(with_toolchain(agent_operation), "", "check agent guidance, read-only"),
+    "validate-changes": Operation(with_toolchain(validate_operation), "", "select checks for staged, unstaged and "
+                                  "untracked changes, read-only"),
+    "tooling": Operation(with_toolchain(tooling_operation), "", "the Python tooling tests"),
 }
 
 
@@ -261,10 +294,9 @@ def dispatch(name: str, targets: Sequence[str]) -> Verdict:
         raise Refusal(f"{name} does not take {' '.join(flags or targets)}")
     if len(targets) < operation.fewest:
         raise Refusal(f"{name} needs {operation.usage}")
-    toolchain = toolchains.resolve()
-    print(f"toolchain: LLVM {toolchains.LLVM_VERSION} (pinned), MSVC {toolchain.msvc_version}, "
-          f"SDK {toolchain.sdk_version}")
-    return operation.perform(toolchain, targets)
+    if name in hosts.ROSTER.refused_operations:
+        raise Refusal(hosts.ROSTER.refused_operations[name])
+    return operation.perform(targets)
 
 
 def main(arguments: Sequence[str]) -> int:

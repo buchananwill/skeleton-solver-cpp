@@ -1,0 +1,75 @@
+# Every download of the Linux workspace's toolchain (Notes/core/linux-workspace-decisions.md, decisions 7 and 8).
+# `python Scripts/dev.py provision` reads it, and resolves nothing. A line is: kind, SHA-256, URL.
+# The conda lines are micromamba 2.9.0's resolve, for linux-64 on conda-forge, of:
+#   gxx_linux-64=15.2 gcc_linux-64=15.2 gxx_linux-aarch64=15.2 gcc_linux-aarch64=15.2 clang=22.1.5 compiler-rt=22.1.5
+#   llvm-tools-22=22.1.6 lld=22.1.6 (conda-forge's llvm-tools itself requires its own clang: SSC.D520)
+#   xorg-libx11 xorg-libxext xorg-libxcursor xorg-libxi xorg-libxfixes xorg-libxrandr xorg-libxrender
+#   xorg-libxscrnsaver xorg-libxtst xorg-xorgproto
+micromamba 8761c382127e6363bd9e0a2451aa3ef90d071a79133f736e2f759a3bf13040dd https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.9.0-0.tar.bz2
+conda 883cdcc5741870e04a4537617b32996fac28853ef006de127b25c44d5ec7bda4 https://conda.anaconda.org/conda-forge/noarch/compiler-rt22_linux-64-22.1.5-hffcefe0_1.conda
+conda 9f940b0a86227838b3bacbca42058700306ab3b0db9c24558b4d2e33781b954b https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-aarch64-15.2.0-h3c77fe8_18.conda
+conda 6b9201d9db206c9e0769861e350dd300e1cf440942f6f22c513b9dbc075ad728 https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-aarch64-15.2.0-h8a1c250_18.conda
+conda a2385f3611d5cd25378f9cf2367183320731709c067ddd08d43330d3170f15b8 https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-15.2.0-hd446a21_119.conda
+conda 38a557eba305468ac1f90ac85e50d8defd76141cb0b8a43b2fc1aca71dd5d5f2 https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-64-15.2.0-hcc6f6b0_119.conda
+conda 2251f81ccc1d3bb38873cbcdcf43c15f424a057714a7c7a4756e3c68440ad0e9 https://conda.anaconda.org/conda-forge/noarch/kernel-headers_linux-aarch64-6.12.0-h05a177a_6.conda
+conda 73b11f31db6c9ebe63d900334fa4f46859aa1ddd8f37cfa5f25a043e0a59253c https://conda.anaconda.org/conda-forge/noarch/kernel-headers_linux-64-6.12.0-he073ed8_6.conda
+conda b928c30ddcb0e3f544c6eade8352737e6e610e263276b90232db6a578ef899d8 https://conda.anaconda.org/conda-forge/noarch/tzdata-2026c-h151e31d_0.conda
+conda 5f77f3c85a131020fe4034fa59ebf9eda2f9bc150c4dbcba109db0364e7af5d5 https://conda.anaconda.org/conda-forge/noarch/compiler-rt_linux-64-22.1.5-ha770c72_1.conda
+conda 7d235e4337f122f3439d0196e1c1c6e715a5b88fcbf24f944510186c84168e45 https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.39-hc4b9eeb_6.conda
+conda bf817fbdb9953dda8f4b0d3c5bdf23a072c6baf6d39cb80e067f274a9d6feaf2 https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-aarch64-2.39-h934ec21_6.conda
+conda eb8a0db0aa570124f7d2a93d7c7f596e3390df5e047818d873baad32985fc736 https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_3.conda
+conda 92a0bb350c7be6a4eedcb4e111c60aefd176018e6b1c009a6e025dbe9bbcd758 https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_7.conda
+conda 250d9e8413c3e45a97626e03125fcce2c172b41bcb8e6226717c467d6e9327c9 https://conda.anaconda.org/conda-forge/linux-64/llvm-openmp-23.1.3-h7148c6a_1.conda
+conda 47d682b9f6d6ec9eb1a6e6c3e75ea6273e899e78fb7fc59f81d39745009fbc60 https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_7.conda
+conda 1dd3fffd892081df9726d7eb7e0dea6198962ba775bd88842135a4ddb4deb3c9 https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
+conda 901649b1edbe841fd4ee7e2d491a05184ed540eb01cdae506872f344babc1d28 https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.46.1-default_hbd61a6d_103.conda
+conda 68ca2efa29a437a2a7228e3675d006b79fe8275b12ffcd2b9800e602a321f728 https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-aarch64-2.45.1-default_h27e1c4c_102.conda
+conda e031634c3a928f9594eba868bc46ef5230d6571a364a0c63215b06c4563bfcea https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_7.conda
+conda 98f9ddc6dc5d56a824b7eaea5bab6ad4bb47642288fc70d6b1b4024ac39d5595 https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-64-2.46.1-default_hfdba357_103.conda
+conda 5a9d58f2f7cb2066e64fda3ba6e352ae947d0be25774d6270cb9dc98f00be821 https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-aarch64-2.45.1-default_hc5fa074_102.conda
+conda 9787df8c22a59c9a70d3e5a10db9ad663485e75e9ccc3f09bd092cb7b95e0dab https://conda.anaconda.org/conda-forge/linux-64/liblzma-5.8.3-hb03c661_1.conda
+conda f943117edb9cd4d9c61cc972eee5a34291dc55ea7a6e9e38da104995841cbcb6 https://conda.anaconda.org/conda-forge/linux-64/libiconv-1.18-h0cb94f2_3.conda
+conda 8a095df9bc1d2e50f2504ce8858a047ae29ea634aad6cc0b43298c63361da6d9 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxdmcp-1.1.5-h7cc23a3_2.conda
+conda 3ec065b94554dc48a4ca582a960a5484bc166b26e83ce0954653e08d17e8bd53 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxau-1.0.12-h7cc23a3_2.conda
+conda 4a44fd00ea73b79ca2c89b0727b9ccf61c506ead71e67a9abfa4c590042b5a4a https://conda.anaconda.org/conda-forge/linux-64/pthread-stubs-0.4-h7cc23a3_1004.conda
+conda fa7018298629fc429971fffd6ecba3d27a7b02e4e890d6a93ea01ffebe8cb745 https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-16.2.0-h934c35e_7.conda
+conda 8e9c7ca4fcfe9f0c300e4aa853b79c25411fc4e470decfe8f909b74f60dfb6dd https://conda.anaconda.org/conda-forge/linux-64/xorg-xorgproto-2025.1-hebe6cf0_3.conda
+conda 1198587b78b20fa00ee397d4ea1bdb5098b08100c08ad7b3e6d10912cd487466 https://conda.anaconda.org/conda-forge/linux-64/binutils-2.46.1-default_h4852527_103.conda
+conda 606a42c754752fb905fe2012d52ff370d47b5b6adefd5f7befc4ec30ce758f23 https://conda.anaconda.org/conda-forge/linux-64/binutils_linux-64-2.46.1-default_h4852527_103.conda
+conda c47ffb66cb82cfe4596ebab4ae6e82f390ff4e7620dfd66264941b66bb42e6c8 https://conda.anaconda.org/conda-forge/linux-64/binutils_linux-aarch64-2.45.1-default_h7726a90_102.conda
+conda 14f940aaa8f94c76d6d88cd8adafffe21a7437078d408189d1a60e474c0e0650 https://conda.anaconda.org/conda-forge/linux-64/gcc_impl_linux-aarch64-15.2.0-hc3a4549_18.conda
+conda 7b49e6fd2a584b7f072943e6adf4149677af5121246975278804782d37752837 https://conda.anaconda.org/conda-forge/linux-64/libxcb-1.17.0-hb83e432_2.conda
+conda 9f07834f0c546ab14d885ce0366285f61f44e326c0edd1fc63b8294e113ae432 https://conda.anaconda.org/conda-forge/linux-64/icu-78.3-py310h44b86e0_2.conda
+conda 7a58892a52739ce4c0f7109de9e91b4353104748eb04fc6441d88e8af444ba99 https://conda.anaconda.org/conda-forge/linux-64/libsanitizer-15.2.0-h90f66d4_19.conda
+conda e67c6597cb56108ffc2f2c199a20d36dc804f6d281e1b0f5117054db85358241 https://conda.anaconda.org/conda-forge/linux-64/libcompiler-rt-22.1.5-hb700be7_1.conda
+conda 4ea96f38ef8a83678a3db8298d78b19b55e6e68a25a176fc91c7fc53cc8b9733 https://conda.anaconda.org/conda-forge/linux-64/compiler-rt22-22.1.5-hb700be7_1.conda
+conda ab9827d3647db5d605e78edbe4b3d25d2eef8d1b32a3e44f75cc5ca599ed965c https://conda.anaconda.org/conda-forge/linux-64/gxx_impl_linux-aarch64-15.2.0-h67d433f_18.conda
+conda 68053eebfa9f0d91666786c8fb5839d989aa9b869add92cb8815228bb2d7302c https://conda.anaconda.org/conda-forge/linux-64/xorg-libx11-1.8.13-he1eb515_1.conda
+conda d1906463070c21f3215cd5de93164f31c44d5bac6ae9b5d8f5adf42b1e304039 https://conda.anaconda.org/conda-forge/linux-64/libxml2-16-2.15.4-hf3af7cc_1.conda
+conda a48400ec4b73369c1c59babe4ad35821b63a88bba0ec40a80cea5f8c53a26b83 https://conda.anaconda.org/conda-forge/linux-64/gcc_impl_linux-64-15.2.0-he0086c7_19.conda
+conda a802d32ca7b238d8c2a8da31c934afd5f81383c863d680895cab9a26f6d5e9d3 https://conda.anaconda.org/conda-forge/linux-64/compiler-rt-22.1.5-ha770c72_1.conda
+conda 6901f91d398811e4ec89d7e20a69abac02a7bfebfaf073338b7ea3d1a99685b7 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrender-0.9.12-hb03c661_1.conda
+conda aec84f554fc897bf4085c7bc8b8f0740e4c224e13bca3cc51c93e7699d56f83a https://conda.anaconda.org/conda-forge/linux-64/xorg-libxfixes-6.0.2-h7cc23a3_1.conda
+conda aa9bbe8b278aacc194e280ff5037f9f9a1f2c5b33ed97de8e7f01cfbe90dda43 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxext-1.3.7-h7cc23a3_1.conda
+conda 8c32be9e8720bc413d2b4267517459d7d71fad4a5f398a2aa8319b6d7b8a00e6 https://conda.anaconda.org/conda-forge/linux-64/libxml2-2.15.4-h7df9aa5_1.conda
+conda 3f5288346b9fe233352443b3c2e31f1fde845e39d3e96475fc05ec2e782af158 https://conda.anaconda.org/conda-forge/linux-64/gxx_impl_linux-64-15.2.0-hda75c37_19.conda
+conda b24b13d467898a9b9a17a868a2686412a98f8935dc7cc51547dd90645d4e8436 https://conda.anaconda.org/conda-forge/linux-64/gcc_linux-64-15.2.0-h7be306e_27.conda
+conda 30a3a4487c36c0a827dab292f0699493fd5f106c5707442ae8d9b44d55b05613 https://conda.anaconda.org/conda-forge/linux-64/gcc_linux-aarch64-15.2.0-h3449a5d_22.conda
+conda 832f538ade441b1eee863c8c91af9e69b356cd3e9e1350fff4fe36cc573fc91a https://conda.anaconda.org/conda-forge/linux-64/xorg-libxcursor-1.2.3-hb9d3cd8_0.conda
+conda 58e8fc1687534124832d22e102f098b5401173212ac69eb9fd96b16a3e2c8cb2 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxscrnsaver-1.2.4-hb9d3cd8_0.conda
+conda 05a7f25d7f7f5cd32b27a019233ece97167fd8ade255bc13a0e49e53387f4c30 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrandr-1.5.5-h7cc23a3_1.conda
+conda a523d71344a2f640efe6fc42b88fc261d9cd389d4f9838a5d42dcdb120c2b0c8 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxi-1.8.3-h7cc23a3_1.conda
+conda c883814c109f6f1d3b159d6366a5d39dd1e160ce1cf48b27b6d7c4ee8d804232 https://conda.anaconda.org/conda-forge/linux-64/libllvm22-22.1.6-hf7376ad_0.conda
+conda f78da7a8b49943a6ce48372a5bc85ab741ac86666f1040e8876545065ec1096e https://conda.anaconda.org/conda-forge/linux-64/gxx_linux-64-15.2.0-hcb00b6d_27.conda
+conda b734e1a5fed5edd37bea556a7d33b97d6bff68a6a1f2ad9f11639c8833c2ec16 https://conda.anaconda.org/conda-forge/linux-64/gxx_linux-aarch64-15.2.0-h64deaef_22.conda
+conda 9d8e7a2db860da3f362284650b447a96688b834bdb3122707b04bae512a1a178 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxtst-1.2.6-h7cc23a3_0.conda
+conda 20319f075f7dc77270ec9a1696c5264b4ea06788105a1dd592a37bf0d544bfc7 https://conda.anaconda.org/conda-forge/linux-64/libclang-cpp22.1-22.1.5-default_h99862b1_1.conda
+conda 0ff7d6e795a0a465f1115340a6ff39700f7163a50c269a4051e8a50413592a5c https://conda.anaconda.org/conda-forge/linux-64/llvm-tools-22-22.1.6-h3b15d91_0.conda
+conda 9d70f486ee21c56f3ee8eea86e9edc92c12da4ea216d6ea88a2161092336e5bd https://conda.anaconda.org/conda-forge/linux-64/lld-22.1.6-hef48ded_0.conda
+conda 6fea7d67429866945f56bcaa9a7e640430deb2484645519a7ff027cce703de0c https://conda.anaconda.org/conda-forge/linux-64/clang-22-22.1.5-default_h99862b1_1.conda
+conda 182c774b0899a540a0704258e26d3ec6a6ed2764ccd397e7f35e2c75ea7758b3 https://conda.anaconda.org/conda-forge/linux-64/clang_impl_linux-64-22.1.5-default_h0a60c25_1.conda
+conda a15294e0faddb260e754b31647d22783e38c2d6b1af7eb0837f1161fa20f5561 https://conda.anaconda.org/conda-forge/linux-64/clang-22.1.5-default_cfg_hcbb2b3e_1.conda
+wheel b00cff6bfd1f1686f073a4fdf1cb937dbd58bf7510c659477805c03afdea0816 https://files.pythonhosted.org/packages/e5/88/b82c066fa807da4ca2518fecf79071361f6324b77375e5e92c059c0697fd/clang_format-22.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+wheel 1a3de07ba82d4403d8b692ae63a5520d4db5c606014c92c24bbcef9259057bf1 https://files.pythonhosted.org/packages/82/19/0f2668f8f5e2452b096a2b898f2b6bcecbceb6dd0c7f75d1755ce1f18d8b/clang_tidy-22.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+crate 400d0fb006a4485fde477cfc56a250c99d7bfb183fefd145c15fe7607db7fc49 https://static.crates.io/crates/sdl3-src/sdl3-src-3.4.18.crate
+crate 7b82f66d6c4165fb1e40888e48765d7175ecf96b7c411d351304c8fa8ca6f365 https://static.crates.io/crates/dear-imgui-sys/dear-imgui-sys-0.22.0.crate

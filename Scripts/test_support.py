@@ -14,12 +14,13 @@ from pathlib import Path
 from unittest import mock
 
 import gate_checks
+import host_toolchain
+import hosts
 import lint_proof
 import programs
-import toolchains
+import toolchain_provisioned
 from lint_targets import Scope, Targets
 from lint_waivers import WAIVERS
-from programs import SYSTEM32
 from toolchains import REPOSITORY
 
 GROWTH = 4  # how much larger the second probe of each shape is
@@ -27,7 +28,16 @@ GROWTH = 4  # how much larger the second probe of each shape is
 MOST_SLOWER = GROWTH ** 1.5
 TIMING_FLOOR = 0.05  # seconds, below which a time is too small to take a ratio of
 PROBE_SECONDS = 20.0  # and no larger probe takes longer than this
-resolved_toolchain = functools.cache(toolchains.resolve)
+resolved_toolchain = functools.cache(host_toolchain.resolve)
+
+
+def windows_only(reason: str) -> Callable:
+    """Runs only on Windows, for the reason named (Linux workspace decision 24)."""
+    return unittest.skipUnless(hosts.IS_WINDOWS, reason)
+
+
+def posix_only(reason: str) -> Callable:
+    return unittest.skipIf(hosts.IS_WINDOWS, reason)
 
 
 def standard_targets() -> Targets:
@@ -62,7 +72,8 @@ def assert_scanned_in_linear_time(test: unittest.TestCase, probes_of: Callable[[
 @contextlib.contextmanager
 def junction(link: Path, target: Path) -> Iterator[Path]:
     """A directory junction at `link` that leads to `target`, removed on leaving."""
-    made = programs.run([SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, target], programs.bare_environment())
+    made = programs.run([hosts.host_api.SYSTEM32 / "cmd.exe", "/d", "/c", "mklink", "/J", link, target],
+                        programs.bare_environment())
     programs.require_succeeded("mklink", made)
     try:
         yield link
@@ -109,9 +120,10 @@ def copy_tools(root: Path) -> None:
     (root / "Scripts").mkdir(parents=True)
     for script in (REPOSITORY / "Scripts").glob("*.py"):
         shutil.copy(script, root / "Scripts" / script.name)
+    shutil.copy(toolchain_provisioned.LOCK, root / "Scripts" / toolchain_provisioned.LOCK.name)
     # The real waivers name files of the real tree, and lint reports a waiver that matches no line as stale.
     waivers = (root / "Scripts" / "lint_waivers.py").read_text(encoding="utf-8")
-    start = waivers.index("WAIVERS: tuple[Waiver, ...] = (")
+    start = waivers.index("DECLARED: tuple[Waiver, ...] = (")
     (root / "Scripts" / "lint_waivers.py").write_text(waivers[:start] + "WAIVERS: tuple[Waiver, ...] = ()\n",
                                                       encoding="utf-8")
     lint_proof.write(root, ".gitignore", "/build/\n__pycache__/\n")

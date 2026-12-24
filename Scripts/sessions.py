@@ -1,25 +1,28 @@
-"""The session of a preset, and where its stages run: on Windows, or in WSL (foundation decisions 28 to 30, 40 to 44;
-verification decisions 7 to 11).
+"""The session of a preset, and where its stages run: on Windows, in WSL, or on a Linux host itself (foundation
+decisions 28 to 30, 40 to 44; verification decisions 7 to 11; Linux workspace decisions 9 and 19).
 
-Linux presets run in WSL, by `wsl.exe` at its fixed path, in an environment of three variables and what a stage adds.
+From Windows, Linux presets run in WSL, by `wsl.exe` at its fixed path, in `ENVIRONMENT` and what a stage adds; on a
+Linux host they run directly, in the bare environment and what a stage adds.
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
+import hosts
 import programs
 import toolchains
-from programs import SYSTEM32, WINDOWS, Refusal
+from programs import Refusal
+from toolchain_layout import ENVIRONMENT
 from toolchains import Toolchain
 
-WSL = SYSTEM32 / "wsl.exe"
 DISTRIBUTION = "Ubuntu"
-LINUX_VARIABLES = ("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "TMPDIR=/tmp")
-STAGE_SECONDS = 1800  # in WSL, the inner `timeout`'s limit
+LINUX_VARIABLES = tuple(f"{name}={value}" for name, value in ENVIRONMENT.items())  # as WSL's `env` takes them
+STAGE_SECONDS = 1800  # a stage's limit: in WSL, the inner `timeout`'s
 BACKSTOP_SECONDS = 60  # what the outer timer allows beyond it, so that the inner one fires first
 TIMEOUT_EXIT = 124  # `timeout` stopped what it ran
 UNRUN_EXITS = (125, 126, 127)  # `timeout` or `env` could not run what they were given
@@ -62,16 +65,16 @@ def is_arm64(session: Session) -> bool:
 
 def pinned_llvm_root(session: Session) -> str:
     """The pinned LLVM of the session's host, as CMake and clang spell a path."""
-    return toolchains.LINUX_LLVM if is_linux(session) else toolchains.WINDOWS_LLVM.as_posix()
+    return hosts.LINUX_SIDE.root if is_linux(session) else hosts.host_api.WINDOWS_LLVM.as_posix()
 
 
 def pinned_llvm_tool(session: Session, name: str) -> str:
-    suffix = "" if is_linux(session) else ".exe"
-    return f"{pinned_llvm_root(session)}/bin/{name}{suffix}"
+    return hosts.LINUX_SIDE.tool(name) if is_linux(session) else hosts.host_api.windows_llvm_tool(name).as_posix()
 
 
-def wsl_path(path: Path) -> str:
-    return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
+def window_variables() -> dict[str, str]:
+    """What a program that opens a window takes from the caller's environment, which is otherwise never read."""
+    return {name: os.environ[name] for name in hosts.ROSTER.window_variables if name in os.environ}
 
 
 def last_lines(*streams: bytes) -> list[str]:
@@ -93,18 +96,40 @@ def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], sec
 
 
 def run_wsl(words: Sequence[str], variables: Mapping[str, str], distribution: str = DISTRIBUTION) -> Done:
-    programs.require_tool(WSL, [WINDOWS])
+    api = hosts.host_api
+    programs.require_tool(api.WSL, [api.WINDOWS])
     inside = ["env", "-i", *LINUX_VARIABLES, *(f"{name}={value}" for name, value in variables.items()), *words]
-    command = [WSL, "-d", distribution, "--cd", wsl_path(toolchains.REPOSITORY), "--exec", "timeout",
+    command = [api.WSL, "-d", distribution, "--cd", api.linux_path(toolchains.REPOSITORY), "--exec", "timeout",
                str(STAGE_SECONDS), *inside]
     done = run_stage(command, programs.bare_environment(), STAGE_SECONDS + BACKSTOP_SECONDS)
     require_ran_in_wsl(" ".join(words), done)
     return done
 
 
-def run_in_wsl(command: Sequence[str | Path]) -> Done:
-    """A program in WSL, in an environment of the three variables alone: a `toolchains.Run` for the Linux host."""
-    return run_wsl([str(word) for word in command], {})
+def linux_tool_roots() -> list[str]:
+    """Where a tool of a Linux preset may lie, as its programs spell a path: the host's roots, and the repository that
+    built it."""
+    return [*hosts.LINUX_SIDE.tool_roots, hosts.host_api.linux_path(toolchains.REPOSITORY)]
+
+
+def host_tool(word: str) -> str:
+    """A program by its absolute path: a bare name is what the host's `/usr` gives, and a path has to lie inside the
+    tool roots."""
+    if not os.path.isabs(word):
+        usr = hosts.host_api.USR_ROOT
+        return str(programs.require_tool(usr / "bin" / word, [usr]))
+    return str(programs.require_tool(Path(word), map(Path, linux_tool_roots())))
+
+
+def run_here(words: Sequence[str], variables: Mapping[str, str]) -> Done:
+    return run_stage([host_tool(words[0]), *words[1:]], programs.bare_environment() | dict(variables), STAGE_SECONDS)
+
+
+def run_linux(words: Sequence[str | Path], variables: Mapping[str, str] | None = None) -> Done:
+    """A program of a Linux preset: through `wsl.exe` from Windows, which also bounds it from inside, and here
+    otherwise. With no variables it is a `toolchains.Run` for the Linux host."""
+    spelt, given = [str(word) for word in words], variables or {}
+    return run_wsl(spelt, given) if hosts.IS_WINDOWS else run_here(spelt, given)
 
 
 def wsl_message(done: Done) -> str:
