@@ -89,6 +89,7 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "geometry_measures.cpp"
 #include "graph_denormalisation.cpp"
 #include "graph_edits.cpp"
+#include "holed_guard.cpp"
 #include "hypotenuse.cpp"
 #include "index_checks.cpp"
 #include "input_checks.cpp"

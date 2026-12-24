@@ -55,5 +55,6 @@ void add_solve_stages_tests()
     detail::add_pipeline_rows();
     detail::add_summary_rows();
     detail::add_public_doubles_rows();
+    detail::add_holed_guard_rows();
 }
 }

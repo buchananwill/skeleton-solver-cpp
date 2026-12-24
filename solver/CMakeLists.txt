@@ -38,6 +38,7 @@ add_library(skeleton_solver_core STATIC
     src/wall_time.cpp
     src/causality_readers.cpp
     src/causality_check.cpp
+    src/holed_guard.cpp
     src/graph_denormalisation.cpp
     src/wavefront_links.cpp
     src/arrivals.cpp
