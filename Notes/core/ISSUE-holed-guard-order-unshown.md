@@ -13,6 +13,10 @@ Node 8's decisions 35 and 36 fix an order inside `solve_prepared` in `solver/src
 stands after `drive_steps` and before `denormalise_graph`, and `complete` is read after the findings are pushed. No row
 fails if the call goes, if it moves past `denormalise_graph`, or if `complete` moves before the push.
 
+`skeleton.solve_stages.holed_guard.guard_leaves_the_graph_unchanged` is one of those rows. It calls
+`find_violations_if_holed` itself on the solve's last snapshot, so with the call in `solve_prepared` deleted its findings
+stay non-empty and the snapshot still equals the result.
+
 `solve_prepared` has no header, so a row can only reach it by a whole solve. Until node 8's driver branch lands, every
 holed solve ends with a blocking refusal, so `gather_diagnostics` pushes no finding and no output depends on the order.
 Unit H11's rows show each function alone: the loop gate, the push and `is_complete`.

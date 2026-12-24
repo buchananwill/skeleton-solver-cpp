@@ -83,6 +83,9 @@ void check_guard_leaves_the_graph_unchanged()
     ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome));
     auto const& solved = std::get<skeleton_solver::stepped_solve_result>(outcome);
     ASSERT_FALSE(solved.snapshots.empty());
+    // Read directly, since deleting the guard's call in the solve changes nothing here
+    // (ISSUE-holed-guard-order-unshown).
+    EXPECT_FALSE(skeleton_solver::detail::find_violations_if_holed(solved.snapshots.back(), guard_floor).empty());
     expect_same_graph(solved.snapshots.back(), solved.result.graph);
 }
 }
