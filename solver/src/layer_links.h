@@ -54,6 +54,14 @@ struct split_strike
     vector2 position;
 };
 
+// An on-wall cut: the merge's gap that faces the struck wall, and where that wall's segment is cut.
+struct wall_cut
+{
+    merge_gap gap;
+    wavefront_segment segment;
+    vector2 position;
+};
+
 // linkPairCollapse: fails as `non_adjacent_collapse`, before it changes anything, where the clockwise collider is not
 // the widdershins collider's clockwise neighbour.
 [[nodiscard]] step_result<birth_token> link_pair_collapse(solver_state& state, layer_links& layer, collapse_sides sides,
@@ -67,6 +75,10 @@ struct split_strike
                                                     std::array<bisection, 2> born);
 // linkMergeGap
 [[nodiscard]] birth_token link_merge_gap(solver_state& state, layer_links& layer, merge_gap gap, bisection born);
+// linkMergeGapOnWall: `born` is the bisection towards the clockwise side, then the one towards the widdershins side;
+// the gap's arrivals are not retired, and each records its successor.
+[[nodiscard]] std::array<birth_token, 2> link_merge_gap_on_wall(solver_state& state, layer_links& layer, wall_cut cut,
+                                                                std::array<bisection, 2> born);
 // linkBirth: the token is replaced by `born` wherever it stands; a token that is not pending changes nothing. A `born`
 // without a stored slot keeps no links, as an id past the slots reads as none.
 void link_birth(solver_state& state, layer_links& layer, birth_token token, edge_id born);

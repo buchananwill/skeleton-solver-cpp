@@ -7263,6 +7263,12 @@ skeleton.solve_stages.layer_links.arc.is_zero_for_a_token_that_is_not_pending
 skeleton.solve_stages.layer_links.arc.steps.wraps_round_the_loop
 skeleton.solve_stages.layer_links.arc.steps.same_parent_is_no_step
 skeleton.solve_stages.layer_links.arc.steps.almost_a_lap
+skeleton.solve_stages.third_fronts.link.ring_of_four
+skeleton.solve_stages.third_fronts.link.ring_of_two
+skeleton.solve_stages.third_fronts.link.union_of_rings.ring_through_the_first_departure
+skeleton.solve_stages.third_fronts.link.union_of_rings.ring_through_the_last_arrival
+skeleton.solve_stages.third_fronts.link.both_successors_recorded
+skeleton.solve_stages.third_fronts.link.cut_recorded_as_a_splits_is
 skeleton.solve_stages.layer_links.arc.steps.two_steps
 skeleton.solve_stages.layer_links.arc.crosses_loops_for_one_step
 skeleton.solve_stages.layer_links.arc.stops_at_a_member_that_is_not_live
