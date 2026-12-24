@@ -413,3 +413,17 @@ spent worktrees (SSC.D265).
     Reversed keyholes under `as_given`: 0 of 400 clean, and 0 of 200 opened, likewise.
   - Limits: completeness and maximum offset compared, not skeletons; this library's solver not run. Notch tips within
     the floor of a wall stay refused though 800 of 800 are clean upstream.
+- **F165. The one-vertex nesting test of SSC.F164 gives wrong and rotation-dependent answers, and the lead's claim that
+  opposite winding side by side always means a crossing is refuted; the independent reading that held is whether the
+  loop's two branches alternate around the contact point.** (the spec writer's scratch runs of upstream at the pin on
+  Node 22.24, 9bb1e3e on docs/contact-door, 2026-12-24) A crossing in a pocket whose small lobe's far corner rests on
+  the wall opens the door on 1,093 of 3,840 shapes, all incomplete on upstream. When the tested vertex is itself a
+  second contact on the greater ring's boundary, `is_point_in_polygon` has no stable answer, so the result turns with
+  rotation.
+  - Alternation found a crossing in all 950 crossing shapes and all 3,840 resting crossings, and none in 5,760 resting
+    rings or 1,800 shapes of the exact-contact opening families. Scored pair by pair, not run as the door, and the
+    gap-under-the-floor families were not read this way.
+  - A limaçon, an inner loop nested and wound alike, is a crossing under alternation and an `outline_touches_itself`
+    under winding; none of 100 is clean on upstream.
+  - A crossing whose lobes cancel exactly stays `outline_without_area`, as that rule runs first. An axis-aligned eight
+    running straight through its vertex is `self_intersecting`, as canonicalisation removes the vertex first.
