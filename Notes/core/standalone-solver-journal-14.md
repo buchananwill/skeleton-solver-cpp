@@ -357,6 +357,12 @@ spent worktrees (SSC.D265).
   - A crossing whose lobes cancel exactly stays `outline_without_area`, and the mid-edge figure eight stays
     `self_intersecting`, with the kinds' boundary a register candidate after parity.
   - All six of node 11's questions are now ruled: SSC.D576, D577, D580, D581, D584 and this.
+- **587. The lead approves three specs under the roadmap rule: the self-contact door, with node 11's recursive
+  subdivision and its proof.** `low-entropy-design` was read first. Each question is ruled by the user (SSC.D576, D577,
+  D580, D581, D583, D584, D586). Alternation's rays and runs (door 12 to 19) are accepted as essential complexity: the
+  door's table shows no view-dependent kind, and a simpler test has failed twice (SSC.F164, F165). Known costs stand as
+  recorded: 800 notch tips within the floor stay refused though upstream solves them, and the door's order ahead of node
+  11's code rests on recursion 39's text, not on `depends_on`. The door's merge waits on SSC.D528.
 
 ## Findings
 
