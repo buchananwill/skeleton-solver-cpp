@@ -5,8 +5,9 @@ enable_language(C)
 include(FetchContent)
 
 set(SDL_STATIC ON)
+# SDL_SYSTEM_ICONV is off so SDL converts text itself, as a toolchain's iconv.h can name a library nothing links.
 foreach(sdl_option IN ITEMS SDL_SHARED SDL_TEST_LIBRARY SDL_TESTS SDL_EXAMPLES SDL_INSTALL SDL_AUDIO SDL_CAMERA
-        SDL_GPU SDL_HAPTIC SDL_HIDAPI SDL_JOYSTICK SDL_POWER SDL_SENSOR)
+        SDL_GPU SDL_HAPTIC SDL_HIDAPI SDL_JOYSTICK SDL_POWER SDL_SENSOR SDL_SYSTEM_ICONV)
     set(${sdl_option} OFF)
 endforeach()
 
