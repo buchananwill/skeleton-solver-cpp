@@ -292,6 +292,15 @@ spent worktrees (SSC.D265).
   other finding of both reports stands, F1's three-way split of `solve_stages_flat_rings_tests.cpp` among them.** The
   safety reviewer's hand traces confirm each new row answers its audit finding and could fail, and F9's NaN ring of four
   reads as a crossing in upstream too.
+- **580. The user, 2026-12-24: The user, 2026-12-24: node 11's question 3 is ruled as recommended: per-node digests over
+  the grid with values for 14 small trees, about 3.5 MB, agreed up to 5 MB, above which the size returns to the user
+  before it is committed.** The user's words: "A is fine. Now this project is traversing between workspaces regularly,
+  the cost of re-generable data goes up."
+  - The lead takes the user's reason as a standing weight on oracle data: while work crosses workspaces by bundle, data
+    an export can regenerate is costlier to commit.
+  - The 3.5 MB is an estimate with nothing exported. The spec's 31,693 nodes include the 720 roots, by the lead's census
+    at the pin (SSC.F160), so its 32,400 is about 2% high and changes nothing.
+  - The spec's §5 takes this when node 11's questions are all ruled.
 
 ## Findings
 
