@@ -17,13 +17,13 @@
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
 #include "stable_sort.h"
+#include "vector_math.h"
 #include "wall_time.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -50,13 +50,13 @@ inline constexpr std::string_view holed_planarity_sentence =
 
 using arc_walls = std::array<exterior_id, 2>;             // the lower wall, then the higher
 using arc_key = std::array<int, 2>;                       // the arc's ends' ids, the lower first
+using directed_ends = std::array<node_id, 2>;             // an interior edge's source, then its target
 using node_walls = std::vector<std::vector<exterior_id>>; // by node id, distinct; empty where no interior edge meets
 
 struct guard_arc // Arc
 {
     std::array<node_id, 2> ends;  // the lower id, then the higher
     std::vector<arc_walls> walls; // each record's, distinct, in first-seen order
-    edge_id lowest_edge;          // the lowest interior edge id recording it
 };
 
 struct arc_union // by node id; a node no arc touches stays its own parent and is counted nowhere
@@ -79,12 +79,17 @@ struct guard_arcs
 
 template <typename Id>
 [[nodiscard]] std::array<Id, 2> order_ids(Id first, Id second);
+[[nodiscard]] std::optional<directed_ends> find_arc_edge_ends(graph const& solved, interior_edge interior);
+[[nodiscard]] bool is_unculled_self_loop(graph const& solved, interior_edge interior);
+[[nodiscard]] std::array<exterior_id, 2> get_parent_walls(interior_edge recorded);
 [[nodiscard]] guard_arcs find_guard_arcs(graph const& solved); // arcsOf
-void add_arc_record(guard_arc& arc, interior_edge recorded);
 void add_topology_violations(graph const& solved, guard_arcs const& found_arcs, std::vector<diagnostic>& found);
 [[nodiscard]] arc_union make_arc_union(std::size_t node_count);
 [[nodiscard]] node_id find_arc_root(arc_union& joined, node_id start);
 void join_arc_ends(arc_union& joined, std::array<node_id, 2> ends);
+[[nodiscard]] arc_union join_arcs(graph const& solved, std::span<guard_arc const> arcs);
+[[nodiscard]] std::ptrdiff_t count_union_nodes(arc_union const& joined);
+[[nodiscard]] std::ptrdiff_t count_components(arc_union const& joined);
 [[nodiscard]] node_walls find_walls_at_nodes(graph const& solved); // wallsAtNodes
 void add_node_walls(node_walls& walls_at, node_id met, interior_edge recorded);
 [[nodiscard]] wall_reading read_wall(graph const& solved, node_id at, exterior_id wall); // arrivalAt
@@ -146,75 +151,71 @@ std::size_t to_node_slot(node_id id)
     return static_cast<std::size_t>(id.value);
 }
 
-// An edge with no target is unresolved, which `unresolved_edges` already reports.
+// Decision 37's arc edge: not culled, with a target other than its source. An edge with no target is unresolved,
+// which `unresolved_edges` already reports.
+std::optional<directed_ends> find_arc_edge_ends(graph const& solved, interior_edge interior)
+{
+    edge const& recorded = get_edge(solved, interior.edge_id);
+    bool const is_arc_edge = !interior.culled && recorded.target && *recorded.target != recorded.source;
+    if (!is_arc_edge)
+    {
+        return std::nullopt;
+    }
+    return directed_ends{recorded.source, *recorded.target};
+}
+
+bool is_unculled_self_loop(graph const& solved, interior_edge interior)
+{
+    edge const& recorded = get_edge(solved, interior.edge_id);
+    return !interior.culled && recorded.target == recorded.source;
+}
+
+std::array<exterior_id, 2> get_parent_walls(interior_edge recorded)
+{
+    return {to_exterior_id(recorded.clockwise_parent.value), to_exterior_id(recorded.widdershins_parent.value)};
+}
+
 guard_arcs find_guard_arcs(graph const& solved)
 {
     guard_arcs found{.arcs = {}, .self_loop_count = 0};
     std::map<arc_key, std::size_t> arc_at;
     for (interior_edge const& interior : solved.interior_edges)
     {
-        edge const& recorded = get_edge(solved, interior.edge_id);
-        bool const is_skipped = interior.culled || !recorded.target;
-        if (is_skipped)
-        {
-            continue;
-        }
-        if (*recorded.target == recorded.source)
+        if (is_unculled_self_loop(solved, interior))
         {
             ++found.self_loop_count;
             continue;
         }
-        std::array<node_id, 2> const ends = order_ids(recorded.source, *recorded.target);
+        std::optional<directed_ends> const directed = find_arc_edge_ends(solved, interior);
+        if (!directed)
+        {
+            continue;
+        }
+        std::array<node_id, 2> const ends = order_ids((*directed)[0], (*directed)[1]);
         std::size_t const place =
             arc_at.try_emplace(arc_key{ends[0].value, ends[1].value}, found.arcs.size()).first->second;
         if (place == found.arcs.size())
         {
-            found.arcs.push_back(guard_arc{.ends = ends, .walls = {}, .lowest_edge = interior.edge_id});
+            found.arcs.push_back(guard_arc{.ends = ends, .walls = {}});
         }
-        add_arc_record(found.arcs[place], interior);
+        std::array<exterior_id, 2> const parents = get_parent_walls(interior);
+        append_if_absent(found.arcs[place].walls, order_ids(parents[0], parents[1]));
     }
     return found;
-}
-
-void add_arc_record(guard_arc& arc, interior_edge recorded)
-{
-    arc_walls const walls =
-        order_ids(to_exterior_id(recorded.clockwise_parent.value), to_exterior_id(recorded.widdershins_parent.value));
-    if (!contains_value(arc.walls, walls))
-    {
-        arc.walls.push_back(walls);
-    }
-    if (recorded.edge_id.value < arc.lowest_edge.value)
-    {
-        arc.lowest_edge = recorded.edge_id;
-    }
 }
 
 // The union counts components and cycle rank, which no order of joining changes (decision 45).
 void add_topology_violations(graph const& solved, guard_arcs const& found_arcs, std::vector<diagnostic>& found)
 {
-    for (std::size_t counted = 0; counted < found_arcs.self_loop_count; ++counted)
-    {
-        found.push_back(make_diagnostic(diagnostic_kind::holed_unculled_self_loop, holed_self_loop_sentence));
-    }
-    arc_union joined = make_arc_union(solved.nodes.size());
-    for (guard_arc const& arc : found_arcs.arcs)
-    {
-        join_arc_ends(joined, arc.ends);
-    }
-    std::ptrdiff_t node_count = 0;
-    std::ptrdiff_t components = 0;
-    for (std::size_t slot = 0; slot < joined.parents.size(); ++slot)
-    {
-        bool const is_root = joined.touched[slot] && to_node_slot(joined.parents[slot]) == slot;
-        node_count += joined.touched[slot] ? 1 : 0;
-        components += is_root ? 1 : 0;
-    }
+    found.insert(found.end(), found_arcs.self_loop_count,
+                 make_diagnostic(diagnostic_kind::holed_unculled_self_loop, holed_self_loop_sentence));
+    arc_union const joined = join_arcs(solved, found_arcs.arcs);
+    std::ptrdiff_t const components = count_components(joined);
     if (components != 1)
     {
         found.push_back(make_diagnostic(diagnostic_kind::holed_topology_violation, holed_components_sentence));
     }
-    std::ptrdiff_t const cycle_rank = std::ssize(found_arcs.arcs) - node_count + components;
+    std::ptrdiff_t const cycle_rank = std::ssize(found_arcs.arcs) - count_union_nodes(joined) + components;
     std::ptrdiff_t const hole_count = std::ssize(solved.loops) - 1;
     if (cycle_rank != hole_count)
     {
@@ -265,6 +266,32 @@ void join_arc_ends(arc_union& joined, std::array<node_id, 2> ends)
     joined.parents[to_node_slot(low_root)] = high_root;
 }
 
+arc_union join_arcs(graph const& solved, std::span<guard_arc const> arcs)
+{
+    arc_union joined = make_arc_union(solved.nodes.size());
+    for (guard_arc const& arc : arcs)
+    {
+        join_arc_ends(joined, arc.ends);
+    }
+    return joined;
+}
+
+std::ptrdiff_t count_union_nodes(arc_union const& joined)
+{
+    return std::ranges::count(joined.touched, true);
+}
+
+std::ptrdiff_t count_components(arc_union const& joined)
+{
+    std::ptrdiff_t components = 0;
+    for (std::size_t slot = 0; slot < joined.parents.size(); ++slot)
+    {
+        bool const is_root = joined.touched[slot] && to_node_slot(joined.parents[slot]) == slot;
+        components += is_root ? 1 : 0;
+    }
+    return components;
+}
+
 // A source with no target still counts its walls (DIFF-32).
 node_walls find_walls_at_nodes(graph const& solved)
 {
@@ -292,13 +319,9 @@ node_walls find_walls_at_nodes(graph const& solved)
 void add_node_walls(node_walls& walls_at, node_id met, interior_edge recorded)
 {
     std::vector<exterior_id>& walls = walls_at[to_node_slot(met)];
-    for (exterior_id const wall :
-         {to_exterior_id(recorded.clockwise_parent.value), to_exterior_id(recorded.widdershins_parent.value)})
+    for (exterior_id const wall : get_parent_walls(recorded))
     {
-        if (!contains_value(walls, wall))
-        {
-            walls.push_back(wall);
-        }
+        append_if_absent(walls, wall);
     }
 }
 
@@ -375,14 +398,13 @@ void add_time_order_violations(graph const& solved, node_walls const& walls_at, 
 {
     for (interior_edge const& interior : solved.interior_edges)
     {
-        edge const& recorded = get_edge(solved, interior.edge_id);
-        bool const is_skipped = interior.culled || !recorded.target || *recorded.target == recorded.source;
-        if (is_skipped)
+        std::optional<directed_ends> const directed = find_arc_edge_ends(solved, interior);
+        if (!directed)
         {
             continue;
         }
-        wall_reading const from = read_node_time(solved, walls_at, recorded.source);
-        wall_reading const to = read_node_time(solved, walls_at, *recorded.target);
+        wall_reading const from = read_node_time(solved, walls_at, (*directed)[0]);
+        wall_reading const to = read_node_time(solved, walls_at, (*directed)[1]);
         if (measure_gap_on_faster_wall(later_wall_reading{from}, earlier_wall_reading{to}) > floor.value)
         {
             found.push_back(make_diagnostic(diagnostic_kind::holed_time_order_violation, holed_time_order_sentence));
@@ -398,13 +420,12 @@ std::vector<arc_line> make_arc_lines(graph const& solved, std::span<guard_arc co
     {
         vector2 const from = get_node(solved, arc.ends[0]).position;
         vector2 const to = get_node(solved, arc.ends[1]).position;
-        double const along_x = to.x - from.x;
-        double const along_y = to.y - from.y;
-        double const length = compute_hypotenuse_slow(along_x, along_y);
+        vector2 const along = subtract(to, from);
+        double const length = compute_hypotenuse_slow(along.x, along.y);
         if (length > floor.value)
         {
             lines.push_back(arc_line{.ends = segment{.start = segment_start{from}, .end = segment_end{to}},
-                                     .unit = vector2{.x = along_x / length, .y = along_y / length}});
+                                     .unit = vector2{.x = along.x / length, .y = along.y / length}});
         }
     }
     return lines;
@@ -412,9 +433,7 @@ std::vector<arc_line> make_arc_lines(graph const& solved, std::span<guard_arc co
 
 double measure_across(arc_line line, vector2 point)
 {
-    vector2 const from = line.ends.start.value;
-    vector2 const unit = line.unit;
-    return (point.x - from.x) * unit.y - (point.y - from.y) * unit.x;
+    return cross(subtract(point, line.ends.start.value), line.unit);
 }
 
 bool is_separated(std::array<double, 2> across, perceptual_floor_length floor)

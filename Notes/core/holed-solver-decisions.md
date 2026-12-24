@@ -389,16 +389,17 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 36. **Its findings are pushed after `unresolved_edges`, only where no diagnostic yet blocks and an interior edge
     exists**, and `complete` is read after them (node 7 41, 42). The guard changes nothing in the graph.
 37. **An arc is a node pair joined by a non-culled interior edge with a target other than its source, kept in
-    first-seen order with its lowest edge id and its set of wall pairs.** A non-culled self-loop is one informational
-    `holed_unculled_self_loop` each, in interior-edge order.
+    first-seen order with its set of wall pairs**; upstream's lowest edge id names an arc only in a detail, so none is
+    kept (SSC.D560). A non-culled self-loop is one informational `holed_unculled_self_loop` each, in interior-edge
+    order.
 38. **The findings are ordered: self-loops, components other than one, a cycle rank other than the hole count, each arc
     with more than one wall pair, equal time by node, time order by edge, then planarity by pair.**
 39. **A gap on the faster wall is `(later.distance * earlier.weight - earlier.distance * later.weight) /
     minimum(later.weight, earlier.weight)`, positive where `later` is the later.** Worked: later (3, 1) against earlier
     (1, 2), times 3 and 0.5, gives `(6 - 1) / 1 = 5`; exchanged it gives -5.
 40. **Equal time takes each interior node in ascending id with the walls that are parents of its non-culled incident
-    edges (a source with no target still counting, DIFF-32), and reports its largest gap over every ordered pair where
-    one exceeds the floor**, the first kept on a tie. Time order reads each node at its least wall, an exterior node or
+    edges (a source with no target still counting, DIFF-32), and reports the node, with no number, where some ordered
+    pair's gap exceeds the floor** (SSC.D560). Time order reads each node at its least wall, an exterior node or
     one with no wall at `(0, 1)`, and reports an edge whose gap from source to target exceeds the floor.
 41. **Planarity compares every pair of arcs longer than the floor by `compute_hypotenuse_slow`**, each side's signed
     distance from the other's line being `(p.x - from.x) * uy - (p.y - from.y) * ux`; a pair crosses where each arc's
