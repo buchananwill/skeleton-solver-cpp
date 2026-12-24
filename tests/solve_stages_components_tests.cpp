@@ -87,8 +87,8 @@ void add_component_rows()
     add_test("skeleton.solve_stages.components.order_follows_rings", check_order_follows_rings);
 }
 
-// The square of walls 0 to 3, wall 0 of weight 0.5 running (0, 1) from node 0 at (0, 0), and wall 2 running (0, -1);
-// bisector 4 is newborn's stand-in and 5 an older one, both from a node at (2, 0) with basis (1, 0) and clockwise
+// The square of walls 0 to 3, wall 0 of weight 0.5 running (0, 1) from node 0 at (0, 0), and wall 2 running (0, -1).
+// Bisector 4 is newborn's stand-in and 5 an older one, both from a node at (2, 0) with basis (1, 0) and clockwise
 // parent wall 0, and 6 leaves node 0 along (0, 1) between walls 0 and 2.
 solver_state make_vertex_state()
 {
@@ -319,12 +319,12 @@ void check_least_area_container()
     solver_state state = make_component_state();
     wavefront_ring const inner =
         add_newborn_ring(state, make_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
-    wavefront_ring const large =
+    wavefront_ring const larger =
         add_newborn_ring(state, make_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
-    wavefront_ring const small =
+    wavefront_ring const smaller =
         add_newborn_ring(state, make_rectangle(point(1, 1), point(3, 3), corner_order::clockwise), 0);
     expect_components(
-        state, {inner, large, small},
+        state, {inner, larger, smaller},
         {{.outer = {12, 13, 14, 15}, .inner = {}}, {.outer = {16, 17, 18, 19}, .inner = {{8, 9, 10, 11}}}});
 }
 

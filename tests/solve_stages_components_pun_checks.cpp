@@ -1,6 +1,5 @@
 #include "pun_check.h"
 #include "ring_components.h"
-#include "solver_state.h"
 #include "wavefront_member.h"
 
 #include <vector>

@@ -2,7 +2,6 @@
 
 #include "ring_components.h"
 
-#include "arrival.h"
 #include "arrivals.h"
 #include "edge_queries.h"
 #include "fusion_probe.h"
@@ -181,7 +180,8 @@ bool is_beside_polygon(vector2 witness, std::span<vector2 const> polygon, percep
 {
     for (std::size_t index = 0; index < polygon.size(); ++index)
     {
-        if (compute_distance_to_segment(witness, get_ring_edge(polygon, index)) < floor.value)
+        segment const edge = get_ring_edge(polygon, index);
+        if (compute_distance_to_segment(witness, edge) < floor.value)
         {
             return true;
         }
@@ -221,7 +221,7 @@ find_ring_components(solver_state const& state, std::span<wavefront_ring const> 
     {
         return std::get<step_failure_kind>(placing);
     }
-    std::vector<placed_ring> const& placed = std::get<std::vector<placed_ring>>(placing);
+    auto const& placed = std::get<std::vector<placed_ring>>(placing);
     std::vector<placed_ring> const outers = find_outer_rings(placed);
     std::vector<std::size_t> const founders = find_founders(rings, outers);
     std::vector<ring_component> components;
