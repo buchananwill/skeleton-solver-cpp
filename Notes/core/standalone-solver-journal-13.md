@@ -238,6 +238,11 @@ spent worktrees (SSC.D265).
   `if(SDL_SYSTEM_ICONV)`, so a new configure skips both while an old cache keeps them. The viewer reaches neither
   through SDL, and the solver's bits do not depend on SDL, so this is accepted and stated, not worked around; a new
   build directory makes the verified configuration the one a fresh clone gets.
+- **548. The port merges into the arc branch at efd5fb1, after the two fix branches merged into it at 4382c1e, and one
+  verifier closes efd5fb1 on `check`, `verify all`, `viewer check` and `tooling` in the main checkout.** `verify all` is
+  the tier because the port changes presets and toolchain pins; `tooling` because the waivers and the pinned SDL option
+  list are Python under test; `viewer check` from the main checkout's first build directory meets SSC.D547. The record
+  at b1f3d9b (SSC.F154) is the baseline, and `check` must now PASS.
 
 ## Findings
 
