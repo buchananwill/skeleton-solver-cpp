@@ -51,13 +51,18 @@ inline constexpr std::string_view holed_planarity_sentence =
 using arc_walls = std::array<exterior_id, 2>;             // the lower wall, then the higher
 using arc_key = std::array<int, 2>;                       // the arc's ends' ids, the lower first
 using node_walls = std::vector<std::vector<exterior_id>>; // by node id, distinct; empty where no interior edge meets
-using node_roots = std::vector<std::optional<node_id>>;   // by node id, the parent of each node an arc touches
 
 struct guard_arc // Arc
 {
     std::array<node_id, 2> ends;  // the lower id, then the higher
     std::vector<arc_walls> walls; // each record's, distinct, in first-seen order
     edge_id lowest_edge;          // the lowest interior edge id recording it
+};
+
+struct arc_union // by node id; a node no arc touches stays its own parent and is counted nowhere
+{
+    std::vector<node_id> parents;
+    std::vector<bool> touched;
 };
 
 struct arc_line // one of `segments` in planarityViolations, less its length
@@ -77,8 +82,9 @@ template <typename Id>
 [[nodiscard]] guard_arcs find_guard_arcs(graph const& solved); // arcsOf
 void add_arc_record(guard_arc& arc, interior_edge recorded);
 void add_topology_violations(graph const& solved, guard_arcs const& found_arcs, std::vector<diagnostic>& found);
-[[nodiscard]] node_id find_arc_root(node_roots& parents, node_id start);
-void join_arc_ends(node_roots& parents, std::array<node_id, 2> ends);
+[[nodiscard]] arc_union make_arc_union(std::size_t node_count);
+[[nodiscard]] node_id find_arc_root(arc_union& joined, node_id start);
+void join_arc_ends(arc_union& joined, std::array<node_id, 2> ends);
 [[nodiscard]] node_walls find_walls_at_nodes(graph const& solved); // wallsAtNodes
 void add_node_walls(node_walls& walls_at, node_id met, interior_edge recorded);
 [[nodiscard]] wall_reading read_wall(graph const& solved, node_id at, exterior_id wall); // arrivalAt
@@ -191,17 +197,17 @@ void add_topology_violations(graph const& solved, guard_arcs const& found_arcs, 
     {
         found.push_back(make_diagnostic(diagnostic_kind::holed_unculled_self_loop, holed_self_loop_sentence));
     }
-    node_roots parents(solved.nodes.size());
+    arc_union joined = make_arc_union(solved.nodes.size());
     for (guard_arc const& arc : found_arcs.arcs)
     {
-        join_arc_ends(parents, arc.ends);
+        join_arc_ends(joined, arc.ends);
     }
-    std::ptrdiff_t const node_count =
-        std::ranges::count_if(parents, [](std::optional<node_id> parent) { return parent.has_value(); });
+    std::ptrdiff_t node_count = 0;
     std::ptrdiff_t components = 0;
-    for (std::size_t slot = 0; slot < parents.size(); ++slot)
+    for (std::size_t slot = 0; slot < joined.parents.size(); ++slot)
     {
-        bool const is_root = parents[slot] && parents[slot]->value == static_cast<int>(slot);
+        bool const is_root = joined.touched[slot] && to_node_slot(joined.parents[slot]) == slot;
+        node_count += joined.touched[slot] ? 1 : 0;
         components += is_root ? 1 : 0;
     }
     if (components != 1)
@@ -223,35 +229,40 @@ void add_topology_violations(graph const& solved, guard_arcs const& found_arcs, 
     }
 }
 
+arc_union make_arc_union(std::size_t node_count)
+{
+    arc_union made{.parents = {}, .touched = std::vector<bool>(node_count, false)};
+    for (std::size_t slot = 0; slot < node_count; ++slot)
+    {
+        made.parents.push_back(node_id{static_cast<int>(slot)});
+    }
+    return made;
+}
+
 // Each step climbs one parent, and a chain of parents is no longer than the nodes it holds.
-node_id find_arc_root(node_roots& parents, node_id start)
+node_id find_arc_root(arc_union& joined, node_id start)
 {
     node_id root = start;
-    for (std::size_t climbed = 0; climbed < parents.size(); ++climbed)
+    for (std::size_t climbed = 0; climbed < joined.parents.size(); ++climbed)
     {
-        node_id const parent = *parents[to_node_slot(root)];
+        node_id const parent = joined.parents[to_node_slot(root)];
         if (parent == root)
         {
             break;
         }
         root = parent;
     }
-    parents[to_node_slot(start)] = root;
+    joined.parents[to_node_slot(start)] = root;
     return root;
 }
 
-void join_arc_ends(node_roots& parents, std::array<node_id, 2> ends)
+void join_arc_ends(arc_union& joined, std::array<node_id, 2> ends)
 {
-    for (node_id const end : ends)
-    {
-        if (!parents[to_node_slot(end)])
-        {
-            parents[to_node_slot(end)] = end;
-        }
-    }
-    node_id const low_root = find_arc_root(parents, ends[0]);
-    node_id const high_root = find_arc_root(parents, ends[1]);
-    parents[to_node_slot(low_root)] = high_root;
+    joined.touched[to_node_slot(ends[0])] = true;
+    joined.touched[to_node_slot(ends[1])] = true;
+    node_id const low_root = find_arc_root(joined, ends[0]);
+    node_id const high_root = find_arc_root(joined, ends[1]);
+    joined.parents[to_node_slot(low_root)] = high_root;
 }
 
 // A source with no target still counts its walls (DIFF-32).

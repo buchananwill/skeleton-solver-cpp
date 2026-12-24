@@ -21,7 +21,6 @@
 #include <cstddef>
 #include <iterator>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace skeleton_solver_tests::detail

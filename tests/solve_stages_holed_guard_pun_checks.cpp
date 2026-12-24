@@ -1,8 +1,6 @@
 #include "holed_guard.h"
 #include "pun_check.h"
 
-#include <skeleton_solver/diagnostic.h>
-#include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/graph.h>
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::wall_reading, distance, weight);
