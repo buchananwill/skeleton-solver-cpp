@@ -287,6 +287,11 @@ spent worktrees (SSC.D265).
   `viewer check`, and `CLAUDE.md`'s two rows go to the user with the wording drafted at its merge. Five points need the
   Windows run: `gate.run`'s verdict, `check_cited_rows` reading the snapshot, `compile_entry`'s MSVC path,
   `prove_wrong_hash`'s words on Visual Studio's CMake, and the snapshot's inner `verify all`.
+- **579. The solver audit fixes' review is ruled: the unconfirmed F1, no row with a first newborn's source away from the
+  seed in `flat_ring_closing.cpp`, is upheld and goes to the reviser, who may rebut it if both arms cannot differ; every
+  other finding of both reports stands, F1's three-way split of `solve_stages_flat_rings_tests.cpp` among them.** The
+  safety reviewer's hand traces confirm each new row answers its audit finding and could fail, and F9's NaN ring of four
+  reads as a crossing in upstream too.
 
 ## Findings
 
