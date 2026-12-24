@@ -53,6 +53,8 @@ void add_third_front_facing_rows();
 void add_third_front_find_rows();
 void add_third_front_bear_rows();
 void add_layer_refusal_rows();
+void add_flat_ring_rows();
+void add_flat_ring_close_rows();
 void add_layer_rows();
 void add_driver_solve_rows();
 void add_driver_step_rows();

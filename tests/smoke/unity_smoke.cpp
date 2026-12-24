@@ -83,6 +83,8 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "event_order.cpp"
 #include "event_precedence.cpp"
 #include "exterior_graph.cpp"
+#include "flat_ring_closing.cpp"
+#include "flat_rings.cpp"
 #include "fp_environment.cpp"
 #include "geometry_checks.cpp"
 #include "geometry_environment.cpp"
