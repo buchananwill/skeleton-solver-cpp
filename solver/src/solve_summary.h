@@ -1,14 +1,13 @@
 #pragma once
 
 #include "skeleton_solver/diagnostic.h"
-#include "skeleton_solver/floor_lengths.h"
 #include "skeleton_solver/strong_value.h"
 #include "step_failure.h"
 
 #include <span>
 #include <vector>
 
-// solve-entry.ts summarise and its push helpers, and verifySolvedGraph's holed branch.
+// solve-entry.ts summarise and its push helpers.
 namespace skeleton_solver
 {
 struct graph;
@@ -29,8 +28,6 @@ struct solve_reports
     holed_reports holed;
 };
 
-// The holed guard's findings on a unit-space graph of more than one loop, and none on a graph of one loop.
-[[nodiscard]] holed_reports find_holed_reports(graph const& solved, perceptual_floor_length floor);
 // The result's diagnostics in their order: `unresolved_edges` where an interior edge has no target, and the holed
 // findings last, only on a solve that would otherwise be complete.
 [[nodiscard]] std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& solved);

@@ -21,9 +21,12 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::diagnostic;
 using skeleton_solver::diagnostic_kind;
 using skeleton_solver::graph;
+using skeleton_solver::detail::boundary_reports;
+using skeleton_solver::detail::causality_reports;
 using skeleton_solver::detail::holed_reports;
 using skeleton_solver::detail::make_diagnostic;
 using skeleton_solver::detail::solve_reports;
+using skeleton_solver::detail::solver_reports;
 using skeleton_solver::detail::step_failure_kind;
 
 void check_gathered_order();
@@ -31,13 +34,14 @@ void check_resolved_graph_has_no_unresolved_report();
 void check_completeness();
 void check_findings_follow_every_report();
 void check_gathered_kinds(solve_reports reports, graph const& solved, std::vector<diagnostic_kind> const& expected);
-void check_complete_read_after_the_findings();
+void check_complete_reads_the_findings();
 void check_complete_beside_an_unculled_self_loop();
 [[nodiscard]] graph make_graph_with_one_bisector();
 [[nodiscard]] graph make_resolved_graph();
 [[nodiscard]] holed_reports make_holed_findings();
 [[nodiscard]] solve_reports make_reports_with_findings(std::vector<step_failure_kind> failures,
                                                        std::vector<diagnostic> solver);
+[[nodiscard]] solve_reports make_informing_reports(std::vector<step_failure_kind> failures, holed_reports holed);
 
 void add_summary_rows()
 {
@@ -66,8 +70,7 @@ void add_summary_rows()
     });
     add_test("skeleton.solve_stages.holed_guard.nothing_pushed_with_no_interior_edge",
              [] { check_gathered_kinds(make_reports_with_findings({}, {}), graph{}, {}); });
-    add_test("skeleton.solve_stages.holed_guard.complete_read_after_the_findings",
-             check_complete_read_after_the_findings);
+    add_test("skeleton.solve_stages.holed_guard.complete_reads_the_findings", check_complete_reads_the_findings);
     add_test("skeleton.solve_stages.holed_guard.complete_beside_an_unculled_self_loop",
              check_complete_beside_an_unculled_self_loop);
 }
@@ -98,22 +101,28 @@ solve_reports make_reports_with_findings(std::vector<step_failure_kind> failures
     return solve_reports{
         .boundary = {},
         .failures = std::move(failures),
-        .solver = skeleton_solver::detail::solver_reports{std::move(solver)},
+        .solver = solver_reports{std::move(solver)},
         .causality = {},
         .holed = make_holed_findings(),
+    };
+}
+
+// One report from each stage that has only informing ones to give, beside the given failures and findings.
+solve_reports make_informing_reports(std::vector<step_failure_kind> failures, holed_reports holed)
+{
+    return solve_reports{
+        .boundary = boundary_reports{{make_diagnostic(diagnostic_kind::winding_normalised, {})}},
+        .failures = std::move(failures),
+        .solver = solver_reports{{make_diagnostic(diagnostic_kind::coaxial_completion, {})}},
+        .causality = causality_reports{{make_diagnostic(diagnostic_kind::causality_violation, {})}},
+        .holed = std::move(holed),
     };
 }
 
 void check_gathered_order()
 {
     std::vector<diagnostic> const gathered = skeleton_solver::detail::gather_diagnostics(
-        {.boundary =
-             skeleton_solver::detail::boundary_reports{{make_diagnostic(diagnostic_kind::winding_normalised, {})}},
-         .failures = {step_failure_kind::no_pair_event, step_failure_kind::step_limit_reached},
-         .solver = skeleton_solver::detail::solver_reports{{make_diagnostic(diagnostic_kind::coaxial_completion, {})}},
-         .causality =
-             skeleton_solver::detail::causality_reports{{make_diagnostic(diagnostic_kind::causality_violation, {})}},
-         .holed = holed_reports{{make_diagnostic(diagnostic_kind::holed_topology_violation, {})}}},
+        make_informing_reports({step_failure_kind::no_pair_event, step_failure_kind::step_limit_reached}, {}),
         make_graph_with_one_bisector());
     ASSERT_EQ(list_kinds(gathered),
               (std::vector<diagnostic_kind>{diagnostic_kind::winding_normalised, diagnostic_kind::step_failure,
@@ -144,17 +153,10 @@ void check_completeness()
 // Only informing reports precede the findings, so they are pushed, after all of them.
 void check_findings_follow_every_report()
 {
-    check_gathered_kinds(
-        {.boundary =
-             skeleton_solver::detail::boundary_reports{{make_diagnostic(diagnostic_kind::winding_normalised, {})}},
-         .failures = {},
-         .solver = skeleton_solver::detail::solver_reports{{make_diagnostic(diagnostic_kind::coaxial_completion, {})}},
-         .causality =
-             skeleton_solver::detail::causality_reports{{make_diagnostic(diagnostic_kind::causality_violation, {})}},
-         .holed = make_holed_findings()},
-        make_resolved_graph(),
-        {diagnostic_kind::winding_normalised, diagnostic_kind::coaxial_completion, diagnostic_kind::causality_violation,
-         diagnostic_kind::holed_unculled_self_loop, diagnostic_kind::holed_topology_violation});
+    check_gathered_kinds(make_informing_reports({}, make_holed_findings()), make_resolved_graph(),
+                         {diagnostic_kind::winding_normalised, diagnostic_kind::coaxial_completion,
+                          diagnostic_kind::causality_violation, diagnostic_kind::holed_unculled_self_loop,
+                          diagnostic_kind::holed_topology_violation});
 }
 
 void check_gathered_kinds(solve_reports reports, graph const& solved, std::vector<diagnostic_kind> const& expected)
@@ -162,28 +164,18 @@ void check_gathered_kinds(solve_reports reports, graph const& solved, std::vecto
     EXPECT_EQ(list_kinds(skeleton_solver::detail::gather_diagnostics(std::move(reports), solved)), expected);
 }
 
-// The same solve is complete with no finding, so the guard's finding alone makes it incomplete.
-void check_complete_read_after_the_findings()
+// solve_prepared's own order, `complete` read after the push, has no row: ISSUE-holed-guard-order-unshown.
+void check_complete_reads_the_findings()
 {
     graph const solved = make_resolved_graph();
-    std::vector<diagnostic> const clean = skeleton_solver::detail::gather_diagnostics({}, solved);
-    std::vector<diagnostic> const found =
-        skeleton_solver::detail::gather_diagnostics(make_reports_with_findings({}, {}), solved);
-    EXPECT_TRUE(skeleton_solver::detail::is_complete(clean, solved));
-    EXPECT_FALSE(skeleton_solver::detail::is_complete(found, solved));
+    holed_reports const findings = make_holed_findings();
+    EXPECT_TRUE(skeleton_solver::detail::is_complete({}, solved));
+    EXPECT_FALSE(skeleton_solver::detail::is_complete(findings.value, solved));
 }
 
 void check_complete_beside_an_unculled_self_loop()
 {
-    graph const solved = make_resolved_graph();
-    std::vector<diagnostic> const gathered = skeleton_solver::detail::gather_diagnostics(
-        {.boundary = {},
-         .failures = {},
-         .solver = {},
-         .causality = {},
-         .holed = holed_reports{{make_diagnostic(diagnostic_kind::holed_unculled_self_loop, {})}}},
-        solved);
-    EXPECT_EQ(list_kinds(gathered), (std::vector<diagnostic_kind>{diagnostic_kind::holed_unculled_self_loop}));
-    EXPECT_TRUE(skeleton_solver::detail::is_complete(gathered, solved));
+    std::array<diagnostic, 1> const self_loop{make_diagnostic(diagnostic_kind::holed_unculled_self_loop, {})};
+    EXPECT_TRUE(skeleton_solver::detail::is_complete(self_loop, make_resolved_graph()));
 }
 }

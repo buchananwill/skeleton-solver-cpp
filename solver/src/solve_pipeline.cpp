@@ -6,6 +6,7 @@
 #include "boundary.h"
 #include "causality_check.h"
 #include "graph_denormalisation.h"
+#include "holed_guard.h"
 #include "public_doubles.h"
 #include "skeleton_solver/diagnostic.h"
 #include "skeleton_solver/input_refusal.h"
@@ -43,7 +44,7 @@ solve_result solve_prepared(prepared_boundary prepared, step_observer const& obs
     solver_state state = make_solver_state(prepared);
     initialise_wavefront(state);
     std::vector<step_failure_kind> failures = drive_steps(state, make_step_limit(state.graph), observer);
-    holed_reports holed = find_holed_reports(state.graph, prepared.perceptual_floor);
+    std::vector<diagnostic> holed = find_violations_if_holed(state.graph, prepared.perceptual_floor);
     denormalise_graph(state.graph, prepared.normalisation);
     std::vector<diagnostic> causality =
         find_causality_violations(state.graph, prepared.perceptual_floor, prepared.normalisation.to_unit_scale);
@@ -54,7 +55,7 @@ solve_result solve_prepared(prepared_boundary prepared, step_observer const& obs
                             .failures = std::move(failures),
                             .solver = solver_reports{std::move(state.diagnostics)},
                             .causality = causality_reports{std::move(causality)},
-                            .holed = std::move(holed)},
+                            .holed = holed_reports{std::move(holed)}},
                            state.graph);
     bool const complete = is_complete(diagnostics, state.graph);
     return solve_result{.graph = std::move(state.graph),

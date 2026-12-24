@@ -81,6 +81,8 @@ date: 2026-12-17
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
+- [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in
+  `solve_prepared` until node 8's driver branch lands.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

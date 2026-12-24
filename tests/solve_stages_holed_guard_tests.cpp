@@ -5,7 +5,6 @@
 #include "holed_guard.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
-#include "solve_summary.h"
 #include "solver_state.h"
 #include "test_registry.h"
 
@@ -13,6 +12,10 @@
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/floor_lengths.h>
 #include <skeleton_solver/graph.h>
+#include <skeleton_solver/hole.h>
+#include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/solve_skeleton_stepped.h>
+#include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
@@ -23,6 +26,7 @@
 #include <cstddef>
 #include <iterator>
 #include <span>
+#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -38,7 +42,6 @@ using skeleton_solver::vector2;
 using skeleton_solver::widdershins_parent_id;
 using skeleton_solver::detail::earlier_wall_reading;
 using skeleton_solver::detail::edge_weight;
-using skeleton_solver::detail::holed_reports;
 using skeleton_solver::detail::later_wall_reading;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
@@ -84,6 +87,7 @@ void cull_guard_edge(solver_state& state, edge_id culled);
 [[nodiscard]] std::vector<guard_edge> make_crossing_diagonal_edges();
 [[nodiscard]] solver_state make_crossing_diagonals_state();
 [[nodiscard]] solver_state make_one_loop_crossing_state();
+[[nodiscard]] solver_state make_no_loop_crossing_state();
 [[nodiscard]] solver_state make_thin_crossing_state();
 [[nodiscard]] solver_state make_two_hole_state();
 [[nodiscard]] solver_state make_node_eight_off_state();
@@ -117,9 +121,9 @@ void check_gaps_at_a_nan_node_report_nothing();
 void check_gap(later_wall_reading later, earlier_wall_reading earlier, double expected);
 void check_gap_nan();
 void check_findings_in_decision_order();
-void check_no_guard_on_one_loop();
-void check_guard_reads_more_than_one_loop();
-void check_guard_reads_the_given_floor();
+void check_no_guard_under_two_loops(solver_state const& state);
+void check_gated_kinds(solver_state const& state, perceptual_floor_length floor,
+                       std::vector<diagnostic_kind> const& expected);
 void check_guard_leaves_the_graph_unchanged();
 
 void add_holed_guard_rows()
@@ -193,9 +197,15 @@ void add_holed_guard_rows()
              [] { check_gap(make_later(1, edge_weight{0.5}), make_earlier(1, edge_weight{2}), 3); });
     add_test("skeleton.solve_stages.holed_guard.gap_nan", check_gap_nan);
     add_test("skeleton.solve_stages.holed_guard.findings_in_decision_order", check_findings_in_decision_order);
-    add_test("skeleton.solve_stages.holed_guard.no_guard_on_one_loop", check_no_guard_on_one_loop);
-    add_test("skeleton.solve_stages.holed_guard.guard_reads_more_than_one_loop", check_guard_reads_more_than_one_loop);
-    add_test("skeleton.solve_stages.holed_guard.guard_reads_the_given_floor", check_guard_reads_the_given_floor);
+    add_test("skeleton.solve_stages.holed_guard.no_guard_on_one_loop",
+             [] { check_no_guard_under_two_loops(make_one_loop_crossing_state()); });
+    add_test("skeleton.solve_stages.holed_guard.no_guard_on_no_loop",
+             [] { check_no_guard_under_two_loops(make_no_loop_crossing_state()); });
+    add_test("skeleton.solve_stages.holed_guard.guard_reads_more_than_one_loop", [] {
+        check_gated_kinds(make_crossing_diagonals_state(), guard_floor, {diagnostic_kind::holed_planarity_violation});
+    });
+    add_test("skeleton.solve_stages.holed_guard.guard_reads_the_given_floor",
+             [] { check_gated_kinds(make_crossing_diagonals_state(), perceptual_floor_length{crossing_across}, {}); });
     add_test("skeleton.solve_stages.holed_guard.guard_leaves_the_graph_unchanged",
              check_guard_leaves_the_graph_unchanged);
 }
@@ -372,6 +382,14 @@ solver_state make_crossing_diagonals_state()
 solver_state make_one_loop_crossing_state()
 {
     return make_guard_state(make_square_boundary(), {}, make_crossing_diagonal_edges());
+}
+
+// The same graph with no loop recorded, which the guard reads as -1 holes.
+solver_state make_no_loop_crossing_state()
+{
+    solver_state state = make_one_loop_crossing_state();
+    state.graph.loops.clear();
+    return state;
 }
 
 // Outline corners 0 and 2 end a long arc, and corners 1 and 3 an arc 5.0e-17 long, whose ends lie 5.55e-17 from the
@@ -654,37 +672,30 @@ void check_findings_in_decision_order()
 }
 
 // The guard itself has findings on this graph, so only the count of loops keeps them out.
-void check_no_guard_on_one_loop()
+void check_no_guard_under_two_loops(solver_state const& state)
 {
-    solver_state const state = make_one_loop_crossing_state();
     EXPECT_EQ(find_guard_kinds(state, guard_floor),
               (std::vector<diagnostic_kind>{diagnostic_kind::holed_topology_violation,
                                             diagnostic_kind::holed_planarity_violation}));
-    EXPECT_TRUE(skeleton_solver::detail::find_holed_reports(state.graph, guard_floor).value.empty());
+    check_gated_kinds(state, guard_floor, {});
 }
 
-void check_guard_reads_more_than_one_loop()
+void check_gated_kinds(solver_state const& state, perceptual_floor_length floor,
+                       std::vector<diagnostic_kind> const& expected)
 {
-    solver_state const state = make_crossing_diagonals_state();
-    holed_reports const found = skeleton_solver::detail::find_holed_reports(state.graph, guard_floor);
-    EXPECT_EQ(list_kinds(found.value), (std::vector<diagnostic_kind>{diagnostic_kind::holed_planarity_violation}));
+    EXPECT_EQ(list_kinds(skeleton_solver::detail::find_violations_if_holed(state.graph, floor)), expected);
 }
 
-void check_guard_reads_the_given_floor()
-{
-    solver_state const state = make_crossing_diagonals_state();
-    holed_reports const found =
-        skeleton_solver::detail::find_holed_reports(state.graph, perceptual_floor_length{crossing_across});
-    EXPECT_TRUE(found.value.empty());
-}
-
-// The graph has findings, so the guard has read all of it.
+// The solve's last snapshot is taken before the guard reads its two loops, so a guard that wrote to the graph shows.
 void check_guard_leaves_the_graph_unchanged()
 {
-    solver_state const state = make_crossing_diagonals_state();
-    skeleton_solver::graph const before = state.graph;
-    holed_reports const found = skeleton_solver::detail::find_holed_reports(state.graph, guard_floor);
-    EXPECT_FALSE(found.value.empty());
-    expect_same_graph(state.graph, before);
+    std::vector<vector2> const inner = make_square_hole();
+    std::array<skeleton_solver::hole, 1> const holes{{{.vertices = inner, .weights = {}}}};
+    skeleton_solver::stepped_solve_outcome const outcome =
+        skeleton_solver::solve_skeleton_stepped(make_holed_square_outline(), make_holed_options(holes));
+    ASSERT_TRUE(std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome));
+    skeleton_solver::stepped_solve_result const& solved = std::get<skeleton_solver::stepped_solve_result>(outcome);
+    ASSERT_FALSE(solved.snapshots.empty());
+    expect_same_graph(solved.snapshots.back(), solved.result.graph);
 }
 }
