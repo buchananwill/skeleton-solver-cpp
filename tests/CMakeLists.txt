@@ -138,15 +138,18 @@ add_executable(skeleton_solver_tests
     solve_stages_layer_links_pun_checks.cpp
     solve_stages_third_fronts_link_tests.cpp
     solve_stages_merge_states.cpp
+    solve_stages_whole_merge_states.cpp
     solve_stages_merges_runs_tests.cpp
     solve_stages_merges_bear_tests.cpp
     solve_stages_merges_whole_tests.cpp
     solve_stages_merges_pun_checks.cpp
     solve_stages_cross_rings_runs_tests.cpp
+    solve_stages_cross_rings_whole_tests.cpp
     solve_stages_cross_rings_pun_checks.cpp
     solve_stages_third_fronts_facing_tests.cpp
     solve_stages_third_fronts_find_tests.cpp
     solve_stages_third_fronts_bear_tests.cpp
+    solve_stages_third_fronts_attach_tests.cpp
     solve_stages_third_fronts_pun_checks.cpp
     solve_stages_layer_refusals_tests.cpp
     solve_stages_layer_refusals_pun_checks.cpp
