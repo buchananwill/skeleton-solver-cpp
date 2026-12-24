@@ -220,6 +220,19 @@ spent worktrees (SSC.D265).
   F6, on the row that repeats `solve_prepared`'s gather then `is_complete`, is upheld and goes to the reviser, who may
   rebut it.** Every other finding of both cycle-1 reports stands as reported, including that the gap at
   `solve_prepared`'s own order needs a named home.
+- **572. The audit over 81670de..edec000 (SSC.D566, SSC.D568) is in, and every finding of both reports is upheld: 10 on
+  the solver and its tests, 17 on the tooling and demo. Both go to fresh implementers on `fix/audit-s14-solver` and
+  `fix/audit-s14-tooling`, and wave 2 merges into the arc branch only after their fixes.** The Opus requirement was not
+  met or confirmable on this harness, and the user decides whether an Opus run is owed before a merge to main.
+  - Solver: no memory-safety, lifetime or arithmetic defect and no divergence from the TypeScript, by reading with
+    nothing built or run. All ten are test gaps: nine of coverage, largest on H6's flat rings, and one vacuous assertion
+    in `expect_components_refused`.
+  - Tooling's two unconfirmed findings are upheld: F10, a gate proof whose `hash` word matches any output, should
+    require CMake's mismatch words (SF.R17); F17, that Linux tooling tests need Node at `/usr/local/bin/node`, which
+    linux-workspace 9's list of host tools omits, so that exit fails on a host providing only what the spec names.
+  - Not reached, as each report states: nothing was executed; older helpers the new units call were taken as ported;
+    several tooling test files had only a scan, and waiver reasons were checked in part. The reports stay in Saved/
+    under the audit worktrees, and are copied out before those are retired (SSC.D265).
 
 ## Findings
 
