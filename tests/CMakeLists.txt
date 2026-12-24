@@ -141,7 +141,9 @@ add_executable(skeleton_solver_tests
     solve_stages_merges_bear_tests.cpp
     solve_stages_merges_whole_tests.cpp
     solve_stages_merges_pun_checks.cpp
+    solve_stages_flat_ring_states.cpp
     solve_stages_flat_rings_tests.cpp
+    solve_stages_flat_rings_close_tests.cpp
     solve_stages_flat_rings_pun_checks.cpp
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
