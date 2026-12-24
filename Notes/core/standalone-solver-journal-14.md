@@ -509,3 +509,9 @@ spent worktrees (SSC.D265).
     and no shape's kind turned in 12 views. Limits: a waist overlapping by 1.00 floors to within rounding turns between
     two refusing kinds, 531 and 514 views; and notch tips translated by 1e6 have no exact contact to read, 134 refused
     and 66 following upstream of 200. This library's solver has not run any of these.
+- **F168. Node 8's second wave, H9 to H11 with the solver audit's test fixes, passes `verify` on Linux at a65edf0:
+  `check` 0 findings; `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma` each 12,131 passed and exactly the
+  manifest's 59 known reds by name; parity 849 equal and 1 excused of 850 with 357 awaiting; pictures PASS.** (the
+  verifier's record at a65edf0, Saved/verify/node8-wave2-r2/ in the wave's worktree, checked by the lead, 2026-12-24) It
+  adds 84 rows and removes 2, both intended: the planted holed family row split in three, and H9's retired cross-ring
+  refusal row. All 84 new rows passed on their first run. No solve reaches this code before H13.
