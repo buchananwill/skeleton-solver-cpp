@@ -35,6 +35,11 @@ std::vector<diagnostic> gather_diagnostics(solve_reports reports, graph const& s
     {
         gathered.push_back(make_diagnostic(diagnostic_kind::unresolved_edges, unresolved_edges_sentence));
     }
+    bool const would_otherwise_be_complete = is_complete(gathered, solved);
+    if (would_otherwise_be_complete)
+    {
+        std::ranges::move(reports.holed.value, std::back_inserter(gathered));
+    }
     return gathered;
 }
 

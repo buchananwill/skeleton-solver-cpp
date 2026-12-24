@@ -418,8 +418,12 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
      pushed.
 2. **Files.** [solve_pipeline.cpp](../../solver/src/solve_pipeline.cpp),
    [solve_summary.h](../../solver/src/solve_summary.h),
-   [solve_summary.cpp](../../solver/src/solve_summary.cpp), rows in `tests/solve_stages_holed_guard_tests.cpp` and
-   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp).
+   [solve_summary.cpp](../../solver/src/solve_summary.cpp), [holed_guard.h](../../solver/src/holed_guard.h),
+   [holed_guard.cpp](../../solver/src/holed_guard.cpp),
+   [solve_stages_holed_guard_pun_checks.cpp](../../tests/solve_stages_holed_guard_pun_checks.cpp), rows in
+   [solve_stages_holed_guard_pipeline_tests.cpp](../../tests/solve_stages_holed_guard_pipeline_tests.cpp) and
+   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp), and the crossing states they share in
+   [solve_stages_holed_guard_states.h](../../tests/solve_stages_holed_guard_states.h).
 3. **Uses** H7's function; `is_blocking`.
 4. **Depends on** H7. **Written alongside** H9, H10, H12.
 5. **Stage rows** (`holed_guard`): no guard on one loop; nothing pushed beside a blocker or with no interior edge; the
@@ -487,7 +491,8 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 5. **Stage rows** (`holed_driver`): a ring under three refused with nothing changed, and every other step of several
    rings reaching the
    layer, at two and three rings; one solve's rings read once (5); **scan 2072's time-order finding on its literal
-   numbers** (proof 14).
+   numbers** (proof 14), with `complete` false, which is where `solve_prepared` first shows the guard's call and
+   `complete` read after the push ([the gap](./ISSUE-holed-guard-order-unshown.md), H11's).
 6. **Questions:** [Q1](#questions), [Q2](#questions). A local parity run here is the first whole-solve evidence: see
    H14.
 
@@ -496,6 +501,9 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 1. **Delivers** proof 20 and 21: `check_case` no longer skips a holed case, `case_verdict::awaiting` goes, and the
    summary prints
    `parity <compared> equal <n> excused <n>`.
+   - Its comparison of the 29 translated and 7 guard-blocked cases is the only evidence that the guard's call stands
+     before `denormalise_graph` (node 8 35). No row shows it. With H13's row this closes
+     [the gap](./ISSUE-holed-guard-order-unshown.md), and this unit deletes that note.
 2. **Files.** [tests/parity/main.cpp](../../tests/parity/main.cpp),
    [parity_verdict.h](../../tests/parity/parity_verdict.h).
    **Outside C++:** `Scripts/test_builds.py` line 100's fake output still names `awaiting`, and `Scripts/` is moving, so

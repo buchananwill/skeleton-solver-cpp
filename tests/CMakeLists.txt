@@ -173,6 +173,7 @@ add_executable(skeleton_solver_tests
     solve_stages_ring_children_tests.cpp
     solve_stages_ring_children_pun_checks.cpp
     solve_stages_holed_guard_tests.cpp
+    solve_stages_holed_guard_pipeline_tests.cpp
     solve_stages_holed_guard_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
