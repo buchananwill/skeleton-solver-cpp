@@ -243,6 +243,11 @@ spent worktrees (SSC.D265).
   the tier because the port changes presets and toolchain pins; `tooling` because the waivers and the pinned SDL option
   list are Python under test; `viewer check` from the main checkout's first build directory meets SSC.D547. The record
   at b1f3d9b (SSC.F154) is the baseline, and `check` must now PASS.
+- **549. Node 8's first wave is dispatched: H1 to H8 and T1 of `node8-solver-units.md`, one implementer each, each on
+  its own branch `feature/node8-<unit>` in its own worktree, cut from the arc branch after SSC.F155.** E1 stays out
+  until the Linux oracle export of SSC.D528 has compared with `tests/oracle`. The drafts are written and reviewed
+  together; they build one at a time in the units table's order, H1 first, and merge into the arc branch in that order,
+  each merge resolving the shared lists' one-line conflicts.
 
 ## Findings
 
@@ -271,3 +276,9 @@ spent worktrees (SSC.D265).
     Windows run owes the complementary count.
   - `tooling` took 10 min 22 s here, against about 14 on Windows (SSC.F97). Its log carries ResourceWarnings for
     unclosed subprocess pipes, none failing.
+- **F155. The arc branch at d1720cb, the port merged with its two fixes, passes everything on Linux: `check` PASS with 0
+  findings; `verify all` PASS with all six Linux presets at 11,854 passed and exactly the manifest's 59 reds, parity 849
+  equal and 1 excused of 850 with 357 awaiting, and `pictures: PASS`; `viewer check` PASS, the viewer linking and its
+  frame check holding; `tooling` PASS, 802 tests with 98 skipped by host gates.** (the verifier's record at d1720cb,
+  Saved/verify/arc-after-port/, checked by the lead, 2026-12-24) This is the Linux verdict SSC.D542 waits on, so node
+  8's first wave may start. Builds from nothing took 40 min 56 s for `verify all`.
