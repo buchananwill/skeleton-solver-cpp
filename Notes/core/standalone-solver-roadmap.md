@@ -83,7 +83,11 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
 
 13. **Input sanitisation.** Core gains an explicit sanitiser, so that users need not write their own: dirty loops go in,
     and regions the solve accepts come out, with a report of what was repaired and where each edge came from. It is new
-    work with no upstream, and the demos gain a switch for it.
+    work with no upstream, and the demos gain a switch for it. It is also the home of the cure for an outline pinched on
+    its inside, by splitting it at the contact (SSC.D576, SSC.F163, DIFF-73), with node 14 the fallback, and that cure
+    deletes [its issue note](./ISSUE-inside-pinch-refused.md). For a loop crossing itself at a contact, which the solve
+    refuses as `ambivalent_winding_order`, solving both lobes with a warning is a policy the caller opts into here, and
+    never a default (SSC.D583).
     *Exit:* over a dirty-input corpus and fuzzed loops, every returned region passes the solve's boundary, sanitising
     twice changes nothing, and results are bit-identical on every supported platform.
 
@@ -162,7 +166,7 @@ so it cannot show nodes without one.
 | 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (implementing) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). The second wave, H9 to H11, is being written (SSC.D567). | The second wave's merge waits on the Opus audit's rulings (SSC.D568). E1 waits on the Linux oracle comparison (SSC.D528). |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The rest follows the lifted freeze (SSC.D376). |
-| 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (proposed) | Specs merged, with six questions for the user. No code. | Nodes 7, 8 and 10, by roadmap order. |
+| 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. | Node 10 to start, the self-contact door ahead of its code, and node 8 to complete (SSC.D581). |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Node 12. |
 | 14 | Hardening | None | Not started. | Node 12. |

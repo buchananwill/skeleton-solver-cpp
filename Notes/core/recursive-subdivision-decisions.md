@@ -2,7 +2,7 @@
 title: "Recursive Subdivision: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: proposed
+status: approved
 date: 2026-12-23
 part_of: [standalone-solver-roadmap.md]
 depends_on: [offsets-faces-decisions.md]
@@ -25,8 +25,8 @@ and behaviour (§2), without function bodies. [Offsets and faces](./offsets-face
 Upstream is read at the pin `6ae0121`, in `packages/core/src/straight-skeleton`: `recursive-subdivision.ts`, with
 `canonicalisation.ts`, `normalisation.ts`, `planar-geometry.ts`, `solve-entry.ts`, `step-driver.ts` and `ensureClockwise`
 of `polygon-decomposition.ts`. Nothing was run. *(interpretation)* marks this writer's reading of an approved text or of
-the TypeScript, *(inferred)* a reading not run, and *(unmeasured)* what was not tried. §5 holds the questions for a
-ruling.
+the TypeScript, *(inferred)* a reading not run, and *(unmeasured)* what was not tried. §5 records the six rulings, all
+made (SSC.D576, D577, D580, D581, D584 and D586).
 
 ## 1. Type Roster
 
@@ -318,7 +318,8 @@ struct solved_outcome
     and the proof compares by class.
 33. **`region_failed`'s `input_refusal` holds the solve's refusal as it is**, including the library's own kinds, so a
     region upstream solves and this library refuses is visible as such (DIFF-02, DIFF-03, DIFF-66, DIFF-68; §5 question
-    1).
+    1, ruled by SSC.D576). A tree records whatever is still refused as `region_failed`, and after the
+    [self-contact door](./self-contact-door-decisions.md) that leaves a contact which does not separate the outside.
 
 ### Numbers
 
@@ -346,8 +347,8 @@ struct solved_outcome
 
     | Part | Waits on |
     |---|---|
-    | the exporter's tree data | node 3's exporter and §5 question 3's answer; the upstream pin; nothing of the C++ |
-    | the C++ layer and its stage rows | geometry's `compute_max_offset`, `project_offset_wavefront` and `compute_strips` |
+    | the exporter's tree data | node 3's exporter and §5 question 3's ruling; the upstream pin; nothing of the C++ |
+    | the C++ layer and its stage rows | geometry's `compute_max_offset`, `project_offset_wavefront` and `compute_strips`; the [self-contact door](./self-contact-door-decisions.md), which lands ahead of this code (SSC.D576) |
     | the tree rows and the parity check's tree half | the C++ layer and the data |
     | the demos | the C++ layer |
     | the node's completion | node 8's landing, where the parity check's `awaiting` tree count must reach zero, and node 1's gate |
@@ -406,13 +407,13 @@ struct solved_outcome
 - Node 7's `several_rings` is narrowed by node 8, not here. The parity check's `awaiting` tree count leaves with it (proof
   24).
 
-## 5. Questions for a ruling
+## 5. Rulings
 
-| # | Question | Recommendation | Alternative |
+| # | Question | Recommendation, as ruled | Alternative, not taken |
 |---|---|---|---|
-| 1 | A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
-| 2 | A new deviation, DIFF-72: scope 47 allows no NaN or infinite public double, and upstream's node can hold them: NaN drift on a non-finite root or an area of 0, and an infinite area or bar above about 2^512. What is done? | **Refuse a non-finite root as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range`, before any node exists, and set the drift to +0 where the area is 0.** With 2^20 vertices at most, 2^500 keeps every area and perimeter in any region of that box finite. None of the corpus is near it *(inferred)*. | Keep upstream's failed root and make `drift`, `area` and `bar` optional on the node: closer in shape to upstream, with absent-value handling at every reader for inputs no one wants. |
-| 3 | How much tree data is committed, and in which form? See proof §2, "Size", for the sums. | **Per-node digests over the grid, with values for a few small trees, about 3.5 MB, agreed up to 5 MB** (7% on today's 50 MB). | Values everywhere, about 40 MB *(inferred)*, doubling the oracle; or one digest per tree, about 50 KB, which cannot say where a tree first differs. |
-| 4 | Does this spec's `depends_on` name node 8? The roadmap's table says "Nodes 7, 8 and 10, by roadmap order", and that order binds nothing. | **It names node 10 alone, so the driver, data and demos can start before node 8 lands; completion waits on node 8** (decision 39), as a region's several-ring step is all that reaches it. | `depends_on` node 8's spec too: simpler to state, and the reports then show this node blocked until node 8, which is `proposed`. |
-| 5 | The four exhibits are not four defects. Upstream retired the first (its F38a, by its F55) for `r0.3.1`, though its `r0.1.3` at the demo floor is *(unmeasured)* at the pin; the near-flat rectangle has no coordinates upstream; seed 15838's drift is live; and the sliver-ratio table is a condition on a future cure, not a wrong result. Which rows exist? | **One issue note, `ISSUE-root-floor-reconciliation.md`, and proof 13's rows**: two drift rows red, the first exhibit as a property row that is red or green as its first run shows, and the ratio carried as the note's condition with no row of its own, as a row with no wrong result to name would be a pin. The near-flat rectangle is built here from upstream's description. | Four notes and four forced rows, as the roadmap's wording could be read: two of them would assert nothing a defect makes wrong. Or leave the near-flat rectangle out until upstream commits one. |
-| 6 | "The rosters" of the exit: upstream's driver refuses holes and takes no weights. Which cases? | **`single` alone, all 60: upstream's `FULL_CORPUS`, which its census sweeps.** The `holed` outlines alone and the `weighted` outlines unweighted add no path of this driver. | Add those outlines as more polygons, about 33 cases by 12 cells: a little more conformance, and a tree no upstream test or caller asks for. |
+| 1 | **Ruled by the user, SSC.D576, 2026-12-24: the recommendation, over the door narrowed first (SSC.F161, SSC.F162), with the door's test fixed by SSC.D586.** A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
+| 2 | **Ruled by the user, SSC.D577, 2026-12-24, as recommended.** Measured at the pin: drift is 0 on squares to side 2^511, and NaN at 2^513 and on a NaN or infinite vertex. A new deviation, DIFF-72: scope 47 allows no NaN or infinite public double, and upstream's node can hold them: NaN drift on a non-finite root or an area of 0, and an infinite area or bar above about 2^512. What is done? | **Refuse a non-finite root as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range`, before any node exists, and set the drift to +0 where the area is 0.** With 2^20 vertices at most, 2^500 keeps every area and perimeter in any region of that box finite. None of the corpus is near it *(inferred)*. | Keep upstream's failed root and make `drift`, `area` and `bar` optional on the node: closer in shape to upstream, with absent-value handling at every reader for inputs no one wants. |
+| 3 | **Ruled by the user, SSC.D580, 2026-12-24, as recommended.** Above 5 MB the size returns to the user before it is committed. How much tree data is committed, and in which form? See proof §2, "Size", for the sums. | **Per-node digests over the grid, with values for a few small trees, about 3.5 MB, agreed up to 5 MB** (7% on today's 50 MB). | Values everywhere, about 40 MB *(inferred)*, doubling the oracle; or one digest per tree, about 50 KB, which cannot say where a tree first differs. |
+| 4 | **Ruled by the user, SSC.D581, 2026-12-24, as recommended.** Does this spec's `depends_on` name node 8? The roadmap's table says "Nodes 7, 8 and 10, by roadmap order", and that order binds nothing. | **It names node 10 alone, so the driver, data and demos can start before node 8 lands; completion waits on node 8** (decision 39), as a region's several-ring step is all that reaches it. | `depends_on` node 8's spec too: simpler to state, and the reports then show this node blocked until node 8, which is `proposed`. |
+| 5 | **Ruled by the user, SSC.D584, 2026-12-24, as recommended.** The four exhibits are not four defects. Upstream retired the first (its F38a, by its F55) for `r0.3.1`, though its `r0.1.3` at the demo floor is *(unmeasured)* at the pin; the near-flat rectangle has no coordinates upstream; seed 15838's drift is live; and the sliver-ratio table is a condition on a future cure, not a wrong result. Which rows exist? | **One issue note, `ISSUE-root-floor-reconciliation.md`, and proof 13's rows**: two drift rows red, the first exhibit as a property row that is red or green as its first run shows, and the ratio carried as the note's condition with no row of its own, as a row with no wrong result to name would be a pin. The near-flat rectangle is built here from upstream's description. | Four notes and four forced rows, as the roadmap's wording could be read: two of them would assert nothing a defect makes wrong. Or leave the near-flat rectangle out until upstream commits one. |
+| 6 | **Ruled by the user, SSC.D586, 2026-12-24, as recommended.** "The rosters" of the exit: upstream's driver refuses holes and takes no weights. Which cases? | **`single` alone, all 60: upstream's `FULL_CORPUS`, which its census sweeps.** The `holed` outlines alone and the `weighted` outlines unweighted add no path of this driver. | Add those outlines as more polygons, about 33 cases by 12 cells: a little more conformance, and a tree no upstream test or caller asks for. |
