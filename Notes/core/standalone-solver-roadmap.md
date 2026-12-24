@@ -137,7 +137,9 @@ A spike answers a question and ships nothing. It is not a node: no node waits on
 
 As of 2026-12-24, at the arc's journal 13. The Linux workspace port is merged into the arc branch, and on Linux `check`,
 `verify all` over the six Linux presets, `viewer check` and `tooling` pass at d1720cb, with the same 11,854 passed, 59
-known reds and parity (SSC.F155). The user's Windows `gate` on a fresh clone from its bundle is still owed (SSC.D533).
+known reds and parity (SSC.F155). Node 8's first wave is merged at 274881b and passes `check`, `verify all` and `tooling`
+on Linux with 12,049 passed and the same 59 known reds and parity (SSC.F159). The user's Windows `check` on a fresh
+clone from the port's bundle passes (SSC.F158); their Windows `gate` is still owed (SSC.D533).
 Before that, on Windows, as at journal 11: `gate` passed on 31af37a with every stage and all fifteen presets,
 `check-full`, the tooling tests and `viewer check` among its stages: 11,854 passed and 59 known reds on each preset, with
 pictures byte-identical and parity 849 equal and 1 excused of 850 (SSC.F143). That commit is merged into the arc branch. No
@@ -157,7 +159,7 @@ so it cannot show nodes without one.
 | 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (completed) | Complete: bit for bit with upstream's vectors, the gate and `oracle check` passing. | Nothing. |
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) and [proof](./boundary-proof-decisions.md) (completed) | Complete: the gate and `oracle check` pass. | Nothing. |
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md), with [proof](./single-loop-proof-decisions.md), [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (all completed) | All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Complete. |
-| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (approved) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is being written, one branch each (SSC.D549). | Its builds run one at a time from H1. E1 waits on the Linux oracle comparison (SSC.D528). The user's Windows check no longer holds the wave back (SSC.D542). |
+| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (approved) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). | The Opus audit the nine units trigger. Then the second wave, H9 to H11. E1 waits on the Linux oracle comparison (SSC.D528). |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The rest follows the lifted freeze (SSC.D376). |
 | 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
@@ -208,14 +210,14 @@ The units of [node8-solver-units.md](./node8-solver-units.md), in its order of m
 
 | Unit | What it delivers | State |
 |---|---|---|
-| H1 | Failure kinds, antiparallel walls, the merge filter | ⏳ |
-| H2 | Cross-ring runs | ⏳ |
-| H3 | The on-wall link | ⏳ |
-| H4 | Third fronts | ⏳ |
-| H5 | Ring components | ⏳ |
-| H6 | Flat rings | ⏳ |
-| H7 | The holed guard's findings | ⏳ |
-| H8 | Layer refusals | ⏳ |
+| H1 | Failure kinds, antiparallel walls, the merge filter | ✅ |
+| H2 | Cross-ring runs | ✅ |
+| H3 | The on-wall link | ✅ |
+| H4 | Third fronts | ✅ |
+| H5 | Ring components | ✅ |
+| H6 | Flat rings | ✅ |
+| H7 | The holed guard's findings | ✅ |
+| H8 | Layer refusals | ✅ |
 | H9 | The whole merge | ❌ |
 | H10 | Children of several rings | ❌ |
 | H11 | The guard in the pipeline | ❌ |
@@ -224,7 +226,7 @@ The units of [node8-solver-units.md](./node8-solver-units.md), in its order of m
 | H14 | Parity's holed half | ❌ |
 | H15 | The corpus's holed suites | ❌ |
 | H16 | The families' suite rows | ❌ |
-| T1 | Holed families in the case list | ⏳ |
+| T1 | Holed families in the case list | ✅ |
 | E1 | Exporter: families and coverage | ❌ |
 | E2 | Exporter: the run and the data | ❌ |
 
