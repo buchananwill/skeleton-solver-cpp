@@ -111,13 +111,13 @@ void check_worked_zoom()
     canvas_point const pointer{.x = 500, .y = 100};
     std::optional<camera> const zoomed = skeleton_solver_demo::zoom_camera(view, pointer, zoom_factor{2});
     ASSERT_TRUE(zoomed.has_value());
-    camera const& worked_camera = *zoomed;
-    EXPECT_TRUE(have_same_bits("scale", "expected scale", worked_camera.scale.value, 200));
-    check_same_point(worked_camera.centre, {.x = 0.5, .y = 1});
-    std::optional<canvas_point> const back_at_pointer =
+    camera const& doubled_camera = *zoomed;
+    EXPECT_TRUE(have_same_bits("scale", "expected scale", doubled_camera.scale.value, 200));
+    check_same_point(doubled_camera.centre, {.x = 0.5, .y = 1});
+    std::optional<canvas_point> const caller_point_on_canvas =
         skeleton_solver_demo::map_to_canvas({.size = view.size, .camera = *zoomed}, {.x = 1, .y = 2});
-    ASSERT_TRUE(back_at_pointer.has_value());
-    check_same_point(*back_at_pointer, pointer);
+    ASSERT_TRUE(caller_point_on_canvas.has_value());
+    check_same_point(*caller_point_on_canvas, pointer);
 }
 
 void check_zoom_keeps_the_pointer_still()

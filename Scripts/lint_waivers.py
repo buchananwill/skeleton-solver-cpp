@@ -39,9 +39,11 @@ STD_ARRAY_ITERATOR_REASON = (
     "draws modernize-use-auto (SSC.D544)."
 )
 
-UNSEEN_ASSERTION_RESULT ="the check does not see through GoogleTest's AssertionResult."
+UNSEEN_ASSERTION_RESULT = "the check does not see through GoogleTest's AssertionResult."
 
 UNFOLLOWED_NAMED_CONDITION = "the check does not follow the named condition."
+
+USE_ATTRIBUTED_ELSEWHERE = "the Linux target attributes that use elsewhere."
 
 WALL_TESTED_REASON = (
     "`if (walls[at])` holds for this element of the const vector `walls`, and nothing between the test and the access "
@@ -217,14 +219,14 @@ DECLARED: tuple[Waiver, ...] = (
            "check_same_point(*back, point);",
            after_assertion("ASSERT_TRUE(back.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "camera const& worked_camera = *zoomed;",
+           "camera const& doubled_camera = *zoomed;",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "skeleton_solver_demo::map_to_canvas({.size = view.size, .camera = *zoomed}, {.x = 1, .y = 2});",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "check_same_point(*back_at_pointer, pointer);",
-           after_assertion("ASSERT_TRUE(back_at_pointer.has_value())"), linux_only=True),
+           "check_same_point(*caller_point_on_canvas, pointer);",
+           after_assertion("ASSERT_TRUE(caller_point_on_canvas.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "camera const& zoomed_camera = *zoomed;",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
@@ -283,12 +285,12 @@ DECLARED: tuple[Waiver, ...] = (
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/graph.h>",
            "The file reads skeleton_solver::loop's `start` and `count`, which graph.h provides, through member access "
-           "on boundary_result::loops; the Linux target attributes that use elsewhere.", linux_only=True),
+           "on boundary_result::loops; " + USE_ATTRIBUTED_ELSEWHERE, linux_only=True),
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/loop_map.h>",
            "The file reads skeleton_solver::loop_map's `vertex_to_node`, `edge_to_edge` and `reversed`, which "
-           "loop_map.h provides, through member access on boundary_result::loop_maps; the Linux target attributes "
-           "that use elsewhere.", linux_only=True),
+           "loop_map.h provides, through member access on boundary_result::loop_maps; " + USE_ATTRIBUTED_ELSEWHERE,
+           linux_only=True),
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "bugprone-unchecked-optional-access",
            "ASSERT_TRUE(std::holds_alternative<skeleton_solver::canonical_polygon>(*record->for_solve));",
            after_assertion("ASSERT_TRUE(record->for_solve.has_value())"), linux_only=True),
@@ -322,8 +324,7 @@ DECLARED: tuple[Waiver, ...] = (
     Waiver("tests/solve_comparison_tests.cpp", "misc-include-cleaner",
            '#include "wavefront_link_types.h"',
            "The file writes wavefront_links' `clockwise` and `widdershins`, which wavefront_link_types.h provides, "
-           "through member access on solver_state::wavefront; the Linux target attributes that use elsewhere.",
-           linux_only=True),
+           "through member access on solver_state::wavefront; " + USE_ATTRIBUTED_ELSEWHERE, linux_only=True),
     Waiver("tests/solve_exhibit_checks.cpp", "bugprone-unchecked-optional-access",
            "times[at] = skeleton_solver::detail::distance_to_wall_line(solved, *walls[at], solved.nodes[at].position)",
            WALL_TESTED_REASON, linux_only=True),
