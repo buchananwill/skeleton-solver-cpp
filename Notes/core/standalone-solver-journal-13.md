@@ -378,6 +378,10 @@ spent worktrees (SSC.D265).
   Merge order changes nothing built, since only the head is verified (SSC.D553).
   - Open for later: a mechanical check that each source of the probe follows its pragma, so the next merge cannot drop
     one unseen (SSC.F156).
+- **565. H7's helper is renamed on feature/node8-h7 and merged again, and the same verifier run repeats on the new
+  integration head; the repair goes straight to the rebuild without review, as a build blip after satisfied reviews.** A
+  reviewer brief for a unit written in parallel says from now on to search all of `tests/` and `solver/src` for every
+  new helper name, not only the sibling branches.
 
 ## Findings
 
@@ -420,3 +424,16 @@ spent worktrees (SSC.D265).
   Each source's `fp_guard.h` restores the mode it found, which is why the file repeats the pragma before every include
   (its own header comment). Found by reading the H6 conflict; an awk scan for two adjacent source includes finds every
   case.
+- **F157. The wave's first batch build fails on every preset at one link error and nothing else: H7's
+  `tests/solve_stages_holed_guard_tests.cpp` defines `skeleton_solver_tests::detail::make_crossing_state()`, which
+  `tests/solve_stages_pricing_states.cpp:44` already defines.** (the verifier's verify-all.log at a055520,
+  Saved/verify/node8-wave1/ in the wave's worktree, read by the lead, 2026-12-24) `check` passed at a055520 with 0
+  findings, since lint compiles file by file; the reviewers searched the sibling branches for colliding helpers, not
+  every test file already on the arc branch. This is the hazard of lesson 23 (SSC.D472): CPS.R72 gives every helper
+  external linkage in `detail`. The verifier's session was interrupted, but `verify all` ran to its end: `verify: FAIL`,
+  pictures INCOMPLETE, no preset reached its tests.
+- **F158. On a fresh Windows clone at d3e8c6c, made from the bundle by the steps in
+  build/bundles/windows-verification.md, `python Scripts/dev.py check` ends `check: PASS`: the port's Linux-only waivers
+  leave Windows's lint unchanged.** (the user, running the bundle on a fresh Windows clone, 2026-12-24) The clone, the
+  bundle's verification, the fetch and the fast-forward passed first. `gate` follows; it is the run that declares the
+  tooling stable (SSC.D533).
