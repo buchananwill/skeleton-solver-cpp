@@ -286,7 +286,9 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
    failure table (SSC.D323), so the flat-ring clause is named by its kind's sentence and no number is formatted.
 9. **Node 7's other kinds are raised on node 8's paths exactly where upstream throws**: `accepted_parent` from a flat
    ridge's birth, `non_finite_node` from a flat ring's node, and `unanchored_merge` from the pairwise refusal's
-   clustering.
+   clustering. A layer of several rings whose final event set is empty fails as `no_final_event`, the one kind node 8
+   adds with no diagnostic, at upstream's `childrenOfSeveralRings`, where `reduce` throws on the empty set: the layer
+   resolved and its births borne and settled, no ring closed (SSC.D569). `find_layer_time` takes a non-empty set.
 
 ### The layer of several rings
 

@@ -199,5 +199,33 @@ spent worktrees (SSC.D265).
   draft on its own branch has not landed, so the order of landing is kept and nothing stalls. An upheld safety or
   correctness finding is fixed before the wave merges. Its record says the Opus requirement was not met, as this harness
   offers no choice of model, and the user decides whether a run on Opus is owed before a merge to main.
+- **569. H10's stop is ruled: a layer of several rings whose final event set is empty fails as a new kind,
+  `no_final_event`, raised by `find_children_of_several_rings` before it reads the time, with no diagnostic pushed;
+  `find_layer_time` states a non-empty precondition.** The implementer traced this by reading, not running: an infinite
+  arrival's NaN difference empties the window while collisions exist, nothing refuses or resolves, and upstream's
+  `reduce` with no initial value throws a TypeError that `stepAlgorithm` catches. C++'s `front()` there would be
+  undefined behaviour.
+  - This fails at upstream's point with upstream's state: births settled, no ring closed. It is no refusal, as upstream
+    pushes nothing, so `find_refusal_diagnostic` gives none. Only the sentence differs from the engine's message, which
+    DIFF-12 and node 8 8 already cover, so no new register row.
+  - Rejected: reusing `no_layer_event`, whose sentence would misdescribe it (LE naming); and a bare precondition, which
+    leaves undefined behaviour on a reachable path (CSAFE.R22).
+  - H10's roster gains `step_failure.h`, `step_failure.cpp` and the `refusals` rows, for this one kind. The spec's
+    decision 9 states it. Whether a real holed input reaches the path is unmeasured: a row plants the state by hand.
 
 ## Findings
+
+- **F160. A merged strip's boundary does pass through one skeleton node twice, on a demonstrated input, but only where
+  the clip depth meets a node; over node 11's uniform grid no tree node repeats a vertex exactly.** (the lead's scratch
+  run of upstream's bundled source at the pin, on Node 22.24 rather than the pinned runtime, 2026-12-24) This bears on
+  question 1 of node 11's spec, which held both as inferred and unmeasured.
+  - Demonstrated: a square of side 20 chamfered at one corner so that the chamfer's face peaks at (15, 15), height 5,
+    with maximum offset 10, at depth 5 and merge group 4. The strip of the four other walls has 10 vertices with
+    (15, 15) twice. At 4.9 it has no repeat, and at 5.1 it is an outer contour and a hole. Upstream solves that outline
+    as child r0.0.
+  - Census over `FULL_CORPUS`'s 60 cases, fractions 0.25, 0.6 and 1, groups 1 to 4, three levels: 31,693 nodes, 0 with
+    an exact repeat, 29 (0.09%) with a vertex within 1e-6 of its extent from a non-adjacent edge, all at fraction 1, and
+    28 failures in upstream, none of them among the 29.
+  - The 1e-6 test only approximates `outline_touches_itself`, and crossing and area rules were not tried: this library
+    was not run, so the count of nodes it would refuse is still to be measured. The 29 include group 1, where nothing
+    merges, so merging is not their only source.
