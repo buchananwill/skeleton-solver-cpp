@@ -2,6 +2,7 @@
 #include "causality_readers.h"
 #include "pun_check.h"
 #include "segment.h"
+#include "solver_state.h"
 #include "wall_time.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -16,6 +17,7 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_wall_seg
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::distance_to_wall_line));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::inward_distance_from_wall));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_dating_wall));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::are_walls_antiparallel));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_causality_violations));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::read_weight_or_unit));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::derive_arrival));
@@ -35,3 +37,7 @@ static_assert(
 static_assert(
     std::is_same_v<skeleton_solver_tests::parameters_of<decltype(skeleton_solver::detail::find_nearest_wall_distance)>,
                    std::tuple<std::span<skeleton_solver::detail::segment const>, skeleton_solver::vector2>>);
+static_assert(
+    std::is_same_v<skeleton_solver_tests::parameters_of<decltype(skeleton_solver::detail::are_walls_antiparallel)>,
+                   std::tuple<skeleton_solver::detail::solver_state const&, skeleton_solver::clockwise_parent_id,
+                              skeleton_solver::widdershins_parent_id>>);

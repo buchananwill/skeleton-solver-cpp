@@ -8,7 +8,6 @@
 // wall-time.ts: a wall's line and the wall that dates a node.
 namespace skeleton_solver
 {
-struct graph;
 struct vector2;
 
 namespace detail
