@@ -117,11 +117,10 @@ inline constexpr std::array<planted_fault, 13> solve_index_faults{{
 
 inline constexpr std::size_t committed_solve_count = 136;
 inline constexpr std::size_t committed_deviation_count = 1;
-
-void check_sample_is_read();
 inline constexpr std::array<std::string_view, 3> holed_family_names{"holed_exhibits", "holed_specimens",
                                                                     "holed_branches"};
 
+void check_sample_is_read();
 void add_planted_holed_family_rows();
 void check_planted_holed_family(std::string_view family);
 void check_committed_solve_index();

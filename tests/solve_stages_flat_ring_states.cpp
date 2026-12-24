@@ -40,6 +40,9 @@ using skeleton_solver::detail::solver_tolerances;
 using skeleton_solver::detail::wall_basis;
 using skeleton_solver::detail::wavefront_ring;
 
+[[nodiscard]] solver_state make_older_p_state();
+[[nodiscard]] wavefront_ring add_older_p1_and_q(solver_state& state);
+
 vector2 make_east()
 {
     return point(1, 0);
@@ -133,6 +136,17 @@ wavefront_ring add_walk(solver_state& state, std::vector<walk_step> const& walk)
     return ring;
 }
 
+wavefront_ring add_numbered_walk(solver_state& state, std::vector<vector2> const& positions)
+{
+    std::vector<walk_step> walk;
+    for (std::size_t index = 0; index < positions.size(); ++index)
+    {
+        walk.push_back(
+            walk_step{.at = positions[index], .clockwise = clockwise_parent_number{static_cast<int>(index)}});
+    }
+    return add_walk(state, walk);
+}
+
 layer_reading make_newborn_reading(double time, wavefront_ring const& newborn)
 {
     return layer_reading{.time = layer_time{time}, .newborn = newborn_ids{newborn.value}};
@@ -141,6 +155,13 @@ layer_reading make_newborn_reading(double time, wavefront_ring const& newborn)
 flat_scene make_flat_scene(solver_state state, wavefront_ring const& ring, double time)
 {
     return flat_scene{.state = std::move(state), .ring = ring, .at = make_newborn_reading(time, ring)};
+}
+
+flat_scene reread_scene(flat_scene scene, newborn_ids newborn)
+{
+    return flat_scene{.state = std::move(scene.state),
+                      .ring = scene.ring,
+                      .at = layer_reading{.time = scene.at.time, .newborn = std::move(newborn)}};
 }
 
 std::vector<flat_wall> make_base_walls()
@@ -189,6 +210,66 @@ flat_scene make_ridge_scene()
                                                  {.at = q, .clockwise = clockwise_parent_number{1}},
                                                  {.at = p, .clockwise = clockwise_parent_number{2}}});
     return make_flat_scene(std::move(state), ring, 1);
+}
+
+// No member newborn: each older member, running along its clockwise wall, stands at its source, so each seed finds its
+// source node.
+flat_scene make_ridge_scene_of_older_members()
+{
+    return reread_scene(make_ridge_scene(), newborn_ids{});
+}
+
+// T and B as in the ridge state, with W1's front on x = 2 and W2's on x = 8.
+solver_state make_older_p_state()
+{
+    return make_flat_state({make_front_wall(point(0, 2), wall_basis{make_east()}),
+                            make_front_wall(point(10, 2), wall_basis{make_west()}),
+                            make_front_wall(point(2, 0), wall_basis{make_north()}),
+                            make_front_wall(point(8, 0), wall_basis{make_south()})},
+                           make_flat_tolerances(default_floor));
+}
+
+// p1 {T | W1} is older, born on T at time 0 from (2, 3), and at (2, 2) at time 1, where no node stands; q1 and q2
+// follow it, at Q (8, 2).
+wavefront_ring add_older_p1_and_q(solver_state& state)
+{
+    node_id const p1_source = add_hand_node(state.graph, point(2, 3));
+    edge_id const p1 =
+        add_hand_bisector(state, hand_bisector{.source = p1_source,
+                                               .clockwise_parent = skeleton_solver::clockwise_parent_id{edge_id{0}},
+                                               .widdershins_parent = skeleton_solver::widdershins_parent_id{edge_id{2}},
+                                               .basis = point(0, -1)});
+    edge_id const q1 = add_flat_member(state, point(8, 2), clockwise_parent_number{3}, widdershins_parent_number{0});
+    edge_id const q2 = add_flat_member(state, point(8, 2), clockwise_parent_number{1}, widdershins_parent_number{3});
+    return wavefront_ring{{p1, q1, q2}};
+}
+
+flat_scene make_ridge_scene_with_p_older_and_moved()
+{
+    solver_state state = make_older_p_state();
+    wavefront_ring ring = add_older_p1_and_q(state);
+    newborn_ids newborn{{ring.value[1], ring.value[2]}};
+    node_id const p2_source = add_hand_node(state.graph, point(1, 2));
+    ring.value.push_back(
+        add_hand_bisector(state, hand_bisector{.source = p2_source,
+                                               .clockwise_parent = skeleton_solver::clockwise_parent_id{edge_id{2}},
+                                               .widdershins_parent = skeleton_solver::widdershins_parent_id{edge_id{1}},
+                                               .basis = point(1, 0)}));
+    return flat_scene{.state = std::move(state),
+                      .ring = ring,
+                      .at = layer_reading{.time = layer_time{1}, .newborn = std::move(newborn)}};
+}
+
+flat_scene make_ridge_scene_with_newborn_off_seed()
+{
+    solver_state state = make_older_p_state();
+    wavefront_ring ring = add_older_p1_and_q(state);
+    ring.value.push_back(add_flat_member(state, point(2 + default_floor.value / 2, 2), clockwise_parent_number{2},
+                                         widdershins_parent_number{1}));
+    newborn_ids newborn{{ring.value[1], ring.value[2], ring.value[3]}};
+    return flat_scene{.state = std::move(state),
+                      .ring = ring,
+                      .at = layer_reading{.time = layer_time{1}, .newborn = std::move(newborn)}};
 }
 
 flat_scene make_one_node_scene()

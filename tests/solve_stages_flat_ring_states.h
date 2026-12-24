@@ -67,12 +67,17 @@ skeleton_solver::edge_id add_flat_member(skeleton_solver::detail::solver_state& 
 // A member for each step, whose widdershins parent is the step before's clockwise parent, the last's for the first.
 [[nodiscard]] skeleton_solver::detail::wavefront_ring add_walk(skeleton_solver::detail::solver_state& state,
                                                                std::vector<walk_step> const& walk);
+// A walk whose steps stand at `positions`, each on the wall of its own number as its clockwise parent.
+[[nodiscard]] skeleton_solver::detail::wavefront_ring
+add_numbered_walk(skeleton_solver::detail::solver_state& state, std::vector<skeleton_solver::vector2> const& positions);
 // The layer at `time` in which every member of `newborn` was born.
 [[nodiscard]] skeleton_solver::detail::layer_reading
 make_newborn_reading(double time, skeleton_solver::detail::wavefront_ring const& newborn);
 // The scene of `ring` in `state`, read at `time` with every member newborn.
 [[nodiscard]] flat_scene make_flat_scene(skeleton_solver::detail::solver_state state,
                                          skeleton_solver::detail::wavefront_ring const& ring, double time);
+// The scene read at its time with `newborn` as the layer's newborn members.
+[[nodiscard]] flat_scene reread_scene(flat_scene scene, skeleton_solver::detail::newborn_ids newborn);
 [[nodiscard]] std::vector<flat_wall> make_base_walls();
 // a {T1 | B}, m {T2 | T1} and b {B | T2}, of ids 5, 6 and 7, at the three positions.
 [[nodiscard]] skeleton_solver::detail::wavefront_ring
@@ -86,6 +91,11 @@ add_base_members(skeleton_solver::detail::solver_state& state, std::array<skelet
 make_ridge_state(skeleton_solver::detail::solver_tolerances tolerances);
 // p1 {T | W1} at P (2, 2), q1 {W2 | T} and q2 {B | W2} at Q (8, 2), p2 {W1 | B} at P: one stretch, and no level member.
 [[nodiscard]] flat_scene make_ridge_scene();
+[[nodiscard]] flat_scene make_ridge_scene_of_older_members();
+// Of ids 4 to 7: p1 and p2 older, from (2, 3) and (1, 2), each at (2, 2) at time 1; q1 and q2 newborn at Q (8, 2).
+[[nodiscard]] flat_scene make_ridge_scene_with_p_older_and_moved();
+// Of ids 4 to 7: p1 older, seeding P's node at (2, 2); q1 and q2 newborn at Q (8, 2); p2 newborn half a floor along.
+[[nodiscard]] flat_scene make_ridge_scene_with_newborn_off_seed();
 // The base ring's state with a ring of three members, {T1 | B}, {B | T2} and {T2 | T1}, of ids 8, 9 and 10, all at (3,
 // 2).
 [[nodiscard]] flat_scene make_one_node_scene();

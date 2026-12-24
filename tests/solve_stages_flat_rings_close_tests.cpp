@@ -54,12 +54,12 @@ struct flat_layer
 
 void expect_unchanged_by_closing(flat_layer const& layer, step_failure_kind expected);
 void expect_ended_where_they_stand(skeleton_solver::graph const& solved, std::vector<int> const& members);
+[[nodiscard]] std::vector<int> link_and_close(flat_scene& scene);
 [[nodiscard]] flat_layer make_lifted_layer(double lift);
 void check_lifted_closing(double lift, double sign);
 void check_ridge_closing(flat_scene scene);
-[[nodiscard]] flat_scene make_ridge_scene_of_older_members();
-[[nodiscard]] flat_scene make_ridge_scene_with_p_older_and_moved();
 void check_seed_added_closing();
+void check_newborn_off_seed_closing();
 void check_one_node_closing();
 void check_refused_candidate();
 void check_two_member_ring();
@@ -80,18 +80,18 @@ void add_flat_ring_close_rows()
     add_test("skeleton.solve_stages.flat_rings.close.node_without_a_newborn_found_at_its_seed",
              [] { check_ridge_closing(make_ridge_scene_of_older_members()); });
     add_test("skeleton.solve_stages.flat_rings.close.node_without_a_newborn_added_at_its_seed",
-             [] { check_seed_added_closing(); });
+             check_seed_added_closing);
+    add_test("skeleton.solve_stages.flat_rings.close.node_with_a_newborn_off_its_seed_is_that_newborns_source",
+             check_newborn_off_seed_closing);
     add_test("skeleton.solve_stages.flat_rings.close.ring_of_one_node_ends_each_member_where_it_stands",
-             [] { check_one_node_closing(); });
+             check_one_node_closing);
     add_test("skeleton.solve_stages.flat_rings.close.no_ring_closed_where_a_later_candidate_fails",
-             [] { check_refused_candidate(); });
-    add_test("skeleton.solve_stages.flat_rings.close.ring_of_two_members_is_no_candidate",
-             [] { check_two_member_ring(); });
-    add_test("skeleton.solve_stages.flat_rings.close.ring_with_area_is_no_candidate", [] { check_ring_with_area(); });
-    add_test("skeleton.solve_stages.flat_rings.close.accepted_parent_from_a_ridge",
-             [] { check_accepted_ridge_parent(); });
-    add_test("skeleton.solve_stages.flat_rings.close.non_finite_node_from_a_node", [] { check_non_finite_node(); });
-    add_test("skeleton.solve_stages.flat_rings.close.non_finite_node_from_a_seed", [] { check_non_finite_seed(); });
+             check_refused_candidate);
+    add_test("skeleton.solve_stages.flat_rings.close.ring_of_two_members_is_no_candidate", check_two_member_ring);
+    add_test("skeleton.solve_stages.flat_rings.close.ring_with_area_is_no_candidate", check_ring_with_area);
+    add_test("skeleton.solve_stages.flat_rings.close.accepted_parent_from_a_ridge", check_accepted_ridge_parent);
+    add_test("skeleton.solve_stages.flat_rings.close.non_finite_node_from_a_node", check_non_finite_node);
+    add_test("skeleton.solve_stages.flat_rings.close.non_finite_node_from_a_seed", check_non_finite_seed);
 }
 
 // A refusal closes no ring: the graph, the acceptance and every ring's links are as they were.
@@ -115,6 +115,14 @@ void expect_ended_where_they_stand(skeleton_solver::graph const& solved, std::ve
         EXPECT_EQ(target_of(solved, index), solved.edges[index].source.value) << "member " << member;
         EXPECT_TRUE(skeleton_solver::detail::get_interior_edge(solved, edge_id{member}).culled) << "member " << member;
     }
+}
+
+// The ids closed, in order, of the scene's ring once linked.
+std::vector<int> link_and_close(flat_scene& scene)
+{
+    link_ring(scene.state, list_ids(scene.ring.value));
+    std::vector<wavefront_ring> const rings{scene.ring};
+    return list_ids(expect_values(close_flat_rings(scene.state, rings, scene.at)));
 }
 
 // The base ring linked as one ring with m moved by `lift` off y = 2, read as the rings among its members.
@@ -153,11 +161,8 @@ void check_lifted_closing(double lift, double sign)
 // added.
 void check_ridge_closing(flat_scene scene)
 {
-    link_ring(scene.state, list_ids(scene.ring.value));
-    std::vector<wavefront_ring> const rings{scene.ring};
     std::size_t const node_count = scene.state.graph.nodes.size();
-    std::vector<edge_id> const closed = expect_values(close_flat_rings(scene.state, rings, scene.at));
-    EXPECT_EQ(list_ids(closed), (std::vector<int>{4, 5, 6, 7}));
+    EXPECT_EQ(link_and_close(scene), (std::vector<int>{4, 5, 6, 7}));
     skeleton_solver::graph const& solved = scene.state.graph;
     ASSERT_EQ(solved.edges.size(), 9U);
     EXPECT_EQ(solved.nodes.size(), node_count);
@@ -171,61 +176,17 @@ void check_ridge_closing(flat_scene scene)
     EXPECT_FALSE(ridge.culled);
     EXPECT_EQ(solved.edges[8].source, p_node);
     EXPECT_EQ(target_of(solved, 8), q_node.value);
-    for (int const id : {4, 5, 6, 7, 8})
-    {
-        EXPECT_TRUE(scene.state.accepted[static_cast<std::size_t>(id)]) << "edge " << id << " accepted";
-    }
+    expect_accepted(scene.state, {4, 5, 6, 7, 8});
     expect_retired(scene.state, {4, 5, 6, 7});
 }
 
-// No member newborn: each older member, running along its clockwise wall, stands at its source, so each seed finds its
-// source node.
-flat_scene make_ridge_scene_of_older_members()
-{
-    flat_scene scene = make_ridge_scene();
-    return flat_scene{.state = std::move(scene.state),
-                      .ring = scene.ring,
-                      .at = layer_reading{.time = layer_time{1}, .newborn = newborn_ids{}}};
-}
-
-// q1 and q2 are newborn at Q (8, 2). p1 {T | W1} and p2 {W1 | B} are older, each born on its clockwise wall at time 0,
-// from (2, 3) and (1, 2), and each at (2, 2) at time 1, where no node stands.
-flat_scene make_ridge_scene_with_p_older_and_moved()
-{
-    solver_state state = make_flat_state({make_front_wall(point(0, 2), wall_basis{make_east()}),
-                                          make_front_wall(point(10, 2), wall_basis{make_west()}),
-                                          make_front_wall(point(2, 0), wall_basis{make_north()}),
-                                          make_front_wall(point(8, 0), wall_basis{make_south()})},
-                                         make_flat_tolerances(default_floor));
-    node_id const p1_source = add_hand_node(state.graph, point(2, 3));
-    node_id const p2_source = add_hand_node(state.graph, point(1, 2));
-    edge_id const p1 =
-        add_hand_bisector(state, hand_bisector{.source = p1_source,
-                                               .clockwise_parent = skeleton_solver::clockwise_parent_id{edge_id{0}},
-                                               .widdershins_parent = skeleton_solver::widdershins_parent_id{edge_id{2}},
-                                               .basis = point(0, -1)});
-    edge_id const q1 = add_flat_member(state, point(8, 2), clockwise_parent_number{3}, widdershins_parent_number{0});
-    edge_id const q2 = add_flat_member(state, point(8, 2), clockwise_parent_number{1}, widdershins_parent_number{3});
-    edge_id const p2 =
-        add_hand_bisector(state, hand_bisector{.source = p2_source,
-                                               .clockwise_parent = skeleton_solver::clockwise_parent_id{edge_id{2}},
-                                               .widdershins_parent = skeleton_solver::widdershins_parent_id{edge_id{1}},
-                                               .basis = point(1, 0)});
-    return flat_scene{.state = std::move(state),
-                      .ring = wavefront_ring{{p1, q1, q2, p2}},
-                      .at = layer_reading{.time = layer_time{1}, .newborn = newborn_ids{{q1, q2}}}};
-}
-
-// P's node, with no newborn member, is added at its seed, and p1 and p2 end there, away from their sources, unculled;
-// Q's is q1's source, where q1 and q2 are culled. The ridge runs from the added node to Q's.
+// P's node, with no newborn member, is added at its seed, where p1 and p2 end unculled, away from their sources, and
+// the ridge runs from it to Q's, q1's source, where q1 and q2 are culled.
 void check_seed_added_closing()
 {
     flat_scene scene = make_ridge_scene_with_p_older_and_moved();
-    link_ring(scene.state, list_ids(scene.ring.value));
-    std::vector<wavefront_ring> const rings{scene.ring};
     std::size_t const added_node = scene.state.graph.nodes.size();
-    std::vector<edge_id> const closed = expect_values(close_flat_rings(scene.state, rings, scene.at));
-    EXPECT_EQ(list_ids(closed), (std::vector<int>{4, 5, 6, 7}));
+    EXPECT_EQ(link_and_close(scene), (std::vector<int>{4, 5, 6, 7}));
     skeleton_solver::graph const& solved = scene.state.graph;
     ASSERT_EQ(solved.nodes.size(), added_node + 1);
     ASSERT_EQ(solved.edges.size(), 9U);
@@ -241,24 +202,37 @@ void check_seed_added_closing()
     expect_retired(scene.state, {4, 5, 6, 7});
 }
 
+// P's node is p2's source, which stands half a floor from the seed p1 left, so no node is added there: p1 ends at it
+// unculled, p2 ends where it stands and is culled, and the ridge runs from it to Q's.
+void check_newborn_off_seed_closing()
+{
+    flat_scene scene = make_ridge_scene_with_newborn_off_seed();
+    std::size_t const node_count = scene.state.graph.nodes.size();
+    EXPECT_EQ(link_and_close(scene), (std::vector<int>{4, 5, 6, 7}));
+    skeleton_solver::graph const& solved = scene.state.graph;
+    EXPECT_EQ(solved.nodes.size(), node_count);
+    ASSERT_EQ(solved.edges.size(), 9U);
+    node_id const p_node = solved.edges[7].source;
+    EXPECT_EQ(target_of(solved, 4), p_node.value) << "p1";
+    EXPECT_FALSE(skeleton_solver::detail::get_interior_edge(solved, edge_id{4}).culled) << "p1";
+    expect_ended_where_they_stand(solved, {5, 6, 7});
+    EXPECT_EQ(solved.edges[8].source, p_node);
+    EXPECT_EQ(target_of(solved, 8), solved.edges[5].source.value) << "the ridge's target";
+    expect_retired(scene.state, {4, 5, 6, 7});
+}
+
 // A ring of one node has no stretch: every member ends at the one node, its own source, and is culled, level or not,
 // and nothing is born.
 void check_one_node_closing()
 {
     flat_scene scene = make_one_node_scene();
-    link_ring(scene.state, list_ids(scene.ring.value));
-    std::vector<wavefront_ring> const rings{scene.ring};
     std::size_t const node_count = scene.state.graph.nodes.size();
-    std::vector<edge_id> const closed = expect_values(close_flat_rings(scene.state, rings, scene.at));
-    EXPECT_EQ(list_ids(closed), (std::vector<int>{8, 9, 10}));
+    EXPECT_EQ(link_and_close(scene), (std::vector<int>{8, 9, 10}));
     skeleton_solver::graph const& solved = scene.state.graph;
     EXPECT_EQ(solved.nodes.size(), node_count);
     EXPECT_EQ(solved.edges.size(), 11U) << "no ridge is born";
     expect_ended_where_they_stand(solved, {8, 9, 10});
-    for (int const id : {8, 9, 10})
-    {
-        EXPECT_TRUE(scene.state.accepted[static_cast<std::size_t>(id)]) << "edge " << id << " accepted";
-    }
+    expect_accepted(scene.state, {8, 9, 10});
     expect_retired(scene.state, {8, 9, 10});
 }
 
@@ -304,9 +278,7 @@ void check_ring_with_area()
                                           make_front_wall(point(0, 4), wall_basis{point(1, -1)}),
                                           make_front_wall(point(4, 0), wall_basis{make_west()})},
                                          make_flat_tolerances(default_floor));
-    wavefront_ring const ring = add_walk(state, {{.at = point(0, 0), .clockwise = clockwise_parent_number{0}},
-                                                 {.at = point(0, 4), .clockwise = clockwise_parent_number{1}},
-                                                 {.at = point(4, 0), .clockwise = clockwise_parent_number{2}}});
+    wavefront_ring const ring = add_numbered_walk(state, {point(0, 0), point(0, 4), point(4, 0)});
     link_ring(state, list_ids(ring.value));
     solver_state const before = state;
     std::vector<wavefront_ring> const rings{ring};

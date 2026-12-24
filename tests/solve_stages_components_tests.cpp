@@ -45,8 +45,7 @@ void check_older_at_wavefront_vertex();
 void check_antiparallel_parents_at_source();
 void check_area_at_bar_is_degenerate();
 void check_area_over_bar_is_not_degenerate();
-void check_area_is_degenerate_nan();
-void check_nan_ring_of_four_crosses();
+void check_nan_ring(std::vector<vector2> const& positions, step_failure_kind expected);
 void check_ring_of_two_unclassified();
 void check_crossing_before_area();
 void check_refused_ring_by_ring();
@@ -77,8 +76,15 @@ void add_component_rows()
     add_test("skeleton.solve_stages.components.antiparallel_parents_at_source", check_antiparallel_parents_at_source);
     add_test("skeleton.solve_stages.components.area_at_bar_is_degenerate", check_area_at_bar_is_degenerate);
     add_test("skeleton.solve_stages.components.area_over_bar_is_not_degenerate", check_area_over_bar_is_not_degenerate);
-    add_test("skeleton.solve_stages.components.area_is_degenerate_nan", check_area_is_degenerate_nan);
-    add_test("skeleton.solve_stages.components.nan_ring_of_four_reads_as_crossing", check_nan_ring_of_four_crosses);
+    add_test("skeleton.solve_stages.components.area_is_degenerate_nan", [] {
+        check_nan_ring({point(0, 0), point(0, 4), point(not_a_number, 0)}, step_failure_kind::ring_without_area);
+    });
+    // A NaN vertex lies on both of a ring of four's pairs of edges that do not touch, and upstream's rejection lets a
+    // NaN parameter through as a hit away from the ends, so the crossing is read before the NaN area.
+    add_test("skeleton.solve_stages.components.nan_ring_of_four_reads_as_crossing", [] {
+        check_nan_ring({point(0, 0), point(0, 4), point(not_a_number, 4), point(4, 0)},
+                       step_failure_kind::ring_crosses_itself);
+    });
     add_test("skeleton.solve_stages.components.ring_of_two_unclassified", check_ring_of_two_unclassified);
     add_test("skeleton.solve_stages.components.crossing_before_area", check_crossing_before_area);
     add_test("skeleton.solve_stages.components.refused_ring_by_ring", check_refused_ring_by_ring);
@@ -238,25 +244,13 @@ void check_area_over_bar_is_not_degenerate()
     EXPECT_FALSE(measured.is_degenerate);
 }
 
-void check_area_is_degenerate_nan()
+void check_nan_ring(std::vector<vector2> const& positions, step_failure_kind expected)
 {
     solver_state state = make_component_state();
-    wavefront_ring const ring = add_newborn_ring(state, {point(0, 0), point(0, 4), point(not_a_number, 0)}, 0);
+    wavefront_ring const ring = add_newborn_ring(state, positions, 0);
     measured_ring const measured = skeleton_solver::detail::measure_ring_area(state, ring, read_all_as_newborn(state));
     EXPECT_TRUE(measured.is_degenerate);
-    expect_components_refused(state, {ring}, step_failure_kind::ring_without_area);
-}
-
-// A NaN vertex lies on both of a ring of four's pairs of edges that do not touch, and upstream's rejection lets a NaN
-// parameter through as a hit away from the ends, so the crossing is read before the NaN area.
-void check_nan_ring_of_four_crosses()
-{
-    solver_state state = make_component_state();
-    wavefront_ring const ring =
-        add_newborn_ring(state, {point(0, 0), point(0, 4), point(not_a_number, 4), point(4, 0)}, 0);
-    measured_ring const measured = skeleton_solver::detail::measure_ring_area(state, ring, read_all_as_newborn(state));
-    EXPECT_TRUE(measured.is_degenerate);
-    expect_components_refused(state, {ring}, step_failure_kind::ring_crosses_itself);
+    expect_components_refused(state, {ring}, expected);
 }
 
 // Node 8 31: two points have no area, and the ring is still its own component.
