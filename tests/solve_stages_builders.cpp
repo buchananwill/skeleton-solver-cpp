@@ -50,4 +50,12 @@ skeleton_solver::detail::collision_event make_split_event(hand_split split)
     events.front().struck_segment = split.segment;
     return events.front();
 }
+
+skeleton_solver::detail::collision_event make_member_split(hand_instigator instigator, wavefront_segment segment)
+{
+    return make_split_event({.event = {.instigator = instigator,
+                                       .target = hand_target{segment.wall.value},
+                                       .type = skeleton_solver::detail::collision_type::interior_against_exterior},
+                             .segment = segment});
+}
 }

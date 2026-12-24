@@ -70,8 +70,6 @@ void add_meeting_rows();
 void add_find_third_front_rows();
 void check_meeting(meeting_row const& row);
 void check_find_third_front(third_front_row const& row);
-// A split by `instigator` of `segment`, whose wall is its target.
-[[nodiscard]] collision_event make_member_split(strike_instigator_number instigator, wavefront_segment segment);
 // A merge event of 9 and 10 that carries a struck segment, one that a split by 9 would meet.
 [[nodiscard]] collision_event make_struck_merge_event();
 [[nodiscard]] std::vector<int> list_instigators(std::vector<collision_event> const& splits);
@@ -91,24 +89,24 @@ void add_meeting_rows()
 {
     std::vector<meeting_row> const rows{
         {.name = "member_strikes_a_segment_off_the_merge",
-         .event = make_member_split(
-             strike_instigator_number{9},
-             make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}}, segment_to_id{edge_id{13}})),
+         .event =
+             make_member_split(hand_instigator{9}, make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}},
+                                                                       segment_to_id{edge_id{13}})),
          .expected = true},
         {.name = "segment_from_a_member_is_no_meeting",
-         .event = make_member_split(
-             strike_instigator_number{9},
-             make_square_segment(exterior_id{6}, segment_from_id{edge_id{10}}, segment_to_id{edge_id{11}})),
+         .event =
+             make_member_split(hand_instigator{9}, make_square_segment(exterior_id{6}, segment_from_id{edge_id{10}},
+                                                                       segment_to_id{edge_id{11}})),
          .expected = false},
         {.name = "segment_to_a_member_is_no_meeting",
-         .event = make_member_split(
-             strike_instigator_number{9},
-             make_square_segment(exterior_id{6}, segment_from_id{edge_id{11}}, segment_to_id{edge_id{10}})),
+         .event =
+             make_member_split(hand_instigator{9}, make_square_segment(exterior_id{6}, segment_from_id{edge_id{11}},
+                                                                       segment_to_id{edge_id{10}})),
          .expected = false},
         {.name = "instigator_off_the_merge_is_no_meeting",
-         .event = make_member_split(
-             strike_instigator_number{11},
-             make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}}, segment_to_id{edge_id{13}})),
+         .event =
+             make_member_split(hand_instigator{11}, make_square_segment(exterior_id{6}, segment_from_id{edge_id{12}},
+                                                                        segment_to_id{edge_id{13}})),
          .expected = false},
         {.name = "merge_event_is_no_meeting", .event = make_struck_merge_event(), .expected = false}};
     for (meeting_row const& row : rows)
@@ -137,44 +135,43 @@ void add_find_third_front_rows()
         {.name = "no_split_meeting_the_merge_is_no_third_front",
          .merge = merge_edge_numbers{{9, 10}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_struck_merge_event(), make_member_split(strike_instigator_number{11}, on_six),
+         .events = {make_struck_merge_event(), make_member_split(hand_instigator{11}, on_six),
                     make_member_split(
-                        strike_instigator_number{9},
+                        hand_instigator{9},
                         make_square_segment(exterior_id{6}, segment_from_id{edge_id{10}}, segment_to_id{edge_id{11}}))},
          .accepted = {},
          .expected = std::nullopt},
         {.name = "one_split_facing_gives_the_cut",
          .merge = merge_edge_numbers{{9, 10}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_struck_merge_event(), make_member_split(strike_instigator_number{9}, on_six)},
+         .events = {make_struck_merge_event(), make_member_split(hand_instigator{9}, on_six)},
          .accepted = {},
          .expected = expected_third_front{.instigators = {9}, .cut = run_cut}},
         {.name = "splits_by_edge_ids_and_the_segment_is_the_first_splits",
          .merge = merge_edge_numbers{{9, 10}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_member_split(strike_instigator_number{10}, later_on_six),
-                    make_member_split(strike_instigator_number{9}, on_six)},
+         .events = {make_member_split(hand_instigator{10}, later_on_six),
+                    make_member_split(hand_instigator{9}, on_six)},
          .accepted = {},
          .expected = expected_third_front{.instigators = {9, 10}, .cut = run_cut}},
         {.name = "splits_on_two_walls_leave_no_cut",
          .merge = merge_edge_numbers{{9, 10}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_member_split(strike_instigator_number{10}, on_four),
-                    make_member_split(strike_instigator_number{9}, on_six)},
+         .events = {make_member_split(hand_instigator{10}, on_four), make_member_split(hand_instigator{9}, on_six)},
          .accepted = {},
          .expected = expected_third_front{.instigators = {9, 10}, .cut = std::nullopt}},
         // Read as a run, the whole ring's one gap, walls 3 and 3, goes (0, 1) and would face wall 4.
         {.name = "ring_placement_that_is_its_whole_ring_leaves_no_cut",
          .merge = merge_edge_numbers{{8, 9, 10, 11}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_member_split(strike_instigator_number{9}, on_four)},
+         .events = {make_member_split(hand_instigator{9}, on_four)},
          .accepted = {},
          .expected = expected_third_front{.instigators = {9}, .cut = std::nullopt}},
         // Over the unaccepted member 9 alone the run would be 9's, with the gap of walls 1 and 0.
         {.name = "runs_are_read_over_every_member_accepted_or_not",
          .merge = merge_edge_numbers{{9, 10}},
          .placement = make_ring(ring_numbers{{8, 9, 10, 11}}),
-         .events = {make_member_split(strike_instigator_number{9}, on_six)},
+         .events = {make_member_split(hand_instigator{9}, on_six)},
          .accepted = {10},
          .expected = expected_third_front{.instigators = {9}, .cut = run_cut}},
         // The runs' gaps are walls 2 and 4, going (-1, -1), and walls 5 and 0, going (1, 0); wall 2's normal is
@@ -183,7 +180,7 @@ void add_find_third_front_rows()
          .merge = merge_edge_numbers{{9, 10, 13}},
          .placement = cross_ring_runs{merge_run{make_edge_ids({9, 10})}, merge_run{make_edge_ids({13})}},
          .events = {make_member_split(
-             strike_instigator_number{13},
+             hand_instigator{13},
              make_square_segment(exterior_id{2}, segment_from_id{edge_id{11}}, segment_to_id{edge_id{8}}))},
          .accepted = {},
          .expected = expected_third_front{
@@ -217,14 +214,6 @@ void check_find_third_front(third_front_row const& row)
     expect_third_front(
         skeleton_solver::detail::find_third_front(state, make_origin_merge(row.merge.value), row.placement, row.events),
         row.expected);
-}
-
-collision_event make_member_split(strike_instigator_number instigator, wavefront_segment segment)
-{
-    return make_split_event({.event = {.instigator = hand_instigator{instigator.value},
-                                       .target = hand_target{segment.wall.value},
-                                       .type = collision_type::interior_against_exterior},
-                             .segment = segment});
 }
 
 collision_event make_struck_merge_event()

@@ -16,4 +16,5 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_merge_ga
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::bear_gaps));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::bear_merge));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_whole_events));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::attach_third_fronts));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::bear_whole_merge));

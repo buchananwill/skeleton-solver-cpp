@@ -11,6 +11,7 @@
 #include "skeleton_solver/element_ids.h"
 #include "solver_state.h"
 #include "step_failure.h"
+#include "third_fronts.h"
 #include "vertex_event.h"
 #include "wavefront_links.h"
 #include "wavefront_member.h"
@@ -25,8 +26,8 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] step_result<std::vector<birth_token>>
-bear_placement(solver_state& state, layer_links& layer, merge_placement const& placement, merge_termination const& at);
+[[nodiscard]] std::vector<birth_token> bear_dispatched(solver_state& state, layer_links& layer,
+                                                       whole_merge const& whole, merge_termination const& at);
 [[nodiscard]] bool does_ring_hold_merge(wavefront_ring const& ring, coincident_merge const& merge);
 [[nodiscard]] std::optional<whole_merge> place_merge(std::span<wavefront_ring const> rings,
                                                      coincident_merge const& merge);
@@ -47,25 +48,40 @@ step_result<std::optional<std::vector<whole_merge>>> find_whole_events(solver_st
     return place_merges(rings, std::get<std::vector<coincident_merge>>(clustered));
 }
 
-step_result<std::vector<birth_token>> bear_whole_merge(solver_state& state, layer_links& layer,
-                                                       whole_merge const& whole, merge_termination const& at)
+void attach_third_fronts(solver_state const& state, std::span<whole_merge> merges,
+                         std::span<collision_event const> events)
 {
-    step_result<std::vector<birth_token>> born = bear_placement(state, layer, whole.placement, at);
-    if (std::holds_alternative<std::vector<birth_token>>(born))
+    for (whole_merge& whole : merges)
     {
-        retire_bisectors(state, at.arrivals.value);
+        whole.meeting = find_third_front(state, whole.merge, whole.placement, events);
     }
+}
+
+std::vector<birth_token> bear_whole_merge(solver_state& state, layer_links& layer, whole_merge const& whole,
+                                          merge_termination const& at)
+{
+    std::vector<birth_token> born = bear_dispatched(state, layer, whole, at);
+    retire_bisectors(state, at.arrivals.value);
     return born;
 }
 
-step_result<std::vector<birth_token>> bear_placement(solver_state& state, layer_links& layer,
-                                                     merge_placement const& placement, merge_termination const& at)
+// Decision 18's precedence; a meeting with no cut never reaches here in a solve, as the layer refused it first.
+std::vector<birth_token> bear_dispatched(solver_state& state, layer_links& layer, whole_merge const& whole,
+                                         merge_termination const& at)
 {
-    if (!std::holds_alternative<wavefront_ring>(placement))
+    bool const has_cut = whole.meeting.has_value() && whole.meeting->cut.has_value();
+    if (has_cut)
     {
-        return step_failure_kind::several_rings;
+        return bear_merge_on_wall(state, layer, *whole.meeting->cut,
+                                  wall_meeting{.position = whole.merge.position, .source = at.node});
     }
-    return bear_merge(state, layer, ring_arrivals{.ring = std::get<wavefront_ring>(placement), .arrivals = at.arrivals},
+    if (std::holds_alternative<cross_ring_runs>(whole.placement))
+    {
+        return bear_gaps(state, layer, make_merge_gaps(state.graph, std::get<cross_ring_runs>(whole.placement)),
+                         at.node);
+    }
+    return bear_merge(state, layer,
+                      ring_arrivals{.ring = std::get<wavefront_ring>(whole.placement), .arrivals = at.arrivals},
                       at.node);
 }
 
@@ -79,16 +95,21 @@ bool does_ring_hold_merge(wavefront_ring const& ring, coincident_merge const& me
     return std::ranges::all_of(merge.edges, [&ring](edge_id edge) { return contains_value(ring.value, edge); });
 }
 
-// A merge on no one ring is not whole: the layers of a step of one ring have no other placement.
+// A step of one ring places nothing across rings, since `find_cross_ring_runs` asks for exactly two touched rings.
 std::optional<whole_merge> place_merge(std::span<wavefront_ring const> rings, coincident_merge const& merge)
 {
     auto const found =
         std::ranges::find_if(rings, [&merge](wavefront_ring const& ring) { return does_ring_hold_merge(ring, merge); });
-    if (found == rings.end())
+    if (found != rings.end())
+    {
+        return whole_merge{.merge = merge, .placement = merge_placement{*found}, .meeting = std::nullopt};
+    }
+    std::optional<cross_ring_runs> runs = find_cross_ring_runs(rings, merge.edges);
+    if (!runs.has_value())
     {
         return std::nullopt;
     }
-    return whole_merge{.merge = merge, .placement = merge_placement{*found}, .meeting = std::nullopt};
+    return whole_merge{.merge = merge, .placement = merge_placement{std::move(*runs)}, .meeting = std::nullopt};
 }
 
 std::optional<std::vector<whole_merge>> place_merges(std::span<wavefront_ring const> rings,

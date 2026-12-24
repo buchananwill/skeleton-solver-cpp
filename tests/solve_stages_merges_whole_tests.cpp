@@ -34,11 +34,9 @@ using skeleton_solver::perceptual_floor_length;
 using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::collision_event;
 using skeleton_solver::detail::collision_type;
-using skeleton_solver::detail::cross_ring_runs;
 using skeleton_solver::detail::layer_links;
 using skeleton_solver::detail::merge_arrivals;
 using skeleton_solver::detail::merge_placement;
-using skeleton_solver::detail::merge_run;
 using skeleton_solver::detail::merge_termination;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
@@ -47,7 +45,6 @@ using skeleton_solver::detail::wavefront_ring;
 using skeleton_solver::detail::whole_merge;
 
 using whole_result = step_result<std::optional<std::vector<whole_merge>>>;
-using bear_result = step_result<std::vector<birth_token>>;
 
 struct expected_whole
 {
@@ -83,12 +80,10 @@ void check_bear_whole_collapse_links_before_it_retires();
 void check_bear_whole_two_runs_link_every_gap_before_any_retires();
 void check_bear_whole_ring_of_two_links_as_read_before_the_retire();
 void check_bear_whole_whole_ring_bears_nothing_and_retires();
-void check_bear_whole_cross_ring_placement_is_refused_and_changes_nothing();
 [[nodiscard]] whole_merge make_ring_merge(merge_edge_numbers const& edges, ring_numbers const& ring);
 [[nodiscard]] merge_termination make_termination(arrival_numbers const& arrivals, node_id node);
 [[nodiscard]] std::vector<birth_token> bear_on_ring(solver_state& state, layer_links& layer,
                                                     ring_bearing const& bearing);
-[[nodiscard]] std::vector<birth_token> expect_born(bear_result const& result);
 
 void add_whole_event_rows()
 {
@@ -190,8 +185,6 @@ void add_bear_whole_rows()
              check_bear_whole_ring_of_two_links_as_read_before_the_retire);
     add_test("skeleton.solve_stages.merges.whole.bear.whole_ring_bears_nothing_and_retires",
              check_bear_whole_whole_ring_bears_nothing_and_retires);
-    add_test("skeleton.solve_stages.merges.whole.bear.cross_ring_placement_is_refused_and_changes_nothing",
-             check_bear_whole_cross_ring_placement_is_refused_and_changes_nothing);
 }
 
 void check_find_whole(whole_row const& row)
@@ -268,10 +261,10 @@ void check_bear_whole_bears_the_terminations_arrivals_and_node()
 {
     solver_state state = make_linked_square_state();
     layer_links layer;
-    bear_result const result = skeleton_solver::detail::bear_whole_merge(
+    std::vector<birth_token> const born = skeleton_solver::detail::bear_whole_merge(
         state, layer, make_ring_merge(merge_edge_numbers{{4, 5, 6}}, ring_numbers{{4, 5, 6, 7}}),
         make_termination(arrival_numbers{{4, 5}}, node_id{3}));
-    ASSERT_EQ(expect_born(result).size(), 1U);
+    ASSERT_EQ(born.size(), 1U);
     EXPECT_EQ(layer.births.front().born.source.value, 3);
     expect_birth_links(layer, birth_token{0}, clockwise_number{6}, widdershins_number{7});
     expect_retired(state, {4, 5});
@@ -338,38 +331,11 @@ void check_bear_whole_whole_ring_bears_nothing_and_retires()
     expect_retired(state, {4, 5});
 }
 
-// The cross-ring placement is node 8's to bear: here it is refused, with the wavefront and the layer as they were.
-void check_bear_whole_cross_ring_placement_is_refused_and_changes_nothing()
-{
-    solver_state state = make_linked_square_state();
-    layer_links layer;
-    whole_merge const cross{
-        .merge = make_origin_merge({4, 5}),
-        .placement = merge_placement{cross_ring_runs{merge_run{make_edge_ids({4})}, merge_run{make_edge_ids({6})}}},
-        .meeting = std::nullopt};
-    expect_failure(skeleton_solver::detail::bear_whole_merge(state, layer, cross,
-                                                             make_termination(arrival_numbers{{4, 6}}, node_id{0})),
-                   step_failure_kind::several_rings);
-    expect_layer_empty(layer);
-    expect_live(state, {4, 5, 6, 7});
-    EXPECT_EQ(number_links(state, edge_id{4}), (std::vector<int>{5, 7}));
-}
-
 std::vector<birth_token> bear_on_ring(solver_state& state, layer_links& layer, ring_bearing const& bearing)
 {
-    return expect_born(skeleton_solver::detail::bear_whole_merge(
+    return skeleton_solver::detail::bear_whole_merge(
         state, layer, make_ring_merge(merge_edge_numbers{bearing.arrivals.value}, bearing.ring),
-        make_termination(bearing.arrivals, bearing.node)));
-}
-
-std::vector<birth_token> expect_born(bear_result const& result)
-{
-    if (!std::holds_alternative<std::vector<birth_token>>(result))
-    {
-        fail_wrong_alternative("a failure where births were expected");
-        return {};
-    }
-    return std::get<std::vector<birth_token>>(result);
+        make_termination(bearing.arrivals, bearing.node));
 }
 
 whole_merge make_ring_merge(merge_edge_numbers const& edges, ring_numbers const& ring)
