@@ -265,3 +265,15 @@ spent worktrees (SSC.D265).
     cites.
   - SSC.F30 had already measured the door at 0 of 12,758 recursion regions at upstream 206b78d, which question 1's text
     and the lead's first answer missed.
+- **F162. Whether a self-contact solves on upstream follows which side it pinches: contacts that separate the outside
+  were clean on 1,000 of 1,000 seeded shapes, and contacts that pinch the inside failed on 287 of 500.** (the lead's
+  seeded run of upstream at the pin on Node 22.24, 500 shapes a family, scratch script split.mjs, 2026-12-24) This tests
+  SSC.F161's six shapes. The loop splits at the contact into two sub-loops, opposite in winding where the outside is
+  separated and alike where the inside is pinched (the lead's reading, not yet run as a predicate).
+  - Vertex meeting vertex, and vertex meeting edge, 500 each of random star-shaped rings: all complete with no
+    diagnostics, and each maximum offset within 3e-5 of the same shape opened by 1e-4.
+  - A notch tip landing on the facing wall, 500: 212 clean with maximum offsets agreeing likewise, 287 incomplete with
+    `step-failure`, 1 complete but flagged; `causality-violation` on 100 of them. All 500 opened controls were clean, so
+    the contact is the cause.
+  - Limits: star-shaped, unweighted, one contact each, near no other event. Completeness and maximum offset were
+    compared, not skeletons node by node, and this library's solver has not run these, because its door refuses them.
