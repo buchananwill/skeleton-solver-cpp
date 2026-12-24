@@ -1,0 +1,253 @@
+#include "fp_guard.h"
+
+#include "ring_components.h"
+
+#include "arrival.h"
+#include "arrivals.h"
+#include "edge_queries.h"
+#include "fusion_probe.h"
+#include "fusion_probe_definition.h"
+#include "geometry_roles.h"
+#include "loop_crossing.h"
+#include "membership.h"
+#include "planar_geometry.h"
+#include "ring.h"
+#include "segment.h"
+#include "skeleton_solver/element_ids.h"
+#include "skeleton_solver/floor_lengths.h"
+#include "skeleton_solver/graph.h"
+#include "skeleton_solver/strong_value.h"
+#include "skeleton_solver/vector2.h"
+#include "solver_state.h"
+#include "split_validation.h"
+#include "step_failure.h"
+#include "tolerances.h"
+#include "wavefront_member.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <optional>
+#include <span>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace skeleton_solver::detail
+{
+struct placed_ring
+{
+    std::size_t index{}; // in the step's rings
+    ring_area measured;
+};
+
+using outer_place = strong_value<struct outer_place_tag, std::size_t>; // an index into the outer rings
+
+[[nodiscard]] vector2 find_ring_vertex(solver_state const& state, edge_id bisector, layer_reading const& at);
+[[nodiscard]] bool is_corridor(wavefront_ring const& ring);
+[[nodiscard]] bool is_outer(placed_ring const& entry);
+[[nodiscard]] std::optional<step_failure_kind> find_placing_failure(solver_state const& state,
+                                                                    ring_area const& measured);
+[[nodiscard]] step_result<std::vector<placed_ring>>
+place_rings(solver_state const& state, std::span<wavefront_ring const> rings, layer_reading const& at);
+[[nodiscard]] std::vector<placed_ring> find_outer_rings(std::span<placed_ring const> placed);
+[[nodiscard]] std::vector<std::size_t> find_founders(std::span<wavefront_ring const> rings,
+                                                     std::span<placed_ring const> outers);
+[[nodiscard]] vector2 find_witness(graph const& solved, wavefront_ring const& ring);
+[[nodiscard]] bool is_beside_polygon(vector2 witness, std::span<vector2 const> polygon, perceptual_floor_length floor);
+[[nodiscard]] step_result<outer_place> find_container(solver_state const& state, vector2 witness,
+                                                      std::span<placed_ring const> outers);
+
+SKELETON_SOLVER_DEFINE_FUSION_PROBE(ring_components_avoids_fusion)
+
+vector2 find_wavefront_vertex(solver_state const& state, edge_id bisector, layer_time time)
+{
+    exterior_id const parent = get_clockwise_parent(state.graph, bisector);
+    double const local_time = time.value - get_time(make_birth_arrival(state.graph, bisector));
+    return make_vertex_at_offset(state.graph, bisector, get_wall_basis(state.graph, parent),
+                                 perpendicular_distance{local_time * get_weight(state.graph, parent)});
+}
+
+vector2 find_ring_vertex(solver_state const& state, edge_id bisector, layer_reading const& at)
+{
+    if (contains_value(at.newborn.value, bisector))
+    {
+        return get_source_position(state.graph, bisector);
+    }
+    return find_wavefront_vertex(state, bisector, at.time);
+}
+
+std::vector<vector2> find_ring_polygon(solver_state const& state, wavefront_ring const& ring, layer_reading const& at)
+{
+    std::vector<vector2> polygon;
+    polygon.reserve(ring.value.size());
+    for (edge_id const bisector : ring.value)
+    {
+        polygon.push_back(find_ring_vertex(state, bisector, at));
+    }
+    return polygon;
+}
+
+ring_area measure_ring_area(solver_state const& state, wavefront_ring const& ring, layer_reading const& at)
+{
+    std::vector<vector2> polygon = find_ring_polygon(state, ring, at);
+    double const area = compute_signed_area(polygon);
+    double const bar = compute_degenerate_area_bar(state.tolerances.floor, compute_ring_perimeter(polygon));
+    // Not `<`: a NaN area is degenerate, unlike node 6's is_degenerate_ring (node 8 25).
+    bool const is_degenerate = !(std::fabs(area) > bar);
+    return ring_area{.polygon = std::move(polygon), .area = area, .is_degenerate = is_degenerate};
+}
+
+bool is_corridor(wavefront_ring const& ring)
+{
+    return ring.value.size() == 2;
+}
+
+bool is_outer(placed_ring const& entry)
+{
+    return entry.measured.area < 0;
+}
+
+std::optional<step_failure_kind> find_placing_failure(solver_state const& state, ring_area const& measured)
+{
+    if (find_first_crossing(measured.polygon, state.tolerances.floor).has_value())
+    {
+        return step_failure_kind::ring_crosses_itself;
+    }
+    if (measured.is_degenerate)
+    {
+        return step_failure_kind::ring_without_area;
+    }
+    return std::nullopt;
+}
+
+step_result<std::vector<placed_ring>> place_rings(solver_state const& state, std::span<wavefront_ring const> rings,
+                                                  layer_reading const& at)
+{
+    std::vector<placed_ring> placed;
+    for (std::size_t index = 0; index < rings.size(); ++index)
+    {
+        if (is_corridor(rings[index]))
+        {
+            continue;
+        }
+        ring_area measured = measure_ring_area(state, rings[index], at);
+        std::optional<step_failure_kind> const failure = find_placing_failure(state, measured);
+        if (failure.has_value())
+        {
+            return *failure;
+        }
+        placed.push_back(placed_ring{.index = index, .measured = std::move(measured)});
+    }
+    return placed;
+}
+
+std::vector<placed_ring> find_outer_rings(std::span<placed_ring const> placed)
+{
+    std::vector<placed_ring> outers;
+    for (auto const& entry : placed)
+    {
+        if (is_outer(entry))
+        {
+            outers.push_back(entry);
+        }
+    }
+    return outers;
+}
+
+std::vector<std::size_t> find_founders(std::span<wavefront_ring const> rings, std::span<placed_ring const> outers)
+{
+    std::vector<std::size_t> founders;
+    for (std::size_t index = 0; index < rings.size(); ++index)
+    {
+        bool const founds_component =
+            is_corridor(rings[index]) || std::ranges::find(outers, index, &placed_ring::index) != outers.end();
+        if (founds_component)
+        {
+            founders.push_back(index);
+        }
+    }
+    return founders;
+}
+
+// An inner ring holds only hole edges, so its witness is a vertex of a hole the ring encloses.
+vector2 find_witness(graph const& solved, wavefront_ring const& ring)
+{
+    return get_source_position(solved, to_edge_id(get_clockwise_parent(solved, ring.value.front())));
+}
+
+bool is_beside_polygon(vector2 witness, std::span<vector2 const> polygon, perceptual_floor_length floor)
+{
+    for (std::size_t index = 0; index < polygon.size(); ++index)
+    {
+        if (compute_distance_to_segment(witness, get_ring_edge(polygon, index)) < floor.value)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+step_result<outer_place> find_container(solver_state const& state, vector2 witness, std::span<placed_ring const> outers)
+{
+    std::optional<outer_place> container;
+    for (std::size_t place = 0; place < outers.size(); ++place)
+    {
+        ring_area const& outer = outers[place].measured;
+        if (is_beside_polygon(witness, outer.polygon, state.tolerances.floor))
+        {
+            return step_failure_kind::witness_beside_outer_ring;
+        }
+        bool const is_least =
+            !container.has_value() || std::fabs(outer.area) < std::fabs(outers[container->value].measured.area);
+        if (is_point_in_polygon(witness, outer.polygon) && is_least)
+        {
+            container = outer_place{place};
+        }
+    }
+    if (!container.has_value())
+    {
+        return step_failure_kind::witness_in_no_outer_ring;
+    }
+    return *container;
+}
+
+step_result<std::vector<ring_component>>
+find_ring_components(solver_state const& state, std::span<wavefront_ring const> rings, layer_reading const& at)
+{
+    step_result<std::vector<placed_ring>> const placing = place_rings(state, rings, at);
+    if (std::holds_alternative<step_failure_kind>(placing))
+    {
+        return std::get<step_failure_kind>(placing);
+    }
+    std::vector<placed_ring> const& placed = std::get<std::vector<placed_ring>>(placing);
+    std::vector<placed_ring> const outers = find_outer_rings(placed);
+    std::vector<std::size_t> const founders = find_founders(rings, outers);
+    std::vector<ring_component> components;
+    for (std::size_t const founder : founders)
+    {
+        components.push_back(ring_component{.outer = rings[founder], .inner = {}});
+    }
+    for (auto const& entry : placed)
+    {
+        if (is_outer(entry))
+        {
+            continue;
+        }
+        step_result<outer_place> const container =
+            find_container(state, find_witness(state.graph, rings[entry.index]), outers);
+        if (std::holds_alternative<step_failure_kind>(container))
+        {
+            return std::get<step_failure_kind>(container);
+        }
+        std::size_t const founder = outers[std::get<outer_place>(container).value].index;
+        auto const component =
+            static_cast<std::size_t>(std::ranges::distance(founders.begin(), std::ranges::find(founders, founder)));
+        components[component].inner.push_back(rings[entry.index]);
+    }
+    return components;
+}
+}
+
+#include "fp_guard_end.h"

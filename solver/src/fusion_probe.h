@@ -16,6 +16,7 @@ namespace skeleton_solver::detail
 [[nodiscard]] bool normalisation_conversions_avoids_fusion();
 [[nodiscard]] bool planar_geometry_avoids_fusion();
 [[nodiscard]] bool ray_intersection_avoids_fusion();
+[[nodiscard]] bool ring_components_avoids_fusion();
 [[nodiscard]] bool split_offset_avoids_fusion();
 [[nodiscard]] bool split_validation_avoids_fusion();
 [[nodiscard]] bool terminal_solve_avoids_fusion();
