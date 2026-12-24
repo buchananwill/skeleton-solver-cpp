@@ -73,6 +73,16 @@ case_window_result open_solved_window(std::string const& case_file)
     return opened;
 }
 
+std::optional<source_failure> check_solved_window(std::string const& case_file, window_check& check)
+{
+    case_window_result opened = open_solved_window(case_file);
+    if (std::holds_alternative<source_failure>(opened))
+    {
+        return std::get<source_failure>(opened);
+    }
+    return check(std::get<case_window>(opened));
+}
+
 std::optional<source_failure> draw_frame(case_window& window)
 {
     if (skeleton_solver_demo::poll_events(window.host) != skeleton_solver_demo::window_status::open)

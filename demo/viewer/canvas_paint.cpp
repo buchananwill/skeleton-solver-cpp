@@ -46,7 +46,6 @@ enum class canvas_layer { elements, marks };
 // The segment reaching this far beyond each of its ends.
 [[nodiscard]] canvas_segment extend_ends(canvas_segment ends, halo_margin margin);
 void paint_line(ImDrawList& list, canvas_segment ends, paint_frame frame, line_paint paint);
-[[nodiscard]] ImU32 make_paint(element_colour colour, emphasis drawn_with);
 [[nodiscard]] canvas_layer get_layer(element_class drawn_as);
 [[nodiscard]] bool reaches_canvas(paint_frame frame, canvas_point centre, double reach);
 void paint_ground(ImDrawList& list, canvas_drawing const& drawing, paint_frame frame);
@@ -120,13 +119,6 @@ canvas_segment extend_ends(canvas_segment ends, halo_margin margin)
     canvas_point const beyond{.x = heading->step.value.x * margin.value, .y = heading->step.value.y * margin.value};
     return canvas_segment{canvas_point{.x = from.x - beyond.x, .y = from.y - beyond.y},
                           canvas_point{.x = to.x + beyond.x, .y = to.y + beyond.y}};
-}
-
-ImU32 make_paint(element_colour colour, emphasis drawn_with)
-{
-    double const opacity = drawn_with == emphasis::dimmed ? dimmed_opacity.value : 1;
-    return ImU32{
-        ImColor{get_red(colour), get_green(colour), get_blue(colour), static_cast<int>(std::lround(opacity * 255))}};
 }
 
 canvas_layer get_layer(element_class drawn_as)

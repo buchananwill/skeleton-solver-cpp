@@ -192,20 +192,3 @@ def git(root: Path, *arguments: str) -> str:
     done = run_or_refuse(f"git {' '.join(arguments)}", command, bare_environment())
     # A file name that is not UTF-8 survives the round trip back to the file system.
     return done.stdout.decode("utf-8", errors="surrogateescape")
-
-
-def status_paths(line: str) -> list[str]:
-    """The paths a line of `git status --porcelain` names, a rename's both."""
-    return [name.strip('"') for name in line[3:].split(" -> ")]
-
-
-def report_tree(root: Path, keeps: Callable[[str], bool] | None = None) -> None:
-    """The commit and whether the tree is clean; with `keeps`, only of the paths it keeps, each file by name."""
-    commit = git(root, "rev-parse", "HEAD").strip()
-    each_file = [] if keeps is None else ["--untracked-files=all"]
-    changes = [line for line in git(root, "status", "--porcelain", *each_file).splitlines()
-               if keeps is None or any(map(keeps, status_paths(line)))]
-    print(f"commit: {commit}")
-    print("tree: not clean" if changes else "tree: clean")
-    for change in changes:
-        print(f"  {change}")

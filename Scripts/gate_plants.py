@@ -14,11 +14,14 @@ from typing import NamedTuple
 import gate_checks
 import lint_proof
 import programs
-from gate_checks import (ANGLE_INCLUDE_CHECK, CHANGELOG_CHECK, CHANGELOG_PATH, FORBIDDEN_NAME_CHECK,
-                         GUARD_FIRST_CHECK, GUARD_LAST_CHECK, INCLUDE_FORM_CHECK, LICENCE_CHECK, QUOTED_INCLUDE_CHECK,
-                         ROOT_LICENCE, SMOKE_INCLUDES_CHECK, SOLVER_CMAKE, SOLVER_LICENCE, SOURCE_LIST_CHECK,
-                         TARGET_NAME_CHECK, VENDOR_BUILD, VENDORED_DIGEST_CHECK, VERSION_CHECK, VERSION_HEADER)
-from lint_files import SMOKE, VENDORED, Finding, listed_files
+from gate_check_cmake import SOLVER_CMAKE, SOURCE_LIST_CHECK, TARGET_NAME_CHECK
+from gate_check_digest import VENDOR_BUILD, VENDORED_DIGEST_CHECK, digest_of
+from gate_check_version import (CHANGELOG_CHECK, CHANGELOG_PATH, LICENCE_CHECK, ROOT_LICENCE, SOLVER_LICENCE,
+                                VERSION_CHECK, VERSION_HEADER)
+from gate_checks import (ANGLE_INCLUDE_CHECK, FORBIDDEN_NAME_CHECK, GUARD_FIRST_CHECK, GUARD_LAST_CHECK,
+                         INCLUDE_FORM_CHECK, PROBE_LOOSENING, QUOTED_INCLUDE_CHECK, SMOKE_INCLUDES_CHECK,
+                         UNITY_PROBE_CHECK)
+from lint_files import SMOKE, UNITY_PROBE, VENDORED, Finding, listed_files
 
 Edit = Callable[[Path], None]  # a change to the tree at a root
 
@@ -43,6 +46,13 @@ CHANGELOG_TEXT = ("# Changelog\n\n## Versioning policy\n\n- a policy\n\n## 1.2.3
                   "### Output changes\n\nnone\n\n### Upgrade steps\n\nnone\n")
 VERSION_TEXT = ("#pragma once\n\ninline constexpr int version_major = 1;\ninline constexpr int version_minor = 2;\n"
                 'inline constexpr int version_patch = 3;\ninline constexpr const char* version_string = "1.2.3-dev";\n')
+
+
+def loosened_source(source: str) -> str:
+    """The probe's lines for one library source, named as the probe includes it."""
+    return f'{PROBE_LOOSENING}\n#include "{source}"\n'
+
+
 TREE = {
     ROOT_LICENCE: LICENCE_TEXT,
     SOLVER_LICENCE: LICENCE_TEXT,
@@ -56,6 +66,7 @@ TREE = {
     "solver/src/fp_guard_end.h": "// its end\n",
     VERSION_HEADER: VERSION_TEXT,
     SMOKE: '#include "core.cpp"\n',
+    UNITY_PROBE: loosened_source("core.cpp"),
     CHANGELOG_PATH: CHANGELOG_TEXT,
     NOTICES: "No third-party code is included.\n",
     TESTS_CMAKE: "add_executable(skeleton_solver_tests main.cpp)\n",
@@ -132,7 +143,8 @@ def sub_source() -> tuple[Edit, ...]:
     return (replaced(SOLVER_CMAKE, "src/core.cpp", "src/core.cpp src/sub/core.cpp"),
             created("solver/src/sub/core.cpp", GUARDED_TEXT),
             created("solver/src/sub/fp_guard.h", "// the guard\n"),
-            created("solver/src/sub/fp_guard_end.h", "// its end\n"))
+            created("solver/src/sub/fp_guard_end.h", "// its end\n"),
+            appended(UNITY_PROBE, loosened_source("sub/core.cpp")))
 
 
 def version_of(string: str, minor: str, patch: str) -> tuple[Edit, ...]:
@@ -149,7 +161,8 @@ PLANTS = (
     firing("the end is the line of a macro's body", GUARD_LAST_CHECK,
            replaced(CORE, GUARD_END_INCLUDE, f"#define END \\\n{GUARD_END_INCLUDE}")),
     firing("a source is not in the list", SOURCE_LIST_CHECK, created("solver/src/extra.cpp", GUARDED_TEXT),
-           appended(SMOKE, '#include "extra.cpp"\n')),
+           appended(SMOKE, '#include "extra.cpp"\n'),
+           appended(UNITY_PROBE, loosened_source("extra.cpp"))),
     firing("the list names a file that is not there", SOURCE_LIST_CHECK,
            replaced(SOLVER_CMAKE, "src/core.cpp", "src/core.cpp src/gone.cpp")),
     firing("the list is a variable", SOURCE_LIST_CHECK, replaced(SOLVER_CMAKE, "src/core.cpp", "${SOURCES}")),
@@ -157,6 +170,18 @@ PLANTS = (
     firing("the smoke includes one of two sources of a name", SMOKE_INCLUDES_CHECK, *sub_source()),
     firing("the smoke is deleted", SMOKE_INCLUDES_CHECK, deleted(SMOKE)),
     firing("the smoke is renamed", SMOKE_INCLUDES_CHECK, renamed(SMOKE, "tests/smoke/smoke.cpp")),
+    firing("the probe leaves a source out", UNITY_PROBE_CHECK, created(UNITY_PROBE, f"{PROBE_LOOSENING}\n")),
+    firing("the probe is deleted", UNITY_PROBE_CHECK, deleted(UNITY_PROBE)),
+    firing("a source of the probe has no pragma before it", UNITY_PROBE_CHECK,
+           replaced(UNITY_PROBE, f"{PROBE_LOOSENING}\n", "")),
+    firing("the probe's pragma is a comment", UNITY_PROBE_CHECK,
+           replaced(UNITY_PROBE, PROBE_LOOSENING, f"// {PROBE_LOOSENING}")),
+    firing("the probe's pragma loosens something else", UNITY_PROBE_CHECK,
+           replaced(UNITY_PROBE, "fp-contract=fast", "O0")),
+    firing("a merge leaves two of the probe's sources under one pragma", UNITY_PROBE_CHECK,
+           created("solver/src/extra.cpp", GUARDED_TEXT), appended(SMOKE, '#include "extra.cpp"\n'),
+           appended(UNITY_PROBE, '#include "extra.cpp"\n'),
+           replaced(SOLVER_CMAKE, "src/core.cpp", "src/core.cpp src/extra.cpp")),
     firing("an angle include has a dot", ANGLE_INCLUDE_CHECK, replaced(CORE_HEADER, "<utility>", "<utility.h>")),
     firing("an angle include has a slash", ANGLE_INCLUDE_CHECK, replaced(CORE, "<limits>", "<sys/limits>")),
     firing("a quoted include resolves outside solver/", QUOTED_INCLUDE_CHECK, created("tests/outside.h", "x\n"),
@@ -218,6 +243,8 @@ PLANTS = (
            created(SMOKE, '#include "../../solver/src/core.cpp"\n')),
     silent("the smoke includes each source through the include directory",
            appended(SMOKE, '#include "sub/core.cpp"\n'), *sub_source()),
+    silent("the probe includes a source by a path beside it",
+           created(UNITY_PROBE, loosened_source("../../solver/src/core.cpp"))),
     silent("a heading says the entry is breaking", replaced(CHANGELOG_PATH, "## 1.2.3-dev", "## 1.2.3-dev (breaking)")),
     silent("a heading in a code fence is no entry",
            replaced(CHANGELOG_PATH, "## 1.2.3-dev", "```\n## 9.9.9\n```\n\n## 1.2.3-dev")),
@@ -246,7 +273,7 @@ def findings_after(edits: Sequence[Edit]) -> list[Finding]:
         for path, text in TREE.items():
             lint_proof.write(root, path, text)
         programs.git(root, "init", "-q")
-        recorded = gate_checks.digest_of(root, listed_files(root))
+        recorded = digest_of(root, listed_files(root))
         for edit in edits:
             edit(root)
         return gate_checks.source_findings(root, recorded)

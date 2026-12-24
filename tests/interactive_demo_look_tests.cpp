@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <optional>
 #include <skeleton_solver_demo/canvas_drawing.h>
 #include <skeleton_solver_demo/canvas_look.h>
 #include <skeleton_solver_demo/canvas_view.h>
@@ -20,6 +21,7 @@ using skeleton_solver_demo::emphasis;
 void check_size(size_row const& row);
 void check_dashes(dash_row const& row);
 void check_long_dashes(long_dash_row const& row);
+void check_heading(heading_row const& row);
 void check_last_dash_ends_at_the_second_end();
 void check_selection_values();
 
@@ -39,6 +41,10 @@ void add_look_rows()
     }
     add_test("skeleton.interactive_demo.look.dashes_the_last_is_cut_at_the_second_end_by_bits",
              check_last_dash_ends_at_the_second_end);
+    for (heading_row const& row : make_heading_rows())
+    {
+        add_test("skeleton.interactive_demo.look.heading_" + row.name, [row] { check_heading(row); });
+    }
     add_test("skeleton.interactive_demo.look.selection_and_label_values", check_selection_values);
 }
 
@@ -82,6 +88,18 @@ void check_long_dashes(long_dash_row const& row)
         check_same_point(dashes.back()[0], row.last_dash[0]);
         check_same_point(dashes.back()[1], row.last_dash[1]);
     }
+}
+
+void check_heading(heading_row const& row)
+{
+    std::optional<skeleton_solver_demo::segment_heading> const heading = skeleton_solver_demo::find_heading(row.line);
+    ASSERT_EQ(heading.has_value(), row.expected.has_value());
+    if (!heading || !row.expected)
+    {
+        return;
+    }
+    check_same_point(heading->step.value, row.expected->step.value);
+    EXPECT_TRUE(have_same_bits("length", "expected length", heading->length.value, row.expected->length.value));
 }
 
 void check_last_dash_ends_at_the_second_end()

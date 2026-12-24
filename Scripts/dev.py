@@ -26,6 +26,7 @@ try:
     import pictures
     import programs
     import provision
+    import tree_state
     from lint_files import Finding
     from lint_targets import Scope, Targets
     from lint_waivers import WAIVERS
@@ -83,7 +84,7 @@ def lint_operation(toolchain: Toolchain, paths: Sequence[str]) -> Verdict:
 
 def check_with(toolchain: Toolchain, scope: Scope) -> Verdict:
     def opening() -> None:
-        programs.report_tree(REPOSITORY)
+        tree_state.report_tree(REPOSITORY)
         print(f"clang-tidy left to viewer check: {len(lint.window_files(REPOSITORY))} files")
 
     return lint_and_report(toolchain, [], opening, source_findings, scope=scope)
@@ -159,10 +160,11 @@ def goal_operation(goal: builds.Goal) -> Callable[[Toolchain, Sequence[str]], Ve
 def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     if targets not in ([], ["all"]):
         raise Refusal(f"verify takes no argument or all, not {' '.join(targets)}")
+    opening = tree_state.read_tree(REPOSITORY)
     checked = check_operation(toolchain, [])
     presets = hosts.ROSTER.presets if targets else hosts.ROSTER.closing
     tested = builds.run_goal(builds.test, presets, toolchain)
-    return worst([checked, tested, builds.compare_pictures(presets)])
+    return worst([checked, tested, builds.compare_pictures(presets), tree_state.judge_tree(REPOSITORY, opening)])
 
 
 def provision_operation(_targets: Sequence[str]) -> Verdict:

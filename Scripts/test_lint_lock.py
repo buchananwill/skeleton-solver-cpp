@@ -29,6 +29,7 @@ import lint_files
 import lint_lock
 import lint_proof
 import lint_samples
+import tree_state
 import lint_source
 import lint_targets
 import lint_text_rules
@@ -457,7 +458,7 @@ class LintTest(LockTest, ScratchRepository):
 
             return noted
 
-        with (mock.patch.object(programs, "report_tree", note("tree", None)),
+        with (mock.patch.object(tree_state, "report_tree", note("tree", None)),
               mock.patch.object(gate_checks, "source_findings", note("source checks", [])),
               mock.patch.object(dev, "REPOSITORY", self.root), mock.patch.object(dev, "WAIVERS", ())):
             _, lines = captured(lambda: dev.check_operation(TOOLCHAIN, []))

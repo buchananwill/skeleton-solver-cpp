@@ -50,6 +50,7 @@ DEVELOPMENT_FLAGS = "cmake/development_flags.json"
 TOOL_CONFIGURATIONS = (FORMAT_CONFIG, TIDY_CONFIG)
 LINT_INPUTS = (*TOOL_CONFIGURATIONS, DEVELOPMENT_FLAGS)  # what lint reads from the tree it judges
 TOOL_CONFIGURATION_NAMES = frozenset({*TOOL_CONFIGURATIONS, "_clang-format", ".clang-format-ignore"})
+SOURCE_CHECK_PREFIX = "source-"  # of each of foundation decision 34's checks
 REFUSED_CONFIGURATION = "refused-configuration"
 REFUSED_EXTENSION = "refused-extension"
 
@@ -63,6 +64,10 @@ class Finding(NamedTuple):
 
 def in_solver(path: str) -> bool:
     return path.startswith("solver/")
+
+
+def solver_files(listed: Sequence[str], suffix: str = "") -> list[str]:
+    return [name for name in listed if in_solver(name) and name.endswith(suffix)]
 
 
 def in_tests(path: str) -> bool:

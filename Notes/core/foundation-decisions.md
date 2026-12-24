@@ -51,7 +51,9 @@ Scripts/  (modules, no command line) toolchains.py (pins, developer environment,
                                     list and reports, judged: shared by test and gate), lint.py,
                                     lint_{files,source,text_rules,tidy,value_parameters}.py, lint_waivers.py,
                                     lint_samples.py, value_parameters.py (the by-value list), lint_proof.py,
-                                    gate.py (verdict), gate_checks.py (detectors), gate_plants.py (proof),
+                                    tree_state.py (a run's clean commit), gate.py (verdict),
+                                    gate_checks.py and gate_check_{cmake,digest,version}.py (detectors),
+                                    gate_plants.py (proof),
                                     vendored_digest.py (the recorded digest of the vendored files)
 .claude/                            hooks/format-cpp.py, and settings.json registering it
 targets: skeleton_solver_core (alias skeleton_solver::core), skeleton_solver_{tests,smoke,googletest}
@@ -335,10 +337,15 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
     with the probed `PATH` of `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, `LANG` and `TMPDIR`.
 26. **It tests a snapshot and deletes only `build/gate/`**: `git ls-files --cached --others --exclude-standard` over the
     two root CMake files, `cmake`, the tool configurations, `.gitattributes`, `LICENSE`, `solver`, `tests`, every other
-    C++ file and `Notes/**/ISSUE-*.md`. It reports the commit and whether those paths and `Scripts` are clean.
+    C++ file, `Notes/**/ISSUE-*.md` and the unreached list its cited-row stage reads. It reports the commit and whether
+    those paths, `Scripts` and what the tooling stage reads on the repository (`.claude`, `AGENTS.md`, `CLAUDE.md`,
+    `Notes`) are clean, at its start and again at its end, and ends `INCOMPLETE` unless they were clean at both on one
+    commit (SSC.D572). A file Git is told not to compare, by skip-worktree or assume-unchanged, is not clean. The two
+    readings see no edit undone between them.
 27. **A skipped platform never passes**: preflight proves each tool, WSL and `unshare -rn`, the rest still runs, and
     every operation's last line is `<operation>: ` and `PASS` (exit 0), `FAIL` (1: a check failed or a plant went
-    undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused), so that no partial run
+    undetected; outranks all) or `INCOMPLETE` (2: names what could not run or was refused, or, for `gate` and `verify`,
+    the tree that kept a run where everything ran from standing on one clean commit; SSC.D572), so that no partial run
     reads as the gate's.
 28. **All fifteen presets are configured, built, tested and smoke-run, and `check` runs on the snapshot**; the gate
     holds each one's name and mode, so a deleted or switched preset fails, as does another clang on either host (SSC.D18).
@@ -368,9 +375,9 @@ and `$env{SKELETON_SOLVER_LLVM}/bin/clang++` on Linux.
 
 33. **Each ARM64 library archive fails on a fused mnemonic** (`fmadd`, `fmsub`, `fnmadd`, `fnmsub`, `fmla*`, `fmls*`,
     `fcmla`, `fmad`, `fmsb`, `fnmad`, `fnmsb`, `fnmla`, `fnmls`), an undefined `fma` or `fmaf`, or no `fmul` at all.
-34. **Source checks cover the rest, and need no build**: guard first and end last; every source in the solver's list and
-    the smoke; angle includes in `solver/` without dot or slash, quoted ones resolving inside it; nothing in `solver/`
-    naming the framework, either tool or a suppression; the vendored digest; CMake target names in snake case; equal
+34. **Source checks cover the rest, and need no build**: guard first and end last; every source in the solver's list,
+    the smoke and the unity probe, there straight after its pragma (SSC.D572); angle includes in `solver/` without dot
+    or slash, quoted ones resolving inside it; nothing in `solver/` naming the framework, either tool or a suppression; the vendored digest; CMake target names in snake case; equal
     licences; newest changelog heading equal to the version, with its three sections.
 35. **Every full run proves each detector on planted scratch copies**, where a planted main and manifest replace
     the tree's, and each must fire:
