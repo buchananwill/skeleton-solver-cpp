@@ -33,10 +33,9 @@ DELETER_REASON = (
     "pointer type and no form of CPS.R73 can stand in for it."
 )
 
-STD_ARRAY_ITERATOR_REASON = (
-    "The range is a std::array, whose iterator is a raw pointer in libstdc++ and a class in MSVC's library, so the "
-    "`auto const*` the check asks for would not compile on Windows (SSC.D540)."
-)
+UNSEEN_ASSERTION_RESULT = "the check does not see through GoogleTest's AssertionResult."
+
+UNFOLLOWED_NAMED_CONDITION = "the check does not follow the named condition."
 
 WALL_TESTED_REASON = (
     "`if (walls[at])` holds for this element of the const vector `walls`, and nothing between the test and the access "
@@ -45,16 +44,16 @@ WALL_TESTED_REASON = (
 
 BEST_MATCHES_EXPECTED_REASON = (
     "`ASSERT_EQ(best.has_value(), row.expected.has_value())` returns from the function unless the two agree, and "
-    "`if (best.has_value())` encloses this line, so `row.expected` holds a value; the check does not see through "
-    "GoogleTest's AssertionResult."
+    "`if (best.has_value())` encloses this line, so `row.expected` holds a value; " + UNSEEN_ASSERTION_RESULT
 )
 
 
 def after_assertion(*assertions: str) -> str:
     """The reason for an optional read that follows a fatal GoogleTest assertion of its value (SSC.D540)."""
     named = " and ".join(f"`{assertion}`" for assertion in assertions)
-    return (f"{named}: each comes before this line on every path and returns from the function when it fails; the "
-            "check does not see through GoogleTest's AssertionResult.")
+    subject = "it" if len(assertions) == 1 else "each"
+    return (f"{named}: {subject} comes before this line on every path and returns from the function when it fails; "
+            + UNSEEN_ASSERTION_RESULT)
 
 
 def waivers_on_host(waivers: Iterable[Waiver], applies_linux_only: bool) -> tuple[Waiver, ...]:
@@ -165,9 +164,6 @@ DECLARED: tuple[Waiver, ...] = (
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
            linux_only=True),
-    Waiver("demo/document/src/record_words.cpp", "readability-qualified-auto",
-           "auto const found = std::ranges::find(winding_policies, word, spell_winding);",
-           STD_ARRAY_ITERATOR_REASON, linux_only=True),
     Waiver("tests/headless_demo_tests.cpp", "bugprone-unchecked-optional-access",
            "check_loops_inside(*view, drawn.loops);",
            after_assertion("ASSERT_TRUE(view.has_value())"), linux_only=True),
@@ -197,7 +193,8 @@ DECLARED: tuple[Waiver, ...] = (
            after_assertion("ASSERT_TRUE(made.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_edit_tests.cpp", "bugprone-unchecked-optional-access",
            "EXPECT_TRUE(have_same_input(*changed, *row.expected));",
-           "`if (!row.expected)` returns before this line, and `ASSERT_TRUE(changed.has_value())` returns from the function when it fails; the check does not see through GoogleTest's AssertionResult.", linux_only=True),
+           "`if (!row.expected)` returns before this line, and `ASSERT_TRUE(changed.has_value())` returns from the "
+           "function when it fails; " + UNSEEN_ASSERTION_RESULT, linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "check_same_point(*mapped, {.x = 500, .y = 100});",
            after_assertion("ASSERT_TRUE(mapped.has_value())"), linux_only=True),
@@ -211,23 +208,23 @@ DECLARED: tuple[Waiver, ...] = (
            "check_same_point(*back, point);",
            after_assertion("ASSERT_TRUE(back.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "camera const& zoomed_camera = *zoomed;",
+           "camera const& worked_camera = *zoomed;",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "skeleton_solver_demo::map_to_canvas({.size = view.size, .camera = *zoomed}, {.x = 1, .y = 2});",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "check_same_point(*still, pointer);",
-           after_assertion("ASSERT_TRUE(still.has_value())"), linux_only=True),
+           "check_same_point(*back_at_pointer, pointer);",
+           after_assertion("ASSERT_TRUE(back_at_pointer.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "camera const& scaled_camera = *zoomed;",
+           "camera const& zoomed_camera = *zoomed;",
            after_assertion("ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "skeleton_solver_demo::map_to_canvas({.size = view.size, .camera = *zoomed}, *under);",
            after_assertion("ASSERT_TRUE(under.has_value())", "ASSERT_TRUE(zoomed.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
-           "check_same_point(*under_after_zoom, pointer);",
-           after_assertion("ASSERT_TRUE(under_after_zoom.has_value())"), linux_only=True),
+           "check_same_point(*still, pointer);",
+           after_assertion("ASSERT_TRUE(still.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_mapping_tests.cpp", "bugprone-unchecked-optional-access",
            "camera const& panned_camera = *panned;",
            after_assertion("ASSERT_TRUE(panned.has_value())"), linux_only=True),
@@ -272,13 +269,17 @@ DECLARED: tuple[Waiver, ...] = (
            after_assertion("ASSERT_TRUE(text.has_value())"), linux_only=True),
     Waiver("tests/interactive_demo_worker_tests.cpp", "bugprone-unchecked-optional-access",
            "expect_identical(arrived->outcome, **plain_solved);",
-           "`is_missing` is `!arrived || !*plain_solved`, and `if (is_missing)` returns before this line, so both optionals hold a value here; the check does not follow the named condition.", linux_only=True),
+           "`is_missing` is `!arrived || !*plain_solved`, and `if (is_missing)` returns before this line, so both "
+           "optionals hold a value here; " + UNFOLLOWED_NAMED_CONDITION, linux_only=True),
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/graph.h>",
-           "The file reads skeleton_solver::loop's `start` and `count`, which graph.h provides, through member access on boundary_result::loops; the Linux target attributes that use elsewhere.", linux_only=True),
+           "The file reads skeleton_solver::loop's `start` and `count`, which graph.h provides, through member access "
+           "on boundary_result::loops; the Linux target attributes that use elsewhere.", linux_only=True),
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/loop_map.h>",
-           "The file reads skeleton_solver::loop_map's `vertex_to_node`, `edge_to_edge` and `reversed`, which loop_map.h provides, through member access on boundary_result::loop_maps; the Linux target attributes that use elsewhere.", linux_only=True),
+           "The file reads skeleton_solver::loop_map's `vertex_to_node`, `edge_to_edge` and `reversed`, which "
+           "loop_map.h provides, through member access on boundary_result::loop_maps; the Linux target attributes "
+           "that use elsewhere.", linux_only=True),
     Waiver("tests/oracle_reader_boundary_value_tests.cpp", "bugprone-unchecked-optional-access",
            "ASSERT_TRUE(std::holds_alternative<skeleton_solver::canonical_polygon>(*record->for_solve));",
            after_assertion("ASSERT_TRUE(record->for_solve.has_value())"), linux_only=True),
@@ -311,7 +312,9 @@ DECLARED: tuple[Waiver, ...] = (
            after_assertion("ASSERT_TRUE(found.has_value())"), linux_only=True),
     Waiver("tests/solve_comparison_tests.cpp", "misc-include-cleaner",
            '#include "wavefront_link_types.h"',
-           "The file writes wavefront_links' `clockwise` and `widdershins`, which wavefront_link_types.h provides, through member access on solver_state::wavefront; the Linux target attributes that use elsewhere.", linux_only=True),
+           "The file writes wavefront_links' `clockwise` and `widdershins`, which wavefront_link_types.h provides, "
+           "through member access on solver_state::wavefront; the Linux target attributes that use elsewhere.",
+           linux_only=True),
     Waiver("tests/solve_exhibit_checks.cpp", "bugprone-unchecked-optional-access",
            "times[at] = skeleton_solver::detail::distance_to_wall_line(solved, *walls[at], solved.nodes[at].position)",
            WALL_TESTED_REASON, linux_only=True),
@@ -329,9 +332,7 @@ DECLARED: tuple[Waiver, ...] = (
            after_assertion("ASSERT_TRUE(failed.has_value())"), linux_only=True),
     Waiver("tests/solve_stages_split_checks.cpp", "bugprone-unchecked-optional-access",
            "return is_split ? *std::get<std::optional<collision_event>>(actual) : collision_event{};",
-           "`is_split` is true only where the variant holds the optional and `has_value()` holds, and the ternary reads the value only when `is_split` is true; the check does not follow the named condition.", linux_only=True),
-    Waiver("tools/oracle_reader/src/index_entry.cpp", "readability-qualified-auto",
-           "auto const named =",
-           STD_ARRAY_ITERATOR_REASON, linux_only=True),
+           "`is_split` is true only where the variant holds the optional and `has_value()` holds, and the ternary "
+           "reads the value only when `is_split` is true; " + UNFOLLOWED_NAMED_CONDITION, linux_only=True),
 )
 WAIVERS = waivers_on_host(DECLARED, hosts.LINT.applies_linux_only_waivers)

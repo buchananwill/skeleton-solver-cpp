@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <ranges>
 #include <skeleton_solver_oracle/index_entry.h>
 #include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/roster_name.h>
@@ -39,7 +40,7 @@ read_result<std::vector<index_entry>> read_index(std::string_view text)
 
 std::string_view spell(case_roster roster)
 {
-    auto const named =
+    std::ranges::iterator_t<decltype(detail::roster_names)> const named =
         std::ranges::find(detail::roster_names, roster, &std::pair<std::string_view, case_roster>::second);
     return named == detail::roster_names.end() ? std::string_view{} : named->first;
 }
