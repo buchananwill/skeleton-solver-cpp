@@ -339,6 +339,12 @@ spent worktrees (SSC.D265).
     ceremony.
   - This workspace's audits (SSC.D572) stand as recorded, their Opus requirement unmet here and owed there before a
     merge to main. The spec's §5 takes question 5 when node 11's questions are all ruled.
+- **585. The tooling fix's revision c97f5f5 is accepted: safety F1's rebuttal is upheld, since catching an edit undone
+  before the closing read would take a snapshot build or a watcher at a cost beyond its worth, and the limit is stated
+  in `judge_tree` and foundation 26.** It merges into the integration after r2's verdict, never during a run, and it
+  closes on `verify` and `viewer check`. For the user's Windows run: `plant_parity` now plants every single-loop known
+  red, the tree reads also run `git ls-files -v`, and `viewer_check` compiles revised checks. `CLAUDE.md`'s two rows go
+  to the user.
 
 ## Findings
 
