@@ -269,6 +269,24 @@ spent worktrees (SSC.D265).
     the stop at 1% of the uniform grid: recursion §5 question 1's recommendation.
   - The test between the two kinds, sub-loops of opposite or alike winding, is the lead's reading and has not been run
     as a predicate; several contacts and contact within the floor are unspecified. The unit's spec amendment fixes them.
+- **577. The user, 2026-12-24: The user, 2026-12-24: node 11's question 2 is ruled as recommended: a non-finite root is
+  refused as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range` before any node exists, and
+  the drift is +0 where the area is 0 (DIFF-72).** The user's words: "I agree A. 'Outlandish' is exactly how I was about
+  to describe them."
+  - Measured on upstream at the pin, Node 22.24: drift is 0 on squares to side 2^511, and NaN at 2^513, at 2^1000, on a
+    NaN or infinite vertex and on three coincident points.
+  - Accepted with it: sides between 2^500 and 2^512 solve upstream and are refused here, and a square of side 2^600
+    solves plainly under DIFF-68 but cannot be subdivided. The refusal is named. That none of the corpus is near 2^500
+    is inferred, not measured.
+  - The spec's §5 takes this when node 11's questions are all ruled; the contact door's amendment touches only
+    question 1.
+- **578. The tooling audit fix's readings stand: a `verify` or `gate` run on a tree that is not clean at both ends of
+  one commit ends `INCOMPLETE`, never `PASS`, and `FAIL` outranks it; tooling stays on the live repository with the
+  paths it reads joining that judgement (foundation 26); the new `source-unity-probe` check closes SSC.F156's item.** No
+  check failed in such a run, but it cannot claim one clean commit. Its review loop follows, it closes on `verify` and
+  `viewer check`, and `CLAUDE.md`'s two rows go to the user with the wording drafted at its merge. Five points need the
+  Windows run: `gate.run`'s verdict, `check_cited_rows` reading the snapshot, `compile_entry`'s MSVC path,
+  `prove_wrong_hash`'s words on Visual Studio's CMake, and the snapshot's inner `verify all`.
 
 ## Findings
 
