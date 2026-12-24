@@ -301,6 +301,9 @@ spent worktrees (SSC.D265).
   - The 3.5 MB is an estimate with nothing exported. The spec's 31,693 nodes include the 720 roots, by the lead's census
     at the pin (SSC.F160), so its 32,400 is about 2% high and changes nothing.
   - The spec's §5 takes this when node 11's questions are all ruled.
+- **581. The user, 2026-12-24: The user, 2026-12-24: node 11's question 4 is ruled as recommended: the spec's
+  `depends_on` names node 10 alone, so its driver, data and demos may start before node 8 lands, and completion waits on
+  node 8 by decision 39.** The user's words: "A." The spec's §5 takes this when node 11's questions are all ruled.
 
 ## Findings
 
