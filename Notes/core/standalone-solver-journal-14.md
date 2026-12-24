@@ -282,3 +282,13 @@ spent worktrees (SSC.D265).
     the contact is the cause.
   - Limits: star-shaped, unweighted, one contact each, near no other event. Completeness and maximum offset were
     compared, not skeletons node by node, and this library's solver has not run these, because its door refuses them.
+- **F163. An outline pinched on its inside is solvable by splitting it at the contact: both pieces were clean on all 500
+  shapes of SSC.F162's family, including the 288 whole solves that failed or were flagged.** (the lead's seeded run of
+  upstream at the pin on Node 22.24, 500 shapes, scratch script decompose.mjs, 2026-12-24) Where the whole solve was
+  clean, 212 shapes, the larger piece's maximum offset agreed within 7.2e-15, close but not shown bit-equal, so a cure
+  made by splitting would need a register row.
+  - This withdraws the lead's statement to the user that the solver "has no event" for a region in two pieces at time
+    zero: it was a reading, untested, and 212 of the 500 solve whole. The failure seen is `algorithm-complex-cases.ts`'s
+    throw when no terminal rung applies, and why some shapes reach it was not traced.
+  - Limits as SSC.F162: star-shaped, unweighted, one contact, maximum offset rather than skeletons compared, and this
+    library's solver not run. Joining the pieces' graphs at the contact was not tried.
