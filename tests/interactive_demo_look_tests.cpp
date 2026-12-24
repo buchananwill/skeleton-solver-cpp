@@ -39,12 +39,12 @@ void add_look_rows()
     {
         add_test("skeleton.interactive_demo.look.dashes_" + row.name, [row] { check_long_dashes(row); });
     }
+    add_test("skeleton.interactive_demo.look.dashes_the_last_is_cut_at_the_second_end_by_bits",
+             check_last_dash_ends_at_the_second_end);
     for (heading_row const& row : make_heading_rows())
     {
         add_test("skeleton.interactive_demo.look.heading_" + row.name, [row] { check_heading(row); });
     }
-    add_test("skeleton.interactive_demo.look.dashes_the_last_is_cut_at_the_second_end_by_bits",
-             check_last_dash_ends_at_the_second_end);
     add_test("skeleton.interactive_demo.look.selection_and_label_values", check_selection_values);
 }
 
@@ -93,14 +93,9 @@ void check_long_dashes(long_dash_row const& row)
 void check_heading(heading_row const& row)
 {
     std::optional<skeleton_solver_demo::segment_heading> const heading = skeleton_solver_demo::find_heading(row.line);
-    if (!row.expected)
+    ASSERT_EQ(heading.has_value(), row.expected.has_value());
+    if (!heading || !row.expected)
     {
-        EXPECT_FALSE(heading.has_value());
-        return;
-    }
-    if (!heading)
-    {
-        ADD_FAILURE() << "no heading";
         return;
     }
     check_same_point(heading->step.value, row.expected->step.value);

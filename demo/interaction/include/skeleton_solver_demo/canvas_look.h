@@ -33,11 +33,11 @@ inline constexpr double longest_dashed_line = 1'000'000;
 // Sizes are in points. A class with no stroke, or no dot, has the size 0, as `failed` has both.
 [[nodiscard]] stroke_width get_stroke_width(element_class drawn_as);
 [[nodiscard]] dot_radius get_dot_radius(element_class drawn_as, emphasis drawn_with);
-// Nothing where the segment has no length, or one that is not finite, as its step could not have length 1. Finite ends
-// can still give the length no double holds.
+// Nothing where the square of the length is no normal double, as its step could not have length 1: a segment with no
+// length or an end not finite, and an axis past about 1.3e154 or every axis under about 1.5e-154.
 [[nodiscard]] std::optional<segment_heading> find_heading(canvas_segment ends);
 // The dashes of a line already clipped to the canvas: 6 points drawn and 4 skipped from the first end, the last dash
-// cut at the second. A line that is empty, not finite or longer than longest_dashed_line points gives none, a
-// refusal and not a line without dashes.
+// cut at the second. A line with no heading or longer than longest_dashed_line points gives none, a refusal and not a
+// line without dashes.
 [[nodiscard]] std::vector<canvas_segment> make_dashes(canvas_segment clipped);
 }

@@ -55,6 +55,7 @@ using drag_check = std::optional<source_failure> (&)(case_window&, vertex_on_can
 // Past the threshold of three points and well within a new hole's half side.
 inline constexpr canvas_point dragged_by{.x = 12, .y = 8};
 
+[[nodiscard]] std::optional<source_failure> find_interrupted_drag_of_first_vertex(case_window& window);
 [[nodiscard]] std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven);
 [[nodiscard]] std::optional<vertex_on_canvas> find_first_vertex(viewer_state const& state);
 [[nodiscard]] drag_path make_drag_path(window_position pressed);
@@ -76,12 +77,12 @@ std::optional<source_failure> find_wrong_drag_of_first_vertex(case_window& windo
 
 std::optional<source_failure> find_interrupted_drag_in_new_window(std::string const& case_file)
 {
-    case_window_result opened = open_solved_window(case_file);
-    if (std::holds_alternative<source_failure>(opened))
-    {
-        return std::get<source_failure>(opened);
-    }
-    return drive_first_vertex(std::get<case_window>(opened), find_interrupted_drag);
+    return check_solved_window(case_file, find_interrupted_drag_of_first_vertex);
+}
+
+std::optional<source_failure> find_interrupted_drag_of_first_vertex(case_window& window)
+{
+    return drive_first_vertex(window, find_interrupted_drag);
 }
 
 std::optional<source_failure> drive_first_vertex(case_window& window, drag_check driven)

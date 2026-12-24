@@ -23,6 +23,8 @@ import gate_runs
 import gate_sites
 import judging
 import programs
+import test_support
+import tree_state
 from pictures import Case
 from sessions import BuildFailure
 from test_support import ScratchDirectory
@@ -36,7 +38,7 @@ DISASSEMBLY = "\n".join([
     "       8:\tfmla\tv0.2d, v1.2d, v2.2d",
     "       c:\tret",
 ])
-# In their order, which is also what says that none was dropped.
+# In their order, which says that none was dropped or repeated and that the plants follow what they change.
 STAGES = ("preflight", "check_full", "tooling", "cited_rows", "presets", "viewer_check", "build_modes", "lone_copy",
           "host_flags", "fused_sources", "arm64_scan", "unity_probe", "thread_sanitizer", "plant_preflight",
           "plant_parity", "plant_build_modes", "plant_warnings", "plant_programs", "plant_lone_include",
@@ -65,43 +67,44 @@ class SnapshotTest(unittest.TestCase):
         for changes, wanted in cases:
             printed = io.StringIO()
             with self.subTest(changes=changes), contextlib.redirect_stdout(printed), mock.patch.object(
-                    programs, "git", side_effect=["abc\n", changes]):
-                programs.report_tree(REPOSITORY, gate.is_snapshotted)
+                    programs, "git", side_effect=test_support.tree_answers(("abc\n", changes))):
+                tree_state.report_tree(REPOSITORY, gate.is_snapshotted)
                 self.assertEqual(printed.getvalue().splitlines(), ["commit: abc", *wanted])
 
 
 class VerdictOfTheTreeTest(unittest.TestCase):
-    def verdict(self, *answers: str, stage: Verdict = Verdict.PASS) -> tuple[Verdict, str]:
-        """`run`, every stage's report taken as read, with what git answers: a commit and a status, at each end."""
+    def verdict(self, *reads: tuple[str, str], stage: Verdict = Verdict.PASS) -> tuple[Verdict, str]:
+        """`run`, every stage's report taken as read, on a tree read as a commit and a status at each end."""
         printed = io.StringIO()
         report = mock.Mock(return_value=stage)
-        with contextlib.redirect_stdout(printed), mock.patch.object(programs, "git", side_effect=answers), \
+        with contextlib.redirect_stdout(printed), \
+                mock.patch.object(programs, "git", side_effect=test_support.tree_answers(*reads)), \
                 mock.patch.object(gate, "make_snapshot"), mock.patch.object(builds, "perform"), \
                 mock.patch.object(builds, "print_report", report), \
                 mock.patch.object(gate, "stages", return_value=(("a", mock.Mock()),)):
             return gate.run(mock.Mock()), printed.getvalue()
 
     def test_a_pass_stands_only_on_what_was_clean_at_both_ends_at_one_commit(self):
-        cases = ((("abc\n", "", "abc\n", ""), Verdict.PASS),
-                 (("abc\n", " M README.md\n", "abc\n", " M README.md\n"), Verdict.PASS),
-                 (("abc\n", " M solver/src/a.cpp\n", "abc\n", " M solver/src/a.cpp\n"), Verdict.INCOMPLETE),
-                 (("abc\n", " M solver/src/a.cpp\n", "abc\n", ""), Verdict.INCOMPLETE),
-                 (("abc\n", "", "abc\n", " M CLAUDE.md\n"), Verdict.INCOMPLETE),
-                 (("abc\n", "", "abc\n", "?? Notes/core/a.md\n"), Verdict.INCOMPLETE),
-                 (("abc\n", "", "def\n", ""), Verdict.INCOMPLETE))
-        for answers, expected in cases:
-            with self.subTest(answers=answers):
-                verdict, printed = self.verdict(*answers)
+        clean = ("abc\n", "")
+        cases = (((clean, clean), Verdict.PASS),
+                 ((("abc\n", " M README.md\n"), ("abc\n", " M README.md\n")), Verdict.PASS),
+                 ((("abc\n", " M solver/src/a.cpp\n"), ("abc\n", " M solver/src/a.cpp\n")), Verdict.INCOMPLETE),
+                 ((("abc\n", " M solver/src/a.cpp\n"), clean), Verdict.INCOMPLETE),
+                 ((clean, ("abc\n", " M CLAUDE.md\n")), Verdict.INCOMPLETE),
+                 ((clean, ("abc\n", "?? Notes/core/a.md\n")), Verdict.INCOMPLETE),
+                 ((clean, ("def\n", "")), Verdict.INCOMPLETE))
+        for reads, expected in cases:
+            with self.subTest(reads=reads):
+                verdict, printed = self.verdict(*reads)
                 self.assertEqual(verdict, expected)
                 self.assertEqual("no one clean commit" in printed, expected is Verdict.INCOMPLETE)
 
     def test_the_tree_s_state_is_among_the_run_s_last_lines(self):
-        _, printed = self.verdict("abc\n", " M solver/src/a.cpp\n", "abc\n", " M solver/src/a.cpp\n")
+        _, printed = self.verdict(("abc\n", " M solver/src/a.cpp\n"))
         self.assertEqual(printed.splitlines()[-4:-1], ["commit: abc", "tree: not clean", "   M solver/src/a.cpp"])
 
     def test_a_failed_stage_outranks_a_tree_that_is_not_clean(self):
-        changed = " M solver/src/a.cpp\n"
-        verdict, _ = self.verdict("abc\n", changed, "abc\n", changed, stage=Verdict.FAIL)
+        verdict, _ = self.verdict(("abc\n", " M solver/src/a.cpp\n"), stage=Verdict.FAIL)
         self.assertEqual(verdict, Verdict.FAIL)
 
 
@@ -121,7 +124,7 @@ class MakeSnapshotTest(ScratchDirectory):
         self.assertFalse((snapshot / "README.md").exists())
         self.assertEqual((snapshot / "build" / "downloads" / "archive").read_text(encoding="utf-8"), "held\n")
         self.assertEqual(programs.git(snapshot, "ls-files").split(), [".gitignore", "CMakeLists.txt"])
-        self.assertEqual(programs.git(snapshot, "status", "--porcelain"), "")
+        self.assertEqual(tree_state.read_tree(snapshot, gate.is_judged).changes, ())
         self.assertEqual(programs.git(snapshot, "rev-list", "--count", "HEAD").strip(), "1")
 
 
@@ -134,12 +137,6 @@ class StageTest(unittest.TestCase):
                     gate.operation(REPOSITORY, "check-full")(session)
         with mock.patch.object(gate.programs, "stream", return_value=0):
             self.assertEqual(gate.operation(REPOSITORY, "verify", "all")(session), "verify all")
-
-    def test_every_stage_has_its_own_name_and_the_plants_come_after_the_presets(self):
-        names = [name for name, _ in gate.stages()]
-        self.assertEqual(len(names), len(set(names)))
-        plants = [index for index, name in enumerate(names) if name.startswith("plant_")]
-        self.assertGreater(min(plants), names.index("presets"))
 
     def test_the_gate_runs_exactly_its_stages_in_their_order(self):
         self.assertEqual(tuple(name for name, _ in gate.stages()), STAGES)
@@ -274,30 +271,46 @@ class PlantTest(ScratchDirectory):
         table = "Inter-|   Receive\n face |bytes\n    lo: 0 0\n  eth0: 1 1\n"
         self.assertEqual(gate_proofs.interfaces(table), ["lo", "eth0"])
 
-    def test_the_red_case_is_a_single_loop_one_and_there_may_be_none(self):
+    def test_the_red_cases_are_the_single_loop_ones_and_there_may_be_none(self):
         square = Case("single", "square", "roster", "a square")
+        star = Case("single", "star", "roster", "a star")
         holed = Case("holed", "ring", "roster", "a ring")
         red = "Notes/core/ISSUE-a.md"
-        self.assertEqual(gate_proofs.red_case({"skeleton.a.single_square": red}, [holed, square]), square)
-        self.assertIsNone(gate_proofs.red_case({"skeleton.a.single_square": None}, [holed, square]))
-        self.assertIsNone(gate_proofs.red_case({"skeleton.a.holed_ring": red}, [holed, square]))
-        self.assertIsNone(gate_proofs.red_case({}, [holed, square]))
+        cases = [holed, square, star]
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.single_star": red, "skeleton.a.single_square": red}, cases),
+                         [square, star])
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.single_square": None}, cases), [])
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.holed_ring": red}, cases), [])
+        self.assertEqual(gate_proofs.red_cases({}, cases), [])
+
+    def test_the_parity_proof_plants_the_sound_case_each_known_red_and_a_missing_case(self):
+        sound = Case("single", "square", "roster", "a square")
+        star = Case("single", "star", "roster", "a star")
+        red = {"skeleton.a.single_star": "Notes/core/ISSUE-a.md"}
+        cases = (({}, ["one changed bit in single_square", "a missing case"]),
+                 (red, ["one changed bit in single_square", "one changed bit in single_star", "a missing case"]))
+        for manifest, proved in cases:
+            with self.subTest(manifest=manifest), mock.patch.object(gate_proofs, "planted"), \
+                    mock.patch.object(builds, "find_target"), mock.patch.object(builds, "run_built"), \
+                    mock.patch.object(gate_proofs.pictures, "read_cases", return_value=[sound, star]), \
+                    mock.patch.object(judging, "read_manifest", return_value=manifest), \
+                    mock.patch.object(gate_proofs, "require_fails") as required:
+                gate_proofs.prove_parity(gate_sites.Session("linux_gcc", mock.Mock()))
+                self.assertEqual([call.args[0] for call in required.call_args_list], proved)
 
     def test_a_wrong_hash_is_detected_only_by_cmake_s_words_for_a_mismatch(self):
         self.write("demo/third_party/CMakeLists.txt", f"URL_HASH SHA256={'a' * 64}\n")
         said = b"error: SHA256 hash of\n\n  a.tar.gz\n\ndoes not match expected value\n"
-        cases = ((1, said, None), (1, b"a hash was not reached: the configure failed\n", BuildFailure),
-                 (0, said, BuildFailure))
-        for code, output, raised in cases:
-            with self.subTest(code=code, output=output), mock.patch.object(gate_proof_window, "SNAPSHOT", self.root), \
+        def prove(code: int, output: bytes) -> None:
+            with mock.patch.object(gate_proof_window, "SNAPSHOT", self.root), \
                     mock.patch.object(builds, "run_cmake",
                                       return_value=subprocess.CompletedProcess([], code, output, b"")):
-                session = gate_sites.Session("linux_viewer", mock.Mock())
-                if raised is None:
-                    gate_proof_window.prove_wrong_hash(session)
-                else:
-                    with self.assertRaises(raised):
-                        gate_proof_window.prove_wrong_hash(session)
+                gate_proof_window.prove_wrong_hash(gate_sites.Session("linux_viewer", mock.Mock()))
+
+        prove(1, said)
+        for code, output in ((1, b"a hash was not reached: the configure failed\n"), (0, said)):
+            with self.subTest(code=code, output=output), self.assertRaises(BuildFailure):
+                prove(code, output)
 
     def test_a_windows_compile_that_runs_past_its_limit_fails_and_is_not_left_incomplete(self):
         entry = {"file": "a.cpp", "directory": str(self.root), "command": "cl -c a.cpp"}

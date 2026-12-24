@@ -50,7 +50,7 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
    pass. A raised refusal ends the operation immediately (SSC.D309).
 9. **It prints one line for each preset and ends with `verify: ` and the verdict of foundation 27**, reporting the
    commit and whether the tree is clean, and it ends `INCOMPLETE` unless the tree was clean at its start and at its end
-   on one commit (SSC.D572). It runs no plant, and its verdict is never the gate's.
+   on one commit (SSC.D572), by foundation 26's reading. It runs no plant, and its verdict is never the gate's.
 
 ### The gate's speed
 

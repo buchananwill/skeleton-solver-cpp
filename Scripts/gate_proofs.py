@@ -41,13 +41,11 @@ def changed_by_one_bit(text: str) -> str:
     return NONZERO_COORDINATE.sub(moved, text, count=1)
 
 
-def red_case(manifest: dict[str, str | None], cases: Sequence[pictures.Case]) -> pictures.Case | None:
-    """A single-loop case that a known red names, of which none is left once every one is cured."""
-    for case in cases:
-        if case.suite == "single" and any(issue and name.endswith(f".{case.case_id}")
-                                          for name, issue in manifest.items()):
-            return case
-    return None
+def red_cases(manifest: dict[str, str | None], cases: Sequence[pictures.Case]) -> list[pictures.Case]:
+    """The single-loop cases that a known red names, of which none is left once every one is cured."""
+    return [case for case in cases
+            if case.suite == "single" and any(issue and name.endswith(f".{case.case_id}")
+                                              for name, issue in manifest.items())]
 
 
 def prove_parity(session: Session) -> str:
@@ -55,15 +53,14 @@ def prove_parity(session: Session) -> str:
     parity = builds.find_target(host, build_directory(SNAPSHOT, host.preset), builds.PARITY_TARGET)
     cases = pictures.read_cases(SNAPSHOT)
     sound = next(case for case in cases if case.case_id == "single_square")
-    known = red_case(judging.read_manifest(SNAPSHOT), cases)
-    for case in (sound, *([known] if known else [])):
+    known = red_cases(judging.read_manifest(SNAPSHOT), cases)
+    for case in (sound, *known):
         with planted([SNAPSHOT / case.path], changed_by_one_bit):
             require_fails(f"one changed bit in {case.case_id}", builds.run_built(host, parity),
                           f"differs {case.case_id}:")
     with planted([SNAPSHOT / sound.path], deleted):
         require_fails("a missing case", builds.run_built(host, parity), f"unread {sound.case_id}")
-    reds = f"a known red's, {known.case_id}" if known else "no single-loop case is a known red"
-    return f"a changed bit and a missing case each fail; {reds}"
+    return f"a changed bit, in the sound case and in {len(known)} known reds, and a missing case each fail"
 
 
 def mode_entry(preset: str) -> dict[str, str]:

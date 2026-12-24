@@ -130,6 +130,22 @@ def copy_tools(root: Path) -> None:
     seed_repository(root)
 
 
+def tree_answers(*reads: tuple[str, str]) -> Callable[..., str]:
+    """What `programs.git` answers of a tree: each reading's commit and status in turn, the last for as long as it is
+    read again, and no file that Git is told not to compare."""
+    remaining = iter(reads)
+    reading = reads[0]
+
+    def answer(_root: Path, word: str, *_rest: str) -> str:
+        nonlocal reading
+        if word == "rev-parse":
+            reading = next(remaining, reading)
+            return reading[0]
+        return reading[1] if word == "status" else ""
+
+    return answer
+
+
 def commit_all(root: Path) -> None:
     programs.git(root, "add", "-A")
     programs.git(root, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-q", "--allow-empty", "-m",

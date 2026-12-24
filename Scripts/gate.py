@@ -24,6 +24,7 @@ import gate_runs
 import judging
 import lint_files
 import programs
+import tree_state
 from gate_sites import GATE, SNAPSHOT, remove_tree
 from programs import Refusal
 from sessions import BuildFailure, Session
@@ -111,7 +112,7 @@ def stages() -> Sequence[tuple[str, builds.Goal]]:
 
 
 def run(toolchain: Toolchain) -> Verdict:
-    opening = programs.report_tree(REPOSITORY, is_judged)
+    opening = tree_state.report_tree(REPOSITORY, is_judged)
     make_snapshot()
     verdicts = [builds.print_report(builds.perform(goal, Session(name, toolchain))) for name, goal in stages()]
-    return worst([*verdicts, programs.judge_tree(REPOSITORY, opening, is_judged)])
+    return worst([*verdicts, tree_state.judge_tree(REPOSITORY, opening)])
