@@ -212,6 +212,14 @@ spent worktrees (SSC.D265).
     leaves undefined behaviour on a reachable path (CSAFE.R22).
   - H10's roster gains `step_failure.h`, `step_failure.cpp` and the `refusals` rows, for this one kind. The spec's
     decision 9 states it. Whether a real holed input reaches the path is unmeasured: a row plants the state by hand.
+- **570. H11's helper `find_holed_reports` stands and is no test seam: style review's unconfirmed finding on it is ruled
+  out.** Its production caller is `solve_prepared`, and it holds the one branch decision 35 states, more than one loop,
+  so its purpose is not only to be called from tests (CT.R13). The declared adaptation changes no argument or point in
+  the pipeline.
+- **571. H11's safety review: its unconfirmed F4 is ruled out as SSC.D570 ruled the style finding, and its unconfirmed
+  F6, on the row that repeats `solve_prepared`'s gather then `is_complete`, is upheld and goes to the reviser, who may
+  rebut it.** Every other finding of both cycle-1 reports stands as reported, including that the gap at
+  `solve_prepared`'s own order needs a named home.
 
 ## Findings
 
@@ -229,3 +237,18 @@ spent worktrees (SSC.D265).
   - The 1e-6 test only approximates `outline_touches_itself`, and crossing and area rules were not tried: this library
     was not run, so the count of nodes it would refuse is still to be measured. The 29 include group 1, where nothing
     merges, so merging is not their only source.
+- **F161. The self-contact refusal is a false refusal on the merged strip of SSC.F160: this library refuses it as
+  `outline_touches_itself`, while upstream solves it complete with no diagnostics, and by hand its skeleton is right.**
+  (the lead's runs of upstream at the pin on Node 22.24, and of this library's built skeleton_svg in build/linux_gcc,
+  2026-12-24) The band is 5 wide, its ridge runs at 2.5, and pulling one touching corner 1e-3 apart gives the same nodes
+  within about 1e-3, maximum offset 2.5004 against 2.5.
+  - Six hand-made contacts on upstream: two keyholes, where the contact separates the outside, complete with no
+    diagnostics. Two lobes sharing a corner, a notch tip on the far wall, and a spike out and back, where the contact
+    pinches the inside or has no width, each fail a step with no named cause. The same notch 1e-3 short of the wall is
+    complete.
+  - So the contact rule, SSC.D44, is a door for a class upstream handles unreliably (SSC.F30), not a statement that
+    every touching outline is unsolvable. Six shapes suggest the split, outside against inside, and do not prove it.
+  - The same keyhole written as an outline and a touching hole is refused by upstream's own contact rule, which scope 21
+    cites.
+  - SSC.F30 had already measured the door at 0 of 12,758 recursion regions at upstream 206b78d, which question 1's text
+    and the lead's first answer missed.
