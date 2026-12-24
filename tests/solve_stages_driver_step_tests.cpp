@@ -46,7 +46,7 @@ void check_a_triangle_closes_and_accepts_no_wall();
 void check_a_layer_gives_its_child();
 void check_acceptance_is_never_withdrawn();
 void check_no_wall_is_accepted_before_the_first_births();
-void check_only_several_rings_is_a_refusal();
+void check_several_rings_is_node_7s_only_refusal();
 void check_the_step_count_alone_reaches_the_limit();
 void check_a_child_of_one_bisector_fails_and_the_others_go_on();
 void check_a_layer_splits_only_its_own_segments();
@@ -65,7 +65,8 @@ void add_driver_step_rows()
     add_test("skeleton.solve_stages.driver.acceptance_is_never_withdrawn", check_acceptance_is_never_withdrawn);
     add_test("skeleton.solve_stages.driver.no_wall_is_accepted_before_the_first_births",
              check_no_wall_is_accepted_before_the_first_births);
-    add_test("skeleton.solve_stages.driver.only_several_rings_is_a_refusal", check_only_several_rings_is_a_refusal);
+    add_test("skeleton.solve_stages.driver.several_rings_is_node_7s_only_refusal",
+             check_several_rings_is_node_7s_only_refusal);
     add_test("skeleton.solve_stages.driver.step_count_alone_reaches_the_limit",
              check_the_step_count_alone_reaches_the_limit);
     add_test("skeleton.solve_stages.driver.one_bisector_child",
@@ -184,9 +185,11 @@ void check_no_wall_is_accepted_before_the_first_births()
     EXPECT_TRUE(list_accepted_walls(state).empty());
 }
 
-void check_only_several_rings_is_a_refusal()
+void check_several_rings_is_node_7s_only_refusal()
 {
-    for (int index = 0; index <= static_cast<int>(step_failure_kind::count); ++index)
+    step_failure_kind const first_node_8_kind = step_failure_kind::no_event_across_rings;
+    EXPECT_EQ(skeleton_solver::detail::find_refusal_diagnostic(step_failure_kind::count), std::nullopt);
+    for (int index = 0; index < static_cast<int>(first_node_8_kind); ++index)
     {
         auto const kind = static_cast<step_failure_kind>(index);
         std::optional<skeleton_solver::diagnostic_kind> const expected =

@@ -9,6 +9,7 @@
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
 #include "skeleton_solver/vector2.h"
+#include "solver_state.h"
 #include "vector_math.h"
 
 #include <optional>
@@ -47,6 +48,13 @@ std::optional<exterior_id> find_dating_wall(graph const& solved, node_id dated)
         return from_in_edges;
     }
     return find_first_parent(solved, incident.out_edges.value);
+}
+
+bool are_walls_antiparallel(solver_state const& state, clockwise_parent_id clockwise, widdershins_parent_id widdershins)
+{
+    vector2 const clockwise_direction = get_wall_basis(state.graph, to_exterior_id(clockwise.value)).value;
+    vector2 const widdershins_direction = get_wall_basis(state.graph, to_exterior_id(widdershins.value)).value;
+    return are_directions_same(clockwise_direction, negate(widdershins_direction), state.tolerances.resolution);
 }
 
 std::optional<exterior_id> find_first_parent(graph const& solved, std::span<edge_id const> ids)

@@ -15,6 +15,7 @@
 // whole-events.ts: a layer's events resolved as whole vertex events on one ring.
 namespace skeleton_solver::detail
 {
+struct collision_event;
 struct layer_links;
 struct solver_state;
 
@@ -32,6 +33,8 @@ struct whole_merge
     std::optional<third_front> meeting;
 };
 
+// The interiorPair and interiorNonAdjacent events, the only ones clustered into merges.
+[[nodiscard]] bool is_merge_event(collision_event event);
 // asWholeEvents: the layer's merges in canonical order, or none where a merge lies on no one ring or two merges share
 // an edge. A layer's interior events alone are clustered; `unanchored_merge` is the clustering's failure.
 [[nodiscard]] step_result<std::optional<std::vector<whole_merge>>>

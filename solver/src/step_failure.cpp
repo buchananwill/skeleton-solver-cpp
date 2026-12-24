@@ -26,7 +26,7 @@ inline constexpr step_failure_row unnamed_step_failure_row{
 
 [[nodiscard]] step_failure_row get_failure_row(step_failure_kind kind);
 
-inline constexpr std::array<step_failure_row, 11> step_failure_rows{{
+inline constexpr std::array<step_failure_row, 32> step_failure_rows{{
     {.kind = step_failure_kind::several_rings,
      .description = "The step spans several rings, which the solver does not yet take.",
      .refusal = diagnostic_kind::multi_ring_step_refused},
@@ -46,6 +46,78 @@ inline constexpr std::array<step_failure_row, 11> step_failure_rows{{
     {.kind = step_failure_kind::one_bisector_child, .description = "A step left a child region of one bisector."},
     {.kind = step_failure_kind::step_limit_reached,
      .description = "The step limit was reached before the wavefront closed."},
+    {.kind = step_failure_kind::no_event_across_rings,
+     .description = "A step of several rings produced no event.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::ring_crosses_itself,
+     .description = "A ring's polygon crosses itself, so the sign of its area cannot classify it as outer or inner.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::ring_without_area,
+     .description =
+         "A ring's area is at or under the degenerate-area bar, so it cannot be classified as outer or inner.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::witness_beside_outer_ring,
+     .description =
+         "An inner ring's witness lies within the floor of an outer ring, so which ring holds it cannot be read.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::witness_in_no_outer_ring,
+     .description = "An inner ring's witness lies in no outer ring.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_segment_against_wall,
+     .description = "A degenerate ring is not a flat termination: a segment between its nodes does not run along its "
+                    "wall's basis.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_segment_off_front,
+     .description = "A degenerate ring is not a flat termination: a node of a segment lies off its wall's front at the "
+                    "layer's time.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_stretch_cover_count,
+     .description = "A degenerate ring is not a flat termination: a stretch is not covered once each way.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_stretch_same_way,
+     .description = "A degenerate ring is not a flat termination: a stretch is covered twice the same way.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_stretch_walls_not_antiparallel,
+     .description = "A degenerate ring is not a flat termination: a stretch lies on walls that are not antiparallel.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_stretches_meet,
+     .description =
+         "A degenerate ring is not a flat termination: two stretches cross or overlap away from a shared node.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_not_a_tree,
+     .description = "A degenerate ring is not a flat termination: its stretches do not join its nodes as a tree.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_not_one_line,
+     .description = "A degenerate ring is not a flat termination: its stretches do not lie on one line.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_stretch_under_bar,
+     .description = "A degenerate ring is not a flat termination: a stretch is no longer than the flat stretch bar.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_level_not_newborn,
+     .description = "A degenerate ring is not a flat termination: a level member was not born in this layer.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_level_off_stretch,
+     .description = "A degenerate ring is not a flat termination: a level member runs along no stretch of its parents.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::flat_level_doubled,
+     .description =
+         "A degenerate ring is not a flat termination: two level members run the same way along one stretch.",
+     .refusal = diagnostic_kind::multi_ring_step_refused},
+    {.kind = step_failure_kind::third_front_refused,
+     .description = "A vertex event meets a third front whose resolution is refused.",
+     .refusal = diagnostic_kind::simultaneous_across_rings},
+    {.kind = step_failure_kind::merge_across_rings_unpaired,
+     .description = "A vertex event gathers bisectors of several rings in other than one run on each of two, so its "
+                    "pairing would depend on the angular order round its node.",
+     .refusal = diagnostic_kind::simultaneous_across_rings},
+    {.kind = step_failure_kind::merges_share_across_rings,
+     .description =
+         "Two vertex events of the layer share a bisector, and an interior event meets bisectors of two rings.",
+     .refusal = diagnostic_kind::simultaneous_across_rings},
+    {.kind = step_failure_kind::split_meets_third_front,
+     .description = "A split meets a third front: its instigator arrives at a vertex event that neither end of its "
+                    "struck segment reaches.",
+     .refusal = diagnostic_kind::simultaneous_across_rings},
 }};
 
 static_assert(step_failure_rows.size() == static_cast<std::size_t>(step_failure_kind::count));
