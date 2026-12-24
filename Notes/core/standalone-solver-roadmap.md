@@ -159,10 +159,10 @@ so it cannot show nodes without one.
 | 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (completed) | Complete: bit for bit with upstream's vectors, the gate and `oracle check` passing. | Nothing. |
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) and [proof](./boundary-proof-decisions.md) (completed) | Complete: the gate and `oracle check` pass. | Nothing. |
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md), with [proof](./single-loop-proof-decisions.md), [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (all completed) | All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Complete. |
-| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (approved) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). | The Opus audit the nine units trigger. Then the second wave, H9 to H11. E1 waits on the Linux oracle comparison (SSC.D528). |
+| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (implementing) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). The second wave, H9 to H11, is being written (SSC.D567). | The second wave's merge waits on the Opus audit's rulings (SSC.D568). E1 waits on the Linux oracle comparison (SSC.D528). |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
 | 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The rest follows the lifted freeze (SSC.D376). |
-| 11 | Recursive subdivision | None | Not started. | Nodes 7, 8 and 10, by roadmap order. |
+| 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (proposed) | Specs merged, with six questions for the user. No code. | Nodes 7, 8 and 10, by roadmap order. |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Node 12. |
 | 14 | Hardening | None | Not started. | Node 12. |
@@ -218,9 +218,9 @@ The units of [node8-solver-units.md](./node8-solver-units.md), in its order of m
 | H6 | Flat rings | ✅ |
 | H7 | The holed guard's findings | ✅ |
 | H8 | Layer refusals | ✅ |
-| H9 | The whole merge | ❌ |
-| H10 | Children of several rings | ❌ |
-| H11 | The guard in the pipeline | ❌ |
+| H9 | The whole merge | ⏳ |
+| H10 | Children of several rings | ⏳ |
+| H11 | The guard in the pipeline | ⏳ |
 | H12 | The layer of several rings | ❌ |
 | H13 | The driver's branch | ❌ |
 | H14 | Parity's holed half | ❌ |

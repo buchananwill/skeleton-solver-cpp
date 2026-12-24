@@ -2,7 +2,7 @@
 title: "Holed Solver Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-19
 part_of: [holed-solver-decisions.md]
 depends_on: [single-loop-proof-decisions.md]

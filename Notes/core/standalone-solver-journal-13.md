@@ -9,8 +9,10 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 13 Journal
 
-**This is the head of the thread**, continuing [session 12](standalone-solver-journal-12.md). Decisions continue at 539
-and findings at F152, cited project-wide as SSC.D539 and SSC.F152.
+**Superseded as head by [session 14](standalone-solver-journal-14.md),** closed at the user's /clear, with node 8's
+second wave to begin on 2026-12-24 with decision 566 and finding F159. Continues [session
+12](standalone-solver-journal-12.md). Decisions continue at 539 and findings at F152, cited project-wide as SSC.D539 and
+SSC.F152.
 
 ## Reading order for a fresh context
 

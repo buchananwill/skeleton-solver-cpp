@@ -2,7 +2,7 @@
 title: "Holed Solver: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-19
 part_of: [standalone-solver-roadmap.md]
 depends_on: [single-loop-decisions.md]
