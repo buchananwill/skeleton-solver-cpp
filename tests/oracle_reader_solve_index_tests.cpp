@@ -3,6 +3,7 @@
 #include "oracle_reader_solve_index_samples.h"
 #include "planted_rows.h"
 #include "planted_text.h"
+#include "solve_case_list.h"
 #include "suites.h"
 #include "test_registry.h"
 
@@ -117,6 +118,7 @@ inline constexpr std::size_t committed_solve_count = 136;
 inline constexpr std::size_t committed_deviation_count = 1;
 
 void check_sample_is_read();
+void check_planted_holed_family();
 void check_committed_solve_index();
 void check_committed_deviation(std::vector<solve_case_entry> const& entries);
 void check_committed_families(std::vector<solve_case_entry> const& entries);
@@ -129,6 +131,7 @@ void add_oracle_reader_solve_index_tests()
 {
     add_test("skeleton.oracle_reader.solve_index.sample", detail::check_sample_is_read);
     add_test("skeleton.oracle_reader.solve_index.committed", detail::check_committed_solve_index);
+    add_test("skeleton.oracle_reader.solve_index.planted_holed_family", detail::check_planted_holed_family);
     detail::add_fault_rows("skeleton.oracle_reader.solve_index_faults", detail::solve_index_faults);
     detail::add_committed_solve_rows();
 }
@@ -152,6 +155,33 @@ void check_sample_is_read()
     EXPECT_EQ((*entries)[1].deviation, std::optional{skeleton_solver_oracle::deviation_name{"diff_67"}});
     EXPECT_EQ(skeleton_solver_oracle::make_solve_case_path((*entries)[1]), "solve/sort/regular_27.case");
     EXPECT_EQ(skeleton_solver_oracle::make_solve_trace_path((*entries)[1]), "solve/sort/regular_27.trace");
+}
+
+// Holed proof decision 1: a holed family's case lists as holed, beside a family that stays single-loop.
+void check_planted_holed_family()
+{
+    std::optional<std::string> const planted =
+        replace_lines(sample_solve_index, replaced_lines{"case exhibits seed_795 -"},
+                      replacing_text{"case holed_exhibits seed_10 -"});
+    if (!planted)
+    {
+        ADD_FAILURE() << "the sample solve index has no line `case exhibits seed_795 -`";
+        return;
+    }
+    std::optional<std::vector<solve_case_entry>> const entries =
+        expect_read(skeleton_solver_oracle::read_solve_index(*planted));
+    if (!entries)
+    {
+        return;
+    }
+    ASSERT_EQ(entries->size(), 2U);
+    listed_case const holed = make_family_case((*entries)[0]);
+    EXPECT_EQ(holed.id.value, "holed_exhibits_seed_10");
+    EXPECT_EQ(holed.shape, case_shape::holed_family);
+    EXPECT_TRUE(is_holed(holed.shape));
+    listed_case const single = make_family_case((*entries)[1]);
+    EXPECT_EQ(single.shape, case_shape::single_loop);
+    EXPECT_FALSE(is_holed(single.shape));
 }
 
 void check_committed_solve_index()
