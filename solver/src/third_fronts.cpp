@@ -61,6 +61,7 @@ enum class gap_bearing {
                                           clockwise_weight clockwise_speed, widdershins_weight widdershins_speed);
 [[nodiscard]] double measure_facing_cosine(vector2 direction, wall_basis wall);
 [[nodiscard]] gap_bearing read_gap_bearing(double cosine, sine_bar resolution);
+[[nodiscard]] std::size_t get_facing_index(third_front_cut const& cut);
 [[nodiscard]] std::vector<merge_gap> list_clear_gaps(third_front_cut const& cut);
 [[nodiscard]] std::array<bisection, 2> make_wall_bisections(merge_gap facing, exterior_id wall, node_id source);
 
@@ -69,8 +70,7 @@ SKELETON_SOLVER_DEFINE_FUSION_PROBE(third_fronts_avoids_fusion)
 bool meets_third_front(collision_event const& split, coincident_merge const& merge)
 {
     bool const is_member_strike = is_split_event(split) && contains_value(merge.edges, split.edges.instigator.value);
-    return is_member_strike && split.struck_segment.has_value()
-           && !does_merge_hold_segment_end(*split.struck_segment, merge);
+    return is_member_strike && !does_merge_hold_segment_end(*split.struck_segment, merge);
 }
 
 std::optional<facing_gap> find_facing_gap(solver_state const& state, std::span<merge_gap const> gaps, exterior_id wall)
@@ -102,12 +102,11 @@ std::optional<third_front> find_third_front(solver_state const& state, coinciden
                                             merge_placement const& placement, std::span<collision_event const> events)
 {
     std::vector<collision_event> splits = find_meeting_splits(merge, events);
-    // meets_third_front admits only a split that holds its segment, so there is one segment for each split.
-    std::vector<wavefront_segment> const segments = list_struck_segments(splits);
-    if (segments.empty())
+    if (splits.empty())
     {
         return std::nullopt;
     }
+    std::vector<wavefront_segment> const segments = list_struck_segments(splits);
     return third_front{.splits = std::move(splits), .cut = find_third_front_cut(state, merge, placement, segments)};
 }
 
@@ -115,7 +114,7 @@ std::vector<birth_token> bear_merge_on_wall(solver_state& state, layer_links& la
                                             wall_meeting at)
 {
     std::vector<birth_token> born = bear_gaps(state, layer, list_clear_gaps(cut), at.source);
-    merge_gap const facing = cut.gaps[static_cast<std::size_t>(cut.facing.value)];
+    merge_gap const facing = cut.gaps[get_facing_index(cut)];
     std::array<birth_token, 2> const cut_births = link_merge_gap_on_wall(
         state, layer, wall_cut{.gap = facing, .segment = cut.segment, .position = at.position.value},
         make_wall_bisections(facing, cut.segment.wall, at.source));
@@ -133,9 +132,7 @@ std::vector<collision_event> find_meeting_splits(coincident_merge const& merge, 
     std::vector<collision_event> splits;
     std::ranges::copy_if(events, std::back_inserter(splits),
                          [&merge](collision_event const& event) { return meets_third_front(event, merge); });
-    sort_stably(std::span<collision_event>{splits}, [](collision_event first, collision_event second) {
-        return compare_edge_ids(first.edges, second.edges) < 0;
-    });
+    sort_stably(std::span<collision_event>{splits}, precedes_by_edge_ids);
     return splits;
 }
 
@@ -144,10 +141,7 @@ std::vector<wavefront_segment> list_struck_segments(std::span<collision_event co
     std::vector<wavefront_segment> segments;
     for (collision_event const& split : splits)
     {
-        if (split.struck_segment.has_value())
-        {
-            segments.push_back(*split.struck_segment);
-        }
+        segments.push_back(*split.struck_segment);
     }
     return segments;
 }
@@ -159,7 +153,7 @@ bool do_segments_strike_several_walls(std::span<wavefront_segment const> segment
                                [first_wall](wavefront_segment segment) { return segment.wall != first_wall; });
 }
 
-// runsOf: a placement across rings is its two runs as they were read, and a ring placement the members' runs on it.
+// runsOf
 std::vector<merge_run> find_placement_runs(merge_placement const& placement, std::span<edge_id const> members)
 {
     if (std::holds_alternative<cross_ring_runs>(placement))
@@ -260,9 +254,14 @@ gap_bearing read_gap_bearing(double cosine, sine_bar resolution)
     return gap_bearing::clear;
 }
 
+std::size_t get_facing_index(third_front_cut const& cut)
+{
+    return static_cast<std::size_t>(cut.facing.value);
+}
+
 std::vector<merge_gap> list_clear_gaps(third_front_cut const& cut)
 {
-    auto const facing = static_cast<std::size_t>(cut.facing.value);
+    std::size_t const facing = get_facing_index(cut);
     std::vector<merge_gap> clear;
     for (std::size_t index = 0; index < cut.gaps.size(); ++index)
     {

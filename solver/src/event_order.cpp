@@ -111,6 +111,11 @@ std::vector<collision_event> order_pairwise_events(solver_state const& state, st
     return select_events(events, order_by_precedence(ordered, distances, floor));
 }
 
+bool precedes_by_edge_ids(collision_event first, collision_event second)
+{
+    return compare_edge_ids(first.edges, second.edges) < 0;
+}
+
 template <typename Item, typename Linked>
 std::vector<std::vector<Item>> cut_into_runs(std::span<Item const> sorted, Linked const& is_linked)
 {

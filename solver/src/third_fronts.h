@@ -42,6 +42,7 @@ struct wall_meeting
 };
 
 // meetsThirdFront: a split whose instigator is a member of the merge and neither end of whose struck segment is.
+// Precondition: a split-typed event carries its struck segment, as every event the pricing makes does.
 [[nodiscard]] bool meets_third_front(collision_event const& split, coincident_merge const& merge);
 // wallFacingGap: the one gap that faces `wall`, or none where a gap has no direction, a gap grazes, or not exactly one
 // faces; a NaN cosine is clear.

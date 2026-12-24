@@ -170,6 +170,14 @@ DECLARED: tuple[Waiver, ...] = (
            "is_split_event tests the type, and make_split_event alone makes that type, from a segment it holds by value; "
            "make_pair_event's types and the out-of-bounds rewrite are others (collision_handling.h's precondition).",
            linux_only=True),
+    Waiver("solver/src/third_fronts.cpp", "bugprone-unchecked-optional-access",
+           "return is_member_strike && !does_merge_hold_segment_end(*split.struck_segment, merge);",
+           "`is_member_strike` holds only for a split-typed event, and make_split_event alone makes that type, from a "
+           "segment it holds by value (meets_third_front's precondition in third_fronts.h).", linux_only=True),
+    Waiver("solver/src/third_fronts.cpp", "bugprone-unchecked-optional-access",
+           "segments.push_back(*split.struck_segment);",
+           "Every split here passed meets_third_front, so it is split-typed and holds its segment (meets_third_front's "
+           "precondition in third_fronts.h).", linux_only=True),
     Waiver("solver/src/loop_maps.cpp", "bugprone-unchecked-optional-access",
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
