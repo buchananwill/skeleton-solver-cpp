@@ -253,6 +253,15 @@ spent worktrees (SSC.D265).
   `trial-clang`, `mamba-root`, `micromamba`, `llvm-wheels` and `wheels`, about 3.4 GB.** `provision.py` reads only
   `Scripts/linux_toolchain.lock`, builds in a temporary folder beside the toolchain, and keeps its wheels inside
   `toolchain/`; after the deletion `provision` still reports the toolchain current.
+- **551. `ring_component`'s pair `wavefront_ring outer` and `std::vector<wavefront_ring> inner` is exempt from the pun
+  check, by an `is_exempt<wavefront_ring, std::vector<wavefront_ring>>` in `solve_stages_components_pun_checks.cpp`
+  citing this decision; §1's type stands.** The check finds that `{outer}` list-initialises the vector through its
+  initializer-list constructor, so node 8 42 cannot be met as written. The pun it guards against cannot swap these
+  fields: a vector does not convert to a ring, so only a lone ring given where the list belongs compiles, and a
+  designated initialiser names that field. Exemptions for a type beside its own wrapper already stand, as `node_id`
+  beside `optional<node_id>` under scope 68.
+  - Rejected: a strong type for `inner`, which changes §1 for H6 and H10 to satisfy a check whose risk is absent;
+    leaving the struct out of the check, which would also drop its other pairs from a later edit.
 
 ## Findings
 
