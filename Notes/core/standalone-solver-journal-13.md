@@ -213,6 +213,31 @@ spent worktrees (SSC.D265).
   form fails on Windows. Its other five findings are upheld as reported and revised with it: the rename moves to
   `check_worked_zoom` so that `still` keeps its name, the repeated reason phrases are shared, `after_assertion` agrees
   in number, and long reasons are split as the file's existing ones are. The safety review found nothing.
+  - **AMENDED by decision SSC.D544:** its fix for the two qualified-auto sites is reversed: the spelled iterator type
+    draws modernize-use-auto, so the waivers return.
+- **544. The two `readability-qualified-auto` sites return to Linux-only waivers on their `auto const` lines, reversing
+  SSC.D543's fix for them: the deviation is forced.** Spelled as `std::ranges::iterator_t<...> const`, both lines draw
+  `modernize-use-auto`, which the root `.clang-tidy` enables with `MinTypeNameLength: '0'` (check at c2004b5, 2
+  findings); `auto const*` does not compile on MSVC, whose `std::array` iterator is a class. A bare `auto const` for a
+  found iterator is the project's established form, at 10 sites under `solver`, `demo`, `tools` and `tests`, so style's
+  F1 citing CPS.R41 is ruled out for these lines. The waiver's reason names both rejected forms.
+  - SSC.D543's other rulings stand: F3 to F6 are fixed at c2004b5.
+- **545. The lint waivers' second review cycle is upheld in full and closes the reviews: style's four findings are fixed
+  by a fresh implementer, and the branch then builds without a third cycle.** Safety found nothing at 713a285. Style
+  found that `worked_camera` and `back_at_pointer` misname what they hold, that the include-cleaner reasons repeat one
+  clause, and one missing space; each is a rename or a text edit, and a `fixed` answer is accepted.
+- **546. SDL's system iconv is turned off in `demo/third_party/CMakeLists.txt`, by adding `SDL_SYSTEM_ICONV` to the
+  options set OFF before SDL is added, so SDL uses its own converter on every host.** This fixes SSC.F153's link failure
+  without linking a toolchain library into the window. The viewer needs only SDL's UTF conversions, which its built-in
+  converter provides; the MSVC build has no `iconv.h`, so Windows is expected to build as before, which the user's
+  Windows `gate` confirms. The fix is a short branch `fix/linux-viewer-iconv` from b1f3d9b, reviewed like any change and
+  verified with the waivers in one run on the merged tree.
+- **547. The iconv fix's review is upheld in full: the spec lists `SDL_SYSTEM_ICONV` bare in its sketch, and the side
+  effect safety found is stated where the option is set and in the spec's decision 6; the verifier builds `linux_viewer`
+  from a new build directory.** SDL 3.4.18's `CMakeLists.txt` tests `HAVE_SA_SIGACTION` and `HAVE_ST_MTIM` inside
+  `if(SDL_SYSTEM_ICONV)`, so a new configure skips both while an old cache keeps them. The viewer reaches neither
+  through SDL, and the solver's bits do not depend on SDL, so this is accepted and stated, not worked around; a new
+  build directory makes the verified configuration the one a fresh clone gets.
 
 ## Findings
 
@@ -220,3 +245,24 @@ spent worktrees (SSC.D265).
   was the cpp-safety-correctness-reviewer ran `role.py` first, read the saved long output to its end, and returned the
   current receipt, 7bd3875b157c.** (a delegate told only its role's name, 2026-12-24) This answers SSC.F149's question
   for this host. Briefs may name the role alone from now on; naming `role.py` outright as well stays harmless.
+- **F153. The port's `verify all` at b1f3d9b reproduces SSC.F151 and completes it: all six presets,
+  `linux_clang_sanitised` included, PASS with 11,854 passed and the manifest's 59 reds, parity 849 equal and 1 excused
+  of 850 with 357 awaiting, and `pictures: PASS`; `verify` ends FAIL on `check`'s 56 findings alone. `viewer check`
+  FAILS: `skeleton_viewer` does not link, for undefined `libiconv`, `libiconv_open` and `libiconv_close` from SDL3's
+  `SDL_iconv.c`.** (the verifier's viewer-check.log at b1f3d9b, Saved/verify/linux-verify-2/ in the port's worktree,
+  read by the lead, 2026-12-24) SDL 3.4.22's configure found the conda toolchain's `iconv.h`, which renames the calls to
+  `libiconv*` (`HAVE_ICONV 1`, `SDL_SYSTEM_ICONV ON`, `SDL_LIBICONV OFF` in build/linux_viewer), but nothing links that
+  library. `tooling` had not finished when this was read.
+  - **AMENDED by decision SSC.D547:** the Linux preset builds the toolchain's SDL 3.4.18, not 3.4.22
+    (FETCHCONTENT_SOURCE_DIR_SDL3, a substitution recorded in linux-workspace-decisions.md); the diagnosis stands.
+- **F154. The port's first full verification on Linux is complete at b1f3d9b: `verify all` FAILS on `check`'s 56
+  findings alone, with every preset at 11,854 passed and exactly the manifest's 59 reds, parity 849 equal and 1 excused
+  of 850 with 357 awaiting, and `pictures: PASS`; `viewer check` FAILS at the link of SSC.F153; `tooling` PASSES, 802
+  tests with 98 skipped.** (the verifier's record at b1f3d9b, Saved/verify/linux-verify-2/ in the port's worktree,
+  2026-12-24) These are the Linux baselines for `linux_clang_sanitised`, the picture comparison and `tooling`, which had
+  none.
+  - The 98 skips come from `test_support.py`'s two host gates, `skipUnless(hosts.IS_WINDOWS)` and
+    `skipIf(hosts.IS_WINDOWS)`: tests for the other host's API, by design, and not the C++ suites' forbidden skip. The
+    Windows run owes the complementary count.
+  - `tooling` took 10 min 22 s here, against about 14 on Windows (SSC.F97). Its log carries ResourceWarnings for
+    unclosed subprocess pipes, none failing.
