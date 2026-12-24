@@ -357,6 +357,25 @@ spent worktrees (SSC.D265).
   - A crossing whose lobes cancel exactly stays `outline_without_area`, and the mid-edge figure eight stays
     `self_intersecting`, with the kinds' boundary a register candidate after parity.
   - All six of node 11's questions are now ruled: SSC.D576, D577, D580, D581, D584 and this.
+- **587. The lead approves three specs under the roadmap rule: the self-contact door, with node 11's recursive
+  subdivision and its proof.** `low-entropy-design` was read first. Each question is ruled by the user (SSC.D576, D577,
+  D580, D581, D583, D584, D586). Alternation's rays and runs (door 12 to 19) are accepted as essential complexity: the
+  door's table shows no view-dependent kind, and a simpler test has failed twice (SSC.F164, F165). Known costs stand as
+  recorded: 800 notch tips within the floor stay refused though upstream solves them, and the door's order ahead of node
+  11's code rests on recursion 39's text, not on `depends_on`. The door's merge waits on SSC.D528.
+  - **AMENDED by decision SSC.D588:** the self-contact door's approval is withdrawn until its amendment for exact
+    contact is approved; node 11's two specs stay approved.
+- **588. The user, 2026-12-24: The user, 2026-12-24: the self-contact door is reopened, and an inside pinch is refused
+  only at exact contact: below the floor but not touching, the solve follows upstream, its failures included.** The
+  user's words: "Yes, I agree with your revised recommendation." It amends SSC.D576's second part and door 25, on the
+  evidence of SSC.F166, and removes that loss from DIFF-03.
+  - The failure band near 1e-8 of a side becomes a known defect with an issue note and a failing test of the correct
+    result (SSC.D10), once traced.
+  - The amendment fixes what exact means, judged where the door reads it, and how a tip past the wall by under the floor
+    stays refused without the floor deciding it, as upstream fails all 200. It traces the band and reconciles SSC.F166's
+    sweep with door 25's 800 of 800.
+  - The door spec returns to `proposed` until the lead approves the amendment; no code has been written for it. Node
+    11's specs stay approved.
 
 ## Findings
 
@@ -439,3 +458,14 @@ spent worktrees (SSC.D265).
     under winding; none of 100 is clean on upstream.
   - A crossing whose lobes cancel exactly stays `outline_without_area`, as that rule runs first. An axis-aligned eight
     running straight through its vertex is `self_intersecting`, as canonicalisation removes the vertex first.
+- **F166. A notch tip held short of the wall solves on upstream at nearly every gap below the floor, so the door's
+  refusal of them is a real parity loss; upstream fails only at contact itself and in a narrow band near 1e-8 of the
+  shape's side.** (the lead's seeded sweep of upstream at the pin on Node 22.24, 300 notch-tip shapes a gap, scratch
+  script gapsweep.mjs, 2026-12-24) Gap as a fraction of the longest bounding side, clean of 300: 1e-3 to 2e-8, 300 at
+  each tested gap; 1.5e-8, 276; 1.2e-8, 152; 1.1e-8, 85; 1e-8, 41; 9e-9, 202; 8e-9 to 5e-16, 300 at each tested gap;
+  1e-16, 298; 5e-17, 263; 0, 123.
+  - Every clean solve's maximum offset was within 0.05 of the shape opened by 1e-3, a coarse check; skeletons were not
+    compared.
+  - The band is unexplained and was not traced. The spec's 800 of 800 (door 25) did not show it, though its gaps of 0.01
+    to 0.9 floors may not land in it: the gap's measure and scale differ between the two scripts, and this was not
+    reconciled.
