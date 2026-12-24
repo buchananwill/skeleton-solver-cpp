@@ -51,6 +51,9 @@ void add_solve_stages_tests()
     detail::add_merge_bear_rows();
     detail::add_whole_event_rows();
     detail::add_cross_ring_run_rows();
+    detail::add_third_front_find_rows();
+    detail::add_third_front_facing_rows();
+    detail::add_third_front_bear_rows();
     detail::add_layer_rows();
     detail::add_driver_solve_rows();
     detail::add_driver_step_rows();

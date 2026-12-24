@@ -169,6 +169,8 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "whole_events.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "third_fronts.cpp"
+#pragma GCC optimize("fp-contract=fast")
 #include "geometry_environment.cpp"
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_checks.cpp"

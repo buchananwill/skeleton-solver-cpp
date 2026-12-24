@@ -144,6 +144,10 @@ add_executable(skeleton_solver_tests
     solve_stages_merges_pun_checks.cpp
     solve_stages_cross_rings_runs_tests.cpp
     solve_stages_cross_rings_pun_checks.cpp
+    solve_stages_third_fronts_facing_tests.cpp
+    solve_stages_third_fronts_find_tests.cpp
+    solve_stages_third_fronts_bear_tests.cpp
+    solve_stages_third_fronts_pun_checks.cpp
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
     solve_stages_layer_pun_checks.cpp
