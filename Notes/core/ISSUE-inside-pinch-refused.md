@@ -8,8 +8,9 @@ date: 2026-12-24
 
 # An outline pinched on its inside is refused although splitting at the contact solves it
 
-A single loop that touches itself so that its interior narrows to a point, such as a notch tip landing on the far wall or
-two lobes sharing a corner, is refused as `outline_touches_itself`. The region it encloses is sound: it is two pieces
+A single loop that touches itself exactly, or passes through its own wall by under the floor, so that its interior narrows
+to a point, such as a notch tip landing on the far wall or two lobes sharing a corner, is refused as
+`outline_touches_itself`. A tip held short of the wall is not this note's: it follows upstream (SSC.D588). The region it encloses is sound: it is two pieces
 joined at a point, and each piece solves. The user ruled on 2026-12-24 that it stays refused by name until it is cured
 (SSC.D576), so this note holds the defect under [DIFF-03 and DIFF-73](./difference-register.md), and upstream's behaviour
 on these shapes is not followed: upstream solves them whole, and fails or flags most of them. A loop that also crosses

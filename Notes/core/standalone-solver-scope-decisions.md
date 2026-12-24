@@ -290,9 +290,9 @@ nodes' specs.
     - refusals are returned and not thrown;
     - self-intersection is refused;
     - an outline with no visible area is refused as `outline_without_area` after canonicalisation, and one that
-      touches itself within the perceptual floor is refused as `outline_touches_itself` there unless every contact
-      separates the outside, which is solved as upstream; a contact that pinches the inside stays refused until its cure
-      after parity (amended by SSC.D576, 2026-12-24; the rule is the
+      pinches its inside at exact contact, or past it by under the floor, is refused as `outline_touches_itself` until
+      its cure after parity; a contact that separates the outside, and a tip short of the wall within the floor, follow
+      upstream (amended by SSC.D576 and SSC.D588, 2026-12-24; the rule is the
       [self-contact door](./self-contact-door-decisions.md));
     - a loop whose branches cross at a contact is refused as `ambivalent_winding_order`, over any other reading of
       the loop, and the caller says what is meant (SSC.D583, SSC.D586, 2026-12-24);
