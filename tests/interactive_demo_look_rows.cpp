@@ -1,7 +1,9 @@
 #include "interactive_demo_look_rows.h"
 
 #include <limits>
+#include <optional>
 #include <skeleton_solver_demo/canvas_look.h>
+#include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_class.h>
 #include <vector>
 

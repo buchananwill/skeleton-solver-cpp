@@ -167,9 +167,10 @@ std::array<canvas_point, 4> get_halo_corners(canvas_stroke stroke, segment_headi
 template <std::predicate<ImDrawVert> Test>
 bool has_last_drawn_vertex(Test test)
 {
-    ImVector<ImDrawList*> const& lists = ImGui::GetDrawData()->CmdLists;
-    return std::ranges::any_of(std::views::iota(0, lists.Size),
-                               [&lists, test](int list) { return std::ranges::any_of(lists[list]->VtxBuffer, test); });
+    ImDrawData const& drawn = *ImGui::GetDrawData();
+    return std::ranges::any_of(std::views::iota(0, drawn.CmdLists.Size), [&drawn, test](int list) {
+        return std::ranges::any_of(drawn.CmdLists[list]->VtxBuffer, test);
+    });
 }
 
 // A fill's fringe fades to nothing, so an opaque vertex of the frame last rendered is of the polygon itself.

@@ -54,7 +54,7 @@ inline constexpr int settling_frames = 4;
 [[nodiscard]] case_window_result open_solved_window(std::string const& case_file);
 // What the check finds in the case's solved window, or why the window could not open.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> check_solved_window(std::string const& case_file,
-                                                                                      window_check& check);
+                                                                                      window_check& driven);
 // Each push draws the frame that takes the event.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_frame(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_settled_frames(case_window& window);

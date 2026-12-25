@@ -22,7 +22,6 @@
 #include <skeleton_solver_demo/session.h>
 #include <skeleton_solver_demo/source_failure.h>
 #include <string>
-#include <variant>
 
 namespace skeleton_solver_tests::detail
 {
