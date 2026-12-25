@@ -132,8 +132,12 @@ class PosixApiTest(ScratchDirectory):
         self.assertIsNone(other.poll())
 
     def test_no_process_group_is_ever_signalled(self):
-        with posix_api.job_object(True) as job, mock.patch.object(os, "killpg", side_effect=AssertionError("killpg")):
-            self.started(job, "").wait()
+        with mock.patch.object(os, "killpg") as killpg:
+            with posix_api.job_object(True) as job:
+                process = self.started(job, "import time; time.sleep(60)")
+                self.assertIsNone(process.poll())
+            self.assertEqual(process.wait(timeout=10), -9)
+        killpg.assert_not_called()
 
     def test_a_member_whose_id_went_out_of_its_session_since_the_walk_is_not_signalled(self):
         other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **posix_api.START_OPTIONS)

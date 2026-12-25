@@ -54,8 +54,11 @@ void add_solve_stages_tests()
     detail::add_third_front_find_rows();
     detail::add_third_front_facing_rows();
     detail::add_third_front_bear_rows();
+    detail::add_cross_ring_whole_rows();
+    detail::add_third_front_attach_rows();
     detail::add_layer_refusal_rows();
-    detail::add_flat_ring_rows();
+    detail::add_flat_plan_rows();
+    detail::add_flat_refusal_rows();
     detail::add_flat_ring_close_rows();
     detail::add_layer_rows();
     detail::add_driver_solve_rows();
@@ -65,6 +68,8 @@ void add_solve_stages_tests()
     detail::add_summary_rows();
     detail::add_public_doubles_rows();
     detail::add_component_rows();
+    detail::add_ring_children_rows();
     detail::add_holed_guard_rows();
+    detail::add_holed_guard_pipeline_rows();
 }
 }

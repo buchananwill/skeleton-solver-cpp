@@ -44,6 +44,7 @@ enum class step_failure_kind {
     merge_across_rings_unpaired,
     merges_share_across_rings,
     split_meets_third_front,
+    no_final_event,
     count, // the number of kinds, no failure
 };
 

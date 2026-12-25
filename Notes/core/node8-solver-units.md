@@ -376,11 +376,18 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 
 ## Unit H10: Children of several rings
 
-1. **Delivers** `find_layer_time` and `find_children_of_several_rings`. Decisions: node 8 22, 23. Upstream:
+1. **Delivers** `find_layer_time` and `close_rings_into_children`. Decisions: node 8 9's `no_final_event`, 22, 23.
+   Upstream:
    `childrenOfSeveralRings`,
    `componentsAsChildren`.
 2. **Files.** New `solver/src/ring_children.{h,cpp}`, `tests/solve_stages_ring_children_tests.cpp`,
-   `tests/solve_stages_ring_children_pun_checks.cpp`.
+   `tests/solve_stages_ring_children_pun_checks.cpp`, `tests/solve_stages_wound_rings.{h,cpp}`.
+   [step_failure.h](../../solver/src/step_failure.h) and [step_failure.cpp](../../solver/src/step_failure.cpp) gain
+   `no_final_event`, with rows in [solve_stages_refusals_tests.cpp](../../tests/solve_stages_refusals_tests.cpp)
+   (SSC.D569). [membership.h](../../solver/src/membership.h) gains `find_values_outside`, which
+   [layer_births.cpp](../../solver/src/layer_births.cpp) also takes.
+   [solve_stages_flat_ring_states.h](../../tests/solve_stages_flat_ring_states.h) gains `make_base_state`, and
+   [solve_stages_components_tests.cpp](../../tests/solve_stages_components_tests.cpp) moves to the new test pair.
 3. **Uses** `compare_by_arrival` and `get_time`; `find_rings_among`; `close_flat_rings` (H6); `find_ring_components`
    (H5);
    `order_child_steps` over `child_group`. A ring's polygon and its time reach H5 and H6 as one `layer_reading`.
@@ -411,8 +418,12 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
      pushed.
 2. **Files.** [solve_pipeline.cpp](../../solver/src/solve_pipeline.cpp),
    [solve_summary.h](../../solver/src/solve_summary.h),
-   [solve_summary.cpp](../../solver/src/solve_summary.cpp), rows in `tests/solve_stages_holed_guard_tests.cpp` and
-   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp).
+   [solve_summary.cpp](../../solver/src/solve_summary.cpp), [holed_guard.h](../../solver/src/holed_guard.h),
+   [holed_guard.cpp](../../solver/src/holed_guard.cpp),
+   [solve_stages_holed_guard_pun_checks.cpp](../../tests/solve_stages_holed_guard_pun_checks.cpp), rows in
+   [solve_stages_holed_guard_pipeline_tests.cpp](../../tests/solve_stages_holed_guard_pipeline_tests.cpp) and
+   [solve_stages_summary_tests.cpp](../../tests/solve_stages_summary_tests.cpp), and the crossing states they share in
+   [solve_stages_holed_guard_states.h](../../tests/solve_stages_holed_guard_states.h).
 3. **Uses** H7's function; `is_blocking`.
 4. **Depends on** H7. **Written alongside** H9, H10, H12.
 5. **Stage rows** (`holed_guard`): no guard on one loop; nothing pushed beside a blocker or with no interior edge; the
@@ -433,7 +444,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    [layer_resolution.cpp](../../solver/src/layer_resolution.cpp). New
    `tests/solve_stages_layer_refusals_step_tests.cpp`, and rows in
    [solve_stages_layer_tests.cpp](../../tests/solve_stages_layer_tests.cpp).
-3. **Uses** H8's two functions, H9's `attach_third_fronts` and H10's `find_children_of_several_rings`.
+3. **Uses** H8's two functions, H9's `attach_third_fronts` and H10's `close_rings_into_children`.
 4. **Depends on** H8, H9, H10. `handle_layer` is callable from rows with two rings while the driver still refuses them,
    so this merges
    before H13. **Written alongside** H11.
@@ -480,7 +491,8 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 5. **Stage rows** (`holed_driver`): a ring under three refused with nothing changed, and every other step of several
    rings reaching the
    layer, at two and three rings; one solve's rings read once (5); **scan 2072's time-order finding on its literal
-   numbers** (proof 14).
+   numbers** (proof 14), with `complete` false, which is where `solve_prepared` first shows the guard's call and
+   `complete` read after the push ([the gap](./ISSUE-holed-guard-order-unshown.md), H11's).
 6. **Questions:** [Q1](#questions), [Q2](#questions). A local parity run here is the first whole-solve evidence: see
    H14.
 
@@ -489,6 +501,9 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 1. **Delivers** proof 20 and 21: `check_case` no longer skips a holed case, `case_verdict::awaiting` goes, and the
    summary prints
    `parity <compared> equal <n> excused <n>`.
+   - Its comparison of the 29 translated and 7 guard-blocked cases is the only evidence that the guard's call stands
+     before `denormalise_graph` (node 8 35). No row shows it. With H13's row this closes
+     [the gap](./ISSUE-holed-guard-order-unshown.md), and this unit deletes that note.
 2. **Files.** [tests/parity/main.cpp](../../tests/parity/main.cpp),
    [parity_verdict.h](../../tests/parity/parity_verdict.h).
    **Outside C++:** `Scripts/test_builds.py` line 100's fake output still names `awaiting`, and `Scripts/` is moving, so

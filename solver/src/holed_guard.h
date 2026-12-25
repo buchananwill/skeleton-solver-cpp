@@ -6,7 +6,8 @@
 
 #include <vector>
 
-// holed-guard.ts holedSkeletonViolations, over a unit-space graph, and wall-time.ts gapOnFasterWall.
+// holed-guard.ts holedSkeletonViolations, over a unit-space graph, wall-time.ts gapOnFasterWall, and solve-entry.ts
+// verifySolvedGraph's holed branch.
 namespace skeleton_solver
 {
 struct diagnostic;
@@ -26,5 +27,7 @@ using earlier_wall_reading = strong_value<struct earlier_wall_reading_tag, wall_
 [[nodiscard]] double measure_gap_on_faster_wall(later_wall_reading later, earlier_wall_reading earlier);
 // The findings in decision 38's order, every one blocking but `holed_unculled_self_loop`; the floor is in unit space.
 [[nodiscard]] std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_floor_length floor);
+// Those findings on a graph of more than one loop, and none on any other.
+[[nodiscard]] std::vector<diagnostic> find_violations_if_holed(graph const& solved, perceptual_floor_length floor);
 }
 }

@@ -71,7 +71,8 @@ the unmodified warnings, and gives the gate's figure.
    | SDL | 3.4.18 | the `sdl3-src` crate |
    | Dear ImGui | `1.93.1 WIP` | the `dear-imgui-sys` 0.22.0 crate |
 
-9. **CMake, Ninja, QEMU, Python and Git come from the host under `/usr`.** Each is found by absolute path.
+9. **CMake, Ninja, QEMU, Python and Git come from the host under `/usr`, and Node from the host at
+   `/usr/local/bin/node`.** Each is found by absolute path, and the tooling tests need all six.
 10. **`provision` is idempotent and verifies before it uses.** A stamp holds the lock's digest. With a matching stamp it
     confirms and changes nothing. Otherwise it downloads to a temporary folder beside the target, checks every hash,
     then replaces the target and writes the stamp last. A failed hash or a failed transfer leaves the previous toolchain
@@ -82,7 +83,7 @@ the unmodified warnings, and gives the gate's figure.
 ### The deviations, stated
 
 12. **On Linux the clang compiler is pinned to 22.1.5, and clang-format and clang-tidy stay pinned to 22.1.8.**
-    conda-forge has no clang 22.1.8. `toolchains.py` holds `LINUX_WORKSPACE_CLANG_VERSION` beside `LLVM_VERSION`, and
+    conda-forge has no clang 22.1.8. `toolchain_layout.py` holds `PROVISIONED_CLANG_VERSION` beside `LLVM_VERSION`, and
     each tool's version check holds it to its own pin. Windows and WSL keep 22.1.8 throughout.
 13. **The `linux_viewer` preset builds the substituted SDL and ImGui, through `FETCHCONTENT_SOURCE_DIR_SDL3` and
     `FETCHCONTENT_SOURCE_DIR_IMGUI`.** The URLs and hashes in
@@ -114,7 +115,7 @@ the unmodified warnings, and gives the gate's figure.
 ### Lint
 
 20. **On this host lint's two targets are `x86_64-linux-gnu` and `aarch64-linux-gnu`,** read against the provisioned
-    sysroots. `pin_checks.LINUX_TARGETS` names them already. What Windows's two targets read does not change.
+    sysroots. `toolchain_layout.LINUX_TARGETS` names them already. What Windows's two targets read does not change.
 21. **A finding that only a Linux target raises is judged by whether the gate would also be wrong to pass it** (SSC.D521).
     A real defect is fixed in the code. A finding that comes from the Linux headers alone, and says nothing about the
     code, is a false positive: it goes to the lead, who rules how this host excludes it, and it changes no source and

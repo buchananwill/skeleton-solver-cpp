@@ -1,7 +1,9 @@
 #include "interactive_demo_look_rows.h"
 
 #include <limits>
+#include <optional>
 #include <skeleton_solver_demo/canvas_look.h>
+#include <skeleton_solver_demo/canvas_view.h>
 #include <skeleton_solver_demo/element_class.h>
 #include <vector>
 
@@ -10,6 +12,9 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver_demo::dot_radius;
 using skeleton_solver_demo::element_class;
 using skeleton_solver_demo::stroke_width;
+
+inline constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
+inline constexpr double infinity = std::numeric_limits<double>::infinity();
 
 std::vector<size_row> make_size_rows()
 {
@@ -69,8 +74,6 @@ std::vector<size_row> make_size_rows()
 
 std::vector<dash_row> make_dash_rows()
 {
-    constexpr double not_a_number = std::numeric_limits<double>::quiet_NaN();
-    constexpr double infinity = std::numeric_limits<double>::infinity();
     return {
         {.name = "of_25_points_are_two_dashes_and_a_cut_third",
          .line = {{{.x = 0, .y = 0}, {.x = 25, .y = 0}}},
@@ -126,6 +129,46 @@ std::vector<long_dash_row> make_long_dash_rows()
          .length = skeleton_solver_demo::longest_dashed_line + 1,
          .dashes = 0,
          .last_dash = {}},
+    };
+}
+
+std::vector<heading_row> make_heading_rows()
+{
+    return {
+        {.name = "of_a_slant_of_3_4_5_is_a_unit_step",
+         .line = {{{.x = 0, .y = 0}, {.x = 3, .y = 4}}},
+         .expected =
+             skeleton_solver_demo::segment_heading{
+                 .step = skeleton_solver_demo::canvas_offset{skeleton_solver_demo::canvas_point{.x = 0.6, .y = 0.8}},
+                 .length = skeleton_solver_demo::segment_length{5}}},
+        {.name = "of_no_length_is_none", .line = {{{.x = 3, .y = 3}, {.x = 3, .y = 3}}}, .expected = std::nullopt},
+        {.name = "to_a_point_that_is_not_a_number_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = not_a_number, .y = 0}}},
+         .expected = std::nullopt},
+        {.name = "to_a_point_at_infinity_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = infinity, .y = 0}}},
+         .expected = std::nullopt},
+        {.name = "to_a_point_at_infinity_on_both_axes_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = infinity, .y = infinity}}},
+         .expected = std::nullopt},
+        {.name = "of_finite_ends_whose_squared_length_overflows_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = 1e308, .y = 1e308}}},
+         .expected = std::nullopt},
+        {.name = "of_a_length_whose_square_is_subnormal_is_none",
+         .line = {{{.x = 0, .y = 0}, {.x = 2e-162, .y = 0}}},
+         .expected = std::nullopt},
+        {.name = "of_a_great_length_whose_square_is_normal_is_a_unit_step",
+         .line = {{{.x = 0, .y = 0}, {.x = 0x1p500, .y = 0}}},
+         .expected =
+             skeleton_solver_demo::segment_heading{
+                 .step = skeleton_solver_demo::canvas_offset{skeleton_solver_demo::canvas_point{.x = 1, .y = 0}},
+                 .length = skeleton_solver_demo::segment_length{0x1p500}}},
+        {.name = "of_a_tiny_length_whose_square_is_normal_is_a_unit_step",
+         .line = {{{.x = 0, .y = 0}, {.x = 0x1p-500, .y = 0}}},
+         .expected =
+             skeleton_solver_demo::segment_heading{
+                 .step = skeleton_solver_demo::canvas_offset{skeleton_solver_demo::canvas_point{.x = 1, .y = 0}},
+                 .length = skeleton_solver_demo::segment_length{0x1p-500}}},
     };
 }
 }

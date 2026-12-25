@@ -89,6 +89,8 @@ date: 2026-12-17
   splitting at the contact, stays refused until the cure after parity.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between
   the held window and the held box.
+- [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in
+  `solve_prepared` until node 8's driver branch lands.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

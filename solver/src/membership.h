@@ -1,7 +1,10 @@
 #pragma once
 
+#include "skeleton_solver/strong_value.h"
+
 #include <algorithm>
 #include <concepts>
+#include <iterator>
 #include <ranges>
 #include <span>
 #include <vector>
@@ -36,4 +39,18 @@ struct is_member_of
         return contains_value(members, value);
     }
 };
+
+struct excluded_values_tag;
+template <typename Value>
+using excluded_values = strong_value<excluded_values_tag, std::span<Value const>>;
+
+// The `values` that are not among `excluded`, in their order.
+template <std::equality_comparable Value>
+[[nodiscard]] std::vector<Value> find_values_outside(std::span<Value const> values, excluded_values<Value> excluded)
+{
+    std::vector<Value> outside;
+    std::ranges::copy_if(values, std::back_inserter(outside),
+                         [excluded](Value const& value) { return !contains_value(excluded.value, value); });
+    return outside;
+}
 }

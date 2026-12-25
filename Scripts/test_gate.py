@@ -23,9 +23,13 @@ import gate_runs
 import gate_sites
 import judging
 import programs
+import test_support
+import tree_state
+from pictures import Case
 from sessions import BuildFailure
-from test_support import ScratchDirectory, windows_only
+from test_support import ScratchDirectory
 from toolchains import REPOSITORY
+from verdicts import Verdict
 
 DISASSEMBLY = "\n".join([
     "0000000000000000 <f>:",
@@ -34,15 +38,26 @@ DISASSEMBLY = "\n".join([
     "       8:\tfmla\tv0.2d, v1.2d, v2.2d",
     "       c:\tret",
 ])
+# In their order, which says that none was dropped or repeated and that the plants follow what they change.
+STAGES = ("preflight", "check_full", "tooling", "cited_rows", "presets", "viewer_check", "build_modes", "lone_copy",
+          "host_flags", "fused_sources", "arm64_scan", "unity_probe", "thread_sanitizer", "plant_preflight",
+          "plant_parity", "plant_build_modes", "plant_warnings", "plant_programs", "plant_lone_include",
+          "plant_refusals", "plant_smoke", "plant_unity", "plant_window", "plant_guard")
 
 
 class SnapshotTest(unittest.TestCase):
     def test_what_the_gate_takes_and_leaves(self):
         taken = ("CMakeLists.txt", ".gitignore", "solver/src/a.cpp", "tests/oracle/index.txt", "Scripts/dev.py",
                  "demo/CMakeLists.txt", "tools/oracle_reader/CMakeLists.txt", "elsewhere/a.h",
-                 "Notes/core/ISSUE-a.md", "Notes/core/difference-register.md")
+                 "Notes/core/ISSUE-a.md", "Notes/core/difference-register.md", "tools/oracle/solve_unreached.mjs")
         left = ("README.md", "CLAUDE.md", "Notes/core/foundation-decisions.md", "tools/oracle/main.mjs")
         self.assertEqual([name for name in (*taken, *left) if gate.is_snapshotted(name)], list(taken))
+
+    def test_what_the_tooling_stage_reads_is_judged_though_it_is_not_snapshotted(self):
+        judged = ("solver/src/a.cpp", "tools/oracle/solve_unreached.mjs", ".claude/agents/a.md", "AGENTS.md",
+                  "CLAUDE.md", "Notes/core/foundation-decisions.md")
+        left = ("README.md", "tools/oracle/main.mjs")
+        self.assertEqual([name for name in (*judged, *left) if gate.is_judged(name)], list(judged))
 
     def test_a_change_is_named_only_where_the_snapshot_takes_it(self):
         status = " M README.md\n M solver/src/a.cpp\nR  docs/a.cpp -> docs/b.md\n?? Scripts/new.py\n"
@@ -52,9 +67,45 @@ class SnapshotTest(unittest.TestCase):
         for changes, wanted in cases:
             printed = io.StringIO()
             with self.subTest(changes=changes), contextlib.redirect_stdout(printed), mock.patch.object(
-                    programs, "git", side_effect=["abc\n", changes]):
-                programs.report_tree(REPOSITORY, gate.is_snapshotted)
+                    programs, "git", side_effect=test_support.tree_answers(("abc\n", changes))):
+                tree_state.report_tree(REPOSITORY, gate.is_snapshotted)
                 self.assertEqual(printed.getvalue().splitlines(), ["commit: abc", *wanted])
+
+
+class VerdictOfTheTreeTest(unittest.TestCase):
+    def verdict(self, *reads: tuple[str, str], stage: Verdict = Verdict.PASS) -> tuple[Verdict, str]:
+        """`run`, every stage's report taken as read, on a tree read as a commit and a status at each end."""
+        printed = io.StringIO()
+        report = mock.Mock(return_value=stage)
+        with contextlib.redirect_stdout(printed), \
+                mock.patch.object(programs, "git", side_effect=test_support.tree_answers(*reads)), \
+                mock.patch.object(gate, "make_snapshot"), mock.patch.object(builds, "perform"), \
+                mock.patch.object(builds, "print_report", report), \
+                mock.patch.object(gate, "stages", return_value=(("a", mock.Mock()),)):
+            return gate.run(mock.Mock()), printed.getvalue()
+
+    def test_a_pass_stands_only_on_what_was_clean_at_both_ends_at_one_commit(self):
+        clean = ("abc\n", "")
+        cases = (((clean, clean), Verdict.PASS),
+                 ((("abc\n", " M README.md\n"), ("abc\n", " M README.md\n")), Verdict.PASS),
+                 ((("abc\n", " M solver/src/a.cpp\n"), ("abc\n", " M solver/src/a.cpp\n")), Verdict.INCOMPLETE),
+                 ((("abc\n", " M solver/src/a.cpp\n"), clean), Verdict.INCOMPLETE),
+                 ((clean, ("abc\n", " M CLAUDE.md\n")), Verdict.INCOMPLETE),
+                 ((clean, ("abc\n", "?? Notes/core/a.md\n")), Verdict.INCOMPLETE),
+                 ((clean, ("def\n", "")), Verdict.INCOMPLETE))
+        for reads, expected in cases:
+            with self.subTest(reads=reads):
+                verdict, printed = self.verdict(*reads)
+                self.assertEqual(verdict, expected)
+                self.assertEqual("no one clean commit" in printed, expected is Verdict.INCOMPLETE)
+
+    def test_the_tree_s_state_is_among_the_run_s_last_lines(self):
+        _, printed = self.verdict(("abc\n", " M solver/src/a.cpp\n"))
+        self.assertEqual(printed.splitlines()[-4:-1], ["commit: abc", "tree: not clean", "   M solver/src/a.cpp"])
+
+    def test_a_failed_stage_outranks_a_tree_that_is_not_clean(self):
+        verdict, _ = self.verdict(("abc\n", " M solver/src/a.cpp\n"), stage=Verdict.FAIL)
+        self.assertEqual(verdict, Verdict.FAIL)
 
 
 class MakeSnapshotTest(ScratchDirectory):
@@ -73,7 +124,7 @@ class MakeSnapshotTest(ScratchDirectory):
         self.assertFalse((snapshot / "README.md").exists())
         self.assertEqual((snapshot / "build" / "downloads" / "archive").read_text(encoding="utf-8"), "held\n")
         self.assertEqual(programs.git(snapshot, "ls-files").split(), [".gitignore", "CMakeLists.txt"])
-        self.assertEqual(programs.git(snapshot, "status", "--porcelain"), "")
+        self.assertEqual(tree_state.read_tree(snapshot).changes, ())
         self.assertEqual(programs.git(snapshot, "rev-list", "--count", "HEAD").strip(), "1")
 
 
@@ -87,11 +138,8 @@ class StageTest(unittest.TestCase):
         with mock.patch.object(gate.programs, "stream", return_value=0):
             self.assertEqual(gate.operation(REPOSITORY, "verify", "all")(session), "verify all")
 
-    def test_every_stage_has_its_own_name_and_the_plants_come_after_the_presets(self):
-        names = [name for name, _ in gate.stages()]
-        self.assertEqual(len(names), len(set(names)))
-        plants = [index for index, name in enumerate(names) if name.startswith("plant_")]
-        self.assertGreater(min(plants), names.index("presets"))
+    def test_the_gate_runs_exactly_its_stages_in_their_order(self):
+        self.assertEqual(tuple(name for name, _ in gate.stages()), STAGES)
 
 
 class ScanTest(unittest.TestCase):
@@ -223,8 +271,55 @@ class PlantTest(ScratchDirectory):
         table = "Inter-|   Receive\n face |bytes\n    lo: 0 0\n  eth0: 1 1\n"
         self.assertEqual(gate_proofs.interfaces(table), ["lo", "eth0"])
 
+    def test_the_red_cases_are_the_single_loop_ones_and_there_may_be_none(self):
+        square = Case("single", "square", "roster", "a square")
+        star = Case("single", "star", "roster", "a star")
+        holed = Case("holed", "ring", "roster", "a ring")
+        red = "Notes/core/ISSUE-a.md"
+        cases = [holed, square, star]
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.single_star": red, "skeleton.a.single_square": red}, cases),
+                         [square, star])
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.single_square": None}, cases), [])
+        self.assertEqual(gate_proofs.red_cases({"skeleton.a.holed_ring": red}, cases), [])
+        self.assertEqual(gate_proofs.red_cases({}, cases), [])
 
-@windows_only("the gate's stages run on Windows with WSL")
+    def test_the_parity_proof_plants_the_sound_case_each_known_red_and_a_missing_case(self):
+        sound = Case("single", "square", "roster", "a square")
+        star = Case("single", "star", "roster", "a star")
+        red = {"skeleton.a.single_star": "Notes/core/ISSUE-a.md"}
+        cases = (({}, ["one changed bit in single_square", "a missing case"]),
+                 (red, ["one changed bit in single_square", "one changed bit in single_star", "a missing case"]))
+        for manifest, proved in cases:
+            with self.subTest(manifest=manifest), mock.patch.object(gate_proofs, "planted"), \
+                    mock.patch.object(builds, "find_target"), mock.patch.object(builds, "run_built"), \
+                    mock.patch.object(gate_proofs.pictures, "read_cases", return_value=[sound, star]), \
+                    mock.patch.object(judging, "read_manifest", return_value=manifest), \
+                    mock.patch.object(gate_proofs, "require_fails") as required:
+                gate_proofs.prove_parity(gate_sites.Session("linux_gcc", mock.Mock()))
+                self.assertEqual([call.args[0] for call in required.call_args_list], proved)
+
+    def test_a_wrong_hash_is_detected_only_by_cmake_s_words_for_a_mismatch(self):
+        self.write("demo/third_party/CMakeLists.txt", f"URL_HASH SHA256={'a' * 64}\n")
+        said = b"error: SHA256 hash of\n\n  a.tar.gz\n\ndoes not match expected value\n"
+        def prove(code: int, output: bytes) -> None:
+            with mock.patch.object(gate_proof_window, "SNAPSHOT", self.root), \
+                    mock.patch.object(builds, "run_cmake",
+                                      return_value=subprocess.CompletedProcess([], code, output, b"")):
+                gate_proof_window.prove_wrong_hash(gate_sites.Session("linux_viewer", mock.Mock()))
+
+        prove(1, said)
+        for code, output in ((1, b"a hash was not reached: the configure failed\n"), (0, said)):
+            with self.subTest(code=code, output=output), self.assertRaises(BuildFailure):
+                prove(code, output)
+
+    def test_a_windows_compile_that_runs_past_its_limit_fails_and_is_not_left_incomplete(self):
+        entry = {"file": "a.cpp", "directory": str(self.root), "command": "cl -c a.cpp"}
+        session = gate_sites.Session("windows_msvc", mock.Mock(environment={}))
+        with mock.patch.object(programs, "run", side_effect=programs.Timeout("ran past")), \
+                self.assertRaises(BuildFailure):
+            gate_sites.compile_entry(session, entry)
+
+
 class RunTest(ScratchDirectory):
     def test_an_uninstrumented_source_of_the_thread_row_is_named(self):
         instrumented = {"file": "a.cpp", "command": "clang++ -fsanitize=thread -c a.cpp"}
@@ -248,9 +343,18 @@ class RunTest(ScratchDirectory):
             gate_runs.cited_rows('...group(STAGE_TEST, "skeleton.solve_stages.a.b", [')
 
     def test_every_cited_row_is_in_the_manifest(self):
-        rows = gate_runs.cited_rows(gate_runs.UNREACHED_LIST.read_text(encoding="utf-8"))
+        rows = gate_runs.cited_rows((REPOSITORY / gate_runs.UNREACHED_LIST).read_text(encoding="utf-8"))
         self.assertTrue(rows)
         self.assertEqual(gate_runs.uncited(rows, list(judging.read_manifest(REPOSITORY))), [])
+
+    def test_the_stage_reads_the_snapshot_s_list_and_manifest(self):
+        self.write(gate_runs.UNREACHED_LIST, "...group(STAGE_TEST, 'skeleton.solve_stages.only_here', [")
+        self.write("tests/test_manifest.txt", "skeleton.solve_stages.only_here\n")
+        with mock.patch.object(gate_runs, "SNAPSHOT", self.root):
+            self.assertEqual(gate_runs.check_cited_rows(mock.Mock()), "1 cited rows in the manifest")
+            self.write("tests/test_manifest.txt", "skeleton.solve_stages.another\n")
+            with self.assertRaises(BuildFailure):
+                gate_runs.check_cited_rows(mock.Mock())
 
     def test_each_thread_checked_group_names_a_test_and_an_empty_one_fails(self):
         names = list(judging.read_manifest(REPOSITORY))

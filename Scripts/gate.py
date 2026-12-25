@@ -24,6 +24,7 @@ import gate_runs
 import judging
 import lint_files
 import programs
+import tree_state
 from gate_sites import GATE, SNAPSHOT, remove_tree
 from programs import Refusal
 from sessions import BuildFailure, Session
@@ -35,13 +36,20 @@ ROOT_FILES = ("CMakeLists.txt", "CMakePresets.json", lint_files.FORMAT_CONFIG, l
 # Scripts is what the snapshot's operations run, and the difference register is what the parity check reads.
 DIRECTORIES = ("cmake/", "solver/", "tests/", "demo/", "tools/oracle_reader/", "Scripts/")
 REGISTER = "Notes/core/difference-register.md"
+# What the tooling stage reads on the repository beyond the snapshot, whose PASS is so of the commit the gate reports.
+TOOLING_READS = (".claude/", "AGENTS.md", "CLAUDE.md", "Notes/")
 DOWNLOADS = Path("build") / "downloads"
 IDENTITY = ("-c", "user.name=gate", "-c", "user.email=gate@localhost")
 
 
 def is_snapshotted(name: str) -> bool:
-    return (name in ROOT_FILES or name.startswith(DIRECTORIES) or name == REGISTER or lint_files.is_cpp(name)
-            or judging.ISSUE_NOTE.fullmatch(name) is not None)
+    return (name in ROOT_FILES or name.startswith(DIRECTORIES) or name in (REGISTER, gate_runs.UNREACHED_LIST)
+            or lint_files.is_cpp(name) or judging.ISSUE_NOTE.fullmatch(name) is not None)
+
+
+def is_judged(name: str) -> bool:
+    """Whether a change to the path keeps a run from passing (foundation decision 36)."""
+    return is_snapshotted(name) or name.startswith(TOOLING_READS)
 
 
 def make_snapshot() -> None:
@@ -104,7 +112,7 @@ def stages() -> Sequence[tuple[str, builds.Goal]]:
 
 
 def run(toolchain: Toolchain) -> Verdict:
-    programs.report_tree(REPOSITORY, is_snapshotted)
+    opening = tree_state.report_tree(REPOSITORY, is_judged)
     make_snapshot()
     verdicts = [builds.print_report(builds.perform(goal, Session(name, toolchain))) for name, goal in stages()]
-    return worst(verdicts)
+    return worst([*verdicts, tree_state.judge_tree(REPOSITORY, opening)])

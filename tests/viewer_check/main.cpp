@@ -183,6 +183,10 @@ std::optional<source_failure> find_failed_assertion(std::vector<std::string> con
     {
         return failed;
     }
+    if (std::optional<source_failure> failed = find_short_stroke_halo(arguments[1]))
+    {
+        return failed;
+    }
     return find_unbounded_paint(arguments[1]);
 }
 
@@ -198,9 +202,11 @@ exit_code run_command(std::vector<std::string> const& arguments)
         std::cerr << "assertion failed: " << failed->message << '\n';
         return exit_code::failed;
     }
-    std::cout << "frame check: the layout, show, step and file rules hold, the window stayed hidden, the canvas "
-                 "holds its colours and nothing far off it, two runs agree, the drags and gestures held, "
-              << arguments[2] << " written\n";
+    std::cout
+        << "frame check: the layout, show, step and file rules hold, the window stayed hidden, the canvas "
+           "holds its colours and nothing far off it, a selected stroke's halo reaches past its ends, two runs agree, "
+           "the drags and gestures held, "
+        << arguments[2] << " written\n";
     return exit_code::held;
 }
 }

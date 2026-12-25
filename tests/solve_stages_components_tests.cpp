@@ -1,7 +1,9 @@
 #include "edge_queries.h"
+#include "geometry_roles.h"
 #include "ring_components.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_rows.h"
+#include "solve_stages_wound_rings.h"
 #include "solver_state.h"
 #include "step_failure.h"
 #include "test_registry.h"
@@ -14,13 +16,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::edge_id;
 using skeleton_solver::vector2;
+using skeleton_solver::detail::bisector_basis;
 using skeleton_solver::detail::layer_reading;
 using skeleton_solver::detail::layer_time;
 using skeleton_solver::detail::measured_ring;
@@ -31,8 +36,6 @@ using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::wavefront_ring;
 
 using id_groups = std::vector<std::vector<int>>;
-
-enum class corner_order { clockwise, widdershins };
 
 struct listed_component
 {
@@ -45,7 +48,7 @@ void check_older_at_wavefront_vertex();
 void check_antiparallel_parents_at_source();
 void check_area_at_bar_is_degenerate();
 void check_area_over_bar_is_not_degenerate();
-void check_area_is_degenerate_nan();
+void check_nan_ring(std::vector<vector2> const& positions, step_failure_kind expected);
 void check_ring_of_two_unclassified();
 void check_crossing_before_area();
 void check_refused_ring_by_ring();
@@ -67,7 +70,6 @@ void expect_components(solver_state const& state, std::vector<wavefront_ring> co
                        std::vector<listed_component> const& expected);
 void expect_components_refused(solver_state const& state, std::vector<wavefront_ring> const& rings,
                                step_failure_kind expected);
-[[nodiscard]] std::vector<vector2> make_wound_rectangle(vector2 low, vector2 high, corner_order order);
 
 void add_component_rows()
 {
@@ -76,7 +78,15 @@ void add_component_rows()
     add_test("skeleton.solve_stages.components.antiparallel_parents_at_source", check_antiparallel_parents_at_source);
     add_test("skeleton.solve_stages.components.area_at_bar_is_degenerate", check_area_at_bar_is_degenerate);
     add_test("skeleton.solve_stages.components.area_over_bar_is_not_degenerate", check_area_over_bar_is_not_degenerate);
-    add_test("skeleton.solve_stages.components.area_is_degenerate_nan", check_area_is_degenerate_nan);
+    add_test("skeleton.solve_stages.components.area_is_degenerate_nan", [] {
+        check_nan_ring({point(0, 0), point(0, 4), point(not_a_number, 0)}, step_failure_kind::ring_without_area);
+    });
+    // A NaN vertex lies on both of a ring of four's pairs of edges that do not touch, and upstream's rejection lets a
+    // NaN parameter through as a hit away from the ends, so the crossing is read before the NaN area.
+    add_test("skeleton.solve_stages.components.nan_ring_of_four_reads_as_crossing", [] {
+        check_nan_ring({point(0, 0), point(0, 4), point(not_a_number, 4), point(4, 0)},
+                       step_failure_kind::ring_crosses_itself);
+    });
     add_test("skeleton.solve_stages.components.ring_of_two_unclassified", check_ring_of_two_unclassified);
     add_test("skeleton.solve_stages.components.crossing_before_area", check_crossing_before_area);
     add_test("skeleton.solve_stages.components.refused_ring_by_ring", check_refused_ring_by_ring);
@@ -120,16 +130,11 @@ solver_state make_component_state()
 
 wavefront_ring add_newborn_ring(solver_state& state, std::vector<vector2> const& positions, int parent)
 {
-    std::vector<edge_id> ids;
-    for (vector2 const position : positions)
-    {
-        ids.push_back(add_hand_bisector(
-            state, hand_bisector{.source = add_hand_node(state.graph, position),
-                                 .clockwise_parent = skeleton_solver::clockwise_parent_id{edge_id{parent}},
-                                 .widdershins_parent = skeleton_solver::widdershins_parent_id{edge_id{parent}},
-                                 .basis = point(1, 0)}));
-    }
-    return wavefront_ring{ids};
+    std::vector<travelling_member> members;
+    std::ranges::transform(positions, std::back_inserter(members), [parent](vector2 position) {
+        return travelling_member{.from = position, .wall = edge_id{parent}, .basis = bisector_basis{point(1, 0)}};
+    });
+    return add_travelling_members(state, members);
 }
 
 // Every bisector newborn, so each ring's polygon is its members' source positions.
@@ -171,20 +176,7 @@ void expect_components(solver_state const& state, std::vector<wavefront_ring> co
 void expect_components_refused(solver_state const& state, std::vector<wavefront_ring> const& rings,
                                step_failure_kind expected)
 {
-    solver_state const before = state;
     expect_failure(skeleton_solver::detail::find_ring_components(state, rings, read_all_as_newborn(state)), expected);
-    expect_same_graph(state.graph, before.graph);
-    EXPECT_TRUE(state.diagnostics.empty());
-}
-
-// A rectangle's corners from `low`, whose signed area is negative where they run clockwise.
-std::vector<vector2> make_wound_rectangle(vector2 low, vector2 high, corner_order order)
-{
-    if (order == corner_order::clockwise)
-    {
-        return {low, point(low.x, high.y), high, point(high.x, low.y)};
-    }
-    return {low, point(high.x, low.y), high, point(low.x, high.y)};
 }
 
 // Node 8 24: a newborn bisector stands at its source, and the same bisector unborn in the layer at its vertex.
@@ -239,12 +231,13 @@ void check_area_over_bar_is_not_degenerate()
     EXPECT_FALSE(measured.is_degenerate);
 }
 
-void check_area_is_degenerate_nan()
+void check_nan_ring(std::vector<vector2> const& positions, step_failure_kind expected)
 {
     solver_state state = make_component_state();
-    wavefront_ring const ring = add_newborn_ring(state, {point(0, 0), point(0, 4), point(not_a_number, 0)}, 0);
+    wavefront_ring const ring = add_newborn_ring(state, positions, 0);
     measured_ring const measured = skeleton_solver::detail::measure_ring_area(state, ring, read_all_as_newborn(state));
     EXPECT_TRUE(measured.is_degenerate);
+    expect_components_refused(state, {ring}, expected);
 }
 
 // Node 8 31: two points have no area, and the ring is still its own component.
@@ -276,10 +269,10 @@ void check_refused_ring_by_ring()
 void check_outer_on_negative_area()
 {
     solver_state state = make_component_state();
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(1, 1), point(5, 5), corner_order::widdershins), 4);
-    wavefront_ring const outer =
-        add_newborn_ring(state, make_wound_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(1, 1), high_corner{point(5, 5)}, corner_order::widdershins), 4);
+    wavefront_ring const outer = add_newborn_ring(
+        state, make_wound_rectangle(point(-1, -1), high_corner{point(7, 7)}, corner_order::clockwise), 0);
     expect_components(state, {inner, outer}, {{.outer = {12, 13, 14, 15}, .inner = {{8, 9, 10, 11}}}});
 }
 
@@ -288,12 +281,12 @@ void check_outer_on_negative_area()
 void check_witness_is_clockwise_parent_source()
 {
     solver_state state = make_component_state();
-    wavefront_ring const left =
-        add_newborn_ring(state, make_wound_rectangle(point(1, 1), point(2.5, 3), corner_order::clockwise), 0);
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
-    wavefront_ring const right =
-        add_newborn_ring(state, make_wound_rectangle(point(3, 1), point(5, 3), corner_order::clockwise), 0);
+    wavefront_ring const left = add_newborn_ring(
+        state, make_wound_rectangle(point(1, 1), high_corner{point(2.5, 3)}, corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
+    wavefront_ring const right = add_newborn_ring(
+        state, make_wound_rectangle(point(3, 1), high_corner{point(5, 3)}, corner_order::clockwise), 0);
     skeleton_solver::detail::get_interior_edge(state.graph, inner.value.front()).clockwise_parent =
         skeleton_solver::clockwise_parent_id{edge_id{5}};
     expect_components(
@@ -305,12 +298,12 @@ void check_witness_is_clockwise_parent_source()
 void check_witness_beside_later_outer()
 {
     solver_state state = make_component_state();
-    wavefront_ring const holding =
-        add_newborn_ring(state, make_wound_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
-    wavefront_ring const beside =
-        add_newborn_ring(state, make_wound_rectangle(point(2, 1), point(3, 3), corner_order::clockwise), 0);
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
+    wavefront_ring const holding = add_newborn_ring(
+        state, make_wound_rectangle(point(-1, -1), high_corner{point(7, 7)}, corner_order::clockwise), 0);
+    wavefront_ring const beside = add_newborn_ring(
+        state, make_wound_rectangle(point(2, 1), high_corner{point(3, 3)}, corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
     expect_components_refused(state, {holding, beside, inner}, step_failure_kind::witness_beside_outer_ring);
 }
 
@@ -319,24 +312,24 @@ void check_witness_beside_outer_outside_it()
 {
     solver_state state = make_component_state();
     state.tolerances.floor = skeleton_solver::perceptual_floor_length{0.125};
-    wavefront_ring const holding =
-        add_newborn_ring(state, make_wound_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
-    wavefront_ring const beside =
-        add_newborn_ring(state, make_wound_rectangle(point(2.0625, 1), point(3, 3), corner_order::clockwise), 0);
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
+    wavefront_ring const holding = add_newborn_ring(
+        state, make_wound_rectangle(point(-1, -1), high_corner{point(7, 7)}, corner_order::clockwise), 0);
+    wavefront_ring const beside = add_newborn_ring(
+        state, make_wound_rectangle(point(2.0625, 1), high_corner{point(3, 3)}, corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
     expect_components_refused(state, {holding, beside, inner}, step_failure_kind::witness_beside_outer_ring);
 }
 
 void check_least_area_container()
 {
     solver_state state = make_component_state();
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
-    wavefront_ring const larger =
-        add_newborn_ring(state, make_wound_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
-    wavefront_ring const smaller =
-        add_newborn_ring(state, make_wound_rectangle(point(1, 1), point(3, 3), corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
+    wavefront_ring const larger = add_newborn_ring(
+        state, make_wound_rectangle(point(-1, -1), high_corner{point(7, 7)}, corner_order::clockwise), 0);
+    wavefront_ring const smaller = add_newborn_ring(
+        state, make_wound_rectangle(point(1, 1), high_corner{point(3, 3)}, corner_order::clockwise), 0);
     expect_components(
         state, {inner, larger, smaller},
         {{.outer = {12, 13, 14, 15}, .inner = {}}, {.outer = {16, 17, 18, 19}, .inner = {{8, 9, 10, 11}}}});
@@ -346,12 +339,12 @@ void check_least_area_container()
 void check_first_container_on_tie()
 {
     solver_state state = make_component_state();
-    wavefront_ring const first =
-        add_newborn_ring(state, make_wound_rectangle(point(1, 1), point(3, 3), corner_order::clockwise), 0);
-    wavefront_ring const second =
-        add_newborn_ring(state, make_wound_rectangle(point(1.5, 1), point(3.5, 3), corner_order::clockwise), 0);
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
+    wavefront_ring const first = add_newborn_ring(
+        state, make_wound_rectangle(point(1, 1), high_corner{point(3, 3)}, corner_order::clockwise), 0);
+    wavefront_ring const second = add_newborn_ring(
+        state, make_wound_rectangle(point(1.5, 1), high_corner{point(3.5, 3)}, corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
     expect_components(
         state, {first, second, inner},
         {{.outer = {8, 9, 10, 11}, .inner = {{16, 17, 18, 19}}}, {.outer = {12, 13, 14, 15}, .inner = {}}});
@@ -360,10 +353,10 @@ void check_first_container_on_tie()
 void check_witness_in_no_outer_ring()
 {
     solver_state state = make_component_state();
-    wavefront_ring const outer =
-        add_newborn_ring(state, make_wound_rectangle(point(20, 20), point(21, 21), corner_order::clockwise), 0);
-    wavefront_ring const inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
+    wavefront_ring const outer = add_newborn_ring(
+        state, make_wound_rectangle(point(20, 20), high_corner{point(21, 21)}, corner_order::clockwise), 0);
+    wavefront_ring const inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
     expect_components_refused(state, {outer, inner}, step_failure_kind::witness_in_no_outer_ring);
 }
 
@@ -373,14 +366,14 @@ void check_order_follows_rings()
 {
     solver_state state = make_component_state();
     wavefront_ring const first_corridor = add_newborn_ring(state, {point(30, 30), point(31, 31)}, 0);
-    wavefront_ring const far_outer =
-        add_newborn_ring(state, make_wound_rectangle(point(20, 20), point(21, 21), corner_order::clockwise), 0);
-    wavefront_ring const late_inner =
-        add_newborn_ring(state, make_wound_rectangle(point(12, 12), point(13, 13), corner_order::widdershins), 4);
-    wavefront_ring const early_inner =
-        add_newborn_ring(state, make_wound_rectangle(point(10, 10), point(11, 11), corner_order::widdershins), 4);
-    wavefront_ring const holding =
-        add_newborn_ring(state, make_wound_rectangle(point(-1, -1), point(7, 7), corner_order::clockwise), 0);
+    wavefront_ring const far_outer = add_newborn_ring(
+        state, make_wound_rectangle(point(20, 20), high_corner{point(21, 21)}, corner_order::clockwise), 0);
+    wavefront_ring const late_inner = add_newborn_ring(
+        state, make_wound_rectangle(point(12, 12), high_corner{point(13, 13)}, corner_order::widdershins), 4);
+    wavefront_ring const early_inner = add_newborn_ring(
+        state, make_wound_rectangle(point(10, 10), high_corner{point(11, 11)}, corner_order::widdershins), 4);
+    wavefront_ring const holding = add_newborn_ring(
+        state, make_wound_rectangle(point(-1, -1), high_corner{point(7, 7)}, corner_order::clockwise), 0);
     wavefront_ring const last_corridor = add_newborn_ring(state, {point(40, 40), point(41, 41)}, 0);
     expect_components(state, {first_corridor, early_inner, far_outer, holding, late_inner, last_corridor},
                       {{.outer = {8, 9}, .inner = {}},

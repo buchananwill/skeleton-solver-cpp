@@ -27,9 +27,11 @@ from toolchain_provisioned import STAMP_NAME
 
 # It stands for micromamba: whatever the arguments, the prefix holds what the links need. The real one never runs here.
 FAKE_MICROMAMBA = """#!/bin/sh
+given="$*"
 while [ "$1" != "--prefix" ]; do shift; done
 mkdir -p "$2/bin"
 env > "$2/micromamba.env"
+echo "$given" > "$2/micromamba.arguments"
 cd "$2/bin"
 {commands}
 """
@@ -116,6 +118,12 @@ class ProvisionTest(ScratchDirectory):
         self.assertEqual(marker.read_text(), "previous")
         self.assertEqual((self.target / STAMP_NAME).read_text(encoding="utf-8"), stamp)
         self.assertEqual(self.beside_target(), [self.target.name])
+
+    def test_the_install_reads_no_network_no_rc_file_and_no_other_channel(self):
+        self.provisioned()
+        words = (self.target / "micromamba.arguments").read_text(encoding="utf-8").split()
+        self.assertLessEqual({"create", "--offline", "--no-rc", "--override-channels", "--yes"}, set(words))
+        self.assertEqual(words[words.index("--channel") + 1], "conda-forge")
 
     def test_a_fresh_target_holds_the_tools_the_sources_the_links_and_the_stamp(self):
         self.provisioned()

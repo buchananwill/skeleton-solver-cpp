@@ -36,11 +36,15 @@ inline constexpr key_press delete_key{.key = SDLK_DELETE, .held = held_modifier:
 // The outline's first vertex.
 inline constexpr skeleton_solver_demo::loop_vertex first_vertex{.loop = skeleton_solver::loop_index{0},
                                                                 .vertex = skeleton_solver::input_vertex_index{0}};
+// The outline's first edge.
+inline constexpr skeleton_solver_demo::loop_edge first_edge{.loop = skeleton_solver::loop_index{0},
+                                                            .edge = skeleton_solver::input_edge_index{0}};
 
 enum class mouse_button { left = SDL_BUTTON_LEFT, right = SDL_BUTTON_RIGHT };
 enum class button_change { pressed, released };
 
 using case_window_result = std::variant<case_window, skeleton_solver_demo::source_failure>;
+using window_check = std::optional<skeleton_solver_demo::source_failure>(case_window&);
 
 // Dear ImGui lays its first windows out over the frames after they appear, so anything is read after several.
 inline constexpr int settling_frames = 4;
@@ -48,6 +52,9 @@ inline constexpr int settling_frames = 4;
 [[nodiscard]] case_window_result open_case_window(std::string const& case_file);
 // Opens the case and draws its solved frames.
 [[nodiscard]] case_window_result open_solved_window(std::string const& case_file);
+// What the check finds in the case's solved window, or why the window could not open.
+[[nodiscard]] std::optional<skeleton_solver_demo::source_failure> check_solved_window(std::string const& case_file,
+                                                                                      window_check& driven);
 // Each push draws the frame that takes the event.
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_frame(case_window& window);
 [[nodiscard]] std::optional<skeleton_solver_demo::source_failure> draw_settled_frames(case_window& window);

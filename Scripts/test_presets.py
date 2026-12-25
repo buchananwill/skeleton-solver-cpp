@@ -14,7 +14,7 @@ from pathlib import Path
 import builds
 import cmake_cache
 import hosts
-import gate_checks
+import gate_check_cmake
 import gate_hosts
 import lint_files
 import lint_tidy
@@ -120,8 +120,8 @@ class ViewerPresetTest(unittest.TestCase):
     THIRD_PARTY = "demo/third_party/CMakeLists.txt"
     OPTION = "SKELETON_SOLVER_VIEWER"
 
-    def commands(self, relative: str) -> list[gate_checks.Command]:
-        return gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
+    def commands(self, relative: str) -> list[gate_check_cmake.Command]:
+        return gate_check_cmake.cmake_commands(lint_files.read_source(REPOSITORY / relative))
 
     def test_the_viewer_preset_adds_the_option_and_a_c_compiler_to_the_msvc_preset_and_nothing_else(self):
         presets = declared_presets()
@@ -229,8 +229,8 @@ os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
         """A later executable that skips the call would fail to start in the sanitised Windows clang build."""
         listed = lint_files.listed_files(REPOSITORY)
         # The vendor host is a host of solver/ alone, which the gate never builds sanitised.
-        for relative in set(gate_checks.cmake_files(listed)) - {f"{gate_hosts.HOST_SOURCES}/CMakeLists.txt"}:
-            commands = gate_checks.cmake_commands(lint_files.read_source(REPOSITORY / relative))
+        for relative in set(gate_check_cmake.cmake_files(listed)) - {f"{gate_hosts.HOST_SOURCES}/CMakeLists.txt"}:
+            commands = gate_check_cmake.cmake_commands(lint_files.read_source(REPOSITORY / relative))
             executables = sorted(each.arguments[0].text for each in commands if each.name == "add_executable")
             deployed = sorted(each.arguments[0].text for each in commands if each.name == self.DEPLOY)
             with self.subTest(relative=relative):

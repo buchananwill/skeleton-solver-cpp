@@ -62,9 +62,11 @@ enum class step_failure_kind
     flat_stretch_under_bar, flat_level_not_newborn, flat_level_off_stretch, flat_level_doubled,
     // node 8; refused as simultaneous_across_rings
     third_front_refused, merge_across_rings_unpaired, merges_share_across_rings, split_meets_third_front,
+    // node 8; no refusal, so no diagnostic (decision 9)
+    no_final_event,
     count, // SSC.D323's last member, which is no failure; every kind stands before it
 };
-// step_failure.cpp's constexpr array of {kind, description, refusal} rows, merged, grows from 11 rows to 32. Its
+// step_failure.cpp's constexpr array of {kind, description, refusal} rows, merged, grows from 11 rows to 33. Its
 // static_asserts hold that the array's size is count, that row i holds kind i and that every description is present
 // and distinct. describe_step_failure and find_refusal_diagnostic are its bounds-checked indexes, and the driver's
 // add_step_failure pushes a refusal's diagnostic from the second (seam S9). Merged and unchanged:
@@ -211,7 +213,7 @@ step_result<std::vector<edge_id>> close_flat_rings(solver_state& state, std::spa
 ```cpp
 layer_time find_layer_time(std::span<collision_event const> events);
 // Calls layer_children.h's order_child_steps, over child_group groups and an explicit outgoing list (seam S7).
-step_result<std::vector<step_input>> find_children_of_several_rings(solver_state& state, step_input const& input,
+step_result<std::vector<step_input>> close_rings_into_children(solver_state& state, step_input const& input,
     std::span<collision_event const> events, layer_births const& births);                       // childrenOfSeveralRings
 ```
 

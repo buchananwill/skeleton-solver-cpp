@@ -175,4 +175,4 @@ def compile_entry(session: Session, entry: dict[str, str], *, source: Path | Non
     named = native if native in command else old
     require(named in command, f"the compile command does not name {old}")
     command = command.replace(f"-c {named}", " ".join([*extra, "-c", new]))
-    return programs.run(command, session.toolchain.environment, cwd=Path(directory), seconds=sessions.STAGE_SECONDS)
+    return sessions.run_stage(command, session.toolchain.environment, sessions.STAGE_SECONDS, cwd=Path(directory))

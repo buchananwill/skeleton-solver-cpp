@@ -87,10 +87,11 @@ def tail_of(done: Done) -> list[str]:
     return last_lines(done.stdout, done.stderr)
 
 
-def run_stage(command: Sequence[str | Path], environment: Mapping[str, str], seconds: float) -> Done:
-    """A timeout fails the stage as verification decision 11 says."""
+def run_stage(command: Sequence[str | Path] | str, environment: Mapping[str, str], seconds: float, *,
+              cwd: Path | None = None) -> Done:
+    """A timeout fails the stage as verification decision 11 says. It runs at the repository unless told otherwise."""
     try:
-        return programs.run(command, environment, cwd=toolchains.REPOSITORY, seconds=seconds)
+        return programs.run(command, environment, cwd=cwd or toolchains.REPOSITORY, seconds=seconds)
     except programs.Timeout as timeout:
         raise BuildFailure([str(timeout)]) from timeout
 

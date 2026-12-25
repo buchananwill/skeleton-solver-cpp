@@ -36,4 +36,7 @@ make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::
                     skeleton_solver::detail::segment_to_id to);
 // The split's event, striking its segment.
 [[nodiscard]] skeleton_solver::detail::collision_event make_split_event(hand_split split);
+// A split by `instigator` of `segment`, whose wall is its target.
+[[nodiscard]] skeleton_solver::detail::collision_event
+make_member_split(hand_instigator instigator, skeleton_solver::detail::wavefront_segment segment);
 }

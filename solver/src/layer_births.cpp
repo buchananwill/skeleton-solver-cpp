@@ -9,7 +9,6 @@
 #include "layer_links.h"
 #include "membership.h"
 #include "skeleton_solver/element_ids.h"
-#include "skeleton_solver/strong_value.h"
 #include "solver_state.h"
 #include "stable_sort.h"
 #include "step_failure.h"
@@ -17,7 +16,6 @@
 #include "wavefront_member.h"
 
 #include <algorithm>
-#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -35,11 +33,9 @@ struct borne_kinds
     std::vector<birth_token> collapses;
 };
 
-using closed_births = strong_value<struct closed_births_tag, std::vector<birth_token>>;
 using arc_by_token = std::map<int, int>;
 
 [[nodiscard]] borne_kinds split_borne(std::span<std::vector<birth_token> const> borne);
-[[nodiscard]] std::vector<birth_token> find_unborn(std::span<birth_token const> tokens, closed_births const& closed);
 [[nodiscard]] bool is_wall_in_a_loop(solver_state const& state, edge_id parent);
 [[nodiscard]] bool has_walls_for_parents(solver_state const& state, bisection const& born);
 [[nodiscard]] bool are_born_on_walls(solver_state const& state, layer_links const& layer,
@@ -59,9 +55,10 @@ step_result<layer_births> bear_births(solver_state& state, layer_links& layer, s
                                       std::span<std::vector<birth_token> const> borne)
 {
     borne_kinds const kinds = split_borne(borne);
-    closed_births const closed{find_births_closed_at_one_node(state, layer)};
-    std::vector<birth_token> const partition_tokens = find_unborn(kinds.partitions, closed);
-    std::vector<birth_token> const collapse_tokens = find_unborn(kinds.collapses, closed);
+    std::vector<birth_token> const closed_tokens = find_births_closed_at_one_node(state, layer);
+    excluded_values<birth_token> const closed{closed_tokens};
+    std::vector<birth_token> const partition_tokens = find_values_outside<birth_token>(kinds.partitions, closed);
+    std::vector<birth_token> const collapse_tokens = find_values_outside<birth_token>(kinds.collapses, closed);
     bool const are_walled =
         are_born_on_walls(state, layer, partition_tokens) && are_born_on_walls(state, layer, collapse_tokens);
     if (!are_walled)
@@ -95,14 +92,6 @@ borne_kinds split_borne(std::span<std::vector<birth_token> const> borne)
         kind.insert(kind.end(), event_births.begin(), event_births.end());
     }
     return kinds;
-}
-
-std::vector<birth_token> find_unborn(std::span<birth_token const> tokens, closed_births const& closed)
-{
-    std::vector<birth_token> unborn;
-    std::ranges::copy_if(tokens, std::back_inserter(unborn),
-                         [&closed](birth_token token) { return !contains_value(closed.value, token); });
-    return unborn;
 }
 
 // A parent that no loop holds is no wall, and upstream refuses to place it.

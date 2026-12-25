@@ -8,6 +8,7 @@
 #include "fusion_probe_definition.h"
 #include "geometry_roles.h"
 #include "hypotenuse.h"
+#include "loop_winding.h"
 #include "membership.h"
 #include "number_semantics.h"
 #include "segment.h"
@@ -134,6 +135,15 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
     add_time_order_violations(solved, walls_at, floor, found);
     add_planarity_violations(solved, found_arcs.arcs, floor, found);
     return found;
+}
+
+std::vector<diagnostic> find_violations_if_holed(graph const& solved, perceptual_floor_length floor)
+{
+    if (find_loop_set(solved.loops.size()) == loop_set::holed)
+    {
+        return find_holed_violations(solved, floor);
+    }
+    return {};
 }
 
 template <typename Id>

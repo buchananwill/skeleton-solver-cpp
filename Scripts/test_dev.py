@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 from unittest import mock
 
@@ -115,11 +116,35 @@ class PresetOperationsTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(Refusal):
                 self.dispatch(name, targets)
 
+    @contextlib.contextmanager
+    def verify_stages(self, *reads: tuple[str, str], checked: Verdict = Verdict.PASS, presets: Verdict = Verdict.PASS,
+                      pictures: Verdict = Verdict.PASS) -> Iterator[tuple[mock.Mock, mock.Mock]]:
+        """Verify's stages with these verdicts, and its tree with these readings or clean at one commit throughout,
+        whatever the working tree these tests run in holds. It gives the presets' and the pictures' mocks."""
+        answers = test_support.tree_answers(*(reads or (("abc\n", ""),)))
+        with mock.patch.object(programs, "git", side_effect=answers), \
+                mock.patch.object(dev, "check_operation", return_value=checked), \
+                mock.patch.object(builds, "compare_pictures", return_value=pictures) as compare, \
+                mock.patch.object(builds, "run_goal", return_value=presets) as run_goal:
+            yield run_goal, compare
+
+    def test_verify_passes_only_on_a_tree_clean_at_both_ends_at_one_commit(self):
+        changed = " M a.cpp\n"
+        cases = ((("abc\n", ""), ("abc\n", ""), Verdict.PASS), (("abc\n", changed), ("abc\n", ""), Verdict.INCOMPLETE),
+                 (("abc\n", ""), ("abc\n", changed), Verdict.INCOMPLETE),
+                 (("abc\n", ""), ("def\n", ""), Verdict.INCOMPLETE),
+                 (("abc\n", changed), ("def\n", ""), Verdict.INCOMPLETE))
+        for opened, closed, expected in cases:
+            with self.subTest(opened=opened, closed=closed), self.verify_stages(opened, closed):
+                self.assertEqual(self.dispatch("verify", []), expected)
+
+    def test_a_failed_check_outranks_a_tree_that_is_not_clean(self):
+        with self.verify_stages(("abc\n", " M a.cpp\n"), checked=Verdict.FAIL):
+            self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
+
     def test_verify_runs_the_closing_presets_or_all_after_check(self):
         for targets, presets in (([], hosts.ROSTER.closing), (["all"], hosts.ROSTER.presets)):
-            with self.subTest(targets=targets), mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
-                    mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS) as compare, \
-                    mock.patch.object(builds, "run_goal", return_value=Verdict.PASS) as run_goal:
+            with self.subTest(targets=targets), self.verify_stages() as (run_goal, compare):
                 self.assertEqual(self.dispatch("verify", targets), Verdict.PASS)
                 self.assertEqual(run_goal.call_args.args[:2], (builds.test, presets))
                 compare.assert_called_once_with(presets)
@@ -133,16 +158,12 @@ class PresetOperationsTest(unittest.TestCase):
                  (Verdict.INCOMPLETE, Verdict.FAIL, Verdict.FAIL), (Verdict.PASS, Verdict.PASS, Verdict.PASS))
         for checked, presets, expected in cases:
             with self.subTest(checked=checked, presets=presets), \
-                    mock.patch.object(dev, "check_operation", return_value=checked), \
-                    mock.patch.object(builds, "compare_pictures", return_value=Verdict.PASS), \
-                    mock.patch.object(builds, "run_goal", return_value=presets) as run_goal:
+                    self.verify_stages(checked=checked, presets=presets) as (run_goal, _):
                 self.assertEqual(self.dispatch("verify", []), expected)
                 run_goal.assert_called_once()
 
     def test_verify_fails_on_pictures_that_differ(self):
-        with mock.patch.object(dev, "check_operation", return_value=Verdict.PASS), \
-                mock.patch.object(builds, "compare_pictures", return_value=Verdict.FAIL), \
-                mock.patch.object(builds, "run_goal", return_value=Verdict.PASS):
+        with self.verify_stages(pictures=Verdict.FAIL):
             self.assertEqual(self.dispatch("verify", []), Verdict.FAIL)
 
     def test_viewer_check_is_the_viewer_checks_verdict(self):
