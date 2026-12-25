@@ -413,6 +413,16 @@ spent worktrees (SSC.D265).
   licence question is closed.** The user's words: "Yes the Go proxy is fine" and "The license question is settled". The
   user offers to upload Godot files or source them from GitHub or their own Linux machine, so a hand-brought Godot
   binary is available when node 16 pins one. Node 16 is not started beyond the probe (SSC.D592).
+- **594. The user, 2026-12-25: The user, 2026-12-25: in this workspace, Godot is `/opt/godot` (4.4.1), and working with
+  it counts as working for all verification here; general release needs verification against a Godot of known provenance
+  on Windows and Linux, on the same footing as MSVC.** The user's words: "use what you have here. When I download the
+  outcomes as we near release, I will treat Godot on the same footing as MSVC: working in theory but needing external
+  confirmation."
+  - No effort goes to sourcing another Godot for this workspace. It is a stated deviation of this host, as SSC.D520's
+    compilers are, and it enters no claim of a supported version.
+  - Node 16's exit, and its pinned and hash-checked Godot versions, close on the user's Windows and Linux confirmation
+    near release. This replaces the lead's earlier wish to have the user bring a binary here, and with it the version
+    choice waits for then.
 
 ## Findings
 

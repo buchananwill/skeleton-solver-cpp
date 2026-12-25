@@ -176,7 +176,7 @@ so it cannot show nodes without one.
 | 13 | Input sanitisation | None | Not started. | Node 12. |
 | 14 | Hardening | None | Not started. | Node 12. |
 | 15 | Parcels | None | Not started. | Node 12. |
-| 16 | Godot package | None | Not started. A probe follows wave 2 (SSC.D592). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
+| 16 | Godot package | None | Not started. A probe follows wave 2 (SSC.D592). The probe loads an extension on this host's Godot (SSC.F169), which counts here; known provenance is confirmed by the user near release (SSC.D594). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
 | 17 | First release | None | Not started. | Nodes 13 to 16, and 19. |
 | 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (approved) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | Measuring the numeric and boundary code waits on no node, single-loop whole solves are timed provisionally after node 7, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 17 (SSC.D442). |
 | 19 | Bevy package | None | The spike's crate is on `feature/bevy-spike`, unmerged, and covers numeric and boundary (SSC.D389). Widening to the solve follows wave 2 (SSC.D592). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
