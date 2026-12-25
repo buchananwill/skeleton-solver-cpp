@@ -26,16 +26,23 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-As at 2026-12-24, opening session 14, on feature/standalone-solver at edec000, clean before this session's notes, all
-local: nothing is pushed, as this workspace cannot reach github.com. This is the Linux workspace (SSC.D513); merges to
-main need `gate` on the Windows and WSL host (SSC.D523).
-- **Inherited, not re-measured:** at b48d4ab on Linux, `check` PASS, `verify all` PASS with every preset at 12,049
-  passed and exactly the manifest's 59 known reds, parity 849 equal and 1 excused of 850 with 357 awaiting, pictures
-  PASS, `tooling` PASS with 802 tests and 98 skipped (SSC.F159). The commits since add notes alone.
-- **Node 8:** H1 to H8 and T1 are merged. H9, H10 and H11 are being written (SSC.D567). The Opus audit runs beside them
-  (SSC.D568).
-- **Windows:** the user's fresh clone from the port's bundle passes `check` (SSC.F158); `gate` is owed. The bundle and
-  its instructions are in `build/bundles/`, untracked.
+As at 2026-12-25, closing session 14, on feature/standalone-solver after the merge of node 8's second wave (a6228ef) and
+the notes that follow it, all local: nothing is pushed, as this workspace cannot reach github.com. This is the Linux
+workspace (SSC.D513); merges to main need `gate` on the Windows and WSL host (SSC.D523).
+- **Node 8's second wave, H9 to H11, with both audits' fixes, is merged,** verified as one batch: on Linux, `check` 0
+  findings, `verify` PASS with three presets at 12,140 passed and exactly the manifest's 59 known reds, parity 849 equal
+  and 1 excused of 850 with 357 awaiting, pictures PASS, `viewer` PASS, `tooling` PASS with 826 tests and 92 skipped
+  (SSC.F170). Measured at 44f06cd; the merge adds notes alone.
+- **The audit over 81670de..edec000 is answered** (SSC.D572, D579, D582, D585), with a second safety cycle over the
+  revisions (SSC.D590). The Opus requirement is unmet here, and the user runs that audit in another workspace before a
+  merge to main (SSC.D584).
+- **Node 11's six questions are ruled and its two specs approved** (SSC.D587). **The self-contact door's spec is
+  approved and unbuilt** (SSC.D586, D588, D591). No solve reaches H1 to H11 before H13.
+- **Tracks pulled forward, which yield to the solver (SSC.D592):** node 19, the Bevy package, is new on the roadmap.
+  Node 16's probe loaded a GDExtension over `solver/` on this host's Godot 4.4.1 (SSC.F169), which counts here; known
+  provenance is the user's to confirm near release (SSC.D594).
+- **Windows:** the user's fresh clone from the port's bundle passes `check` (SSC.F158); `gate` is owed, and the tooling
+  changed since that bundle. A new bundle is not yet written.
 - **Upstream** is cloned read-only at `/home/me/Uploads/procedural-geometry-ideas`, detached at the pin 6ae0121.
 
 ## 3. Operational manual
@@ -78,23 +85,28 @@ main need `gate` on the Windows and WSL host (SSC.D523).
 
 ## 4. Next work
 
-1. **Node 8's second wave, H9, H10 and H11** (SSC.D567): written in parallel, reviewed, integrated on
-   `feature/node8-wave2`, verified as one batch. H13 rewords `several_rings`' sentence (SSC.D559).
-2. **The Opus audit over 81670de..edec000** (SSC.D568). Rule on its findings as on any review; an upheld safety or
-   correctness finding is fixed before wave 2 merges.
-3. **The user's Windows `gate`**, from the newest bundle in `build/bundles/` and `windows-verification.md` beside it
-   (SSC.D533). It declares the tooling stable and is node 1's owed fresh-clone run. Expect small MSVC fixes; ask the
-   user to try `viewer run` too.
-4. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121, compare with
-   `tests/oracle`. A difference is a finding about reproducibility. It comes before E1 and E2.
-5. **A mechanical check that every source in `tests/probes/numeric_unity.cpp` follows its pragma** (SSC.F156, SSC.D564),
-   so a merge cannot drop one unseen. Tooling; small.
+1. **Node 8's third wave: H12, then H13,** cut from the arc branch. Every reviewer brief searches all of `tests/` and
+   `solver/src` for each new helper name (SSC.D565). H12 owns the row that `attach_third_fronts` runs on several rings
+   and not on one (SSC.D573), and H10's function is now `close_rings_into_children`. H13 is what opens holed solving in
+   the demo: it changes the frame check's expected class (SSC.D534), rewords `several_rings`' sentence (SSC.D559) and
+   gains `complete` false on scan 2072's row. H14 lands straight after it.
+2. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121, compare with
+   `tests/oracle`. A difference is a finding about reproducibility. E1, E2 and the door's merge wait on it. It changes
+   the shared toolchain, so no verifier runs beside it.
+3. **The self-contact door's unit** (`self-contact-door-decisions.md`), behind wave 2 and ahead of node 11's code, with
+   its known reds (SSC.D10) and two committed oracle rows that change.
+4. **Node 19, the Bevy package** (SSC.D592): its own worktree from the arc branch, widening the spike's C interface on
+   `feature/bevy-spike` to the solve, matching the oracle's bits. It yields to the solver for the verifier, `Scripts/`,
+   the lock, review and the lead's attention.
+5. **The rest of node 10, G4 to G13,** then node 11's code, behind the door.
 6. **Node 1's two guidance texts** (verification 14): `standing-cpp-team` names the tiers, and `cpp-verifier` says it
    never substitutes a narrower one.
-7. **Node 11's six questions** to the user, one per turn, when they say "next question". Not urgent.
-8. **Before any merge to main:** the Windows `gate`, the audit of item 2, and the user's agreement.
-9. **The contact door's unit** (SSC.D576): a spec amendment, then a small unit behind wave 2 and ahead of node 11's
-   code. Node 11's remaining five questions follow when the user says "next question".
+7. **A new bundle for the user's Windows `gate`** (SSC.D533), which also proves: `gate.run`'s tree verdict,
+   `check_cited_rows` reading the snapshot, `compile_entry`'s MSVC path, `prove_wrong_hash`'s words on Visual Studio's
+   CMake, the snapshot's inner `verify all`, `plant_parity` planting every single-loop known red, and `git ls-files -v`
+   in the tree reads (SSC.D578, SSC.D585).
+8. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the user's Opus audit in their other
+   workspace, and the user's agreement.
 
 ## 5. Open items
 
@@ -184,6 +196,33 @@ spent worktrees (SSC.D265).
     touched.
 36. **For the user: the project has no Python style skill.** The tooling fix's style reviewer held 30 findings on Python
     to `low-entropy-design` alone (SSC.D582). Whether one is wanted is the user's.
+37. **For the user: CLAUDE.md wording, drafted and not applied (SSC.D578).** `verify` row, add: "It ends `INCOMPLETE`
+    unless the tree was clean at its start and end on one commit." `gate` row, add: "It ends `INCOMPLETE` unless what it
+    judges was clean at its start and end on one commit."
+38. **Item 15's godot-cpp half is answered (SSC.F169, SSC.D593):** it builds from the Go proxy, and its licence question
+    is closed. Parcel-method patents stay unsearched. Node 16 still needs a `dev.py` operation, a preset, a new kind of
+    lock entry, hidden exports, no RPATH and a licence notice.
+39. **foundation-decisions.md is over its 500-line budget (502):** its next amendment splits it. Item 11 is partly
+    stale: boundary-decisions.md was 330 lines at SSC.D586's writing, and the scope spec's versioning decisions have
+    moved out.
+40. **Spent worktrees to retire,** after copying their ignored `Saved/` out (SSC.D265): `Saved/worktrees/` holds
+    node8-h9, node8-h10, node8-h11, node8-wave2, audit-s14-solver, audit-s14-tooling, audit-s14-fix-solver,
+    audit-s14-fix-tooling, contact-door-spec and wave2-cycle2. Their reports and verifier records live there alone.
+    Scratch scripts of the door's measures (`door.mjs`, `door_table.txt`) are under this session's scratchpad and are
+    not tracked.
+41. **The node 8 units file's H11 item 1 still says `solve_prepared` calls `find_holed_violations`;** it calls
+    `find_violations_if_holed`.
+42. **Known limits of the door, accepted by the lead and open to the user's overrule (SSC.D591):** a waist overlapping
+    by exactly 1.00 floors turns between two refusing kinds, and notch tips far from the origin have no exact contact to
+    read.
+43. **Lessons of session 14 for the manual.** Have the verifier run `check` alone first and stop on findings: a lint
+    slip otherwise costs a whole sweep. A clean textual merge of parallel branches can still not compile, as when a
+    shared helper's signature changes under a sibling's new row. Verifier sessions are cut off about every 30 to 40
+    minutes here: brief them to run each operation in the background, check `pgrep` before any start, and resume them.
+    After a revision that reorganises tests, run a safety cycle for weakened rows: one caught two. A fix for a measured
+    rule should be measured again by a different route: the door's test failed twice before alternation held, and each
+    failure was found by scoring against an independent reading. A probe with a CLI that writes to its working directory
+    needs a `cd` first: Godot's dumps landed in the repository root.
 
 ## Decisions
 
@@ -558,3 +597,10 @@ spent worktrees (SSC.D265).
     binary needs godot-cpp's notice, and `bindings/godot` has none yet.
   - The probe's first dump wrote `extension_api.json` and `gdextension_interface.h` to the main checkout's root; it
     moved them about a minute later, and may have touched `~/.local/share/godot`. No verification ran in that checkout.
+- **F170. Node 8's second wave with both audits' fixes, integrated at 44f06cd and merged at a6228ef, passes on Linux:
+  `check` 0 findings; `verify` PASS, `linux_clang_sanitised`, `linux_gcc` and `linux_gcc_fma` each at 12,140 passed and
+  exactly the manifest's 59 known reds by name; parity 849 equal and 1 excused of 850 with 357 awaiting; pictures PASS;
+  `viewer` PASS with its frame check; `tooling` PASS, 826 tests with 92 skipped.** (the verifier's logs at 44f06cd,
+  Saved/verify/node8-wave2-r4/ in the wave's worktree, read by the lead as its sessions were cut off, 2026-12-25) The
+  merge adds notes alone to the verified tree. No solve reaches H9 to H11 before H13. Not run: `verify all`, as no
+  environment check, flag or preset changed; `oracle check`; and Windows, whose `gate` stays owed.
