@@ -526,3 +526,18 @@ spent worktrees (SSC.D265).
   verifier's record at a65edf0, Saved/verify/node8-wave2-r2/ in the wave's worktree, checked by the lead, 2026-12-24) It
   adds 84 rows and removes 2, both intended: the planted holed family row split in three, and H9's retired cross-ring
   refusal row. All 84 new rows passed on their first run. No solve reaches this code before H13.
+- **F169. godot-cpp can be had from the Go proxy, its licence file is MIT, and a GDExtension over `solver/` loads
+  headless under Godot 4.4.1 and returns the solver's doubles with the same bits as a native build.** (the node 16
+  probe's runs in a scratch folder, with Godot 4.4.1, at 3a549db, 2026-12-25) This answers SSC.F28's open points for one
+  commit; it was not a golden comparison.
+  - The Go proxy holds three commits of `github.com/godotengine/godot-cpp` and no tags: 27d9dd23c838, 101ae3803430,
+    507ed9d840c0 (used, zip SHA-256 c1116ec0…2e19d). `sum.golang.org` does not resolve, so authenticity is unconfirmed.
+    No other ecosystem of the mirror holds it by exact name, and no desktop Godot binary is on the mirror; /opt/godot is
+    root-owned and outside the lock. Windows's Godot and godot-cpp sources were not examined.
+  - A blank project needs `--headless --import` first, or the class does not resolve. No preset's solver archive links,
+    being position-independent in none; a consumer setting `CMAKE_POSITION_INDEPENDENT_CODE` on an unmodified copy of
+    `solver/` worked. The extension and solver build as C++20 with no exceptions or RTTI, godot-cpp as C++17.
+  - The probe's `.so` exports 5,802 symbols, 969 of them the solver's, and has an RPATH into the toolchain. A shipped
+    binary needs godot-cpp's notice, and `bindings/godot` has none yet.
+  - The probe's first dump wrote `extension_api.json` and `gdextension_interface.h` to the main checkout's root; it
+    moved them about a minute later, and may have touched `~/.local/share/godot`. No verification ran in that checkout.
