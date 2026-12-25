@@ -409,6 +409,10 @@ spent worktrees (SSC.D265).
     frontier's unit goes first, a track's work is paused rather than a frontier's delayed, and neither track asks a
     frontier unit to wait.
   - Their exits still close after node 12, as goldens exist only then. The roadmap's table says so.
+- **593. The user, 2026-12-25: The user, 2026-12-25: godot-cpp's sources may come from the Go proxy, and godot-cpp's
+  licence question is closed.** The user's words: "Yes the Go proxy is fine" and "The license question is settled". The
+  user offers to upload Godot files or source them from GitHub or their own Linux machine, so a hand-brought Godot
+  binary is available when node 16 pins one. Node 16 is not started beyond the probe (SSC.D592).
 
 ## Findings
 
