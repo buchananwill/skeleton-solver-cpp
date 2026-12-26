@@ -159,7 +159,8 @@ enum class outline_predicate {
     winding has more than one reading; say which is meant." Its wording is patch (scope 74), and it carries no failing
     test, since no one result is correct (SSC.D583).
 22. **An inside pinch is `outline_touches_itself`, with [its issue](./ISSUE-inside-pinch-refused.md) and failing tests; a
-    spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind at exact contact (SSC.D607).
+    spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind at
+    exact contact (SSC.D607).
 23. **`outline_without_area` stays a test of the whole ring, and runs first**: a crossing whose lobes' areas cancel exactly
     stays `outline_without_area` (SSC.D586), as (0,0) (-10,6) (-10,-4) (0,0) (10,5) (10,-5) does *(measured)*.
 24. **A crossing away from a contact stays `self_intersecting` (DIFF-02), as does one whose two branches run straight
@@ -169,7 +170,8 @@ enum class outline_predicate {
     kind at about the floor *(measured)*. That boundary is candidate DIFF-74, for after parity.
 25. **A contact within the floor and not exact is still a contact, and what it means depends on its reading** (SSC.D588):
     opposite is solved, alternation crosses, and no area and alike are refused only at exact contact or past the
-    other branch (decisions 10 and 44 to 49, SSC.D607). The refusal of a tip short of the wall, which SSC.D576 held, is withdrawn: upstream
+    other branch (decisions 10 and 44 to 49, SSC.D607). The refusal of a tip short of the wall, which SSC.D576 held, is
+    withdrawn: upstream
     is clean on 2,200 of 2,200 outside the band.
 26. **The rule reads winding relatively and alternation as a cyclic order, so it does not depend on the policy**: a
     reversed keyhole under `as_given` is solved, 200 of 200, and follows upstream to its step failure, and 200 of 200
