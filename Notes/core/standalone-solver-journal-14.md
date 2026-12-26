@@ -444,6 +444,8 @@ spent worktrees (SSC.D265).
     of roundoff are withdrawn, and the spec is iterating until the user approves it.
   - **AMENDED by decision SSC.D607:** The user ruled that "no area" refuses only at exact contact, as the inside pinch
     does.
+  - **AMENDED by decision SSC.D610:** The sector test for a tip past the wall is withdrawn with the rest: one exact
+    predicate on the prepared ring replaces it, and the approval of the rewritten spec is the user's.
 - **592. The user, 2026-12-24: The user, 2026-12-24: nodes 16 and 19 are pulled forward as long-game parallel tracks, to
   shorten the critical path to release, and whenever the solver's frontier needs a resource they yield.** The user's
   words: "The aim is to get started early on work that is unblocked, not to slow down work that isn't finished and also

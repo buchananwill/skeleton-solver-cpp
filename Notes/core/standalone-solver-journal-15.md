@@ -450,6 +450,13 @@ not re-measure. An answer can be as short as "4: as recommended".
   close them will be on us..."
   - The general choice of SSC.F192, checking every result or guarding each cause, is left to node 14. The porch's
     correction stays the first work after the freeze (SSC.D601, SSC.D602), and this ruling does not move it.
+- **610. The user, 2026-12-26: the self-contact check asks one exact question on the prepared outline: do the two edges
+  share a point.** The user's words: "Agree A."
+  - A was put as: exact in the numbers the solver solves, so the check and the solver cannot disagree, at the cost that
+    an input that missed by a roundoff in the caller's numbers can be told it touches itself, and that the 401 opposite
+    cases are attempted.
+  - It retires the sector test, the reading "short" and decision 51's claim (SSC.F193). The rewritten spec returns to
+    the user for approval and is not approved by this.
 
 ## Findings
 
