@@ -70,8 +70,7 @@ From the user's step-through (SSC.F182), confirmed and located in SSC.F183, on t
 ## Correct result
 
 `complete` is true with no blocking diagnostic and the skeleton is the true one: for the porch, nodes at depths 50,
-70.7,
-250 and 350 to within the input's rounding, the one at 250 where e9 meets e17. Every node and arc lies inside the
+70.7, 250 and 350 to within the input's rounding, the one at 250 where e9 meets e17. Every node and arc lies inside the
 polygon, no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the stepped porches
 pass both.
 
@@ -85,9 +84,7 @@ event at 250 is taken, and a collapsed segment can bear no edge and cannot end `
 
 ## The cure
 
-Ruled by the user (SSC.D602): it is corrected here first, as DIFF-75 and the first work after the freeze (SSC.D601),
-and upstream can adopt the finding. It does not wait for parity. Its cause is above and its design is not. Two one-line
-cures were tried and
-neither serves (SSC.F183). A shared cause with [the straight
-bisector between collinear
+Ruled by the user (SSC.D602): it is corrected here first, as DIFF-75 and the first work after the freeze (SSC.D601), and
+upstream can adopt the finding. It does not wait for parity. Its cause is above and its design is not. Two one-line
+cures were tried and neither serves (SSC.F183). A shared cause with [the straight bisector between collinear
 walls](./ISSUE-straight-bisector-collinear-walls.md) is inferred.
