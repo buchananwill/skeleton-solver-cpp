@@ -249,7 +249,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - `skeleton.geometry.measures.<row>` (proof 8): a clockwise square's ring area negative and its strip area positive;
      a hole's area subtracted; a far translation keeping the relative shoelace's area; boundary scale as the bounding
      diagonal, and 1 for a point; this plan said 1 for an empty span
-     too, and +infinity was built (SSC.F175, open to the user).
+     too, and +infinity was built, a known defect whose row turns red when the freeze lifts (SSC.F175, SSC.D612).
    - **Proof rows checkable at merge:** proof 8's `measures` rows.
    - **Test data:** none.
 6. **Fusion probe:** yes (`geometry_measures`).

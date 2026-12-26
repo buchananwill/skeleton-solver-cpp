@@ -819,6 +819,8 @@ For the lead:
     tolerances.h 14).
   - The unit list (node7 units file, unit 12) lists `cofactorColumnSum` as ported, which node 7 decision 3 contradicts:
     the next unit-list amendment corrects it.
+  - **AMENDED by decision SSC.D612:** F2's five rows do not stay green on the phantom in-edge: they assert the correct
+    result and are known reds once the freeze lifts.
 - **405. Node 7 unit 17's revision is done as 0c39b8b on feature/n7-unit-17 (after cbdb513, which drops the force-added
   working note from the branch; unbuilt; format and lint PASS, 0 findings), and the lead accepts its one departure from
   SSC.D397's wording: `find_wall_loop` keeps its unchecked form.** Its only callers are `get_adjacent_exterior_edge`'s,

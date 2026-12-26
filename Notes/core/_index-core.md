@@ -92,8 +92,8 @@ date: 2026-12-17
   collinear walls is lost and the solve completes with a wrong skeleton and no diagnostic.
 - [Extreme scale overflow](./ISSUE-extreme-scale-overflow.md): issue, high: inside the accepted extent, scale blinds the
   causality check, gives an infinite magnitude and will give wrong offsets.
-- [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions return NaN or infinity
-  and green rows expect it.
+- [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions and one solve return
+  NaN or infinity, and 21 green rows expect it.
 - [Inside pinch exhibits](./inside-pinch-sanitiser-exhibits.md): commentary: a pinch's refusal is the solve's contract,
   and these two are exit tests of node 13's sanitiser.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between

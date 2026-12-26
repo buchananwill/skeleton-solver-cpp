@@ -41,7 +41,7 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is closed, its spec approved
-  (SSC.D606 to SSC.D611). Item 3 is next, on "nq".
+  (SSC.D606 to SSC.D611). Item 3 is ruled (SSC.D612) with one confirmation left. Item 4 is next, on "nq".
 
 ## 3. Operational manual
 
@@ -108,14 +108,15 @@ The code freeze of SSC.D596 stands until the user lifts it.
    its cost in SSC.F186), the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests
    that answer each cause of SSC.F183 separately, judged against that reading and with the band's porches among them, a
    spec of the correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written
-   up for upstream to adopt. Then the failing tests of §5's other lead items.
+   up for upstream to adopt. Then the 26 rows of SSC.F196 turned to the correct result as known reds, a red for the
+   porch's non-finite route (SSC.D612), and the failing tests of §5's other lead items.
 5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
    merge wait on it, and no verifier runs beside it.
 7. **The self-contact check's unit,** its spec approved (SSC.D611), when the freeze lifts and behind the porch
    correction. Its merge waits on SSC.D528, and node 11's code follows it.
-8. **The rest of node 10, G4 to G13,** once §5 items 3, 4 and 8 are ruled.
+8. **The rest of node 10, G4 to G13,** once §5 items 4 and 8 are ruled and item 3's confirmation is given.
 9. **Node 19, then 16, as yielding tracks** (SSC.D592), each from a narrow spec (§5 item 10).
 10. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the Opus audit and the user's agreement.
 
@@ -144,17 +145,18 @@ not re-measure. An answer can be as short as "4: as recommended".
    unbuilt and waits on the freeze and SSC.D528. Two things found on the way moved to their nodes' items:
    canonicalisation's flat slot to item 13, the pair scan as a kernel to item 14. Holed input keeps the floor's contact
    rule until parity, as the approved decision 28 says.
-3. **Are "no test is green on a defect" (SSC.D76) and "no public NaN or infinity, without exception" (SSC.D258) absolute
-   before parity?** At stake: five phantom in-edge rows, three non-finite rows (SSC.F172, SSC.F175), two NaN routes
-   inside the solve, DIFF-69's widening and DIFF-70's to every -0. (a) Absolute: the rows assert the correct result,
-   parity alone holds upstream's bits, `canonicalise_for_solve` refuses `non_finite_vertex`, an empty span's scale is 1,
-   each with a register row, and the two widenings are ratified. (b) Named exceptions until node 12, written into scope
-   47 and CLAUDE.md. **Recommend (a).** The unchecked arithmetic helpers and conversions are then named in scope 47 as
-   outside it, or checked: recommend named.
-4. **What happens at extreme scale?** (SSC.F173) It blocks node 10's G4 and G5. (a) Reproduce upstream with notes and
-   reds. (b) Geometry refuses outside a proven extent, as a deviation. (c) Compute in unit space now, adopting DIFF-17.
-   (d) Narrow the extent the solve accepts. **Recommend (b) for Geometry, (a) for the causality check, and (c) at node
-   12.**
+3. **Green tests on defects, and non-finite public values: ruled, SSC.D612.** No test is green on a defect, and the
+   user's earlier rulings on non-finite values stand as made. 26 rows turn red when the freeze lifts (SSC.F196). **Left
+   of it, one confirmation:** does SSC.D258's "no public output double is NaN or infinite" reach the three measures that
+   SSC.D345 lets check nothing, on an overflow or a non-finite argument, and the conversions that check nothing? (a) No:
+   scope 47 names them as arithmetic on what they are given, outside it. (b) Yes: each gains a way to refuse.
+   **Recommend (a)**, as SSC.D345's reason was the cost of handling a refusal. An empty span's scale is no such case, as
+   it can return 1.
+4. **What happens at extreme scale?** (SSC.F173) It blocks node 10's G4 and G5. Since found: the porch at 2^1010 is
+   complete with a node at infinity and NaN magnitudes, so the solve itself is in the question and not the layers after
+   it alone (SSC.F196). (a) Reproduce upstream with notes and reds. (b) Geometry refuses outside a proven extent, as a
+   deviation. (c) Compute in unit space now, adopting DIFF-17. (d) Narrow the extent the solve accepts. **Recommend (b)
+   for Geometry, (a) for the causality check, and (c) at node 12.**
 5. **Which audit is owed, and when?** (SSC.F180) (a) The user runs Opus over 81670de..e34e6f7 during the freeze, as it
    reads only. (b) A range audit of edec000..e34e6f7 here before H12, and Opus before `main`. (c) Waive the three-unit
    trigger until `main`. **Recommend (a).**
@@ -453,6 +455,20 @@ not re-measure. An answer can be as short as "4: as recommended".
   - The vectorised pair scan is a candidate for node 18's study. A change there follows node 17 (SSC.D438, SSC.D442),
     and this ruling does not schedule one.
   - The user's remark on outlandish inputs is recorded as said, with no standing test made of it.
+- **612. The user, 2026-12-26: Question 3: "no test is green on a defect" (SSC.D76) holds absolutely, and the user's
+  earlier rulings on non-finite values stand as they made them.**
+  - The user's words: "'"no test is green on a defect"' definitely. '"no public NaN or infinity, without exception"'
+    intuition yes, but not against my earlier self. No need to flip-flop on this."
+  - The lead's reading, shown to the user as a reading: SSC.D254, SSC.D258, SSC.D300, SSC.D345 and SSC.D577 are neither
+    widened nor narrowed. What only a lead ruled (SSC.D148's boundary 45 against SSC.D254, SSC.D404, SSC.D503, the empty
+    span's infinity from a review) is no earlier self of the user's and does not keep a row green.
+  - By SSC.D258's own clause "Internal values are unchanged", a stage row that expects upstream's non-finite internal
+    value is no pin. A row on a public function or on the last public pass is one.
+  - DIFF-70's every -0 is SSC.D258's own "no public output carries -0", and DIFF-69's refusal serves SSC.D258: neither
+    needs another ratification.
+  - Left to the user, as two of their rulings may meet there: whether SSC.D258 reaches the three measures that SSC.D345
+    lets check nothing, and the conversions that check nothing.
+  - No test changes under the freeze (SSC.D596). The rows turn red when it lifts, with parity held apart (SSC.D76).
 
 ## Findings
 
@@ -476,6 +492,9 @@ not re-measure. An answer can be as short as "4: as recommended".
     (SSC.D258) allows no public NaN without exception, SSC.D263 and SSC.D290 kept two upstream routes to one,
     `settle_public_doubles` clears neither, and no issue note covers them. Whether a valid input reaches either route is
     not known: the row plants its NaN.
+  - **AMENDED by finding SSC.F196:** nan_source_offset_is_stored_nan is a stage row on an internal value, which SSC.D258
+    leaves unchanged, and was wrongly called a pin. The row that pins the public NaN is
+    pipeline.public_doubles_of_a_graph. A valid input does reach a NaN magnitude.
 - **F173. inside the extent the solve accepts (to 2^1022), scale alone gives a public infinity, silences the causality
   check, and will give node 10 wrong offsets.** (audit A, reproduced by the lead on a fresh linux_gcc build of e34e6f7
   and on upstream's source at 6ae0121, 2026-12-26)
@@ -508,6 +527,8 @@ not re-measure. An answer can be as short as "4: as recommended".
     that SSC.F173 found by reading.
   - `skeleton.geometry.measures.boundary_scale.empty_span_is_infinite` passes on +infinity, which geometry_measures.h
     documents. Node 10's units file says 1 for an empty span, and no ruling changed it.
+  - **AMENDED by finding SSC.F196:** vertex_checks_outline_nan_x_middle is one of 19 such rows, each expecting a success
+    that holds NaN or infinity.
 - **F176. on a simple eight-vertex outline this library returns a grossly wrong skeleton as `solved, complete` with no
   diagnostic, and upstream does the same.** (audit E, reproduced by the lead on a fresh linux_gcc build of e34e6f7, on
   upstream's source at 6ae0121 and by eye, 2026-12-26)
@@ -824,3 +845,18 @@ not re-measure. An answer can be as short as "4: as recommended".
     little helped by lanes.
   - The exact test's cost in C++, and a culling of pairs by bounding box as the plain alternative to a kernel, are
     unmeasured: node 18's to price.
+- **F196. 26 green rows pin a defect under SSC.D612, and a valid input reaches a public NaN and an infinite position
+  from a complete solve.** (run by the lead on upstream's source at 6ae0121 and on linux_gcc of e34e6f7, 2026-12-26)
+  - 19 rows skeleton.boundary.for_solve.vertex_checks_* expect a success that holds NaN or infinity, five pair rows
+    expect the phantom in-edge, geometry.measures.boundary_scale.empty_span_is_infinite expects infinity, and
+    solve_stages.pipeline.public_doubles_of_a_graph expects the last public pass to keep a NaN max_offset. The
+    expectation of each was read. This is the count that was found by search and reading, and is no proof that no other
+    exists.
+  - The porch of SSC.F176 times 2^1010 is solved, complete with three causality magnitudes of NaN on both builds.
+    Upstream's node 11 is at (-inf, +inf). The C++ drawing says "not drawn 3", and its coordinate was not printed.
+  - 36,830 upstream solves of 5,808 single loops (the corpus, and samples of this session's probe shapes) at 18 scales,
+    the samples thinned off scale 1: 361 infinite magnitudes, 3 NaN magnitudes, 2 infinite coordinates, no non-finite
+    basis or length, and no NaN max_offset. Degenerate extents were excluded. This is a search and no proof of absence.
+  - The phantom in-edge reached none of the 5,802 graphs returned at scale 1, although 4,263 snaps ran and the pair went
+    on past a snap to its collision branch 963 times. Holed input was not searched. Its five rows are wrong on their own
+    expected values: a node lists an in-edge whose target is another node.

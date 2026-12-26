@@ -261,6 +261,8 @@ spent worktrees (SSC.D265).
     outside the comparison.
   - F8 and F9 amend the specs: single-loop decisions 22 and 23 list the `bear_births` refusal that SSC.D405 accepted,
     and decision 6 records that the comb solves complete in one-ring steps under the recorded-cuts bound.
+  - **AMENDED by decision SSC.D612:** F3 is no longer declined: the five rows turn red once the freeze lifts, and parity
+    holds upstream's bits.
 - **504. Rulings on the demo half of the Opus audit (Saved/Reviews/audit-s11-demo/audit.md, 12 findings): no lifetime,
   ownership or race defect across the worker, session and window, by reading.** The fixes go to fix/audit-s11-demo.
   - F1 (exit 17's ThreadSanitizer row is missing) is met by the gate's draft (SSC.D501), not by this branch.

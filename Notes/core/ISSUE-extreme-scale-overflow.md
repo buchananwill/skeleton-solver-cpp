@@ -20,6 +20,7 @@ Measured on 2026-12-26: the solves by this library's linux_gcc build at e34e6f7,
 
 | Input | Scale | Returned | Correct |
 |---|---|---|---|
+| The porch of SSC.F176 | 2^1010 | complete, a node at infinity and three magnitudes of NaN (SSC.F196) | finite values |
 | The house (0,0) (0,2) (1,3) (2,2) (2,0) | 1e154 | complete, causality violation of magnitude infinity | no violation, as at 1 |
 | The rosette of [far translation](./ISSUE-far-translation-causality.md) | 2^600, 2^-600 | complete, no diagnostic | the violation reported at 1 |
 | A rectangle, 83 by 37, largest offset over the scale | 2^512 | infinity | 18.5 |
@@ -32,7 +33,7 @@ The rectangle is right at 1, 2^500 and 2^-500. Its solves are all complete.
 ## Correct result
 
 A diagnostic, its presence included, and an offset over the scale are the same at every accepted scale that is a power
-of two, and no public double is infinite (scope 47, SSC.D258).
+of two, and no public double is NaN or infinite (scope 47, SSC.D258).
 
 ## The tests
 

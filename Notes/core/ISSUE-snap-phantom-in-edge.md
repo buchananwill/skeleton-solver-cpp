@@ -27,5 +27,11 @@ Five rows of `skeleton.solve_stages.pair` expect the in-edge as upstream leaves 
 - `snap.first_of_equal_distances_wins`
 - `snap.dated_node_at_the_same_moment_is_snapped`
 
-No known red asserts the correct result, and these five pass on the defect, against SSC.D76 (SSC.F172). What they
-become is open to the user (session 15).
+They are green on a defect, which SSC.D76 forbids and SSC.D612 confirms: each expects a node to list an in-edge whose
+target is another node. When the freeze of SSC.D596 lifts they assert that no node does, and are known reds until the
+cure. Parity alone holds upstream's bits (this replaces SSC.D404's and SSC.D503's rulings).
+
+## Reach
+
+No graph returned by 5,802 upstream solves of single loops held a phantom in-edge, although a pair went on past a snap
+to its collision branch 963 times in them (SSC.F196). This does not show that none can: holed input was not searched.

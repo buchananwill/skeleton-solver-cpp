@@ -299,6 +299,8 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     the environment, the floor (decision 12) and the size (decision 14); then, with no count or finiteness check, the
     vertices normalised alone, the weight door for loop 0 only when weights are given, and `canonicalise_polygon` at the
     perceptual floor with the weight-change pins. Its vertices are in unit space, as upstream's are.
+    The missing finiteness check is a known defect against SSC.D254: its rows turn red when the code freeze lifts
+    ([issue](./ISSUE-public-non-finite-values.md), amended by SSC.D612).
 46. **`is_blocking` is false for exactly `winding_normalised`, `vertices_canonicalised`, `coaxial_completion`,
     `causality_violation` and `holed_unculled_self_loop`** (`diagnostic-kinds.ts` `INFORMATIONAL_DIAGNOSTIC_KINDS`, less
     `self-intersecting`, which scope §1 lacks), by a switch over every enumerator with no `default`, so a new kind fails
