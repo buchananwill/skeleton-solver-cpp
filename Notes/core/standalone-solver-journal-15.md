@@ -264,3 +264,16 @@ spent worktrees (SSC.D265).
     (SSC.D258) allows no public NaN without exception, SSC.D263 and SSC.D290 kept two upstream routes to one,
     `settle_public_doubles` clears neither, and no issue note covers them. Whether a valid input reaches either route is
     not known: the row plants its NaN.
+- **F173. inside the extent the solve accepts (to 2^1022), scale alone gives a public infinity, silences the causality
+  check, and will give node 10 wrong offsets.** (audit A, reproduced by the lead on a fresh linux_gcc build of e34e6f7
+  and on upstream's source at 6ae0121, 2026-12-26)
+  - The house (0,0) (0,2) (1,3) (2,2) (2,0) times 1e154 is `solved, complete` with a causality violation of
+    `magnitude inf`, against scope 47 and SSC.D258.
+  - ISSUE-far-translation-causality's rosette reports its violation (magnitude 0.19) at scale 1, and reports nothing,
+    still complete, at that shape times 2^600 and times 2^-600: a result known to be wrong is returned as clean.
+  - Upstream's `computeMaxOffset`, which offsets-faces 19 ports, gives an 83 by 37 rectangle 18.5 times the scale at 1
+    and 2^500, infinity at 2^512, 19.027 times it at 2^-540 and 0 at 2^-700, each from a complete solve.
+  - `canonicalise_for_solve` has no finiteness check (boundary 45, following upstream), so a NaN vertex is returned as a
+    success, against SSC.D254's "public inputs of NaN are rejected" (read in code).
+  - None has an issue note, a known red or a register row. This answers SSC.F172 for the infinity; a NaN `max_offset`
+    from a valid input is still unshown.
