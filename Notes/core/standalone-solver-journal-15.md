@@ -232,5 +232,14 @@ spent worktrees (SSC.D265).
     at origin's last fetched tip, 12fd808.
   - The push is the user's. The lead merges and pushes nothing by this ruling, and first checks what the unpushed
     commits would publish.
+- **598. The user, 2026-12-26: the anonymous workspace authorship of the unpushed commits is accepted, and history is
+  not rewritten for it.** The user's words: "The anonymous workspace credit for commits is fine from my perspective. The
+  library targets MIT license, so it would only seem an issue if it were obfuscating a human contributor. Since the
+  priors commits list me and Claude already, that isn't the case."
+  - The lead checked the premise at this ruling: LICENSE names Shipborn Software Solutions LTD as the holder; all 902
+    commits on origin's branch have the user as author, 779 with a Claude trailer; the commits unpushed from it have the
+    workspace's one identity, and each without a Claude trailer up to e34e6f7 is a merge commit.
+  - None of origin's commits is signed, so the unsigned push follows precedent. Whether GitHub's branch rules have
+    changed since is not visible from this workspace.
 
 ## Findings
