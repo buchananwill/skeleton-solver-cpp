@@ -112,13 +112,13 @@ not re-measure. An answer can be as short as "4: as recommended".
 **A. Before any code resumes**
 
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
-   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). (a) When the freeze lifts, first give the soundness
-   rules containment, crossing and tiling, land the failing tests and diagnose the cause. State the limit in the header,
-   changelog and README. Cure by node 14. (b) As (a), with a single-loop guard before parity, as a deviation. (c) Cure
-   upstream first and move the pin, as SSC.D354 did. **Recommend (a), with (b) or (c) chosen on the diagnosis and before
-   node 12.** With it: is a causality violation still "informational" in the demo, and does it become blocking after
-   parity? Recommend no, and a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its
-   note.
+   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). Its priority is ruled (SSC.D601). Two questions are
+   left. Until the cure, what does a caller get (SSC.F181): (a) failing tests and a stated limit alone; (b) also the
+   guard's arc-crossing test on single loops, as a deviation that makes such a result incomplete; (c) also the whole
+   guard. **Recommend (b).** Then where the cure lands: here as a deviation, here after parity, or upstream first with
+   the pin moved, as SSC.D354 did. **Recommend that is chosen on the diagnosis, which comes first.** With it: is a
+   causality violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a
+   register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -434,3 +434,16 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Nothing but `check` has run on Windows since the gate on 31af37a. At that commit `tests/probes/numeric_unity.cpp`
     included `vector_finiteness.cpp` with no pragma before it, so that gate's ARM64 fusion probe proved nothing for that
     file.
+- **F181. the holed guard's arc-crossing test alone catches the porch failure of SSC.F176 on a single loop, and flags
+  none of the 782 green soundness cases.** (the lead, on a scratch bundle of upstream's source at 6ae0121 with the holed
+  guard forced on for single loops, Node 22.24, 2026-12-26)
+  - It flags both silent exhibits. Over 4,000 seeded porches, turned and rounded to three decimals, 117 had a node
+    outside the shape, 25 of them with no diagnostic. It flagged all 25 and no other silent result. Over 4,000 on the
+    axes it flagged none.
+  - It changes one committed case, a known red that is already flagged. It catches none of the 21 silent known reds, so
+    it is no test of correctness.
+  - The whole guard catches 9 of those 21 and also flags 19 of the 782 green cases, by its topology and equal-time
+    rules. Whether those 19 are false alarms or hidden defects is unknown.
+  - This library was not run with the guard on. Its C++ port is merged and runs on holed solves alone. A node-by-node
+    comparison with the turned axis-aligned answer was tried, found unreliable on these near-degenerate shapes, and no
+    figure here rests on it.
