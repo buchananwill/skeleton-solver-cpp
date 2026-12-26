@@ -41,8 +41,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first two are ruled (SSC.D606, SSC.D607), the third, where the cure and its tests live, is next on "nq", and the
-  fourth, approval, carries SSC.F190.
+  first two are ruled (SSC.D606, SSC.D607), the third, where the cure and its tests live, is asked, and the fourth,
+  approval, carries SSC.F190.
 
 ## 3. Operational manual
 
@@ -150,8 +150,9 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Crossing within the floor, new with SSC.F190, asked with the approval: (a) only a pair of edges that share a point
     is touching, past or crossing, by one exact predicate in place of the sector test and decision 51; (b) keep decision
     51 and state the rare false refusal. Recommend (a), measured before approval.
-  - The two inside-pinch reds: (a) assert sanitise, then solve, as the cure is node 13's; (b) cure inside the solve,
-    amending scope 66. Recommend (a).
+  - The inside pinch's cure and tests (SSC.F191): (a) the named refusal is the solve's contract and no defect, so no red
+    test, and the two exhibits become exit tests of node 13's sanitiser, amending SSC.D576's second part; (b) cure
+    inside the solve by split and join, amending scope 66 and §3, with the two reds as written; (c) both. Recommend (a).
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
     the gap band's two reds land ahead of the unit; the check must not be cubic in the ring's size (the audit: 144 ms at
     197 vertices).
@@ -729,3 +730,18 @@ not re-measure. An answer can be as short as "4: as recommended".
   - For the approval, a candidate the lead has not decided: one exact predicate, do the two edges share a point, says
     touching, past and crossing at once, and could replace decisions 47 to 49's sector test and 51's reading. The sector
     test cannot say "open" for a slit, whose gap is outside.
+- **F191. splitting at the contact holds on every pinch measured, and only an explicit repair reaches most tips that
+  were meant to touch.** (the lead, re-judging SSC.F163 by SSC.F186's standard before §5 item 2's third part: upstream's
+  source at 6ae0121 and the exact reference, 2026-12-26)
+  - Cut at the contact, both pieces are shown right and silent, as to their nodes, on 301 of 301 exact waists and on
+    3,900 of 3,900 turned notch tips, whether exact, short or past. The wholes say they failed on all 301 and on 2,264
+    of the 3,900.
+  - Where the whole is shown right, the two pieces' nodes together are the whole's on 1,546 of 1,546, open waists at 2
+    roundoffs included. Joining the graphs is still untried.
+  - Of the 3,900 tips meant to touch, 658 are exactly on the wall, 1,798 short and 1,444 past. A cure inside the solve
+    at exact contact reaches the 658. The 1,444 cross by a hair and need a tolerance to repair, which scope 66 gives to
+    the caller's explicit sanitiser.
+  - A red test that says "sanitise, then solve" cannot be written before node 13 declares the sanitiser, so the lead's
+    earlier recommendation of one was unworkable.
+  - Scope 65 keeps a sanitised region's parts a floor apart, stricter than what the solve accepts since SSC.D606 and
+    SSC.D607. That stays true and is node 13's to restate.
