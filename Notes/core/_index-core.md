@@ -152,4 +152,6 @@ date: 2026-12-17
 - [Session 11 journal](./standalone-solver-journal-11.md) records the merge gate and node 7's completion.
 - [Session 12 journal](./standalone-solver-journal-12.md) records the Linux workspace's port and node 8's approval.
 - [Session 13 journal](./standalone-solver-journal-13.md) records node 8's first wave.
-- [Session 14 journal](./standalone-solver-journal-14.md) is the current head of the `SSC` arc.
+- [Session 14 journal](./standalone-solver-journal-14.md) records node 8's second wave and the self-contact rulings.
+- [Session 15 journal](./standalone-solver-journal-15.md) is the current head of the `SSC` arc: the freeze and the
+  consolidation of the notes.

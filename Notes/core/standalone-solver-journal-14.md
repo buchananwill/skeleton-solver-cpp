@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 14 Journal
 
-**This is the head of the thread**, continuing [session 13](standalone-solver-journal-13.md). Decisions continue at 567
-and findings at F160, cited project-wide as SSC.D567 and SSC.F160.
+**Superseded as head by [session 15](standalone-solver-journal-15.md),** closed at session 14's close (SSC.D595) on
+2026-12-26 with decision 595 and finding F170. Continues [session 13](standalone-solver-journal-13.md). Decisions
+continue at 567 and findings at F160, cited project-wide as SSC.D567 and SSC.F160.
 
 ## Reading order for a fresh context
 
