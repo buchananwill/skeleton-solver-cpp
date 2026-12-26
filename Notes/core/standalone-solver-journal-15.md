@@ -225,5 +225,12 @@ spent worktrees (SSC.D265).
   - **AMENDED by the user, 2026-12-26:** The user confirmed the lead's first reading: "Yes, I meant session not arc.
     That was my mistake. This session of the arc, in one journal." No arc code is claimed, and this session's questions,
     record and close are all in journal 15: no second journal and no separate register beside it.
+- **597. The user, 2026-12-26: an updated bundle, for the user to download and push to origin, is an outcome of this
+  session, and does not violate the code freeze of SSC.D596.** The user's words: "An updated bundle for me to download
+  and push to origin, would be a good outcome for this session, and not violating the code-freeze."
+  - The lead cuts it last, from the head that holds the consolidated notes, and proves it on a scratch clone that starts
+    at origin's last fetched tip, 12fd808.
+  - The push is the user's. The lead merges and pushes nothing by this ruling, and first checks what the unpushed
+    commits would publish.
 
 ## Findings
