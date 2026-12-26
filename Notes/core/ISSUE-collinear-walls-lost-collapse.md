@@ -9,11 +9,14 @@ priority: high
 
 # A collapse between nearly collinear walls is lost and the wrong skeleton completes cleanly
 
-Where two walls face the same way and are collinear to within more than 1e-8 and less than about 1e-6 in unit space, the
-collapse of the segment beside them can be discarded. The solve then has `complete` true, no diagnostic and a wrong
-skeleton, whose arcs may cross and leave the shape (SSC.F176) or may all lie inside it (SSC.F183). Turning and rounding
-are one way to make such walls and are not needed. Upstream does the same at `6ae0121`, so it is no porting bug and the
-parity check cannot see it.
+Where two walls face the same way and are collinear to within the perceptual floor, the solve can treat them as one wall
+at one step and as two at the next. It then has `complete` true, no diagnostic and a skeleton that is right by no
+reading: its arcs may cross and leave the shape (SSC.F176) or may all lie inside it (SSC.F184). Upstream does the same
+at `6ae0121`, so it is no porting bug and the parity check cannot see it.
+
+**Two readings of correct exist here** (SSC.F184). Read as collinear within the floor, the porch has a node at depth 250
+above it. Read exactly, its ridge leaves for a node at depth 150, to the side the step's sign chooses, however small the
+step. Which one this library promises is open to the user. A result that is neither is wrong under both.
 
 ## Exhibit
 
@@ -46,18 +49,22 @@ Measured on 2026-12-26, by this library's linux_gcc build at e34e6f7 and by upst
 
 The same porch on the axes, (700,700) (700,-e) (500,-e) (500,-100) (400,-100) (400,0) (0,0) (0,700), by its step `e`:
 
-| `e` | `e` in unit space | Depths of the interior nodes | |
-|---|---|---|---|
-| 0 to 1e-5 | to 9.77e-9 | 50, 70.7, 250, 350 | right |
-| 1.05e-5, 1.2e-5, 2e-5 | 1.03e-8 to 1.95e-8 | 50, 70.7, 350 | wrong, silent: the node at 250 is lost |
-| 1e-4, 5e-4 | 9.77e-8, 4.88e-7 | 50, 70.7, 150, 150, 350 | wrong, silent |
+| `e` in unit space | Depths of the interior nodes | |
+|---|---|---|
+| to 1e-8 | 50, 70.7, 250, 350 | the collinear reading |
+| 1e-8 to 2e-8 | 50, 70.7, 350 | right by neither, and silent |
+| above 2e-8 | 50, 70.7, 150, 150, 350 | the exact reading |
 
-How often: of 4,000 seeded porches turned and kept to three decimals, 2,692 silently lack a true node, against 85 kept
-to nine decimals. Upstream's source, measured by the lead.
+The band is that of [the window and the box](./ISSUE-window-box-gap-band.md).
+
+How often: of 4,000 seeded porches turned and kept to three decimals, 556 are silent and right by neither reading, 24 of
+them with a node outside, judged against an exact reference (SSC.F184).
 
 ## Why
 
-From the user's step-through (SSC.F182), confirmed and located in SSC.F183, on the first exhibit's ids:
+From the user's step-through (SSC.F182), confirmed and located in SSC.F183, on the first exhibit's ids, by the collinear
+reading. Before them, step 2 merges two events 9.6e-7 apart as one point at the floor, so e17 is born off its walls'
+locus, and the next test allows 1e-8 (SSC.F184).
 
 1. **The true event is discarded.** e9 and e17 meet at t = 250. `collideInteriorEdges` types the pair
    `phantomDivergentOffset`, as the two time readings, one from each of the collinear walls, differ by 9.6e-7 against
@@ -69,18 +76,19 @@ From the user's step-through (SSC.F182), confirmed and located in SSC.F183, on t
 
 ## Correct result
 
-`complete` is true with no blocking diagnostic and the skeleton is the true one: for the porch, nodes at depths 50,
-70.7, 250 and 350 to within the input's rounding, the one at 250 where e9 meets e17. Every node and arc lies inside the
-polygon, no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the stepped porches
-pass both.
+`complete` is true with no blocking diagnostic and the skeleton is that of the reading the user rules, to within the
+input's rounding. For the porch, the collinear reading has a node at depth 250 where e9 meets e17, and the exact one has
+nodes at depths 50, 50, 150 and 350, the one at 150 at (-792.302, -906.161). Every node and arc lies inside the polygon,
+no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the porches in the band pass
+both.
 
 ## The tests
 
 None exists: the code freeze of SSC.D596 holds them, and SSC.D10 owes them when it lifts. The soundness rules of
 [single-loop proof](./single-loop-proof-decisions.md) decision 9 have no containment, crossing or tiling rule, so a test
-needs an expected skeleton, or those rules and one that fails on the stepped porches. By the user's requirement
+needs an expected skeleton, or those rules and one that fails on the porches in the band. By the user's requirement
 (SSC.F182) the tests and the fix answer at least the first two causes above, each by a test that fails without it: the
-event at 250 is taken, and a collapsed segment can bear no edge and cannot end `complete`.
+event the ruled reading requires is taken, and a collapsed segment can bear no edge and cannot end `complete`.
 
 ## The cure
 

@@ -14,6 +14,9 @@ two of upstream's held bars, both 1e-8, and this library is to reproduce it unti
 refuses both exhibits as `outline_touches_itself`. From its unit on, the
 [self-contact check](./self-contact-check-decisions.md) lets these shapes through and the parity check compares them by bits.
 
+The same band is silent and wrong between nearly collinear walls, with no tip and no contact:
+[the lost collapse](./ISSUE-collinear-walls-lost-collapse.md) (SSC.F184).
+
 ## Exhibit
 
 Each is solved with every option at its default. The tip is written in full because it must land in the band.

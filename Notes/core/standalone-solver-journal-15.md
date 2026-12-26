@@ -36,10 +36,11 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
   `agent-check` PASS. The records are copied to `Saved/evidence/session-15/verify/`. The sanitised parity run took about
   20 minutes of its 30-minute limit.
 - **Not run:** `gate`, Windows, ARM64, `oracle check`, and any Opus audit (SSC.F180).
-- **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177 and SSC.F183
-  stand.
+- **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177, SSC.F183 and
+  SSC.F184 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
-  "nq". Item 1 is ruled (SSC.D601, SSC.D602), and item 2 is the next to ask.
+  "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is open (SSC.F184). Item 2
+  follows on "nq".
 
 ## 3. Operational manual
 
@@ -102,10 +103,11 @@ The code freeze of SSC.D596 stands until the user lifts it.
    bundle (SSC.D597).
 3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
    the read-only roster sweep.
-4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** failing tests that answer each cause of
-   SSC.F183 separately, the stepped porches among them as no containment or crossing rule sees those, a spec of the
-   correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written up for
-   upstream to adopt. Then the failing tests of §5's other lead items.
+4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** once the user has ruled which reading is
+   correct (§5 item 1, SSC.F184), failing tests that answer each cause of SSC.F183 separately, judged against that
+   reading and with the band's porches among them, a spec of the correction for the user, the fix as DIFF-75 with its
+   excusals named case by case, and the finding written up for upstream to adopt. Then the failing tests of §5's other
+   lead items.
 5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
@@ -127,10 +129,15 @@ not re-measure. An answer can be as short as "4: as recommended".
 
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
    (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). **Ruled: SSC.D601 for its priority, and SSC.D602 for
-   its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182, SSC.F183),
-   and the guard of SSC.F181 is withdrawn as a safety net. What is left of this item follows. With it: is a causality
-   violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a register
-   candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182 to
+   SSC.F184), and the guard of SSC.F181 is withdrawn as a safety net. **Open, and the correction's spec waits on it:
+   which skeleton is correct for walls within the perceptual floor of collinear** (SSC.F184)? (a) The collinear reading,
+   the walls being one wherever they are read: the porch's node at 250. (b) The exact reading, the floor merging nothing
+   that changes topology: the node at 150. (c) Either, so long as one is held through a solve and a result that is
+   neither never completes. **Recommend (a)**, as the floor already means it in canonicalisation and in coincidence,
+   with (c)'s refusal as the backstop. What is left of this item follows. With it: is a causality violation still
+   "informational" in the demo, and does it become blocking after parity? Recommend no, and a register candidate. The
+   weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -436,6 +443,8 @@ not re-measure. An answer can be as short as "4: as recommended".
     shape, with the porch centred. The true same porch on the axes is also right when exact, and wrong and silent once
     its two collinear walls step by 1.05e-5. So the defect needs no turn and no rounding, and the counts of nodes
     outside the shape understate it greatly.
+  - **AMENDED by finding SSC.F184:** On the axes the wrong and silent band is a step of 1e-8 to 2e-8 in unit space, and
+    not every step from 1.05e-5 as the last amendment implies.
 - **F177. 54 of the 59 known reds return `complete` true, and 21 of them give a caller no signal at all.** (audit E,
   recounted by the lead from the manifest and upstream's committed records, 2026-12-26)
   - 33 carry a causality flag, which does not block and which the demo labels informational, and 5 are incomplete.
@@ -484,6 +493,9 @@ not re-measure. An answer can be as short as "4: as recommended".
     miss the commoner wrong skeletons whose nodes stay inside, so it is no safety net for this defect and the lead's
     recommendation of it was unsound. The node-by-node comparison set aside here as unreliable was reporting that
     defect: read for missing nodes alone, its nine-decimal control holds.
+  - **AMENDED by finding SSC.F184:** The node comparison was rightly set aside: it knew one of two correct readings. The
+    guard still misses most silent failures, which are 556 of 4,000 by the exact reference with 24 escaped, so its
+    withdrawal stands.
 - **F182. the user traces the porch failure (SSC.F176) to two distinct bugs at step 3, and the test and fix must answer
   at least both.** (the user's step-through of the porch in the TypeScript web app, 2026-12-26; a theory, not yet
   checked by the lead)
@@ -516,3 +528,33 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Two one-line cures were tried and neither is the fix. The pair test at the floor cures both exhibits and takes that
     family from 116 with a node outside to 141. The triangle bounded by `maxOffset` takes the silent ones of those from
     24 to 1, leaves the first bug, and would fire on 7 of the 782 green cases.
+  - **AMENDED by finding SSC.F184:** Two bullets are wrong, as they took the collinear reading for the only correct one.
+    The step of 1e-4 is exactly right and not "visibly wrong": only steps from 1e-8 to 2e-8 in unit space are wrong by
+    both readings. The 2,692 of 4,000 are mostly correct exact skeletons: 556 are silent and right by neither. The
+    causes stand, the first bug being a loss under the collinear reading.
+- **F184. the porch fails because the solver calls the two walls one at 1e-6 and two at 1e-8, and "correct" has two
+  readings there, which the lead's last account missed.** (the lead, on the user's questions: upstream's history and
+  source at 6ae0121 in scratch, with an exact 100-digit wavefront reference that agrees with the solver on 800 of 800
+  generic stars, 2026-12-26)
+  - The two readings: walls collinear within the floor give the node at depth 250 that the user traced. Exact arithmetic
+    gives a ridge that leaves for a node at depth 150, on one side or the other by the sign of the step, however small,
+    as a straight skeleton is discontinuous there. The user's porch read exactly is nodes at 50, 50, 150 and 350.
+  - The contradiction: step 2 merges two events 9.6e-7 apart as one point at the perceptual floor of 1e-6, so e17 is
+    born off the locus of its two walls. The solver records that, as budgets of 9.6e-7 and 2.3e-6 on the two readings.
+    The phantom test then asks for agreement to 1e-8 and reads no budget.
+  - The axis-aligned band is 1e-8 to 2e-8 in unit space, right by neither reading and silent. Below it the collinear
+    reading is returned and above it the exact one. It is the band of ISSUE-window-box-gap-band.md (SSC.F167), here with
+    no signal at all.
+  - Of 4,000 turned porches at three decimals, 3,135 are right by one reading or the other and 556 are silent and right
+    by neither, 24 of those with a node outside.
+  - The threshold's history: 1e-8 is `FLOATING_POINT_EPSILON` of 2026-02-18, spent on the phantom test by 2026-02-24,
+    never derived, and renamed and held on 2026-09-24 after three replacements measured worse.
+  - The variants, as silent and right by neither of 4,000, then green cases of 782 whose topology changes, solves lost,
+    new flags: as upstream 556; pair test at 1e-10 568 (50, 1, 20); at 0 74 (591, 348, 109); at 1e-6 305 (25, 0, 0),
+    with the silent escapes up from 24 to 37; all seven windows at 1e-6 167 (225, 0, 40); the pair's own budgets, capped
+    at the floor 437 (48, 0, 0); the shared wall 420 (15, 0, 0); merging at 1e-8 459 (123, 2, 0); the whole floor at
+    1e-8 30 (221, 10, 31).
+  - The user's shared wall cures the porch, and does it by making the test unable to fail: both readings are then one
+    point against one line, 0 apart here, and it accepts 378 of the 466 neighbour pairs the test rejects on green cases.
+  - So no single threshold is the fix. A fix holds one reading through the merge, the birth, the pair test and the
+    terminal solve. Which reading is the user's to rule.
