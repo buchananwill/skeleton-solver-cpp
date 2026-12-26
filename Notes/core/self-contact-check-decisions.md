@@ -2,7 +2,7 @@
 title: "Self-Contact Check: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: iterating
 date: 2026-12-24
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -42,12 +42,6 @@ enum class refusal_kind
     extent_out_of_range,
     ambivalent_winding_order,  // new: SSC.D583; a loop crossing itself at a contact
 };
-```
-
-**`solver/src/tolerance_constants.h`.**
-
-```cpp
-inline constexpr double exact_contact_bar = 4 * unit_roundoff;  // new: decision 45, SSC.D588
 ```
 
 **`solver/src/loop_relations.h`**: two declarations move here from the top of `loop_relations.cpp`, unchanged.
@@ -216,7 +210,7 @@ enum class outline_predicate {
 38. **`outline_rules` gains these rows**, each with its `for_solve` row, and proof 55's table names them:
     `keyhole_vertex_vertex`, `keyhole_vertex_edge`, `keyhole_two_rings`, `keyhole_corridor` and
     `keyhole_gap_below_floor`, `notch_short_below_floor`, `notch_short_few_units` and `notch_in_band`, prepared;
-    `pinch_two_lobes`, `pinch_and_keyhole`, `pinch_dumbbell`, `pinch_within_bar`, `notch_past_few_units`,
+    `pinch_two_lobes`, `pinch_and_keyhole`, `pinch_dumbbell`, `pinch_exact`, `notch_past_few_units`,
     `notch_past_below_floor` and `spike_inward`, each `diff_03` as `outline_touches_itself`; `crossing_at_vertex`, `crossing_on_edge`, `crossing_shared_run`,
     `crossing_inner_loop`, `crossing_and_pinch` and `crossing_resting`, each `diff_03` as `ambivalent_winding_order`. The
     three existing rows stay as they are.
@@ -264,7 +258,7 @@ enum class outline_predicate {
     | A ring and a notch tip moved short of the wall | 100 | solved | 100 |
     | One ring and one notch tip; two notch tips, exact | 600 | touches | 219 |
     | Two lobes at a corner; two lobes on a shared run | 700 | touches | 0 |
-    | A waist or a bridge, exact or within the bar | 600 | touches | 210 |
+    | A waist or a bridge, exact or within 4 roundoffs (before SSC.D606) | 600 | touches | 210 |
     | A waist or a bridge, short by 1e-8 to 0.45 floors | 800 | solved | 800 |
     | A waist or a bridge, overlapping by 1e-13 to 0.45 floors | 1,200 | touches | 0 |
     | Spike inward, outward | 600 | touches | 0, 29 |
@@ -284,17 +278,15 @@ enum class outline_predicate {
 
 44. **An alike contact is an inside pinch only at exact contact or past it** (SSC.D588): below the floor and short of the
     wall, the contact reads short, the check passes it, and the solve follows upstream, its failures included.
-45. **Exact means the pair's least distance of decision 7 is at most `detail::exact_contact_bar`, 4 units of roundoff,
-    about 4.44e-16**, read on the prepared ring in unit space, where the check reads everything else, so normalisation's
-    rounding is inside the reading and the caller's scale is not. A contact this wide is needed because an oblique wall has
-    no exact midpoint: a tip placed on it lies up to 2.24 units off over 13 views, and is on neither side reliably.
-46. **The bar falls where upstream's failures stop** *(measured)*: a tip short by under 1 unit is clean 4,348 of 4,681, by 1 to
-    2 units 4,270 of 4,276, and by 2 units or more all 12,130. So the sweep's rows at 5e-17 and 1e-16 of a side, about half a
-    unit and one, are exact and refused, where upstream is clean 263 and 298 of 300; the row at 5e-16, about 5 units, reads
-    short. That small loss is what keeps the kind from turning with rotation.
-47. **Past the bar, the floor does not decide the side: the contact point's side of the other branch does.** A tip on the
+45. **Exact means exactly zero on the prepared ring, with no bar** (SSC.D606): a contact point on the other branch is
+    touching and refused, and any gap on the interior side, however small, reads short and is attempted.
+46. **A tip meant to touch is refused or solved by how it rounded, and that is accepted** (SSC.D606): no bar holds its
+    answer under rotation on translated, float32 or rounded input (SSC.F187). Below 1 unit of roundoff some results are
+    wrong, and SSC.D603's backstop is to keep those from being complete. How zero and the side are computed, so that
+    rounding inside the test decides neither, is owed before this spec's approval.
+47. **The floor does not decide the side: the contact point's side of the other branch does.** A tip strictly on the
     interior side reads short, and any other reads past and stays `outline_touches_itself`, whose figures are 0 clean of
-    1,400 past the wall and 0 of 1,200 overlapping *(measured)*. This can be done cleanly: no shape in the table turned.
+    1,400 past the wall and 0 of 1,200 overlapping *(measured)*. Those figures predate SSC.D606.
 48. **The other branch for that test runs through the foot of the contact point on the other edge.** Its apex is the end
     of that edge where the foot lies within the floor of it, and the foot otherwise; its back ray walks from the edge's
     start and its forward ray from the edge's end, each to the first vertex not within the floor of the apex.

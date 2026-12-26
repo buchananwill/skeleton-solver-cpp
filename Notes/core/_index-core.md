@@ -50,7 +50,7 @@ date: 2026-12-17
   canonicalisation, winding, loop tables and maps.
 - [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
   the order of work.
-- [Self-contact check](./self-contact-check-decisions.md): one unit, back with the user (SSC.F174), under SSC.D576: an
+- [Self-contact check](./self-contact-check-decisions.md): one unit, iterating (SSC.F174, SSC.D606), under SSC.D576: an
   outline whose every
   contact separates the outside is solved as upstream; the predicate, its open points and its tests.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,

@@ -266,7 +266,7 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     whether the loop's two branches alternate round it, and any that do make the loop `ambivalent_winding_order`.
     Otherwise the ring splits at each contact into two sub-rings: opposite winding separates the outside and is solved, a
     sub-ring with no area is `outline_touches_itself`, and alike winding is `outline_touches_itself` only where the
-    contact's distance is within `exact_contact_bar`, or where the contact point lies past the other branch. Worked
+    contact's distance is exactly zero (SSC.D606), or where the contact point lies past the other branch. Worked
     example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a notch tip exactly on
     the far wall, two sub-rings both negative, is `outline_touches_itself`, and short of it by 1e-14 of unit space is
     solved; lobes of -100 and +12 crossing at a vertex are `ambivalent_winding_order`.

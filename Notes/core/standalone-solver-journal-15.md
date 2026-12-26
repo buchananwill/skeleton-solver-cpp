@@ -40,8 +40,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
   SSC.F184 and SSC.F186 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
-  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked, its first part
-  (what exact contact means) first.
+  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
+  first is ruled (SSC.D606) and the second, no area, is asked.
 
 ## 3. Operational manual
 
@@ -138,15 +138,13 @@ not re-measure. An answer can be as short as "4: as recommended".
    tests also returns to the user: a proved error, or no nearby input with that skeleton, and never a mismatch with two
    references. The containment test lands with the correction (SSC.D604, SSC.D605). What is left of this item follows.
    With it: is a causality violation still "informational" in the demo, and does it become blocking after parity?
-   Recommend no, and a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   Recommend no to both: blocking would refuse right skeletons (SSC.F188), and what blocks is a proved error (SSC.F186).
+   The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
-  - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
-    rotation; (b) a narrower measured bar; (c) keep 4 roundoffs and state what it refuses. Recommend (a): the cost is
-    measured, and (b) and (c) do not avoid it on translated, float32 or rounded input (SSC.F187). A result proved wrong
-    under (a) is not to be complete, by SSC.D603's backstop.
+  - "Exact": **ruled, SSC.D606: exactly zero, with no bar.** How zero and the side are computed is owed before approval.
   - "No area": (a) refuses only at exact contact, so a slit that does not touch is solved; (b) keep it and state the
-    loss. Recommend (a).
+    loss. Recommend (a): all 4,400 open features measured under the floor are right and refused by (b) (SSC.F188).
   - The two inside-pinch reds: (a) assert sanitise, then solve, as the cure is node 13's; (b) cure inside the solve,
     amending scope 66. Recommend (a).
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
@@ -412,6 +410,13 @@ not re-measure. An answer can be as short as "4: as recommended".
   not approve it: it is the user's design and it holds questions only the user can rule.
   - The lead reads the corpus's containment test as separate from the sweep's scale: it is owed with the porch
     correction, the first work after the freeze, and only the sweep waits for node 14.
+- **606. The user, 2026-12-26: exact contact is exactly zero: an inside pinch is refused where it touches or is past,
+  and any gap is attempted, as SSC.D588 said.** The user's words: "'On a 1 km shape, 4 roundoffs is about half a
+  picometre, and the perceptual floor is about 1 mm.' good point well made. I agree 'A'."
+  - A was put with its cost: a tip meant to touch is refused or solved by how it rounded, and below 1 roundoff some
+    results are wrong, which the backstop of SSC.D603 is to keep from being complete (SSC.F187).
+  - It removes `exact_contact_bar` and supersedes that part of SSC.D591. The self-contact check's spec goes to
+    `iterating` while §5 item 2's other parts are asked: its approval is the last of them.
 
 ## Findings
 
@@ -666,3 +671,17 @@ not re-measure. An answer can be as short as "4: as recommended".
     Translated by 1e3 the 4-roundoff bar changes on 294, by 1e6 on 299, in float32 on 299 and at three decimals on 300.
     The floor as a bar changes on 0, 0, 87 and 300 for those four.
   - So a bar buys no stability on real input, which was the reason door 45 and 46 gave for 4.
+- **F188. every narrowed feature measured that is open but thinner than the floor is solved rightly upstream, and the
+  reading "no area" refuses all of them.** (the lead, before §5 item 2's second part: upstream's source at 6ae0121,
+  session 14's script of the check, and every valid reading of SSC.F186's standard, 2026-12-26)
+  - Four families of 1,100, from 1 roundoff to 9e-7 wide in unit space: a pointed slit, a flat slot, a flat porch and a
+    pointed spike. All 4,400 are shown right as to their nodes by one valid reading, none is proved wrong, and the check
+    as written refuses all 4,400.
+  - A valid reading is needed for each: the input itself, a flat end narrower than the floor as the point that
+    canonicalisation makes it, or the host as one collinear wall (SSC.D603). Exact arithmetic alone would have called
+    three of the four families unknown.
+  - The cliff is canonicalisation's: a flat slot 2e-6 wide keeps the skeleton of a slot, and at 9e-7 it is a pointed
+    slit, whose skeleton cuts the shape through to the far wall at depth 0. Both are right for their reading.
+  - At zero width none is proved wrong and most are unknown: 335 of 400 match no reading tried.
+  - 1,104 of the 4,400 right results carry a blocking-candidate flag, a causality violation or its like, the narrowest
+    of them: making such a flag blocking (§5 item 1) would refuse right skeletons.

@@ -438,6 +438,8 @@ spent worktrees (SSC.D265).
   the translated limit are accepted as door 52 states them: neither changes whether a shape solves in a way upstream
   would not, and a cure for either is a second tolerance. The door's merge waits on SSC.D528, and it moves
   `near_contact_below_1` and `_2` to `contact_open` with the export. The user may still overrule these two points.
+  - **AMENDED by decision SSC.D606:** The user ruled exact contact to be exactly zero: exact_contact_bar and its 4 units
+    of roundoff are withdrawn, and the spec is iterating until the user approves it.
 - **592. The user, 2026-12-24: The user, 2026-12-24: nodes 16 and 19 are pulled forward as long-game parallel tracks, to
   shorten the critical path to release, and whenever the solver's frontier needs a resource they yield.** The user's
   words: "The aim is to get started early on work that is unblocked, not to slow down work that isn't finished and also
