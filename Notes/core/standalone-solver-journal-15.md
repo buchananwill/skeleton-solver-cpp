@@ -36,11 +36,11 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
   `agent-check` PASS. The records are copied to `Saved/evidence/session-15/verify/`. The sanitised parity run took about
   20 minutes of its 30-minute limit.
 - **Not run:** `gate`, Windows, ARM64, `oracle check`, and any Opus audit (SSC.F180).
-- **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177, SSC.F183 and
-  SSC.F184 stand.
+- **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177, SSC.F183,
+  SSC.F184 and SSC.F186 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
-  (SSC.D603, SSC.F185). Node 14's sweep spec is proposed, with ten questions. Item 2 follows on "nq".
+  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 follows on "nq".
 
 ## 3. Operational manual
 
@@ -104,7 +104,7 @@ The code freeze of SSC.D596 stands until the user lifts it.
 3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
    the read-only roster sweep.
 4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** by the collinear reading (SSC.D603, with
-   its cost in SSC.F185), the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests
+   its cost in SSC.F186), the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests
    that answer each cause of SSC.F183 separately, judged against that reading and with the band's porches among them, a
    spec of the correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written
    up for upstream to adopt. Then the failing tests of §5's other lead items.
@@ -132,11 +132,12 @@ not re-measure. An answer can be as short as "4: as recommended".
    its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182 to
    SSC.F184), and the guard of SSC.F181 is withdrawn as a safety net. **Ruled, SSC.D603: the collinear reading within
    the floor, with a result that is neither never complete, held as the user's "I think I agree" until the correction's
-   spec.** Its cost, learned afterwards and put to the user: 1,043 of 4,000 measured results change though exactly right
-   today, and 286 of the 556 silent failures lie beyond the floor, where it says nothing (SSC.F185). The containment
-   test lands with the correction (SSC.D604, SSC.D605). What is left of this item follows. With it: is a causality
-   violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a register
-   candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   spec.** Its cost, learned afterwards and put to the user: 1,217 of 4,000 measured results change though valid today,
+   and 89 of the 186 proved silent failures lie beyond the floor, where it says nothing (SSC.F186). What the backstop
+   tests also returns to the user: a proved error, or no nearby input with that skeleton, and never a mismatch with two
+   references. The containment test lands with the correction (SSC.D604, SSC.D605). What is left of this item follows.
+   With it: is a causality violation still "informational" in the demo, and does it become blocking after parity?
+   Recommend no, and a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -378,6 +379,9 @@ not re-measure. An answer can be as short as "4: as recommended".
     trace: the node at depth 250, then the centre.
   - "I think" is kept as said. The reading directs the correction's spec, which returns to the user and is where it is
     confirmed in detail.
+  - **AMENDED by finding SSC.F186:** The ruling stands as said. The lead's wording of its backstop, "right by no
+    reading", was unsafe as the lead had measured it: by two readings it would have refused 371 valid skeletons. What
+    the backstop tests, a proved error or no nearby input with that skeleton, is for the correction's spec and the user.
 - **604. The user, 2026-12-26: the corpus gains a test that no node lies outside its polygon, and a seeded,
   time-budgeted sweep suite is to be turned into a spec, the sweep's scale falling under node 14.** From the user's
   longer reply, in their words:
@@ -532,6 +536,8 @@ not re-measure. An answer can be as short as "4: as recommended".
   - **AMENDED by finding SSC.F184:** The node comparison was rightly set aside: it knew one of two correct readings. The
     guard still misses most silent failures, which are 556 of 4,000 by the exact reference with 24 escaped, so its
     withdrawal stands.
+  - **AMENDED by finding SSC.F186:** The rate of silent failures is 186 proved of 4,000. The guard's crossing rule sees
+    24 of them, so its withdrawal stands.
 - **F182. the user traces the porch failure (SSC.F176) to two distinct bugs at step 3, and the test and fix must answer
   at least both.** (the user's step-through of the porch in the TypeScript web app, 2026-12-26; a theory, not yet
   checked by the lead)
@@ -568,6 +574,8 @@ not re-measure. An answer can be as short as "4: as recommended".
     The step of 1e-4 is exactly right and not "visibly wrong": only steps from 1e-8 to 2e-8 in unit space are wrong by
     both readings. The 2,692 of 4,000 are mostly correct exact skeletons: 556 are silent and right by neither. The
     causes stand, the first bug being a loss under the collinear reading.
+  - **AMENDED by finding SSC.F186:** Both earlier rates, 2,692 and 556, are false: 186 of the 4,000 are proved silent
+    failures.
 - **F184. the porch fails because the solver calls the two walls one at 1e-6 and two at 1e-8, and "correct" has two
   readings there, which the lead's last account missed.** (the lead, on the user's questions: upstream's history and
   source at 6ae0121 in scratch, with an exact 100-digit wavefront reference that agrees with the solver on 800 of 800
@@ -594,6 +602,10 @@ not re-measure. An answer can be as short as "4: as recommended".
     point against one line, 0 apart here, and it accepts 378 of the 466 neighbour pairs the test rejects on green cases.
   - So no single threshold is the fix. A fix holds one reading through the merge, the birth, the pair test and the
     terminal solve. Which reading is the user's to rule.
+  - **AMENDED by finding SSC.F186:** 556 is wrong: 186 are proved and 371 are valid skeletons of inputs within rounding.
+    The variants' failure counts are replaced, and with them the shared wall and the recorded budgets are much better
+    than said and the seven windows at 1e-6 much worse. The history, the contradiction of 1e-6 and 1e-8, and the band
+    stand.
 - **F185. the containment test is absent and would pass on every complete case of today's corpus, and the collinear
   reading changes results that are exactly right today while covering half of the silent failures measured.** (the lead,
   measured for SSC.D603 and SSC.D604 on upstream's committed records, the exact reference of SSC.F184 and this library's
@@ -612,3 +624,28 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Cost, with file reading and today's soundness checks included: about 0.67 ms a case over the 78 roster rows on
     linux_gcc and about 41 ms sanitised, one thread each on a host of 16 cores. The new validations and the scaling over
     threads are unmeasured.
+  - **AMENDED by finding SSC.F186:** Containment sees 24 of 186, not of 556. Within the floor are 97 of the proved
+    failures and beyond it 89. 1,217 valid results change under the collinear reading, not 1,043. The corpus's
+    containment figures and the timings stand.
+- **F186. 186 of the 4,000 turned porches are proved silent failures, and 371 of the 556 that the lead had called
+  failures are valid skeletons.** (the lead, on the user's question "how do you know they're failures, if they're
+  'silent'?": witnesses from the input's walls, and a search for nearby inputs, over SSC.F184's family, 2026-12-26)
+  - A failure is proved from the input and the returned graph alone: a node outside, two arcs crossing, an arc's end at
+    two times from its two walls, or an arc between two walls of one direction that is not square to them, each by over
+    1e-3 of the side. Controls convicted: 0 of 4,000 exact axis porches, 0 of 800 stars, 0 of 782 green corpus cases, 0
+    of the 2,569 judged exact.
+  - A skeleton is shown valid by construction, as to its nodes: it is the exact skeleton of an input at most 0.0007 from
+    the given one, within the three decimals' rounding. The 371 are so shown and none of them is convicted. The other
+    185 of the 556 are convicted, and one more that was judged right.
+  - The lead's error: it had two references and called whatever matched neither a failure. Near collinear walls there
+    are more than two right answers, and "silent" says only what the solver reported.
+  - The stored direction of a bisector is no witness: a rule that trusted it convicted a skeleton that is right by eye.
+  - The user's porch and the band of 1e-8 to 2e-8 are proved failures. Containment sees 24 of the 186. Equal time at the
+    nodes sees none: only the direction rule sees the rest.
+  - Corrected variants, as proved silent failures of 4,000: as upstream 186; pair test at 1e-10 179; at 1e-6 113; all
+    seven windows at 1e-6 163; the shared wall 50; the recorded budgets 48; merging at 1e-8 25; the whole floor at 1e-8
+    24; the pair test at 0, 3 with 1,060 incomplete. The costs to green cases in SSC.F184 stand.
+  - Corrected reach of SSC.D603: 97 of the 186 are within the floor and 89 beyond. Within it, 1,217 valid silent results
+    would change, not 1,043.
+  - Not a bound: a failure these four rules cannot see is uncounted, the family is one shape, and the audits' rates
+    (SSC.F176, SSC.F177) are not re-judged.

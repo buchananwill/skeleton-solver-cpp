@@ -10,15 +10,16 @@ priority: high
 # A collapse between nearly collinear walls is lost and the wrong skeleton completes cleanly
 
 Where two walls face the same way and are collinear to within the perceptual floor, the solve can treat them as one wall
-at one step and as two at the next. It then has `complete` true, no diagnostic and a skeleton that is right by no
-reading: its arcs may cross and leave the shape (SSC.F176) or may all lie inside it (SSC.F184). Upstream does the same
-at `6ae0121`, so it is no porting bug and the parity check cannot see it.
+at one step and as two at the next. It then has `complete` true, no diagnostic and a skeleton that is provably wrong:
+its arcs may cross and leave the shape (SSC.F176) or may all lie inside it (SSC.F184). Upstream does the same at
+`6ae0121`, so it is no porting bug and the parity check cannot see it.
 
-**Two readings of correct exist here** (SSC.F184). Read as collinear within the floor, the porch has a node at depth 250
-above it. Read exactly, its ridge leaves for a node at depth 150, to the side the step's sign chooses, however small the
-step. The user ruled the collinear reading, as "I think I agree" (SSC.D603), which the correction's spec confirms in
-detail: within the floor it changes results that are exactly right today, and beyond it it says nothing (SSC.F185). A
-result that is neither is wrong under both.
+**More than one reading of correct exists here, these two first** (SSC.F184). Read as collinear within the floor, the
+porch has a node at depth 250 above it. Read exactly, its ridge leaves for a node at depth 150, to the side the step's
+sign chooses, however small the step. The user ruled the collinear reading, as "I think I agree" (SSC.D603), which the
+correction's spec confirms in detail: within the floor it changes results that are exactly right today, and beyond it it
+says nothing (SSC.F185, SSC.F186). A result that is neither is not thereby wrong: there are more valid readings than
+these two (SSC.F186).
 
 ## Exhibit
 
@@ -54,13 +55,14 @@ The same porch on the axes, (700,700) (700,-e) (500,-e) (500,-100) (400,-100) (4
 | `e` in unit space | Depths of the interior nodes | |
 |---|---|---|
 | to 1e-8 | 50, 70.7, 250, 350 | the collinear reading |
-| 1e-8 to 2e-8 | 50, 70.7, 350 | right by neither, and silent |
+| 1e-8 to 2e-8 | 50, 70.7, 350 | proved wrong, and silent |
 | above 2e-8 | 50, 70.7, 150, 150, 350 | the exact reading |
 
 The band is that of [the window and the box](./ISSUE-window-box-gap-band.md).
 
-How often: of 4,000 seeded porches turned and kept to three decimals, 556 are silent and right by neither reading, 24 of
-them with a node outside, judged against an exact reference (SSC.F184).
+How often: of 4,000 seeded porches turned and kept to three decimals, 186 are proved silent failures from the input and
+the graph alone, 24 of them with a node outside (SSC.F186). A result that merely matches neither reading is not thereby
+wrong: 371 such results are exact skeletons of inputs within the rounding.
 
 ## Why
 
@@ -82,7 +84,7 @@ locus, and the next test allows 1e-8 (SSC.F184).
 the input's rounding. For the porch, the collinear reading has a node at depth 250 where e9 meets e17, and the exact one
 has nodes at depths 50, 50, 150 and 350, the one at 150 at (-792.302, -906.161). Every node and arc lies inside the
 polygon, no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the porches in the band
-pass both.
+pass both, and fail the rule that an arc between two walls of one direction is square to them (SSC.F186).
 
 ## The tests
 

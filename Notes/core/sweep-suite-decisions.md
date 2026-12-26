@@ -133,7 +133,9 @@ skeleton.solve_containment.<case>, skeleton.sweep.<feature>, skeleton.sweep_exhi
 22. **Crossing**: no arc leaves the polygon and no two cross or overlap, by more than the floor.
 23. **Tiling**: each wall's face is simple and wound as the polygon, their areas sum to its area within floor times
     perimeter, and with equal weights each is monotone along its wall, against SSC.F183's collapsed segment.
-24. **Locus**: a node is at one offset time, within the floor, from every wall that its edges name as parents.
+24. **Locus**: a node is at one offset time, within the floor, from every wall that its edges name as parents, and an
+    arc between walls of one direction is square to them, taken from the input and never from the stored basis: equal
+    time alone sees none of SSC.F186's 186 failures, as every point between such walls passes it.
 25. **The expected outcome comes from the input before the solve**, in unit space, exact duplicates and collinear
     vertices dropped, by the first row that holds. To "fail as expected" is a refusal named here (Q9).
 
@@ -158,9 +160,10 @@ skeleton.solve_containment.<case>, skeleton.sweep.<feature>, skeleton.sweep_exhi
     skeleton, and nothing is said beyond the floor. On the issue's porch, at 1/1024 to unit space, a step of 1e-4 is
     9.8e-8, within 1e-6: the node at 250 is required, though today's exact 150 is right by arithmetic. A step of 1e-2 is
     9.8e-6, beyond it: the checks alone apply.
-28. **These checks do not prove a skeleton right** (Q10): containment sees 24 of 556 silent failures, and 286 are beyond
-    the floor (SSC.F185). Adoption reports the share all the checks see of that family, and requires that both exhibits
-    and the band of [the porch's issue](./ISSUE-collinear-walls-lost-collapse.md) fail. Whether they do is unmeasured.
+28. **These checks prove a skeleton wrong and never right** (Q10): matching no reference is no failure, as 371 valid
+    skeletons did not (SSC.F186). Containment sees 24 of 186 proved failures, and 89 are beyond the floor. Adoption
+    reports the share all the checks see of that family, and requires that both exhibits and the band of [the porch's
+    issue](./ISSUE-collinear-walls-lost-collapse.md) fail. Whether they do is unmeasured.
 29. **The suite is itself tested**: `skeleton.sweep` holds each revision's digests and a planted breach for each check,
     `tooling` tests the script, and a check that fails a green corpus case goes to the lead, never loosened to pass.
 
@@ -223,7 +226,7 @@ skeleton.solve_containment.<case>, skeleton.sweep.<feature>, skeleton.sweep_exhi
 | | (a) today's checks, with the change in the changelog; (b) old bits, unless the release is breaking | |
 | 7 | Where does a release's replay run? ARM64's emulated cost is unmeasured. | (a): every platform |
 | | (a) windows_msvc, linux_gcc, linux_arm64_gcc and one sanitised preset; (b) all fifteen | |
-| 8 | When is SSC.D603 a relation, as you said "I think"? | (a): it changes 1,043 exact results of 4,000 |
+| 8 | When is SSC.D603 a relation, as you said "I think"? | (a): it changes 1,217 valid results of 4,000 (SSC.F186) |
 | | (a) when the correction's spec confirms it; (b) now; (c) never, taking either reading (needs 10) | |
 | 9 | Is an incomplete result near the floor "failing as expected"? | (a): SSC.D10 |
 | | (a) no, only a named refusal is; (b) yes | |
