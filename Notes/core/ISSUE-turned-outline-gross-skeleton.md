@@ -61,6 +61,7 @@ needs those rules first.
 
 ## The cure
 
-Not diagnosed. A shared cause with [the straight bisector between collinear
-walls](./ISSUE-straight-bisector-collinear-walls.md) is inferred. When it is cured, and whether a single-loop guard comes
-before that, are the user's to rule.
+Ruled by the user (SSC.D602): it is corrected here first, as DIFF-75 and the first work after the freeze (SSC.D601),
+and upstream can adopt the finding. It does not wait for parity. It is not diagnosed. A shared cause with [the straight
+bisector between collinear
+walls](./ISSUE-straight-bisector-collinear-walls.md) is inferred.

@@ -438,7 +438,7 @@ std::vector<diagnostic> find_holed_violations(graph const& solved, perceptual_fl
 ## 3. Deferred (explicitly out of scope)
 
 - A three-run vertex event solved rather than refused: after parity, under its note.
-- Cures of the holed defects reproduced here: after parity (scope 25).
+- Cures of the holed defects reproduced here: after parity, corrections apart (scope 25, SSC.D602).
 - The probe's flat-ring and third-front firings as public observation: DIFF-23.
 - Recursion through holes: a candidate after parity (scope).
 

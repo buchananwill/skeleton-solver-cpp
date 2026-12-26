@@ -395,7 +395,8 @@ struct solved_outcome
 ## 3. Deferred (explicitly out of scope)
 
 - Recursion through holes, or past three levels: candidates after parity (scope, `Deferred`). Upstream supports neither.
-- A cure of the root-floor question: after parity (scope 25). This node only records it and holds its red tests.
+- A cure of the root-floor question: after parity, unless ruled a correction (scope 25, SSC.D602).
+  This node only records it and holds its red tests.
 - `computeNodeOffsets`, corner policies, minimum edge lengths and mitre tolerances on a level: upstream's driver passes
   none, and adding them leaves parity behind.
 - Region inspection, picking a region on the canvas, spines and level tints in either demo: the exit asks for a tree level

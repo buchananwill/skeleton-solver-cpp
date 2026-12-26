@@ -12,7 +12,8 @@ part_of: [standalone-solver-vision.md]
 The route to the [vision](./standalone-solver-vision.md), within the [scope spec](./standalone-solver-scope-decisions.md).
 Each node gets its own decision spec before code is written. The order is an estimate and binds nothing.
 
-It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug.
+It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug
+unless registered, as an objective error of upstream's may be corrected before parity (SSC.D602).
 **Nodes 13 to 19 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
 faster. Node 18's measuring may start before parity (SSC.D415), and its changes follow the first release, node 17
 (SSC.D438).

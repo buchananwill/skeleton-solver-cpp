@@ -90,8 +90,9 @@ The code freeze of SSC.D596 stands until the user lifts it.
    bundle (SSC.D597).
 3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
    the read-only roster sweep.
-4. **When the freeze lifts, defects first:** the failing tests of §5's lead items, with the soundness rules they need,
-   and the diagnosis of SSC.F176.
+4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** the soundness rules that can see it and
+   the failing tests, the diagnosis, a spec of the correction for the user, the fix as DIFF-75 with its excusals named
+   case by case, and the finding written up for upstream to adopt. Then the failing tests of §5's other lead items.
 5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
@@ -112,13 +113,10 @@ not re-measure. An answer can be as short as "4: as recommended".
 **A. Before any code resumes**
 
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
-   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). Its priority is ruled (SSC.D601). The question is
-   whether its cure may land before parity, and where, as the TypeScript is the frontier until node 12 (SSC.D29): (a)
-   upstream first, then move the pin and port it, as SSC.D354 did; (b) here first, as a registered deviation; (c) after
-   parity, with failing tests meanwhile. **Recommend (a).** An interim guard (SSC.F181) is a question only if the answer
-   or the diagnosis leaves a long wait: the user found it illogical as first asked, and nothing is released. With it: is
-   a causality violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and
-   a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). **Ruled: SSC.D601 for its priority, and SSC.D602 for
+   its cure, which lands here first as DIFF-75 and does not wait for parity.** What is left of this item follows. With
+   it: is a causality violation still "informational" in the demo, and does it become blocking after parity? Recommend
+   no, and a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -213,6 +211,9 @@ not re-measure. An answer can be as short as "4: as recommended".
     package line: "Godot and Bevy packages are planned under `bindings/`".
   - CLAUDE.md, `verify` row: "It ends `INCOMPLETE` unless the tree was clean at its start and end on one commit." The
     `gate` row: "It ends `INCOMPLETE` unless what it judges was clean at its start and end on one commit."
+  - CLAUDE.md's frontier paragraph, owed by SSC.D602, after "unless the register lists the deviation.": "Parity is the
+    minimum bar for correctness: an objective error of upstream's may be corrected here before parity, as a registered
+    correction."
   - Verification 14's two skill texts: the tiers named in `standing-cpp-team`, and "never substitute a narrower tier" in
     `cpp-verifier`.
   - `verified_by`: the schema says `ctest -R` patterns and `dev.py test` selects whole dotted components, so node 7's
@@ -334,6 +335,20 @@ not re-measure. An answer can be as short as "4: as recommended".
   after the unfreeze."
   - It settles the priority alone. How it is handled is §5 item 1, which stays open. The user takes §5's questions one
     at a time, and the lead moves on only when the user says so.
+- **602. The user, 2026-12-26: the porch failure (SSC.F176) is fixed here first and upstream can adopt the findings:
+  parity is a minimum bar for correctness, and no reason to wait on an objective error.** The user's words: "B. The
+  Typescript team. This bug is serious enough that we found, we should fix it and the TS upstream can adopt our
+  findings. If they can't update before we want to clear Node 12, then we document the divergence as unambiguously a
+  correction on upstream. To be clear: the parity gate exists as a minimum bar for correctness, and to be pragmatic
+  about things that could diverge with some ambiguity. It's not a reason to sit on hands if we find an objective error."
+  - B was put as: fix it here as a registered deviation, ahead of parity, losing upstream as the reference on the cases
+    the fix touches. It replaces the lead's recommendation of upstream first.
+  - If upstream has not adopted the fix when node 12 is to close, the divergence is documented as a correction of
+    upstream and does not hold the milestone.
+  - It amends SSC.D29: a differing bit is still a porting bug unless registered, and an objective error may be
+    registered and corrected before parity. A divergence with some ambiguity still follows upstream.
+  - The code waits on the freeze (SSC.D596). What counts as an objective error in any other case is not decided here:
+    the lead has made no standing test of these words (SSC.F179).
 
 ## Findings
 

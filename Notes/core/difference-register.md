@@ -15,9 +15,11 @@ the pin, `6ae0121522a3c5b3b97389ca10457d404b31f8b6` since SSC.D366. Earlier rows
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, whose solver differs in `solver-context.ts` alone.
 
 - **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
-  is **DIFF-75**.
+  is **DIFF-76**.
 - **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
   change is held for a decision after it.
+- **A correction** is a deviation that fixes an objective error of upstream's, and may land before parity (SSC.D602).
+  Where a difference is ambiguous, upstream is followed.
 - **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that
   is rejected keeps its row with that ruling, so that it is not proposed again.
 - **A difference ruled to follow upstream** has no row here: it stays in the retirement spec.
@@ -29,6 +31,7 @@ the pin, `6ae0121522a3c5b3b97389ca10457d404b31f8b6` since SSC.D366. Earlier rows
 
 | Id | Difference | Upstream | This library | Ruling | Authority | Until |
 |---|---|---|---|---|---|---|
+| DIFF-75 | The skeleton of a turned outline with walls collinear and facing the same way | Can complete with no diagnostic and arcs that cross and leave the shape ([the issue](./ISSUE-turned-outline-gross-skeleton.md), SSC.F176) | A correction, ruled and not yet built: a sound skeleton. Its inputs are fixed by the diagnosis, and until then it excuses no case from parity | deviation | SSC.D602 | upstream adopts it |
 | DIFF-01 | Refusal transport | Throws, from the stepped entry too | Returns the refusal with upstream's kind and fields, and no snapshot when stepped | deviation | scope 21 | none set |
 | DIFF-02 | A single loop that crosses itself | Decomposes, merges and can report complete, with a lobe lost and culled flags dropped | Refuses as `self_intersecting` where upstream finds its first crossing, stepped or not. A crossing at a contact, which upstream does not find, is DIFF-03's `ambivalent_winding_order` (SSC.D583, SSC.D586) | deviation | scope 8, 21 | none set |
 | DIFF-03 | An outline with no visible area, with an inside pinch at exact contact or past it, or crossing at a contact | With no holes, solves it, sometimes as complete | Refuses as `outline_without_area`, `outline_touches_itself` or, where branches alternate at a contact, `ambivalent_winding_order`; an outline whose every contact separates the outside or stops short of the wall within the floor follows upstream ([self-contact check](./self-contact-check-decisions.md)), failures included; an input upstream already refuses keeps upstream's refusal | deviation | scope 21, SSC.D44, SSC.D576, SSC.D583, SSC.D586, SSC.D588 | none set; DIFF-73, if adopted, ends it for an inside pinch |

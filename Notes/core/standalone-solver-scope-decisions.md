@@ -304,14 +304,17 @@ nodes' specs.
       (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
-    - parcel area is computed relative to the parcel, so it holds far from the origin.
+    - parcel area is computed relative to the parcel, so it holds far from the origin;
+    - the skeleton of a turned outline that upstream gets grossly wrong is corrected (DIFF-75; SSC.D602, unbuilt).
 22. **A step stops at its first failure**, with the same graph mutations as upstream's throw and nothing after them.
 23. **A shared-source pair is not marked culled until parity**, as upstream, although the reference C++ marks it.
 24. **Until parity the normalisation exponent is upstream's `round(log2(side))`, looked up in a threshold table** generated from the
     pinned upstream runtime, because the platforms' `log2` may disagree next to a half step and Core calls none of them.
-25. **An upstream defect is reproduced until parity and may be cured here afterwards**: it stands as a known red, which
-    holds up no node or release, unless the TypeScript cures it first and the pin moves, and it is never repaired
-    silently.
+25. **An upstream defect is reproduced until parity, unless it is an objective error that is ruled a correction**
+    (amended by SSC.D602). A correction may land here before parity, as a register row that upstream can adopt, and
+    where upstream has not adopted it by node 12 it is documented as a correction of upstream and does not hold the
+    milestone. Any other defect stands as a known red, which holds up no node or release, unless the TypeScript cures
+    it first and the pin moves. None is ever repaired silently.
 26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it
     decides by computed identically on every platform, because recursion feeds its output back into the solver and
     spreads a one-bit difference through the tree. *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is

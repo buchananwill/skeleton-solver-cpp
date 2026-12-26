@@ -279,7 +279,8 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 
 - The API, names and representation of any capability, the value of the step bound, and the sort's algorithm: each
   belongs to the node named.
-- Any cure of a defect: scope 25 holds cures for after parity unless upstream cures first and the pin moves.
+- Any cure of a defect: scope 25 holds cures for after parity unless upstream cures first and the pin moves, or the cure
+  is ruled a correction of an objective error (SSC.D602).
 - The audits' sections this spec was not given, which include the rest of the parity audit's hazards: this spec makes no
   claim that the register covers them.
 - A re-check of any claim about the reference C++, which the closure forbids.

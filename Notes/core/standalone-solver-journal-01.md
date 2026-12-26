@@ -278,6 +278,9 @@ For the lead:
   frontier once it reaches parity with the TypeScript.**
   - The intention is then to replace the UE C++ port via a drop-in Plugin, as well as packaging for other engines such
     as Godot, which is probably the higher priority, being also open source.
+  - **AMENDED by decision SSC.D602:** Parity is a minimum bar for correctness: an objective error in upstream may be
+    corrected here before parity, as a registered correction that upstream can adopt. Where a difference is ambiguous,
+    upstream is still followed.
 - **30. the roadmap is re-cut for SSC.D29: parity milestone at node 12, hardening after it, then parcels, a Godot
   package, the first release and an Unreal plugin, for approval with the roadmap.**
   - Godot comes before the release, so that a real host has exercised the API before it is published, and before Unreal,

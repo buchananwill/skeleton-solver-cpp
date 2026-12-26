@@ -461,7 +461,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 ## 3. Deferred (explicitly out of scope)
 
 - Drawing rings and strips in either demo: node 11, whose exit names the demos.
-- Offsets, strips and their bars in unit space (DIFF-17), and the cures of the two notes: after parity (scope 25).
+- Offsets, strips and their bars in unit space (DIFF-17), and the cures of the two notes: after parity,
+  corrections apart (scope 25, SSC.D602).
 - Recursion's merge predicate, clamps and trees: node 11.
 - The tree consumers and `requireSingleLoopResult` (DIFF-11): out of the first release.
 - A strip's weights checked when built by hand (DIFF-19): node 15, the reader of strips.
