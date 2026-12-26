@@ -40,7 +40,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
   SSC.F184 and SSC.F186 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
-  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 follows on "nq".
+  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked, its first part
+  (what exact contact means) first.
 
 ## 3. Operational manual
 
@@ -141,8 +142,9 @@ not re-measure. An answer can be as short as "4: as recommended".
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
-    rotation; (b) a narrower measured bar; (c) keep 4 roundoffs and state what it refuses. Recommend (a), with that cost
-    measured before re-approval.
+    rotation; (b) a narrower measured bar; (c) keep 4 roundoffs and state what it refuses. Recommend (a): the cost is
+    measured, and (b) and (c) do not avoid it on translated, float32 or rounded input (SSC.F187). A result proved wrong
+    under (a) is not to be complete, by SSC.D603's backstop.
   - "No area": (a) refuses only at exact contact, so a slit that does not touch is solved; (b) keep it and state the
     loss. Recommend (a).
   - The two inside-pinch reds: (a) assert sanitise, then solve, as the cure is node 13's; (b) cure inside the solve,
@@ -649,3 +651,18 @@ not re-measure. An answer can be as short as "4: as recommended".
     would change, not 1,043.
   - Not a bound: a failure these four rules cannot see is uncounted, the family is one shape, and the audits' rates
     (SSC.F176, SSC.F177) are not re-judged.
+- **F187. the waists the 4-roundoff bar refuses are right and not merely clean, and the bar's one merit, an answer that
+  holds under rotation, holds only for doubles at the origin.** (the lead, re-judging SSC.F171's evidence by SSC.F186's
+  standard before question 2: upstream's source at 6ae0121, the exact reference and turned, translated and rounded
+  views, 2026-12-26)
+  - Waists, 301 a gap: at 2, 3 and 4 roundoffs 301 are shown right, as to their nodes off the boundary, and none is
+    proved wrong. At 1, 288 are right and silent and 9 are proved wrong, flagged and still complete. At half, 122 and
+    67, with 101 saying they failed. At zero all 301 say they failed. From 2 roundoffs to past the floor every one
+    measured is right.
+  - Slits narrower than and about the floor: 500 of 500 shown right, so SSC.F174 stands.
+  - Notch tips meant to touch, 300 shapes in 13 turned views: none of 3,900 is proved a silent failure, and 202 silent
+    ones are neither proved wrong nor shown right.
+  - The answer changes with rotation, of 300 shapes: at exactly zero 300, at 4 roundoffs 0, for doubles at the origin.
+    Translated by 1e3 the 4-roundoff bar changes on 294, by 1e6 on 299, in float32 on 299 and at three decimals on 300.
+    The floor as a bar changes on 0, 0, 87 and 300 for those four.
+  - So a bar buys no stability on real input, which was the reason door 45 and 46 gave for 4.
