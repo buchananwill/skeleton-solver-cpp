@@ -45,7 +45,7 @@ and `unresolved-edges`. Each of their two pieces solved alone is complete with n
 
 ## The tests
 
-[The door's unit](./self-contact-door-decisions.md), decision 40, adds them, and they are red from that unit on:
+[The self-contact check's unit](./self-contact-check-decisions.md), decision 40, adds them, red from that unit on:
 
 - `skeleton.solve_contact.inside_pinch.two_lobes`
 - `skeleton.solve_contact.inside_pinch.notch_tip`

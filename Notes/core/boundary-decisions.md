@@ -87,7 +87,7 @@ here (CPS.R72), and the header is the declaration: a built header is named by it
 own helpers are declared at the top of its `.cpp`. Named by path, built, each in `solver/src/`: `refusal.h`,
 `boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h`, `loop_crossing.h`, `boundary.h`, `weight_door.h`,
 `skeleton_normalisation.h`, `canonicalisation.h`, `loop_maps.h`, `loop_relations.h` and `outline_rules.h`. Named by
-path and not yet built: `outline_contact.h`, whose declaration is the [self-contact door](./self-contact-door-decisions.md)'s
+path and not yet built: `outline_contact.h`, whose declaration is the [self-contact check](./self-contact-check-decisions.md)'s
 §1, as are the two helpers it moves into `loop_relations.h`.
 
 ## 2. Decisions / Specification
@@ -261,7 +261,7 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
     `outline_without_area` (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind,
     `outline_touches_itself` or `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by
-    SSC.D576, SSC.D583, SSC.D586 and SSC.D588, and unbuilt until the [self-contact door](./self-contact-door-decisions.md)
+    SSC.D576, SSC.D583, SSC.D586 and SSC.D588, and unbuilt until the [self-contact check](./self-contact-check-decisions.md)
     lands; until then the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring
     whether the loop's two branches alternate round it, and any that do make the loop `ambivalent_winding_order`.
     Otherwise the ring splits at each contact into two sub-rings: opposite winding separates the outside and is solved, a

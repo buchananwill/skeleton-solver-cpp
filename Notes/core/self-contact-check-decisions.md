@@ -1,5 +1,5 @@
 ---
-title: "Self-Contact Door: Fixed Design Decisions"
+title: "Self-Contact Check: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: approved
@@ -7,7 +7,7 @@ date: 2026-12-24
 part_of: [standalone-solver-roadmap.md]
 ---
 
-# Self-Contact Door
+# Self-Contact Check
 
 This spec is the contract for one small unit, which applies three of the user's rulings in
 [the journal](./standalone-solver-journal-14.md). SSC.D576: an outline whose contact separates the outside is solved,
@@ -80,7 +80,7 @@ enum class outline_predicate {
 [[nodiscard]] std::optional<deviation> place_outline(std::vector<skeleton_solver_oracle::outline_predicate> const& holding);
 ```
 
-`tests/oracle/cases/contact_door/` — the parity family of decision 37.
+`tests/oracle/cases/contact_check/` — the parity family of decision 37.
 
 [ISSUE-inside-pinch-refused.md](./ISSUE-inside-pinch-refused.md) — the note the known reds of decision 40 name.
 
@@ -196,7 +196,7 @@ enum class outline_predicate {
 
 ### The tests
 
-34. **The exporter writes a second word after `contact` in a case's `outline` line**, `contact_open` where the door
+34. **The exporter writes a second word after `contact` in a case's `outline` line**, `contact_open` where the check
     passes every contact and `contact_ambivalent` where a contact crosses, computed by its own implementation of
     this rule on upstream's primitives, so the reader is an independent check of the C++.
 35. **Two committed rows change**: `near_contact_below_1` and `near_contact_below_2` are tips short of the wall, so they
@@ -207,7 +207,7 @@ enum class outline_predicate {
     `contact` with `contact_open` returns empty and the row runs as `skeleton.boundary.oracle.<id>`, `contact` with
     `contact_ambivalent` is `diff_03` with `ambivalent_winding_order`, and `contact` alone stays `diff_03` with
     `outline_touches_itself`. So `add_corpus_row` and the record tests take the optional.
-37. **The parity check gains the family `contact_door`, 32 single-loop cases, compared with upstream by bits, sound or
+37. **The parity check gains the family `contact_check`, 32 single-loop cases, compared with upstream by bits, sound or
     not**: 6 vertex on vertex and 6 vertex on edge from SSC.F162's seeds, 2 two-ring, 2 chained, 2 corridors, 2
     rectilinear, 2 keyholes within the floor, 2 weighted of which 1 fails, 2 under `as_given`, which fail, 2 notch tips
     short of the wall, 2 waists, and decision 54's 2 in the band, which fail.
@@ -225,7 +225,7 @@ enum class outline_predicate {
     SSC.D528**: it runs here once the Linux export has matched `tests/oracle`, and otherwise on Windows with its data
     returned by bundle. The unit merges only with the family green, so it waits with it.
 40. **Two tests of the correct result are added to the manifest as `known_red Notes/core/ISSUE-inside-pinch-refused.md`,
-    in the unit that opens the door** (SSC.D10), with no skip or expected failure. Each asserts that `solve_skeleton`
+    in the unit that lands the check** (SSC.D10), with no skip or expected failure. Each asserts that `solve_skeleton`
     returns a complete result with no blocking diagnostic and the maximum offset below within 1e-12:
     - `skeleton.solve_contact.inside_pinch.two_lobes`: (0,0) (-8,-6) (-8,6) (0,0) (8,6) (8,-6), maximum offset 3, each
       lobe being a triangle of area 48 and semi-perimeter 16.
@@ -233,20 +233,20 @@ enum class outline_predicate {
       maximum offset the greater of its two pieces' when solved alone, 11.883661706000668 *(measured)*.
 41. **The `diff_03` rows of an inside pinch are not pins of the defect**: a refusal by name is the deviation the register
     holds until the cure, and the cure turns those rows and the reds over together, as CLAUDE.md's figure then requires.
-42. **Hand rows named `skeleton.boundary.contact_door.<shape>` hold decision 20's five examples, decision 10's repeated
+42. **Hand rows named `skeleton.boundary.contact_check.<shape>` hold decision 20's five examples, decision 10's repeated
     vertex, decision 23's cancelling lobes, decision 24's straight crossing, a corridor, a shared run each way, a tip short,
     exact and past by a few units, and a waist either way**, read
     through `prepare_boundary`, so the rule has a test before the export, and each holds under a rotation and a mirror.
 
 ### What was measured
 
-43. **All figures are upstream at the pin, on Node 22.24, with the door run as written here in scratch scripts of this
+43. **All figures are upstream at the pin, on Node 22.24, with the check run as written here in scratch scripts of this
     unit's writer, 2026-12-24.** Limits: star-shaped or rectilinear shapes; completeness and maximum offset rather than
     skeletons compared; this library's solver not run on them. Every shape was read in twelve more views, six rotations
     each also mirrored, and no shape in the table changed its kind in any view. A gap "by floors" is along the tip's line,
     scaled by the shape's own exponent, and "unit" is unit space.
 
-    | Family | Shapes | The door | Clean on upstream |
+    | Family | Shapes | The check | Clean on upstream |
     |---|---|---|---|
     | Vertex on vertex, vertex on edge, outside | 1,000 | solved | 1,000 |
     | Two rings on the wall; a ring on a ring | 600 | solved | 600 |
@@ -275,7 +275,7 @@ enum class outline_predicate {
     | Crossing on a shared run, 0 and 2 mid-points | 400 | ambivalent | 0 |
     | Crossing resting on the wall, two forms, grid | 3,840 | ambivalent | 0 of 80 unrotated |
 
-    The grid is 40 shapes by 24 rotations, each mirrored. Outside the band's three rows, every shape the door solves at unit
+    The grid is 40 shapes by 24 rotations, each mirrored. Outside the band's three rows, every shape the check solves at unit
     weight and `normalise` is clean on upstream, 8,195 of 8,195. A reversed keyhole under `as_given` also reads solved, 200
     of 200. On all 500 exact notch tips both pieces are clean, and on the 212 whose whole solve is clean the whole's maximum
     offset is within 2.3e-16 of the greater piece's, in unit space.
@@ -283,9 +283,9 @@ enum class outline_predicate {
 ### Exact contact
 
 44. **An alike contact is an inside pinch only at exact contact or past it** (SSC.D588): below the floor and short of the
-    wall, the contact reads short, the door passes it, and the solve follows upstream, its failures included.
+    wall, the contact reads short, the check passes it, and the solve follows upstream, its failures included.
 45. **Exact means the pair's least distance of decision 7 is at most `detail::exact_contact_bar`, 4 units of roundoff,
-    about 4.44e-16**, read on the prepared ring in unit space, where the door reads everything else, so normalisation's
+    about 4.44e-16**, read on the prepared ring in unit space, where the check reads everything else, so normalisation's
     rounding is inside the reading and the caller's scale is not. A contact this wide is needed because an oblique wall has
     no exact midpoint: a tip placed on it lies up to 2.24 units off over 13 views, and is on neither side reliably.
 46. **The bar falls where upstream's failures stop** *(measured)*: a tip short by under 1 unit is clean 4,348 of 4,681, by 1 to
@@ -317,12 +317,12 @@ enum class outline_predicate {
 
 ### The band
 
-53. **The failure band near 1e-8 of a side is upstream's, and the door passes it**: a tip short of the wall by 1e-8 to under
+53. **The failure band near 1e-8 of a side is upstream's, and the check passes it**: a tip short of the wall by 1e-8 to under
     2e-8 in unit perpendicular distance solves with causality violations or fails a step, by the space between
     `HELD_SIMULTANEITY_WINDOW` and `ARITHMETIC_SAME_POINT_BOX`. It follows unit space, and
     [its issue](./ISSUE-window-box-gap-band.md) holds the trace. This library reproduces it until parity (scope 25).
 54. **Two tests of the correct result are added to the manifest as `known_red Notes/core/ISSUE-window-box-gap-band.md`, in
-    the unit that opens the door** (SSC.D10), with no skip or expected failure, each asserting a complete result with no
+    the check's unit** (SSC.D10), with no skip or expected failure, each asserting a complete result with no
     diagnostic and the maximum offset within 1e-6:
     - `skeleton.solve_contact.gap_band.causality`: (38,-12) (-4,-36) (-30,-18) (-32,14) (16.999999618965294,-23.999999333189265)
       (4,32) (28,24), maximum offset 11.88366.
@@ -352,4 +352,4 @@ enum class outline_predicate {
 |---|---|---|
 | 1 | Is a spike or a loop crossing at a vertex a known defect with its own note and failing test? | **SSC.D583: no failing test for either.** A crossing takes the new `ambivalent_winding_order`, and a spike stays `outline_touches_itself`. |
 | 3 | An inside pinch below the floor is refused at a real parity cost. Does it stay refused? | **SSC.D588: refused only at exact contact.** Below the floor and not touching, the solve follows upstream, its failures included, and the band near 1e-8 of a side is a known defect with its note and failing tests. |
-| 2 | One-vertex nesting is wrong where that vertex is a second contact: 1,093 of 3,840 rotations of a crossing passed the door, 2,808 of 5,760 loops with no crossing read as crossed, and an inner loop read alike. What replaces it? | **SSC.D586: branch alternation, by orientation tests.** Any crossing on a loop takes `ambivalent_winding_order`. Cancelling lobes stay `outline_without_area`, and the mid-edge figure eight stays `self_intersecting`. |
+| 2 | One-vertex nesting is wrong where that vertex is a second contact: 1,093 of 3,840 rotations of a crossing passed the check, 2,808 of 5,760 loops with no crossing read as crossed, and an inner loop read alike. What replaces it? | **SSC.D586: branch alternation, by orientation tests.** Any crossing on a loop takes `ambivalent_winding_order`. Cancelling lobes stay `outline_without_area`, and the mid-edge figure eight stays `self_intersecting`. |

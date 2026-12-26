@@ -11,7 +11,7 @@ date: 2026-12-24
 A reflex tip held short of a facing wall solves at every gap tried but a band, from a perpendicular gap of 1e-8 in unit
 space to under 2e-8, where the solve completes with a causality violation or fails a step. The band is the space between
 two of upstream's held bars, both 1e-8, and this library reproduces it until parity (scope 25), so the
-[self-contact door](./self-contact-door-decisions.md) lets these shapes through and the parity check compares them by bits.
+[self-contact check](./self-contact-check-decisions.md) lets these shapes through and the parity check compares them by bits.
 
 ## Exhibit
 
@@ -69,7 +69,7 @@ the band: within 1e-6 of 11.88366 for the first and of 12.51742 for the second.
 
 ## The tests
 
-[The door's unit](./self-contact-door-decisions.md), decision 54, adds them, and they are red from that unit on:
+[The self-contact check's unit](./self-contact-check-decisions.md), decision 54, adds them, red from that unit on:
 
 - `skeleton.solve_contact.gap_band.causality`
 - `skeleton.solve_contact.gap_band.step_failure`

@@ -252,7 +252,7 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | P:U5j, corner guards unfuzzed | **No defect shown**: untested territory, for node 14's fuzzing |
 | The intransitive arrival comparator (P:H3) | No wrong solve shown from it. DIFF-24 rules the sort |
 | P:U6, U7, merge and decomposition | Removed by DIFF-02; both confirmed *[M]* |
-| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact door's decision 10; the ten were not rerun)* |
+| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact check's decision 10; the ten were not rerun)* |
 | P:U8, coincident points | Removed by DIFF-66: DIFF-03's rule does not catch them *[M]* |
 | P:U9, the unvalidated floor | Removed by DIFF-04 |
 | P:U12, absolute parcel area | Removed by DIFF-08 |
