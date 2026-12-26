@@ -94,7 +94,8 @@ enum class outline_predicate {
    and the first crossing ends the walk.
 4. **Any crossing on the loop makes it `ambivalent_winding_order`**, over every other reading, because a cure for a pinch
    would not solve a loop that crosses.
-5. **With no crossing, any contact with no area or a pinch makes it `outline_touches_itself`.**
+5. **With no crossing, any contact that reads no area or a pinch makes it `outline_touches_itself`**, and each is read
+   only at exact contact or past it (SSC.D606, SSC.D607).
 6. **With every contact opposite or short, `find_contact_refusal` is empty and the outline is solved.** The first contact alone
    cannot decide: on 300 loops with one contact of each kind, 159 meet the separating one first, and 83 of those fail on
    upstream *(measured)*.
@@ -107,7 +108,9 @@ enum class outline_predicate {
 9. **Otherwise the contact splits the ring into two sub-rings, each a run of the ring's vertices followed by the contact
    point**: vertices `i + 1` to `j`, and vertices `j + 1` to `i`, cyclically, with any coincident vertex kept.
 10. **A sub-ring has no area where `is_degenerate_ring` holds of it or its perimeter is zero**, the outline rule's own
-    test, and the contact reads no area. The zero perimeter keeps repeated vertices at a zero noise floor refused, whose
+    test. The contact then reads no area where the pair's two edges share a point, and short where they share none, so
+    an open feature is attempted however thin (SSC.D607). The zero perimeter keeps repeated vertices at a zero noise
+    floor refused, whose
     run of coincident points has an area bar of zero: 54 of 54 such inputs *(measured)*.
 11. **Otherwise one `compute_signed_area` negative and the other positive reads opposite, and both of a sign is alike,
     which decisions 44 to 49 read as short or a pinch.**
@@ -156,7 +159,7 @@ enum class outline_predicate {
     winding has more than one reading; say which is meant." Its wording is patch (scope 74), and it carries no failing
     test, since no one result is correct (SSC.D583).
 22. **An inside pinch is `outline_touches_itself`, with [its issue](./ISSUE-inside-pinch-refused.md) and failing tests; a
-    spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind.
+    spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind at exact contact (SSC.D607).
 23. **`outline_without_area` stays a test of the whole ring, and runs first**: a crossing whose lobes' areas cancel exactly
     stays `outline_without_area` (SSC.D586), as (0,0) (-10,6) (-10,-4) (0,0) (10,5) (10,-5) does *(measured)*.
 24. **A crossing away from a contact stays `self_intersecting` (DIFF-02), as does one whose two branches run straight
@@ -165,8 +168,8 @@ enum class outline_predicate {
     (0,-10) (-10,-10) (-10,0) (0,0) (4,0) (4,4) (0,4) is `self_intersecting`, and a crossing slid off the vertex changes
     kind at about the floor *(measured)*. That boundary is candidate DIFF-74, for after parity.
 25. **A contact within the floor and not exact is still a contact, and what it means depends on its reading** (SSC.D588):
-    opposite is solved, alternation crosses, no area is refused, and alike is a pinch only at exact contact or past the
-    other branch (decisions 44 to 49). The refusal of a tip short of the wall, which SSC.D576 held, is withdrawn: upstream
+    opposite is solved, alternation crosses, and no area and alike are refused only at exact contact or past the
+    other branch (decisions 10 and 44 to 49, SSC.D607). The refusal of a tip short of the wall, which SSC.D576 held, is withdrawn: upstream
     is clean on 2,200 of 2,200 outside the band.
 26. **The rule reads winding relatively and alternation as a cyclic order, so it does not depend on the policy**: a
     reversed keyhole under `as_given` is solved, 200 of 200, and follows upstream to its step failure, and 200 of 200
@@ -300,7 +303,8 @@ enum class outline_predicate {
     pinch, and upstream is clean on every one (decision 43).
 51. **A crossing still reads within the floor, because nothing else can**: `find_first_crossing` forgives a crossing within
     the floor of an edge's end, and rays that alternate round a sub-floor neighbourhood mean the branches do cross inside
-    it, so the reading is a fact and not a tolerance. A sub-ring with no area also reads by its floor-scaled bar, unchanged.
+    it, so the reading is a fact and not a tolerance. That last claim is false (SSC.F190) and this decision is open. A
+    sub-ring's area still reads by its floor-scaled bar, and refuses only at exact contact (SSC.D607).
 52. **Two limits are stated, not cured.** Far from the origin the input has no exact contact to read: the notch tips translated
     by 1e6 read 134 touches and 66 solved of 200, by which side their coordinates fell. And at a gap equal to the floor, to
     within rounding, the contact test itself flips: a waist overlapping by 1.00 floors reads `outline_touches_itself` in 531

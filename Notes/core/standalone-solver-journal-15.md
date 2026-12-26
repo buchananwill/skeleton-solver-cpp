@@ -41,7 +41,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first is ruled (SSC.D606) and the second, no area, is asked.
+  first two are ruled (SSC.D606, SSC.D607), the third, where the cure and its tests live, is next on "nq", and the
+  fourth, approval, carries SSC.F190.
 
 ## 3. Operational manual
 
@@ -143,11 +144,12 @@ not re-measure. An answer can be as short as "4: as recommended".
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": **ruled, SSC.D606: exactly zero, with no bar.** How zero and the side are computed is owed before approval.
-  - "No area": (a) refuses only at exact contact, so a slit that does not touch is solved; (b) keep it and state the
-    loss. Recommend (a): 3,300 of the 4,400 open features measured under the floor are right and refused by (b), with no
-    charity (SSC.F188, SSC.F189). The other 1,100 are flat slots, whose end canonicalisation turns into a point,
-    changing the skeleton's topology with an informational note alone: whether that is acceptable is canonicalisation's
-    own question, for node 13, and the user's.
+  - "No area": **ruled, SSC.D607: it refuses only at exact contact.** Left with it, not ruled: canonicalisation turns a
+    flat slot's end under the floor into a point, changing topology with an informational note alone (SSC.F189), for
+    node 13 and the user.
+  - Crossing within the floor, new with SSC.F190, asked with the approval: (a) only a pair of edges that share a point
+    is touching, past or crossing, by one exact predicate in place of the sector test and decision 51; (b) keep decision
+    51 and state the rare false refusal. Recommend (a), measured before approval.
   - The two inside-pinch reds: (a) assert sanitise, then solve, as the cure is node 13's; (b) cure inside the solve,
     amending scope 66. Recommend (a).
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
@@ -420,6 +422,12 @@ not re-measure. An answer can be as short as "4: as recommended".
     results are wrong, which the backstop of SSC.D603 is to keep from being complete (SSC.F187).
   - It removes `exact_contact_bar` and supersedes that part of SSC.D591. The self-contact check's spec goes to
     `iterating` while §5 item 2's other parts are asked: its approval is the last of them.
+- **607. The user, 2026-12-26: "no area" refuses only at exact contact: a feature that is open, however thin, is
+  attempted, and a spike or slit of zero width stays refused.** The user's words: "Yes your wording made a conflation of
+  slit/slot/porch/spike later on. The slit produces exactly the \"cuts to the far wall\" effect. The slot also distorts,
+  but like the spike it mostly preserves the \"clean\" roof shape." and "A accepted."
+  - A was put with the flat slot's cliff as it is (SSC.F189): canonicalisation turning an end under the floor into a
+    point is its own question, for node 13 and the user, and this ruling does not accept or cure it.
 
 ## Findings
 
@@ -707,3 +715,17 @@ not re-measure. An answer can be as short as "4: as recommended".
     a different skeleton. The other 3,300 need no such charity.
   - The exact reference cannot judge exactly collinear walls, which it reads as a step of 1e-40: it differs from the
     correct skeleton on every outward spike here.
+- **F190. decision 51's claim that a crossing read within the floor is always a real crossing is false: one open outline
+  of 20,000 is refused as `ambivalent_winding_order`.** (the lead, testing the check's last rule that reads within the
+  floor after SSC.D607: 20,000 seeded outlines that are open by exact rationals, session 14's script of the check,
+  2026-12-26)
+  - (18.5939739896126,-13.64546727801352) (16.01632657087287,-19.335603617347616)
+    (18.52698611419409,-13.793340214836446) (16.985771160381073,-17.195516485074076)
+    (0.5162075226883499,22.602140849323284) (2.440426601475937,19.60324911176652) (35.894713334736984,6.835803615418745)
+    has no two walls that touch or cross, prepared or not, and its branches read as alternating at 5.9e-7.
+  - The other refusals left by SSC.D606 and SSC.D607: one outline that the 4-roundoff bar refused, and 18 whose gap
+    preparation itself closes, of which 17 fail upstream and say so. Where "zero" is computed thus decides a few cases:
+    it is owed before approval.
+  - For the approval, a candidate the lead has not decided: one exact predicate, do the two edges share a point, says
+    touching, past and crossing at once, and could replace decisions 47 to 49's sector test and 51's reading. The sector
+    test cannot say "open" for a slit, whose gap is outside.

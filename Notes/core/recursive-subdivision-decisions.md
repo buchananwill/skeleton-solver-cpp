@@ -319,7 +319,8 @@ struct solved_outcome
 33. **`region_failed`'s `input_refusal` holds the solve's refusal as it is**, including the library's own kinds, so a
     region upstream solves and this library refuses is visible as such (DIFF-02, DIFF-03, DIFF-66, DIFF-68; §5 question
     1, ruled by SSC.D576). A tree records whatever is still refused as `region_failed`, and after the
-    [self-contact check](./self-contact-check-decisions.md) that leaves a contact which does not separate the outside.
+    [self-contact check](./self-contact-check-decisions.md) that leaves a crossing, and a contact
+    that does not separate the outside only where it is exact or past (SSC.D606, SSC.D607).
 
 ### Numbers
 
