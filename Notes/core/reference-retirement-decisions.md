@@ -33,6 +33,10 @@ capabilities a replacement must cover, the defects that get issue notes, and wha
 Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled without type checking: 5,915 passed and
 8 failed, which are the five cases of `weighted-time-order` and three of `straight-bisector` *[M]*.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 **Documents**

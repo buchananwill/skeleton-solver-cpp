@@ -15,8 +15,8 @@ Each node gets its own decision spec before code is written. The order is an est
 It has two halves. **Nodes 1 to 12 reach parity:** the TypeScript is the frontier, and a differing bit is a porting bug
 unless registered, as an objective error of upstream's may be corrected before parity (SSC.D602).
 **Nodes 13 to 19 lead:** this repository is the frontier, and is hardened, packaged, released for vendoring and made
-faster. Node 18's measuring may start before parity (SSC.D415), and its changes follow the first release, node 17
-(SSC.D438).
+faster. Node 18 takes no action before node 12 exits (SSC.D624, in place of SSC.D415), and its changes follow the first
+release, node 17 (SSC.D438).
 
 1. **Foundation.** The two layers (`solver/`, vendorable alone, and `demo/`, which depends on it and never the reverse),
    CMake targets, presets, warnings, the self-guarding floating point, the test harness with known reds held by
@@ -117,16 +117,17 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
 18. **Performance** (SSC.D413). A baseline audit times the main sections of the library, and an operational analysis
     gives each timing an expected lower bound to compare it with. Four studies then propose: what determinism costs and
     what a weaker claim or a narrower domain could offer, refactors that take work out of hot loops, whether the layers
-    repeat calculations, and where code could vectorise, by the compiler or as ISPC kernels. Measuring starts before
-    parity on code that is production-ready and that no later node will change (SSC.D415). The changes leave TypeScript
+    repeat calculations, and where code could vectorise, by the compiler or as ISPC kernels. Nothing here starts before
+    node 12 exits (SSC.D624, in place of SSC.D415's early measuring). The changes leave TypeScript
     parity behind, because C++ has a different performance floor for algorithm design. They wait for node 17, which
     does not wait for this node (SSC.D438), and each is ruled before it is made.
     *Exit:* every section has a measured time beside its lower bound on clang and MSVC, every proposal of the four
     studies has a ruling, and every approved change has merged with its effect on output proved or recorded.
 
-19. **Bevy package** (SSC.D389, SSC.D589). A crate over `solver/` through the hand-written C interface, adopting and
-    widening the spike's crate, with a lint scope, a `dev.py` operation, a pinned Rust version and vendorable paths in
-    `build.rs`. Numbered last so that no citation moves; node 17 waits on it.
+19. **Bevy package** (SSC.D389, SSC.D589). A crate over `solver/` through the hand-written C interface, kept only if it
+    proves simple and workable by the test its spec states (SSC.D621), adopting and widening the spike's crate, with a
+    lint scope, a `dev.py` operation, a pinned Rust version and vendorable paths in `build.rs`. Numbered last so that no
+    citation moves; node 17 waits on it.
     *Exit:* a blank Bevy project consumes the package and, run headless in the local gate, gets the goldens' bits.
 
 ## Spikes
@@ -146,7 +147,9 @@ A spike answers a question and ships nothing. It is not a node: no node waits on
 
 ## State of the nodes
 
-As of 2026-12-26, journal 15: code is frozen (SSC.D596) and the questions in that journal's §5 wait on the user. "Complete"
+As of 2026-12-26, the close of journal 15: code was frozen for that session (SSC.D596), most of its questions are
+ruled (SSC.D613 to SSC.D629) and what is left is its §5. A node now closes on a Linux sweep, with `gate` for `main`
+alone (SSC.D617), and the Opus audit can wait until `main` (SSC.D616). "Complete"
 below means built and verified as its spec asked, and not that results are right: session 15 found grossly wrong skeletons
 returned as clean (SSC.F176). edec000..e34e6f7 has had no range audit and 81670de..e34e6f7 none on Opus (SSC.F180). The
 paragraph that follows is journal 14's.
@@ -178,17 +181,17 @@ so it cannot show nodes without one.
 | 5 | Numeric foundation | [numeric-foundation](./numeric-foundation-decisions.md) (completed) | Complete: bit for bit with upstream's vectors, the gate and `oracle check` passing. | Nothing. |
 | 6 | Boundary and public types | [boundary](./boundary-decisions.md) and [proof](./boundary-proof-decisions.md) (completed) | Complete: the gate and `oracle check` pass. | Nothing. |
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md), with [proof](./single-loop-proof-decisions.md), [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (all completed) | Known wrong and silent results: SSC.F176, SSC.F177. All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Complete. |
-| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (implementing) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). The second wave, H9 to H11, is merged and verified on Linux (SSC.D567, SSC.F170). No solve reaches either wave before H13. | The freeze of SSC.D596 and the audit of SSC.F180, then H12 and H13. E1 and E2 wait on the Linux oracle comparison (SSC.D528). |
+| 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (implementing) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). The second wave, H9 to H11, is merged and verified on Linux (SSC.D567, SSC.F170). No solve reaches either wave before H13. | The freeze's lifting and the porch correction ahead of it (SSC.D601), then H12 and H13, with no wait on the audit (SSC.D616). E1 and E2 wait on the Linux oracle comparison (SSC.D528). |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
-| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The freeze of SSC.D596. G4 also waits on journal 15 §5, items 3, 4 and 8. |
+| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The freeze's lifting. Its questions are ruled (SSC.D612, SSC.D613, SSC.D615, SSC.D619), and G4 follows the probe of SSC.F126. |
 | 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. | Node 10 to start, the self-contact check ahead of its code (approved, SSC.D611, and unbuilt), and node 8 to complete (SSC.D581). |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Node 12. |
 | 14 | Hardening | [sweep suite](./sweep-suite-decisions.md) (proposed), the sweep alone (SSC.D604) | Not started. The corpus's containment test lands ahead of it, with the porch correction (SSC.D605). | Node 12. |
-| 15 | Parcels | None | Not started. | Node 12. |
+| 15 | Parcels | None | Not started. | Node 12, and a patent search by the user, without which Parcels leave the MIT release (SSC.D622). |
 | 16 | Godot package | None | Not started. A probe follows wave 2 (SSC.D592). The probe loads an extension on this host's Godot (SSC.F169), which counts here; known provenance is confirmed by the user near release (SSC.D594). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
 | 17 | First release | None | Not started. | Nodes 13 to 16, and 19. |
-| 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (approved) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | Measuring the numeric and boundary code waits on no node, single-loop whole solves are timed provisionally after node 7, the rest follows nodes 7, 8, 10 and 11, and every change waits on node 17 (SSC.D442). |
+| 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (approved) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | Node 12's exit, for any action at all (SSC.D624), and node 17 for every change (SSC.D442). |
 | 19 | Bevy package | None | The spike's crate is on `feature/bevy-spike`, unmerged, and covers numeric and boundary (SSC.D389). Widening to the solve follows wave 2 (SSC.D592). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
 
 ## Units of the live nodes

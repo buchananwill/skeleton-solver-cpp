@@ -26,22 +26,24 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standalone-solver`.
+As measured on 2026-12-26 at the close of session 15. The session is wrapped: the user's answers are applied and what is
+left is §5.
+
 - **Branch:** `docs/session-15-consolidation`, cut from e34e6f7. It changes `Notes/` alone and is not merged.
-  `feature/standalone-solver` is unmoved. Nothing is pushed: origin's last fetched tip is 12fd808.
-- **Code is frozen** (SSC.D596).
+  `feature/standalone-solver` is unmoved at e34e6f7. Nothing is pushed: origin's last fetched tip is 12fd808. The bundle
+  and the push's commands are named in `build/bundles/session-15-push.md`.
+- **Code was frozen for this session** (SSC.D596), and no file outside `Notes/` changed. Every ruling of SSC.D601 to
+  SSC.D629 that needs code is therefore unbuilt, the extent's limit and the porch correction among them.
 - **Verified on Linux at e34e6f7, in a scratch clone, the logs read by the lead:** `check` 0 findings; `verify all`
   PASS, all six presets at 12,140 passed and exactly the manifest's 59 known reds by name; parity 849 equal and 1
   excused of 850, 357 awaiting; pictures PASS; `viewer check` PASS; `tooling` PASS, 826 tests with 92 skipped;
-  `agent-check` PASS. The records are copied to `Saved/evidence/session-15/verify/`. The sanitised parity run took about
-  20 minutes of its 30-minute limit.
+  `agent-check` PASS. The records are in `Saved/evidence/session-15/verify/`.
 - **Not run:** `gate`, Windows, ARM64, `oracle check`, and any Opus audit (SSC.F180).
 - **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177, SSC.F183,
-  SSC.F184 and SSC.F186 stand.
-- **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
-  "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
-  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is closed, its spec approved
-  (SSC.D606 to SSC.D611). Item 3 is ruled (SSC.D612) with one confirmation left. Item 4 is next, on "nq".
+  SSC.F184, SSC.F186 and SSC.F196 stand, and 26 of the green rows are ruled wrong (SSC.D612).
+- **What changed in how work closes:** a Linux sweep closes a node and the gate guards main alone (SSC.D617), the
+  three-unit audit trigger waits until main (SSC.D616), and node 18 waits for node 12 (SSC.D624).
+- **Probe evidence** is under `Saved/evidence/session-15/`, which no bundle carries.
 
 ## 3. Operational manual
 
@@ -93,141 +95,157 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **Upstream's core tests** run from packages/core with Jest's cache redirected, --coverage=false and --watchman=false,
   and take about 300 s. They have not been run in this workspace.
 - **A revision whose check fails on a sibling branch's names** lints with those headers copied in uncommitted.
+- **Closing a node:** a Linux `verify all` on its final commit, with `gate` and Opus for main (SSC.D616, SSC.D617).
+  CLAUDE.md and arc-lead say otherwise until §5's guidance is applied.
 
 ## 4. Next work
 
-The code freeze of SSC.D596 stands until the user lifts it.
+Session 16 opens with `journal.py open`, measures §2, and confirms with the user that the code freeze has lifted:
+SSC.D596 set it for session 15, and no word of the user's has lifted it.
 
-1. **The user's answers to §5, items 1 to 7,** then the notes that follow from them: each answer is a decision, and
-   every spec that states the changed rule is aligned in the same session.
-2. **The merge of `docs/session-15-consolidation` into the arc branch** on the user's reading, and their push from the
-   bundle (SSC.D597).
-3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
-   the read-only roster sweep.
-4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** by the collinear reading (SSC.D603, with
-   its cost in SSC.F186), the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests
-   that answer each cause of SSC.F183 separately, judged against that reading and with the band's porches among them, a
-   spec of the correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written
-   up for upstream to adopt. Then the 26 rows of SSC.F196 turned to the correct result as known reds, a red for the
-   porch's non-finite route (SSC.D612), and the failing tests of §5's other lead items.
-5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
-6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
-   found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
-   merge wait on it, and no verifier runs beside it.
-7. **The self-contact check's unit,** its spec approved (SSC.D611), when the freeze lifts and behind the porch
-   correction. Its merge waits on SSC.D528, and node 11's code follows it.
-8. **The rest of node 10, G4 to G13,** once §5 items 4 and 8 are ruled and item 3's confirmation is given.
-9. **Node 19, then 16, as yielding tracks** (SSC.D592), each from a narrow spec (§5 item 10).
-10. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the Opus audit and the user's agreement.
+1. **The user's push from the bundle, and the merge of `docs/session-15-consolidation` into the arc branch on their
+   word** (SSC.D597). Until then the rulings of session 15 are on that branch alone, so code work reads them there.
+2. **The porch correction first** (SSC.D601, SSC.D602): by the collinear reading (SSC.D603, with its cost in SSC.F186),
+   the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests that answer each cause
+   of SSC.F183 separately with the band's porches among them, a spec of the correction for the user, the fix as DIFF-75
+   with its excusals named case by case, and the finding written up for upstream.
+3. **The reds and the guidance owed when the freeze lifts** (§5, the lead's list).
+4. **The accepted extent, 2^-256 to 2^256** (SSC.D613): a small unit of its own.
+5. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. E1, E2 and
+   the self-contact check's merge wait on it, and no verifier runs beside it.
+6. **The self-contact check's unit** (SSC.D611), behind the porch correction. Its merge waits on SSC.D528, and node 11's
+   code follows it.
+7. **Node 8's third wave: H12, then H13, with H14 straight after.** It no longer waits on an audit (SSC.D616). H15 adds
+   the 43rd cell's red (SSC.D618).
+8. **The rest of node 10, G4 to G13,** after the probe of SSC.F126 (SSC.D619).
+9. **Node 19, then 16, as yielding tracks** (SSC.D592), each from a narrow spec once the user's intent is known (§5,
+   B10's remainder).
+10. **Nothing on node 18 before node 12 exits** (SSC.D624).
+11. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the Opus audit and the user's agreement.
 
 ## 5. Open items
 
-Rewritten whole in session 15, from five audits over the notes and checks of their main claims against the tree. It
-replaces the 43 items carried from session 14. Items 1 to 20 are questions for the user, ranked by when they start to
-block. Each gives options and the lead's recommendation, and none is decided. "The audit" marks a figure the lead did
-not re-measure. An answer can be as short as "4: as recommended".
+Rewritten whole at the close of session 15, after the user's answers (SSC.D613 to SSC.D629). A label such as "was B11"
+is the group and number the item had at commit cbf72a0, which is how the user's answers cite it. Closed and not repeated
+here: A2, A3, A4, B8, B9, C16, C17, C19 and C20, and the ruled parts of the others. Where the user's answer did not
+close an item, their text is copied under it. Items 1 to 12 hold what is still open, each saying what was ruled beside
+it.
 
-**A. Before any code resumes**
+**A. For the user, before or early in the code work**
 
-1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
-   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). **Ruled: SSC.D601 for its priority, and SSC.D602 for
-   its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182 to
-   SSC.F184), and the guard of SSC.F181 is withdrawn as a safety net. **Ruled, SSC.D603: the collinear reading within
-   the floor, with a result that is neither never complete, held as the user's "I think I agree" until the correction's
-   spec.** Its cost, learned afterwards and put to the user: 1,217 of 4,000 measured results change though valid today,
-   and 89 of the 186 proved silent failures lie beyond the floor, where it says nothing (SSC.F186). What the backstop
-   tests also returns to the user: a proved error, or no nearby input with that skeleton, and never a mismatch with two
-   references. The containment test lands with the correction (SSC.D604, SSC.D605). What is left of this item follows.
-   With it: is a causality violation still "informational" in the demo, and does it become blocking after parity?
-   Recommend no to both: blocking would refuse right skeletons (SSC.F188), and what blocks is a proved error (SSC.F186).
-   The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
-2. **The self-contact check: ruled whole, and its spec approved** (SSC.D606 to SSC.D608, SSC.D610, SSC.D611). It is
-   unbuilt and waits on the freeze and SSC.D528. Two things found on the way moved to their nodes' items:
-   canonicalisation's flat slot to item 13, the pair scan as a kernel to item 14. Holed input keeps the floor's contact
-   rule until parity, as the approved decision 28 says.
-3. **Green tests on defects, and non-finite public values: ruled, SSC.D612.** No test is green on a defect, and the
-   user's earlier rulings on non-finite values stand as made. 26 rows turn red when the freeze lifts (SSC.F196). **Left
-   of it, one confirmation:** does SSC.D258's "no public output double is NaN or infinite" reach the three measures that
-   SSC.D345 lets check nothing, on an overflow or a non-finite argument, and the conversions that check nothing? (a) No:
-   scope 47 names them as arithmetic on what they are given, outside it. (b) Yes: each gains a way to refuse.
-   **Recommend (a)**, as SSC.D345's reason was the cost of handling a refusal. An empty span's scale is no such case, as
-   it can return 1.
-4. **What happens at extreme scale?** (SSC.F173) It blocks node 10's G4 and G5. Since found: the porch at 2^1010 is
-   complete with a node at infinity and NaN magnitudes, so the solve itself is in the question and not the layers after
-   it alone (SSC.F196). (a) Reproduce upstream with notes and reds. (b) Geometry refuses outside a proven extent, as a
-   deviation. (c) Compute in unit space now, adopting DIFF-17. (d) Narrow the extent the solve accepts. **Recommend (b)
-   for Geometry, (a) for the causality check, and (c) at node 12.**
-5. **Which audit is owed, and when?** (SSC.F180) (a) The user runs Opus over 81670de..e34e6f7 during the freeze, as it
-   reads only. (b) A range audit of edec000..e34e6f7 here before H12, and Opus before `main`. (c) Waive the three-unit
-   trigger until `main`. **Recommend (a).**
-6. **When is the Windows gate run, and what closes a node now?** Verification 5 says every node and every merge passes
-   `gate`, and SSC.D513 and D514 integrate on Linux. (a) Gate this session's bundle during the freeze. A node merges on
-   a Linux sweep and reads `completed` only after a Windows gate. (b) A Linux sweep closes a node and `gate` guards
-   `main` alone. **Recommend (a), and verification 5 reworded to say it.** It blocks node 1's exit and node 8's close.
-7. **Node 8's bad holed cells are at least 43, not 42** (SSC.F177). (a) The silent cell gets its own note and a red at
-   H15. (b) It joins the planned jitter note. **Recommend (a), and that node 8's two promised notes and its
-   literal-input reds need not wait for the export.** With it, retirement 22's holed guard blind spot "has no input on
-   record": this cell is one.
+1. **What is left of A1, not answered.** Is a causality violation still "informational" in the demo, and does it become
+   blocking after parity? Recommend no to both: blocking would refuse right skeletons (SSC.F188), and what blocks is a
+   proved error (SSC.F186). The collinear reading of SSC.D603 is confirmed in the correction's spec, which the user
+   approves. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+2. **The audit's trigger at a node's completion (was A5).** The user's text: "A5: C: or earlier as my schedule allows
+   (can't promise anything though)." That waived the three-unit trigger until main (SSC.D616). The arc-lead skill also
+   triggers Opus when a node completes, which would hold node 8's close. Recommend that it waits until main too.
+3. **Node 1's own exit (was A6).** The user's text: "A6: B, same reason as A5." A Linux sweep now closes a node
+   (SSC.D617), and node 1's roadmap exit is itself a gate from a fresh clone. Recommend node 1 completes with the gate
+   before main, and blocks nothing until then.
+4. **The rider on node 8's 43rd cell (was A7).** The user's text: "A7: a". Option (a) is applied (SSC.D618). Not
+   answered: node 8's two promised notes and its literal-input reds need not wait for the export (recommend so), and
+   whether retirement 22's "no input on record" for the holed guard's blind spot is corrected to cite this cell
+   (recommend so, once H13 shows it).
 
 **B. Before the node named starts**
 
-8. **Node 10: three confirmations.** An unbounded `max_offset` is absent, which was a "lean" whose explanation SSC.F119
-   corrected afterwards (SSC.D300): recommend confirm. Quantities stay without opt-in arithmetic, the ruling that
-   SSC.D267 deferred until measurements that have since run: recommend bare through node 12. Whether an infinite arrival
-   can share a moment with a finite one (SSC.F126) was never settled: recommend a probe before G4.
-9. **Node 11: four points outside its six ruled questions.** The 1% excusal can hide false refusals with their subtrees:
-   recommend named excusals, expected none. Proof 27 lets the lead shrink the ARM64 exit: recommend any reduction
-   returns to the user. `depends_on` makes it wait for node 10's completion where decision 39 lets work start earlier,
-   and omits the self-contact check: recommend decision 39 governs. Its demo defers tints, picking and inspection:
-   recommend accept. The proof carries upstream's open question of the drift bound's space with no owner: recommend
-   node 14.
-10. **Nodes 16 and 19.** The scope still forbids Bevy and a C binding, against SSC.D389 and D589: recommend amend §1,
-    decision 53 and §3. The C interface was approved "only if it proves simple and workable" and is now stated flatly:
-    recommend node 19's spec states the test and returns. The roadmap wants a spec before code and both tracks have
-    none: recommend a narrow spec each. The user's intent is needed first on engine and Rust versions, platforms, names,
-    where each is published and whether Godot carries Parcels.
-11. **Node 12, the parity milestone.** Eleven register candidates and DIFF-11 expire with no node to rule them:
-    recommend node 12's spec disposes of each. CAP-19's waiver ends at node 12 though node 17 needs every capability:
-    recommend extend it through the release. CAP-04 is marked delivered and is partly private: recommend add node 13.
-    DIFF-20 and 21 say "as upstream" for what the library does not have: recommend "not offered, held". Scope 21's list
-    omits four deviations: recommend the register is the list and each new or wider deviation is the user's. Nothing
-    holds a known-wrong case's bits after parity: recommend goldens that are no tests. The milestone's evidence and host
-    need the user's word.
-12. **Node 15: parcel-method patents** have been unsearched since session 1, with no owner (SSC.F179). (a) The user
-    commissions or does a search before its spec. (b) The user accepts the risk in writing. (c) Parcels leave the MIT
-    release. **Recommend (a).** The licence and source of log, sin and cos are checked with it.
-13. **Nodes 13, 14 and 17: intent and order.** Node 13: whether canonicalisation may turn a flat slot's end under the
-    floor into a point, changing topology with an informational note alone (SSC.F189); the composed sanitise-and-solve
-    call (SSC.D608); the fill rule's default, and the shape of the opt-in two-lobe policy. Node 14: the ten questions of
-    sweep-suite-decisions.md §5, the fuzz budget among them (SSC.D604), which reds must be cured, and that it waits on
-    13 and fuzzes Parcels. Node 17: where it publishes, and what "solved" means for Geometry, trees and Parcels under
-    the versioning promise, and a pre-release constant, as `version.h`'s numbers alone read 0.1.0-dev as 0.1.0.
-    Recommend each is asked before its spec writer starts.
-14. **Node 18.** The self-contact check's pair scan is a candidate kernel, to price beside culling by bounding box and
-    beside the solve it precedes (SSC.D611, SSC.F195). Its harness predates Linux: recommend build and bound here, and
-    cite figures from Windows. The boundary "may be timed now" though the self-contact check will change it: recommend
-    after the check. `docs/benchmark-spec` holds kernel definitions and query settings that the approved specs lost:
-    recommend amend them in, then retire the branch.
+5. **Nodes 16 and 19: the user's intent (was B10).** The user's text: "B10: REC", applied as SSC.D621. Still needed
+   before their specs: engine and Rust versions, platforms, names, where each is published and whether Godot carries
+   Parcels.
+6. **Node 12, the parity milestone.** Eleven register candidates and DIFF-11 expire with no node to rule them: recommend
+   node 12's spec disposes of each. CAP-19's waiver ends at node 12 though node 17 needs every capability: recommend
+   extend it through the release. CAP-04 is marked delivered and is partly private: recommend add node 13. DIFF-20 and
+   21 say "as upstream" for what the library does not have: recommend "not offered, held". Scope 21's list omits four
+   deviations: recommend the register is the list and each new or wider deviation is the user's. Nothing holds a
+   known-wrong case's bits after parity: recommend goldens that are no tests. The milestone's evidence and host need the
+   user's word.
+  - The item was B11, and the user's text is: "B11: 'Nothing holds a known-wrong case's bits after parity: recommend
+    goldens that are no tests.' what does this mean?"
+  - The answer: a golden is a saved output that a run is compared with bit for bit. A known defect's test asserts the
+    correct result, so it is red whatever wrong answer comes back. Today the parity check is what notices when that
+    wrong answer changes. From node 12 parity is a report and gates nothing (scope 50), so a change could make a wrong
+    answer worse and the test would be just as red.
+  - "Goldens that are no tests" saves those known-wrong outputs and compares them in a check of its own, as parity is
+    kept today: it says "this changed, review it", it never says "this is correct", and it never counts as a passing
+    test (SSC.D76).
+7. **Node 15, parcel patents (was B12): the search, and how far the exit hatch reaches.** The user's text: "B12: can
+   attempt (a) outside this workspace, but otherwise (c) would be the exit hatch. From memory, the parcels were derived
+   from a published white-paper's ideas. Not sure how that affects "patent risk"." Ruled as SSC.D622.
+  - The answer: publication does not remove patent risk. A paper licenses no patent on its method, and is prior art
+    against later filings alone. The search starts from Vanegas et al., Procedural Generation of Parcels in Urban
+    Modeling (Eurographics 2012), its authors and their institutions, around and before that date (SSC.F199). This is no
+    legal advice.
+  - New, and the user's to weigh: upstream calls strip decomposition step one of that method, and node 10 ports it.
+    Removing Parcels alone may not be the whole exit, so the search should cover strips. The licence and source of log,
+    sin and cos are checked with it.
+8. **Nodes 13, 14 and 17: intent and order (was B13).** The user's text: "B13: this has several questions. 'whether
+   canonicalisation may turn a flat slot's end under the floor into a point' - should be a no, because the
+   investigations this session showed that cause non-trivial distortion to the topology. Agree? Propose mechanism to
+   guard? The rest of it doesn't need an answer today."
+  - Agreed, and the no is recorded (SSC.D623). The proposed guard (SSC.F198): canonicalisation keeps a vertex where it
+    and a neighbour are both reflex and their turns together exceed 45 degrees, since removing it would merge two inward
+    corners into a sharper one. As tried, it restores the flat and bevelled slot and leaves the porch and
+    collinear-noise shapes unchanged. It changes 77 of 850 corpus cases, unjudged, so it needs a spec that settles the
+    bar, finer rounded ends, and whether it lands before parity as a registered deviation.
+  - Node 13, still open: the composed sanitise-and-solve call (SSC.D608), the fill rule's default, and the shape of the
+    opt-in two-lobe policy.
+  - Node 14, still open: the ten questions of sweep-suite-decisions.md §5, the fuzz budget among them (SSC.D604), which
+    reds must be cured, and that it waits on 13 and fuzzes Parcels.
+  - Node 17, still open: where it publishes, what "solved" means for Geometry, trees and Parcels under the versioning
+    promise, and a pre-release constant, as `version.h`'s numbers alone read 0.1.0-dev as 0.1.0. Recommend each is asked
+    before its spec writer starts.
+9. **Node 18.** The self-contact check's pair scan is a candidate kernel, to price beside culling by bounding box and
+   beside the solve it precedes (SSC.D611, SSC.F195). Its harness predates Linux: recommend build and bound here, and
+   cite figures from Windows. The boundary "may be timed now" though the self-contact check will change it: recommend
+   after the check. `docs/benchmark-spec` holds kernel definitions and query settings that the approved specs lost:
+   recommend amend them in, then retire the branch.
+  - The item was B14, and the user's text is: "B14: Take no action before node 12 exits." Nothing above is done or asked
+    again until then (SSC.D624).
 
-**C. Rulings that block nothing yet**
+**C. Blocking nothing yet**
 
-15. **Work the user ordered that fell out of the handovers** (SSC.F179). Recommended for each: the long-solve warning
+10. **Work the user ordered that fell out of the handovers** (SSC.F179). Recommended for each: the long-solve warning
     goes to the UI clean-up session, on node 18's table; that session returns to next work after node 8; the roster
     sweep runs as a read-only listing, which the freeze allows; provisional solve timing parks until H15; the lint cache
-    is the user's to schedule or withdraw; serial presets are accepted until someone measures.
-16. **The 2^20 bound was kept on a quadratic cost and the solve is cubic** (SSC.F178, SSC.D218). (a) Keep it and
-    document the solve's cost. (b) Also offer an estimate function, the question SSC.D221 left open. (c) Lower it.
-    **Recommend (a), and (b) decided on node 18's table.**
-17. **Lead readings that were made standing without the user's word.** SSC.D535's "path of least resistance" as a test
-    for every choice, which ruled out three safety findings in SSC.D537: recommend confine it to the data question it
-    answered. SSC.D580's weight on regenerable data: recommend confirm. SSC.D491's admission of 20 silent reds:
-    recommend confirm, with the four that lose area given priority. SSC.D505's exception that a gap no test can reach
-    needs a note and no red: recommend confirm.
-18. **The vision omits the user's pillars** (SSC.D249): performance, maintainability and reliability, with determinism
-    and the sanitiser. Recommend the lead drafts lines for the user's word, as in SSC.D402, among them the user's
-    message of SSC.D608: the solver solves or says why not, as lightly as possible, with the sanitiser offered beside
-    it.
-19. **Guidance wording, drafted and held by the freeze.** Recommend approving each to apply when it lifts:
+    is the user's to schedule or withdraw; serial presets are accepted until someone measures. The item was C15 and was
+    not answered. What it puts on node 18's table now waits on node 12 (SSC.D624).
+11. **The vision's pillars, drafted for the user's word (was C18).** The user's text: "C18: REC" (SSC.D627). Proposed,
+    the tagline first and the rest under "Where this should arrive":
+  - "A Straight Skeleton solver that holds the universe measured in Planck-lengths."
+  - "**It is robust enough for real-time use.** It serves games and architectural drafting, over every size such work
+    can have, and states the range it accepts."
+  - "**It solves, or says why it won't, as lightly as possible.** A caller may accept a refusal, adopt the sanitiser
+    offered beside the solve, or clean the input their own way."
+  - "**It balances three pillars: performance, maintainability and reliability.** Reliability includes determinism: the
+    same version, input and options give the same bits on every supported platform."
+  - The tagline is a claim about range, which is true once SSC.D613 is built. It is none about resolution, which stays
+    relative to a shape's size. Whether README carries it too is the user's word.
+12. **Guidance that this session's rulings make stale, drafted and not yet approved.** Recommend each is applied with
+    the approved wording of C19.
+  - CLAUDE.md's `gate` row, for "a node is verified as a body by it, and": "a node closes on a Linux `verify all`
+    (SSC.D617), and `gate` guards `main` alone:"
+  - arc-lead's Opus triggers, for "when three work units have completed since the last audit": waived until main for
+    this arc (SSC.D616), and item 2's answer for a node's completion.
+  - standing-cpp-team's tier text of verification 14 takes SSC.D617's wording.
+
+**For the user to do, with no decision in it**
+
+13. **Push from this session's bundle** (SSC.D597). It carries the arc and this session's notes. The side-branch backup
+    beside it holds `feature/bevy-spike` (node 19's start), `feature/viewer-spike` and `docs/benchmark-spec`, and need
+    not be pushed.
+14. **Keep what no bundle carries:** `Saved/evidence/`, the session 14 reports and logs under `Saved/worktrees/*/Saved/`
+    and `Saved/retired-worktrees/`, the log of the owed gate, as the last one's was deleted (SSC.D511), and the original
+    paper, which is not in this workspace: confirm that the Windows checkout still has it.
+15. **Later:** the host build tool's ISPC behaviour in the user's own words (SSC.D435); libpfm in WSL (SSC.D433); Godot
+    of known provenance near release (SSC.D594). Housekeeping on the Windows machine: SSC.D65's LLVM backup and winget
+    pin, and SSC.D511's fresh-proof clone.
+16. **As their schedule allows:** Opus over 81670de to the head, and the Windows gate. Both are required before main and
+    neither blocks work here (SSC.D616, SSC.D617).
+
+**For the lead when the freeze lifts**
+
+17. **Apply the guidance approved in SSC.D628,** as drafted:
   - README's status, which a push publishes as false today: "**Status: pre-release, 0.1.0-dev.** Single-loop solves
     match the TypeScript and share its known defects: a complete result can be wrong. Holes are not yet solved." Its
     package line: "Godot and Bevy packages are planned under `bindings/`".
@@ -243,57 +261,42 @@ not re-measure. An answer can be as short as "4: as recommended".
   - SSC.D145 bans file-local types and about 50 exist: recommend allow them, as lint now catches duplicates.
   - No Python style skill, and no linter for the oracle's JavaScript: recommend neither. `agent-check`'s two parsers:
     recommend an agreement test. `/utf-8` for MSVC: recommend add with the gate's repairs.
-20. **Small acknowledgements, one word each.**
-  - Node 4's 21 holed pictures show refused solves until H13: recommend accept.
-  - Node 9's exit 13 was met by a different run than it states: recommend the three typed commands in the gate's clone.
-  - Completed specs of nodes 2, 6 and 7 already describe the unbuilt self-contact check: recommend mark them unbuilt.
-  - The demo's save can overwrite another writer's file (SSC.D343), and its other limits (Windows 10 1903, the fill cap,
-    off-canvas picking, untested panels, a leftover `.saving`) are the lead's: recommend acknowledge, with the save
-    added to its note.
-  - The split-spellings gap: recommend no test.
-  - The fast hypotenuse: recommend SSC.D442 governs and it waits for node 18. The two switch-to-table candidates:
-    recommend with the next unit in either file.
-  - Node 7's spent plan, which the schema deletes and SSC.D511 tracked: recommend delete. The seam report: recommend
-    archive.
-
-**For the user to do, with no decision in it**
-
-21. **Push from this session's bundle** (SSC.D597). It carries the arc and this session's notes. The side-branch backup
-    beside it holds `feature/bevy-spike` (node 19's start), `feature/viewer-spike` and `docs/benchmark-spec`, and need
-    not be pushed.
-22. **Keep what no bundle carries:** `Saved/evidence/`, the session 14 reports and logs under `Saved/worktrees/*/Saved/`
-    and `Saved/retired-worktrees/`, the log of the owed gate, as the last one's was deleted (SSC.D511), and the original
-    paper, which is not in this workspace: confirm that the Windows checkout still has it.
-23. **Later:** the host build tool's ISPC behaviour in the user's own words (SSC.D435); libpfm in WSL (SSC.D433); Godot
-    of known provenance near release (SSC.D594). Housekeeping on the Windows machine: SSC.D65's LLVM backup and winget
-    pin, and SSC.D511's fresh-proof clone.
-
-**For the lead when the freeze lifts**
-
-24. Failing tests for the three new issue notes and for whatever items 1 to 4 and 7 rule, before feature work.
-25. H13's four promises: the frame check's class and its wording (SSC.D534), `several_rings`' sentence (SSC.D559), scan
+18. **Failing tests before feature work:** the 26 rows of SSC.F196 turned to the correct result (SSC.D612), the three
+    issue notes of this session, and the rows at both limits of SSC.D613, holed input and Geometry included.
+19. **Build SSC.D613's limit** with its changelog line, its register rows' `diff_68` tests and the boundary rows that
+    become refusals. A comment in geometry_measures.h says an empty span's scale is +infinity and goes with that row's
+    cure.
+20. **Reopened by SSC.D626:** safety F3, F7 and F12 of SSC.D537. The four silent cells that lose area come first among
+    SSC.D491's reds.
+21. **From SSC.D629:** node 9's exit 13 by its three typed commands in the gate's clone, the two switch-to-table
+    candidates with the next unit in either file, and the split-spellings note deleted with the two test comments that
+    cite it.
+22. **sweep-suite-decisions.md decision 25 is stale:** its `within_floor` row predates SSC.D610 and SSC.D613, under
+    which only a shared point is a contact and an extent outside the limit is a named refusal. Fix it before the spec
+    goes to the user.
+23. H13's four promises: the frame check's class and its wording (SSC.D534), `several_rings`' sentence (SSC.D559), scan
     2072's `complete` false, the guard-order row. H12's row of SSC.D573.
-26. Changelog lines owed with their units: the self-contact check's, SSC.D372's on `malformed_result`, each geometry
+24. Changelog lines owed with their units: the self-contact check's, SSC.D372's on `malformed_result`, each geometry
     header's, and the removal of "Holes are not yet solved".
-27. The `atan2` vectors miss the band 2^-29 to 2^-27 that SSC.D268 asked for: add it at the next export.
-28. The public pun check exempts every pair of doubles, wider than scope 68's three exemptions: narrow it or record the
+25. The `atan2` vectors miss the band 2^-29 to 2^-27 that SSC.D268 asked for: add it at the next export.
+26. The public pun check exempts every pair of doubles, wider than scope 68's three exemptions: narrow it or record the
     limit.
-29. The smoke's includes-every-source rule exists twice (SSC.F78). Lint catches a duplicate type and not a duplicate
+27. The smoke's includes-every-source rule exists twice (SSC.F78). Lint catches a duplicate type and not a duplicate
     function (SSC.F157). `tooling` is unprofiled (SSC.F97).
-30. Demo: `get_shown_graph` has no production caller; `solve_deadline` is spelled twice; the `replace_session` pun check
+28. Demo: `get_shown_graph` has no production caller; `solve_deadline` is spelled twice; the `replace_session` pun check
     is partly empty (SSC.D475); rings still use `AddCircle`; the six buttons are unclicked and the double-click row uses
     real time; the known-defect label row can now be closed.
-31. Node 16's list: a `dev.py` operation, a preset, a lock entry, hidden exports, no RPATH and the licence notice. Node
+29. Node 16's list: a `dev.py` operation, a preset, a lock entry, hidden exports, no RPATH and the licence notice. Node
     17's guide: the notices a binary owes, which the Godot and Bevy packages owe too, a new thread's rounding mode
     (SSC.F96), the cost at the bound and the replay for a version bump (SSC.D49).
-32. The source-of-logic wording in the standing texts is node 12's (SSC.F34). Node 11 writes the root-floor note and
+30. The source-of-logic wording in the standing texts is node 12's (SSC.F34). Node 11 writes the root-floor note and
     node 10's G12 the medoid note.
-33. Spec tidying that this session proposed and did not apply, as none misleads an implementer: lint's roster of the two
+31. Spec tidying that this session proposed and did not apply, as none misleads an implementer: lint's roster of the two
     checks of SSC.D473, the amendments interactive-demo 54 promised to scope, lint and foundation, verification's Linux
     closing presets, DIFF-16's corrected figures, the pin in the single-loop and geometry specs' headers, scope 5's
-    `atan2` notice, and the register's and recursion's wording of SSC.D588, which follows item 2.
-34. Session 8's lint candidates (SSC.D173) left the lists with no ruling and are optional.
-35. Retire the ten spent worktrees only after their `Saved/` is copied out (SSC.D265).
+    `atan2` notice, and the register's and recursion's wording of SSC.D588, which follows SSC.D611.
+32. Session 8's lint candidates (SSC.D173) left the lists with no ruling and are optional.
+33. Retire the ten spent worktrees only after their `Saved/` is copied out (SSC.D265).
 
 ## Decisions
 
@@ -469,6 +472,114 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Left to the user, as two of their rulings may meet there: whether SSC.D258 reaches the three measures that SSC.D345
     lets check nothing, and the conversions that check nothing.
   - No test changes under the freeze (SSC.D596). The rows turn red when it lifts, with parity held apart (SSC.D76).
+  - **AMENDED by decision SSC.D613:** The confirmation left to the user is closed: the accepted extent makes the
+    measures' overflow unreachable from accepted input, and they go on checking nothing.
+- **613. The user, 2026-12-26: The solve accepts a longest side from 2^-256 to 2^256, one limit everywhere, and refuses
+  any other extent as extent_out_of_range.**
+  - The user's words: "A accepted." Their reason, said before it: "the underlying purpose of this library is a
+    robust-_enough_ (that word obviously loaded), **real-time** solver, such as would be useful in a game or
+    architectural drafting application. No one is building houses or parcelling up cities that exceed the size of the
+    visible universe."
+  - A accepted, as put: DIFF-68 widens, SSC.D147's limit tightens with its kind and order kept, and recursion shares the
+    limit in place of SSC.D577's 2^500. A zero side stays DIFF-66's.
+  - The confirmation left by SSC.D612 is closed: the measures and conversions check nothing (SSC.D345), and a direct
+    call with values outside the limit is outside their contract (SSC.F197).
+  - Built after the freeze, with rows at both limits for holed input and for node 10's layer, which SSC.F197 did not
+    measure.
+- **614. The user, 2026-12-26: The library has a tagline, "A Straight Skeleton solver that holds the universe measured
+  in Planck-lengths.", and session 15 wraps on the user's answers.**
+  - The user's words: "New tagline just dropped for the library: "A Straight Skeleton solver that holds the universe
+    measured in Planck-lengths." I've read ahead in your journal, as we need to wrap this session now. Here are most of
+    the rulings, with some questions. Where my response closes your open question, apply that. Where it doesn't copy in
+    my text for reference, and leave it there. I am out of time today. The next session can pick up anything else still
+    open, if/when needed."
+  - "REC" in those answers is the user's "I take your recommendation". A label such as A4 or C20 is that item's group
+    and number in section 5 as it stood at commit cbf72a0.
+  - Not answered: item C15, and the parts of other items that section 5 still lists.
+- **615. The user, 2026-12-26: A4, extreme scale, as recommended: Geometry refuses outside the proven extent, the
+  causality check follows upstream, and node 12 moves to unit space by adopting DIFF-17.**
+  - The user's words: "A4 : REC, though I'm interested in the detail on why a AND b?"
+  - Why both: they were for two layers. The causality diagnostic is built, informational and held to upstream's bits, so
+    changing it before parity costs parity and cures no skeleton. Geometry is unwritten, hands wrong values straight to
+    the caller and already returns refusals, so refusing there is cheap and honest.
+  - Since SSC.D613 the two rarely meet: the solve refuses the scales at which either failed. The proven extent is
+    SSC.D613's limit, and Geometry's own refusal matters for a hand-built graph alone. Node 10's G4 is no longer held by
+    this item.
+- **616. The user, 2026-12-26: A5, the audit: (c), the three-unit trigger is waived until main, and the user runs Opus
+  earlier if their schedule allows.**
+  - The user's words: "A5: C: or earlier as my schedule allows (can't promise anything though)."
+  - H12 does not wait for the audit of 81670de..e34e6f7 (SSC.F180). A merge to main still waits on Opus over every
+    commit since 81670de.
+  - The option waived the three-unit trigger and named no other. The trigger at a node's completion is left open in
+    section 5 and is not read as waived.
+- **617. The user, 2026-12-26: A6, the gate: (b), a Linux sweep closes a node, and the Windows gate guards main alone.**
+  - The user's words: "A6: B, same reason as A5."
+  - The sweep is read as verify all on the Linux workspace on the node's final commit, beside any oracle check its spec
+    names. The specs of unfinished nodes that exited on gate are aligned.
+  - Node 1's roadmap exit is itself a gate run from a fresh clone. The lead does not rewrite that exit: it is left open
+    in section 5.
+- **618. The user, 2026-12-26: A7, node 8's 43rd bad cell: (a), it gets its own note and a red at H15.**
+  - The user's words: "A7: a". The option alone is applied. The recommendation's rider, that the two promised notes and
+    the literal-input reds need not wait for the export, was not answered and stays open.
+- **619. The user, 2026-12-26: B8, node 10's three confirmations, as recommended.**
+  - The user's words: "B8: REC".
+  - An unbounded max_offset is absent (SSC.D300 confirmed), quantities stay bare through node 12 (SSC.D267), and a probe
+    before G4 settles whether an infinite arrival can share a moment with a finite one (SSC.F126).
+- **620. The user, 2026-12-26: B9, node 11's four points, as recommended.**
+  - The user's words: "B9: REC".
+  - An excused node is a named excusal, expected none, with no allowance of 1%. Any reduction of the ARM64 exit returns
+    to the user. Decision 39 governs what waits, the self-contact check included, over the depends_on edge. The demos'
+    deferral of tints, picking and inspection is accepted. The drift bound's space is node 14's.
+- **621. The user, 2026-12-26: B10, nodes 16 and 19, as recommended.**
+  - The user's words: "B10: REC".
+  - The scope admits the Bevy package and its C interface, node 19's spec states the test of "simple and workable" and
+    returns to the user, and each track gets a narrow spec before code.
+  - Versions, platforms, names, publication and whether Godot carries Parcels are the user's intent, still unasked.
+- **622. The user, 2026-12-26: B12, parcel patents: the user may attempt the search outside this workspace, and
+  otherwise Parcels leave the MIT release.**
+  - The user's words: "B12: can attempt (a) outside this workspace, but otherwise (c) would be the exit hatch. From
+    memory, the parcels were derived from a published white-paper's ideas. Not sure how that affects "patent risk"."
+  - The answer to the question, with the paper and the reach into node 10's strips, is SSC.F199's. Node 15's spec waits
+    on the search or the exit.
+- **623. The user, 2026-12-26: B13, node 13: canonicalisation should not turn a flat slot's end under the floor into a
+  point.**
+  - The user's words: "B13: this has several questions. 'whether canonicalisation may turn a flat slot's end under the
+    floor into a point' - should be a no, because the investigations this session showed that cause non-trivial
+    distortion to the topology. Agree? Propose mechanism to guard? The rest of it doesn't need an answer today."
+  - The lead agrees (SSC.F189) and proposes SSC.F198's guard. The mechanism, its bar and whether it lands before parity
+    are proposals, not rulings, and stay open with the item's other questions.
+- **624. The user, 2026-12-26: B14, node 18: no action before node 12 exits.**
+  - The user's words: "B14: Take no action before node 12 exits."
+  - The lead's reading, as the item is node 18's whole: no harness, timing, kernel pricing or retirement of
+    docs/benchmark-spec until then, which sets aside SSC.D415's early measuring. The item's recommendations are kept for
+    that time and are not ruled.
+- **625. The user, 2026-12-26: C16, the 2^20 bound, as recommended: it stays with the solve's cost documented, and an
+  estimate function is decided on node 18's table.**
+  - The user's words: "C16: REC". The cost documented is the cubic growth of SSC.F178, in place of SSC.D218's quadratic
+    basis.
+- **626. The user, 2026-12-26: C17, the lead readings made standing, as recommended.**
+  - The user's words: "C17: REC".
+  - SSC.D535's sentence is confined to the data question it answered, so the three safety findings that SSC.D537 ruled
+    out by it are open again for the lead. SSC.D580's weight on regenerable data is confirmed. SSC.D491's silent reds
+    are confirmed, the four that lose area first. SSC.D505's note without a red, for a gap that no test can reach, is
+    confirmed.
+- **627. The user, 2026-12-26: C18, the vision's missing pillars, as recommended: the lead drafts lines for the user's
+  word.**
+  - The user's words: "C18: REC". The draft, with the tagline of SSC.D614, is in section 5. The vision is unedited until
+    the user gives their word.
+- **628. The user, 2026-12-26: C19, the guidance wording is approved as drafted and is applied when the freeze lifts.**
+  - The user's words: "C19: REC".
+  - Approved: README's two lines, CLAUDE.md's verify, gate and frontier lines, verification 14's two skill texts,
+    verified_by by suite family, file-local types allowed (amending SSC.D145), no Python style skill or linter for the
+    oracle's JavaScript, an agreement test for agent-check's two parsers, and /utf-8 with the gate's repairs.
+  - Nothing outside Notes/ is edited under SSC.D596.
+- **629. The user, 2026-12-26: C20, the small acknowledgements, as recommended.**
+  - The user's words: "C20: REC".
+  - Node 4's 21 refused holed pictures are accepted until H13. Node 9's exit 13 is met by the three typed commands in
+    the gate's clone. The completed specs' self-contact text is marked unbuilt. The demo's overwrite and other limits
+    are acknowledged. The split spellings need no test. SSC.D442 governs the fast hypotenuse, and the two
+    switch-to-table candidates go with the next unit in either file. Node 7's spent plan is deleted and the seam report
+    archived.
 
 ## Findings
 
@@ -860,3 +971,39 @@ not re-measure. An answer can be as short as "4: as recommended".
   - The phantom in-edge reached none of the 5,802 graphs returned at scale 1, although 4,263 snaps ran and the pair went
     on past a snap to its collision branch 963 times. Holed input was not searched. Its five rows are wrong on their own
     expected values: a node lists an in-edge whose target is another node.
+- **F197. A longest side within about 2^-500 to 2^508 overflows nothing measured, so the accepted extent and no refusal
+  in the measures was the fault.** (measured by the lead on upstream at 6ae0121 with Node 22.24, and the porch on
+  linux_gcc of e34e6f7, 2026-12-26)
+  - 1,335 single loops (the corpus and every tenth of this session's porch shapes), each scaled by powers of two: no
+    change of skeleton or diagnostic, no non-finite public value and no area overflow at the scales sampled from 2^-500
+    to 2^508. Diagnostics first differ at 2^-510 and 2^510, and areas overflow from 2^511. The scales are those of a
+    side in [1, 2).
+  - At 2^-256, 1 and 2^256, weights of 2^-1000 and 2^1000, on every wall or on one, gave no NaN or infinity.
+  - The C++ build on the porch: nothing non-finite reported at a side of 2^500, a magnitude of infinity at about
+    2^510.5, NaN beyond.
+  - Of 1,521 recorded inputs with a measurable extent, 18 lie outside 2^-256 to 2^256, all boundary rows written to
+    probe the extremes. Extremes written by hand in C++ rows were searched by pattern alone.
+  - Not measured: holed input, node 10's unported layer, and a node or mitre far outside its box. That the last stays
+    finite at 2^256 is reasoned from the headroom of its square.
+  - The bound cures no wrong skeleton at ordinary scale, and no loss of precision far from the origin.
+  - Evidence: Saved/evidence/session-15/extent.
+- **F198. A guard on canonicalisation keeps a flat slot's end: a proposal with a measured cost, and no spec.** (run by
+  the lead as a patch to a scratch bundle of upstream at 6ae0121, 2026-12-26)
+  - The candidate: a vertex is not removed where it and a neighbour are both reflex and their turns together exceed a
+    bar, as removing it merges two reflex corners into one sharper corner.
+  - On the 800 square's slot (SSC.F189), upright and turned 0.3, at widths 1e-3 to 1e-6, today's solve drops the end and
+    sends an arc to the far wall. With a bar of 45 degrees the square end gives the wide slot's skeleton at every width,
+    and the upright bevelled end does too.
+  - A bar of 90 degrees cures the square end and not the bevelled one, which today is already distorted at width 0.002.
+  - Unchanged at 45 degrees: 4,810 porch shapes and 14 collinear-noise controls. Changed: 77 of 850 corpus cases, nearly
+    all off-edge jitter sweeps, none newly incomplete. Whether each change is right was not judged.
+  - A finer rounded end can pass under any bar on pairs, so the bar and a rule for longer runs are open. It changes
+    parity's bits.
+  - Evidence: Saved/evidence/session-15/guard.
+- **F199. Upstream names its parcel source: Vanegas et al., Procedural Generation of Parcels in Urban Modeling
+  (Eurographics 2012).** (read by the lead in upstream's source and notes at 6ae0121, 2026-12-26)
+  - parcel-slicing.ts names its slice operation and section 4.2.3, and strip-decomposition.ts, which node 10 ports,
+    calls itself step one of the same method. A patent search therefore reaches node 10's strips as well as node 15.
+  - A paper's publication grants no licence to any patent its authors, their institutions or others hold on the method.
+    It is prior art against later filings alone. This is no legal advice, and no patent was searched: this workspace has
+    no network beyond a package mirror.

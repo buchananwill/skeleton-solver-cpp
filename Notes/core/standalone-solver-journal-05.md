@@ -282,6 +282,8 @@ For the lead:
   - The cost is documented, not removed: node 17's API documentation and the host guide say that an input at the size
     bound can run for hours in `canonicalise_polygon` and in `find_loop_conflict`'s contact search, as upstream's does.
     SSC.D217 is amended by this ruling.
+  - **AMENDED by decision SSC.D625:** The bound stands. The cost to document is the cubic growth of SSC.F178, and an
+    estimate function is decided on node 18's table.
 - **219. The LLVM 22 draft is in review at 0aa625b (feature/llvm-22, on b1da201), unbuilt, `check: PASS` on a clean
   commit; both reviewers are dispatched.**
   - The draft carries SSC.D199's three CLAUDE.md edits and leaves the `verify all` row's "numeric primitive" wording to
@@ -877,6 +879,7 @@ For the lead:
     the source and licence:** the lead owes it and has dispatched it
     (Saved/Reviews/feature-standalone-solver/atan2-source-and-licence.md); if the check disagrees with the spec's belief
     that V8 ports fdlibm's `atan2`, the lead returns to the user before node 10's code starts.
+  - **AMENDED by decision SSC.D619:** The deferred ruling is made: quantities stay bare through node 12.
 - **268. Node 10's atan2 source is V8 13.6.233.10's `ieee754.cc`, and the approved spec says so (4b4efd7): question 1's
   recommendation stands as the user approved it (SSC.D267), with the source named and the check done.**
   - **The amendment:** decision 44 and §5 question 1 now name `v8::base::ieee754::atan2` of `src/base/ieee754.cc`
@@ -1409,6 +1412,7 @@ For the lead:
     node 10's decisions 14 and 47 and DIFF-69 say its tests read node 7's recorded results through that same reading.
   - **AMENDED by finding SSC.F119:** Correct the geometry and restrict the equivalence to finite arrivals. Output policy
     unchanged.
+  - **AMENDED by decision SSC.D619:** The user confirms the lean: an unbounded max_offset is absent.
 - **301. The lead pauses new dispatches until the machine recovers and the lint limit lands, after the user reported 20
   to 30 active clang-tidy processes, memory at 56% and CPU pinned in the 90s (2026-12-19).**
   - **The cause is the one SSC.D296 recorded:** about seventeen delegates are active and several run `check` at once,

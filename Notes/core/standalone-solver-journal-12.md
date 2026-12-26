@@ -356,6 +356,7 @@ spent worktrees (SSC.D265).
   to the user.** The user's words: "Yes, because this is the pragmatic path of least resistance to the other side of
   Node 12." The lead takes that as a standing test for choices on the way to parity: prefer what reaches node 12 with
   least resistance.
+  - **AMENDED by decision SSC.D626:** The sentence is confined to the data question it answered and is no standing test.
 - **536. Node 8's two specs are approved under the roadmap rule, with SSC.D532, SSC.D534 and SSC.D535 applied.** The
   breakdown in `node8-solver-units.md` stands: 19 units, with a first wave of H1 to H8 and T1, and E1 beside them.
   `low-entropy-design` was read before approving. Its questions section is settled by those rulings.
@@ -369,6 +370,8 @@ spent worktrees (SSC.D265).
     `posix_api.py`, which remove machinery. Safety's reading found no change of Windows behaviour, from reading alone.
   - The reports of cycles 1 and 2 show convergence: 56 findings, then 50, with the branch count at 1 and the second
     cycle's safety findings edge cases.
+  - **AMENDED by decision SSC.D626:** Safety F3, F7 and F12 are no longer ruled out by SSC.D535: they are open again for
+    the lead.
 - **538. The user, 2026-12-23: The `required` member-default idiom is not adopted, and class-over-struct is not applied
   broadly: open structs stay the default, under CPS.R67 and CPS.R68.** The user asked for a cost-benefit and warned
   against adopting it for novelty; the lead withdrew its own recommendation after measuring. Recorded as declined so it

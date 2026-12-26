@@ -27,4 +27,5 @@ other term, or the divisor is zero and refused. The direct strike's `cross(-d, e
 
 ## Correct result
 
-A test that fails where either rule is broken, or a ruling that the rule needs none.
+A test that fails where either rule is broken, or a ruling that the rule needs none. **Ruled, SSC.D629: it needs none.**
+The note is deleted with the two test comments that cite it, when the code freeze lifts.

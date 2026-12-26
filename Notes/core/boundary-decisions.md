@@ -23,6 +23,10 @@ for this node (SSC.D144). [Numeric foundation](./numeric-foundation-decisions.md
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. *(interpretation)* marks this
 writer's reading of the TypeScript or an approved text, and *(inferred)* a reading not run; nothing here was run.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 ```text
@@ -292,6 +296,9 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     that displacement is the deviation DIFF-68 records. It applies to a single loop and to holes alike. A zero side stays DIFF-66's. It is deviation DIFF-68, and scope §1
     and scope 21 are amended for it. The ruling moves only inputs that upstream solves in a space its tolerances were
     not made for; solving them by another scaling would move every input near the limits.
+    **Amended by SSC.D613, unbuilt: a longest side that is not zero and lies outside 2^-256 to 2^256, either end
+    accepted, is refused the same way, at the same step.** Decision 22's normalisation keeps its own range, and the code
+    refuses only `degenerate_extent` until the limit lands.
 
 ### Public helpers
 

@@ -60,8 +60,8 @@ takes the test's literal numbers, not a record.
 **Waits the proof lists that are now met.** `feature/single-loop-vectors` has merged (`tools/oracle/solve_*.mjs` are on
 the branch), as have node 7's units 1 to 23, the parity check and the `gate` operation, and node 7's specs read
 `completed`.
-What still stands of proof 24: the notes of proof 11 (the data's size is agreed, SSC.D535) and node 1's gate, whose
-[foundation spec](./foundation-decisions.md) still reads `implementing`.
+What still stands of proof 24: the notes of proof 11 (the data's size is agreed, SSC.D535). Node 1's gate is no
+longer a wait: the node closes on a Linux `verify all` (SSC.D617).
 
 **The tally still holds at the pin.** I re-counted proof's table from `tests/oracle/cases/` *(measured, by text search,
 at

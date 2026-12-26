@@ -486,6 +486,7 @@ For the lead:
     consequence of that decision.
   - Job (a) of unit 2 is the implementation of decisions 63 to 85, the repointing of the tooling citations (decision 85)
     and the warning spec's amendment.
+  - **AMENDED by decision SSC.D628:** File-local types are allowed, once the freeze lifts and the guidance is applied.
 - **146. Both reviews of the lint sweep at c6d1cd4 are ruled: every finding of unit-2a-shape-1 (23) and unit-2a-safety-1
   (10) goes to a fresh reviser, a function-pointer member is a member and so unwaivable, and the two unconfirmed safety
   findings are decided as below.**
@@ -520,6 +521,8 @@ For the lead:
     to node 13's sanitiser.
   - The spec stays `proposed` until the writer's revision is read; the lead then approves it as a numbered decision and
     merges docs/boundary-public-types.
+  - **AMENDED by decision SSC.D613:** The limit tightens: a longest side outside 2^-256 to 2^256 is refused. The kind
+    and the order stand.
 - **148. Node 6's spec, Notes/core/boundary-decisions.md at a1f4292 on docs/boundary-public-types, is approved by the
   lead, as the schema allows for a spec that traverses a node of an approved roadmap, and its branch merges into the arc
   branch once the lint revision in the main tree lands.**

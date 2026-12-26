@@ -1,0 +1,28 @@
+---
+title: "A holed courtyard solves complete with no diagnostic and loses area"
+type: issue
+area: core
+status: open
+date: 2026-12-26
+priority: high
+---
+
+# A holed courtyard solves complete with no diagnostic and loses area
+
+Upstream returns one cell of the holed sweep as complete with no diagnostic although its skeleton is wrong. It is outside
+the 42 bad cells that node 8's approved count names (SSC.F177, SSC.D618).
+
+## Exhibit
+
+`sweep_holed/holed_holed_d_the_courtyard_with_wings_jitter1x_s2`, whose committed record holds `complete 1` and
+`diagnostics 0`. Session 15's audit measured its faces 4.5% short of the input's area, with a wall that no face walks.
+The lead read the record and did not measure the area again. This library solves no holed input before node 8's H13.
+
+## Correct result
+
+Every wall has its face and the faces cover the input's area, or the solve does not report complete without a signal.
+
+## The test
+
+None yet. Node 8's H15 adds the cell's soundness row as a known red under this note
+([holed proof](./holed-solver-proof-decisions.md), decision 11).

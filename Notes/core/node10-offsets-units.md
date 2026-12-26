@@ -15,7 +15,7 @@ reorders and amends no spec. What I think should change is in the last section.
 It was written read-only at `e3df45a` on `feature/standalone-solver`. I read the
 [offsets and faces spec](./offsets-faces-decisions.md) ("geometry n") and its
 [proof](./offsets-faces-proof-decisions.md) ("proof n"), both approved and as amended by SSC.D268. I
-also read [node 7's split](./node7-solver-units.md) for the form, SSC.D231, D251, D253, D266, D267, D268, F110, D208 and
+also read node 7's split (deleted note) for the form, SSC.D231, D251, D253, D266, D267, D268, F110, D208 and
 D264, the merged `solver/`, `tests/` and `tools/oracle_reader/`, and `wall_time.h` on `feature/solver-wall-time`. I read
 the TypeScript at `206b78d9` only to see where the logic divides: the checkout's HEAD is the pin and the directory has no
 local change. A file that exists is given as a link, and I opened each one. A new file is given in backticks, and I opened
@@ -548,7 +548,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
 ## Unit G13: Geometry parity (proof)
 
 - Puts every geometry record, sound or not, into the parity check (proof 10, oracle 50), and closes the node on
-  `gate` and `oracle check` (proof 14).
+  a Linux `verify all` and `oracle check` (proof 14, SSC.D617).
 - Node 7's unit 23 creates `tests/parity/main.cpp`. If node 10 gets there first, one of the two must create the harness
   (Q11).
 

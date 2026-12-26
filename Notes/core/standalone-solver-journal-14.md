@@ -324,6 +324,7 @@ spent worktrees (SSC.D265).
     is inferred, not measured.
   - The spec's §5 takes this when node 11's questions are all ruled; the contact door's amendment touches only
     question 1.
+  - **AMENDED by decision SSC.D613:** Recursion shares the one limit, 2^-256 to 2^256, in place of 2^500.
 - **578. The tooling audit fix's readings stand: a `verify` or `gate` run on a tree that is not clean at both ends of
   one commit ends `INCOMPLETE`, never `PASS`, and `FAIL` outranks it; tooling stays on the live repository with the
   paths it reads joining that judgement (foundation 26); the new `source-unity-probe` check closes SSC.F156's item.** No
@@ -345,6 +346,7 @@ spent worktrees (SSC.D265).
   - The 3.5 MB is an estimate with nothing exported. The spec's 31,693 nodes include the 720 roots, by the lead's census
     at the pin (SSC.F160), so its 32,400 is about 2% high and changes nothing.
   - The spec's §5 takes this when node 11's questions are all ruled.
+  - **AMENDED by decision SSC.D626:** The user confirms the standing weight on regenerable data.
 - **581. The user, 2026-12-24: The user, 2026-12-24: node 11's question 4 is ruled as recommended: the spec's
   `depends_on` names node 10 alone, so its driver, data and demos may start before node 8 lands, and completion waits on
   node 8 by decision 39.** The user's words: "A." The spec's §5 takes this when node 11's questions are all ruled.

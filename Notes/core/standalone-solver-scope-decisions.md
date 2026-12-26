@@ -36,6 +36,7 @@ frontier of the solver's design.
 **Engine packages: `bindings/`, each depending on layer 1 alone**
 
 - `bindings/godot` — the GDExtension; depends on the library and godot-cpp.
+- `bindings/bevy` — the crate over a hand-written C interface; depends on the library (SSC.D389, SSC.D621).
 
 **Downstream, outside this repository**
 
@@ -301,7 +302,8 @@ nodes' specs.
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
-      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
+      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18), as is a longest side, not
+      zero, outside 2^-256 to 2^256 (amended by SSC.D613, unbuilt);
     - every public `-0` is returned as +0 and an unbounded `max_offset` as absent, and no value inside a solve changes
       (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300);
     - a solve in an unsupported floating-point environment is refused;
@@ -387,6 +389,8 @@ nodes' specs.
     compiler and build configuration, in Core, Geometry and Parcels alike, with every maths function that can reach
     output owned by the library or exact under IEEE 754. No public output double is NaN or infinite, without exception:
     every `-0` becomes +0 and an unbounded `max_offset` is absent (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300).
+    The three measures and the conversions check nothing (SSC.D345): the accepted extent keeps them finite on accepted
+    input, and a direct call with values outside it is outside their contract (amended by SSC.D613).
 48. **The parity milestone is the user's ruling on evidence**: Core, Geometry and recursion match the pinned upstream
     commit outside the registered deviations, and that commit of this repository is tagged.
 49. **From parity this repository is the frontier**: it may cure, improve or re-architect without waiting on the
@@ -400,7 +404,9 @@ nodes' specs.
 
 52. **Engine packages depend on `solver/` alone**, never on the demo or on each other, and `solver/` holds nothing for a
     particular engine.
-53. **Godot is the first engine package**, because it is open source, which lets agents build, read and test against it.
+53. **Godot and Bevy are the engine packages** (amended by SSC.D621), because both are open source, which lets agents
+    build, read and test against them. Bevy's keeps its hand-written C interface only if it proves simple and
+    workable, by a test its spec states before returning to the user.
 54. **A package never forces a loss of precision**: where the engine's vector type is 32-bit, as Godot's is by default,
     it also takes and returns 64-bit coordinates.
 55. **`solver/` is sufficient for a downstream drop-in Unreal plugin**: it builds from source inside another build with
@@ -467,11 +473,11 @@ Decisions 56 to 61 and 69 to 78 are [versioning](./standalone-solver-versioning-
 
 - macOS support: promoted once someone on the project can debug on a Mac.
 - Hosted CI: added once it is budgeted, running the same command as the local gate.
-- A C binding: wanted only once a non-C++ host exists, and additive when it does.
-- Language bindings and a web demo: no consumer yet.
+- A C binding as a product of its own: the Bevy package's C interface is that package's (SSC.D621).
+- Language bindings other than Bevy's, and a web demo: no consumer yet.
 - An Unreal plugin: wrapped downstream by the user, to keep licensing apart.
-- Engine packages other than Godot: no host has asked for one.
-- Unit-space offsets and strips: a candidate change for after parity, as before it every recursion tree would disagree.
+- Engine packages other than Godot and Bevy: no host has asked for one.
+- Unit-space offsets and strips: adopted at node 12 (SSC.D615), as before parity every recursion tree would disagree.
 - Recursion through holes or beyond three levels: a candidate for after parity; upstream supports neither.
 - Decompose-and-merge inside the solve: replaced by the sanitiser, which hands back regions to solve separately.
 - Contact between loops: a candidate for after parity; approved upstream and not built there.

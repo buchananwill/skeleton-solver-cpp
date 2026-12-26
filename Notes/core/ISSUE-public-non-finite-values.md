@@ -38,11 +38,11 @@ values unchanged.
 
 - `canonicalise_for_solve` refuses `non_finite_vertex` (SSC.D254).
 - An empty span's scale is finite: 1, as node 10's plan said before a review changed it.
-- No result of the last pass holds a NaN, and no solve returns one or an infinite position. Whether each is refused,
-  absent or computed in unit space is the cure's to say, with [extreme scale](./ISSUE-extreme-scale-overflow.md).
+- No result of the last pass holds a NaN. Whether one is refused or absent is the cure's to say.
+- The porch times 2^1010 is refused as `extent_out_of_range` (SSC.D613).
 
-Whether SSC.D258 also reaches the three measures that SSC.D345 lets check nothing, on an overflow or a non-finite
-argument, and the conversions that check nothing, is the user's to confirm.
+The three measures and the conversions check nothing and are no route here: the accepted extent keeps them finite on
+accepted input (SSC.D345, SSC.D613).
 
 ## The tests
 

@@ -185,6 +185,8 @@ spent worktrees (SSC.D265).
   - Why: these records are upstream's, so a faithful port reproduces them, and SSC.D10 keeps the failing test of the
     correct result. Waiting for diagnosed causes would hold the suites.
   - Proof 8's count and proof 17's table are amended with the unit.
+  - **AMENDED by decision SSC.D626:** The user confirms the admission, with the four cells that lose area given
+    priority.
 - **492. Three seams between the wave 4 session units are assigned before their revisions.**
   - Unit 18's revision owns gating an earlier outcome everywhere, `select_diagnostic` and `select_refusal` in
     `session_shown.cpp` included, which its file list omits (worker 19). Unit 17's `get_shown_outcome` now returns
@@ -278,6 +280,8 @@ spent worktrees (SSC.D265).
     ISSUE-acceptance-returns-unreachable.md).
   - The revision's style F4 rebuttal is upheld: the unreached list's name pattern stays until the gate's cited-row check
     is on the arc.
+  - **AMENDED by decision SSC.D626:** The user confirms the exception: a gap that no test can reach needs a note and no
+    red.
 - **506. The user, 2026-12-23: The user has run the window with live solving and is pleased with it: it is robust to
   grabbing a corner and moving it about.** It was the build of fix/audit-s11-demo, in its worktree. They remark that the
   library took a little under six days to get here from a standing start.
@@ -306,6 +310,7 @@ spent worktrees (SSC.D265).
   - `node7-solver-units.md`, `node8-seam-report.md` and `node10-offsets-units.md` moved in bdd9324.
   - Node 9's exit 13 is met: on a new clone at 205c48d, `check` and `viewer check` passed; the clone is
     D:/Coding/skeleton-fresh-proof.
+  - **AMENDED by decision SSC.D629:** node7-solver-units.md, spent, is deleted, and node8-seam-report.md is archived.
 
 ## Findings
 

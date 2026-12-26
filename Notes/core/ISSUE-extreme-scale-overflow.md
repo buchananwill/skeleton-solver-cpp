@@ -32,8 +32,10 @@ The rectangle is right at 1, 2^500 and 2^-500. Its solves are all complete.
 
 ## Correct result
 
-A diagnostic, its presence included, and an offset over the scale are the same at every accepted scale that is a power
-of two, and no public double is NaN or infinite (scope 47, SSC.D258).
+A longest side outside 2^-256 to 2^256 is refused as `extent_out_of_range` (SSC.D613), which every exhibit above is.
+Inside it a diagnostic, its presence included, and an offset over the scale are the same at every scale that is a power
+of two, and no public double is NaN or infinite (scope 47, SSC.D258). Both held over the single loops that SSC.F197
+measured, the offsets on the rectangle alone.
 
 ## The tests
 
@@ -41,5 +43,5 @@ None exists: the code freeze of SSC.D596 holds them, and SSC.D10 owes them when 
 
 ## The cure
 
-DIFF-17 holds the change to unit space as a candidate for after parity. Whether the library refuses, reproduces or
-deviates before then is the user's to rule, before node 10's G4.
+Ruled, SSC.D613 and SSC.D615, and unbuilt: the solve refuses outside the limit, Geometry refuses a graph outside it, the
+causality check follows upstream, and node 12 adopts DIFF-17's move to unit space.

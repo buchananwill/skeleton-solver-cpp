@@ -2,14 +2,14 @@
 title: "Node 8 Seam with Node 7: Report"
 type: commentary
 area: core
-status: active
+status: archived
 date: 2026-12-19
 ---
 
 # Node 8's seam with node 7: report
 
 This report lists every place where node 7's approved specs, or the unit plan in
-[node7-solver-units.md](./node7-solver-units.md), would have to change, or are ambiguous, for node 8 to "add paths and
+node7-solver-units.md (deleted note), would have to change, or are ambiguous, for node 8 to "add paths and
 rewrite none" ([single-loop](./single-loop-decisions.md) decision 2, line 207). Each item is a question
 for the lead, with the node 7 decision or unit it touches and the units among 15 to 18 that it would force to change.
 It amends no spec. Node 8's proposed specs are

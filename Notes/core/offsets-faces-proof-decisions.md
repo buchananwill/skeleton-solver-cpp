@@ -194,8 +194,9 @@ tests/oracle/geometry/<suite>/<name>.geometry
 
 13. **A failed invariant on a case no note names stops the work and goes to the lead** (node 7 proof 10), with no
     waiver, exclusion or pinned figure; whether the event neighbours find more than the exhibit is *(unmeasured)*.
-14. **Each unit closes on `verify`, and the node exits on `gate` and `oracle check`** (SSC.D208), with the reds exactly
-    decision 12's list and parity at no unexcused difference, and completes with `verified_by: [skeleton.geometry]`.
+14. **Each unit closes on `verify`, and the node exits on a Linux `verify all` and `oracle check`** (SSC.D208, amended
+    by SSC.D617), with the reds exactly decision 12's list and parity at no unexcused difference, and completes with
+    `verified_by: [skeleton.geometry]`.
 
 ## 3. Deferred (explicitly out of scope)
 

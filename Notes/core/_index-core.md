@@ -75,9 +75,8 @@ date: 2026-12-17
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, approved: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
-- [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
-  implementation units.
-- [Node 8 seam report](./node8-seam-report.md): commentary: where node 7's specs and unit plan meet node 8's paths.
+- [Node 8 seam report](./node8-seam-report.md): commentary, `archived`: where node 7's specs and unit plan
+  met node 8's paths.
 - [Node 8 solver units](./node8-solver-units.md): workflow: the implementation plan splitting node 8's solver, its proof
   and the exporter work into units, with the first wave and the questions that need a ruling.
 - [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
@@ -98,6 +97,8 @@ date: 2026-12-17
   and these two are exit tests of node 13's sanitiser.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between
   the held window and the held box.
+- [Holed courtyard's silent area loss](./ISSUE-holed-courtyard-silent-area-loss.md): issue, high: node 8's 43rd bad
+  cell completes with no diagnostic and area missing.
 - [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in
   `solve_prepared` until node 8's driver branch lands.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
@@ -141,7 +142,7 @@ date: 2026-12-17
   row can fail on the label's edited-case condition before node 7.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
-  can fail on.
+  can fail on, ruled to need none (SSC.D629).
 - [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
   `minimum` keeps -0 over a held +0.
 - [Fast hypotenuse contract untested](./ISSUE-fast-hypotenuse-contract-untested.md): issue: no test violates the
