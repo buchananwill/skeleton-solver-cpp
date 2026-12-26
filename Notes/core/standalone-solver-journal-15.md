@@ -443,6 +443,12 @@ not re-measure. An answer can be as short as "4: as recommended".
     tests of node 13's sanitiser, which amends SSC.D576's second part.
   - The message is the release's, at node 17. The convenience API composes sanitising and solving as a call of its own,
     so scope 66 holds: its declaration is node 13's spec's.
+- **609. The user, 2026-12-26: "solved and wrong" breaks the release's promise, and how such results are closed is node
+  14's detail, ruled then.** The user's words: "'\"Solved and wrong\" breaks the promise' agree, and it's the devil in
+  n14's details. We'll cross that bridge then. The sweep suite will raise the bar for detecting ongoing defects. How we
+  close them will be on us..."
+  - The general choice of SSC.F192, checking every result or guarding each cause, is left to node 14. The porch's
+    correction stays the first work after the freeze (SSC.D601, SSC.D602), and this ruling does not move it.
 
 ## Findings
 
