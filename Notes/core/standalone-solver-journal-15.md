@@ -277,3 +277,22 @@ spent worktrees (SSC.D265).
     success, against SSC.D254's "public inputs of NaN are rejected" (read in code).
   - None has an issue note, a known red or a register row. This answers SSC.F172 for the infinity; a NaN `max_offset`
     from a valid input is still unshown.
+- **F174. the approved self-contact door has three faults beside SSC.F171's bar: a second refusal of shapes that do not
+  touch, a cure that cannot turn its own red tests green, and an approval the lead could not give.** (audit D, each
+  point re-checked by the lead, 2026-12-26)
+  - The slit (0,0) (0,10) (4.999999,10) (5,5) (5.000001,10) (10,10) (10,0) is 2.5e-7 apart in unit space. Upstream
+    solves it complete with no diagnostic and deepest node 2.50000025, and door 5, 10 and 25 refuse it through the
+    reading "no area", which they apply at any gap below the floor (session 14's door script, and upstream's source by
+    the lead's own bundle).
+  - Door 40 and ISSUE-inside-pinch-refused.md require `solve_skeleton` itself to return the correct result, and the cure
+    of SSC.D576 is in node 13's sanitiser, which scope 66 says the solve never calls. Built as planned, the two reds
+    stay red.
+  - `Notes/_schema.md` lets a lead approve a spec that traverses a roadmap node. The door traverses none and amends the
+    scope the user approved (SSC.D51), so the approvals of SSC.D587 and SSC.D591 are the user's to confirm or withdraw.
+    Its status is left for the user.
+- **F175. two more green rows pin a non-finite public output, against scope 47 and SSC.D76.** (audit D, run by the lead
+  on a fresh linux_gcc build of e34e6f7, 2026-12-26)
+  - `skeleton.boundary.for_solve.vertex_checks_outline_nan_x_middle` passes on `for_solve_vertex 2 nan 0.625`, the NaN
+    that SSC.F173 found by reading.
+  - `skeleton.geometry.measures.boundary_scale.empty_span_is_infinite` passes on +infinity, which geometry_measures.h
+    documents. Node 10's units file says 1 for an empty span, and no ruling changed it.
