@@ -112,13 +112,13 @@ not re-measure. An answer can be as short as "4: as recommended".
 **A. Before any code resumes**
 
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
-   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). Its priority is ruled (SSC.D601). Two questions are
-   left. Until the cure, what does a caller get (SSC.F181): (a) failing tests and a stated limit alone; (b) also the
-   guard's arc-crossing test on single loops, as a deviation that makes such a result incomplete; (c) also the whole
-   guard. **Recommend (b).** Then where the cure lands: here as a deviation, here after parity, or upstream first with
-   the pin moved, as SSC.D354 did. **Recommend that is chosen on the diagnosis, which comes first.** With it: is a
-   causality violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a
-   register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). Its priority is ruled (SSC.D601). The question is
+   whether its cure may land before parity, and where, as the TypeScript is the frontier until node 12 (SSC.D29): (a)
+   upstream first, then move the pin and port it, as SSC.D354 did; (b) here first, as a registered deviation; (c) after
+   parity, with failing tests meanwhile. **Recommend (a).** An interim guard (SSC.F181) is a question only if the answer
+   or the diagnosis leaves a long wait: the user found it illogical as first asked, and nothing is released. With it: is
+   a causality violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and
+   a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
