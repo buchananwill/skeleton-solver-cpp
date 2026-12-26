@@ -199,6 +199,7 @@ enum class refusal_kind
 using loop_index = strong_value<struct loop_index_tag, int>;
 using input_vertex_index = strong_value<struct input_vertex_index_tag, int>;
 using input_edge_index = strong_value<struct input_edge_index_tag, int>;
+using other_edge_index = strong_value<struct other_edge_index_tag, input_edge_index>; // SSC.D611, unbuilt
 
 struct input_refusal
 {
@@ -206,6 +207,7 @@ struct input_refusal
     std::optional<loop_index> loop;
     std::optional<std::variant<input_vertex_index, input_edge_index>> index; // an edge for a weight
     std::string detail; // for people; not a contract
+    std::optional<other_edge_index> other; // the second of two edges that meet (SSC.D611, unbuilt)
 };
 
 struct solve_result

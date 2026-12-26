@@ -2,7 +2,7 @@
 title: "Self-Contact Check: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: iterating
+status: approved
 date: 2026-12-26
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -18,8 +18,7 @@ without function bodies.
 "Scope n" is the [scope spec](./standalone-solver-scope-decisions.md), "boundary n" the
 [boundary spec](./boundary-decisions.md), "proof n" the [boundary proof](./boundary-proof-decisions.md) and `DIFF-nn` a
 row of the [register](./difference-register.md). Upstream is read at the pin `6ae0121`. *(measured)* marks a figure of
-decision 43. **Only the user approves this spec. §5 lists the rulings it carries and the three choices that are new in
-it.**
+decision 43. **The user approved this spec (SSC.D611), its three choices N1 to N3 of §5 with it.**
 
 ## 1. Type Roster
 
@@ -218,7 +217,7 @@ enum class outline_predicate {
 24. **A crossing that `find_first_crossing` finds stays `self_intersecting` (DIFF-02)**, as does one whose branches run
     straight through a vertex, which canonicalisation removes: (0,0) (0,-10) (-10,-10) (-10,0) (0,0) (4,0) (4,4) (0,4)
     *(measured)*. Where that kind ends is candidate DIFF-74, for after parity.
-25. **A refusal that two edges cause says where** (new in this spec): `self_intersecting`, `outline_touches_itself` and
+25. **A refusal that two edges cause says where** (SSC.D611): `self_intersecting`, `outline_touches_itself` and
     `ambivalent_winding_order` carry `loop` 0, the first edge in `index` as an `input_edge_index` and the second in
     `other`. The pair is the one whose reading ended or decided the walk. Each is the caller's edge, being the least
     caller index that the loop's map sends to that prepared edge, so canonicalisation and reversal are seen through.
@@ -234,7 +233,7 @@ enum class outline_predicate {
     a contact takes the new kind; the three kinds of decision 25 name their edges; and decision 21's sentence. They cite
     SSC.D576, SSC.D583, SSC.D586, SSC.D606 to SSC.D608 and SSC.D610.
 30. **`find_loop_conflict` is unchanged and still serves holed inputs.**
-31. **The check is quadratic in the ring's vertices** (CSAFE.R24; new in this spec): every pair of edges is asked once,
+31. **The check is quadratic in the ring's vertices** (CSAFE.R24; SSC.D611): every pair of edges is asked once,
     and at most `contacts_per_vertex` times the vertex count of contacts are read, each in linear time. One contact more
     ends the walk as `outline_touches_itself`, naming the first refusing pair, or that contact if none refused yet. No
     outline measured reached the limit but the star of rings built to reach it *(measured)*. It can misname an outline
@@ -361,7 +360,7 @@ enum class outline_predicate {
 - The one-loop `find_loop_conflict` call and its copy of the ring in `find_outline_refusal`.
 - The name `loop_crossing`, for `edge_pair`.
 
-## 5. Rulings, and what approval rules
+## 5. Rulings
 
 | Ruled by the user | What it fixed |
 |---|---|
@@ -373,7 +372,7 @@ enum class outline_predicate {
 | SSC.D608 | The refusal of a pinch is the contract, and the sanitiser is the cure. |
 | SSC.D610 | One exact question on the prepared ring: do the two edges share a point. |
 
-**New here, and ruled only by approving this spec:**
+**New in this spec, and ruled by its approval (SSC.D611):**
 
 | | The choice | Its cost |
 |---|---|---|

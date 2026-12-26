@@ -136,9 +136,11 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
    passes, the solve always hands it the boundary's own table, and this library has no public graph construction, so
    no caller data reaches it *(interpretation of scope §1, which omits the kind, and of DIFF-39)*. Node 7's graph
    construction takes `prepared_boundary`'s table, whose tiling decision 35 makes an invariant.
-8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself`,
-   `ambivalent_winding_order` (SSC.D583) and `outline_without_area` name loop 0 and no index, as upstream's `loop-conflict` names its loop alone; `invalid_option`,
-   `input_too_large`, `unsupported_floating_point_environment` and `extent_out_of_range` (decision 44) name neither.
+8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself` and
+   `ambivalent_winding_order` name loop 0 and, from the self-contact check's unit, the two caller edges that meet, in
+   `index` and `other` (SSC.D583, SSC.D611); `outline_without_area` names loop 0 and no index, as upstream's
+   `loop-conflict` names its loop alone; `invalid_option`, `input_too_large`, `unsupported_floating_point_environment`
+   and `extent_out_of_range` (decision 44) name neither.
 9. **`detail` is one fixed sentence per kind, built with no stream, locale or `printf`** (scope 20, DIFF-12), and its
    wording is patch (scope 74). `extent_out_of_range`'s is "The extent of the loops cannot be scaled into the unit
    square."

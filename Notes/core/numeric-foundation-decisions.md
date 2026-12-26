@@ -182,7 +182,8 @@ struct segment_intersection { first_segment_parameter first; second_segment_para
 // loop_crossing.h: polygon-decomposition.ts
 using first_edge_index = strong_value<struct first_edge_index_tag, int>;
 using second_edge_index = strong_value<struct second_edge_index_tag, int>;
-struct loop_crossing { first_edge_index first; second_edge_index second; };    // CrossingPoint's two edges
+struct loop_crossing { first_edge_index first; second_edge_index second; };    // CrossingPoint's two edges.
+// The self-contact check's unit renames it edge_pair, unchanged (SSC.D611, unbuilt).
 [[nodiscard]] bool is_endpoint_touch(double parameter, segment_length length, perceptual_floor_length floor);
 [[nodiscard]] std::optional<loop_crossing> find_first_crossing(std::span<vector2 const> ring,
                                                                perceptual_floor_length floor);

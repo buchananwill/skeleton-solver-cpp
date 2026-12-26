@@ -40,9 +40,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
   SSC.F184 and SSC.F186 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
-  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first three are ruled (SSC.D606 to SSC.D608), and so is its exact question (SSC.D610). The rewritten spec is before
-  the user for approval (SSC.F194).
+  (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is closed, its spec approved
+  (SSC.D606 to SSC.D611). Item 3 is next, on "nq".
 
 ## 3. Operational manual
 
@@ -114,8 +113,8 @@ The code freeze of SSC.D596 stands until the user lifts it.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
    merge wait on it, and no verifier runs beside it.
-7. **The self-contact check,** only once the user has ruled §5 item 2 and approved the amended spec. Node 11's code
-   follows it.
+7. **The self-contact check's unit,** its spec approved (SSC.D611), when the freeze lifts and behind the porch
+   correction. Its merge waits on SSC.D528, and node 11's code follows it.
 8. **The rest of node 10, G4 to G13,** once §5 items 3, 4 and 8 are ruled.
 9. **Node 19, then 16, as yielding tracks** (SSC.D592), each from a narrow spec (§5 item 10).
 10. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the Opus audit and the user's agreement.
@@ -141,24 +140,10 @@ not re-measure. An answer can be as short as "4: as recommended".
    With it: is a causality violation still "informational" in the demo, and does it become blocking after parity?
    Recommend no to both: blocking would refuse right skeletons (SSC.F188), and what blocks is a proved error (SSC.F186).
    The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
-2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
-  - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
-  - "Exact": **ruled, SSC.D606: exactly zero, with no bar.** How zero and the side are computed is owed before approval.
-  - "No area": **ruled, SSC.D607: it refuses only at exact contact.** Left with it, not ruled: canonicalisation turns a
-    flat slot's end under the floor into a point, changing topology with an informational note alone (SSC.F189), for
-    node 13 and the user.
-  - The check's one question: **ruled, SSC.D610: the two edges share a point, exactly, on the prepared ring.**
-  - **Approval of the rewritten self-contact-check-decisions.md, which is now before the user** (SSC.F194). Approving it
-    also rules its three new choices: refusals say where (SSC.F192), the quadratic limit and the refusal's sentence.
-    Recommend approve.
-  - The inside pinch's cure and tests: **ruled, SSC.D608: the refusal is the contract, with no red test, and node 13's
-    sanitiser is the cure.**
-  - What the user's release message of SSC.D608 still needs, found with it (SSC.F192): whether a refusal says where as
-    well as why, and whether the output check of SSC.D603's backstop is paid by every caller or the causes are guarded
-    where they occur. The first is asked with the approval, the second is node 14's (SSC.D609). Recommend where.
-  - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
-    the gap band's two reds land ahead of the unit; the check must not be cubic in the ring's size (the audit: 144 ms at
-    197 vertices).
+2. **The self-contact check: ruled whole, and its spec approved** (SSC.D606 to SSC.D608, SSC.D610, SSC.D611). It is
+   unbuilt and waits on the freeze and SSC.D528. Two things found on the way moved to their nodes' items:
+   canonicalisation's flat slot to item 13, the pair scan as a kernel to item 14. Holed input keeps the floor's contact
+   rule until parity, as the approved decision 28 says.
 3. **Are "no test is green on a defect" (SSC.D76) and "no public NaN or infinity, without exception" (SSC.D258) absolute
    before parity?** At stake: five phantom in-edge rows, three non-finite rows (SSC.F172, SSC.F175), two NaN routes
    inside the solve, DIFF-69's widening and DIFF-70's to every -0. (a) Absolute: the rows assert the correct result,
@@ -209,15 +194,18 @@ not re-measure. An answer can be as short as "4: as recommended".
 12. **Node 15: parcel-method patents** have been unsearched since session 1, with no owner (SSC.F179). (a) The user
     commissions or does a search before its spec. (b) The user accepts the risk in writing. (c) Parcels leave the MIT
     release. **Recommend (a).** The licence and source of log, sin and cos are checked with it.
-13. **Nodes 13, 14 and 17: intent and order.** Node 13: the fill rule's default, and the shape of the opt-in two-lobe
-    policy. Node 14: the ten questions of sweep-suite-decisions.md §5, the fuzz budget among them (SSC.D604), which reds
-    must be cured, and that it waits on 13 and fuzzes Parcels. Node 17: where it publishes, and what "solved" means for
-    Geometry, trees and Parcels under the versioning promise, and a pre-release constant, as `version.h`'s numbers alone
-    read 0.1.0-dev as 0.1.0. Recommend each is asked before its spec writer starts.
-14. **Node 18.** Its harness predates Linux: recommend build and bound here, and cite figures from Windows. The boundary
-    "may be timed now" though the self-contact check will change it: recommend after the check. `docs/benchmark-spec`
-    holds kernel definitions and query settings that the approved specs lost: recommend amend them in, then retire the
-    branch.
+13. **Nodes 13, 14 and 17: intent and order.** Node 13: whether canonicalisation may turn a flat slot's end under the
+    floor into a point, changing topology with an informational note alone (SSC.F189); the composed sanitise-and-solve
+    call (SSC.D608); the fill rule's default, and the shape of the opt-in two-lobe policy. Node 14: the ten questions of
+    sweep-suite-decisions.md §5, the fuzz budget among them (SSC.D604), which reds must be cured, and that it waits on
+    13 and fuzzes Parcels. Node 17: where it publishes, and what "solved" means for Geometry, trees and Parcels under
+    the versioning promise, and a pre-release constant, as `version.h`'s numbers alone read 0.1.0-dev as 0.1.0.
+    Recommend each is asked before its spec writer starts.
+14. **Node 18.** The self-contact check's pair scan is a candidate kernel, to price beside culling by bounding box and
+    beside the solve it precedes (SSC.D611, SSC.F195). Its harness predates Linux: recommend build and bound here, and
+    cite figures from Windows. The boundary "may be timed now" though the self-contact check will change it: recommend
+    after the check. `docs/benchmark-spec` holds kernel definitions and query settings that the approved specs lost:
+    recommend amend them in, then retire the branch.
 
 **C. Rulings that block nothing yet**
 
@@ -457,6 +445,14 @@ not re-measure. An answer can be as short as "4: as recommended".
     cases are attempted.
   - It retires the sector test, the reading "short" and decision 51's claim (SSC.F193). The rewritten spec returns to
     the user for approval and is not approved by this.
+- **611. The user, 2026-12-26: the self-contact check's rewritten spec is approved, its three new choices with it:
+  refusals say where, the limit that makes it quadratic, and the refusal's sentence.** The user's words: "N2 looks like
+  a strong candidate for SIMD, i.e. an ISPC kernel. Quadratic doesn't have to hurt too badly if it's well parallelized,
+  no? We're not writing a long-running process to read Xions of data rows or handle an API endpoint: outlandishly large
+  (detailed) input data already will give a solve that defies realtime applications." and "Spec is approved."
+  - The vectorised pair scan is a candidate for node 18's study. A change there follows node 17 (SSC.D438, SSC.D442),
+    and this ruling does not schedule one.
+  - The user's remark on outlandish inputs is recorded as said, with no standing test made of it.
 
 ## Findings
 
@@ -817,3 +813,14 @@ not re-measure. An answer can be as short as "4: as recommended".
     wrong near subnormals, which the spec's vectors must reach.
   - Not built: no C++ ran, the map from a prepared edge to the caller's was read and not run, and holed inputs keep the
     floor (decision 28).
+- **F195. the quadratic pair scan is cheap beside a solve and suits a kernel, and the limit of SSC.D611's N2 bounds
+  other work, which does not.** (the lead, on SSC.D611's vectorisation remark: refusals timed on this library's
+  linux_gcc binary at e34e6f7, five runs each, an early crossing subtracted from a late one, 2026-12-26)
+  - One crossing scan over all pairs takes about 2.3 ms at 400 vertices, 56 ms at 2,000 and 0.81 s at 8,000, about 25 ns
+    a pair, where a solve at 400 took 37 s with stepping and drawing (SSC.F178).
+  - The scan is the same test on every pair. A kernel could decide the certain pairs by an error bound and leave the
+    rest to the scalar exact test, so that no lane count changes a bit (performance 56 and 73).
+  - What the limit bounds is the reading of contacts, each a walk of the ring with branches: cubic without it, and
+    little helped by lanes.
+  - The exact test's cost in C++, and a culling of pairs by bounding box as the plain alternative to a kernel, are
+    unmeasured: node 18's to price.
