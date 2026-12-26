@@ -86,8 +86,8 @@ date: 2026-12-17
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
-- [Turned outline, gross skeleton](./ISSUE-turned-outline-gross-skeleton.md): issue, high: an ordinary turned outline
-  completes with no diagnostic and a grossly wrong skeleton.
+- [Lost collapse, collinear walls](./ISSUE-collinear-walls-lost-collapse.md): issue, high: a collapse between nearly
+  collinear walls is lost and the solve completes with a wrong skeleton and no diagnostic.
 - [Extreme scale overflow](./ISSUE-extreme-scale-overflow.md): issue, high: inside the accepted extent, scale blinds the
   causality check, gives an infinite magnitude and will give wrong offsets.
 - [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions return NaN or infinity

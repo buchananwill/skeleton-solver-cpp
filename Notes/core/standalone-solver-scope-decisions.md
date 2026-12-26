@@ -305,7 +305,7 @@ nodes' specs.
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
     - parcel area is computed relative to the parcel, so it holds far from the origin;
-    - the skeleton of a turned outline that upstream gets grossly wrong is corrected (DIFF-75; SSC.D602, unbuilt).
+    - a collapse that upstream loses between nearly collinear walls is corrected (DIFF-75; SSC.D602, unbuilt).
 22. **A step stops at its first failure**, with the same graph mutations as upstream's throw and nothing after them.
 23. **A shared-source pair is not marked culled until parity**, as upstream, although the reference C++ marks it.
 24. **Until parity the normalisation exponent is upstream's `round(log2(side))`, looked up in a threshold table** generated from the

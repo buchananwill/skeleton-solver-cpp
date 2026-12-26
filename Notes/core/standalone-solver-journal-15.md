@@ -26,8 +26,20 @@ is standalone-solver-roadmap.md, all beside this journal.
 
 ## 2. State as at bootstrap
 
-**Not yet measured.** Session 14's §2 is the last measured state; re-measure, then replace this with
-`journal.py set state`.
+As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standalone-solver`.
+- **Branch:** `docs/session-15-consolidation`, cut from e34e6f7. It changes `Notes/` alone and is not merged.
+  `feature/standalone-solver` is unmoved. Nothing is pushed: origin's last fetched tip is 12fd808.
+- **Code is frozen** (SSC.D596).
+- **Verified on Linux at e34e6f7, in a scratch clone, the logs read by the lead:** `check` 0 findings; `verify all`
+  PASS, all six presets at 12,140 passed and exactly the manifest's 59 known reds by name; parity 849 equal and 1
+  excused of 850, 357 awaiting; pictures PASS; `viewer check` PASS; `tooling` PASS, 826 tests with 92 skipped;
+  `agent-check` PASS. The records are copied to `Saved/evidence/session-15/verify/`. The sanitised parity run took about
+  20 minutes of its 30-minute limit.
+- **Not run:** `gate`, Windows, ARM64, `oracle check`, and any Opus audit (SSC.F180).
+- **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177 and SSC.F183
+  stand.
+- **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
+  "nq". Item 1 is ruled (SSC.D601, SSC.D602), and item 2 is the next to ask.
 
 ## 3. Operational manual
 
@@ -90,9 +102,10 @@ The code freeze of SSC.D596 stands until the user lifts it.
    bundle (SSC.D597).
 3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
    the read-only roster sweep.
-4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** the soundness rules that can see it and
-   the failing tests, the diagnosis, a spec of the correction for the user, the fix as DIFF-75 with its excusals named
-   case by case, and the finding written up for upstream to adopt. Then the failing tests of §5's other lead items.
+4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** failing tests that answer each cause of
+   SSC.F183 separately, the stepped porches among them as no containment or crossing rule sees those, a spec of the
+   correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written up for
+   upstream to adopt. Then the failing tests of §5's other lead items.
 5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
@@ -114,9 +127,10 @@ not re-measure. An answer can be as short as "4: as recommended".
 
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
    (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). **Ruled: SSC.D601 for its priority, and SSC.D602 for
-   its cure, which lands here first as DIFF-75 and does not wait for parity.** What is left of this item follows. With
-   it: is a causality violation still "informational" in the demo, and does it become blocking after parity? Recommend
-   no, and a register candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182, SSC.F183),
+   and the guard of SSC.F181 is withdrawn as a safety net. What is left of this item follows. With it: is a causality
+   violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a register
+   candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -418,6 +432,10 @@ not re-measure. An answer can be as short as "4: as recommended".
     ISSUE-straight-bisector-collinear-walls.md is inferred, and that note shows nothing of this severity.
   - It is no porting bug. No note, test or ruling of the user covers it, parity cannot see it, and the soundness rules
     of single-loop proof 9 have no containment, crossing or tiling test.
+  - **AMENDED by finding SSC.F183:** "The same porch axis-aligned is solved correctly" was measured on a different
+    shape, with the porch centred. The true same porch on the axes is also right when exact, and wrong and silent once
+    its two collinear walls step by 1.05e-5. So the defect needs no turn and no rounding, and the counts of nodes
+    outside the shape understate it greatly.
 - **F177. 54 of the 59 known reds return `complete` true, and 21 of them give a caller no signal at all.** (audit E,
   recounted by the lead from the manifest and upstream's committed records, 2026-12-26)
   - 33 carry a causality flag, which does not block and which the demo labels informational, and 5 are incomplete.
@@ -462,6 +480,10 @@ not re-measure. An answer can be as short as "4: as recommended".
   - This library was not run with the guard on. Its C++ port is merged and runs on holed solves alone. A node-by-node
     comparison with the turned axis-aligned answer was tried, found unreliable on these near-degenerate shapes, and no
     figure here rests on it.
+  - **AMENDED by finding SSC.F183:** The crossing test sees only the outside-the-shape symptom. It, and the whole guard,
+    miss the commoner wrong skeletons whose nodes stay inside, so it is no safety net for this defect and the lead's
+    recommendation of it was unsound. The node-by-node comparison set aside here as unreliable was reporting that
+    defect: read for missing nodes alone, its nine-decimal control holds.
 - **F182. the user traces the porch failure (SSC.F176) to two distinct bugs at step 3, and the test and fix must answer
   at least both.** (the user's step-through of the porch in the TypeScript web app, 2026-12-26; a theory, not yet
   checked by the lead)
@@ -472,3 +494,25 @@ not re-measure. An answer can be as short as "4: as recommended".
     e0, e1) was rejected or skipped.
   - The second, downstream, which let the wrong result propagate as complete: the edge born at step 3 points back along
     e15, into a part of the polygon that has fully collapsed, as n6, n7 and n0 have all arrived at n10.
+  - **AMENDED by finding SSC.F183:** Confirmed at every step and id, with both causes located and a third hole found
+    below them.
+- **F183. the user's two-bug account of the porch (SSC.F182) is confirmed at every step and id, and both causes are
+  located.** (the lead, testing SSC.F182 on an instrumented scratch copy of upstream's source at 6ae0121 and on this
+  library's linux_gcc build at e34e6f7, 2026-12-26)
+  - The first bug: e9 and e17 are priced at their true event, t = 250, and discarded as `phantomDivergentOffset` by
+    `collideInteriorEdges`. e9 reads its time from wall e1 and e17 from wall e5, collinear to within the rounding: the
+    two readings differ by 9.6e-7 in unit space, above the held window of 1e-8 and inside the perceptual floor of 1e-6.
+  - The second bug: from t = 250 the live segment of wall e1 has negative length, -100 at t = 350, and nothing asks. The
+    layer at 350 resolves, and `addBisectionEdge` takes e18's direction from its parents alone, so it is the edge the
+    skipped event owed, born at the wrong node and pointing back along e15.
+  - A third hole lets it finish: the terminal triangle over walls 0, 1 and 5 has a determinant of 4.8e-8, above a guard
+    that tests only division, and is accepted at 29 times the `maxOffset` of its three edges and 20,339 caller units off
+    e17's ray. The generic collision path tests that bound and the triangle's does not.
+  - Neither turning nor rounding is needed. With the same porch on the axes, a step between the two collinear walls of
+    1e-5 is right and of 1.05e-5 loses the node at 250: the window, 1e-8 in unit space. This library returns the steps
+    1.2e-5 and 1e-4 as `solved, complete` with no diagnostic, visibly wrong, every node inside, and no guard rule fires.
+  - It is common on such input: of 4,000 seeded porches turned and kept to three decimals, 2,692 silently lack a node of
+    the true skeleton, against 85 of the same porches kept to nine decimals, the comparison's control.
+  - Two one-line cures were tried and neither is the fix. The pair test at the floor cures both exhibits and takes that
+    family from 116 with a node outside to 141. The triangle bounded by `maxOffset` takes the silent ones of those from
+    24 to 1, leaves the first bug, and would fire on 7 of the 782 green cases.
