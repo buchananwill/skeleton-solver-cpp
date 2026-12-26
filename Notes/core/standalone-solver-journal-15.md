@@ -103,11 +103,11 @@ The code freeze of SSC.D596 stands until the user lifts it.
    bundle (SSC.D597).
 3. **During the freeze, if the user agrees:** the Windows `gate` on the bundle, the Opus audit over 81670de..e34e6f7 and
    the read-only roster sweep.
-4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** once the user has ruled which reading is
-   correct (§5 item 1, SSC.F184), failing tests that answer each cause of SSC.F183 separately, judged against that
-   reading and with the band's porches among them, a spec of the correction for the user, the fix as DIFF-75 with its
-   excusals named case by case, and the finding written up for upstream to adopt. Then the failing tests of §5's other
-   lead items.
+4. **When the freeze lifts, the porch correction first (SSC.D601, SSC.D602):** by the collinear reading (SSC.D603, with
+   its cost in SSC.F185), the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests
+   that answer each cause of SSC.F183 separately, judged against that reading and with the band's porches among them, a
+   spec of the correction for the user, the fix as DIFF-75 with its excusals named case by case, and the finding written
+   up for upstream to adopt. Then the failing tests of §5's other lead items.
 5. **Node 8's third wave: H12, then H13, with H14 straight after,** once the audit of item 5 in §5 is settled.
 6. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. SSC.F111
    found Node 24.6.0 on Linux byte-identical at the older pin, for fewer data sets. E1, E2 and the self-contact check's
@@ -402,6 +402,11 @@ not re-measure. An answer can be as short as "4: as recommended".
   - "We need to add _much_ richer and exhaustive sweeps, but budget for the time they take realistically. They mustn't
     drag daily CI/CD to a halt. The thoroughness is incremental, but also verifiable en masse at critical points."
     "Finally, the scale of this proposal falls under n14: Hardening."
+- **605. the spec writer is dispatched for node 14's sweep suite (SSC.D604), as `sweep-suite-decisions.md`, and the spec
+  stays `proposed` for the user to read.** `low-entropy-design` and `planning-session` were read first. The lead does
+  not approve it: it is the user's design and it holds questions only the user can rule.
+  - The lead reads the corpus's containment test as separate from the sweep's scale: it is owed with the porch
+    correction, the first work after the freeze, and only the sweep waits for node 14.
 
 ## Findings
 
@@ -590,3 +595,21 @@ not re-measure. An answer can be as short as "4: as recommended".
     point against one line, 0 apart here, and it accepts 378 of the 466 neighbour pairs the test rejects on green cases.
   - So no single threshold is the fix. A fix holds one reading through the merge, the birth, the pair test and the
     terminal solve. Which reading is the user's to rule.
+- **F185. the containment test is absent and would pass on every complete case of today's corpus, and the collinear
+  reading changes results that are exactly right today while covering half of the silent failures measured.** (the lead,
+  measured for SSC.D603 and SSC.D604 on upstream's committed records, the exact reference of SSC.F184 and this library's
+  test binaries at e34e6f7, 2026-12-26)
+  - No test asks whether a node is inside its polygon. By exact rationals over the committed records, 0 of the 1,157
+    complete results hold a node outside, known reds included. The one that does is
+    `sweep_holed_holed_holed_e_two_holes_jitter1x_s3`, already incomplete.
+  - Containment sees 24 of the 556 silent failures of SSC.F184's family. The sweep, and checks beyond containment, are
+    what would have found this bug.
+  - Under SSC.D603, of the 4,000 porches 1,765 have their two walls within the floor of one line. 336 of those return
+    the collinear reading today and 1,043 return the exact one, silently and correctly by exact arithmetic: these become
+    changes of output from upstream, of the kind SSC.D602 calls ambiguous.
+  - Of the 556 silent failures, 270 are within the floor and 286 beyond it, where the collinear reading says nothing.
+    The backstop of SSC.D603, that a result right by neither is never complete, and a cure beyond the floor are needed
+    for those.
+  - Cost, with file reading and today's soundness checks included: about 0.67 ms a case over the 78 roster rows on
+    linux_gcc and about 41 ms sanitised, one thread each on a host of 16 cores. The new validations and the scaling over
+    threads are unmeasured.
