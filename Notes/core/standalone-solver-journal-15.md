@@ -251,6 +251,17 @@ spent worktrees (SSC.D265).
     door stays: it is upstream's name and is in code, which is frozen. Earlier journal entries keep their words, so "the
     door" or "door n" there means the self-contact check or its decision n.
   - The rename changes no rule and confirms no approval: SSC.F171 and SSC.F174 are still the user's to rule.
+- **600. the consolidation changes facts alone, and everything that would change a rule, an approval or what a test
+  expects is a numbered question in §5.**
+  - Applied: stale statuses, names, figures and questions already ruled, each checked against the tree or the ruling.
+    The Linux workspace spec becomes `implementing`, as it is built and its fresh-clone exit is unproved. Node 8's and
+    node 10's plans now name `compute_hypotenuse_slow`, which SSC.D314 requires.
+  - Three issue notes are written for defects that had none (SSC.F172, SSC.F173, SSC.F175, SSC.F176). Their failing
+    tests are code and wait on the freeze.
+  - Left as they stand for the user: the self-contact check's `approved` status, every spec decision the audits dispute,
+    and the deletion of any plan or branch.
+  - At-risk evidence is copied, nothing moved, to `Saved/evidence/session-14` and `Saved/evidence/session-15`, which are
+    untracked and travel in no bundle.
 
 ## Findings
 
@@ -320,3 +331,34 @@ spent worktrees (SSC.D265).
     ISSUE-straight-bisector-collinear-walls.md is inferred, and that note shows nothing of this severity.
   - It is no porting bug. No note, test or ruling of the user covers it, parity cannot see it, and the soundness rules
     of single-loop proof 9 have no containment, crossing or tiling test.
+- **F177. 54 of the 59 known reds return `complete` true, and 21 of them give a caller no signal at all.** (audit E,
+  recounted by the lead from the manifest and upstream's committed records, 2026-12-26)
+  - 33 carry a causality flag, which does not block and which the demo labels informational, and 5 are incomplete.
+  - 20 of the 21 silent ones were admitted by the lead alone in SSC.D491. The audit measured four of them 4.2% to 6.3%
+    short of area, which the lead did not re-measure.
+  - Node 8's approved count of 42 bad holed cells omits
+    `sweep_holed/holed_holed_d_the_courtyard_with_wings_jitter1x_s2`, recorded complete with no diagnostic. The audit
+    measured it 4.5% short of area with a wall that no face walks, so 42 is at least 43.
+- **F178. the solve's cost grows about as the cube of the vertices, so the basis on which the user kept the 2^20 bound
+  (SSC.D218) understated it.** (audit A, the timings repeated by the lead on a fresh linux_gcc build of e34e6f7,
+  2026-12-26)
+  - `skeleton_svg` on the audit's wobbly loop took 0.28 s at 100 vertices, 3.1 s at 200 and 37 s at 400, stepping and
+    drawing included, so each is an upper figure for the solve. The audit had 140 s at 576.
+  - The user was told of hours at the bound from quadratic searches in the boundary. From this growth, inferred, hours
+    start at a few thousand vertices. The warning of SSC.D221 was never built.
+- **F179. work and conditions that the user set have left the handovers without a ruling.** (audits A to D, each absence
+  searched again by the lead where it names a tool or a file, 2026-12-26)
+  - Ordered and absent from next work: the long-solve warning (SSC.D221), the per-file lint cache (SSC.D359, SSC.D360),
+    the roster sweep (SSC.D409), provisional whole-solve timing (SSC.D429) and the UI clean-up session (SSC.D489). The
+    gate's parallel presets (SSC.D86) became serial pending a measurement that nobody owns.
+  - Narrowed by a lead and not put back to the user: "no test is green on a defect" (SSC.D404, SSC.D503), "without
+    exception" (SSC.D263, SSC.D290), "only at exact contact" (SSC.D591), DIFF-69's approved width (SSC.D290, SSC.D294),
+    and one sentence of the user's made a standing test that then ruled out safety findings (SSC.D535, SSC.D537).
+  - Never given an owner: the parcel-method patent search, open since session 1.
+- **F180. the audit and Windows gates are further behind than the handover said.** (audit B, the commit counts and the
+  probe read by the lead, 2026-12-26)
+  - 81670de..e34e6f7 has had no Opus audit. Of it, edec000..e34e6f7, 15 code commits with wave 2 and both audits' fixes
+    among them, has had no range audit of any kind, and the three-unit trigger is met before H12.
+  - Nothing but `check` has run on Windows since the gate on 31af37a. At that commit `tests/probes/numeric_unity.cpp`
+    included `vector_finiteness.cpp` with no pragma before it, so that gate's ARM64 fusion probe proved nothing for that
+    file.
