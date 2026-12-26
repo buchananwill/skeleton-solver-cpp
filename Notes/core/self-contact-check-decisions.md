@@ -284,6 +284,7 @@ enum class outline_predicate {
 47. **The floor does not decide the side: the contact point's side of the other branch does.** A tip strictly on the
     interior side reads short, and any other reads past and stays `outline_touches_itself`, whose figures are 0 clean of
     1,400 past the wall and 0 of 1,200 overlapping *(measured)*. Those figures predate SSC.D606.
+    **Open: this test does not deliver SSC.D606 (SSC.F193), and its replacement is the user's to rule.**
 48. **The other branch for that test runs through the foot of the contact point on the other edge.** Its apex is the end
     of that edge where the foot lies within the floor of it, and the foot otherwise; its back ray walks from the edge's
     start and its forward ray from the edge's end, each to the first vertex not within the floor of the apex.

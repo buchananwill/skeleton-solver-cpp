@@ -41,7 +41,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first three are ruled (SSC.D606 to SSC.D608), and the fourth, approval, carries SSC.F190.
+  first three are ruled (SSC.D606 to SSC.D608), and the fourth is asked: the check's one exact question (SSC.F193),
+  ahead of approving the rewritten spec.
 
 ## 3. Operational manual
 
@@ -146,15 +147,15 @@ not re-measure. An answer can be as short as "4: as recommended".
   - "No area": **ruled, SSC.D607: it refuses only at exact contact.** Left with it, not ruled: canonicalisation turns a
     flat slot's end under the floor into a point, changing topology with an informational note alone (SSC.F189), for
     node 13 and the user.
-  - Crossing within the floor, new with SSC.F190, asked with the approval: (a) only a pair of edges that share a point
-    is touching, past or crossing, by one exact predicate in place of the sector test and decision 51; (b) keep decision
-    51 and state the rare false refusal. Recommend (a), measured before approval.
+  - The check's one question, which decides before approval (SSC.F193): (a) the two edges share a point, exactly, on the
+    prepared ring, in place of the sector test and decision 51; (b) the same on the caller's own coordinates; (c) keep
+    the sector test. Recommend (a). After it the spec is rewritten, with a quadratic bound and whether a refusal says
+    where (SSC.F192), and returns for approval.
   - The inside pinch's cure and tests: **ruled, SSC.D608: the refusal is the contract, with no red test, and node 13's
     sanitiser is the cure.**
   - What the user's release message of SSC.D608 still needs, found with it (SSC.F192): whether a refusal says where as
     well as why, and whether the output check of SSC.D603's backstop is paid by every caller or the causes are guarded
-    where they occur. The first is asked with the approval, the second with the porch's spec. Recommend where, and
-    guards at the causes.
+    where they occur. The first is asked with the approval, the second is node 14's (SSC.D609). Recommend where.
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
     the gap band's two reds land ahead of the unit; the check must not be cubic in the ring's size (the audit: 144 ms at
     197 vertices).
@@ -778,3 +779,21 @@ not re-measure. An answer can be as short as "4: as recommended".
     names the solver's internals, as no contract.
   - Never `complete` on a proved error, SSC.D603's backstop, pulls against lightness if every result is checked, which
     SSC.D604 says a user does not pay for. Guards where the causes of SSC.F183 occur would keep both.
+- **F193. the check as amended today does not deliver the user's rulings: its sector test, which the lead kept in
+  decision 47, refuses 882 outlines for contacts that are open and solves 172 that touch or are past.** (the lead,
+  running the check before asking §5 item 2's fourth part: session 14's script with SSC.D606 and SSC.D607 applied,
+  against one exact predicate by integer arithmetic, over 39,523 outlines of this session's and session 14's families,
+  2026-12-26)
+  - The cause: decisions 47 to 49 decide the side from a computed foot and direction, whose rounding is as large as the
+    gaps SSC.D606 now asks about, and decision 51 reads crossings within the floor.
+  - One question in their place, do the pair's two edges share a point, in exact arithmetic on the prepared ring,
+    refuses 0 open outlines and agrees on the other 38,469, the spec's five examples included. It removes the sector
+    test, the reading "short" and decision 51's claim.
+  - What changes is sound: of the 882 now attempted none is proved wrong, 369 are shown right and 400 say they failed.
+    Of the 172 now refused none is silent and right, and 136 would have failed.
+  - Where zero is computed: preparation closes the gap of 448 refused outlines, of which 388 would fail if attempted,
+    and opens 401 that touched in the caller's numbers, of which 129 are shown right and none is proved wrong. Asking on
+    the prepared ring judges what is solved.
+  - The walk is still about cubic where many contacts share a point: 4 ms at 52 vertices, 117 at 196 and 823 at 400 in
+    the script. The spec owes a quadratic bound.
+  - In C++ it needs an exact orientation sign from the standard error-free transforms. Not built and not measured.
