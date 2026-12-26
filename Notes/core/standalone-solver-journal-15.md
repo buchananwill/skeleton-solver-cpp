@@ -144,7 +144,10 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": **ruled, SSC.D606: exactly zero, with no bar.** How zero and the side are computed is owed before approval.
   - "No area": (a) refuses only at exact contact, so a slit that does not touch is solved; (b) keep it and state the
-    loss. Recommend (a): all 4,400 open features measured under the floor are right and refused by (b) (SSC.F188).
+    loss. Recommend (a): 3,300 of the 4,400 open features measured under the floor are right and refused by (b), with no
+    charity (SSC.F188, SSC.F189). The other 1,100 are flat slots, whose end canonicalisation turns into a point,
+    changing the skeleton's topology with an informational note alone: whether that is acceptable is canonicalisation's
+    own question, for node 13, and the user's.
   - The two inside-pinch reds: (a) assert sanitise, then solve, as the cure is node 13's; (b) cure inside the solve,
     amending scope 66. Recommend (a).
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
@@ -685,3 +688,22 @@ not re-measure. An answer can be as short as "4: as recommended".
   - At zero width none is proved wrong and most are unknown: 335 of 400 match no reading tried.
   - 1,104 of the 4,400 right results carry a blocking-candidate flag, a causality violation or its like, the narrowest
     of them: making such a flag blocking (§5 item 1) would refuse right skeletons.
+  - **AMENDED by finding SSC.F189:** The cut to the far wall is a property of every inward point, at a depth that tends
+    to 0 with its width and is never 0. The cliff is the flat slot's alone, and its 1,100 are right only if an end under
+    the floor may become a point: 3,300 of the 4,400 are right without that charity.
+- **F189. only an inward point sends an arc to the far wall, and it does so at every width: the one cliff at the floor
+  is the flat slot whose end canonicalisation turns into a point.** (the lead, on the user's challenge to SSC.F188's
+  cliff: visible spikes, slits and slots at five widths, in this library, upstream at 6ae0121, the exact reference and
+  by hand, 2026-12-26)
+  - A spike pointing out does what the user saw: one extra bisector from its base down to the host's diagonal, (300,500)
+    on the 800 square, at every width and with no cliff. A flat porch is the same.
+  - A slit pointing in has a reflex tip that moves at 1 over the sine of half its angle, so it meets the far wall's
+    front at depth 70.6, 16.1, 1.66 and 0.0017 at widths 100, 20, 2 and 0.002. Depth 0 is the limit alone, and nothing
+    jumps at the floor.
+  - A flat slot keeps the ring round its end at every width down to the floor. At 0.001 on that square, 9.8e-7 in unit
+    space, canonicalisation drops an end vertex and reports only `vertices-canonicalised`: the node at depth 250 below
+    the slot is replaced by one at depth 0.001.
+  - So SSC.F188's 1,100 flat slots are right only by the reading that its end is a point, which by the input as given is
+    a different skeleton. The other 3,300 need no such charity.
+  - The exact reference cannot judge exactly collinear walls, which it reads as a step of 1e-40: it differs from the
+    correct skeleton on every outward spike here.
