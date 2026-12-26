@@ -243,3 +243,24 @@ spent worktrees (SSC.D265).
     changed since is not visible from this workspace.
 
 ## Findings
+
+- **F171. the approved self-contact door's 4-roundoff bar refuses inside waists that do not touch and that upstream
+  solves correctly, against the user's words recorded in SSC.D588.** (audit B, re-measured by the lead on a fresh bundle
+  of upstream's source at 6ae0121, Node 22.24, without session 14's scripts, 2026-12-26)
+  - 301 waists (the door's own two-lobe exhibit and 300 seeded), each gap exact in unit space. At 0 roundoffs upstream
+    is clean on 0 of 301; at 0.01, 2; at 0.5, 138; at 1, 287; at 2, 300; at 3 and at 4, 301. Door 44 and 45 refuse all
+    301 at every one of these gaps; "refused only at exact contact" refuses the first alone.
+  - Every clean answer's deepest node is within 2e-15 of the exact inradius of the deeper lobe, read from the caller's
+    walls. So they are correct in depth, and not merely complete. Skeletons were not compared node by node, and this
+    library was not run.
+  - Door 43's row "exact or within the bar, 600, clean 210" merges the exact shapes with ones that do not touch, and
+    open item 42 offered the user two limits without this one.
+  - The spec is left as approved: which rule holds is the user's. The door's unit is not to start before that ruling.
+- **F172. green tests pin two documented defects of upstream, and no ruling of the user permits either, against
+  SSC.D76's "no test is green on a defect".** (audits B and C, each row and ruling read by the lead, 2026-12-26)
+  - Five rows of `skeleton.solve_stages.pair` expect the phantom in-edge of ISSUE-snap-phantom-in-edge.md, kept by the
+    lead in SSC.D404 and SSC.D503. No known red names that issue.
+  - `skeleton.solve_stages.bisectors.max_offset.nan_source_offset_is_stored_nan` expects a stored NaN. Scope 47
+    (SSC.D258) allows no public NaN without exception, SSC.D263 and SSC.D290 kept two upstream routes to one,
+    `settle_public_doubles` clears neither, and no issue note covers them. Whether a valid input reaches either route is
+    not known: the row plants its NaN.
