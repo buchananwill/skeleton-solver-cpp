@@ -462,3 +462,13 @@ not re-measure. An answer can be as short as "4: as recommended".
   - This library was not run with the guard on. Its C++ port is merged and runs on holed solves alone. A node-by-node
     comparison with the turned axis-aligned answer was tried, found unreliable on these near-degenerate shapes, and no
     figure here rests on it.
+- **F182. the user traces the porch failure (SSC.F176) to two distinct bugs at step 3, and the test and fix must answer
+  at least both.** (the user's step-through of the porch in the TypeScript web app, 2026-12-26; a theory, not yet
+  checked by the lead)
+  - Steps 1 and 2 are correct and close the porch: n3 and n4 collide along e11 and e12, then e10, e13 and e16 collide,
+    and e1 and e5 are parents of the edge born there.
+  - Step 3 is wrong: e8, e14 and e15 collide at the centre, where it should have been the last step.
+  - The first bug, the principal cause: the collision between the edge born at step 2 and the bisector from n1 (parents
+    e0, e1) was rejected or skipped.
+  - The second, downstream, which let the wrong result propagate as complete: the edge born at step 3 points back along
+    e15, into a part of the polygon that has fully collapsed, as n6, n7 and n0 have all arrived at n10.
