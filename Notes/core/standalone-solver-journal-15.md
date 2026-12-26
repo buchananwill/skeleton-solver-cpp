@@ -222,5 +222,8 @@ spent worktrees (SSC.D265).
   - The next work of SSC.D595 (H12, the oracle comparison, the door's unit, node 19) waits on the freeze's lifting.
   - The notes work is on `docs/session-15-consolidation`, cut from e34e6f7, and its merge into the arc branch waits on
     the user's reading.
+  - **AMENDED by the user, 2026-12-26:** The user confirmed the lead's first reading: "Yes, I meant session not arc.
+    That was my mistake. This session of the arc, in one journal." No arc code is claimed, and this session's questions,
+    record and close are all in journal 15: no second journal and no separate register beside it.
 
 ## Findings
