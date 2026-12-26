@@ -315,6 +315,8 @@ not re-measure. An answer can be as short as "4: as recommended".
     door stays: it is upstream's name and is in code, which is frozen. Earlier journal entries keep their words, so "the
     door" or "door n" there means the self-contact check or its decision n.
   - The rename changes no rule and confirms no approval: SSC.F171 and SSC.F174 are still the user's to rule.
+  - **AMENDED by the user, 2026-12-26:** Asked whether "filter" would be more precise, the lead advised against it, and
+    the user ruled: "Fine, stick with check."
 - **600. the consolidation changes facts alone, and everything that would change a rule, an approval or what a test
   expects is a numbered question in §5.**
   - Applied: stale statuses, names, figures and questions already ruled, each checked against the tree or the ruling.
@@ -326,6 +328,12 @@ not re-measure. An answer can be as short as "4: as recommended".
     and the deletion of any plan or branch.
   - At-risk evidence is copied, nothing moved, to `Saved/evidence/session-14` and `Saved/evidence/session-15`, which are
     untracked and travel in no bundle.
+- **601. The user, 2026-12-26: the turned porch's gross failure (SSC.F176) is the top priority after the freeze lifts.**
+  The user reproduced it in the TypeScript solver's web app. The user's words: "I copied your explosive \"porch
+  failure\" finding to the web app Typescript solver, and that is indeed a doozy! I agree that it takes top priority
+  after the unfreeze."
+  - It settles the priority alone. How it is handled is §5 item 1, which stays open. The user takes §5's questions one
+    at a time, and the lead moves on only when the user says so.
 
 ## Findings
 
