@@ -255,22 +255,21 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     `is_endpoint_touch` on both edges, each length a `hypotenuse`; contact is the `minimum_of` four
     `distance_to_segment` in upstream's order, strictly below the floor; degenerate is
     `std::fabs(signed_area) < degenerate_area_bar(floor, ring_perimeter)`; nesting tests vertex 0 by
-    `is_point_in_polygon`. The outline rule asks the same contact test of every pair of a loop's edges that share no
-    vertex (decision 39), and `find_loop_conflict` keeps naming the kind and loops alone.
+    `is_point_in_polygon`. The outline rule's contact is not this test but an exact shared point (decision 39,
+    SSC.D610), and `find_loop_conflict` keeps naming the kind and loops alone.
 39. **With no holes, the outline rules run on the prepared outline, in this order**: `find_first_crossing` finds a
-    crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
-    `outline_without_area` (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind,
-    `outline_touches_itself` or `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by
-    SSC.D576, SSC.D583, SSC.D586 and SSC.D588, and unbuilt until the [self-contact check](./self-contact-check-decisions.md)
-    lands; until then the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring
-    whether the loop's two branches alternate round it, and any that do make the loop `ambivalent_winding_order`.
-    Otherwise the ring splits at each contact into two sub-rings: opposite winding separates the outside and is solved, a
-    sub-ring with no area is `outline_touches_itself` only where the two edges share a point (SSC.D607), and alike
-    winding is `outline_touches_itself` only where the
-    contact's distance is exactly zero (SSC.D606), or where the contact point lies past the other branch. Worked
-    example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a notch tip exactly on
-    the far wall, two sub-rings both negative, is `outline_touches_itself`, and short of it by 1e-14 of unit space is
-    solved; lobes of -100 and +12 crossing at a vertex are `ambivalent_winding_order`.
+    crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero, `outline_without_area`
+    (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind, `outline_touches_itself` or
+    `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by SSC.D576, SSC.D583,
+    SSC.D586 and SSC.D588, and unbuilt until the [self-contact check](./self-contact-check-decisions.md) lands; until
+    then the third rule refuses any contact as `outline_touches_itself`.** A contact is two edges of the prepared ring
+    that share a point, exactly (SSC.D610), and any gap is none. It asks each contact whether the loop's two branches
+    alternate round it, and any that do make the loop `ambivalent_winding_order`. Otherwise the ring splits at each
+    contact into two sub-rings: opposite winding separates the outside and is solved, and alike winding or a sub-ring
+    with no area is `outline_touches_itself` (SSC.D606, SSC.D607). Worked example: a ring of area +16 hung at one corner
+    on an outline whose rest has area -96 is solved; a notch tip exactly on the far wall, two sub-rings both negative,
+    is `outline_touches_itself`, and short of it by 1e-14 of unit space is solved; lobes of -100 and +12 crossing at a
+    vertex are `ambivalent_winding_order`.
 40. **A zero perimeter stands for DIFF-66's coincident points** *(interpretation: the register gives no predicate, and
     canonicalisation leaves three of three or four coincident points, whose area rule is `0 < 0`)*.
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and

@@ -41,8 +41,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first three are ruled (SSC.D606 to SSC.D608), and the fourth is asked: the check's one exact question (SSC.F193),
-  ahead of approving the rewritten spec.
+  first three are ruled (SSC.D606 to SSC.D608), and so is its exact question (SSC.D610). The rewritten spec is before
+  the user for approval (SSC.F194).
 
 ## 3. Operational manual
 
@@ -147,10 +147,10 @@ not re-measure. An answer can be as short as "4: as recommended".
   - "No area": **ruled, SSC.D607: it refuses only at exact contact.** Left with it, not ruled: canonicalisation turns a
     flat slot's end under the floor into a point, changing topology with an informational note alone (SSC.F189), for
     node 13 and the user.
-  - The check's one question, which decides before approval (SSC.F193): (a) the two edges share a point, exactly, on the
-    prepared ring, in place of the sector test and decision 51; (b) the same on the caller's own coordinates; (c) keep
-    the sector test. Recommend (a). After it the spec is rewritten, with a quadratic bound and whether a refusal says
-    where (SSC.F192), and returns for approval.
+  - The check's one question: **ruled, SSC.D610: the two edges share a point, exactly, on the prepared ring.**
+  - **Approval of the rewritten self-contact-check-decisions.md, which is now before the user** (SSC.F194). Approving it
+    also rules its three new choices: refusals say where (SSC.F192), the quadratic limit and the refusal's sentence.
+    Recommend approve.
   - The inside pinch's cure and tests: **ruled, SSC.D608: the refusal is the contract, with no red test, and node 13's
     sanitiser is the cure.**
   - What the user's release message of SSC.D608 still needs, found with it (SSC.F192): whether a refusal says where as
@@ -804,3 +804,16 @@ not re-measure. An answer can be as short as "4: as recommended".
   - The walk is still about cubic where many contacts share a point: 4 ms at 52 vertices, 117 at 196 and 823 at 400 in
     the script. The spec owes a quadratic bound.
   - In C++ it needs an exact orientation sign from the standard error-free transforms. Not built and not measured.
+- **F194. the rewritten check does what SSC.D606 to SSC.D608 and SSC.D610 ruled on all 39,523 outlines, needs no floor
+  to find a contact, and can be quadratic.** (the lead, running the self-contact check's rewritten rule end to end
+  before putting its text to the user: a script on upstream's preparation at 6ae0121, 2026-12-26)
+  - A contact as "two edges share a point", with no floor filter, gives the same kind as SSC.F193's question on 39,523
+    of 39,523, refuses no open ring for contact, and changes no kind under six exact views.
+  - Of 35,149 attempted, none is proved a silent failure, 1,230 say they failed and 186 are proved wrong with a flag and
+    still complete (SSC.D609).
+  - A limit of 4 contacts a vertex was reached by no family: the most on an attempted outline was 0.64. It brings a star
+    of rings at 196 vertices from 134 ms to 23, and 400 takes 49.
+  - An exact sign in doubles alone is feasible: right on 2,000,000 signs down to 2^-440 by the plain error-free sum, and
+    wrong near subnormals, which the spec's vectors must reach.
+  - Not built: no C++ ran, the map from a prepared edge to the caller's was read and not run, and holed inputs keep the
+    floor (decision 28).

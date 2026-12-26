@@ -3,34 +3,27 @@ title: "Self-Contact Check: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: iterating
-date: 2026-12-24
+date: 2026-12-26
 part_of: [standalone-solver-roadmap.md]
 ---
 
 # Self-Contact Check
 
-This spec is the contract for one small unit, which applies three of the user's rulings in
-[the journal](./standalone-solver-journal-14.md). SSC.D576: an outline whose contact separates the outside is solved,
-following upstream, and a contact that pinches the inside is refused by name (SSC.D608). SSC.D583: a loop that
-crosses itself at a contact is returned to the caller by its own kind. SSC.D586: branch alternation tells them apart.
-SSC.D588: an inside pinch is refused only at exact contact. It lands behind node 8's second wave (H9, H10 and H11) and ahead of node 11's code. It fixes the declarations (§1) and the
-behaviour (§2), without function bodies. "Scope n" is the [scope spec](./standalone-solver-scope-decisions.md), "boundary
-n" the [boundary spec](./boundary-decisions.md) and "proof n" the [boundary proof](./boundary-proof-decisions.md), each of
-which these rulings amend; `DIFF-nn` is a row of the [register](./difference-register.md). Upstream is read at the pin
-`6ae0121`, `skeleton-loops.ts`. *(measured)* marks a figure from §2's table. §5 records the rulings.
+This spec is the contract for one small unit: the check that decides whether an outline that touches itself is solved or
+refused. It asks one exact question of the prepared ring, do two of its edges share a point (SSC.D610). If none do, the
+outline is open and is attempted, however narrow. If some do, a loop that separates the outside is solved, and a pinch,
+a zero-width spike or a crossing is refused by name, with the place. It fixes declarations (§1) and behaviour (§2),
+without function bodies.
+
+"Scope n" is the [scope spec](./standalone-solver-scope-decisions.md), "boundary n" the
+[boundary spec](./boundary-decisions.md), "proof n" the [boundary proof](./boundary-proof-decisions.md) and `DIFF-nn` a
+row of the [register](./difference-register.md). Upstream is read at the pin `6ae0121`. *(measured)* marks a figure of
+decision 43. **Only the user approves this spec. §5 lists the rulings it carries and the three choices that are new in
+it.**
 
 ## 1. Type Roster
 
-**`solver/src/outline_contact.h`, new, in namespace `skeleton_solver::detail`.**
-
-```cpp
-// Empty for a ring with no contact, and for one whose every contact separates the outside.
-[[nodiscard]] std::optional<refusal_kind> find_contact_refusal(std::span<vector2 const> ring,
-                                                               perceptual_floor_length floor);
-```
-
-**`solver/include/skeleton_solver/input_refusal.h`, in namespace `skeleton_solver`.** The last enumerator is new, appended
-so that no value moves (scope 76), and it names loop 0 and no index.
+**`solver/include/skeleton_solver/input_refusal.h`, in namespace `skeleton_solver`.**
 
 ```cpp
 enum class refusal_kind
@@ -40,15 +33,78 @@ enum class refusal_kind
     self_intersecting, outline_touches_itself, outline_without_area,
     invalid_option, input_too_large, unsupported_floating_point_environment,
     extent_out_of_range,
-    ambivalent_winding_order,  // new: SSC.D583; a loop crossing itself at a contact
+    ambivalent_winding_order, // new, last (scope 76): a loop crossing itself where it touches
+};
+
+using other_edge_index = strong_value<struct other_edge_index_tag, input_edge_index>; // new
+
+struct input_refusal
+{
+    refusal_kind kind{};
+    std::optional<loop_index> loop;
+    std::optional<std::variant<input_vertex_index, input_edge_index>> index; // a weight's edge, or the first of two
+    std::string detail;                                                      // for people; not a contract
+    std::optional<other_edge_index> other; // new, last: the second edge, where two edges meet
 };
 ```
 
-**`solver/src/loop_relations.h`**: two declarations move here from the top of `loop_relations.cpp`, unchanged.
-`find_loop_conflict` and `loop_conflict` do not change.
+**`solver/src/shared_point.h`, new, in namespace `skeleton_solver::detail`.**
 
 ```cpp
-[[nodiscard]] bool are_edges_in_contact(segment first, segment second, perceptual_floor_length floor);
+// Exact: closed segments, no tolerance, and right for every finite double.
+[[nodiscard]] bool do_edges_share_point(segment first, segment second);
+```
+
+**`solver/src/loop_crossing.h`, in namespace `skeleton_solver::detail`.**
+
+```cpp
+struct edge_pair // was: loop_crossing
+{
+    first_edge_index first;
+    second_edge_index second;
+};
+[[nodiscard]] std::optional<edge_pair> find_first_crossing(std::span<vector2 const> ring,
+                                                           perceptual_floor_length floor);
+```
+
+**`solver/src/outline_contact.h`, new, in namespace `skeleton_solver::detail`.**
+
+```cpp
+inline constexpr int contacts_per_vertex = 4; // decision 31
+
+struct outline_refusal
+{
+    refusal_kind kind{};
+    std::optional<edge_pair> edges; // of the prepared ring; none for outline_without_area
+};
+
+// Empty for a ring with no contact, and for one whose every contact separates the outside.
+[[nodiscard]] std::optional<outline_refusal> find_contact_refusal(std::span<vector2 const> ring,
+                                                                  perceptual_floor_length floor);
+```
+
+**`solver/src/outline_rules.h`, in namespace `skeleton_solver::detail`.**
+
+```cpp
+// was: returned std::optional<refusal_kind>
+[[nodiscard]] std::optional<outline_refusal> find_outline_refusal(std::span<vector2 const> outline,
+                                                                  perceptual_floor_length floor);
+```
+
+**`solver/src/refusal.h`, in namespace `skeleton_solver::detail`.**
+
+```cpp
+struct refusal_place
+{
+    std::optional<loop_index> loop;
+    decltype(input_refusal::index) index;
+    decltype(input_refusal::other) other; // new
+};
+```
+
+**`solver/src/loop_relations.h`**: one declaration moves here from the top of `loop_relations.cpp`, unchanged.
+
+```cpp
 [[nodiscard]] bool are_neighbouring_edges(first_edge_index first, second_edge_index second, ring_size count);
 ```
 
@@ -56,23 +112,26 @@ enum class refusal_kind
 
 ```cpp
 enum class outline_predicate {
-    crossing, degenerate, zero_perimeter, contact, contact_open, contact_ambivalent };  // in this order
+    crossing, degenerate, zero_perimeter, contact, contact_open, contact_ambivalent }; // in this order
 ```
-
-**The places that name every kind**, each gaining `ambivalent_winding_order`:
-
-- `solver/src/refusal.cpp` — the kind's sentence of decision 21, in its `switch`.
-- `demo/drawing/src/spellings.cpp` — its spelling, in its `switch`.
-- `tools/oracle_reader/src/result_names.h` — `refusal_names`, from 15 entries to 16.
-- `tests/headless_demo_report_tests.cpp` — `refusal_spellings`, from 15 entries to 16.
-- `solver/CHANGELOG.md` — decision 29's lines.
 
 **`tests/boundary_rows.h`.**
 
 ```cpp
-// was: returned deviation. Empty where the outline meets contact alone and every contact separates the outside.
+// was: returned deviation. Empty where the outline meets contact alone and the check passes it.
 [[nodiscard]] std::optional<deviation> place_outline(std::vector<skeleton_solver_oracle::outline_predicate> const& holding);
 ```
+
+**The places that name every kind or print a refusal's place:**
+
+- `solver/src/refusal.cpp` — decision 21's two sentences.
+- `demo/drawing/src/spellings.cpp` — the new kind's spelling.
+- `demo/drawing/src/report_lines.cpp`, `demo/drawing/src/input_elements.cpp` — both edges, named and marked.
+- `tools/oracle_reader/src/result_names.h` — `refusal_names`, from 15 entries to 16.
+- `tests/headless_demo_report_tests.cpp` — `refusal_spellings`, from 15 entries to 16.
+- `solver/CHANGELOG.md` — decision 29's lines.
+- `solver/src/loop_crossing.cpp`, `tests/numeric_planar_evaluations.cpp`, `tests/numeric_pun_checks.cpp` — `edge_pair`'s
+  name, with no change of behaviour.
 
 `tests/oracle/cases/contact_check/` — the parity family of decision 37.
 
@@ -82,264 +141,242 @@ enum class outline_predicate {
 
 ### The rule
 
-1. **`find_outline_refusal`'s third rule becomes `find_contact_refusal`**, in the place the `find_loop_conflict` call
-   holds today, so `self_intersecting` and `outline_without_area` still run first and the refusal keeps loop 0 and no
-   index.
-2. **A contact is a pair of edges `i < j` of the ring that share no vertex and pass `are_edges_in_contact`**, which is
-   upstream's `edgesTouch` strictly below the perceptual floor, so this unit adds no tolerance and leaves the test of
-   what touches where scope 21 put it.
-3. **Every contact is read, in `findContact`'s order, each as one of five: crossing, no area, opposite, short or pinch**,
-   and the first crossing ends the walk.
-4. **Any crossing on the loop makes it `ambivalent_winding_order`**, over every other reading, because a cure for a pinch
-   would not solve a loop that crosses.
-5. **With no crossing, any contact that reads no area or a pinch makes it `outline_touches_itself`**, and each is read
-   only at exact contact or past it (SSC.D606, SSC.D607).
-6. **With every contact opposite or short, `find_contact_refusal` is empty and the outline is solved.** The first contact alone
-   cannot decide: on 300 loops with one contact of each kind, 159 meet the separating one first, and 83 of those fail on
-   upstream *(measured)*.
+1. **`find_outline_refusal`'s third rule becomes `find_contact_refusal`**, in the place the one-loop
+    `find_loop_conflict` call holds today, so `self_intersecting` and `outline_without_area` still run first.
+2. **A contact is two edges of the prepared ring that share no vertex index and share a point** by
+   `do_edges_share_point`. No tolerance takes part: touching and past are contacts, and any gap is none (SSC.D606,
+   SSC.D607).
+3. **Each contact is read, by ascending first edge and then second, as one of four: crossing, no area, opposite or
+   pinch.**
+4. **The first crossing read ends the walk as `ambivalent_winding_order`**, over every other reading, because a cure for
+    a pinch would not solve a loop that crosses.
+5. **With no crossing, the first contact read as no area or pinch makes it `outline_touches_itself`.**
+6. **With no contact, or with every contact opposite, `find_contact_refusal` is empty and the outline is solved as
+   upstream solves it.**
 
 ### Reading one contact
 
-7. **The contact point is one vertex of the pair**: the endpoint of least distance in upstream's order of the four (edge
-   `i`'s start, its end, edge `j`'s start, its end), by strict `<`, so the earliest wins a tie.
+7. **The contact point is one vertex of the pair**: the endpoint of least distance to the other edge, in the order first
+   edge's start, its end, second edge's start, its end, by strict `<`, so the earliest wins a tie.
 8. **Alternation is asked first, so a crossing is never read by its area or winding.**
 9. **Otherwise the contact splits the ring into two sub-rings, each a run of the ring's vertices followed by the contact
-   point**: vertices `i + 1` to `j`, and vertices `j + 1` to `i`, cyclically, with any coincident vertex kept.
-10. **A sub-ring has no area where `is_degenerate_ring` holds of it or its perimeter is zero**, the outline rule's own
-    test. The contact then reads no area where the pair's two edges share a point, and short where they share none, so
-    an open feature is attempted however thin (SSC.D607). The zero perimeter keeps repeated vertices at a zero noise
-    floor refused, whose
-    run of coincident points has an area bar of zero: 54 of 54 such inputs *(measured)*.
-11. **Otherwise one `compute_signed_area` negative and the other positive reads opposite, and both of a sign is alike,
-    which decisions 44 to 49 read as short or a pinch.**
+   point**: vertices `i + 1` to `j`, and `j + 1` to `i`, cyclically, for edges `i < j`, keeping any coincident vertex.
+10. **A contact reads no area where `is_degenerate_ring` holds of either sub-ring or either's perimeter is zero**, the
+    outline rule's own test. It is only ever asked of edges that share a point, so an open feature is attempted however
+    thin (SSC.D607), and repeated vertices at a zero noise floor stay refused.
+11. **Otherwise it reads opposite where one `compute_signed_area` is negative and the other positive, and pinch where
+    both have one sign.**
 
 ### Alternation
 
 12. **Each edge of the pair carries one branch of the loop through the contact point, and each branch has two rays, back
     along the ring and forward along it.** Alternation reads these four rays and nothing else.
-13. **At an edge's interior the rays run to the edge's own two ends**: where neither end of the edge lies within the floor
-    of the contact point, the branch passes straight through it.
-14. **At a vertex the rays walk the ring, one each way, from the end of the edge within the floor of the contact point**,
-    and each stops at the first vertex not within the floor of it, by `hypotenuse` and strict `<`.
-15. **So within the floor, direction comes only from vertices at or past the floor**: a gap under the floor, a repeated
-    vertex and a sub-floor edge set no direction, and every ray leaves the one contact point. The walk is bounded by the
-    ring's size (CSAFE.R24).
+13. **At an edge's interior the rays run to the edge's own two ends**: where neither end of the edge lies within the
+    floor of the contact point, the branch passes straight through it.
+14. **At a vertex the rays walk the ring, one each way, from the end of the edge within the floor of the contact
+    point**, and each stops at the first vertex not within the floor of it, by `compute_distance` and strict `<`.
+15. **So direction at a contact comes only from vertices at or past the floor**: a repeated vertex and a sub-floor edge
+    set none. The floor chooses which reading a contact has and never whether there is a contact.
 16. **Two rays of different branches coincide where they point the same way, `dot > 0`, and the nearer far point lies
-    within the floor of the segment from the contact point to the farther one**, by `distance_to_segment`, so overlap is
-    judged by the floor and no angle tolerance is added.
-17. **Coincident rays are a run, and a run counts as one point**: the origin moves to the nearer far point, each of the two
-    rays walks on past the floor of the new origin, and this repeats until the rays no longer coincide.
-18. **Where the two walks meet, the loop has doubled back on itself, and the contact reads no crossing**: that is a spike,
-    which then reads no area.
+    within the floor of the segment from the contact point to the farther one**, by `compute_distance_to_segment`, so no
+    angle tolerance is added.
+17. **Coincident rays are a run, and a run counts as one point**: the origin moves to the nearer far point, each ray
+    walks on past the floor of the new origin, and this repeats until the rays no longer coincide.
+18. **Where the two walks meet, the loop has doubled back on itself and the contact reads no crossing**: that is a
+    spike, which then reads no area.
 19. **The four rays alternate where they take branches in turn going round the point, read by orientation alone.** "`u`
     before `w` going widdershins from `d`" is the half-plane of `u` and `w` by `cross(d, ·)`, with a zero cross on the
-    far side counted in the upper half, and otherwise `cross(u, w) > 0`; no angle is computed, so scope 27's maths has no
-    part in it.
+    far side counted in the upper half, and otherwise `cross(u, w) > 0`. No angle is computed.
     - With no run: the second branch's rays lie one before and one after the first branch's forward ray, going from its
       back ray.
     - With one run, from the contact point to the run's end: the two rays left at the contact point in order from the
       run's direction, then the two at its end in order from the direction back along it, must take turns.
-    - With two runs, the contact lying inside a shared stretch: the two rays at each end, each in order from the direction
-      towards the other end, must take turns.
+    - With two runs, the contact lying inside a shared stretch: the two rays at each end, each in order from the
+      direction towards the other end, must take turns.
 20. **Worked examples**, a negative area being clockwise (boundary 29):
 
-    | Loop | Contact | Rays | Reading |
-    |---|---|---|---|
-    | (0,0) (0,10) (4,10) (5,6) (3,6) (3,2) (7,2) (7,6) (5,6) (6,10) (10,10) (10,0) | (5,6) | (4,10) (3,6); (7,6) (6,10): no turns | ring +16, rest -96, opposite: **solved** |
-    | (0,0) (0,-10) (-10,-10) (-10,0) (0,0) (4,1) (4,4) (1,4) | (0,0) | (1,4) (0,-10); (-10,0) (4,1). From (1,4): (-10,0) before (0,-10), (4,1) after it | crossing: **`ambivalent_winding_order`** |
-    | (0,0) (-10,-2) (-12,10) (0,18) (12,10) (10,-2) (0,0) (-3,4) (0,8) (3,4), an inner loop wound alike | (0,0) | (3,4) (-10,-2); (10,-2) (-3,4): in turn | crossing: **`ambivalent_winding_order`** |
-    | (0,0) (0,10) (10,10) (10,0) (6,0) (5,10) (4,0) | (5,10) | (6,0) (4,0); (0,10) (10,10): no turns | both negative, alike, distance 0: a pinch: **`outline_touches_itself`** |
-    | (0,0) (0,10) (5,10) (5,4) (5,10) (10,10) (10,0) | (5,10) | the walks meet at (5,4) | area 0, no area: **`outline_touches_itself`** |
+    | Loop | The two edges | Reading |
+    |---|---|---|
+    | (0,0) (0,10) (4,10) (5,6) (3,6) (3,2) (7,2) (7,6) (5,6) (6,10) (10,10) (10,0) | meet at (5,6) | ring +16, rest -96, opposite: **solved** |
+    | (0,0) (0,-10) (-10,-10) (-10,0) (0,0) (4,1) (4,4) (1,4) | meet at (0,0) | branches take turns, crossing: **`ambivalent_winding_order`** |
+    | (0,0) (-10,-2) (-12,10) (0,18) (12,10) (10,-2) (0,0) (-3,4) (0,8) (3,4) | meet at (0,0) | branches take turns, crossing: **`ambivalent_winding_order`** |
+    | (0,0) (0,10) (10,10) (10,0) (6,0) (5,10) (4,0) | the tip is on the wall at (5,10) | both negative, pinch: **`outline_touches_itself`** |
+    | (0,0) (0,10) (5,10) (5,4) (5,10) (10,10) (10,0) | overlap from (5,4) to (5,10) | no area: **`outline_touches_itself`** |
+    | (0,0) (0,10) (4.999999,10) (5,5) (5.000001,10) (10,10) (10,0) | none share a point, though 2.5e-7 apart | no contact: **solved** |
 
-### The kinds
+### The kinds, and what a refusal says
 
-21. **`ambivalent_winding_order`'s `detail` is one fixed sentence**: "The outline crosses itself where it touches, so its
-    winding has more than one reading; say which is meant." Its wording is patch (scope 74), and it carries no failing
-    test, since no one result is correct (SSC.D583).
-22. **An inside pinch is `outline_touches_itself`, as the solve's contract and with no failing test (SSC.D608); a
-    spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind at
-    exact contact (SSC.D607).
-23. **`outline_without_area` stays a test of the whole ring, and runs first**: a crossing whose lobes' areas cancel exactly
-    stays `outline_without_area` (SSC.D586), as (0,0) (-10,6) (-10,-4) (0,0) (10,5) (10,-5) does *(measured)*.
-24. **A crossing away from a contact stays `self_intersecting` (DIFF-02), as does one whose two branches run straight
-    through a vertex** (SSC.D586). Upstream recognises and decomposes those, recursion proof 22 maps its `merged` to that
-    refusal, and the `figure_eight` row holds it. Canonicalisation removes a vertex on two straight branches, so (0,0)
-    (0,-10) (-10,-10) (-10,0) (0,0) (4,0) (4,4) (0,4) is `self_intersecting`, and a crossing slid off the vertex changes
-    kind at about the floor *(measured)*. That boundary is candidate DIFF-74, for after parity.
-25. **A contact within the floor and not exact is still a contact, and what it means depends on its reading** (SSC.D588):
-    opposite is solved, alternation crosses, and no area and alike are refused only at exact contact or past the
-    other branch (decisions 10 and 44 to 49, SSC.D607). The refusal of a tip short of the wall, which SSC.D576 held, is
-    withdrawn: upstream
-    is clean on 2,200 of 2,200 outside the band.
-26. **The rule reads winding relatively and alternation as a cyclic order, so it does not depend on the policy**: a
-    reversed keyhole under `as_given` is solved, 200 of 200, and follows upstream to its step failure, and 200 of 200
-    of the same shapes opened by a gap fail the same way *(measured)*.
-27. **Weights are not read.** A weighted keyhole is solved and follows upstream, and each of the 56 of 600 that failed
-    also failed when opened by a gap *(measured)*.
-28. **A holed input is untouched** (boundary 41): upstream's own `loop-conflict` refuses a touching hole or a pinched loop
-    there, including F161's keyhole written as an outline and a touching hole.
-29. **`solver/CHANGELOG.md` gains two lines under `0.1.0-dev`**: under `### API changes`, "Added
-    `refusal_kind::ambivalent_winding_order`", and under `### Output changes`, that an outline whose every contact
-    separates the outside is solved rather than refused and that a crossing at a contact moves to the new kind, citing
-    SSC.D576, SSC.D583 and SSC.D586. The version stays `-dev`, and `outline_touches_itself`'s sentence stays.
-30. **`find_loop_conflict` still reports kind and loops, and no edge**: nothing but this rule would read an edge, and one
-    edge pair cannot decide. It has two helpers' declarations made shared for this walk (§1).
-31. **The walk is bounded by the pairs of the ring** (CSAFE.R24), each contact adding walks of the ring, and a ring with
-    no contact costs what it does today.
-32. **The solve does not change**: a shape that opens reaches the path node 7 and node 8 ported, and every bit follows
-    upstream (scope 19).
-33. **Solving both lobes with a warning is only ever a policy a caller opts into at node 13's sanitiser**, never a default
-    and never in the solve (SSC.D583).
+21. **Two `detail` sentences are fixed, and are patch to change (scope 74).** `ambivalent_winding_order`: "The outline
+    crosses itself where it touches, so its winding has more than one reading; say which is meant."
+    `outline_touches_itself` becomes "The outline touches itself, to within rounding.", as preparation's rounding can
+    close a gap (SSC.D610).
+22. **An inside pinch and a zero-width spike are `outline_touches_itself`, as the solve's contract and with no failing
+    test** (SSC.D607, SSC.D608), and `ambivalent_winding_order` has none either, as no one result is correct (SSC.D583).
+23. **`outline_without_area` stays a test of the whole ring and runs first** (SSC.D44), whether or not it touches: a
+    crossing whose lobes cancel stays that kind, as (0,0) (-10,6) (-10,-4) (0,0) (10,5) (10,-5) does, and so does an
+    open outline thinner overall than the floor *(measured)*.
+24. **A crossing that `find_first_crossing` finds stays `self_intersecting` (DIFF-02)**, as does one whose branches run
+    straight through a vertex, which canonicalisation removes: (0,0) (0,-10) (-10,-10) (-10,0) (0,0) (4,0) (4,4) (0,4)
+    *(measured)*. Where that kind ends is candidate DIFF-74, for after parity.
+25. **A refusal that two edges cause says where** (new in this spec): `self_intersecting`, `outline_touches_itself` and
+    `ambivalent_winding_order` carry `loop` 0, the first edge in `index` as an `input_edge_index` and the second in
+    `other`. The pair is the one whose reading ended or decided the walk. Each is the caller's edge, being the least
+    caller index that the loop's map sends to that prepared edge, so canonicalisation and reversal are seen through.
+    `outline_without_area` names the loop alone.
+26. **The rule reads winding relatively and alternation as a cyclic order, so it does not depend on the winding
+    policy.**
+27. **Weights are not read.**
+28. **A holed input is untouched** (boundary 41): upstream's `loop-conflict` still refuses by the floor there, so a hole
+    a gap under the floor from a wall is refused where the same gap within one outline is attempted.
+29. **`solver/CHANGELOG.md` gains lines under `0.1.0-dev`.** API: `refusal_kind::ambivalent_winding_order`,
+    `other_edge_index` and `input_refusal::other`, the last marked breaking as an appended field. Output: an outline is
+    refused for self-contact only where two prepared edges share a point and do not separate the outside; a crossing at
+    a contact takes the new kind; the three kinds of decision 25 name their edges; and decision 21's sentence. They cite
+    SSC.D576, SSC.D583, SSC.D586, SSC.D606 to SSC.D608 and SSC.D610.
+30. **`find_loop_conflict` is unchanged and still serves holed inputs.**
+31. **The check is quadratic in the ring's vertices** (CSAFE.R24; new in this spec): every pair of edges is asked once,
+    and at most `contacts_per_vertex` times the vertex count of contacts are read, each in linear time. One contact more
+    ends the walk as `outline_touches_itself`, naming the first refusing pair, or that contact if none refused yet. No
+    outline measured reached the limit but the star of rings built to reach it *(measured)*. It can misname an outline
+    that visits one point about eight times or more.
+32. **The solve does not change**: an outline that is attempted reaches the ported path and follows upstream, its
+    failures included, registered corrections apart (scope 25, SSC.D602).
+33. **Nothing is repaired here**: splitting a pinch, and solving both lobes of a crossing with a warning, are the
+    caller's explicit choices at node 13's sanitiser (SSC.D583, SSC.D608).
 
 ### The tests
 
 34. **The exporter writes a second word after `contact` in a case's `outline` line**, `contact_open` where the check
-    passes every contact and `contact_ambivalent` where a contact crosses, computed by its own implementation of
-    this rule on upstream's primitives, so the reader is an independent check of the C++.
+    passes the outline and `contact_ambivalent` where a contact crosses, computed by its own implementation of this rule
+    with the shared point in integer arithmetic, so the reader is an independent check of the C++. `contact` keeps its
+    meaning, upstream's contact within the floor.
 35. **Two committed rows change**: `near_contact_below_1` and `near_contact_below_2` are tips short of the wall, so they
-    become `outline 2 contact contact_open` and move from `skeleton.boundary.diff_03.*` to `skeleton.boundary.oracle.*` in
-    the manifest. `pinch_touching` is exact and stays `outline 1 contact`, and no corpus case meets the contact rule. The
-    format's version stays 1.
-36. **`place_outline` in [tests/boundary_rows.cpp](../../tests/boundary_rows.cpp) is the only row logic that changes**:
-    `contact` with `contact_open` returns empty and the row runs as `skeleton.boundary.oracle.<id>`, `contact` with
-    `contact_ambivalent` is `diff_03` with `ambivalent_winding_order`, and `contact` alone stays `diff_03` with
-    `outline_touches_itself`. So `add_corpus_row` and the record tests take the optional.
+    become `outline 2 contact contact_open` and move from `skeleton.boundary.diff_03.*` to `skeleton.boundary.oracle.*`
+    in the manifest. `pinch_touching` is exact and stays `outline 1 contact` *(measured)*. The format's version stays 1.
+36. **[tests/boundary_rows.cpp](../../tests/boundary_rows.cpp) changes in two places.** `place_outline`: `contact` with
+    `contact_open` returns empty and runs as `skeleton.boundary.oracle.<id>`, `contact` with `contact_ambivalent` is
+    `diff_03` with `ambivalent_winding_order`, and `contact` alone stays `diff_03` with `outline_touches_itself`. The
+    `diff_02` and `diff_03` rows of decision 25's kinds expect their two edges.
 37. **The parity check gains the family `contact_check`, 32 single-loop cases, compared with upstream by bits, sound or
-    not**: 6 vertex on vertex and 6 vertex on edge from SSC.F162's seeds, 2 two-ring, 2 chained, 2 corridors, 2
-    rectilinear, 2 keyholes within the floor, 2 weighted of which 1 fails, 2 under `as_given`, which fail, 2 notch tips
-    short of the wall, 2 waists, and decision 54's 2 in the band, which fail.
+    not**: 6 keyholes vertex on vertex and 6 vertex on edge, 2 two-ring, 2 chained, 2 corridors, 2 rectilinear, 2 open
+    slits, 2 weighted, 2 under `as_given`, 2 notch tips short of the wall, 2 waists and decision 54's 2.
     [Single-loop proof](./single-loop-proof-decisions.md) decision 5, which bars outline predicates from the export, now
     excepts `contact_open`.
-38. **`outline_rules` gains these rows**, each with its `for_solve` row, and proof 55's table names them:
-    `keyhole_vertex_vertex`, `keyhole_vertex_edge`, `keyhole_two_rings`, `keyhole_corridor` and
-    `keyhole_gap_below_floor`, `notch_short_below_floor`, `notch_short_few_units` and `notch_in_band`, prepared;
-    `pinch_two_lobes`, `pinch_and_keyhole`, `pinch_dumbbell`, `pinch_exact`, `notch_past_few_units`,
-    `notch_past_below_floor` and `spike_inward`, each `diff_03` as `outline_touches_itself`; `crossing_at_vertex`, `crossing_on_edge`, `crossing_shared_run`,
-    `crossing_inner_loop`, `crossing_and_pinch` and `crossing_resting`, each `diff_03` as `ambivalent_winding_order`. The
-    three existing rows stay as they are.
-39. **The data is about 0.5 MB, inferred from today's cases at 5 to 7 KB for 8 to 12 vertices and 1 KB of boundary row,
-    within SSC.D535's limit of 3 MB**, and the export reports the true figure before it lands. **The export waits on
-    SSC.D528**: it runs here once the Linux export has matched `tests/oracle`, and otherwise on Windows with its data
-    returned by bundle. The unit merges only with the family green, so it waits with it.
-40. **An inside pinch has no red test** (SSC.D608): its refusal is the correct result, held by the `diff_03` rows. The
-    two [exhibits](./inside-pinch-sanitiser-exhibits.md) are exit tests of node 13's sanitiser.
+38. **`outline_rules` gains these rows**, each with its `for_solve` row, and proof 55's table names them.
+    - Prepared: `keyhole_vertex_vertex`, `keyhole_vertex_edge`, `keyhole_two_rings`, `keyhole_corridor`,
+      `keyhole_gap_below_floor`, `notch_short_below_floor`, `notch_short_few_units`, `notch_in_band`, `slit_open`,
+      `slot_open`, `spike_open` and `crossing_misread_open`, the exhibit of SSC.F190.
+    - `diff_03` as `outline_touches_itself`: `pinch_two_lobes`, `pinch_and_keyhole`, `pinch_dumbbell`, `pinch_exact`,
+      `notch_past_few_units`, `notch_past_below_floor` and `spike_inward`.
+    - `diff_03` as `ambivalent_winding_order`: `crossing_at_vertex`, `crossing_on_edge`, `crossing_shared_run`,
+      `crossing_inner_loop` and `crossing_and_pinch`.
+39. **The data is about 0.5 MB, inferred from today's cases, within SSC.D535's limit of 3 MB**, and the export reports
+    the true figure before it lands. **The export waits on SSC.D528**, and the unit merges only with the family green.
+40. **An inside pinch has no red test** (SSC.D608). The two [exhibits](./inside-pinch-sanitiser-exhibits.md) are exit
+    tests of node 13's sanitiser.
 41. **The `diff_03` rows of an inside pinch are green on the contract and pin no defect** (SSC.D608).
-42. **Hand rows named `skeleton.boundary.contact_check.<shape>` hold decision 20's five examples, decision 10's repeated
-    vertex, decision 23's cancelling lobes, decision 24's straight crossing, a corridor, a shared run each way, a tip short,
-    exact and past by a few units, and a waist either way**, read
-    through `prepare_boundary`, so the rule has a test before the export, and each holds under a rotation and a mirror.
+42. **Hand rows named `skeleton.boundary.contact_check.<shape>` test the rule before the export, through
+    `prepare_boundary`**: decision 20's six, decision 23's and 24's, repeated vertices, a corridor, a shared run each
+    way, a tip one unit in the last place short, on and past, and a star of rings at decision 31's limit. Each holds
+    under a quarter turn, a half turn, a mirror, a reversal and a renumbering, with the same caller edges named where
+    the view keeps their order.
 
 ### What was measured
 
-43. **All figures are upstream at the pin, on Node 22.24, with the check run as written here in scratch scripts of this
-    unit's writer, 2026-12-24.** Limits: star-shaped or rectilinear shapes; completeness and maximum offset rather than
-    skeletons compared; this library's solver not run on them. Every shape was read in twelve more views, six rotations
-    each also mirrored, and no shape in the table changed its kind in any view. A gap "by floors" is along the tip's line,
-    scaled by the shape's own exponent, and "unit" is unit space.
+43. **The rule as written was run over 39,523 outlines**, in script on upstream's preparation at the pin, Node 22.24,
+    2026-12-26 (SSC.F194). This library has not run it.
 
-    | Family | Shapes | The check | Clean on upstream |
-    |---|---|---|---|
-    | Vertex on vertex, vertex on edge, outside | 1,000 | solved | 1,000 |
-    | Two rings on the wall; a ring on a ring | 600 | solved | 600 |
-    | Corridor of shared wall, 0, 1 and 3 mid-points | 900 | solved | 900 |
-    | Rectilinear keyhole; shared run, not crossed | 600 | solved | 600 |
-    | Keyhole, gap under the floor, 0.01 to 0.9 floors | 1,600 | solved 1,595; 3 `self_intersecting`; 2 crossing, from the generator's unfiltered shapes | all 1,595 |
-    | Keyhole tip moved the other way by half a floor | 200 | solved | 200 |
-    | Notch tip exactly on the far wall | 500 | touches | 212 |
-    | Notch tip short by 0.01 to 0.9 floors | 800 | solved | 800 |
-    | Notch tip short by 1e-15 to 1e-10 and 5e-9 unit | 1,000 | solved | 1,000 |
-    | Notch tip short by 1.05e-8, 1.2e-8 and 1.5e-8 unit, in or near the band | 600 | solved | 34, 38, 154 of 200 each |
-    | Notch tip short by 1.9e-8 and 1e-7 unit | 400 | solved | 400 |
-    | Notch tip past the wall by 1e-15 to 5e-7 unit | 1,200 | touches | 0 |
-    | Notch tip past the wall by 9e-7 unit | 200 | touches 171, `self_intersecting` 29 | 0 |
-    | A ring and a notch tip moved short of the wall | 100 | solved | 100 |
-    | One ring and one notch tip; two notch tips, exact | 600 | touches | 219 |
-    | Two lobes at a corner; two lobes on a shared run | 700 | touches | 0 |
-    | A waist or a bridge, exact or within 4 roundoffs (before SSC.D606) | 600 | touches | 210 |
-    | A waist or a bridge, short by 1e-8 to 0.45 floors | 800 | solved | 800 |
-    | A waist or a bridge, overlapping by 1e-13 to 0.45 floors | 1,200 | touches | 0 |
-    | Spike inward, outward | 600 | touches | 0, 29 |
-    | Ring resting its far corner on the wall, three forms, grid | 5,760 | touches | 0 of 120 unrotated |
-    | Crossing at a vertex, on an edge, like-sized lobes | 900 | ambivalent | 0 |
-    | Crossing in a pocket; a chain of three lobes; an inner loop wound alike | 250 | ambivalent | 0 |
-    | Crossing and a ring, a notch tip or a spike | 300 | ambivalent | 0 |
-    | Crossing on a shared run, 0 and 2 mid-points | 400 | ambivalent | 0 |
-    | Crossing resting on the wall, two forms, grid | 3,840 | ambivalent | 0 of 80 unrotated |
+    | Family | Outlines | Attempted | Touches | Other refusal |
+    |---|---|---|---|---|
+    | Waists, open | 5,117 | 5,117 | 0 | 0 |
+    | Waists, touching | 301 | 0 | 301 | 0 |
+    | Slits and narrowed features, open | 5,300 | 5,300 | 0 | 0 |
+    | Narrowed to zero width | 400 | 0 | 400 | 0 |
+    | Notch tips, exactly on in the caller's numbers | 658 | 105 | 553 | 0 |
+    | Notch tips, short | 1,798 | 1,512 | 286 | 0 |
+    | Notch tips, past | 1,444 | 185 | 1,259 | 0 |
+    | Notch tips, seeded apart | 500 | 292 | 208 | 0 |
+    | Keyholes of five forms | 1,900 | 1,900 | 0 | 0 |
+    | Corridors | 600 | 600 | 0 | 0 |
+    | A keyhole and a pinch; two pinches | 600 | 300 | 300 | 0 |
+    | Lobes; spikes in and out | 900 | 0 | 900 | 0 |
+    | Random, open within the floor | 20,000 | 19,837 | 45 | 117 without area, 1 crossing |
+    | The first five of decision 20 | 5 | 1 | 2 | 2 ambivalent |
 
-    The grid is 40 shapes by 24 rotations, each mirrored. Outside the band's three rows, every shape the check solves at unit
-    weight and `normalise` is clean on upstream, 8,195 of 8,195. A reversed keyhole under `as_given` also reads solved, 200
-    of 200. On all 500 exact notch tips both pieces are clean, and on the 212 whose whole solve is clean the whole's maximum
-    offset is within 2.3e-16 of the greater piece's, in unit space.
+    - No ring that is open once prepared is refused for contact. 107 are refused as without area, by decision 23.
+    - No kind changed under a quarter turn, a half turn, a mirror, a reversal, a renumbering or a scale by 2^20.
+    - Of 35,149 attempted, none is proved a silent failure by SSC.F186's rules. 1,230 say they failed, and 186 are
+      proved wrong with a flag and are still complete, which is node 14's to close (SSC.D609).
+    - The most contacts on an attempted outline was 0.64 a vertex, against the limit of 4. A star of rings at 400
+      vertices takes 49 ms in the script with the limit, and at 196 takes 23 ms against 134 without it.
 
-### Exact contact
+### The exact question
 
-44. **An alike contact is an inside pinch only at exact contact or past it** (SSC.D588): below the floor and short of the
-    wall, the contact reads short, the check passes it, and the solve follows upstream, its failures included.
-45. **Exact means exactly zero on the prepared ring, with no bar** (SSC.D606): a contact point on the other branch is
-    touching and refused, and any gap on the interior side, however small, reads short and is attempted.
-46. **A tip meant to touch is refused or solved by how it rounded, and that is accepted** (SSC.D606): no bar holds its
-    answer under rotation on translated, float32 or rounded input (SSC.F187). Below 1 unit of roundoff some results are
-    wrong, and SSC.D603's backstop is to keep those from being complete. How zero and the side are computed, so that
-    rounding inside the test decides neither, is owed before this spec's approval.
-47. **The floor does not decide the side: the contact point's side of the other branch does.** A tip strictly on the
-    interior side reads short, and any other reads past and stays `outline_touches_itself`, whose figures are 0 clean of
-    1,400 past the wall and 0 of 1,200 overlapping *(measured)*. Those figures predate SSC.D606.
-    **Open: this test does not deliver SSC.D606 (SSC.F193), and its replacement is the user's to rule.**
-48. **The other branch for that test runs through the foot of the contact point on the other edge.** Its apex is the end
-    of that edge where the foot lies within the floor of it, and the foot otherwise; its back ray walks from the edge's
-    start and its forward ray from the edge's end, each to the first vertex not within the floor of the apex.
-49. **The interior side is the widdershins sector from the back ray to the forward ray on a clockwise ring**, and the
-    widdershins sector from the forward ray to the back ray on a widdershins one, by decision 19's "before" alone. Worked
-    example: the clockwise ring (0,0) (0,10) (10,10) (10,0) (6,0) (5,y) (4,0) travels its wall from (0,10) to (10,10), so the
-    back ray points along -x and the forward along +x, and going widdershins from -x passes -y before +x. A tip at
-    (5,9.999), whose direction from the apex is -y, lies in the sector and is short; a tip at (5,10.001) lies outside it and
-    is past.
-50. **A keyhole does not read exact**: an opposite contact is solved at any gap under the floor, as SSC.D588 amends only the
-    pinch, and upstream is clean on every one (decision 43).
-51. **A crossing still reads within the floor, because nothing else can**: `find_first_crossing` forgives a crossing within
-    the floor of an edge's end, and rays that alternate round a sub-floor neighbourhood mean the branches do cross inside
-    it, so the reading is a fact and not a tolerance. That last claim is false (SSC.F190) and this decision is open. A
-    sub-ring's area still reads by its floor-scaled bar, and refuses only at exact contact (SSC.D607).
-52. **Two limits are stated, not cured.** Far from the origin the input has no exact contact to read: the notch tips translated
-    by 1e6 read 134 touches and 66 solved of 200, by which side their coordinates fell. And at a gap equal to the floor, to
-    within rounding, the contact test itself flips: a waist overlapping by 1.00 floors reads `outline_touches_itself` in 531
-    views and `ambivalent_winding_order` in 514 of 1,045, both refused, where this rule changed nothing; at 0.90 floors no
-    view turns *(measured)*.
+44. **Exact is exact in the prepared ring's own numbers, in unit space** (SSC.D610): the numbers the solve solves, so
+    the check and the solve cannot disagree about what touches.
+45. **`do_edges_share_point` has the sign of each orientation exactly, for every finite double, subnormals included**,
+    from basic IEEE operations under the floating-point guard, with no fused operation and no wider type. It takes its
+    method from the published error-free transformations, cited in its source.
+46. **Its test is vectors made in integer arithmetic**: points on, one unit in the last place either side and far from a
+    segment, collinear overlaps, shared ends, zero-length edges, and magnitudes down to subnormals. The plain
+    error-free sum was right on 2,000,000 signs down to 2^-440 and wrong near subnormals *(measured)*, so the vectors
+    must reach them.
+47. **A shared end, a vertex resting on an edge, a proper crossing and a collinear overlap all share a point**, so
+    touching and past need no test of their own and no side is computed.
+48. **A shape meant to touch is attempted or refused by how it rounded, and that is accepted** (SSC.D606): no bar holds
+    its answer under rotation on translated, float32 or rounded input (SSC.F187).
+49. **Preparation can close or open a gap of a few roundoffs, or under the floor where it removes a vertex, and the
+    check follows it** (SSC.D610). The first is refused with decision 21's sentence and the second attempted.
+50. **A keyhole is solved whether it touches or is past by under the floor**, as both of its readings are opposite
+    (SSC.D576): each of 2,428 was attempted and none was proved wrong *(measured)*.
+51. **A crossing is read only of edges that share a point**, so branches that merely approach inside the floor are no
+    crossing (SSC.F190).
+52. **The floor has two uses left in the check**: a sub-ring's area bar, and how far a ray walks for its direction.
+    Neither can make a contact.
 
 ### The band
 
-53. **The failure band near 1e-8 of a side is upstream's, and the check passes it**: a tip short of the wall by 1e-8 to under
-    2e-8 in unit perpendicular distance solves with causality violations or fails a step, by the space between
-    `HELD_SIMULTANEITY_WINDOW` and `ARITHMETIC_SAME_POINT_BOX`. It follows unit space, and
-    [its issue](./ISSUE-window-box-gap-band.md) holds the trace. This library reproduces it until parity (scope 25).
-54. **Two tests of the correct result are added to the manifest as `known_red Notes/core/ISSUE-window-box-gap-band.md`, in
-    the check's unit** (SSC.D10), with no skip or expected failure, each asserting a complete result with no
+53. **The failure band near 1e-8 of a side is upstream's, and the check passes it**: a tip short of the wall by 1e-8 to
+    under 2e-8 in unit perpendicular distance solves with causality violations or fails a step.
+    [Its issue](./ISSUE-window-box-gap-band.md) holds the trace. This library reproduces it until it is ruled a
+    correction or parity passes (scope 25).
+54. **Two tests of the correct result are added to the manifest as `known_red Notes/core/ISSUE-window-box-gap-band.md`,
+    in the check's unit** (SSC.D10), with no skip or expected failure, each asserting a complete result with no
     diagnostic and the maximum offset within 1e-6:
-    - `skeleton.solve_contact.gap_band.causality`: (38,-12) (-4,-36) (-30,-18) (-32,14) (16.999999618965294,-23.999999333189265)
-      (4,32) (28,24), maximum offset 11.88366.
+    - `skeleton.solve_contact.gap_band.causality`: (38,-12) (-4,-36) (-30,-18) (-32,14)
+      (16.999999618965294,-23.999999333189265) (4,32) (28,24), maximum offset 11.88366.
     - `skeleton.solve_contact.gap_band.step_failure`: (32,-12) (8,-30) (-8,-34) (-32,-14)
       (29.999999240930535,0.9999998832200825) (-34,20) (-10,38) (8,30) (28,14), maximum offset 12.51742.
-55. **The sweep and the spec's earlier 800 of 800 agree once both are read as a perpendicular unit distance** *(measured)*.
-    The 800 held the tip at 0.01, 0.1, 0.5 and 0.9 floors along its line, which is 7.6e-9 to 9.99999e-9, then 7.6e-8 upward,
-    perpendicular: its closest row stops just under the band, and no row lands in it. The sweep's fraction of a side lands
-    in it: at 9e-9 of a side, the tip is at 1e-8 or more perpendicular on exactly the 98 shapes of 300 that fail.
 
 ## 3. Deferred (explicitly out of scope)
 
-- The cure by splitting at the contact: node 13's explicit sanitiser, never the solve (SSC.D608, DIFF-73).
-- Solving a crossing's two lobes with a warning: an opt-in policy of node 13's sanitiser (SSC.D583).
+- The cure of a pinch, and any repair: node 13's sanitiser (SSC.D608, DIFF-73).
+- A flat slot's end under the floor becoming a point: canonicalisation's question, node 13's and the user's (SSC.F189).
+- Closing "solved and wrong": node 14 (SSC.D609).
 - Where `self_intersecting` ends and `ambivalent_winding_order` begins: DIFF-74, after parity (SSC.D586).
-- Contact between loops: scope §3.
-- Why some pinches fail on upstream: the throw in `algorithm-complex-cases.ts` was not traced (SSC.F163).
+- Contact between loops, and the edges of a `loop_conflict`: scope §3 and upstream's rule (decision 28).
 
 ## 4. Retirement
 
 - The one-loop `find_loop_conflict` call and its copy of the ring in `find_outline_refusal`.
+- The name `loop_crossing`, for `edge_pair`.
 
-## 5. Rulings
+## 5. Rulings, and what approval rules
 
-| # | Question | Ruling |
+| Ruled by the user | What it fixed |
+|---|---|
+| SSC.D576 | A contact that separates the outside is solved; one that pinches the inside is refused by name. |
+| SSC.D583 | A crossing at a contact is returned to the caller by its own kind, with no failing test. |
+| SSC.D586 | Branches that alternate tell a crossing from the rest. Cancelling lobes and the mid-edge figure eight keep their kinds. |
+| SSC.D588, SSC.D606 | An inside pinch is refused only at exact contact or past it, and exact is zero, with no bar. |
+| SSC.D607 | "No area" refuses only at exact contact. |
+| SSC.D608 | The refusal of a pinch is the contract, and the sanitiser is the cure. |
+| SSC.D610 | One exact question on the prepared ring: do the two edges share a point. |
+
+**New here, and ruled only by approving this spec:**
+
+| | The choice | Its cost |
 |---|---|---|
-| 1 | Is a spike or a loop crossing at a vertex a known defect with its own note and failing test? | **SSC.D583: no failing test for either.** A crossing takes the new `ambivalent_winding_order`, and a spike stays `outline_touches_itself`. |
-| 3 | An inside pinch below the floor is refused at a real parity cost. Does it stay refused? | **SSC.D588: refused only at exact contact.** Below the floor and not touching, the solve follows upstream, its failures included, and the band near 1e-8 of a side is a known defect with its note and failing tests. |
-| 2 | One-vertex nesting is wrong where that vertex is a second contact: 1,093 of 3,840 rotations of a crossing passed the check, 2,808 of 5,760 loops with no crossing read as crossed, and an inner loop read alike. What replaces it? | **SSC.D586: branch alternation, by orientation tests.** Any crossing on a loop takes `ambivalent_winding_order`. Cancelling lobes stay `outline_without_area`, and the mid-edge figure eight stays `self_intersecting`. |
+| N1 | Refusals say where: both edges, in the caller's numbering (decision 25). | A field appended to `input_refusal`, breaking before 1.0, and boundary 8 amended. |
+| N2 | At most 4 contacts a vertex are read, so the check is quadratic (decision 31). | An outline visiting one point about eight times or more can be refused, or refused under the less specific kind. |
+| N3 | The sentence "The outline touches itself, to within rounding." (decision 21). | None but the wording, which is no contract. |
