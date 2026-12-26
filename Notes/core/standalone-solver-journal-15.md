@@ -241,6 +241,16 @@ spent worktrees (SSC.D265).
     workspace's one identity, and each without a Claude trailer up to e34e6f7 is a merge commit.
   - None of origin's commits is signed, so the unsigned push follows precedent. Whether GitHub's branch rules have
     changed since is not visible from this workspace.
+- **599. The user, 2026-12-26: the self-contact "door" is called the self-contact check in the notes: "check" or "gate"
+  is the usual jargon, and a narrowed door reads as a private language.** The user's words: "Yes, \"refused at the
+  door\" is ok as a metaphor, but the usual jargon is a \"check\" or a \"gate\". \"Narrowing a gate/check\" sounds like
+  common SWE jargon, \"narrowing a door\" sounds like a more arcane DSL getting invented."
+  - The lead chooses "check" of the two, as `dev.py gate` already owns "gate". The lead had offered the rename of the
+    spec and its references as a notes-only change, and reads the "Yes" as taking it.
+  - It covers living notes and the unbuilt names the spec plans. "Refused at the door" stays as a metaphor. The weight
+    door stays: it is upstream's name and is in code, which is frozen. Earlier journal entries keep their words, so "the
+    door" or "door n" there means the self-contact check or its decision n.
+  - The rename changes no rule and confirms no approval: SSC.F171 and SSC.F174 are still the user's to rule.
 
 ## Findings
 
