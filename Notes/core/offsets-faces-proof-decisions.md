@@ -207,7 +207,7 @@ tests/oracle/geometry/<suite>/<name>.geometry
 
 - None.
 
-## 5. Questions for the user
+## 5. Questions, ruled by SSC.D267
 
 | # | Question | Recommendation |
 |---|---|---|

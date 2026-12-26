@@ -26,3 +26,6 @@ Five rows of `skeleton.solve_stages.pair` expect the in-edge as upstream leaves 
 - `snap.nearest_node_wins`
 - `snap.first_of_equal_distances_wins`
 - `snap.dated_node_at_the_same_moment_is_snapped`
+
+No known red asserts the correct result, and these five pass on the defect, against SSC.D76 (SSC.F172). What they
+become is open to the user (session 15).

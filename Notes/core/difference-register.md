@@ -11,10 +11,11 @@ date: 2026-12-17
 The library's deliberate deviations from upstream, and the candidate changes held for after parity. Its rules are the
 [reference retirement spec](./reference-retirement-decisions.md), decisions 1 to 10. "Scope n" cites the
 [scope spec](./standalone-solver-scope-decisions.md). "Upstream" is the TypeScript solver at
-`206b78d9c5604c3f42eea67ad9ea30da7d26be00`.
+the pin, `6ae0121522a3c5b3b97389ca10457d404b31f8b6` since SSC.D366. Earlier rows were read at
+`206b78d9c5604c3f42eea67ad9ea30da7d26be00`, whose solver differs in `solver-context.ts` alone.
 
 - **A difference has one row and one id**, which is never renumbered or reused. A new row takes the next free id, which
-  is **DIFF-75**; DIFF-69 is held by node 10's spec (SSC.D229).
+  is **DIFF-75**.
 - **A deviation** differs deliberately, on the authority named. **A candidate** changes nothing before parity, and its
   change is held for a decision after it.
 - **A candidate that is adopted** becomes a deviation under its id and cites the decision that adopted it, and one that

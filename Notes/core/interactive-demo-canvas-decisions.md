@@ -82,7 +82,7 @@ using span_left = strong_value<struct span_left_tag, double>;
 using span_right = strong_value<struct span_right_tag, double>;
 using not_drawn_count = strong_value<struct not_drawn_count_tag, int>;
 enum class id_labels { hidden, shown };
-enum class label_kind { id, removed };                   // at is an id's bottom left and an x's centre
+enum class label_kind { id, removed, not_drawn };        // at is an x's centre and any other label's bottom left
 enum class emphasis { none, selected, dimmed };          // dimmed: an earlier skeleton while the next solves
 using paint_opacity = strong_value<struct paint_opacity_tag, double>;
 inline constexpr paint_opacity dimmed_opacity{0.6};

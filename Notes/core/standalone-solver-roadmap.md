@@ -70,7 +70,7 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
 11. **Recursive subdivision.** A region is solved and cut into strips and residue rings, and each of those is solved
     again, as upstream does. It is both the showpiece of the demos and the solver's hardest conformance test, because it
     feeds output back as input: the corpus becomes thousands of solves, and one wrong bit spreads through a whole tree.
-    Upstream's open root-floor exhibits get issue notes and failing tests.
+    Upstream's open root-floor exhibits get issue notes and failing tests (one note, by SSC.D584).
     *Exit:* whole trees match upstream bit for bit over the rosters, depth fractions, merge groups and levels on every
     supported platform, and both demos show a tree level by level.
 
@@ -136,8 +136,7 @@ A spike answers a question and ships nothing. It is not a node: no node waits on
   and clang under WSL including ARM64 under QEMU. A C interface beats `cxx` for the surface. `wasm32-unknown-unknown`
   fails as it stands and builds with a borrowed libc++; for the web, the TypeScript solver with three.js is enough for
   now, and that route is not taken further.
-  - The vision and `CLAUDE.md` are to be amended to allow a Bevy engine package, a second engine package beside Godot.
-    `CLAUDE.md` is edited in a scheduled change, and the user applies the vision's wording.
+  - The vision and `CLAUDE.md` allow a Bevy engine package, a second beside Godot (SSC.D400, SSC.D402).
   - The package keeps the hand-written C interface only, if it proves simple and workable.
   - Adopting the crate waits on node 7 (to widen the interface and run the solve goldens), a lint scope, a `dev.py`
     operation, a pinned Rust version and vendorable paths in `build.rs`.

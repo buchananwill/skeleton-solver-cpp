@@ -456,12 +456,12 @@ def lint_paths(toolchain: Toolchain, root: Path, paths: Sequence[str], waivers: 
     - `clang -dM` is a clang run: it runs inside the lock of decisions 86 to 93 with `kill_on_close`, at the first file
       that asks. One that cannot run is a refusal of the run, as every clang failure is, and each file is then read on
       both targets.
-100. **`python Scripts/dev.py check-full` is the full run, the gate before a merge to `main` (SSC.D359 as amended).**
+100. **`python Scripts/dev.py check-full` is the full run, a stage of `gate` (SSC.D359 as amended by SSC.D523).**
     It is `check` whole, with the ARM64 target reading every file as well. It takes no argument or flag, keeps `check`'s
     report, source checks and verdict line, and reads no cache: SSC.D359's per-file cache is a later unit, and
     `check-full` will stay outside it. `check`, `test` and `verify` keep their meaning, and `verify`, `verify all` and
-    `validate-changes` run the narrow `check`: the standard run is narrow and the merge to `main` is full. Until node
-    1's gate unit wires `check-full` into the gate, it is run by hand and nothing enforces it. `file_findings`, which
+    `validate-changes` run the narrow `check`: the standard run is narrow and the merge to `main` is full. `gate`
+    runs it as its `check_full` stage. `file_findings`, which
     the sample proof runs, and `viewer check`'s window files keep both targets on every file.
 
 ## 3. Deferred (explicitly out of scope)

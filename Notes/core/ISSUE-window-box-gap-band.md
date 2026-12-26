@@ -10,7 +10,8 @@ date: 2026-12-24
 
 A reflex tip held short of a facing wall solves at every gap tried but a band, from a perpendicular gap of 1e-8 in unit
 space to under 2e-8, where the solve completes with a causality violation or fails a step. The band is the space between
-two of upstream's held bars, both 1e-8, and this library reproduces it until parity (scope 25), so the
+two of upstream's held bars, both 1e-8, and this library is to reproduce it until parity (scope 25). Today it
+refuses both exhibits as `outline_touches_itself`. From its unit on, the
 [self-contact check](./self-contact-check-decisions.md) lets these shapes through and the parity check compares them by bits.
 
 ## Exhibit

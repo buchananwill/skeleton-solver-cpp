@@ -85,6 +85,12 @@ date: 2026-12-17
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
+- [Turned outline, gross skeleton](./ISSUE-turned-outline-gross-skeleton.md): issue, high: an ordinary turned outline
+  completes with no diagnostic and a grossly wrong skeleton.
+- [Extreme scale overflow](./ISSUE-extreme-scale-overflow.md): issue, high: inside the accepted extent, scale blinds the
+  causality check, gives an infinite magnitude and will give wrong offsets.
+- [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions return NaN or infinity
+  and green rows expect it.
 - [Inside pinch refused](./ISSUE-inside-pinch-refused.md): issue: an outline pinched on its inside, solvable by
   splitting at the contact, stays refused until the cure after parity.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between

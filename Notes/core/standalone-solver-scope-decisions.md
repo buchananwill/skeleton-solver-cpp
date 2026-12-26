@@ -247,7 +247,7 @@ nodes' specs.
    the difference register.
 3. **No file or passage of `ue-src` is ever committed**, so the library's release does not depend on clearing it.
 4. **Upstream is pinned by commit until parity**, starting at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, and moving the
-   pin is a change of its own with a regenerated oracle.
+   pin is a change of its own with a regenerated oracle. It moved to `6ae0121` by SSC.D366.
 5. **Third-party-derived routines carry notices** in `solver/THIRD_PARTY_NOTICES.md`: point-in-polygon (PNPOLY, W. R. Franklin),
    `hypot` (the V8 approach, BSD-3-Clause) and mulberry32 (CC0, Tommy Ettinger); the original paper (O. Aichholzer,
    F. Aurenhammer, D. Alberts and B. Gärtner, *A Novel Type of Skeleton for Polygons*, 1995) is cited there by name and

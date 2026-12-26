@@ -461,4 +461,4 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 ## 4. Retirement
 
 - `several_rings`'s refusal of every step of several rings, narrowed by node 8 to a step holding a ring of fewer than
-  three bisectors, as upstream keeps it; whether the kind keeps its name is the user's question (amended by SSC.D275).
+  three bisectors, as upstream keeps it; the kind keeps its name (SSC.D328; amended by SSC.D275).

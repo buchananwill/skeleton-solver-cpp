@@ -24,7 +24,7 @@ row of the [register](./difference-register.md) or the [retirement spec](./refer
 Upstream is read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, in `packages/core/src/straight-skeleton`:
 `offset-projection.ts`, `strip-decomposition.ts`, `wall-time.ts` and `graph-helpers.ts`. The C++ is read at `c650acc`.
 *(interpretation)* marks this writer's reading of an approved text or of the TypeScript, *(inferred)* a reading not
-run, and *(unmeasured)* what was not tried. Nothing was run. §5 holds the questions for the user.
+run, and *(unmeasured)* what was not tried. Nothing was run. §5 records the questions, ruled by SSC.D267.
 
 ## 1. Type Roster
 
@@ -456,7 +456,7 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     mitre classifier's `fabs(angle - pi)` and `angle < pi`, and the least frontage from `compute_boundary_scale`
     (decisions 38, 40). The tiling check sums areas it computes itself, as raw doubles in the test (geometry proof 11),
     and the `measures` rows compare a result's `.value`. Whether a quantity may opt in to arithmetic or ordering is §5
-    question 9.
+    question 7.
 
 ## 3. Deferred (explicitly out of scope)
 
@@ -470,7 +470,7 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 
 - None.
 
-## 5. Questions for the user
+## 5. Questions, ruled by SSC.D267
 
 | # | Question | Recommendation |
 |---|---|---|

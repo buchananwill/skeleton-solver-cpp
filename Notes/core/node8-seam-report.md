@@ -21,6 +21,9 @@ It was written read-only from `e3df45a`, against the TypeScript at `206b78d9`, t
 and the data branch `feature/single-loop-vectors` at `a25b787`. "Node 7 n", "events n" and "node 7 proof n" cite the
 three approved node 7 specs.
 
+Since the writing, node 8's specs were approved (SSC.D536), and the items that needed a ruling were ruled by SSC.D275,
+SSC.D323, SSC.D328 and SSC.D534. What follows records what was asked.
+
 ## Summary
 
 | Item | Subject | Touches | Forces among 15 to 18 |
@@ -199,5 +202,6 @@ list into node 8's sites and the sites node 7 3 retires. Forces none.
 **S23. Should the unit briefs name two consolidation traps?** (a) Node 6's `is_degenerate_ring` tests
 `abs(area) < bar`; upstream's ring components test `!(abs(area) > bar)`, which differs at the bar and on NaN (node 8
 25), so a reviewer's LE.R8 finding that merges them changes bits. (b) Node 7 38's antiparallel test for the causality
-rate uses `compute_hypotenuse`; `wallsAreAntiparallel` uses `are_directions_same` (node 8 43). Recommendation: unit 2's
+rate uses `compute_hypotenuse_slow`; `wallsAreAntiparallel` uses `are_directions_same` (node 8 43). Recommendation: unit
+2's
 brief and node 8's units' briefs cite these two as deliberate pairs (LE.R6). Forces none.

@@ -128,7 +128,9 @@ template <typename... Ids> [[nodiscard]] int get_value(std::variant<Ids...> name
 `demo/drawing/include/skeleton_solver_demo/vertex_box.h`
 
 ```cpp
-struct vertex_box { skeleton_solver::vector2 least; skeleton_solver::vector2 greatest; };
+using least_corner = skeleton_solver::strong_value<struct least_corner_tag, skeleton_solver::vector2>;
+using greatest_corner = skeleton_solver::strong_value<struct greatest_corner_tag, skeleton_solver::vector2>;
+struct vertex_box { least_corner least; greatest_corner greatest; };
 void append_finite_vertices(std::span<skeleton_solver::vector2 const> loop, std::vector<skeleton_solver::vector2>& finite);
 [[nodiscard]] std::optional<vertex_box> find_vertex_box(std::span<skeleton_solver::vector2 const> vertices);
 ```
@@ -226,7 +228,8 @@ canvas §1's.
 13. **A record is shown as recorded and never as right**: a case of the known-defect roster is labelled so, and a
     difference is listed without a judgement, as the register or a later node may explain it.
 14. **A holed solve is shown as node 7 returns it until node 8 lands**, a first snapshot, `multi_ring_step_refused` and
-    an incomplete result, and node 8 then changes no file of this node (SSC.D204, question 1).
+    an incomplete result, and node 8 then changes only the frame check's expected class (SSC.D204, question 1,
+    amended by SSC.D534).
 
 ### The edited input
 

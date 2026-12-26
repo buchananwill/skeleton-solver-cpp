@@ -9,7 +9,8 @@ date: 2026-12-23
 # Node 8's holed solver: implementation units
 
 This file splits node 8's C++ solver, its stage tests, its proof suites and the oracle work they read into units for the
-standing C++ team. It reorders no spec and decides nothing: both specs are `proposed`, what needs a ruling is under
+standing C++ team. It reorders no spec and decides nothing: both specs are `implementing` (SSC.D536), what it asked is
+under
 [Questions](#questions), and what I measured is marked.
 
 It was written at `ee5865a` on `docs/node8-units`. I read the [holed solver](./holed-solver-decisions.md) ("node 8 n")
@@ -59,7 +60,7 @@ takes the test's literal numbers, not a record.
 **Waits the proof lists that are now met.** `feature/single-loop-vectors` has merged (`tools/oracle/solve_*.mjs` are on
 the branch), as have node 7's units 1 to 23, the parity check and the `gate` operation, and node 7's specs read
 `completed`.
-What still stands of proof 24: the user's agreement to the data's size, the notes of proof 11, and node 1's gate, whose
+What still stands of proof 24: the notes of proof 11 (the data's size is agreed, SSC.D535) and node 1's gate, whose
 [foundation spec](./foundation-decisions.md) still reads `implementing`.
 
 **The tally still holds at the pin.** I re-counted proof's table from `tests/oracle/cases/` *(measured, by text search,
@@ -92,7 +93,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 - **Two near-twins are never consolidated** (seam S23, as node 7's rules had it):
   [is_degenerate_ring](../../solver/src/loop_relations.h) tests `abs(area) < bar`, and `measure_ring_area` tests
   `!(abs(area) > bar)`, which differ at the bar and on NaN (node 8 25). Causality's antiparallel test is written with
-  `compute_hypotenuse`, and `are_walls_antiparallel` with `are_directions_same` (node 8 43). An LE.R8 finding that
+  `compute_hypotenuse_slow`, and `are_walls_antiparallel` with `are_directions_same` (node 8 43). An LE.R8 finding that
   merges
   either pair changes bits and is rebutted under LE.R7 and LE.R9.
 - **A refusal returns its `step_failure_kind` and pushes nothing.** The one push stands in `add_step_failure` in
@@ -167,7 +168,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    and
    `tests/solve_stages_refusals_pun_checks.cpp`. Edits
    [solve_stages_driver_step_tests.cpp](../../tests/solve_stages_driver_step_tests.cpp)'s
-   `check_only_several_rings_is_a_refusal`, which no longer holds, and adds to
+   `check_several_rings_is_node_7s_only_refusal`, which no longer holds, and adds to
    [solve_stages_wall_time_tests.cpp](../../tests/solve_stages_wall_time_tests.cpp).
 3. **Uses.** Node 5's `are_directions_same` and `negate`; [edge_queries.h](../../solver/src/edge_queries.h)'s
    `get_wall_basis`.
@@ -233,7 +234,8 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
      the
      meeting stays refused, and the reason is lost by design (node 8 8).
 2. **Files.** [third_fronts.h](../../solver/src/third_fronts.h) gains the declarations and `wall_meeting`. New
-   `solver/src/third_fronts.cpp` (probed: it computes Cramer's direction), `tests/solve_stages_third_fronts_tests.cpp`,
+   `solver/src/third_fronts.cpp` (probed: it computes Cramer's direction),
+   `tests/solve_stages_third_fronts_{attach,bear,facing,find,link}_tests.cpp`,
    `tests/solve_stages_third_fronts_pun_checks.cpp`.
 3. **Uses** `are_walls_antiparallel` (H1), `link_merge_gap_on_wall` (H3), `find_contiguous_runs`, `make_merge_gaps`,
    `bear_gaps`,
@@ -403,7 +405,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
 
 1. **Delivers** the guard's call and push. Decisions: node 8 35, 36. Upstream: `verifySolvedGraph`'s holed branch,
    `summarise`'s push.
-   - `solve_prepared` calls `find_holed_violations(state.graph, prepared.perceptual_floor)` after `drive_steps` and
+   - `solve_prepared` calls `find_violations_if_holed(state.graph, prepared.perceptual_floor)` after `drive_steps` and
      before
      `denormalise_graph`, on more than one loop.
    - `gather_diagnostics` pushes the findings after `unresolved_edges`, where nothing yet blocks and an interior edge
@@ -639,7 +641,7 @@ treated as moving.
    - **the runtime:** SSC.D528's work following the Linux port's merge, an export here matching `tests/oracle` byte for
      byte but for its runtime line. Until that
      difference is understood, export runs on Windows and the data returns by bundle;
-   - the user's agreement to its size, about 0.3 MB, over 3 MB returning to the user (proof 6);
+   - its agreed size, about 0.3 MB, over 3 MB returning to the user (proof 6, SSC.D535);
    - T1, in the same merge or before.
 3. **Doesn't wait on** any solver unit: upstream computes every expectation.
 
@@ -673,6 +675,8 @@ treated as moving.
   [Q1](#questions).
 
 ## Questions
+
+All are ruled: Q1 by SSC.D534, Q2 to Q4 by SSC.D532 and Q5 by SSC.D535. What follows records what was asked.
 
 - **Q1. Which class does the frame check expect once a holed solve completes?** `find_missing_canvas_colour` in
   [canvas_checks.cpp](../../tests/viewer_check/canvas_checks.cpp) requires the `unresolved` colour, per

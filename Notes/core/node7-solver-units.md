@@ -439,7 +439,7 @@ Merged, the solver is fifteen units, not twenty.
 
 1. **Delivers** `handle_triangle` with `no_triangle_event`, and `determinant3`, which is this node's (node 7 53).
    Events 76, and 81's triangle half.
-   - Upstream: `cofactorColumnSum`, `determinant3`, `solveTerminalPoint`, `solveTerminalTriangle`, the pairings and
+   - Upstream: `determinant3`, `solveTerminalPoint`, `solveTerminalTriangle`, the pairings and
      `handleInteriorEdgeTriangle`.
 2. **Files.** Unit 11's `terminal_cases.{h,cpp}` gains the triangle, and rows are added in `tests/`.
 3. **Uses.**

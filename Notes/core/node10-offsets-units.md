@@ -23,7 +23,7 @@ the directory that will hold it.
 
 ## Summary
 
-**Dispatch now: G1 (target, errors, checks, environment) and G2 (`direction_angle`, the owned `atan2`).**
+**G1, G2, G3 and their data are merged (SSC.D356). G4 is next, once session 15's questions on it are ruled.**
 
 - G1 creates the `skeleton_solver_geometry` target and the suite. Every other unit adds its sources to that target.
 - G2 is the longest-lead piece and the riskiest for bits. It is a self-contained port of V8's `ieee754::atan2` and
@@ -51,7 +51,7 @@ and that list is the only constraint.
 | G12 | Suites and known reds (proof) | proof 8–13 | G10, G11, the data | none |
 | G13 | Geometry parity (proof) | proof 10, 14 | G12; a parity harness (Q11) | none |
 
-**What waits on work in flight.**
+**What waited on work in flight at the writing, all since merged.**
 
 - **On node 7's unit 2 (`feature/solver-wall-time`, revised, unbuilt):** G4, and through G4, G5 and G10. Nothing else.
   `exterior_graph` (`find_loop`, `get_adjacent_exterior_edge`) is merged (SSC.D266), so G8 and G9 do not wait.
@@ -190,7 +190,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
 6. **Fusion probe:** none. **Verify tier:** `verify all`, because the unit adds an environment check (SSC.D208, D264).
    **Typed quantities:** none beyond `offset_time`.
 7. **Notes owed with it (the lead's):** the register's DIFF-06 amendment and the DIFF-69 row (spec §5 Q2 and Q3).
-   Neither is in [difference-register.md](./difference-register.md) yet.
+   Both are now in [difference-register.md](./difference-register.md).
 8. **Questions:** Q5, Q6, Q7, Q9, Q12.
 
 ## Unit G2: `direction_angle`, the owned `atan2`
@@ -214,7 +214,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
      - the four lists, and the manifest's `skeleton.numeric.direction_angle.*` lines.
 3. **Uses**
    - Nothing of the library beyond the guard and the probe macro.
-   - It does not use `compute_hypotenuse` or `detail::pi` unless Q1 rules so.
+   - It does not use `compute_hypotenuse_slow` or `detail::pi` unless Q1 rules so.
 4. **Depends on** G1 for the target and lists. **Can be written alongside** everything; write the source first.
    - **It closes only with the vectors** (proof 5). `add_numeric_tests` makes a row for every index entry and fails
      with "no evaluation for" any primitive it lacks ([numeric_tests.cpp](../../tests/numeric_tests.cpp)).
@@ -242,13 +242,14 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    `strip_options.h` and `geometry_measures.h`. New in [solver/src/](../../solver/src): `geometry_measures.cpp`. New
    `tests/geometry_measure_tests.cpp`. Edits to the shared lists, the changelog line and the pun checks.
 3. **Uses**
-   - Node 5: `compute_signed_area`, `minimum`, `maximum`, `compute_hypotenuse`, `std::fabs`.
+   - Node 5: `compute_signed_area`, `minimum`, `maximum`, `compute_hypotenuse_slow`, `std::fabs`.
    - Scope: `offset_time`, `exterior_id`, `vector2`, `strong_value`.
 4. **Depends on** G1. **Can be written alongside** G1, G2, G4, G6 and G7.
 5. **Rows:**
    - `skeleton.geometry.measures.<row>` (proof 8): a clockwise square's ring area negative and its strip area positive;
      a hole's area subtracted; a far translation keeping the relative shoelace's area; boundary scale as the bounding
-     diagonal, and 1 for a point and for an empty span.
+     diagonal, and 1 for a point; this plan said 1 for an empty span
+     too, and +infinity was built (SSC.F175, open to the user).
    - **Proof rows checkable at merge:** proof 8's `measures` rows.
    - **Test data:** none.
 6. **Fusion probe:** yes (`geometry_measures`).
@@ -412,7 +413,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
      [exterior_graph.h](../../solver/src/exterior_graph.h).
    - G2: `compute_direction_angle`.
    - G3: `same_street_predicate`, `min_edge_length`, `interior_angle` and `wall_length`.
-   - Node 5: `compute_hypotenuse` and `std::fabs`.
+   - Node 5: `compute_hypotenuse_slow` and `std::fabs`.
 4. **Depends on** G1, G2 and G3. **Can be written alongside** G5 to G7 and G9.
 5. **Stage rows** (`runs`):
    - a loop of no edge, and a loop of one edge with no call;
@@ -447,7 +448,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - G7: `drop_repeated_vertices`.
    - G3: `compute_boundary_scale`, `strip` and `strip_options`.
    - Node 7: `find_loop`.
-   - Node 5: `compute_hypotenuse`, `is_point_in_polygon` and `std::fabs`.
+   - Node 5: `compute_hypotenuse_slow`, `is_point_in_polygon` and `std::fabs`.
 4. **Depends on** G3, G7 and G8. **Can be written alongside** G10 (against its declarations).
 5. **Stage rows** (`corners`), on hand-built graphs and strips:
    - 38's worked example, and ties going to the previous strip;

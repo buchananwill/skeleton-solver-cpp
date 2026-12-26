@@ -42,7 +42,7 @@ two rows are for comparison and are right.
 hold the other 50.7%.
 
 DIFF-17 in the [difference register](./difference-register.md) holds the change of space. It is a candidate, so until
-parity the library computes in the caller's space and reproduces this.
+parity node 10's port is to compute in the caller's space and reproduce this. The library has no strips or rings yet.
 
 ## Upstream's note and tests
 
