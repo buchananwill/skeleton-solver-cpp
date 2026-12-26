@@ -296,3 +296,17 @@ spent worktrees (SSC.D265).
     that SSC.F173 found by reading.
   - `skeleton.geometry.measures.boundary_scale.empty_span_is_infinite` passes on +infinity, which geometry_measures.h
     documents. Node 10's units file says 1 for an empty span, and no ruling changed it.
+- **F176. on a simple eight-vertex outline this library returns a grossly wrong skeleton as `solved, complete` with no
+  diagnostic, and upstream does the same.** (audit E, reproduced by the lead on a fresh linux_gcc build of e34e6f7, on
+  upstream's source at 6ae0121 and by eye, 2026-12-26)
+  - The exhibit, a square with a porch turned about a degree, to three decimals: (-631.697,-359.164) (-645.23,-1059.033)
+    (-845.192,-1055.167) (-847.126,-1155.148) (-947.107,-1153.215) (-945.174,-1053.233) (-1345.099,-1045.501)
+    (-1331.566,-345.631). It has no crossing. One of its four interior nodes is at (-20832.668,19924.448), about 28,000
+    units outside a shape 800 across, and the picture's arcs cross and leave the outline.
+  - A second, float32, outline of the audit's has a node outside likewise, silent. The same porch axis-aligned is solved
+    correctly.
+  - The audit's seeded families found 46 gross silent results of 8,000 turned float32 rectangle unions, 12 of 4,000 at
+    three decimals and none of 4,000 axis-aligned (its rates, not re-run by the lead). A cause shared with
+    ISSUE-straight-bisector-collinear-walls.md is inferred, and that note shows nothing of this severity.
+  - It is no porting bug. No note, test or ruling of the user covers it, parity cannot see it, and the soundness rules
+    of single-loop proof 9 have no containment, crossing or tiling test.
