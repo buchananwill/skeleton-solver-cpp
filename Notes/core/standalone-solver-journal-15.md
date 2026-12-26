@@ -39,8 +39,8 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **Green does not mean right:** the figures above hold while the defects of SSC.F173, SSC.F176, SSC.F177, SSC.F183 and
   SSC.F184 stand.
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
-  "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is open (SSC.F184). Item 2
-  follows on "nq".
+  "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
+  (SSC.D603, SSC.F185). Node 14's sweep spec is proposed, with ten questions. Item 2 follows on "nq".
 
 ## 3. Operational manual
 
@@ -130,14 +130,13 @@ not re-measure. An answer can be as short as "4: as recommended".
 1. **What is done about grossly wrong skeletons returned as clean?** An ordinary turned eight-vertex outline gives one
    (SSC.F176), and 21 of the 59 known reds are silent (SSC.F177). **Ruled: SSC.D601 for its priority, and SSC.D602 for
    its cure, which lands here first as DIFF-75 and does not wait for parity.** Its cause is found (SSC.F182 to
-   SSC.F184), and the guard of SSC.F181 is withdrawn as a safety net. **Open, and the correction's spec waits on it:
-   which skeleton is correct for walls within the perceptual floor of collinear** (SSC.F184)? (a) The collinear reading,
-   the walls being one wherever they are read: the porch's node at 250. (b) The exact reading, the floor merging nothing
-   that changes topology: the node at 150. (c) Either, so long as one is held through a solve and a result that is
-   neither never completes. **Recommend (a)**, as the floor already means it in canonicalisation and in coincidence,
-   with (c)'s refusal as the backstop. What is left of this item follows. With it: is a causality violation still
-   "informational" in the demo, and does it become blocking after parity? Recommend no, and a register candidate. The
-   weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
+   SSC.F184), and the guard of SSC.F181 is withdrawn as a safety net. **Ruled, SSC.D603: the collinear reading within
+   the floor, with a result that is neither never complete, held as the user's "I think I agree" until the correction's
+   spec.** Its cost, learned afterwards and put to the user: 1,043 of 4,000 measured results change though exactly right
+   today, and 286 of the 556 silent failures lie beyond the floor, where it says nothing (SSC.F185). The containment
+   test lands with the correction (SSC.D604, SSC.D605). What is left of this item follows. With it: is a causality
+   violation still "informational" in the demo, and does it become blocking after parity? Recommend no, and a register
+   candidate. The weighted defect's rate (the audit: 90 of 7,823 stars) goes in its note.
 2. **The self-contact check returns to the user whole** (SSC.F171, SSC.F174). Four parts:
   - Approval: a lead could not give it. Recommend `proposed` until the user approves the re-measured spec.
   - "Exact": (a) distance zero, the words of SSC.D588, at the cost that an oblique contact's reading turns with
@@ -201,10 +200,10 @@ not re-measure. An answer can be as short as "4: as recommended".
     commissions or does a search before its spec. (b) The user accepts the risk in writing. (c) Parcels leave the MIT
     release. **Recommend (a).** The licence and source of log, sin and cos are checked with it.
 13. **Nodes 13, 14 and 17: intent and order.** Node 13: the fill rule's default, and the shape of the opt-in two-lobe
-    policy. Node 14: the fuzz budget, which reds must be cured, and that it waits on 13 and fuzzes Parcels. Node 17:
-    where it publishes, and what "solved" means for Geometry, trees and Parcels under the versioning promise, and a
-    pre-release constant, as `version.h`'s numbers alone read 0.1.0-dev as 0.1.0. Recommend each is asked before its
-    spec writer starts.
+    policy. Node 14: the ten questions of sweep-suite-decisions.md §5, the fuzz budget among them (SSC.D604), which reds
+    must be cured, and that it waits on 13 and fuzzes Parcels. Node 17: where it publishes, and what "solved" means for
+    Geometry, trees and Parcels under the versioning promise, and a pre-release constant, as `version.h`'s numbers alone
+    read 0.1.0-dev as 0.1.0. Recommend each is asked before its spec writer starts.
 14. **Node 18.** Its harness predates Linux: recommend build and bound here, and cite figures from Windows. The boundary
     "may be timed now" though the self-contact check will change it: recommend after the check. `docs/benchmark-spec`
     holds kernel definitions and query settings that the approved specs lost: recommend amend them in, then retire the

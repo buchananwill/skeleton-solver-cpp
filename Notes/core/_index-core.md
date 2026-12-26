@@ -82,6 +82,8 @@ date: 2026-12-17
   and the exporter work into units, with the first wave and the questions that need a ruling.
 - [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
   into units.
+- [Sweep suite](./sweep-suite-decisions.md): node 14's component spec, proposed: seeded cases from four generators, a
+  time budget, the list of validated seeds and their replay before a release.
 - [Performance](./performance-decisions.md): node 18's spec, approved: the baseline audit, the lower bounds, the four
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed

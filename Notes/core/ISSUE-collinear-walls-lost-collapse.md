@@ -16,7 +16,9 @@ at `6ae0121`, so it is no porting bug and the parity check cannot see it.
 
 **Two readings of correct exist here** (SSC.F184). Read as collinear within the floor, the porch has a node at depth 250
 above it. Read exactly, its ridge leaves for a node at depth 150, to the side the step's sign chooses, however small the
-step. Which one this library promises is open to the user. A result that is neither is wrong under both.
+step. The user ruled the collinear reading, as "I think I agree" (SSC.D603), which the correction's spec confirms in
+detail: within the floor it changes results that are exactly right today, and beyond it it says nothing (SSC.F185). A
+result that is neither is wrong under both.
 
 ## Exhibit
 
@@ -76,11 +78,11 @@ locus, and the next test allows 1e-8 (SSC.F184).
 
 ## Correct result
 
-`complete` is true with no blocking diagnostic and the skeleton is that of the reading the user rules, to within the
-input's rounding. For the porch, the collinear reading has a node at depth 250 where e9 meets e17, and the exact one has
-nodes at depths 50, 50, 150 and 350, the one at 150 at (-792.302, -906.161). Every node and arc lies inside the polygon,
-no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the porches in the band pass
-both.
+`complete` is true with no blocking diagnostic and the skeleton is that of the collinear reading (SSC.D603), to within
+the input's rounding. For the porch, the collinear reading has a node at depth 250 where e9 meets e17, and the exact one
+has nodes at depths 50, 50, 150 and 350, the one at 150 at (-792.302, -906.161). Every node and arc lies inside the
+polygon, no two arcs cross and the faces tile it. Containment and crossing alone do not show it: the porches in the band
+pass both.
 
 ## The tests
 

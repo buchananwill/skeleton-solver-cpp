@@ -182,7 +182,7 @@ so it cannot show nodes without one.
 | 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. | Node 10 to start, the self-contact check ahead of its code (back with the user, SSC.F174), and node 8 to complete (SSC.D581). |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Node 12. |
-| 14 | Hardening | None | Not started. | Node 12. |
+| 14 | Hardening | [sweep suite](./sweep-suite-decisions.md) (proposed), the sweep alone (SSC.D604) | Not started. The corpus's containment test lands ahead of it, with the porch correction (SSC.D605). | Node 12. |
 | 15 | Parcels | None | Not started. | Node 12. |
 | 16 | Godot package | None | Not started. A probe follows wave 2 (SSC.D592). The probe loads an extension on this host's Godot (SSC.F169), which counts here; known provenance is confirmed by the user near release (SSC.D594). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
 | 17 | First release | None | Not started. | Nodes 13 to 16, and 19. |
