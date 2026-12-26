@@ -222,8 +222,7 @@ enum class outline_predicate {
     SSC.D528**: it runs here once the Linux export has matched `tests/oracle`, and otherwise on Windows with its data
     returned by bundle. The unit merges only with the family green, so it waits with it.
 40. **An inside pinch has no red test** (SSC.D608): its refusal is the correct result, held by the `diff_03` rows. The
-two
-    [exhibits](./inside-pinch-sanitiser-exhibits.md) are exit tests of node 13's sanitiser.
+    two [exhibits](./inside-pinch-sanitiser-exhibits.md) are exit tests of node 13's sanitiser.
 41. **The `diff_03` rows of an inside pinch are green on the contract and pin no defect** (SSC.D608).
 42. **Hand rows named `skeleton.boundary.contact_check.<shape>` hold decision 20's five examples, decision 10's repeated
     vertex, decision 23's cancelling lobes, decision 24's straight crossing, a corridor, a shared run each way, a tip short,

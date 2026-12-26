@@ -87,8 +87,8 @@ faster. Node 18's measuring may start before parity (SSC.D415), and its changes 
     work with no upstream, and the demos gain a switch for it. It is also the cure for an outline pinched on
     its inside, by splitting it at the contact, the refusal being the solve's contract (SSC.D608, DIFF-73), and
     [its two exhibits](./inside-pinch-sanitiser-exhibits.md) are exit tests here. A call of its own composes sanitising
-    and solving, so that a caller who wants that pipeline need not wire it (SSC.D608).
-    For a loop crossing itself at a contact, which the solve
+    and solving, so that a caller who wants that pipeline need not wire it (SSC.D608). For a loop crossing itself at a
+    contact, which the solve
     refuses as `ambivalent_winding_order`, solving both lobes with a warning is a policy the caller opts into here, and
     never a default (SSC.D583).
     *Exit:* over a dirty-input corpus and fuzzed loops, every returned region passes the solve's boundary, sanitising
