@@ -11,7 +11,7 @@ part_of: [standalone-solver-roadmap.md]
 
 This spec is the contract for one small unit, which applies three of the user's rulings in
 [the journal](./standalone-solver-journal-14.md). SSC.D576: an outline whose contact separates the outside is solved,
-following upstream, and a contact that pinches the inside stays refused by name until it is cured. SSC.D583: a loop that
+following upstream, and a contact that pinches the inside is refused by name (SSC.D608). SSC.D583: a loop that
 crosses itself at a contact is returned to the caller by its own kind. SSC.D586: branch alternation tells them apart.
 SSC.D588: an inside pinch is refused only at exact contact. It lands behind node 8's second wave (H9, H10 and H11) and ahead of node 11's code. It fixes the declarations (§1) and the
 behaviour (§2), without function bodies. "Scope n" is the [scope spec](./standalone-solver-scope-decisions.md), "boundary
@@ -75,8 +75,6 @@ enum class outline_predicate {
 ```
 
 `tests/oracle/cases/contact_check/` — the parity family of decision 37.
-
-[ISSUE-inside-pinch-refused.md](./ISSUE-inside-pinch-refused.md) — the note the known reds of decision 40 name.
 
 [ISSUE-window-box-gap-band.md](./ISSUE-window-box-gap-band.md) — the note the known reds of decision 54 name.
 
@@ -158,7 +156,7 @@ enum class outline_predicate {
 21. **`ambivalent_winding_order`'s `detail` is one fixed sentence**: "The outline crosses itself where it touches, so its
     winding has more than one reading; say which is meant." Its wording is patch (scope 74), and it carries no failing
     test, since no one result is correct (SSC.D583).
-22. **An inside pinch is `outline_touches_itself`, with [its issue](./ISSUE-inside-pinch-refused.md) and failing tests; a
+22. **An inside pinch is `outline_touches_itself`, as the solve's contract and with no failing test (SSC.D608); a
     spike is too, deliberately and with no failing test** (SSC.D583), and so is a no-area sub-ring of any other kind at
     exact contact (SSC.D607).
 23. **`outline_without_area` stays a test of the whole ring, and runs first**: a crossing whose lobes' areas cancel exactly
@@ -223,15 +221,10 @@ enum class outline_predicate {
     within SSC.D535's limit of 3 MB**, and the export reports the true figure before it lands. **The export waits on
     SSC.D528**: it runs here once the Linux export has matched `tests/oracle`, and otherwise on Windows with its data
     returned by bundle. The unit merges only with the family green, so it waits with it.
-40. **Two tests of the correct result are added to the manifest as `known_red Notes/core/ISSUE-inside-pinch-refused.md`,
-    in the unit that lands the check** (SSC.D10), with no skip or expected failure. Each asserts that `solve_skeleton`
-    returns a complete result with no blocking diagnostic and the maximum offset below within 1e-12:
-    - `skeleton.solve_contact.inside_pinch.two_lobes`: (0,0) (-8,-6) (-8,6) (0,0) (8,6) (8,-6), maximum offset 3, each
-      lobe being a triangle of area 48 and semi-perimeter 16.
-    - `skeleton.solve_contact.inside_pinch.notch_tip`: (38,-12) (-4,-36) (-30,-18) (-32,14) (17,-24) (4,32) (28,24),
-      maximum offset the greater of its two pieces' when solved alone, 11.883661706000668 *(measured)*.
-41. **The `diff_03` rows of an inside pinch are not pins of the defect**: a refusal by name is the deviation the register
-    holds until the cure, and the cure turns those rows and the reds over together, as CLAUDE.md's figure then requires.
+40. **An inside pinch has no red test** (SSC.D608): its refusal is the correct result, held by the `diff_03` rows. The
+two
+    [exhibits](./inside-pinch-sanitiser-exhibits.md) are exit tests of node 13's sanitiser.
+41. **The `diff_03` rows of an inside pinch are green on the contract and pin no defect** (SSC.D608).
 42. **Hand rows named `skeleton.boundary.contact_check.<shape>` hold decision 20's five examples, decision 10's repeated
     vertex, decision 23's cancelling lobes, decision 24's straight crossing, a corridor, a shared run each way, a tip short,
     exact and past by a few units, and a waist either way**, read
@@ -333,8 +326,7 @@ enum class outline_predicate {
 
 ## 3. Deferred (explicitly out of scope)
 
-- The cure by splitting at the contact: DIFF-73 and node 13, with node 14 the fallback (SSC.D576). Joining the pieces'
-  graphs has not been tried.
+- The cure by splitting at the contact: node 13's explicit sanitiser, never the solve (SSC.D608, DIFF-73).
 - Solving a crossing's two lobes with a warning: an opt-in policy of node 13's sanitiser (SSC.D583).
 - Where `self_intersecting` ends and `ambivalent_winding_order` begins: DIFF-74, after parity (SSC.D586).
 - Contact between loops: scope §3.

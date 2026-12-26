@@ -94,8 +94,8 @@ date: 2026-12-17
   causality check, gives an infinite magnitude and will give wrong offsets.
 - [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions return NaN or infinity
   and green rows expect it.
-- [Inside pinch refused](./ISSUE-inside-pinch-refused.md): issue: an outline pinched on its inside, solvable by
-  splitting at the contact, stays refused until the cure after parity.
+- [Inside pinch exhibits](./inside-pinch-sanitiser-exhibits.md): commentary: a pinch's refusal is the solve's contract,
+  and these two are exit tests of node 13's sanitiser.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between
   the held window and the held box.
 - [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in

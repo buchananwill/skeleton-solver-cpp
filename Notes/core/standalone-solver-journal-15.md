@@ -41,8 +41,7 @@ As measured on 2026-12-26, session 15, from e34e6f7, the tip of `feature/standal
 - **The questions for the user are §5.** They are taken one at a time, and the next is asked only when the user says
   "nq". Item 1's priority and home are ruled (SSC.D601, SSC.D602). Its reading of correct is ruled provisionally
   (SSC.D603, SSC.F186). Node 14's sweep spec is proposed, with ten questions. Item 2 is being asked in four parts: the
-  first two are ruled (SSC.D606, SSC.D607), the third, where the cure and its tests live, is asked, and the fourth,
-  approval, carries SSC.F190.
+  first three are ruled (SSC.D606 to SSC.D608), and the fourth, approval, carries SSC.F190.
 
 ## 3. Operational manual
 
@@ -150,9 +149,12 @@ not re-measure. An answer can be as short as "4: as recommended".
   - Crossing within the floor, new with SSC.F190, asked with the approval: (a) only a pair of edges that share a point
     is touching, past or crossing, by one exact predicate in place of the sector test and decision 51; (b) keep decision
     51 and state the rare false refusal. Recommend (a), measured before approval.
-  - The inside pinch's cure and tests (SSC.F191): (a) the named refusal is the solve's contract and no defect, so no red
-    test, and the two exhibits become exit tests of node 13's sanitiser, amending SSC.D576's second part; (b) cure
-    inside the solve by split and join, amending scope 66 and §3, with the two reds as written; (c) both. Recommend (a).
+  - The inside pinch's cure and tests: **ruled, SSC.D608: the refusal is the contract, with no red test, and node 13's
+    sanitiser is the cure.**
+  - What the user's release message of SSC.D608 still needs, found with it (SSC.F192): whether a refusal says where as
+    well as why, and whether the output check of SSC.D603's backstop is paid by every caller or the causes are guarded
+    where they occur. The first is asked with the approval, the second with the porch's spec. Recommend where, and
+    guards at the causes.
   - To confirm with it: the two limits of SSC.D591; a spike has no failing test, which SSC.D583 says only of crossings;
     the gap band's two reds land ahead of the unit; the check must not be cubic in the ring's size (the audit: 144 ms at
     197 vertices).
@@ -231,7 +233,9 @@ not re-measure. An answer can be as short as "4: as recommended".
     recommend confirm, with the four that lose area given priority. SSC.D505's exception that a gap no test can reach
     needs a note and no red: recommend confirm.
 18. **The vision omits the user's pillars** (SSC.D249): performance, maintainability and reliability, with determinism
-    and the sanitiser. Recommend the lead drafts lines for the user's word, as in SSC.D402.
+    and the sanitiser. Recommend the lead drafts lines for the user's word, as in SSC.D402, among them the user's
+    message of SSC.D608: the solver solves or says why not, as lightly as possible, with the sanitiser offered beside
+    it.
 19. **Guidance wording, drafted and held by the freeze.** Recommend approving each to apply when it lifts:
   - README's status, which a push publishes as false today: "**Status: pre-release, 0.1.0-dev.** Single-loop solves
     match the TypeScript and share its known defects: a complete result can be wrong. Holes are not yet solved." Its
@@ -429,6 +433,16 @@ not re-measure. An answer can be as short as "4: as recommended".
   but like the spike it mostly preserves the \"clean\" roof shape." and "A accepted."
   - A was put with the flat slot's cliff as it is (SSC.F189): canonicalisation turning an end under the floor into a
     point is its own question, for node 13 and the user, and this ruling does not accept or cure it.
+- **608. The user, 2026-12-26: an inside pinch's refusal is the solve's contract and no defect: the sanitiser is the
+  cure, offered beside the solve and never inside it.** The user's words: "I agree A is the more honest design. My
+  message to the user (post release at n17(?)) would be: the solver solves, or explains why it won't, in the most
+  lightweight way possible. That is a conservative design, but next to it we offer the sanitizer. The user may accept
+  the refusals, adopt the sanitized pipeline (we can certainly expose an API saving them having to wire this
+  boilerplate), or sanitize in their own way. Do you agree that aligns with what we're doing?"
+  - A was put as: the solve refuses a pinch by name with a green test and no red one, and the two exhibits become exit
+    tests of node 13's sanitiser, which amends SSC.D576's second part.
+  - The message is the release's, at node 17. The convenience API composes sanitising and solving as a call of its own,
+    so scope 66 holds: its declaration is node 13's spec's.
 
 ## Findings
 
@@ -745,3 +759,16 @@ not re-measure. An answer can be as short as "4: as recommended".
     earlier recommendation of one was unworkable.
   - Scope 65 keeps a sanitised region's parts a floor apart, stricter than what the solve accepts since SSC.D606 and
     SSC.D607. That stays true and is node 13's to restate.
+- **F192. the design fits "solves, or explains why it won't, as lightly as possible", and the API falls short of it in
+  three places.** (the lead, checking the user's release message of SSC.D608 against this library's headers, sources and
+  binary at e34e6f7, 2026-12-26)
+  - The lightness holds: a crossed loop is refused in 0.008 s at 400 vertices and 0.84 s at 8,000, reading and drawing
+    included, where solving 400 took 37 s (SSC.F178).
+  - A refusal says why and not where: `input_refusal` has a place for an index, and `self_intersecting` and
+    `outline_touches_itself` fill in the loop alone, though `find_first_crossing` returns the two edges and they are
+    dropped. A caller who sanitises in their own way needs the place.
+  - There are four outcomes and not two: solved, refused, attempted and failed (`complete` false), and today a fourth
+    that says solved and is wrong (SSC.F186). 2,264 of SSC.F191's 3,900 tips fail once attempted, and their `detail`
+    names the solver's internals, as no contract.
+  - Never `complete` on a proved error, SSC.D603's backstop, pulls against lightness if every result is checked, which
+    SSC.D604 says a user does not pay for. Guards where the causes of SSC.F183 occur would keep both.

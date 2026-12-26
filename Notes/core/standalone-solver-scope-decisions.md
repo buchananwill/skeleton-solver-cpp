@@ -290,8 +290,9 @@ nodes' specs.
     - refusals are returned and not thrown;
     - self-intersection is refused;
     - an outline with no visible area is refused as `outline_without_area` after canonicalisation, and one that
-      pinches its inside at exact contact, or past it by under the floor, is refused as `outline_touches_itself` until
-      its cure after parity; a contact that separates the outside, and a tip short of the wall within the floor, follow
+      pinches its inside at exact contact, or past it by under the floor, is refused as `outline_touches_itself`, the
+      sanitiser being its cure (SSC.D608); a contact that separates the outside, and a tip short of the wall within the
+      floor, follow
       upstream (amended by SSC.D576 and SSC.D588, 2026-12-24; the rule is the
       [self-contact check](./self-contact-check-decisions.md));
     - a loop whose branches cross at a contact is refused as `ambivalent_winding_order`, over any other reading of
@@ -438,7 +439,8 @@ Decisions 56 to 61 and 69 to 78 are [versioning](./standalone-solver-versioning-
 65. **Sanitised regions are valid by construction**: every loop is simple and has visible area, no two parts of a region
     come within the perceptual floor, and an island within a hole is a region of its own.
 66. **Sanitisation is explicit and never silent**: the solve never calls it, and it reports every repair, everything it
-    dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow.
+    dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow. A
+    separate call may compose sanitising and solving, to save a caller the wiring (SSC.D608).
 67. **Sanitisation is deterministic, depends on the standard library alone, and is idempotent**: sanitising its own output
     changes nothing.
 

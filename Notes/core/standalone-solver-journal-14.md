@@ -311,6 +311,8 @@ spent worktrees (SSC.D265).
     the stop at 1% of the uniform grid: recursion §5 question 1's recommendation.
   - The test between the two kinds, sub-loops of opposite or alike winding, is the lead's reading and has not been run
     as a predicate; several contacts and contact within the floor are unspecified. The unit's spec amendment fixes them.
+  - **AMENDED by decision SSC.D608:** An inside pinch refused by name is the solve's contract and no known defect: it
+    has no failing test, and its cure is node 13's explicit sanitiser alone, with node 14 no fallback inside the solve.
 - **577. The user, 2026-12-24: The user, 2026-12-24: node 11's question 2 is ruled as recommended: a non-finite root is
   refused as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range` before any node exists, and
   the drift is +0 where the area is 0 (DIFF-72).** The user's words: "I agree A. 'Outlandish' is exactly how I was about
