@@ -370,6 +370,38 @@ not re-measure. An answer can be as short as "4: as recommended".
     registered and corrected before parity. A divergence with some ambiguity still follows upstream.
   - The code waits on the freeze (SSC.D596). What counts as an objective error in any other case is not decided here:
     the lead has made no standing test of these words (SSC.F179).
+- **603. The user, 2026-12-26: walls collinear within the perceptual floor are one wall, at every stage of a solve, and
+  a result that is right by no reading is never `complete`: the lead's recommendation on SSC.F184's question, which the
+  user thinks they agree with.** The user's words: "I think I agree with your recommendation, but let me offer this
+  longer reply also".
+  - The recommendation was put as: "A. Collinear: within the floor they are one wall, at every stage", with C's "a
+    result that is neither can never be `complete`" as the backstop. The porch's correct skeleton is thus the user's
+    trace: the node at depth 250, then the centre.
+  - "I think" is kept as said. The reading directs the correction's spec, which returns to the user and is where it is
+    confirmed in detail.
+- **604. The user, 2026-12-26: the corpus gains a test that no node lies outside its polygon, and a seeded,
+  time-budgeted sweep suite is to be turned into a spec, the sweep's scale falling under node 14.** From the user's
+  longer reply, in their words:
+  - "The skeleton is obviously, trivially wrong, because it produces a node _outside_ the original polygon." "If we
+    don't already, we have to add a test that checks exactly this, against the corpus." "As well as the corpus, we
+    clearly don't have robust enough sweeping/fuzzing tests that this was able to slip through."
+  - "We test a very large number of such shapes cheaply, even in parallel." "We need a basic measure of how long one
+    such solve takes, including the time to check its result doesn't violate any of the suite of _output_ validations
+    (i.e. things that a user of the library doesn't have to pay for, because they can take them on trust thanks to the
+    test suites)." "We decide a budget for how long we want to test in a normal CI check, and divide that by the time
+    per case. We generate that many cases."
+  - "The cases tested should be pseudo-randomly sampled, from a seed. Test runs on different days use different seeds.
+    CI gradually builds up a list of seeds known to fully validated on solver version X." "Prior to release (and future
+    releases), every prior seed is re-run to verify it still passes. This is permitted to take a significantly longer
+    time: we're doing due diligence on the shipped product."
+  - The generators, in four: transforms applied uniformly to every vertex ("if a semantically identically shape happens
+    to have different FP values, does it still solve or fail as expected?"); jittered vertices, especially of simple
+    exact rectilinear shapes; transformed features, such as the porch slid round the perimeter without trusting
+    symmetry, narrowed towards a zero-area sliver, and moved along its host edge's normal; and combinations of the
+    three.
+  - "We need to add _much_ richer and exhaustive sweeps, but budget for the time they take realistically. They mustn't
+    drag daily CI/CD to a halt. The thoroughness is incremental, but also verifiable en masse at critical points."
+    "Finally, the scale of this proposal falls under n14: Hardening."
 
 ## Findings
 
