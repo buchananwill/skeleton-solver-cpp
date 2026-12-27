@@ -14,4 +14,5 @@ void add_loop_rows();
 void add_environment_rows();
 void add_direction_angle_rows();
 void add_measure_rows();
+void add_face_rows();
 }

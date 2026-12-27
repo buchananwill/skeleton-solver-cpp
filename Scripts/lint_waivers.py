@@ -115,6 +115,8 @@ DECLARED: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/geometry_direction_angle_pun_checks.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/vector2.h>", PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/geometry_face_pun_checks.cpp", "misc-include-cleaner", "#include <skeleton_solver/graph.h>",
+           PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pricing_pun_checks.cpp", "misc-include-cleaner", '#include "collision_event.h"',
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pricing_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
@@ -186,6 +188,10 @@ DECLARED: tuple[Waiver, ...] = (
            "segments.push_back(*split.struck_segment);",
            "Every split here passed meets_third_front, so it is split-typed and holds its segment (meets_third_front's "
            "precondition in third_fronts.h).", linux_only=True),
+    Waiver("solver/src/skeleton_faces.cpp", "bugprone-unchecked-optional-access",
+           "node_id const second = *exterior.target;",
+           "trace_face's precondition is that the graph passed check_graph_shape (skeleton_faces.h), which refuses an "
+           "exterior edge without a target as malformed_result.", linux_only=True),
     Waiver("solver/src/loop_maps.cpp", "bugprone-unchecked-optional-access",
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",

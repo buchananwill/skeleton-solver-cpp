@@ -198,3 +198,5 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_measures.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "skeleton_faces.cpp"
+#pragma GCC optimize("fp-contract=fast")
