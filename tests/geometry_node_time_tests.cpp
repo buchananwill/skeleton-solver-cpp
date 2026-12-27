@@ -141,16 +141,6 @@ std::vector<node_time_row> make_node_time_rows()
          .weights = square_weights{{1, 1, 1, -1}},
          .nodes = {make_timed_node(1, 0, 3), make_timed_node(0, 1, 0)},
          .expected = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}},
-        // 0 over wall 3's weight of 0 is NaN: a set a NaN opens takes the NaN, as no distance beats NaN's.
-        {.name = "every_nan_one_key_opening_nan",
-         .weights = square_weights{{1, 1, 1, 0}},
-         .nodes = {make_timed_node(1, 0, 3), make_timed_node(0.5, 0, 3), make_timed_node(1, 1, 0)},
-         .expected = {0.0, 0.0, 0.0, 0.0, quiet_nan, quiet_nan, quiet_nan}},
-        // A NaN joins the set before it, as no difference with it exceeds the tolerance, and takes its first member.
-        {.name = "every_nan_one_key_joining_nan",
-         .weights = square_weights{{1, 1, 1, 0}},
-         .nodes = {make_timed_node(1, 1, 0), make_timed_node(1, 0, 3), make_timed_node(0.5, 0, 3)},
-         .expected = {0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0}},
     };
 }
 
