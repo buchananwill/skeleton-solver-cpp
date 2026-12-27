@@ -1083,6 +1083,14 @@ it.
   - Criterion 70 fails as measured: header 273, shim 671 and `ffi.rs` 615 non-blank lines, 1,559 against 1,200, and (B)
     brings the header to about 230, still over. By decision 76 this goes to the user before node 19 goes further; B1
     commits as a draft meanwhile.
+- **712. G0 is committed at e307f9c on `feature/node10-g0` and measured by its implementer: `oracle check` PASS (194 of
+  194), `check` PASS, and filtered `linux_gcc` runs of `skeleton.geometry` (150), `skeleton.oracle_reader` (1,819),
+  `skeleton.pun_check` (12) and `skeleton.boundary` (1,645), all green. It goes to both reviewers in session 17, then
+  heads node 10's stack.**
+  - The export moved 1,036 geometry files and nothing else in `tests/oracle`, confirmed by both implementers
+    independently (SSC.F210). No removed or renamed name survives outside `Notes/`, the data and the changelog's record
+    of the removal, but upstream's own spellings where the exporter reads upstream.
+  - These runs are the implementer's; the stack's `verify all` is the unit's verification.
 
 ## Findings
 
