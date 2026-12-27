@@ -3,7 +3,7 @@ title: "Offsets and Faces: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: approved
-date: 2026-12-19
+date: 2026-12-27
 part_of: [standalone-solver-roadmap.md]
 ---
 
@@ -12,7 +12,8 @@ part_of: [standalone-solver-roadmap.md]
 This spec traverses node 10, Offsets and faces, of the [roadmap](./standalone-solver-roadmap.md), under the
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It builds Geometry's first layer over a solve's
 result: the time of every node, the offset wavefront at a time with its rings, unclosed chains and degenerate cycles,
-the strips of a block with their grouping, merging and corner correction, and three measures. Its component spec,
+the strips of a block with their grouping and merging, and three measures. Upstream's corner correction is not this
+node's: it moves to Parcels, node 15, whose own design decides corner handling, if any (SSC.D645). Its component spec,
 [geometry proof](./offsets-faces-proof-decisions.md) ("geometry proof n"), fixes the oracle data and tests that make the
 exit measurable: "the layer's invariants hold over the corpus, and its values match upstream bit for bit, as recursion
 needs". Each fixes declarations (§1) and behaviour (§2), without function bodies.
@@ -33,8 +34,8 @@ solver/include/skeleton_solver/   geometry_error.h, offset_projection.h, strip.h
                                   node_offsets.h, offset_wavefront.h, strip_decomposition.h, geometry_measures.h:
                                   the functions, each with its own .cpp
 solver/src/                       direction_angle, geometry_environment, geometry_checks, geometry_error_text,
-                                  node_times, skeleton_faces, face_clipping, tile_union, street_runs,
-                                  corner_transfer: each {h,cpp}; index_checks, vector_finiteness: each {h,cpp}, in core;
+                                  node_times, skeleton_faces, face_clipping, tile_union, street_runs: each {h,cpp};
+                                  index_checks, vector_finiteness: each {h,cpp}, in core;
                                   geometry_fusion_probe.h; unsupported_environment_sentence.h, shared with core;
                                   tolerance_constants.h gains pi
 solver/CMakeLists.txt             a second static target, skeleton_solver_geometry, alias skeleton_solver::geometry
@@ -49,9 +50,10 @@ solver/CHANGELOG.md               one line under `### API changes` naming the ei
 ```cpp
 enum class geometry_error_kind
 {
-    incomplete_result, invalid_offset, invalid_min_edge_length, invalid_mitre_tolerance, untraceable_face,
+    incomplete_result, invalid_offset, invalid_min_edge_length, untraceable_face,
     malformed_result, unsupported_floating_point_environment, // not upstream's: §5 questions 2 and 3
 };
+// invalid_mitre_tolerance is withdrawn with the mitre tolerance (SSC.D645)
 struct geometry_error
 {
     geometry_error_kind kind{};
@@ -105,44 +107,24 @@ struct strip
 };
 ```
 
-`solver/include/skeleton_solver/strip_options.h` — `StripOptions` and the types it serves
+`solver/include/skeleton_solver/strip_options.h` — `StripOptions` without its corner policy (amended by SSC.D645)
 
 ```cpp
-enum class corner_assignment { previous, next, none };
-using strip_index = strong_value<struct strip_index_tag, int>;
-using frontage_length = strong_value<struct frontage_length_tag, double>;
-using wall_length = strong_value<struct wall_length_tag, double>;
-struct corner_side                                     // one strip's half of CornerContext
-{
-    std::vector<exterior_id> walls;                    // previousEdgeIds or nextEdgeIds
-    frontage_length frontage;                          // previousFrontageLength or nextFrontageLength
-    wall_length wall;                                  // previousEdgeLength or nextEdgeLength
-    strip_index strip;                                 // previousStripIndex or nextStripIndex
-};
-using previous_side = strong_value<struct previous_side_tag, corner_side>;
-using next_side = strong_value<struct next_side_tag, corner_side>;
-using interior_angle = strong_value<struct interior_angle_tag, double>;  // radians, in (0, 2 pi]
-struct corner_context
-{
-    vector2 vertex;
-    previous_side previous;
-    next_side next;
-    skeleton_solver::interior_angle interior_angle;
-    offset_time depth;
-};
 using min_edge_length = strong_value<struct min_edge_length_tag, double>;
-using mitre_tolerance = strong_value<struct mitre_tolerance_tag, double>;  // radians
 using same_street_predicate = std::function<bool(exterior_id, exterior_id)>;      // empty: never merge
-using corner_classifier = std::function<corner_assignment(corner_context const&)>; // empty: decision 38
 struct strip_options
 {
     offset_time depth;
     std::optional<skeleton_solver::min_edge_length> min_edge_length;
-    std::optional<skeleton_solver::mitre_tolerance> mitre_tolerance;
     same_street_predicate same_logical_street;
-    corner_classifier classify_corner;
 };
 ```
+
+Upstream's `mitreTolerance` and `classifyCorner`, with `CornerContext` and `CornerAssignment`, are not ported: the
+corner correction is withdrawn from this node (decisions 38 to 41, SSC.D645). `corner_assignment`, `strip_index`,
+`frontage_length`, `corner_side`, `previous_side`, `next_side`, `corner_context`, `mitre_tolerance` and
+`corner_classifier` go with it, and `wall_length` and `interior_angle`, which no public declaration now uses, move to
+`street_runs.h` in `skeleton_solver::detail`.
 
 The function headers
 
@@ -207,14 +189,15 @@ struct crossing_cache { offset_time depth; std::map<std::pair<int, int>, vector2
 using street_run = std::vector<exterior_id>;
 using incoming_wall = strong_value<struct incoming_wall_tag, exterior_id>;
 using outgoing_wall = strong_value<struct outgoing_wall_tag, exterior_id>;
+using wall_length = strong_value<struct wall_length_tag, double>;
+using interior_angle = strong_value<struct interior_angle_tag, double>;  // radians, in (0, 2 pi]
 [[nodiscard]] std::vector<street_run> group_runs(graph const& solved, same_street_predicate const& same_street);
 [[nodiscard]] std::vector<street_run> merge_short_runs(graph const& solved, std::vector<street_run> runs,
                                                        skeleton_solver::min_edge_length floor);
-[[nodiscard]] skeleton_solver::interior_angle compute_interior_angle(graph const& solved, incoming_wall incoming,
-                                                                     outgoing_wall outgoing);
-[[nodiscard]] skeleton_solver::wall_length compute_wall_length(graph const& solved, exterior_id wall);
-// corner_transfer.h: applyCornerCorrection and all it calls
-void apply_corner_correction(graph const& solved, std::vector<strip>& strips, strip_options const& options);
+[[nodiscard]] interior_angle compute_interior_angle(graph const& solved, incoming_wall incoming,
+                                                    outgoing_wall outgoing);
+[[nodiscard]] wall_length compute_wall_length(graph const& solved, exterior_id wall);
+// corner_transfer.h, applyCornerCorrection and all it calls: withdrawn (SSC.D645)
 ```
 
 Node 7's `find_dating_wall`, `distance_to_wall_line` (`wall_time.h`), `find_loop` and `get_adjacent_exterior_edge`
@@ -232,11 +215,14 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 
    | Upstream | Node |
    |---|---|
-   | `computeNodeOffsets`, `computeMaxOffset`, `projectOffsetWavefront` with `computeOffsetRings` and `computeOffsetRingsDetailed`, `collectAliveBisectors`, `SIMULTANEITY_RELATIVE_TOLERANCE`, `computeStrips` and all it calls, `Math.atan2` (node 5 1), CAP-12, CAP-13 and CAP-18 | 10 |
+   | `computeNodeOffsets`, `computeMaxOffset`, `projectOffsetWavefront` with `computeOffsetRings` and `computeOffsetRingsDetailed`, `collectAliveBisectors`, `SIMULTANEITY_RELATIVE_TOLERANCE`, `computeStrips` and all it calls but the corner correction, `Math.atan2` (node 5 1), CAP-12, CAP-13 but its mitre tolerance and corner policy, and CAP-18 | 10 |
    | `distanceToWallLine`, `datingWallOf`, `loopOfExteriorEdge`, `adjacentExteriorEdge` | 7's declarations, used here |
    | `subdivideRecursively`, `makeMergeGroupPredicate`, the clamps, `ensureClockwise`; drawing rings, strips and trees in the demos | 11 |
-   | `sliceStrip` and parcels, with DIFF-19's check of a strip's weights | 15 |
+   | The corner correction: `applyCornerCorrection` and all it calls, `mitreClassifier`, `CornerContext`, `CornerAssignment`, and `StripOptions`' `mitreTolerance` and `classifyCorner` | not ported; corner handling, if any, is node 15's own design (SSC.D645) |
+   | Parcels, an original design from the user's framing and not a port of `sliceStrip` (SSC.D645), with DIFF-19's check of a strip's weights | 15 |
    | `requireSingleLoopResult` and its tree consumers | out of the first release (DIFF-11) |
+
+   (amended by SSC.D645)
 
 2. **Geometry is a second static target, `skeleton_solver_geometry` aliased `skeleton_solver::geometry`, linking core
    publicly**, its sources in `solver/src` beside core's so that one include path still builds `solver/` as plain
@@ -271,9 +257,9 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     merged result that has no solver context is refused before solving (DIFF-02) *(interpretation)*.
 12. **An offset or a depth is refused as `invalid_offset` exactly when `!(value >= 0)`**: NaN and every negative are
     refused, -0 is accepted, and +infinity is accepted and projects nothing.
-13. **A present minimum edge length is refused as `invalid_min_edge_length` when `!(value >= 0 && is_finite(value))`,
-    and a present mitre tolerance as `invalid_mitre_tolerance` when `!(value >= 0 && value <= pi)`**, in that order.
-    Zero merges nothing and pi is accepted.
+13. **A present minimum edge length is refused as `invalid_min_edge_length` when `!(value >= 0 && is_finite(value))`.**
+    Zero merges nothing. The mitre tolerance and its `invalid_mitre_tolerance` are withdrawn with the corner correction
+    (amended by SSC.D645).
 14. **The graph's shape is malformed, `malformed_result`, when any index or count it holds is out of range or
     disagrees with another**: `num_exterior_nodes` negative or above the node or edge count, `exterior_weights` not
     that long, an in- or out-edge id outside the edges, an edge's source or present target outside the nodes, an
@@ -377,26 +363,25 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     that stops or passes the points plus two without closing is dropped, as upstream bounds it (CSAFE.R16), and a
     closed one is kept after dropping repeats if three or more remain.
 
-### Corner correction
+### Corner correction, withdrawn, and the callback
 
-38. **The classifier is the caller's, else the mitre classifier when a tolerance is given, else there is no
-    correction.** The mitre classifier assigns where `fabs(angle - pi) > tolerance` and `angle < pi`, as written, to the
-    previous strip when its frontage is at least the next's, else to the next. Worked example: at pi/2 with tolerance
-    pi/8 and frontages 10 and 4, the previous strip takes the corner and the next one gives it up.
-39. **Corners run per loop between consecutive strips, wrapping within the loop and never across loops**, and none in a
-    loop of one strip; the frontage lengths are measured once, by `compute_hypotenuse_slow`, before the first corner,
-    and each transfer sees the strips as earlier transfers left them.
-40. **The least frontage is the minimum edge length when present and above zero, else `compute_boundary_scale` of the
-    exterior nodes times 1e-9.**
-41. **A transfer is upstream's, step for step**: the seam walked by exact equality from the shared vertex; the apex
-    tried deepest first and retreating; the cut a foot strictly inside `(1e-9, 1 - 1e-9)` of a donor frontage segment,
-    searched outward; the chord refused if it crosses a donor contour by the four orientations against `1e-9` times both
-    `compute_hypotenuse_slow` lengths (DIFF-60), or if its midpoint is outside the boundary or inside a hole by
-    `is_point_in_polygon`, whose expression `containsPoint` repeats; the surviving frontage at least the least frontage;
-    then both boundaries spliced from the identical positions.
-42. **Callbacks are called in upstream's order and number, with upstream's arguments, and nothing else of the caller's
-    is called**; the library holds no state across a call, so a callback that throws, with exceptions on, leaves
-    nothing behind (scope 15).
+Decisions 38 to 41 are withdrawn by SSC.D645: the corner correction moves to Parcels, node 15, because a street-length
+rule is land-use policy, which scope 7 places in Parcels so that a host not wanting it does not link it. Geometry offers
+no corner policy before then, its strips are the clipped faces grouped and merged (35), and no register row is needed
+for what the library does not offer. Node 11 passes no corner policy (recursive subdivision, §3). Their numbers stay for
+citation; what each fixed is recorded below and binds nothing.
+
+38. **Withdrawn (SSC.D645).** It fixed the classifier: the caller's, else upstream's mitre classifier when a tolerance
+    was given, else no correction.
+39. **Withdrawn (SSC.D645).** It fixed the corners' order: per loop between consecutive strips, with frontages measured
+    once before the first corner.
+40. **Withdrawn (SSC.D645).** It fixed the least frontage: the minimum edge length when present and above zero, else
+    the boundary scale times 1e-9.
+41. **Withdrawn (SSC.D645).** It fixed a transfer as upstream's `transferCorner`, step for step, with DIFF-60's
+    crossing test.
+42. **The street predicate is called in upstream's order and number, with upstream's arguments, and nothing else of the
+    caller's is called**; the library holds no state across a call, so a predicate that throws, with exceptions on,
+    leaves nothing behind (scope 15). It is the one callback, as the classifier is withdrawn (amended by SSC.D645).
 
 ### Numbers and order
 
@@ -408,9 +393,9 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     V8 13.6.233.10's `v8::base::ieee754::atan2` of `src/base/ieee754.cc`, with that file's `atan`, compiled with
     floating-point contraction off, and its notice is Sun Microsystems' 1993 notice with V8's BSD 3-clause text
     (amended by SSC.D268).
-45. **Each tolerance keeps upstream's value, space and name** (DIFF-17): `clip_depth_epsilon`,
-    `frontage_scale_fraction`, `cut_fraction_epsilon` and `segment_cross_sine_epsilon` are 1e-9, absolute or relative
-    as upstream states, each declared in the one source that reads it.
+45. **Each tolerance keeps upstream's value, space and name** (DIFF-17): `clip_depth_epsilon` is 1e-9, absolute as
+    upstream states, declared in the one source that reads it. The corner correction's `frontage_scale_fraction`,
+    `cut_fraction_epsilon` and `segment_cross_sine_epsilon` are withdrawn with it (amended by SSC.D645).
 46. **No order that reaches output comes from a container's own, and no standard algorithm or container compares a
     double** (scope 32, foundation 9, node 7 46, 47): maps are keyed by ids or by keys of bit patterns, walked in
     insertion order, and every sort is `sort_stably` (scope 31, DIFF-67).
@@ -444,8 +429,10 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 51. **Each scalar result is typed by the quantity it is, one `strong_value<Tag, double>` role per result** (CPS.R70,
     CPS.R71): `strip_area`, `ring_area` and `boundary_scale`; `direction_angle`, in radians over [-pi, pi], the range
     `Math.atan2` returns; and `interior_angle`, in radians over (0, 2 pi]. The two angles are two roles with two
-    ranges, and each role wraps the double directly, never another role (SSC.D48). `compute_wall_length` returns the
-    `wall_length` that a corner side already holds, by the same rule.
+    ranges, and each role wraps the double directly, never another role (SSC.D48). `compute_wall_length` returns a
+    `wall_length` by the same rule. `interior_angle` and `wall_length` are `street_runs`' own, in
+    `skeleton_solver::detail`, as no public declaration uses them once the corner context is withdrawn (amended by
+    SSC.D645).
 52. **Every function of §1 that returns or takes one of these quantities uses its type, and its body works on raw
     doubles inside its own source and wraps only at its boundary**, because `strong_value` has no arithmetic and no
     ordering (CPS.R71, SSC.D48): `compute_direction_angle` wraps `atan2`'s double once, on return, and
@@ -454,11 +441,10 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     operation, never an operator on the strong type** (CPS.R70, CPS.R71): `skeleton_faces` owns a face walk's turn,
     `2 * pi` added to a direction-angle difference, and the sort of a node's neighbours on angle (decisions 27, 28);
     `street_runs` owns an interior angle's difference, the bend `fabs(angle - pi)` and the summed run lengths
-    (decisions 33, 34); `tile_union` owns the stitch's angle deltas (decision 37); and `corner_transfer` owns the
-    mitre classifier's `fabs(angle - pi)` and `angle < pi`, and the least frontage from `compute_boundary_scale`
-    (decisions 38, 40). The tiling check sums areas it computes itself, as raw doubles in the test (geometry proof 11),
-    and the `measures` rows compare a result's `.value`. Whether a quantity may opt in to arithmetic or ordering is §5
-    question 7.
+    (decisions 33, 34); and `tile_union` owns the stitch's angle deltas (decision 37). `corner_transfer`'s mitre
+    classifier and least frontage are withdrawn with decisions 38 to 41 (amended by SSC.D645). The tiling check sums
+    areas it computes itself, as raw doubles in the test (geometry proof 11), and the `measures` rows compare a result's
+    `.value`. Whether a quantity may opt in to arithmetic or ordering is §5 question 7.
 
 ## 3. Deferred (explicitly out of scope)
 
@@ -468,6 +454,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 - Recursion's merge predicate, clamps and trees: node 11.
 - The tree consumers and `requireSingleLoopResult` (DIFF-11): out of the first release.
 - A strip's weights checked when built by hand (DIFF-19): node 15, the reader of strips.
+- The corner correction, upstream's β-strip rule by street length, with its mitre tolerance and classifier: Parcels,
+  node 15, whose own design decides corner handling, if any (SSC.D645).
 
 ## 4. Retirement
 
@@ -482,5 +470,5 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 | 3 | Is a hand-built result with ids out of range refused? | **Yes, as `malformed_result`, a new deviation DIFF-69**: scope 14 forbids the undefined behaviour, and mimicking JavaScript's `undefined` at each read would copy upstream's mixture of skipping and `TypeError`. No solve produces such a result. |
 | 4 | What do CAP-18's three helpers compute? | **Strip area as upstream's tests: the boundary's absolute area less each hole's; ring area signed, clockwise negative; boundary scale as `exteriorScale`: the bounding diagonal, 1 when it is not positive**, each area by `compute_signed_area`, the relative shoelace, so a far translation keeps it (DIFF-08's reason). Upstream exports none, so none is compared. |
 | 5 | May the node-offset table be indexed by node id, where DIFF-56 follows upstream's map order? | **Yes, under DIFF-65**: every reader, upstream's included, looks a time up by node, and no other output reads the order. |
-| 6 | Does "bit for bit, as recursion needs" cover what recursion does not call? | **Yes: every value of the layer** *(interpretation of scope 26)*, corner correction and minimum lengths included, with recursion's calls as the reason, and its queries in the values form. |
+| 6 | Does "bit for bit, as recursion needs" cover what recursion does not call? | **Yes: every value of the layer** *(interpretation of scope 26)*, corner correction and minimum lengths included, with recursion's calls as the reason, and its queries in the values form. **Amended by SSC.D645: the corner correction is no longer the layer's, so parity covers the minimum lengths and not it.** |
 | 7 | Does `strong_value` stay without arithmetic and ordering while node 10 types its results by quantity? | **Keep `strong_value` bare; type each result by role, as decisions 51 to 53 declare; and rule separately, later, whether a quantity may opt in to concrete arithmetic and ordering.** The cost: each use is an unwrap to `.value`, at every turn, bend, sort and sum of decision 53, and an opt-in policy touches CPS.R71, which gives a strong type no ordering and no arithmetic, and SSC.D48, which kept both out of `strong_value`. **Ruled later, SSC.D619: bare through node 12.** |

@@ -65,7 +65,9 @@ release, node 17 (SSC.D438).
    solve, and shows diagnostics.
    *Exit:* a fresh clone reaches a running viewer through one CMake preset on Windows, and `solver/` is unchanged by it.
 
-10. **Offsets and faces.** Offset projection, offset rings and strip decomposition, as a layer over results.
+10. **Offsets and faces.** Offset projection, offset rings and strip decomposition, as a layer over results: strips are
+    skeleton faces clipped at a depth, grouped by a neutral predicate that node 11's merge groups use. Upstream's corner
+    correction is not ported here; it moves to Parcels (SSC.D645).
     *Exit:* the layer's invariants hold over the corpus, and its values match upstream bit for bit, as recursion needs.
 
 11. **Recursive subdivision.** A region is solved and cut into strips and residue rings, and each of those is solved
@@ -100,8 +102,11 @@ release, node 17 (SSC.D438).
     *Exit:* no crash, hang or undefined behaviour in the fuzz budget, bit-identical results on every supported platform,
     a ruling on each known red, and a published size-against-time figure.
 
-15. **Parcels.** Parcel slicing, as an optional target, which completes the surface of the reference C++ package. The
-    TypeScript is its source and is compared by report.
+15. **Parcels.** Parcel slicing, as an optional target, which completes the surface of the reference C++ package. It is
+    an original design from the user's framing, not a port of upstream's `sliceStrip` (SSC.D645): cuts placed along the
+    frontage by arc length at target widths, run along a low-pass filtered frontage normal, the filter's window setting
+    how far frontage wobble reaches the back. Corner handling, if any, is its own, as the corner correction moved here
+    from node 10. The TypeScript is compared by report and never for bits (scope 51).
     *Exit:* seeded results are bit-identical on every supported platform and the area is translation-invariant.
 
 16. **Godot package.** A GDExtension over the public API, with 64-bit coordinates available, packaged as a descriptor and
@@ -183,12 +188,12 @@ so it cannot show nodes without one.
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md), with [proof](./single-loop-proof-decisions.md), [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (all completed) | Known wrong and silent results: SSC.F176, SSC.F177. All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Complete. |
 | 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (implementing) | The specs are approved (SSC.D536) and [the unit breakdown](./node8-solver-units.md) is written. The first wave, H1 to H8 and T1, is merged and verified on Linux as one batch (SSC.D553, SSC.F159). The second wave, H9 to H11, is merged and verified on Linux (SSC.D567, SSC.F170). No solve reaches either wave before H13. | The freeze's lifting and the porch correction ahead of it (SSC.D601), then H12 and H13, with no wait on the audit (SSC.D616). E1 and E2 wait on the Linux oracle comparison (SSC.D528). |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
-| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. | The freeze's lifting. Its questions are ruled (SSC.D612, SSC.D613, SSC.D615, SSC.D619), and G4 follows the probe of SSC.F126. |
+| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. The corner correction left the node for Parcels (SSC.D645): unit G9 is withdrawn, and what G1, G3 and the data merged of it awaits removal. | The freeze's lifting. Its questions are ruled (SSC.D612, SSC.D613, SSC.D615, SSC.D619), and G4 follows the probe of SSC.F126. |
 | 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. | Node 10 to start, the self-contact check ahead of its code (approved, SSC.D611, and unbuilt), and node 8 to complete (SSC.D581). |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Node 12. |
 | 14 | Hardening | [sweep suite](./sweep-suite-decisions.md) (proposed), the sweep alone (SSC.D604) | Not started. The corpus's containment test lands ahead of it, with the porch correction (SSC.D605). | Node 12. |
-| 15 | Parcels | None | Not started. | Node 12. No patent search is required (SSC.D639, amending SSC.D622). |
+| 15 | Parcels | None | Not started. Its spec starts from the user's design, not from `sliceStrip`, and owns the corner handling, if any (SSC.D645). | Node 12. No patent search is required (SSC.D639, amending SSC.D622). |
 | 16 | Godot package | None | Not started. A probe follows wave 2 (SSC.D592). The probe loads an extension on this host's Godot (SSC.F169), which counts here; known provenance is confirmed by the user near release (SSC.D594). | Its exit on node 12; a parallel track that yields to the solver frontier (SSC.D592). |
 | 17 | First release | None | Not started. | Nodes 13 to 16, and 19. |
 | 18 | Performance | [performance](./performance-decisions.md), with [measurement](./performance-measurement-decisions.md) (approved) | Added on 2026-12-22, in the arc's journal 10 (SSC.D413). Not started: no harness and no figure from a whole solve. | Node 12's exit, for any action at all (SSC.D624), and node 17 for every change (SSC.D442). |

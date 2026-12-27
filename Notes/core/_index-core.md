@@ -64,7 +64,7 @@ date: 2026-12-17
 - [Single-loop proof](./single-loop-proof-decisions.md): node 7's component spec: the oracle data, the tests, the known
   reds, the parity check and the demo's move to the C++ solver.
 - [Offsets and faces](./offsets-faces-decisions.md): node 10's spec, approved: node times, the offset wavefront, strips
-  with grouping and corner correction, and the measures.
+  with grouping and merging, and the measures; the corner correction moved to Parcels (SSC.D645).
 - [Offsets and faces proof](./offsets-faces-proof-decisions.md): node 10's component spec, approved: the oracle data,
   the `atan2` vectors, the tests, the invariants and the known reds.
 - [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, approved: the driver over results, its

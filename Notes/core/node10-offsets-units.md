@@ -25,6 +25,11 @@ the directory that will hold it.
 
 **G1, G2, G3 and their data are merged (SSC.D356). G4 is next, once session 15's questions on it are ruled.**
 
+**The corner correction left this node for Parcels, node 15 (SSC.D645).** G9 is withdrawn, G10 no longer calls it, and
+G8 owns `interior_angle` and `wall_length`. What G1, G3 and the data already merged for it is listed under
+[What the merged units carry of the corner correction](#what-the-merged-units-carry-of-the-corner-correction), for a unit
+of the lead's that removes it.
+
 - G1 creates the `skeleton_solver_geometry` target and the suite. Every other unit adds its sources to that target.
 - G2 is the longest-lead piece and the riskiest for bits. It is a self-contained port of V8's `ieee754::atan2` and
   `atan`. Its source, header and notice can be written now. Its edits to the shared lists follow G1's committed draft,
@@ -41,12 +46,12 @@ and that list is the only constraint.
 | G2 | `direction_angle` (`atan2`) | 44, 51, 52 | G1 for its lists; the data's numeric vectors to close | G1, G3, G4 |
 | G3 | Strip types and measures | 7, 51–53 (measures), §5 Q4 | G1 | G1, G2, G4, G6, G7 |
 | G4 | Node times | 9, 11, 14, 15, 17–19, 47–49 | G1, node 7 unit 2 (`wall_time`) merged | G2, G3, G5–G8 |
-| G5 | Offset projection | 5, 6, 12, 20–26 | G1, G4 | G6–G9 |
+| G5 | Offset projection | 5, 6, 12, 20–26 | G1, G4 | G6–G8 |
 | G6 | Faces | 16, 27, 28, 53 (turns) | G1, G2 | G3, G5, G7, G8 |
 | G7 | Clip and tile union | 29–31, 36, 37, 53 (stitch) | G1, G2 | G3, G5, G6, G8 |
-| G8 | Street runs | 32–34, 53 (angle, bend, lengths) | G1, G2, G3 | G5–G7, G9 |
-| G9 | Corner correction | 38–42, 45, 53 (mitre, least frontage) | G3, G7, G8 | G10 |
-| G10 | `compute_strips` | 9, 13, 15, 35, 42, 46 | G4, G6, G7, G8, G9 | G11 |
+| G8 | Street runs | 32–34, 51 (`interior_angle`, `wall_length`), 53 (angle, bend, lengths) | G1, G2, G3 | G5–G7 |
+| G9 | Corner correction: withdrawn (SSC.D645) | none | none | none |
+| G10 | `compute_strips` | 9, 13, 15, 35, 42, 46 | G4, G6, G7, G8 | G11 |
 | G11 | Geometry reader, digest and comparison (proof) | proof §1, 4, 8 | G1, G3, G4, G5; the data's format writer | G6–G10 |
 | G12 | Suites and known reds (proof) | proof 8–13 | G10, G11, the data | none |
 | G13 | Geometry parity (proof) | proof 10, 14 | G12; a parity harness (Q11) | none |
@@ -54,7 +59,7 @@ and that list is the only constraint.
 **What waited on work in flight at the writing, all since merged.**
 
 - **On node 7's unit 2 (`feature/solver-wall-time`, revised, unbuilt):** G4, and through G4, G5 and G10. Nothing else.
-  `exterior_graph` (`find_loop`, `get_adjacent_exterior_edge`) is merged (SSC.D266), so G8 and G9 do not wait.
+  `exterior_graph` (`find_loop`, `get_adjacent_exterior_edge`) is merged (SSC.D266), so G8 does not wait.
   `wall_time` has its own stage rows on that branch (`solve_stages_wall_time_tests.cpp`), so node 10 writes none for
   it (geometry 48).
 - **On the data (`feature/offsets-faces-vectors`, no commit yet):** G2's close needs the `direction_angle` groups
@@ -70,11 +75,11 @@ and that list is the only constraint.
 | [tolerance_constants.h](../../solver/src/tolerance_constants.h) | G1 adds `pi` | 10 core sources and 2 test sources; the only core header node 10 edits |
 | [solver/CMakeLists.txt](../../solver/CMakeLists.txt), [tests/CMakeLists.txt](../../tests/CMakeLists.txt) | G1 (the target, the link, the smoke check); every unit appends sources | every configure |
 | `geometry_fusion_probe.h` | G1 creates it empty; each probed unit adds one line | every probed geometry source |
-| public `strip.h`, `strip_options.h` (`<functional>`) | G3 | G8, G9, G10, G11 and the smoke |
+| public `strip.h`, `strip_options.h` (`<functional>`) | G3 | G8, G10, G11 and the smoke |
 | public `offset_projection.h`, `node_offsets.h` | G5, G4 | G5, G10, G11 and the smoke |
 | public `geometry_error.h` | G1 | every public function header and G11 |
 | `direction_angle.h` | G2 | G6, G7, G8 |
-| `face_clipping.h` (`drop_repeated_vertices`) | G7 | G7's `tile_union`, G9, G10 |
+| `face_clipping.h` (`drop_repeated_vertices`) | G7 | G7's `tile_union`, G10 |
 | [test_manifest.txt](../../tests/test_manifest.txt) | every unit | a configure dependency, so every unit reconfigures |
 
 Each new public header also reruns the configure glob over `solver/include`. **G1 should land `pi` once, early**, so
@@ -84,19 +89,19 @@ include them.
 **Fusion probes** (geometry 3, node 7 49 as amended by SSC.D231: only a source whose own code does floating-point
 arithmetic):
 
-- **With a probe (ten):** `direction_angle` (G2), `geometry_measures` (G3), `node_times` (G4), `offset_wavefront` (G5),
-  `skeleton_faces` (G6), `face_clipping` and `tile_union` (G7), `street_runs` (G8), `corner_transfer` (G9) and
-  `strip_decomposition` (G10). The last has a probe because its outer-contour sort subtracts signed areas.
+- **With a probe (nine):** `direction_angle` (G2), `geometry_measures` (G3), `node_times` (G4), `offset_wavefront` (G5),
+  `skeleton_faces` (G6), `face_clipping` and `tile_union` (G7), `street_runs` (G8) and `strip_decomposition` (G10).
+  The last has a probe because its outer-contour sort subtracts signed areas. `corner_transfer` (G9) is withdrawn
+  (SSC.D645).
 - **Without one:** `geometry_environment` and `geometry_checks` (G1) compare or call only. `node_offsets.cpp` (G4) only
   checks and calls `node_times`.
 
-**Where the typed quantities of decisions 51 to 53 make a unit's declarations delicate:** G3 most, then G8 and G9, then
-G2, G5 and G6. Each unit lists its own cases. The rule for all of them is the same: raw doubles inside the owning source,
+**Where the typed quantities of decisions 51 to 53 make a unit's declarations delicate:** G3 most, then G8, then G2, G5
+and G6. Each unit lists its own cases. The rule for all of them is the same: raw doubles inside the owning source,
 `.value` read at each turn, bend, sort and sum, and one wrap on return.
 
 **Merge candidates**, if a verify cycle costs more than a unit's size: G6 with G7 (both strip inputs, about 450 lines
-together); G3 into G8. G9 is the largest unit and cannot be split usefully, because its stage rows reach the transfer
-only through `apply_corner_correction` (CPS.R72 declares nothing else).
+together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
 
 ## Rules for every unit
 
@@ -233,11 +238,12 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
 
 1. **Delivers** the type-only public `strip.h` and `strip_options.h`, and the public `geometry_measures.{h,cpp}`:
    `compute_strip_area`, `compute_ring_area` and `compute_boundary_scale` (CAP-18, DIFF-14, spec §5 Q4).
-   - Decisions: 7 (the pun checks of `strip`, `corner_side`, `corner_context` and `strip_options`, with
-     `same_street_predicate`'s one exemption, checked through a concrete instantiation per SSC.D231 Q4), 43, 51 and
-     52.
-   - Upstream: `Strip`, `CornerContext`, `CornerAssignment`, `StripOptions` and `exteriorScale`. Upstream exports no
-     strip area or ring area, so these follow its tests' helpers.
+   - Decisions: 7 (the pun checks of `strip` and `strip_options`, with `same_street_predicate`'s one exemption, checked
+     through a concrete instantiation per SSC.D231 Q4), 43, 51 and 52. As merged it also checks `corner_side`,
+     `corner_context` and `corner_classifier`, which SSC.D645 withdraws.
+   - Upstream: `Strip`, `StripOptions` without its corner policy, and `exteriorScale`. `CornerContext` and
+     `CornerAssignment` are not ported (SSC.D645). Upstream exports no strip area or ring area, so these follow its
+     tests' helpers.
 2. **Files.** New in [solver/include/skeleton_solver/](../../solver/include/skeleton_solver): `strip.h`,
    `strip_options.h` and `geometry_measures.h`. New in [solver/src/](../../solver/src): `geometry_measures.cpp`. New
    `tests/geometry_measure_tests.cpp`. Edits to the shared lists, the changelog line and the pun checks.
@@ -254,14 +260,13 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - **Test data:** none.
 6. **Fusion probe:** yes (`geometry_measures`).
 7. **Typed quantities (delicate):**
-   - `previous_side` and `next_side` wrap the struct `corner_side`, so a classifier reads
-     `context.previous.value.frontage.value`.
-   - Three members share their type's name, so the qualified spelling of §1 is required, not stylistic. Unqualified,
-     `interior_angle interior_angle;` is ill-formed under GCC ("changes meaning"). The three are
-     `skeleton_solver::interior_angle interior_angle`, `std::optional<skeleton_solver::min_edge_length> min_edge_length`
-     and the same for `mitre_tolerance`.
-   - `corner_side::strip` is a `strip_index` member named like the struct `strip`, which is legal only because `strip`
-     is not used earlier in the class.
+   - As merged, `strip_options.h` carries the corner policy and its types, which SSC.D645 withdraws: see
+     [What the merged units carry of the corner correction](#what-the-merged-units-carry-of-the-corner-correction).
+     After their removal `strip_options.h` holds `min_edge_length`, `same_street_predicate` and `strip_options`, and
+     `wall_length` and `interior_angle` move to G8's private `street_runs.h`.
+   - A member that shares its type's name needs the qualified spelling of §1, not as a style. Unqualified, such a member
+     is ill-formed under GCC ("changes meaning"). The one left is
+     `std::optional<skeleton_solver::min_edge_length> min_edge_length`.
    - `strip_boundary` and `strip_frontage` wrap the vectors, so every later reader writes `.value`.
    - `compute_strip_area` subtracts as doubles and wraps the difference once (geometry 52).
 8. **Questions:** none.
@@ -319,7 +324,7 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
      `arithmetic_same_point_box`, `is_truthy` and `sort_stably`.
    - G4: `find_node_offsets` and `find_largest_offset`.
    - G1: the checks.
-4. **Depends on** G1 and G4. **Can be written alongside** G6 to G9.
+4. **Depends on** G1 and G4. **Can be written alongside** G6 to G8.
 5. **Stage rows** (`projection`):
    - 21's worked example, both ends of the lifetime;
    - a NaN end leaves a bisector alive (`_nan`);
@@ -405,16 +410,17 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    `compute_wall_length`.
    - Upstream: `groupIntoRuns`, `groupLoopIntoRuns`, `mergeShortRuns`, `mergeShortRunsOfLoop`, `interiorAngleAt`,
      `exteriorEdgeLength` and `exteriorEdgeEnd`.
-   - Decisions: 32, 33, 34 with its worked example, 42 for the predicate, 51 (`wall_length`) and 53.
+   - Decisions: 32, 33, 34 with its worked example, 42 for the predicate, 51 (`interior_angle` and `wall_length`,
+     declared in `street_runs.h` in `skeleton_solver::detail`, amended by SSC.D645) and 53.
 2. **Files.** New in `solver/src/`: `street_runs.{h,cpp}`. New `tests/geometry_run_tests.cpp`. Edits to the shared
    lists and the private pun checks (`compute_interior_angle`'s parameter list).
 3. **Uses**
    - Node 7 unit 1 (merged): `find_loop` and `get_adjacent_exterior_edge`, from
      [exterior_graph.h](../../solver/src/exterior_graph.h).
    - G2: `compute_direction_angle`.
-   - G3: `same_street_predicate`, `min_edge_length`, `interior_angle` and `wall_length`.
+   - G3: `same_street_predicate` and `min_edge_length`.
    - Node 5: `compute_hypotenuse_slow` and `std::fabs`.
-4. **Depends on** G1, G2 and G3. **Can be written alongside** G5 to G7 and G9.
+4. **Depends on** G1, G2 and G3. **Can be written alongside** G5 to G7.
 5. **Stage rows** (`runs`):
    - a loop of no edge, and a loop of one edge with no call;
    - the predicate called once per edge in id order with its clockwise neighbour;
@@ -432,52 +438,22 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - Run lengths are raw sums of `compute_wall_length(...).value`, compared `>= floor.value`.
 8. **Questions:** none.
 
-## Unit G9: Corner correction
+## Unit G9: Corner correction (withdrawn)
 
-1. **Delivers** `corner_transfer.{h,cpp}`: `apply_corner_correction` and everything it calls.
-   - Upstream: `cornersBetweenStrips`, `mitreClassifier`, `applyCornerCorrection`, `polylineLength`, `findSeam`,
-     `cutPointOnEdge`, `segmentsProperlyCross`, `cutStaysInside`, `spliceCyclicRun` and `transferCorner`.
-     `containsPoint` is node 5's `is_point_in_polygon`.
-   - Decisions: 38 with its worked example, 39 to 42, 45 (`frontage_scale_fraction`, `cut_fraction_epsilon` and
-     `segment_cross_sine_epsilon`, declared here) and 53.
-   - This is the largest unit, at about 380 upstream lines with comments.
-2. **Files.** New in `solver/src/`: `corner_transfer.{h,cpp}`. New `tests/geometry_corner_tests.cpp`. Edits to the
-   shared lists.
-3. **Uses**
-   - G8: `compute_interior_angle` and `compute_wall_length`.
-   - G7: `drop_repeated_vertices`.
-   - G3: `compute_boundary_scale`, `strip` and `strip_options`.
-   - Node 7: `find_loop`.
-   - Node 5: `compute_hypotenuse_slow`, `is_point_in_polygon` and `std::fabs`.
-4. **Depends on** G3, G7 and G8. **Can be written alongside** G10 (against its declarations).
-5. **Stage rows** (`corners`), on hand-built graphs and strips:
-   - 38's worked example, and ties going to the previous strip;
-   - the caller's classifier called once per corner in loop-then-strip order, with upstream's context;
-   - none in a loop of one strip, and none across loops;
-   - the least frontage both ways (40);
-   - each refusal of a transfer (proof 9): boundary under three, no seam, donor frontage under two, the foot outside
-     (1e-9, 1 - 1e-9), the chord crossing, the midpoint outside or in a hole, and the surviving frontage short;
-   - the retreat to a shallower apex;
-   - both splices from identical positions;
-   - a later transfer seeing the earlier one's frontage;
-   - a throwing classifier leaving the strips unchanged (42).
-6. **Fusion probe:** yes.
-7. **Typed quantities (delicate):**
-   - The mitre classifier reads `context.interior_angle.value` and `context.previous.value.frontage.value`.
-   - The least frontage is `min_edge_length->value`, or `compute_boundary_scale(positions).value * 1e-9`. The boundary
-     scale takes a span, so the exterior nodes' positions are copied once into a vector.
-   - Frontage lengths are summed raw and wrapped into `frontage_length` for the context.
-8. **Questions:** none.
+**Withdrawn by SSC.D645**, with geometry 38 to 41: the corner correction moves to Parcels, node 15, whose own design
+decides corner handling, if any. It was to deliver `corner_transfer.{h,cpp}`, upstream's `applyCornerCorrection` and
+all it calls, about 380 upstream lines, with `tests/geometry_corner_tests.cpp`. Nothing of it was built. The unit keeps
+its number so that no citation moves.
 
 ## Unit G10: `compute_strips`
 
 1. **Delivers** the public `strip_decomposition.{h,cpp}`: `compute_strips`.
-   - It runs the checks in geometry 9's order: environment, `complete`, depth, minimum edge length, mitre tolerance
-     (13), graph shape, no exterior edge giving no strip, then loop tiling.
+   - It runs the checks in geometry 9's order: environment, `complete`, depth, minimum edge length (13), graph shape,
+     no exterior edge giving no strip, then loop tiling.
    - Then it traces and clips every face, groups and merges the runs, and assembles each strip (35): faces of three or
      more vertices; one face kept, or several united; outer and hole contours by `compute_signed_area`; the outer
      contours sorted most negative first; the weights copied; the frontage.
-   - Then corner correction.
+   - No corner correction follows (SSC.D645).
    - Decisions: 9, 13, 15 (a face point without a time reads +0), 35, 42 end to end, and 46.
 2. **Files.** New in `solver/include/skeleton_solver/`: `strip_decomposition.h`. New in `solver/src/`:
    `strip_decomposition.cpp`. New `tests/geometry_strip_tests.cpp`. Edits to the shared lists, the changelog line
@@ -488,22 +464,20 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - G6: `trace_face`.
    - G7: `clip_face` and `unite_tiles`.
    - G8: `group_runs` and `merge_short_runs`.
-   - G9: `apply_corner_correction`.
    - Node 5: `compute_signed_area` and `sort_stably`.
-4. **Depends on** G4 and G6 to G9. **Can be written alongside** G11.
+4. **Depends on** G4 and G6 to G8. **Can be written alongside** G11.
 5. **Stage rows** (`strips`):
    - the error order of geometry 9, one row per adjacent pair;
    - no exterior edge giving no strip before the loop check;
    - a loop table that does not tile, refused (Q5);
-   - the minimum edge length and tolerance bounds of 13: zero merging nothing, pi accepted, the next double above
-     refused;
+   - the minimum edge length bounds of 13: zero merging nothing, and -1, NaN and +infinity refused;
    - a zero-area contour being neither outer nor hole;
    - an empty boundary at depth 0;
    - at depth 1, one strip per wall with its frontage on the square (proof 11's fraction-1 invariant by hand);
-   - the callbacks' order and number end to end (42).
+   - the predicate's order and number end to end (42).
    - **Proof rows checkable at merge:** `malformed.*` complete for all four entries.
 6. **Fusion probe:** yes (the area sort).
-7. **Typed quantities:** `options.depth`, `min_edge_length->value` and `mitre_tolerance->value <= pi`.
+7. **Typed quantities:** `options.depth` and `min_edge_length->value`.
 8. **Questions:** Q5, Q12.
 
 ## Unit G11: Geometry reader, digest and comparison (proof)
@@ -534,8 +508,8 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
    - The invariants are computed by the test's own arithmetic, with an absolute shoelace as
      `wavefront-measurement-helpers.ts` writes it.
    - The test-side query options come from the record: merge groups by an integer `floor(a / n) == floor(b / n)`
-     predicate, standing in for node 11's `makeMergeGroupPredicate` (Q13), and the always-`previous`, always-`next` and
-     recording classifiers.
+     predicate, standing in for node 11's `makeMergeGroupPredicate` (Q13). The always-`previous`, always-`next` and
+     recording classifiers are withdrawn (SSC.D645).
 2. **Files.** New `tests/geometry_corpus_tests.cpp` and `tests/geometry_invariants.{h,cpp}`, plus manifest lines. Notes
    are the lead's: the new issue `medoid-moves-faces` and the row names in
    [ISSUE-offset-rings-lost-beside-event](./ISSUE-offset-rings-lost-beside-event.md) and
@@ -551,6 +525,34 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
   a Linux `verify all` and `oracle check` (proof 14, SSC.D617).
 - Node 7's unit 23 creates `tests/parity/main.cpp`. If node 10 gets there first, one of the two must create the harness
   (Q11).
+
+## What the merged units carry of the corner correction
+
+SSC.D645 withdraws geometry 38 to 41 and the corner policy of `strip_options`. These merged parts carry it and go, in a
+unit of the lead's. Line numbers are at `0dec350`.
+
+- **G3, the public types.** [strip_options.h](../../solver/include/skeleton_solver/strip_options.h) lines 14 to 39, 42,
+  44, 45, 51 and 53: `corner_assignment`, `strip_index`, `frontage_length`, `corner_side`, `previous_side`,
+  `next_side`, `corner_context`, `mitre_tolerance`, `corner_classifier` and the members `mitre_tolerance` and
+  `classify_corner`. `wall_length` (line 18) and `interior_angle` (line 30) move to G8's `street_runs.h`, and
+  `<vector>` and `vector2.h` may then be unused there.
+- **G3, the pun checks.** [public_types_pun_checks.cpp](../../tests/public_types_pun_checks.cpp) lines 56 and 57
+  (`corner_side`, `corner_context`), 58 and 59 (`strip_options` loses two members) and 89 (`corner_classifier`'s
+  parameters).
+- **G3, the changelog.** [CHANGELOG.md](../../solver/CHANGELOG.md) line 47 names `corner_context`.
+- **G1, the error kind.** `invalid_mitre_tolerance` in [geometry_error.h](../../solver/include/skeleton_solver/geometry_error.h)
+  line 11, its sentence in [geometry_error_text.cpp](../../solver/src/geometry_error_text.cpp) lines 30 and 31, the
+  tests' copy of it in [geometry_scenes.cpp](../../tests/geometry_scenes.cpp) lines 53 and 54, and the kind list in
+  [geometry_check_tests.cpp](../../tests/geometry_check_tests.cpp) line 89.
+- **The data's exporter** (proof 1 to 6 as amended): the `mitre` and `corner_*` policies and `isCornerPolicy` in
+  `tools/oracle/geometry_words.mjs`; the tolerances and corner queries in `geometry_plan.mjs`; the classifier options
+  and the mitre refusal in `geometry_queries.mjs`; `assertCorners`, the corner-context checks and the mitre refusal in
+  `geometry_checks.mjs`; the corner records in `geometry_record.mjs`, `geometry_read.mjs` and `geometry_format.mjs`;
+  the transfer counts in `geometry_branches.mjs`; and the corner and mitre cases of `oracle_geometry.test.mjs`.
+- **The data.** The roster's `.geometry` files under `tests/oracle/geometry/` hold `strips ... mitre` and
+  `strips ... corner` queries and `corner` records; the corner-policy refusal queries of `single`'s first clean case go
+  too. `tests/oracle/numeric/direction_angle/sites.vectors` is gathered over the queries, so a fresh export may drop the
+  sites only the corner correction reached. The digest-form sweep carries no corner query.
 
 ## Shared files and in-flight collisions
 
@@ -619,5 +621,4 @@ only through `apply_corner_correction` (CPS.R72 declares nothing else).
 - **R9.** Proof 10 and 14: name who owns the geometry half of parity (Q11).
 - **R10.** Geometry 4: say that the line grows per header (Q12).
 - **R11.** Proof 5: the exporter adds `constants pi`, so `Math.PI`'s bits are checked as node 5's constants are.
-- **R12.** Later, and not for this node: `previous_side` and `next_side` wrap a struct, so a caller's classifier reads
-  `.value.frontage.value`. If the opt-in ruling of spec §5 Q7 comes, consider two plain structs for the sides instead.
+- **R12.** Moot: `previous_side` and `next_side` are withdrawn with the corner context (SSC.D645).

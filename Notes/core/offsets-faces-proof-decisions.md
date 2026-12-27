@@ -3,7 +3,7 @@ title: "Offsets and Faces Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: approved
-date: 2026-12-19
+date: 2026-12-27
 part_of: [offsets-faces-decisions.md]
 ---
 
@@ -45,9 +45,8 @@ struct geometry_index { std::vector<double> fractions; std::vector<geometry_entr
 using query_digest = strong_value<struct query_digest_tag, std::uint64_t>;
 template <typename Value>
 using query_answer = std::variant<Value, query_digest, skeleton_solver::geometry_error_kind>;
-enum class strip_policy { plain, merge_group, min_edge_length, mitre, corner_previous, corner_next, corner_none };
+enum class strip_policy { plain, merge_group, min_edge_length };  // mitre and corner_* withdrawn (SSC.D645)
 struct strip_query_options { strip_policy policy{}; std::optional<double> argument; };
-struct recorded_corner { skeleton_solver::corner_context context; skeleton_solver::corner_assignment answer{}; };
 using street_call = std::array<skeleton_solver::exterior_id, 2>; // the predicate's two arguments, as called
 struct projection_query
 {
@@ -59,8 +58,7 @@ struct strips_query
     skeleton_solver::offset_time depth;
     strip_query_options options;
     query_answer<std::vector<skeleton_solver::strip>> answer;
-    std::vector<recorded_corner> corners;   // values form only
-    std::vector<street_call> street_calls;  // values form only
+    std::vector<street_call> street_calls;  // values form only; recorded_corner is withdrawn (SSC.D645)
 };
 struct geometry_record
 {
@@ -97,17 +95,18 @@ tests/oracle/geometry/<suite>/<name>.geometry
   ring_vertex <k> <i> <x> <y> <bisector> <segment wall>                         *
   chain <c> no_successor|rejoined_mid_chain <wall ids> <bisector ids> <x> <y> <x> <y>        *
   cycle <c> <bisector ids> <segment count> <kept count>                         *
-  strips <depth> plain|merge_group <n>|min_edge_length <number>|mitre <number>|corner previous|next|none
+  strips <depth> plain|merge_group <n>|min_edge_length <number>
                                              * then digest <hex> | refused <kind> | the records below
   street_calls <count> (<wall> <following>)*
   strip <s> <wall ids> <numbers>            *
   strip_boundary <s> <count> (<x> <y>)*     *
   strip_hole <s> <h> <count> (<x> <y>)*     *
   strip_frontage <s> <count> (<x> <y>)*     *
-  corner <i> <x> <y> <previous walls> <next walls> <previous frontage> <next frontage> <previous wall length>
-         <next wall length> <angle> <depth> <previous strip> <next strip> previous|next|none     * one line
   end
 ```
+
+The `mitre` and `corner` policies of a `strips` line, and the `corner` record, are withdrawn with the corner correction
+(SSC.D645).
 
 ## 2. Decisions / Specification
 
@@ -117,33 +116,39 @@ tests/oracle/geometry/<suite>/<name>.geometry
    first lines of its own (oracle 32) and oracle 23 to 31's text rules, with upstream computing every expectation
    (CT.R4). The export fails unless: two exports are byte-identical; every record read back equals the live value;
    `computeOffsetRings` and `computeOffsetRingsDetailed` equal the projection's parts on every query; every refusal is
-   upstream's throw; and the recording classifier's contexts and the predicate's calls are those upstream made. Under
+   upstream's throw; and the predicate's calls are those upstream made, the recording classifier's contexts being
+   withdrawn with the corner correction (amended by SSC.D645). Under
    `--jitless` the geometry data is written for the cases of no sweep suite alone, and each of their files must be the
    same bytes; neither the sweep's files nor the index, which lists them, is compared (amended by SSC.D346).
 2. **The exporter restates only the query arguments**: each depth is a fraction times `computeMaxOffset`, the minimum
-   edge length the median of the case's wall lengths, the tolerances 0, `Math.PI / 8` and `Math.PI`, and merge groups
-   through upstream's `makeMergeGroupPredicate`. The fractions are upstream's tests': 0.2 and 0.5 of the tiling, 0.25
-   and 0.6 of recursion, 1 of both, and 0.
+   edge length the median of the case's wall lengths, and merge groups through upstream's `makeMergeGroupPredicate`.
+   The fractions are upstream's tests': 0.2 and 0.5 of the tiling, 0.25 and 0.6 of recursion, 1 of both, and 0. The
+   mitre tolerances 0, `Math.PI / 8` and `Math.PI` are withdrawn with the corner correction (amended by SSC.D645).
 3. **The queries are these, over every case of the corpus and the exhibits** (§5 question 1):
 
    | Cases | Form | Queries |
    |---|---|---|
-   | the 90 complete roster cases (`single`, `weighted`, `holed`) | values | node times; maximum; projection and plain strips at fractions 0, 0.2, 0.25, 0.5, 0.6 and 1; merge groups 2, 3 and 4 at 0.25, 0.6 and 1; at 0.5 the minimum edge length, the three tolerances, and always `previous`, always `next` and a recording `none` |
+   | the 90 complete roster cases (`single`, `weighted`, `holed`) | values | node times; maximum; projection and plain strips at fractions 0, 0.2, 0.25, 0.5, 0.6 and 1; merge groups 2, 3 and 4 at 0.25, 0.6 and 1; at 0.5 the minimum edge length |
    | the same | digest | the projection at every distinct positive node time and the double either side |
    | the 941 complete sweep cells | digest | node times; projection and plain strips at 0.2, 0.5 and 1; merge group 2 at 0.6 |
    | the 38 incomplete cases | values | every entry refused as `incomplete_result` |
-   | `single`'s first clean case | values | offsets and depths -1, NaN, -0 and +infinity; minimum edge lengths -1, NaN, +infinity and 0; tolerances -0.1, NaN, pi and the next double above |
+   | `single`'s first clean case | values | offsets and depths -1, NaN, -0 and +infinity; minimum edge lengths -1, NaN, +infinity and 0 |
    | `exhibits`: the inputs of `ISSUE-offset-rings-lost-beside-event` and of `ISSUE-consumer-bars-in-caller-units` at each of its four scales, solved, as case files | values | each note's offsets and depths |
+
+   The roster's mitre tolerances and its always-`previous`, always-`next` and recording-`none` classifiers at 0.5, and
+   the hostile tolerances -0.1, NaN, pi and the next double above, are withdrawn with the corner correction (amended by
+   SSC.D645).
 
 4. **A digest is FNV-1a of 64 bits over the values form's records with every number written as its 16 lower-case
    hexadecimal bits**, any NaN as `7ff8000000000000`, so both sides compute it without spelling a number. A strips
-   digest takes no `street_calls` or `corner` line, and an empty projection has no line, so its digest is that of no bytes
-   (amended by SSC.D346).
+   digest takes no `street_calls` line, and an empty projection has no line, so its digest is that of no bytes (amended
+   by SSC.D346, and by SSC.D645, which withdraws the `corner` line).
 5. **`direction_angle` gets node 5's groups** (node 5 31): `hostile`; `boundary`, the axes, both zeros, both
    infinities and equal magnitudes in each quadrant; `random`, 1,024; and `sites`, every argument upstream's strips
    pass `Math.atan2` over the rosters' queries *(inferred: the loader can observe the call)*.
 6. **The export counts each branch over its queries and fails where any of these is zero**: degenerate cycles,
-   `no_successor` chains, merged runs, transfers to each side, and strips with holes. `rejoined_mid_chain` and the
+   `no_successor` chains, merged runs, and strips with holes. The transfers to each side are withdrawn with the corner
+   correction (amended by SSC.D645). `rejoined_mid_chain` and the
    fallback walk are counted and may be zero *(unmeasured)*, and decision 9's stage rows cover them.
 7. **About 5 MB of values and 2 MB of digests and vectors are expected** *(unmeasured)*; above 8 MB the lead puts the
    size to the user before it is committed, as SSC.D186 did for node 7.
@@ -166,7 +171,8 @@ tests/oracle/geometry/<suite>/<name>.geometry
    `skeleton.numeric.direction_angle.<group>` joins node 5's suite.
 9. **Stage rows call the private headers with hand-built graphs** (foundation 13, CT.R13), a row for each worked example
    of geometry's decisions, each end of the lifetime, the endpoint tie, `rejoined_mid_chain`, the fallback walk and
-   each of its failures, a key counted to zero and back, a loop of one and of no edge, and each refusal of a transfer.
+   each of its failures, a key counted to zero and back, and a loop of one and of no edge. The refusals of a transfer
+   are withdrawn with the corner correction (amended by SSC.D645).
 10. **A case's bits are a green test's expectation only where nothing marks it wrong** (oracle 49): not on the
     known-defect roster, no note naming it, and its invariants holding. The parity check compares every geometry
     record, sound or not (oracle 50, node 7 proof 22, 23).
@@ -182,8 +188,10 @@ tests/oracle/geometry/<suite>/<name>.geometry
     - at an exhibit's own offsets and depths, both of the two above, which are its note's correct result;
     - at fraction 1 with plain options there is one strip per wall, strip `i` on wall `i`, its frontage that wall's
       ends, its boundary of three or more vertices; at 0 every boundary is empty;
-    - the recording classifier at 0.5 sees one corner per wall, each joining a wall to the next of its own loop;
     - every call made twice gives the same bits.
+
+    The recording classifier's invariant, one corner per wall at 0.5, is withdrawn with the corner correction (amended
+    by SSC.D645).
 12. **The known reds are these rows, each named in its note** (CT.R11, retirement 18):
 
     | Note, after `ISSUE-` | Rows after `skeleton.geometry.invariants.` |
