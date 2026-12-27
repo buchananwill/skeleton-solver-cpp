@@ -352,6 +352,23 @@ it.
   CLAUDE.md's frontier paragraph and its `verify` and `gate` rows, the `gate` row also taking SSC.D617's wording from
   journal 15's §5 item 12.** `agent-check` and `tooling` PASS on the edit. Verification 14's skill texts, `verified_by`,
   file-local types, the parsers' agreement test and `/utf-8` are still owed.
+- **636. H12's draft, 9751a55 on `feature/node8-h12`, is accepted for review with the implementer's five readings
+  upheld.** Unbuilt; receipt 1f86160fca45 matches.
+  - `find_layer_children` goes, and `handle_layer` branches on the rings as upstream's `handleInteriorNGon` does:
+    keeping the function would take five parameters against node 8 42's four.
+  - `plant_merge` moves into `tests/solve_stages_builders.{h,cpp}`, outside the roster, as a helper two files share
+    (CPS.R72).
+  - All of node 8 7's layer rows, the flat and component rows included, sit in
+    `solve_stages_layer_refusals_step_tests.cpp` under `layer_refusals.step`, the units doc's `ring_children` feature
+    name not being used.
+  - Two rows read a three-member state as rings {4,5} and {6}: the layer asks only how many rings there are, and
+    refusing a ring under three is H13's.
+  - The flat and component rows use built states with a third ring collapsing whole at time 1 to give the layer its one
+    event. The hand-worked geometry of the join, divide, flat and component rows is the draft's build risk.
+- **637. H13 is written now, on `feature/node8-h13` cut from H12's draft at 9751a55, while H12 is under review.** Its
+  roster shares no file with H12's but the shared lists, and H12's revision merges into it before H13 builds. It carries
+  the four promises of journal 15's §5 item 23: the frame check's class and wording (SSC.D534), `several_rings`'
+  sentence (SSC.D559), scan 2072's `complete` false, and the guard-order row.
 
 ## Findings
 
