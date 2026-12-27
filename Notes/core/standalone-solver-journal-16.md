@@ -957,6 +957,17 @@ it.
 - **698. G8's revision 4d24689 closes its review: all 22 findings answered, the three rebuttals by SSC.D691 and
   SSC.D694; the empty-predicate row meets SSC.D694 since any call of the empty `std::function` throws or aborts, which
   the row reports as a failure.** It still compiles only after G0 (SSC.D686). Receipt 1f86160fca45.
+- **699. G6's revision b74511b closes its review (15 fixed, style F1 declined by SSC.D691), and G0 is dispatched now
+  that node 8 has merged; node 10's four reviewed units then stack on G0 with one integration unit and one
+  `verify all`.**
+  - G0, on `feature/node10-g0` from the arc's head: the corner correction's merged code and data removed (SSC.D647), the
+    neutral renames in code and data (SSC.D685), `strip_index` moved to `strip.h`, and the geometry vectors regenerated
+    by `dev.py oracle export` on Linux.
+  - The stack, in order on G0: G4, G6, G7, G8. Its integration unit carries what review deferred to it: G7 adopts
+    `make_same_value_zero_key` (SSC.D693), G8 adopts G6's `measure_direction` and target read with one waiver
+    (SSC.D694), the units doc drops G7's two unreachable rows (SSC.D691) and takes one wording of the raise correction
+    where G6 and G8 both made it. `verify all`, as G4 to G8 change the environment check.
+  - Receipt 1f86160fca45 for G6.
 
 ## Findings
 
