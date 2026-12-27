@@ -18,7 +18,7 @@ struct function_signature<std::function<Signature>>
 };
 }
 
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::step_output, child_steps, failures);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::detail::step_output, child_steps, failures, failure_sources);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::find_refusal_diagnostic));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::detail::make_step_limit));

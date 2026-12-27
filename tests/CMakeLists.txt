@@ -319,7 +319,8 @@ add_executable(skeleton_solver_tests
     single_loop_deviation_rows.cpp
     single_loop_parity_rows.cpp
     single_loop_demo_rows.cpp
-    case_row_checks.cpp
+    demo_row.cpp
+    step_limit_row.cpp
     holed_tests.cpp
     holed_refused_rows.cpp
     holed_diff_07_rows.cpp

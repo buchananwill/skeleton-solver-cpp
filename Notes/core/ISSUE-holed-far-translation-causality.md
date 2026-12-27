@@ -18,7 +18,10 @@ its first question recommended (SSC.D328).
 The 29 cells of the corpus's `sweep_holed` that are translated, by 1e11 to 1e13, and whose committed records hold
 `complete 1` with at least one `causality_violation` diagnostic and no other kind. Each is a fixture of upstream's
 `HOLED_TEST_POLYGONS` with the translation in its name added to every `x` and `y`, solved with every option at its
-default. Their untranslated and less translated cells are clean.
+default. Their untranslated and less translated cells record no causality violation, and all of them are clean but
+A′ at 1e10, `sweep_holed_holed_holed_a_prime_the_chamfered_concentric_square_10000000000`, whose record holds
+`complete 0` and a `multi_ring_step_refused` diagnostic: upstream refuses it by name, and its row is
+`skeleton.holed.refused.` (holed proof decision 12).
 
 ## Correct result
 

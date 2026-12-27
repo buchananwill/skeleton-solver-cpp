@@ -27,6 +27,7 @@
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::edge_id;
+using skeleton_solver::detail::failure_source;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
@@ -53,10 +54,12 @@ struct drive_row
     std::vector<seen_boundary> boundaries;
 };
 
-// What a drive gave: its boundaries, its failures and every wavefront breach at any boundary.
+// What a drive gave: its boundaries, each one's failure sources, its failures and every wavefront breach at any
+// boundary.
 struct driven_solve
 {
     std::vector<seen_boundary> boundaries;
+    std::vector<input_numbers> sources;
     std::vector<step_failure_kind> failures;
     std::vector<std::string> breaches;
 };
@@ -155,11 +158,14 @@ std::vector<drive_row> make_drive_rows()
 driven_solve drive_and_record(solver_state& state, step_limit limit)
 {
     driven_solve driven;
-    auto const record = [&driven](solver_state const& at, std::span<step_input const> inputs,
-                                  std::span<step_failure_kind const> step_failures) {
+    std::vector<edge_id> refused;
+    auto const record = [&driven, &refused](solver_state const& at, std::span<step_input const> inputs,
+                                            std::span<step_failure_kind const> step_failures,
+                                            std::span<failure_source const> sources) {
         EXPECT_TRUE(at.step_members.empty());
         std::string const boundary = "boundary " + std::to_string(driven.boundaries.size()) + ": ";
-        for (std::string const& breach : find_wavefront_breaches(at, inputs, find_step_boundary(step_failures)))
+        add_refused_members(step_failures, sources, refused);
+        for (std::string const& breach : find_wavefront_breaches(at, inputs, refused))
         {
             driven.breaches.push_back(boundary + breach);
         }
@@ -167,6 +173,7 @@ driven_solve drive_and_record(solver_state& state, step_limit limit)
             seen_boundary{.inputs = input_numbers{list_step_inputs({inputs.begin(), inputs.end()})},
                           .failures = {step_failures.begin(), step_failures.end()},
                           .accepted_walls = wall_numbers{list_accepted_walls(at)}});
+        driven.sources.emplace_back(list_failure_sources({sources.begin(), sources.end()}));
     };
     driven.failures = skeleton_solver::detail::drive_steps(state, limit, record);
     return driven;
@@ -219,7 +226,7 @@ void check_drive_without_an_observer()
     std::vector<step_failure_kind> const failures = skeleton_solver::detail::drive_steps(state, step_limit{100}, {});
     EXPECT_TRUE(failures.empty());
     EXPECT_EQ(list_accepted_walls(state), (std::vector<int>{0, 1, 2, 3}));
-    std::vector<std::string> const found = find_wavefront_breaches(state, {}, step_boundary::ordinary);
+    std::vector<std::string> const found = find_wavefront_breaches(state, {}, {});
     EXPECT_TRUE(found.empty()) << join_findings(found);
 }
 
@@ -240,6 +247,8 @@ void check_failures_before_the_last_boundary_are_kept()
     ASSERT_EQ(driven.boundaries.size(), 3U);
     EXPECT_EQ(driven.boundaries[1].inputs.value, (std::vector<std::vector<int>>{{5, 6, 9}}));
     EXPECT_EQ(driven.boundaries[1].failures, (std::vector<step_failure_kind>{step_failure_kind::one_bisector_child}));
+    ASSERT_EQ(driven.sources.size(), 3U);
+    EXPECT_EQ(driven.sources[1].value, (std::vector<std::vector<int>>{{4, 5, 6, 7}}));
     EXPECT_EQ(std::ranges::count(driven.failures, step_failure_kind::one_bisector_child), 1);
     EXPECT_EQ(driven.failures, join_failures(driven.boundaries));
 }

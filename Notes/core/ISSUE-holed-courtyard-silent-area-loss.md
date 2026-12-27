@@ -22,7 +22,7 @@ The lead read the record and did not measure the area again. This library solves
 
 Every wall has its face and the faces cover the input's area, or the solve does not report complete without a signal.
 
-## The test
+## Where it is pinned
 
 The cell's soundness row asserts the correct result and is a known red, with no step row
 ([holed proof](./holed-solver-proof-decisions.md), decisions 11 and 16):

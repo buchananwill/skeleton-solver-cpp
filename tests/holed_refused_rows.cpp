@@ -1,5 +1,6 @@
 #include "diagnostic_queries.h"
 #include "holed_rows.h"
+#include "membership.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
 #include "solved_listed_case.h"
@@ -70,10 +71,9 @@ std::vector<skeleton_solver::diagnostic_kind>
 list_refusal_kinds(std::vector<skeleton_solver::diagnostic> const& reports)
 {
     std::vector<skeleton_solver::diagnostic_kind> kinds;
-    std::ranges::copy_if(reports | std::views::transform(&skeleton_solver::diagnostic::kind), std::back_inserter(kinds),
-                         [](skeleton_solver::diagnostic_kind kind) {
-                             return std::ranges::find(refusal_kinds, kind) != refusal_kinds.end();
-                         });
+    std::ranges::copy_if(
+        reports | std::views::transform(&skeleton_solver::diagnostic::kind), std::back_inserter(kinds),
+        skeleton_solver::detail::is_member_of<skeleton_solver::diagnostic_kind>{.members = refusal_kinds});
     return kinds;
 }
 }

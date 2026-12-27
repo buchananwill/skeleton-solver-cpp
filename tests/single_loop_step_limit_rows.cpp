@@ -1,7 +1,6 @@
 #include "bisection.h"
 #include "boundary.h"
 #include "boundary_checks.h"
-#include "case_row_checks.h"
 #include "single_loop_rows.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
@@ -9,6 +8,7 @@
 #include "step_driver.h"
 #include "step_failure.h"
 #include "step_input.h"
+#include "step_limit_row.h"
 #include "test_registry.h"
 
 #include <gtest/gtest.h>
@@ -22,7 +22,6 @@
 
 namespace skeleton_solver_tests::detail
 {
-void add_step_limit_row(listed_case const& listed);
 void check_exhausted_solve(listed_case const& listed);
 
 void add_step_limit_rows(std::vector<listed_case> const& listed)
@@ -31,7 +30,7 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
     {
         if (is_solved_single_loop(each))
         {
-            add_step_limit_row(each);
+            add_step_limit_row(make_suite_name("single_loop_diff_07", each) + "." + each.id.value, each);
         }
     }
     // Twelve walls, so that bisectors remain after the first step.
@@ -41,12 +40,6 @@ void add_step_limit_rows(std::vector<listed_case> const& listed)
         add_test("skeleton.single_loop.diff_07.exhausted",
                  [exhausted = *long_solve] { check_exhausted_solve(exhausted); });
     }
-}
-
-void add_step_limit_row(listed_case const& listed)
-{
-    add_test(make_suite_name("single_loop_diff_07", listed) + "." + listed.id.value,
-             [listed] { check_step_limit_row(listed); });
 }
 
 void check_exhausted_solve(listed_case const& listed)
@@ -66,7 +59,8 @@ void check_exhausted_solve(listed_case const& listed)
     skeleton_solver::detail::step_observer const observer =
         [&failures_at, &inputs_left](skeleton_solver::detail::solver_state const& /*state*/,
                                      std::span<skeleton_solver::detail::step_input const> inputs,
-                                     std::span<skeleton_solver::detail::step_failure_kind const> failures) {
+                                     std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                                     std::span<skeleton_solver::detail::failure_source const> /*sources*/) {
             failures_at.emplace_back(failures.begin(), failures.end());
             inputs_left = inputs.size();
         };

@@ -97,6 +97,17 @@ bool is_refused_holed(listed_case const& listed)
     return is_holed(listed.shape) && is_refused(listed);
 }
 
+bool is_solved_holed(listed_case const& listed)
+{
+    return is_holed(listed.shape);
+}
+
+bool has_holed_demo_row(listed_case const& listed, std::vector<std::string> const& known_reds)
+{
+    bool const is_holed_corpus = listed.origin == case_origin::corpus && is_holed(listed.shape);
+    return is_holed_corpus && has_step_row(listed, known_reds);
+}
+
 bool is_solved_single_loop(listed_case const& listed)
 {
     return !is_holed(listed.shape) && !is_refused(listed);

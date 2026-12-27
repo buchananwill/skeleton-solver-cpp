@@ -7,6 +7,7 @@
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solver_state.h"
+#include "step_driver.h"
 #include "step_input.h"
 #include "wavefront_member.h"
 
@@ -20,6 +21,7 @@ namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::exterior_id;
 using skeleton_solver::loop;
+using skeleton_solver::detail::failure_source;
 using skeleton_solver::detail::prepared_boundary;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_input;
@@ -78,6 +80,11 @@ solver_state make_lone_child_state()
 std::vector<std::vector<int>> list_step_inputs(std::vector<step_input> const& inputs)
 {
     return list_id_groups(inputs, [](step_input const& input) { return input.members; });
+}
+
+std::vector<std::vector<int>> list_failure_sources(std::vector<failure_source> const& sources)
+{
+    return list_id_groups(sources, [](failure_source const& source) { return source.members; });
 }
 
 std::vector<int> list_accepted_walls(solver_state const& state)

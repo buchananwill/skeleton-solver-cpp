@@ -6,6 +6,7 @@
 
 namespace skeleton_solver::detail
 {
+struct failure_source;
 struct prepared_boundary;
 struct solver_state;
 struct step_input;
@@ -31,5 +32,7 @@ void link_rings(skeleton_solver::detail::solver_state& state, std::vector<ring_n
 [[nodiscard]] skeleton_solver::detail::solver_state make_lone_child_state();
 [[nodiscard]] std::vector<std::vector<int>>
 list_step_inputs(std::vector<skeleton_solver::detail::step_input> const& inputs);
+[[nodiscard]] std::vector<std::vector<int>>
+list_failure_sources(std::vector<skeleton_solver::detail::failure_source> const& sources);
 [[nodiscard]] std::vector<int> list_accepted_walls(skeleton_solver::detail::solver_state const& state);
 }

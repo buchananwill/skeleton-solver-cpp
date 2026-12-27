@@ -1,5 +1,6 @@
 #pragma once
 
+#include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/strong_value.h"
 #include "step_failure.h"
 #include "step_input.h"
@@ -17,17 +18,26 @@ namespace detail
 {
 struct solver_state;
 
-struct step_output // AlgorithmStepOutput
+// The members of the input a step failure came from, which upstream does not report; none for the step limit, which no
+// input reaches.
+struct failure_source
+{
+    std::vector<edge_id> members;
+};
+
+struct step_output // AlgorithmStepOutput, and the source of each failure
 {
     std::vector<step_input> child_steps;
     std::vector<step_failure_kind> failures;
+    std::vector<failure_source> failure_sources; // one for each failure, in its order
 };
 
 using step_limit = strong_value<struct step_limit_tag, int>; // of steps taken and of interior edges alike
 
-// StepBoundaryHook: the inputs still to run and the failures of the step just taken; an empty observer is not called.
-using step_observer =
-    std::function<void(solver_state const&, std::span<step_input const>, std::span<step_failure_kind const>)>;
+// StepBoundaryHook: the inputs still to run, and the failures of the step just taken with their sources; an empty
+// observer is not called.
+using step_observer = std::function<void(solver_state const&, std::span<step_input const>,
+                                         std::span<step_failure_kind const>, std::span<failure_source const>)>;
 
 [[nodiscard]] step_limit make_step_limit(graph const& solved);
 // stepAlgorithm: the inputs in their order over the one state.

@@ -46,11 +46,12 @@ std::vector<std::string> find_trace_differences(skeleton_solver_oracle::case_inp
     skeleton_solver::detail::step_observer const observer =
         [&comparison, &expected, &also](skeleton_solver::detail::solver_state const& state,
                                         std::span<skeleton_solver::detail::step_input const> inputs,
-                                        std::span<skeleton_solver::detail::step_failure_kind const> failures) {
+                                        std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                                        std::span<skeleton_solver::detail::failure_source const> sources) {
             detail::add_boundary_differences(comparison, state, inputs, expected);
             if (also)
             {
-                also(state, inputs, failures);
+                also(state, inputs, failures, sources);
             }
         };
     skeleton_solver::solve_outcome const outcome = detail::observe_case(input, observer);

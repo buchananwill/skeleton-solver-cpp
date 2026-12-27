@@ -16,6 +16,7 @@
 #include "test_registry.h"
 #include "wavefront_invariants.h"
 
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/solve_options.h>
 #include <skeleton_solver/solve_result.h>
@@ -143,11 +144,14 @@ void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_in
 {
     std::vector<std::string> breaches;
     std::size_t boundary = 0;
+    std::vector<skeleton_solver::edge_id> refused;
     skeleton_solver::detail::step_observer const observer =
-        [&breaches, &boundary](skeleton_solver::detail::solver_state const& state,
-                               std::span<skeleton_solver::detail::step_input const> inputs,
-                               std::span<skeleton_solver::detail::step_failure_kind const> failures) {
-            for (std::string const& found : find_wavefront_breaches(state, inputs, find_step_boundary(failures)))
+        [&breaches, &boundary, &refused](skeleton_solver::detail::solver_state const& state,
+                                         std::span<skeleton_solver::detail::step_input const> inputs,
+                                         std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                                         std::span<skeleton_solver::detail::failure_source const> sources) {
+            add_refused_members(failures, sources, refused);
+            for (std::string const& found : find_wavefront_breaches(state, inputs, refused))
             {
                 breaches.push_back("boundary " + std::to_string(boundary) + ": " + found);
             }
