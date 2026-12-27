@@ -328,5 +328,54 @@ it.
     implementer stops and reports rather than pick a source. The local Node is 22.24.0, which is no pin.
   - The harness offers no team agent types, so each member is a general-purpose agent named by role (SSC.F146,
     SSC.D517). H13 is written only after H12 merges, as it calls the layer H12 changes.
+- **633. The user, 2026-12-27: The user, 2026-12-27: `provision` takes Node 24.6.0 from npm's `node-linux-x64@24.6.0`
+  repack, locked by the hashes of SSC.F200, and TypeScript 5.9.3 from npm against the pin's hash.** The user chose
+  "Accept repack" over hashing the WSL install first or keeping the export on Windows.
+  - An export here that matches `tests/oracle` byte for byte, but for the runtime line, is the evidence that the binary
+    behaves as the pin (SSC.D528).
+  - The user's hash of the official `bin/node` in WSL confirms it later, and blocks nothing. A mismatch reopens this
+    ruling.
+- **634. The oracle runtime unit measures before it changes `tools/oracle`, and admits Linux only on a match: the
+  platform guard, the runtime line and `check`'s comparison are this unit's once the measurement holds.** The
+  implementer's two questions, ruled.
+  - First, measure as SSC.F111 did: a scratch copy of `tools/oracle` outside the repository with the platform comparison
+    alone relaxed, against a scratch tree of upstream at 6ae0121 whose `packages/core/node_modules/typescript` is the
+    provisioned, hash-checked TypeScript.
+  - SSC.D528 already admits Linux on a byte-for-byte match apart from the runtime line, so on that match the unit
+    changes `RUNTIME`'s platform to a list of win32 and linux, writes the live platform into the runtime line, and has
+    `check` set aside exactly that line. No version or hash in `pins.mjs` moves. On a mismatch nothing in `tools/oracle`
+    changes and the difference is reported.
+  - The upstream checkout stays read-only, git metadata included: no `git worktree` is added to it. On Linux,
+    `dev.py oracle` builds its own tree of the pinned commit under `build/` (by `git archive` or an equivalent read) and
+    places the provisioned TypeScript there. The measurement may use that same mechanism.
+- **635. The guidance approved in SSC.D628 is applied on the arc branch: README's status and package lines, and
+  CLAUDE.md's frontier paragraph and its `verify` and `gate` rows, the `gate` row also taking SSC.D617's wording from
+  journal 15's §5 item 12.** `agent-check` and `tooling` PASS on the edit. Verification 14's skill texts, `verified_by`,
+  file-local types, the parsers' agreement test and `/utf-8` are still owed.
 
 ## Findings
+
+- **F200. No package mirror reachable here serves Node 24.6.0 in a form traceable to nodejs.org; the one candidate is
+  npm's `node-linux-x64@24.6.0`, a repack of the official tarball, whose binary reports v24.6.0 but is vouched for by
+  the npm registry alone.** (the oracle runtime implementer, read-only probe of the mirrors, 2026-12-27)
+  - nodejs.org, npmmirror and unofficial-builds are unreachable; conda-forge and PyPI skip 24.6.0 and build from source.
+  - The repack's tarball SHA-256 is `de075dd8665a3cb2565fbd6cb8cdbe42d8402fbe1cdbbd128351e4254a3dc869` and its
+    `bin/node` SHA-256 is `e943ee9282bef08233665cb71cc57a9f5794bbe70a4822b38e60e394c15979e2`, matching the registry's
+    integrity value.
+  - TypeScript 5.9.3 from npm is sound: `lib/typescript.js` hashes to the pin's `COMPILER.sha256` in
+    `tools/oracle/pins.mjs`.
+  - The official binary could be hashed in WSL at the install of SSC.D260 and compared with the `bin/node` hash above.
+    Until the user rules on the source, the runtime unit is held and nothing was committed.
+- **F201. The parcel patent question reaches node 10's strips directly and node 11 through them: node 10 ports Vanegas
+  et al.'s §4.2 strip decomposition whole, and node 11's segment children are those strips.** (the lead, reading
+  upstream's strip-decomposition.ts at its checkout and the node 10 and 11 specs, 2026-12-27)
+  - upstream's `strip-decomposition.ts` calls itself step one of the paper's §4.2: the inward offset, α-strips as
+    clipped skeleton faces, grouping per logical street, and the β-strip corner rule by street length. Node 10 ports
+    `computeStrips` and all it calls, `apply_corner_correction` included (offsets-faces 35 to 41).
+  - Upstream injects the street policies, and its defaults merge and move nothing. The finest α-strips, clipped skeleton
+    faces, are the core of the method all the same.
+  - Node 11 calls `compute_strips` and makes one child per strip (recursive-subdivision 25, 28). Its residue rings come
+    from offset rings, which are not the paper's.
+  - The offset projection, offset rings, faces and measures of node 10 are not the paper's method, and nor are nodes 1
+    to 9. If strips had to leave the MIT release, node 10 would split along that line, and node 11 would lose its
+    segment children or move with strips: a design change for the user, not yet needed.

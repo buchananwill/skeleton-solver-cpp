@@ -6,10 +6,11 @@ It will come in two layers:
 1. `solver/`: the library, depending only on the C++ standard library. Copy this directory alone to vendor it.
 2. `demo/`: a minimal renderer for trying the library without a host. It depends on the solver, never the reverse.
 
-A Godot package is planned under `bindings/`, depending on the solver alone. Wrappers for other hosts, Unreal Engine
-included, live downstream around a vendored copy of `solver/`.
+Godot and Bevy packages are planned under `bindings/`, depending on the solver alone. Wrappers for other hosts, Unreal
+Engine included, live downstream around a vendored copy of `solver/`.
 
-**Status: planning. There is no library code or build yet.** Start from the [notes index](./Notes/_index.md).
+**Status: pre-release, 0.1.0-dev.** Single-loop solves match the TypeScript and share its known defects: a complete
+result can be wrong. Holes are not yet solved. Start from the [notes index](./Notes/_index.md).
 
 The design follows the TypeScript straight-skeleton solver in `@proc-geo/core` (MIT), which is upstream of this project
 until this library reaches parity with it. From then on this repository is where the solver's design advances.

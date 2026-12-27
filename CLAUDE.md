@@ -30,8 +30,10 @@ The upstream repository is read-only from here.
 and effects on it carry no weight in this library's decisions.
 
 **The TypeScript is the frontier until the parity milestone, roadmap node 12** (SSC.D29). Until then a bit that differs
-from it is a porting bug unless the register lists the deviation. After it this repository leads. **Determinism is
-permanent**: the same version, input and options give the same bits on every supported platform.
+from it is a porting bug unless the register lists the deviation. Parity is the minimum bar for correctness: an
+objective error of upstream's may be corrected here before parity, as a registered correction (SSC.D602). After it this
+repository leads. **Determinism is permanent**: the same version, input and options give the same bits on every
+supported platform.
 
 ## Layers
 
@@ -100,11 +102,11 @@ operation and is the only place `gate` runs. On the Linux workspace:
 | `python Scripts/dev.py configure <preset>` | configures a preset: one of the fifteen on Windows, one of the six on the Linux workspace |
 | `python Scripts/dev.py build <preset>` | builds it, configuring first |
 | `python Scripts/dev.py test <preset> [filter]` | builds it, runs the suites and judges them against the manifest; a verifier's loop runs `test windows_clang_sanitised` on Windows and `test linux_clang_sanitised` on the Linux workspace, filtered where the work allows. Without a filter it then runs the picture check: `skeleton_svg` draws the 93 roster cases into `build/<preset>/pictures` and shows each of its exits. Then the parity check: `skeleton_solver_parity` compares every single-loop case of the corpus and the families with upstream by bits, sound or not, and counts the holed cases as awaiting node 8. A difference fails the operation, and none of it enters a suite's figure |
-| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the host's three closing presets, or on all its presets (fifteen on Windows, six on the Linux workspace) when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to the host's reference: `windows_msvc`'s on Windows, `linux_gcc`'s on the Linux workspace |
+| `python Scripts/dev.py verify` and `verify all` | `check`, then `test` on the host's three closing presets, or on all its presets (fifteen on Windows, six on the Linux workspace) when a unit changes the guard, the environment check, a flag, a preset or a toolchain pin; a unit closes on one of them. It also requires every preset's pictures byte-identical to the host's reference: `windows_msvc`'s on Windows, `linux_gcc`'s on the Linux workspace. It ends `INCOMPLETE` unless the tree was clean at its start and end on one commit |
 | `python Scripts/dev.py render [case id]` | builds the host's reference preset, `windows_msvc` or `linux_gcc`, empties `build/render` and draws there the 93 cases of `single`, `weighted` and `holed`, or the one named case, beside an `index.html` that shows them |
 | `python Scripts/dev.py viewer check` and `viewer run [case id]` | `check` builds the window (`windows_viewer` or `linux_viewer`), runs its frame check and lints the window's files, which `dev.py check` leaves to it; `run` builds the window and opens it |
 | `python Scripts/dev.py oracle export\|check [upstream-root]` | proves a fresh oracle export, then replaces `tests/oracle` or compares with it |
-| `python Scripts/dev.py gate` | on Windows alone, snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node is verified as a body by it, and on the Windows and WSL host it is the check before a merge to `main` (SSC.D523) |
+| `python Scripts/dev.py gate` | on Windows alone, snapshots the tree into `build/gate/` and runs `check-full`, the tooling tests, all fifteen presets, `viewer check`, the lone copy, the host-flag, ARM64 and ThreadSanitizer stages and the planted proofs; a node closes on a Linux `verify all` (SSC.D617), and `gate` guards `main` alone: on the Windows and WSL host it is the check before a merge to `main` (SSC.D523). It ends `INCOMPLETE` unless what it judges was clean at its start and end on one commit |
 | `python Scripts/dev.py tooling` | the Python tooling tests |
 | `python Scripts/dev.py bundle` | on either host, writes the current branch's commits that the last fetched `origin` lacks to `build/bundles/<branch-slug>-<short commit>.bundle`, verifies it, and prints its path and the `git fetch` and `git merge --ff-only` lines that take it in on Windows; a branch made here, with no `origin/<branch>`, carries what everything fetched from `origin` lacks; changes no ref, and refuses a repository with nothing fetched from `origin` or a branch with no new commits |
 | `python Scripts/dev.py agent-check` | checks the agent guidance; read-only, part of no gate (foundation decision 96) |
