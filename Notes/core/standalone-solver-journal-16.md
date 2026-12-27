@@ -850,6 +850,17 @@ it.
   head as the session's milestone: holed input solving in the window.** The user's words: "Leave node 8 to merge, then
   update the viewer demo build. That will be a good milestone." The lead queues `viewer check` on the merged head in a
   worktree of its own, after node 8's last sweep, and hands the user the `viewer run` line for a holed case.
+- **688. G6's draft, 072eeae on `feature/node10-g6`, goes to review, and the units doc is amended to drop its two
+  unreachable fallback rows.** Receipt 1f86160fca45.
+  - "A node with no neighbour" and "an arrival missing from the neighbour list" cannot happen on a graph that passes
+    `check_graph_shape`, which `trace_face` assumes: every link is added both ways, and upstream throws them only for a
+    node id out of range, which that check refuses. A test seam to reach them would test a state the public path cannot
+    make.
+  - The one branch that handles both, `find_next_neighbour` returning nothing, stays as upstream's defence, with no row;
+    the units doc says why.
+  - Upheld readings: the far end taken from the arrival when the walk turns back (SF.R5, a declared sample adaptation: a
+    walked edge is never a self-loop); upstream's out-of-range guard not ported; the turn raised up to twice, with the
+    units doc's "at most once" corrected, since −pi and pi reach a difference of −2 pi.
 
 ## Findings
 
