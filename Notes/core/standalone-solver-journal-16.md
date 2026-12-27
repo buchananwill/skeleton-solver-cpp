@@ -305,5 +305,18 @@ it.
     now buildable, in the order of §4.
   - The merge of `docs/session-15-consolidation` into the arc branch still waits on the user's word (SSC.D597): the
     freeze's lifting does not give it.
+- **631. The user, 2026-12-27: The user, 2026-12-27: "All approved": the merge of `docs/session-15-consolidation` into
+  `feature/standalone-solver`, the order of work the lead gave at the opening, and the recommendations of §5's items 1
+  to 4; and the session's aim is to land the rest of node 8.** The user's words: "All approved. Use delegates
+  judiciously. It would be ideal if we can at least land the rest of Node 8 inside this session's context window."
+  - The lead reads "all" as including the four recommendations of items A1 to A4, which the opening named as still open:
+    a causality violation stays informational in the demo and after parity; the Opus audit at a node's completion waits
+    until main, as the three-unit trigger does (SSC.D616); node 1 completes with the gate before main and blocks nothing
+    until then; node 8's two promised notes and its literal-input reds do not wait on the export, and retirement 22 is
+    corrected to cite the 43rd cell once H13 shows it. The user may correct this reading.
+  - Node 8's remaining units (H12 to H15) therefore close on a Linux `verify all` (SSC.D617) with no Opus audit before
+    main.
+  - "Judiciously": a unit gets the team's full loop, and the lead batches builds and keeps its own reading to count
+    lines and rebuttals.
 
 ## Findings
