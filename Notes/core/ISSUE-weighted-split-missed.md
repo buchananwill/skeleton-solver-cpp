@@ -189,9 +189,10 @@ with the five inputs above is not established.** Their inputs are the committed 
 
 ## Where it is pinned
 
-Each row asserts the correct result above and is a known red. It is predicted from upstream's committed records by
-the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite
-decides.
+Each row asserts the correct result above and is a known red, except `holed_specimens_scan_2072`'s, which asserts
+soundness alone: scan 2072 is the guard's weighted time-order specimen, no exhibit of this note (SSC.D368, SSC.D532).
+Each is predicted from upstream's committed records by the soundness rules of
+[node 7's decision spec](./single-loop-proof-decisions.md), decision 9; the built suite decides.
 
 - `skeleton.solve_sound_roster.family.exhibits_fuzz_147`
 - `skeleton.solve_sound_roster.family.exhibits_fuzz_138`
@@ -202,5 +203,4 @@ decides.
 - `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_slightly_deformed_peanut_1`
 - `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_fuzz_800`
 - `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_fuzz_139`
-- `skeleton.solve_sound_holed_specimens.family.holed_specimens_scan_2072`, which asserts soundness alone: scan 2072 is
-  the guard's weighted time-order specimen, no exhibit of this note (SSC.D368, SSC.D532)
+- `skeleton.solve_sound_holed_specimens.family.holed_specimens_scan_2072`

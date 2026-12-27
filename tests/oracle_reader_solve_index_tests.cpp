@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <iterator>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <set>
 #include <skeleton_solver_oracle/case_record.h>
@@ -115,7 +116,23 @@ inline constexpr std::array<planted_fault, 13> solve_index_faults{{
      .line = 5},
 }};
 
-inline constexpr std::size_t committed_solve_count = 174;
+struct family_count
+{
+    std::string_view family;
+    std::size_t cases{};
+};
+
+inline constexpr std::array<family_count, 9> committed_family_counts{{
+    {.family = "exhibits", .cases = 4},
+    {.family = "roster_reversed", .cases = 72},
+    {.family = "weighted_rosters", .cases = 53},
+    {.family = "unwound", .cases = 3},
+    {.family = "sort", .cases = 2},
+    {.family = "branches", .cases = 2},
+    {.family = "holed_exhibits", .cases = 10},
+    {.family = "holed_specimens", .cases = 17},
+    {.family = "holed_branches", .cases = 11},
+}};
 inline constexpr std::size_t committed_deviation_count = 1;
 inline constexpr std::array<std::string_view, 3> holed_family_names{"holed_exhibits", "holed_specimens",
                                                                     "holed_branches"};
@@ -202,6 +219,9 @@ void check_committed_solve_index()
     std::vector<solve_case_entry> const entries = read_committed_solve_entries();
     std::set<std::string> paths;
     std::ranges::transform(entries, std::inserter(paths, paths.end()), skeleton_solver_oracle::make_solve_case_path);
+    std::size_t const committed_solve_count =
+        std::accumulate(committed_family_counts.begin(), committed_family_counts.end(), std::size_t{0},
+                        [](std::size_t sum, family_count listed) { return sum + listed.cases; });
     EXPECT_EQ(paths.size(), committed_solve_count);
     check_committed_deviation(entries);
     check_committed_families(entries);
@@ -220,14 +240,16 @@ void check_committed_deviation(std::vector<solve_case_entry> const& entries)
 
 void check_committed_families(std::vector<solve_case_entry> const& entries)
 {
-    std::map<std::string, std::ptrdiff_t> counts;
+    std::map<std::string, std::size_t> counts;
     for (auto const& entry : entries)
     {
         ++counts[entry.family.value];
     }
-    std::map<std::string, std::ptrdiff_t> const roster{
-        {"exhibits", 4}, {"roster_reversed", 72}, {"weighted_rosters", 53}, {"unwound", 3},        {"sort", 2},
-        {"branches", 2}, {"holed_exhibits", 10},  {"holed_specimens", 17},  {"holed_branches", 11}};
+    std::map<std::string, std::size_t> roster;
+    for (family_count const& listed : committed_family_counts)
+    {
+        roster.emplace(listed.family, listed.cases);
+    }
     EXPECT_EQ(counts, roster);
 }
 

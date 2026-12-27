@@ -51,6 +51,12 @@ inline constexpr std::array<std::string_view, 10> time_ordered_cases{
     "weighted_rosters_slightly_deformed_peanut_1",
 };
 
+// The cases of ISSUE-straight-bisector-collinear-walls.
+inline constexpr std::array<std::string_view, 6> crossing_checked_cases{
+    "exhibits_seed_795",       "holed_exhibits_seed_10", "holed_exhibits_three_holes_in_a_row",
+    "holed_exhibits_grid_129", "holed_exhibits_k2",      "holed_exhibits_k2_rotated",
+};
+
 [[nodiscard]] std::vector<std::string> find_backward_edges(graph const& solved, rounding_bar bar);
 // Each node's time as upstream's weighted-time-order test dates it: 0 at an exterior node, and elsewhere its distance
 // from the line of the clockwise parent of its lowest-id incident interior edge, over that wall's weight.
@@ -78,7 +84,7 @@ std::vector<std::string> find_exhibit_breaches(listed_case const& listed,
     {
         return find_backward_edges(result.graph, bar);
     }
-    if (listed.id.value == "exhibits_seed_795")
+    if (std::ranges::find(crossing_checked_cases, listed.id.value) != crossing_checked_cases.end())
     {
         return find_crossing_arcs(result.graph, bar);
     }
