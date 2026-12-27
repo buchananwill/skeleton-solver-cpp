@@ -38,14 +38,23 @@ using skeleton_solver::detail::get_edge;
 using skeleton_solver::detail::get_weight;
 
 // The cases of ISSUE-weighted-split-missed.
-inline constexpr std::array<std::string_view, 7> time_ordered_cases{
+inline constexpr std::array<std::string_view, 10> time_ordered_cases{
     "exhibits_fuzz_147",
     "exhibits_fuzz_138",
+    "holed_exhibits_fuzz_199",
+    "holed_exhibits_fuzz_800",
+    "holed_exhibits_fuzz_139",
     "weighted_rosters_missing_edge_at_node_11",
     "weighted_rosters_premature_split_octagon",
     "weighted_rosters_premature_bisector_split_fails",
     "weighted_rosters_premature_bisector_split_passes",
     "weighted_rosters_slightly_deformed_peanut_1",
+};
+
+// The cases of ISSUE-straight-bisector-collinear-walls.
+inline constexpr std::array<std::string_view, 6> crossing_checked_cases{
+    "exhibits_seed_795",       "holed_exhibits_seed_10", "holed_exhibits_three_holes_in_a_row",
+    "holed_exhibits_grid_129", "holed_exhibits_k2",      "holed_exhibits_k2_rotated",
 };
 
 [[nodiscard]] std::vector<std::string> find_backward_edges(graph const& solved, rounding_bar bar);
@@ -75,7 +84,7 @@ std::vector<std::string> find_exhibit_breaches(listed_case const& listed,
     {
         return find_backward_edges(result.graph, bar);
     }
-    if (listed.id.value == "exhibits_seed_795")
+    if (std::ranges::find(crossing_checked_cases, listed.id.value) != crossing_checked_cases.end())
     {
         return find_crossing_arcs(result.graph, bar);
     }

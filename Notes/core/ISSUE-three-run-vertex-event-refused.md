@@ -59,9 +59,8 @@ bisectors of 2 rings in other than one run on each of two".
 Both draws solve: `complete` is true and the skeleton is sound. The true skeleton at the meeting point has not been
 derived, here or in upstream's note.
 
-**Upstream refuses these inputs by name**, so the test node 8's H16 is to port will be green on that refusal, and this
-note stays open
-until the event is solved (reference retirement spec, decision 18).
+**Upstream refuses these inputs by name**, so this note stays open until the event is solved (reference retirement
+spec, decision 18).
 
 ## Upstream's note and tests
 
@@ -69,3 +68,13 @@ until the event is solved (reference retirement spec, decision 18).
 - `packages/core/tests/straight-skeleton/holed-simultaneous-rings.test.ts`, green on the refusal of draw 523.
 - `packages/core/tests/straight-skeleton/solve-skeleton-stepped.test.ts` and
   `packages/core/tests/straight-skeleton/holed-flat-and-third-front.test.ts`, which read the same draw.
+
+## Where it is pinned
+
+Both draws are green on their refusal, `simultaneous_across_rings`, and this note stays open (holed proof decision
+18). Their step rows hold upstream's recorded bits (SSC.D532).
+
+- `skeleton.holed.refused.holed_exhibits_grid_523`
+- `skeleton.holed.refused.holed_exhibits_grid_1977`
+- `skeleton.solve_steps_holed_exhibits.family.holed_exhibits_grid_523`
+- `skeleton.solve_steps_holed_exhibits.family.holed_exhibits_grid_1977`

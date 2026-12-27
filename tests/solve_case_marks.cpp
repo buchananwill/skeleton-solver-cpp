@@ -14,7 +14,7 @@
 
 namespace skeleton_solver_tests::detail
 {
-inline constexpr std::array<std::string_view, 37> refused_cases{
+inline constexpr std::array<std::string_view, 43> refused_cases{
     "weighted_weighted_invisible_vertex_rectangle_weight_change_at_the_invisible_vertex",
     "weighted_weighted_dormer_square_collinear_weight_changes",
     "roster_reversed_weighted_weighted_invisible_vertex_rectangle_weight_change_at_the_invisible_vertex",
@@ -52,6 +52,12 @@ inline constexpr std::array<std::string_view, 37> refused_cases{
     "sweep_holed_holed_holed_f_an_octagon_in_an_octagon_jitter1x_s7",
     "holed_exhibits_grid_523",
     "holed_exhibits_grid_1977",
+    "holed_branches_flat_stretch_covered_other_than_twice",
+    "holed_branches_cross_ring_merge_not_one_run_on_each_of_two",
+    "holed_branches_facing_gaps_other_than_one",
+    "holed_branches_gap_between_same_facing_walls",
+    "holed_branches_flat_segment_against_its_wall",
+    "holed_branches_flat_level_member_not_newborn",
 };
 
 [[nodiscard]] bool is_refused(listed_case const& listed);

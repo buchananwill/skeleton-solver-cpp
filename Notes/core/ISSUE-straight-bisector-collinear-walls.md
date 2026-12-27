@@ -163,3 +163,8 @@ the soundness rules of [node 7's decision spec](./single-loop-proof-decisions.md
 decides.
 
 - `skeleton.solve_sound_roster.family.exhibits_seed_795`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_seed_10`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_three_holes_in_a_row`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_grid_129`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_k2`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_k2_rotated`

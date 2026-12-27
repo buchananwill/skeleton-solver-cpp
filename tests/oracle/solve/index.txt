@@ -1,8 +1,8 @@
 skeleton_solve_index 1
 upstream 6ae0121522a3c5b3b97389ca10457d404b31f8b6
-runtime node 24.6.0 v8 13.6.233.10-node.24 win32 x64
+runtime node 24.6.0 v8 13.6.233.10-node.24 linux x64
 compiler typescript 5.9.3 3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675
-cases 136
+cases 174
 case exhibits seed_795 -
 case exhibits collinear_samples -
 case exhibits fuzz_147 -
@@ -139,4 +139,42 @@ case sort regular_23 -
 case sort regular_27 diff_67
 case branches event_order_tie_first -
 case branches event_order_tie_second -
+case holed_exhibits seed_10 -
+case holed_exhibits three_holes_in_a_row -
+case holed_exhibits grid_129 -
+case holed_exhibits k2 -
+case holed_exhibits k2_rotated -
+case holed_exhibits fuzz_199 -
+case holed_exhibits fuzz_800 -
+case holed_exhibits fuzz_139 -
+case holed_exhibits grid_523 -
+case holed_exhibits grid_1977 -
+case holed_specimens e_prime -
+case holed_specimens e_prime_translated -
+case holed_specimens e_prime_turned -
+case holed_specimens e_prime_w -
+case holed_specimens facing_band -
+case holed_specimens facing_band_asymmetric -
+case holed_specimens two_h_int_1 -
+case holed_specimens two_h_int_1_translated -
+case holed_specimens two_h_int_1_turned -
+case holed_specimens two_h_int_1w -
+case holed_specimens two_h_int_1w_translated -
+case holed_specimens two_h_int_1w_turned -
+case holed_specimens two_h_int_86 -
+case holed_specimens two_h_int_144 -
+case holed_specimens two_h_int_371 -
+case holed_specimens two_h_int_113 -
+case holed_specimens scan_2072 -
+case holed_branches flat_level_runs_along_a_stretch -
+case holed_branches flat_stretch_covered_other_than_twice -
+case holed_branches cross_ring_merge_not_one_run_on_each_of_two -
+case holed_branches flat_pieces_in_order_along_the_front -
+case holed_branches third_front_on_one_ring -
+case holed_branches on_wall_cut_in_the_union_of_two_rings -
+case holed_branches facing_gaps_other_than_one -
+case holed_branches gap_between_same_facing_walls -
+case holed_branches flat_segment_against_its_wall -
+case holed_branches flat_level_member_not_newborn -
+case holed_branches arc_of_two_wall_pairs -
 end

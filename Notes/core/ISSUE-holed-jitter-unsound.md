@@ -15,12 +15,14 @@ is split later where measurement shows two causes.
 
 ## Exhibit
 
-Thirteen `jitter1x` cells of the corpus's `sweep_holed`, each a fixture of upstream's `HOLED_TEST_POLYGONS` with every
-vertex moved by the seed's jitter, solved with every option at its default. Their committed records hold:
+Fourteen inputs, each solved with every option at its default: thirteen `jitter1x` cells of the corpus's
+`sweep_holed`, each a fixture of upstream's `HOLED_TEST_POLYGONS` with every vertex moved by the seed's jitter, and the
+`holed_branches` family case `arc_of_two_wall_pairs`, specimen 2h-int-113 under `jitter1x` seed 0 (SSC.D678). Their
+committed records hold:
 
-| Signal | Cells |
+| Signal | Inputs |
 |---|---|
-| blocked by the holed guard, `complete 0` | B s0 (planarity), D s1 and s3 (topology), D s4, E s0, s3 and s6 (planarity) |
+| blocked by the holed guard, `complete 0` | B s0 (planarity), D s1 and s3 (topology), D s4, E s0, s3 and s6 (planarity), `arc_of_two_wall_pairs` (topology) |
 | `complete 1` with `holed_unculled_self_loop` alone | C2 s4, C2′ s0, s5 and s7, E s5 |
 | `complete 1` with `causality_violation` alone | A′ s0 |
 
@@ -46,3 +48,4 @@ Each row asserts soundness and is a known red, with no step row (holed proof dec
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s3`
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s5`
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s6`
+- `skeleton.solve_sound_holed_branches.family.holed_branches_arc_of_two_wall_pairs`
