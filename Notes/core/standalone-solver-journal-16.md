@@ -499,6 +499,16 @@ it.
     record in SSC.F200. Upheld: the installers receive each download with its lock entry rather than pairing them again.
   - Safety F2 upheld: `Notes/core/oracle-decisions.md` decision 6 and its platform line are amended with
     `linux-workspace-decisions.md`, in this unit. CLAUDE.md's `provision` and `oracle` rows stay the lead's at merge.
+- **651. The user, 2026-12-27: The user, 2026-12-27: both cuts to the sweep's cost: the parity check no longer runs on
+  the sanitised preset, and it spreads its cases across cores.** The user's words: "#3: both." (SSC.F204.)
+  - Parity compares bits with upstream, which the two plain clang presets and the GCC presets already do; the sanitised
+    preset keeps every suite, so undefined behaviour is still caught there.
+  - Spreading the cases keeps three properties: each worker sets and checks the floating-point environment as the main
+    thread does (SSC.F96); the per-case lines and the summary print in case order, byte for byte as a serial run; a case
+    a worker cannot read still fails the run.
+  - From now on the lead asks for `verify all` only where CLAUDE.md requires it (SSC.F204).
+  - It is one tooling unit on `feature/parity-speed`, cut from H14's revision a18fafc since H14 owns
+    `tests/parity/main.cpp`, and it builds in the batch with H14 and H15.
 
 ## Findings
 
@@ -539,3 +549,11 @@ it.
   `tools/oracle` relaxed on the platform alone (`diff -rq` exit 0; forward, reverse and `--jitless` determinism passed;
   1,071 cases proved), then by `dev.py oracle check` on f1bfa86 (self-tests 192 of 192, `oracle: PASS`). Upstream's
   checkout stayed at 6ae0121, clean, with no worktree added.
+- **F204. A Linux `verify all` takes about 45 minutes, and a third of that is one single-threaded process:
+  `skeleton_solver_parity` under `linux_clang_sanitised` runs about 20 minutes on one of 16 cores.** (the lead, reading
+  Saved/evidence/session-15/verify/ and the running batch's processes, 2026-12-27) Session 15's check started at 15:17
+  and its verify ended at 16:01. The H12 and H13 batch was at 35 minutes on its sixth preset's parity, so it is on pace,
+  not stalled.
+  - SSC.D641 and SSC.D643 over-asked: CLAUDE.md needs `verify all` only when a unit changes the guard, the environment
+    check, a flag, a preset or a toolchain pin. A new source that does no floating-point arithmetic changes none of
+    them, so `verify`, on three presets, would have closed the batch.
