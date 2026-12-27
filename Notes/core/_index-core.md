@@ -99,6 +99,10 @@ date: 2026-12-17
   the held window and the held box.
 - [Holed courtyard's silent area loss](./ISSUE-holed-courtyard-silent-area-loss.md): issue, high: node 8's 43rd bad
   cell completes with no diagnostic and area missing.
+- [Holed far translation causality](./ISSUE-holed-far-translation-causality.md): issue: holed shapes translated by 1e11
+  to 1e13 complete with causality violations.
+- [Holed jitter unsound](./ISSUE-holed-jitter-unsound.md): issue: thirteen jittered holed shapes are blocked by the
+  guard, or complete with a self-loop or a causality violation.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

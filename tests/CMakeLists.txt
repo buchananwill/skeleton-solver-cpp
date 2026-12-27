@@ -318,7 +318,12 @@ add_executable(skeleton_solver_tests
     single_loop_step_limit_rows.cpp
     single_loop_deviation_rows.cpp
     single_loop_parity_rows.cpp
-    single_loop_demo_rows.cpp)
+    single_loop_demo_rows.cpp
+    case_row_checks.cpp
+    holed_tests.cpp
+    holed_refused_rows.cpp
+    holed_diff_07_rows.cpp
+    holed_demo_rows.cpp)
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction skeleton_solver_demo_source)

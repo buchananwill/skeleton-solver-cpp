@@ -1,7 +1,7 @@
 #include "bisection.h"
 #include "boundary.h"
 #include "boundary_checks.h"
-#include "case_observation.h"
+#include "case_row_checks.h"
 #include "single_loop_rows.h"
 #include "solve_case_list.h"
 #include "solve_case_marks.h"
@@ -10,9 +10,6 @@
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
-
-#include <skeleton_solver/graph.h>
-#include <skeleton_solver/solve_result.h>
 
 #include <gtest/gtest.h>
 
@@ -26,7 +23,6 @@
 namespace skeleton_solver_tests::detail
 {
 void add_step_limit_row(listed_case const& listed);
-void check_step_limit_row(listed_case const& listed);
 void check_exhausted_solve(listed_case const& listed);
 
 void add_step_limit_rows(std::vector<listed_case> const& listed)
@@ -51,28 +47,6 @@ void add_step_limit_row(listed_case const& listed)
 {
     add_test(make_suite_name("single_loop_diff_07", listed) + "." + listed.id.value,
              [listed] { check_step_limit_row(listed); });
-}
-
-void check_step_limit_row(listed_case const& listed)
-{
-    std::optional<skeleton_solver_oracle::case_record> const record = read_listed_case(listed);
-    if (!record)
-    {
-        return;
-    }
-    std::size_t boundaries = 0;
-    skeleton_solver::detail::step_observer const observer =
-        [&boundaries](skeleton_solver::detail::solver_state const& /*state*/,
-                      std::span<skeleton_solver::detail::step_input const> /*inputs*/,
-                      std::span<skeleton_solver::detail::step_failure_kind const> /*failures*/) { ++boundaries; };
-    skeleton_solver::solve_outcome const outcome = observe_case(record->input, observer);
-    ASSERT_TRUE(std::holds_alternative<skeleton_solver::solve_result>(outcome));
-    skeleton_solver::graph const& solved = std::get<skeleton_solver::solve_result>(outcome).graph;
-    ASSERT_GT(boundaries, std::size_t{0});
-    int const limit = skeleton_solver::detail::make_step_limit(solved).value;
-    // The first boundary precedes the first step.
-    EXPECT_LE((boundaries - 1) * 2, static_cast<std::size_t>(limit)) << "steps";
-    EXPECT_LE(solved.interior_edges.size() * 2, static_cast<std::size_t>(limit)) << "interior edges";
 }
 
 void check_exhausted_solve(listed_case const& listed)
