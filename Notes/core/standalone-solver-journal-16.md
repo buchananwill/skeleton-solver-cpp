@@ -1071,6 +1071,18 @@ it.
 - **710. G0 is carried by its second implementer, now measuring e307f9c; the first has stopped and takes no further
   part.** Its report is the unit's, and SSC.F210's comparison stands as an independent check of the export. The dropped
   `strip_wall_path` comment is a review point.
+- **711. B1's shim lint: option (B). The C ABI stays, the header is written as C++ alone (functions `extern "C"` and
+  `noexcept`, plain structs, `enum class ... : std::int32_t` with a `count`, `inline constexpr` for the absent value),
+  adapting §1's surface under SF.R4; decision 52's raw-pointer exemption and the like exemption for value parameters of
+  the C functions are implemented in lint for `bindings/bevy/shim/`, with about three function-size waivers for the
+  spec's own signatures.**
+  - No C compiler needs the header: Rust declares the interface itself. Layout and bits seen from Rust are unchanged.
+    The suppressing pragmas go.
+  - Decision 16's "a missing enumerator is an error" moves to B2: `bevy` passes `-Werror=switch` (`/we4062` on Windows)
+    through cc's standard `CXXFLAGS`, which is the operation's flag, not a crate flag (decisions 38, 43).
+  - Criterion 70 fails as measured: header 273, shim 671 and `ffi.rs` 615 non-blank lines, 1,559 against 1,200, and (B)
+    brings the header to about 230, still over. By decision 76 this goes to the user before node 19 goes further; B1
+    commits as a draft meanwhile.
 
 ## Findings
 
