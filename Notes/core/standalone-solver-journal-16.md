@@ -640,6 +640,11 @@ it.
   - Holed demo rows take corpus cases only, as the single-loop demo rows do, unless proof 12 names families for them;
     the reviser cites which. The far-translation note's sentence about clean cells is corrected: A′ at 1e10 is refused
     by name.
+- **665. The oracle runtime revision, b00b252, answers the 20 findings with 19 fixed and the one declined by SSC.D650,
+  closing its review cycle; a verifier runs `check` and `tooling` on it, and on their pass it merges into the arc, E1
+  rebasing onto it by merge.** No C++ changed, so no preset is built. The implementer's own `oracle check` passed at
+  b00b252 (192 of 192 self-tests, 1,071 cases) and stands as the unit's oracle evidence. The lock lost its integrity
+  column, so `provision` rebuilt the runtime once; the toolchain stayed current. Receipt 1f86160fca45.
 
 ## Findings
 
