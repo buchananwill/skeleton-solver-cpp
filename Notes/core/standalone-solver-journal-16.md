@@ -686,6 +686,19 @@ it.
   parameter, and `solve_skeleton_stepped.cpp` ignores it, outside the two files SSC.D666 named but needed to compile
   (upheld). Filtered `linux_gcc` runs show every touched suite green but the 43 named reds, the 29 refused cells green.
   Receipt 1f86160fca45.
+- **671. H15's second review cycle: the safety review finds the solver change sound in bits and order and one defect,
+  and the style review ten; all go to a fresh reviser, with style's unconfirmed F2 declined and F3 upheld.**
+  - Safety F1, upheld: a `one_bisector_child` failure's source omits the births of the parent's step, the dropped
+    child's bisector among them, against `step_driver.h`'s definition and SSC.D667; its row locks the omission in. The
+    source becomes the parent's members and its step's births, as for any failure. It reaches no W3 exemption today, as
+    that kind is no named refusal. Style's F3 is the same point.
+  - Style F2, declined: `failures` and `failure_sources` stay parallel, as `add_failure` is their only writer in the
+    solver and writes both, which the safety review confirmed; merging them would break the field that mirrors
+    upstream's `AlgorithmStepOutput`. The invariant is stated where the fields are declared.
+  - The safety review confirms: no output bit or order changes in `drive_steps`; a source holds its own step's births
+    and never a sibling's, as `interior_edges` only grows; the hot path pays one `size()` per step; the exemption is
+    exactly SSC.D667's; amended proof 12 matches the code; all four cycle-1 answers hold.
+  - After this revision H15 joins the stacked sweep.
 
 ## Findings
 
