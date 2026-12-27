@@ -99,8 +99,6 @@ date: 2026-12-17
   the held window and the held box.
 - [Holed courtyard's silent area loss](./ISSUE-holed-courtyard-silent-area-loss.md): issue, high: node 8's 43rd bad
   cell completes with no diagnostic and area missing.
-- [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in
-  `solve_prepared` until node 8's driver branch lands.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
   the solve fails.
 - [Straight bisector between collinear walls](./ISSUE-straight-bisector-collinear-walls.md): issue: a self-loop left

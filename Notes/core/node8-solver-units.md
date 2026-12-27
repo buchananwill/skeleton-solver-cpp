@@ -494,7 +494,7 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    rings reaching the
    layer, at two and three rings; one solve's rings read once (5); **scan 2072's time-order finding on its literal
    numbers** (proof 14), with `complete` false, which is where `solve_prepared` first shows the guard's call and
-   `complete` read after the push ([the gap](./ISSUE-holed-guard-order-unshown.md), H11's).
+   `complete` read after the push (the gap H11's rows left).
 6. **Questions:** [Q1](#questions), [Q2](#questions). A local parity run here is the first whole-solve evidence: see
    H14.
 
@@ -504,8 +504,8 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    summary prints
    `parity <compared> equal <n> excused <n>`.
    - Its comparison of the 29 translated and 7 guard-blocked cases is the only evidence that the guard's call stands
-     before `denormalise_graph` (node 8 35). No row shows it. With H13's row this closes
-     [the gap](./ISSUE-holed-guard-order-unshown.md), and this unit deletes that note.
+     before `denormalise_graph` (node 8 35). No row shows it. With H13's row this closes the gap in the guard's order
+     that H11's rows left, and this unit deleted the issue note that recorded it.
 2. **Files.** [tests/parity/main.cpp](../../tests/parity/main.cpp),
    [parity_verdict.h](../../tests/parity/parity_verdict.h).
    **Outside C++:** `Scripts/test_builds.py` line 100's fake output still names `awaiting`, and `Scripts/` is moving, so

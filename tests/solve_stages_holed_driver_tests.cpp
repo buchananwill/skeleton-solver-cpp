@@ -160,7 +160,7 @@ void check_layer_takes_the_rings_the_driver_read()
 }
 
 // The guard's finding on scan 2072 is there only if solve_prepared calls the guard, and `complete` is false only if it
-// is read after the push (ISSUE-holed-guard-order-unshown).
+// is read after the push.
 void check_scan_2072_is_blocked_by_the_guard_alone()
 {
     skeleton_solver::stepped_solve_outcome const outcome = solve_scan_2072();

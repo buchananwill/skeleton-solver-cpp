@@ -1,5 +1,5 @@
-// skeleton_solver_parity: every single-loop case of the corpus and the families against upstream, by bits, sound or not
-// (single-loop proof decisions 22 to 25).
+// skeleton_solver_parity: every case of the corpus and the families against upstream, by bits, sound or not
+// (single-loop proof decisions 22 to 25, holed solver proof decisions 20 and 21).
 #include "case_solve.h"
 #include "expect_read.h"
 #include "finding_lines.h"
@@ -63,10 +63,6 @@ parity_exit check_parity()
 
 case_verdict check_case(listed_case const& listed, std::string_view register_text)
 {
-    if (is_holed(listed.shape))
-    {
-        return case_verdict::awaiting;
-    }
     std::optional<std::vector<std::string>> const differences = find_case_differences(listed);
     if (!differences)
     {
@@ -106,7 +102,6 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
     switch (verdict)
     {
     case case_verdict::equal:
-    case case_verdict::awaiting:
         break;
     case case_verdict::excused:
         std::cout << "excused " << listed.id.value << ' ' << deviation << '\n';
@@ -127,11 +122,10 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
 
 void print_summary(std::vector<case_verdict> const& verdicts)
 {
-    std::ptrdiff_t const awaiting = std::ranges::count(verdicts, case_verdict::awaiting);
     std::ptrdiff_t const unread = std::ranges::count(verdicts, case_verdict::unread);
-    std::cout << "parity " << std::ssize(verdicts) - awaiting - unread << " equal "
+    std::cout << "parity " << std::ssize(verdicts) - unread << " equal "
               << std::ranges::count(verdicts, case_verdict::equal) << " excused "
-              << std::ranges::count(verdicts, case_verdict::excused) << " awaiting " << awaiting << '\n';
+              << std::ranges::count(verdicts, case_verdict::excused) << '\n';
 }
 }
 

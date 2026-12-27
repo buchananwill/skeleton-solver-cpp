@@ -14,7 +14,6 @@ enum class case_verdict {
     differs,
     unknown_mark, // a deviation on no deviation row of the difference register
     unread,
-    awaiting, // holed, which node 8 solves
 };
 
 // What a compared case comes to (single-loop proof decision 23).

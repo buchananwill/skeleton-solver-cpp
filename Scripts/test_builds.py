@@ -102,7 +102,7 @@ class FakePrograms:
         self.listing = LISTING
         self.smoke_code = 0
         self.parity_code = 0
-        self.parity_output = "parity 2 equal 2 excused 0 awaiting 1\n"
+        self.parity_output = "parity 3 equal 3 excused 0\n"
         self.frame_code = 0
         self.frame_writes_image = True
         self.frame_images = (b"png", b"png")  # what the first and the second run write
