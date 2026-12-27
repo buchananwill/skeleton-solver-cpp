@@ -470,6 +470,22 @@ it.
     sentences, their pun checks and changelog line, the exporter's corner and mitre queries) and regenerates the
     geometry vectors without the corner queries. Its export needs the Linux oracle runtime (SSC.D634), so it follows
     that unit.
+- **648. H14's revision 1, a18fafc, answers all six findings as fixed with no rebuttal, and builds in one batch with H15
+  rather than alone.** Upheld readings: a mark on a holed case fails parity even where the case is equal, as
+  `holed_mark` from `judge_listed_case` beside an unchanged `judge_case`; its two rows sit under
+  `skeleton.single_loop.parity` with the verdict rows. H15 is cut from a18fafc once the H12 and H13 batch's figures name
+  the holed reds.
+- **649. The Linux oracle runtime unit, 366a39b and f1bfa86 on `feature/oracle-linux-runtime`, goes to both reviewers,
+  and E1 is written now on `feature/node8-e1` cut from f1bfa86.** Receipt 1f86160fca45.
+  - Upheld readings: the pinned tree is a local clone of upstream under `build/oracle-upstream`, not `git archive`, as
+    the exporter reads upstream through git; `check` sets aside line 3 of an index alone when it is the runtime line;
+    the C++ readers' samples keep `win32` as a plain word.
+  - The tooling flake `test_a_killed_provision_leaves_no_micromamba_running_in_the_toolchain` (micromamba outliving a 20
+    s window under load) is noted, not fixed: its code is unchanged by this unit.
+  - CLAUDE.md's `provision` and `oracle` rows and `linux-workspace-decisions.md` need the runtime's lock, root and
+    clone: the lead drafts those when the unit merges.
+  - E1 (node8-solver-units.md's exporter work) follows the comparison, as SSC.D567 set. E2, the run and its data, needs
+    the user's agreement on the data's size (proof 6, SSC.D535) and T1, which is merged.
 
 ## Findings
 
@@ -503,3 +519,10 @@ it.
   algorithm-complex-cases.ts at its checkout, 2026-12-27) The port keeps upstream's guard and corrects the comment, and
   H12's row `layer.split_meeting_a_third_front_on_one_ring_is_resolved` holds it. It goes into the write-up for upstream
   beside the porch's (SSC.D602).
+- **F203. An oracle export on Linux, with the provisioned Node 24.6.0 repack and TypeScript 5.9.3, equals the committed
+  `tests/oracle` in all 4,051 files apart from the runtime line, so SSC.D528's condition is met and SSC.D633's repack
+  behaves as the pin.** (the oracle runtime implementer's measurement on the Linux workspace, logs at
+  Saved/worktrees/oracle-linux-runtime/Saved/oracle-check-linux.log, 2026-12-27) Measured first with a scratch
+  `tools/oracle` relaxed on the platform alone (`diff -rq` exit 0; forward, reverse and `--jitless` determinism passed;
+  1,071 cases proved), then by `dev.py oracle check` on f1bfa86 (self-tests 192 of 192, `oracle: PASS`). Upstream's
+  checkout stayed at 6ae0121, clean, with no worktree added.
