@@ -645,6 +645,15 @@ it.
   rebasing onto it by merge.** No C++ changed, so no preset is built. The implementer's own `oracle check` passed at
   b00b252 (192 of 192 self-tests, 1,071 cases) and stands as the unit's oracle evidence. The lock lost its integrity
   column, so `provision` rebuilt the runtime once; the toolchain stayed current. Receipt 1f86160fca45.
+- **666. The W3 exemption of SSC.D664 is made exact by a private solver change, not inferred by the test: the step
+  observer learns which input each failure came from.** H15's reviser found that the step reports bare failure kinds, so
+  the refused input cannot be picked out from the report, and a test-side attribution would rest on an assumption (a
+  successful input always retires a member) that could hide exactly the lost bisector SSC.D664 exists to catch.
+  - The change is additive and private: `step_output`'s upstream-mirroring `failures` stays as it is, and the observer
+    also receives, per failure, the input it came from, in `solver/src/step_driver.{h,cpp}`. No public header and no
+    output bit changes.
+  - It lifts H15's "no solver file changes" for that alone, and the revision goes to both reviewers, who check the bits
+    are untouched.
 
 ## Findings
 
