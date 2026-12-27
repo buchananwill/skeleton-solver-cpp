@@ -418,6 +418,8 @@ For the lead:
   Infinity. No test pins it. Whether a solve can reach it is unchecked and is to be settled when its callers, unit 7
   onward, are written; until then it is a suspected oracle defect under CT.R12, not a known one.
   - **AMENDED by decision SSC.D619:** A probe before node 10's G4 settles whether a solve reaches it.
+  - **AMENDED by finding SSC.F207:** the probe shows no solve can reach the comparison with an infinite operand; G4
+    needs nothing for it
 - **F127. Judging reflexness by the cross product when parent weights differ changes no final graph in the 1,071-case
   corpus and one in the 136-case solve set.** (a measurement delegate, 2026-12-21, on an instrumented scratch copy of
   upstream 206b78d) The changed case is weighted_rosters broken_polygon: its topology changes, it stays complete and its

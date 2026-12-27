@@ -828,6 +828,9 @@ it.
     `tests/oracle`'s indexes.
   - These drafts are yielding to node 8's last sweep: no node 10 build runs before node 8 closes. G12 and G13 are
     written after the porch correction's excusals are known.
+- **684. G4, node times, is dispatched on `feature/node10-g4` cut from the arc at 107113a, SSC.F207 having settled the
+  probe SSC.D619 placed before it: G4 adds nothing for SSC.F126.** It is written alongside G6 and G7 and yields to node
+  8's last sweep as they do (SSC.D683); it uses no word that SSC.D682 renames.
 
 ## Findings
 
@@ -895,3 +898,16 @@ it.
     and the 357 holed, and no holed case differs (proof 21). The one excusal is still `sort_regular_27 diff_67`.
   - Parity does not run on `linux_clang_sanitised` (SSC.D651), and no sanitizer report appears on that preset's suites.
   - The last batch's red, `split_across_rings_joins_them`, passes; no known red was cured or lost.
+- **F207. No solve reaches `arrivalsShareMoment` with an infinite operand, and none can: the comparison sees only
+  `layerWindow`'s output, which keeps every non-finite arrival out, in upstream and in the C++ alike.** (the SSC.F126
+  probe, an instrumented upstream at 6ae0121 over the 1,071 corpus cases and 136 families, and a reading of the C++,
+  2026-12-27; logs in the scratchpad's f126-probe/)
+  - Over 1,207 solves, 357 holed, its 37,496 calls had no non-finite operand. `compareArrivals` met one infinite operand
+    1,758 times in 46 cases, all from `collideEdges`' out-of-bounds check against a +Inf `maxOffset` bound born of a
+    bisector parallel to a wall; each returns "earlier", so nothing is wrongly culled, and the C++
+    (`mark_out_of_bounds`, `settle_max_offset`) matches.
+  - The window guard: a finite best then ±Inf stops the window; a +Inf, -Inf or NaN first event compares NaN against
+    itself and yields an empty window. So a layer whose earliest event is non-finite comes back empty rather than
+    failing; no input reaches that, and overflow of `d·w` with finite operands was not proven impossible.
+  - Node 10's G4 needs nothing for SSC.F126: it is a property of the function no solve can exercise, with no wrong
+    output to test.
