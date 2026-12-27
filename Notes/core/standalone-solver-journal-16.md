@@ -564,6 +564,15 @@ it.
   - The stack: `feature/node8-h13` with the repair, merged into `feature/node8-h14`, then `feature/parity-speed`, then
     H15 cut from its head. One verifier then runs `verify` on the top, and `verify all` only if a unit of it changes
     what CLAUDE.md names (SSC.F204). The arc branch takes the stack only on that sweep's pass.
+- **658. The batch's red was the row, not the solver: 434014d corrects `split_across_rings_joins_them` to upstream's
+  births (edge 16's parents 0 and 6, edge 17's 7 and 0) and node 8's exact bits, and merges into `feature/node8-h14` at
+  916b1aa; H15 is cut from there.** Upstream's `stepAlgorithm` on the row's exact state, run from a scratch copy
+  byte-identical to 6ae0121, gives those values, and the C++ already did; the filtered
+  `test linux_gcc skeleton.solve_stages.layer` passes 22 of 22. No solver line changed, so the repair goes straight to
+  the batch's sweep. Receipt 1f86160fca45.
+  - H15 is written now on `feature/node8-h15`. Its expected figures from proof 10 and 11 are inferences, and its reds
+    are settled by the sweep, not guessed; the 43rd cell gets its own note and red (SSC.D618), and the two promised
+    notes of proof 11 (SSC.D328) are drafted with it for the lead to see before the build, as H15's dependency says.
 
 ## Findings
 
