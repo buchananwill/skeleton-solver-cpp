@@ -12,8 +12,10 @@ part_of: [standalone-solver-roadmap.md]
 This spec traverses node 10, Offsets and faces, of the [roadmap](./standalone-solver-roadmap.md), under the
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It builds Geometry's first layer over a solve's
 result: the time of every node, the offset wavefront at a time with its rings, unclosed chains and degenerate cycles,
-the strips of a block with their grouping and merging, and three measures. Upstream's corner correction is not this
-node's: it moves to Parcels, node 15, whose own design decides corner handling, if any (SSC.D645). Its component spec,
+the strips of a region with their grouping and merging, and three measures. Upstream's corner correction is not this
+node's: it moves to Parcels, node 15, whose own design decides corner handling, if any (SSC.D645). Its names are
+geometric, of walls, faces, strips, runs, groups and depths, and none couples the problem to streets; decision 1 keeps
+upstream's names beside the ones that differ (SSC.D682). Its component spec,
 [geometry proof](./offsets-faces-proof-decisions.md) ("geometry proof n"), fixes the oracle data and tests that make the
 exit measurable: "the layer's invariants hold over the corpus, and its values match upstream bit for bit, as recursion
 needs". Each fixes declarations (§1) and behaviour (§2), without function bodies.
@@ -34,7 +36,7 @@ solver/include/skeleton_solver/   geometry_error.h, offset_projection.h, strip.h
                                   node_offsets.h, offset_wavefront.h, strip_decomposition.h, geometry_measures.h:
                                   the functions, each with its own .cpp
 solver/src/                       direction_angle, geometry_environment, geometry_checks, geometry_error_text,
-                                  node_times, skeleton_faces, face_clipping, tile_union, street_runs: each {h,cpp};
+                                  node_times, skeleton_faces, face_clipping, tile_union, wall_runs: each {h,cpp};
                                   index_checks, vector_finiteness: each {h,cpp}, in core;
                                   geometry_fusion_probe.h; unsupported_environment_sentence.h, shared with core;
                                   tolerance_constants.h gains pi
@@ -92,31 +94,32 @@ struct offset_projection
 };
 ```
 
-`solver/include/skeleton_solver/strip.h` — `Strip`
+`solver/include/skeleton_solver/strip.h` — `Strip`, its `frontage` named `wall_path` (amended by SSC.D682)
 
 ```cpp
 using strip_boundary = strong_value<struct strip_boundary_tag, std::vector<vector2>>;  // clockwise; empty: no area
-using strip_frontage = strong_value<struct strip_frontage_tag, std::vector<vector2>>;
+using strip_wall_path = strong_value<struct strip_wall_path_tag, std::vector<vector2>>; // the walls' polyline
 struct strip
 {
     std::vector<exterior_id> supporting_walls;    // in boundary order
     std::vector<double> supporting_weights;       // the graph's exterior weight of each, copied
     strip_boundary boundary;
     std::vector<std::vector<vector2>> holes;      // counter-clockwise
-    strip_frontage frontage;
+    strip_wall_path wall_path;
 };
 ```
 
-`solver/include/skeleton_solver/strip_options.h` — `StripOptions` without its corner policy (amended by SSC.D645)
+`solver/include/skeleton_solver/strip_options.h` — `StripOptions` without its corner policy (amended by SSC.D645), its
+`sameLogicalStreet` named `same_run` (amended by SSC.D682)
 
 ```cpp
 using min_edge_length = strong_value<struct min_edge_length_tag, double>;
-using same_street_predicate = std::function<bool(exterior_id, exterior_id)>;      // empty: never merge
+using same_run_predicate = std::function<bool(exterior_id, exterior_id)>;         // empty: never merge
 struct strip_options
 {
     offset_time depth;
     std::optional<skeleton_solver::min_edge_length> min_edge_length;
-    same_street_predicate same_logical_street;
+    same_run_predicate same_run;
 };
 ```
 
@@ -124,7 +127,7 @@ Upstream's `mitreTolerance` and `classifyCorner`, with `CornerContext` and `Corn
 corner correction is withdrawn from this node (decisions 38 to 41, SSC.D645). `corner_assignment`, `strip_index`,
 `frontage_length`, `corner_side`, `previous_side`, `next_side`, `corner_context`, `mitre_tolerance` and
 `corner_classifier` go with it, and `wall_length` and `interior_angle`, which no public declaration now uses, move to
-`street_runs.h` in `skeleton_solver::detail`.
+`wall_runs.h` in `skeleton_solver::detail` (amended by SSC.D682).
 
 The function headers
 
@@ -185,15 +188,15 @@ struct crossing_cache { offset_time depth; std::map<std::pair<int, int>, vector2
 [[nodiscard]] std::vector<vector2> drop_repeated_vertices(std::span<vector2 const> ring);
 // tile_union.h: unionOfTiles and stitchContours
 [[nodiscard]] std::vector<std::vector<vector2>> unite_tiles(std::span<std::vector<vector2> const> tiles);
-// street_runs.h: groupIntoRuns, mergeShortRuns, interiorAngleAt, exteriorEdgeLength
-using street_run = std::vector<exterior_id>;
+// wall_runs.h: groupIntoRuns, mergeShortRuns, interiorAngleAt, exteriorEdgeLength
+using wall_run = std::vector<exterior_id>;
 using incoming_wall = strong_value<struct incoming_wall_tag, exterior_id>;
 using outgoing_wall = strong_value<struct outgoing_wall_tag, exterior_id>;
 using wall_length = strong_value<struct wall_length_tag, double>;
 using interior_angle = strong_value<struct interior_angle_tag, double>;  // radians, in (0, 2 pi]
-[[nodiscard]] std::vector<street_run> group_runs(graph const& solved, same_street_predicate const& same_street);
-[[nodiscard]] std::vector<street_run> merge_short_runs(graph const& solved, std::vector<street_run> runs,
-                                                       skeleton_solver::min_edge_length floor);
+[[nodiscard]] std::vector<wall_run> group_runs(graph const& solved, same_run_predicate const& same_run);
+[[nodiscard]] std::vector<wall_run> merge_short_runs(graph const& solved, std::vector<wall_run> runs,
+                                                     skeleton_solver::min_edge_length floor);
 [[nodiscard]] interior_angle compute_interior_angle(graph const& solved, incoming_wall incoming,
                                                     outgoing_wall outgoing);
 [[nodiscard]] wall_length compute_wall_length(graph const& solved, exterior_id wall);
@@ -224,6 +227,15 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 
    (amended by SSC.D645)
 
+   Where this node's name for a ported part differs from upstream's street vocabulary, the name is geometric and
+   upstream's stays beside it, so the port is traceable (amended by SSC.D682):
+
+   | Upstream | Here |
+   |---|---|
+   | `Strip.frontage`, "the street-facing polyline" | `strip::wall_path`, of type `strip_wall_path`: the polyline of the strip's supporting walls |
+   | `StripOptions.sameLogicalStreet`, of type `SameLogicalStreetPredicate` (upstream's recursion names it) | `strip_options::same_run`, of type `same_run_predicate`: whether two adjacent walls are in one run |
+   | `groupIntoRuns` and `mergeShortRuns` with their loop helpers, `interiorAngleAt` and `exteriorEdgeLength`, whose runs upstream calls "logical streets" | `wall_runs.{h,cpp}`, its runs of type `wall_run` |
+
 2. **Geometry is a second static target, `skeleton_solver_geometry` aliased `skeleton_solver::geometry`, linking core
    publicly**, its sources in `solver/src` beside core's so that one include path still builds `solver/` as plain
    sources (scope 45), and nothing in core includes, links or names it (scope §1). Its names live in `skeleton_solver`
@@ -241,8 +253,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
    beside its vertices, as each upstream segment is that wall and two of the ring's own vertices; the projection does
    not echo the offset; and the node-offset table is indexed by node id (§5 question 5).
 7. **The pun check covers every struct and parameter list of §1** (scope 68, CPS.R70), with one exemption:
-   `same_street_predicate`'s two `exterior_id`s are the two operands of one relation, as upstream's `(edgeIdA, edgeIdB)`
-   are.
+   `same_run_predicate`'s two `exterior_id`s are the two operands of one relation, as upstream's `(edgeIdA, edgeIdB)`
+   are (amended by SSC.D682).
 
 ### Preconditions and errors
 
@@ -353,8 +365,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 35. **A strip takes its run's clipped faces of three or more vertices; a run of one wall keeps that face as it is, and a
     longer run unites its faces**; the contours of negative `compute_signed_area` are outer and of positive area holes,
     zero being neither; the outer are sorted by `sort_stably` on area, most negative first, and the first is the
-    boundary or none. Its weights are copied from the graph, and its frontage is the first wall's source then each
-    wall's target.
+    boundary or none. Its weights are copied from the graph, and its wall path, upstream's `frontage`, is the first
+    wall's source then each wall's target (amended by SSC.D682).
 36. **Tiles unite by cancelling opposite directed segments** (DIFF-53, DIFF-55): a position's key holds each coordinate
     with -0 as +0 and every NaN as one; a key's point is the last one written under it; a segment cancels one reverse
     already counted, else counts once; keys keep their first insertion even when counted down to zero and back.
@@ -365,23 +377,24 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 
 ### Corner correction, withdrawn, and the callback
 
-Decisions 38 to 41 are withdrawn by SSC.D645: the corner correction moves to Parcels, node 15, because a street-length
-rule is land-use policy, which scope 7 places in Parcels so that a host not wanting it does not link it. Geometry offers
+Decisions 38 to 41 are withdrawn by SSC.D645: the corner correction moves to Parcels, node 15, because a corner rule
+by wall-path length is land-use policy, which scope 7 places in Parcels so that a host not wanting it does not link it. Geometry offers
 no corner policy before then, its strips are the clipped faces grouped and merged (35), and no register row is needed
 for what the library does not offer. Node 11 passes no corner policy (recursive subdivision, §3). Their numbers stay for
-citation; what each fixed is recorded below and binds nothing.
+citation; what each fixed is recorded below, in the names of SSC.D682, and binds nothing.
 
 38. **Withdrawn (SSC.D645).** It fixed the classifier: the caller's, else upstream's mitre classifier when a tolerance
     was given, else no correction.
-39. **Withdrawn (SSC.D645).** It fixed the corners' order: per loop between consecutive strips, with frontages measured
-    once before the first corner.
-40. **Withdrawn (SSC.D645).** It fixed the least frontage: the minimum edge length when present and above zero, else
-    the boundary scale times 1e-9.
+39. **Withdrawn (SSC.D645).** It fixed the corners' order: per loop between consecutive strips, with wall-path lengths
+    measured once before the first corner.
+40. **Withdrawn (SSC.D645).** It fixed the least wall-path length: the minimum edge length when present and above zero,
+    else the boundary scale times 1e-9.
 41. **Withdrawn (SSC.D645).** It fixed a transfer as upstream's `transferCorner`, step for step, with DIFF-60's
     crossing test.
-42. **The street predicate is called in upstream's order and number, with upstream's arguments, and nothing else of the
-    caller's is called**; the library holds no state across a call, so a predicate that throws, with exceptions on,
-    leaves nothing behind (scope 15). It is the one callback, as the classifier is withdrawn (amended by SSC.D645).
+42. **The same-run predicate is called in upstream's order and number, with upstream's arguments, and nothing else of
+    the caller's is called**; the library holds no state across a call, so a predicate that throws, with exceptions on,
+    leaves nothing behind (scope 15). It is the one callback, as the classifier is withdrawn (amended by SSC.D645,
+    SSC.D682).
 
 ### Numbers and order
 
@@ -394,8 +407,9 @@ citation; what each fixed is recorded below and binds nothing.
     floating-point contraction off, and its notice is Sun Microsystems' 1993 notice with V8's BSD 3-clause text
     (amended by SSC.D268).
 45. **Each tolerance keeps upstream's value, space and name** (DIFF-17): `clip_depth_epsilon` is 1e-9, absolute as
-    upstream states, declared in the one source that reads it. The corner correction's `frontage_scale_fraction`,
-    `cut_fraction_epsilon` and `segment_cross_sine_epsilon` are withdrawn with it (amended by SSC.D645).
+    upstream states, declared in the one source that reads it. The corner correction's three tolerances, upstream's
+    `FRONTAGE_SCALE_FRACTION` and the cut-fraction and segment-cross-sine epsilons, are withdrawn with it and named
+    nowhere here (amended by SSC.D645, SSC.D682).
 46. **No order that reaches output comes from a container's own, and no standard algorithm or container compares a
     double** (scope 32, foundation 9, node 7 46, 47): maps are keyed by ids or by keys of bit patterns, walked in
     insertion order, and every sort is `sort_stably` (scope 31, DIFF-67).
@@ -430,9 +444,9 @@ citation; what each fixed is recorded below and binds nothing.
     CPS.R71): `strip_area`, `ring_area` and `boundary_scale`; `direction_angle`, in radians over [-pi, pi], the range
     `Math.atan2` returns; and `interior_angle`, in radians over (0, 2 pi]. The two angles are two roles with two
     ranges, and each role wraps the double directly, never another role (SSC.D48). `compute_wall_length` returns a
-    `wall_length` by the same rule. `interior_angle` and `wall_length` are `street_runs`' own, in
+    `wall_length` by the same rule. `interior_angle` and `wall_length` are `wall_runs`' own, in
     `skeleton_solver::detail`, as no public declaration uses them once the corner context is withdrawn (amended by
-    SSC.D645).
+    SSC.D645, SSC.D682).
 52. **Every function of §1 that returns or takes one of these quantities uses its type, and its body works on raw
     doubles inside its own source and wraps only at its boundary**, because `strong_value` has no arithmetic and no
     ordering (CPS.R71, SSC.D48): `compute_direction_angle` wraps `atan2`'s double once, on return, and
@@ -440,9 +454,9 @@ citation; what each fixed is recorded below and binds nothing.
 53. **Arithmetic and comparison over these quantities read `.value` inside the one probed source that owns the
     operation, never an operator on the strong type** (CPS.R70, CPS.R71): `skeleton_faces` owns a face walk's turn,
     `2 * pi` added to a direction-angle difference, and the sort of a node's neighbours on angle (decisions 27, 28);
-    `street_runs` owns an interior angle's difference, the bend `fabs(angle - pi)` and the summed run lengths
+    `wall_runs` owns an interior angle's difference, the bend `fabs(angle - pi)` and the summed run lengths
     (decisions 33, 34); and `tile_union` owns the stitch's angle deltas (decision 37). `corner_transfer`'s mitre
-    classifier and least frontage are withdrawn with decisions 38 to 41 (amended by SSC.D645). The tiling check sums
+    classifier and least wall-path length are withdrawn with decisions 38 to 41 (amended by SSC.D645, SSC.D682). The tiling check sums
     areas it computes itself, as raw doubles in the test (geometry proof 11), and the `measures` rows compare a result's
     `.value`. Whether a quantity may opt in to arithmetic or ordering is §5 question 7.
 
@@ -454,7 +468,7 @@ citation; what each fixed is recorded below and binds nothing.
 - Recursion's merge predicate, clamps and trees: node 11.
 - The tree consumers and `requireSingleLoopResult` (DIFF-11): out of the first release.
 - A strip's weights checked when built by hand (DIFF-19): node 15, the reader of strips.
-- The corner correction, upstream's β-strip rule by street length, with its mitre tolerance and classifier: Parcels,
+- The corner correction, upstream's β-strip rule by wall-path length, with its mitre tolerance and classifier: Parcels,
   node 15, whose own design decides corner handling, if any (SSC.D645).
 
 ## 4. Retirement

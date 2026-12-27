@@ -30,6 +30,12 @@ G8 owns `interior_angle` and `wall_length`. What G1, G3 and the data already mer
 [What the merged units carry of the corner correction](#what-the-merged-units-carry-of-the-corner-correction), for a unit
 of the lead's that removes it.
 
+**Node 10's names are geometric (SSC.D682).** G8 is `wall_runs`, and the public `same_run_predicate`, `same_run`,
+`strip_wall_path` and `wall_path` replace the merged `same_street_predicate`, `same_logical_street`, `strip_frontage`
+and `frontage`. The merged code and data the renames reach are listed under
+[What the merged units carry of the street names](#what-the-merged-units-carry-of-the-street-names), and G0 renames
+them.
+
 - G1 creates the `skeleton_solver_geometry` target and the suite. Every other unit adds its sources to that target.
 - G2 is the longest-lead piece and the riskiest for bits. It is a self-contained port of V8's `ieee754::atan2` and
   `atan`. Its source, header and notice can be written now. Its edits to the shared lists follow G1's committed draft,
@@ -49,7 +55,7 @@ and that list is the only constraint.
 | G5 | Offset projection | 5, 6, 12, 20–26 | G1, G4 | G6–G8 |
 | G6 | Faces | 16, 27, 28, 53 (turns) | G1, G2 | G3, G5, G7, G8 |
 | G7 | Clip and tile union | 29–31, 36, 37, 53 (stitch) | G1, G2 | G3, G5, G6, G8 |
-| G8 | Street runs | 32–34, 51 (`interior_angle`, `wall_length`), 53 (angle, bend, lengths) | G1, G2, G3 | G5–G7 |
+| G8 | Wall runs | 32–34, 51 (`interior_angle`, `wall_length`), 53 (angle, bend, lengths) | G1, G2, G3 | G5–G7 |
 | G9 | Corner correction: withdrawn (SSC.D645) | none | none | none |
 | G10 | `compute_strips` | 9, 13, 15, 35, 42, 46 | G4, G6, G7, G8 | G11 |
 | G11 | Geometry reader, digest and comparison (proof) | proof §1, 4, 8 | G1, G3, G4, G5; the data's format writer | G6–G10 |
@@ -90,7 +96,7 @@ include them.
 arithmetic):
 
 - **With a probe (nine):** `direction_angle` (G2), `geometry_measures` (G3), `node_times` (G4), `offset_wavefront` (G5),
-  `skeleton_faces` (G6), `face_clipping` and `tile_union` (G7), `street_runs` (G8) and `strip_decomposition` (G10).
+  `skeleton_faces` (G6), `face_clipping` and `tile_union` (G7), `wall_runs` (G8) and `strip_decomposition` (G10).
   The last has a probe because its outer-contour sort subtracts signed areas. `corner_transfer` (G9) is withdrawn
   (SSC.D645).
 - **Without one:** `geometry_environment` and `geometry_checks` (G1) compare or call only. `node_offsets.cpp` (G4) only
@@ -238,7 +244,7 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
 
 1. **Delivers** the type-only public `strip.h` and `strip_options.h`, and the public `geometry_measures.{h,cpp}`:
    `compute_strip_area`, `compute_ring_area` and `compute_boundary_scale` (CAP-18, DIFF-14, spec §5 Q4).
-   - Decisions: 7 (the pun checks of `strip` and `strip_options`, with `same_street_predicate`'s one exemption, checked
+   - Decisions: 7 (the pun checks of `strip` and `strip_options`, with `same_run_predicate`'s one exemption, checked
      through a concrete instantiation per SSC.D231 Q4), 43, 51 and 52. As merged it also checks `corner_side`,
      `corner_context` and `corner_classifier`, which SSC.D645 withdraws.
    - Upstream: `Strip`, `StripOptions` without its corner policy, and `exteriorScale`. `CornerContext` and
@@ -262,12 +268,12 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
 7. **Typed quantities (delicate):**
    - As merged, `strip_options.h` carries the corner policy and its types, which SSC.D645 withdraws: see
      [What the merged units carry of the corner correction](#what-the-merged-units-carry-of-the-corner-correction).
-     After their removal `strip_options.h` holds `min_edge_length`, `same_street_predicate` and `strip_options`, and
-     `wall_length` and `interior_angle` move to G8's private `street_runs.h`.
+     After their removal `strip_options.h` holds `min_edge_length`, `same_run_predicate` and `strip_options`, and
+     `wall_length` and `interior_angle` move to G8's private `wall_runs.h`.
    - A member that shares its type's name needs the qualified spelling of §1, not as a style. Unqualified, such a member
      is ill-formed under GCC ("changes meaning"). The one left is
      `std::optional<skeleton_solver::min_edge_length> min_edge_length`.
-   - `strip_boundary` and `strip_frontage` wrap the vectors, so every later reader writes `.value`.
+   - `strip_boundary` and `strip_wall_path` wrap the vectors, so every later reader writes `.value`.
    - `compute_strip_area` subtracts as doubles and wraps the difference once (geometry 52).
 8. **Questions:** none.
 
@@ -404,21 +410,21 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
    `.value <= depth.value + clip_depth_epsilon`. The stitch's delta loops run at most once each way.
 8. **Questions:** none.
 
-## Unit G8: Street runs
+## Unit G8: Wall runs
 
-1. **Delivers** `street_runs.{h,cpp}`: `group_runs`, `merge_short_runs`, `compute_interior_angle` and
+1. **Delivers** `wall_runs.{h,cpp}`: `group_runs`, `merge_short_runs`, `compute_interior_angle` and
    `compute_wall_length`.
    - Upstream: `groupIntoRuns`, `groupLoopIntoRuns`, `mergeShortRuns`, `mergeShortRunsOfLoop`, `interiorAngleAt`,
      `exteriorEdgeLength` and `exteriorEdgeEnd`.
    - Decisions: 32, 33, 34 with its worked example, 42 for the predicate, 51 (`interior_angle` and `wall_length`,
-     declared in `street_runs.h` in `skeleton_solver::detail`, amended by SSC.D645) and 53.
-2. **Files.** New in `solver/src/`: `street_runs.{h,cpp}`. New `tests/geometry_run_tests.cpp`. Edits to the shared
+     declared in `wall_runs.h` in `skeleton_solver::detail`, amended by SSC.D645) and 53.
+2. **Files.** New in `solver/src/`: `wall_runs.{h,cpp}`. New `tests/geometry_run_tests.cpp`. Edits to the shared
    lists and the private pun checks (`compute_interior_angle`'s parameter list).
 3. **Uses**
    - Node 7 unit 1 (merged): `find_loop` and `get_adjacent_exterior_edge`, from
      [exterior_graph.h](../../solver/src/exterior_graph.h).
    - G2: `compute_direction_angle`.
-   - G3: `same_street_predicate` and `min_edge_length`.
+   - G3: `same_run_predicate` and `min_edge_length`.
    - Node 5: `compute_hypotenuse_slow` and `std::fabs`.
 4. **Depends on** G1, G2 and G3. **Can be written alongside** G5 to G7.
 5. **Stage rows** (`runs`):
@@ -452,7 +458,7 @@ its number so that no citation moves.
      no exterior edge giving no strip, then loop tiling.
    - Then it traces and clips every face, groups and merges the runs, and assembles each strip (35): faces of three or
      more vertices; one face kept, or several united; outer and hole contours by `compute_signed_area`; the outer
-     contours sorted most negative first; the weights copied; the frontage.
+     contours sorted most negative first; the weights copied; the wall path.
    - No corner correction follows (SSC.D645).
    - Decisions: 9, 13, 15 (a face point without a time reads +0), 35, 42 end to end, and 46.
 2. **Files.** New in `solver/include/skeleton_solver/`: `strip_decomposition.h`. New in `solver/src/`:
@@ -473,7 +479,7 @@ its number so that no citation moves.
    - the minimum edge length bounds of 13: zero merging nothing, and -1, NaN and +infinity refused;
    - a zero-area contour being neither outer nor hole;
    - an empty boundary at depth 0;
-   - at depth 1, one strip per wall with its frontage on the square (proof 11's fraction-1 invariant by hand);
+   - at depth 1, one strip per wall with its wall path on the square (proof 11's fraction-1 invariant by hand);
    - the predicate's order and number end to end (42).
    - **Proof rows checkable at merge:** `malformed.*` complete for all four entries.
 6. **Fusion probe:** yes (the area sort).
@@ -534,7 +540,7 @@ unit of the lead's. Line numbers are at `0dec350`.
 - **G3, the public types.** [strip_options.h](../../solver/include/skeleton_solver/strip_options.h) lines 14 to 39, 42,
   44, 45, 51 and 53: `corner_assignment`, `strip_index`, `frontage_length`, `corner_side`, `previous_side`,
   `next_side`, `corner_context`, `mitre_tolerance`, `corner_classifier` and the members `mitre_tolerance` and
-  `classify_corner`. `wall_length` (line 18) and `interior_angle` (line 30) move to G8's `street_runs.h`, and
+  `classify_corner`. `wall_length` (line 18) and `interior_angle` (line 30) move to G8's `wall_runs.h`, and
   `<vector>` and `vector2.h` may then be unused there.
 - **G3, the pun checks.** [public_types_pun_checks.cpp](../../tests/public_types_pun_checks.cpp) lines 56 and 57
   (`corner_side`, `corner_context`), 58 and 59 (`strip_options` loses two members) and 89 (`corner_classifier`'s
@@ -553,6 +559,42 @@ unit of the lead's. Line numbers are at `0dec350`.
   `strips ... corner` queries and `corner` records; the corner-policy refusal queries of `single`'s first clean case go
   too. `tests/oracle/numeric/direction_angle/sites.vectors` is gathered over the queries, so a fresh export may drop the
   sites only the corner correction reached. The digest-form sweep carries no corner query.
+
+## What the merged units carry of the street names
+
+SSC.D682 renames, in node 10's public types and data, the names that coupled the problem to streets: geometry §1 and
+decision 1's second table give each new name beside upstream's, and proof §1 the data's words. These merged parts carry
+the old names, and G0 renames them, since it already rewrites `strip_options.h`, the pun checks and the exporter and
+regenerates the geometry data. Line numbers are at `4896107`.
+
+- **G3, the public types.** [strip.h](../../solver/include/skeleton_solver/strip.h) lines 12 and 20: `strip_frontage`
+  becomes `strip_wall_path`, with its tag, and the member `frontage` becomes `wall_path`.
+  [strip_options.h](../../solver/include/skeleton_solver/strip_options.h) lines 43 and 52: `same_street_predicate`
+  becomes `same_run_predicate`, and the member `same_logical_street` becomes `same_run`. Lines 17 and 23,
+  `frontage_length` and `corner_side::frontage`, go with the corner types already listed.
+- **G3, the pun checks.** [public_types_pun_checks.cpp](../../tests/public_types_pun_checks.cpp) line 55 (`strip`'s
+  `frontage`), line 59 (`strip_options`' `same_logical_street`), and lines 90 and 92 (the exemption's comment and
+  `same_street_predicate`). Line 56 goes with `corner_side`.
+- **G3, the measure rows.** [geometry_measure_tests.cpp](../../tests/geometry_measure_tests.cpp) line 183 builds a strip
+  with `.frontage = skeleton_solver::strip_frontage{}`.
+- **G3, the changelog.** [CHANGELOG.md](../../solver/CHANGELOG.md) names neither old word, and its geometry line needs no
+  change for the renames.
+- **The data's exporter.** The format words `strip_frontage` and `street_calls` become `strip_wall_path` and
+  `same_run_calls`: in `tools/oracle/geometry_format.mjs` lines 6, 47, 54 and 91, `geometry_read.mjs` lines 50 and 54,
+  and `oracle_geometry.test.mjs` lines 55, 71 and 355. The exporter's own names follow them: the `frontage` field that
+  `neutralStrip` writes in `geometry_record.mjs` line 47 and `geometry_read.mjs` line 51 reads; `streetCalls`, `onStreetCall` and
+  `expectedStreetCalls` in `geometry_record.mjs` lines 7, 89, 94, 98, 100, 141 and 146, `geometry_read.mjs` lines 54,
+  122, 124 and 126, `geometry_queries.mjs` lines 30, 32, 46 and 59, `geometry_checks.mjs` line 36 and
+  `geometry_format.mjs` line 88. Upstream's own `sameLogicalStreet`, which `geometry_queries.mjs` line 45 and
+  `oracle_geometry.test.mjs` line 298 call, and upstream's `frontage` that `geometry_record.mjs` line 42 reads, keep
+  upstream's spelling. The `previousFrontage` and `nextFrontage` fields and `expectedCorner`'s frontage measures in
+  `geometry_record.mjs` lines 54 and 55, `geometry_read.mjs` lines 61 and 62, `geometry_format.mjs` lines 57 and 61 and
+  `geometry_checks.mjs` lines 60 to 88 go with the corner records already listed.
+- **The data.** All 95 `.geometry` files under `tests/oracle/geometry/` (59 `single`, 10 `weighted`, 21 `holed`, 5
+  `exhibits`) hold `strip_frontage` and `street_calls` records, and the regenerated export writes the new words. A
+  strips digest hashes its records' text with their words (proof 4), so every digest-form strips answer changes with
+  `strip_wall_path`, while `same_run_calls` stays outside the digest; the values are unchanged. G11's reader and digest
+  (proof §1's `same_run_call` and `same_run_calls`) are written with the new words.
 
 ## Shared files and in-flight collisions
 
