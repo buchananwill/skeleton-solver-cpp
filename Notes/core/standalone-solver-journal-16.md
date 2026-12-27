@@ -842,6 +842,10 @@ it.
     it with them was the spec amendment's error, found by the names editor. G0 moves it rather than deleting it.
   - G0 also carries the renames in merged code and data the amendment lists, `tests/geometry_measure_tests.cpp` among
     them, and every geometry digest changes with the record words; G11 is written with the new words.
+- **686. G8 is written to the roster, with `group_runs` taking `same_run_predicate`, and so depends on G0: it builds
+  only once G0 has merged into its branch.** (b), spelling the `std::function` in `wall_runs.h`, would depart from the
+  approved declaration to dodge an order of merges; G0 comes straight after node 8's merge, so the wait is short. The
+  private `wall_length` and `interior_angle` of `wall_runs.h` stand beside the public ones until G0 deletes those.
 
 ## Findings
 
