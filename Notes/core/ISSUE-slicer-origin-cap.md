@@ -10,7 +10,10 @@ date: 2026-12-17
 
 The parcel slicer samples its frontage origins in a loop bounded at 512 iterations. On a longer frontage the loop ends
 without a word, and everything past the last origin becomes one parcel, far wider than the maximum width. Recorded
-under the [reference retirement spec](./reference-retirement-decisions.md), decision 21. **Node 15 ports it.**
+under the [reference retirement spec](./reference-retirement-decisions.md), decision 21. It is upstream's defect:
+**node 15 no longer ports `sliceStrip`**, and its slicing is an original design from the user's framing (SSC.D645).
+Node 15's spec rules what becomes of this note; until then its correct result stands as a requirement on that design,
+and its exhibit as a test of it.
 
 ## Exhibit
 
