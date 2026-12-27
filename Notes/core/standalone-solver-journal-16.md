@@ -400,6 +400,27 @@ it.
     §5 item 24). README's status keeps "Holes are not yet solved" until node 8 closes.
   - The 357 holed invariants rows now run real solves; their outcome is H13's build risk, and no red is guessed for
     them.
+- **641. H12's revision 1, cf6725b, answers all 13 findings as fixed with no rebuttal, and H12 and H13 build as one
+  batch on H13's revised head rather than one at a time.** Receipt 1f86160fca45 matches and the tree is clean.
+  - The batch: once H13's reviews return, the lead merges `feature/node8-h12` at cf6725b into `feature/node8-h13`, and
+    H13's reviser adopts `has_several_rings` at `step_driver.cpp` with its own findings. One verifier then runs `check`
+    and `verify all` on that head, as node 8's first wave did (SSC.D553), since H12 adds a source to the shared lists.
+  - The merge waits for H13's reviewers, who read `feature/node8-h13`'s worktree at 7cb65f3.
+  - A fixed answer is accepted (arc-lead); the next review cycle, on H13's revision, sees H12's fixes through the merge.
+- **642. H13's first review cycle is accepted whole, 14 findings and none unconfirmed, and goes to a fresh reviser on
+  `feature/node8-h13` after H12's revision merged into it cleanly.**
+  - The safety review ran upstream's solver on every inferred row and each matches but for the exactness findings: the
+    square with a hole is complete with 3 snapshots, scan 2072 is incomplete with two `holed_time_order_violation` and
+    edges 27 and 29 ending at node 19, the diamond's child is `[12, 13, 14, 8, 9, 10, 11, 16, 17]` with node 8 at
+    0.8284271247461903, and the three-ring row is refused as `simultaneous_across_rings`. The rows take upstream's
+    literals and exact bits.
+  - The driver's branch matches upstream's `handleAlgorithmStepInput` step for step, and single-loop output is
+    unchanged.
+  - Where the style review calls `two_rings_reach_the_layer` redundant and the safety review strengthens
+    `layer_takes_the_rings_the_driver_read`, one row holding upstream's literal child is what stands.
+  - The changelog's new line stops saying "only": H12's layer refuses several-ring steps by other kinds. The older
+    "Holes are not yet solved" entry goes (SSC.D640).
+  - The reviser adopts `has_several_rings` in `step_driver.cpp` (SSC.D638, SSC.D641).
 
 ## Findings
 
@@ -427,3 +448,9 @@ it.
   - The offset projection, offset rings, faces and measures of node 10 are not the paper's method, and nor are nodes 1
     to 9. If strips had to leave the MIT release, node 10 would split along that line, and node 11 would lose its
     segment children or move with strips: a design change for the user, not yet needed.
+- **F202. Upstream's comment on `refuseUnsettledLayer` says that on one ring nothing there can fire, which is false: a
+  one-ring layer with merges 4-5 and 5-6 at one moment and 5 splitting wall 2 on segment (6,7) reaches
+  `split_meets_third_front` without the ring-count guard.** (H12's reviser and safety reviewer, reading upstream's
+  algorithm-complex-cases.ts at its checkout, 2026-12-27) The port keeps upstream's guard and corrects the comment, and
+  H12's row `layer.split_meeting_a_third_front_on_one_ring_is_resolved` holds it. It goes into the write-up for upstream
+  beside the porch's (SSC.D602).
