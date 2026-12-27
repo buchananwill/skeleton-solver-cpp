@@ -542,6 +542,10 @@ it.
   - The standing rule binds every node's exit: an exit names only engines, compilers, platforms and runtimes present in
     this workspace. What only another host can show (Windows, MSVC, other engine versions) is downstream's, unless a
     ruling already places it here, as the Windows `gate` before `main` does (SSC.D617).
+- **655. The user, 2026-12-27: The user, 2026-12-27: a merge to `main` stays a top-level rule that needs the Windows
+  `gate`, which this workspace cannot meet; it is the one standing exception to SSC.D654.** The user's words: "Yes,
+  merge to main stays a top-level rule that `gate` is required, i.e. cannot be met in this workspace." Nodes close here
+  on a Linux sweep (SSC.D617); `main` waits on the user's Windows host.
 
 ## Findings
 
