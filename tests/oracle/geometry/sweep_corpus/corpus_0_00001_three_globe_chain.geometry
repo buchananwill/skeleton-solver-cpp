@@ -8,11 +8,11 @@ digest 6badea99cd90d598
 projection 5
 digest cbf29ce484222325
 strips 1 plain
-digest c9b65823735568ad
+digest acd1c6a9b5145b87
 strips 2.5 plain
-digest a269900e8586fcf5
+digest 5fa3750d943a4e0f
 strips 5 plain
-digest 3efc8f1e2aa2ff86
+digest 20df949db66d1bf0
 strips 3 merge_group 2
-digest 96b6141f68722010
+digest bc2a515f6318b13e
 end

@@ -83,13 +83,10 @@ void check_projectable_refuses_an_incomplete_result()
 
 void check_each_kind_has_its_own_sentence()
 {
-    constexpr std::array kinds{geometry_error_kind::incomplete_result,
-                               geometry_error_kind::invalid_offset,
-                               geometry_error_kind::invalid_min_edge_length,
-                               geometry_error_kind::invalid_mitre_tolerance,
-                               geometry_error_kind::untraceable_face,
-                               geometry_error_kind::malformed_result,
-                               geometry_error_kind::unsupported_floating_point_environment};
+    constexpr std::array kinds{
+        geometry_error_kind::incomplete_result,       geometry_error_kind::invalid_offset,
+        geometry_error_kind::invalid_min_edge_length, geometry_error_kind::untraceable_face,
+        geometry_error_kind::malformed_result,        geometry_error_kind::unsupported_floating_point_environment};
     for (geometry_error_kind const kind : kinds)
     {
         geometry_error const made = skeleton_solver::detail::make_geometry_error(kind);

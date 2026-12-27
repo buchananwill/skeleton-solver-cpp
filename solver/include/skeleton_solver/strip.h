@@ -8,8 +8,9 @@
 
 namespace skeleton_solver
 {
+using strip_index = strong_value<struct strip_index_tag, int>;
 using strip_boundary = strong_value<struct strip_boundary_tag, std::vector<vector2>>; // clockwise; empty: no area
-using strip_frontage = strong_value<struct strip_frontage_tag, std::vector<vector2>>;
+using strip_wall_path = strong_value<struct strip_wall_path_tag, std::vector<vector2>>;
 
 struct strip
 {
@@ -17,6 +18,6 @@ struct strip
     std::vector<double> supporting_weights;    // the graph's exterior weight of each, copied
     strip_boundary boundary;
     std::vector<std::vector<vector2>> holes; // counter-clockwise
-    strip_frontage frontage;
+    strip_wall_path wall_path;
 };
 }

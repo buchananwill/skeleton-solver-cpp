@@ -1,7 +1,6 @@
 // The queries asked of each kind of case (geometry proof decisions 2 and 3). The exporter restates only the
 // queries' arguments: every expectation is upstream's answer to them.
-import {around, nextUp} from './double_bits.mjs';
-import {CORNER_POLICIES} from './geometry_words.mjs';
+import {around} from './double_bits.mjs';
 
 /** The fractions of the maximum offset that a roster case is asked at (decision 2). The index states them. */
 export const INDEX_FRACTIONS = [0, 0.2, 0.25, 0.5, 0.6, 1];
@@ -12,10 +11,8 @@ const SWEEP_MERGE_SIZE = 2;
 const SWEEP_MERGE_FRACTION = 0.6;
 /** The depth of the option queries. */
 const OPTION_FRACTION = 0.5;
-const TOLERANCES = [0, Math.PI / 8, Math.PI];
 const HOSTILE_DEPTHS = [-1, NaN, -0, Infinity];
 const HOSTILE_MIN_EDGE_LENGTHS = [-1, NaN, Infinity, 0];
-const HOSTILE_TOLERANCES = [-0.1, NaN, Math.PI, nextUp(Math.PI)];
 /** What an incomplete case is asked: refused at every entry, whatever the argument. */
 const INCOMPLETE_ARGUMENT = 0;
 
@@ -26,7 +23,7 @@ function stripsQuery(depth, policy, argument, form = 'values') {
 }
 
 /** A wall's length, by upstream's `Math.hypot` of the exterior edge from its source to its target. */
-export function wallLength({nodes, edges}, wall) {
+function wallLength({nodes, edges}, wall) {
     const {source, target} = edges[wall];
     const [from, to] = [nodes[source].position, nodes[target].position];
     return Math.hypot(to.x - from.x, to.y - from.y);
@@ -65,8 +62,6 @@ function rosterPlan({maxOffset, times, medianWall}) {
         ...INDEX_FRACTIONS.map(fraction => stripsQuery(at(fraction), 'plain')),
         ...mergeGroups,
         stripsQuery(depth, 'min_edge_length', medianWall),
-        ...TOLERANCES.map(tolerance => stripsQuery(depth, 'mitre', tolerance)),
-        ...CORNER_POLICIES.map(policy => stripsQuery(depth, policy)),
     ]);
 }
 
@@ -92,7 +87,6 @@ function argumentPlan({maxOffset}) {
     return plan('values', HOSTILE_DEPTHS.map(offset => projectionQuery(offset)), [
         ...HOSTILE_DEPTHS.map(hostile => stripsQuery(hostile, 'plain')),
         ...HOSTILE_MIN_EDGE_LENGTHS.map(length => stripsQuery(depth, 'min_edge_length', length)),
-        ...HOSTILE_TOLERANCES.map(tolerance => stripsQuery(depth, 'mitre', tolerance)),
     ]);
 }
 

@@ -52,11 +52,8 @@ inline constexpr bool is_exempt<double, skeleton_solver::normalisation> = true;
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::vector2, x, y);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::geometry_error, kind, detail);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip, supporting_walls, supporting_weights, boundary, holes, frontage);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::corner_side, walls, frontage, wall, strip);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::corner_context, vertex, previous, next, interior_angle, depth);
-SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip_options, depth, min_edge_length, mitre_tolerance,
-                             same_logical_street, classify_corner);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip, supporting_walls, supporting_weights, boundary, holes, wall_path);
+SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::strip_options, depth, min_edge_length, same_run);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::node, position, in_edges, out_edges);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::edge, source, target, basis);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver::interior_edge, edge_id, clockwise_parent, widdershins_parent, length,
@@ -86,10 +83,9 @@ struct signature_of<std::function<Signature>>
     using type = Signature;
 };
 
-SKELETON_SOLVER_CHECK_PARAMETERS(signature_of<skeleton_solver::corner_classifier>::type);
-// The one exempt parameter list (geometry 7): the two ids of same_street_predicate are the operands of one relation.
+// The one exempt parameter list (geometry 7): the two ids of same_run_predicate are the operands of one relation.
 static_assert(
-    std::is_same_v<skeleton_solver_tests::parameters_of<signature_of<skeleton_solver::same_street_predicate>::type>,
+    std::is_same_v<skeleton_solver_tests::parameters_of<signature_of<skeleton_solver::same_run_predicate>::type>,
                    std::tuple<skeleton_solver::exterior_id, skeleton_solver::exterior_id>>);
 
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::is_blocking));

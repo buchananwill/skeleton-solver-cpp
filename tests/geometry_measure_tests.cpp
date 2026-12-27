@@ -175,12 +175,12 @@ void add_span_measure_row(span_measure_row const& row)
 void add_strip_area_row(strip_area_row const& row)
 {
     add_test(std::string{measure_prefix} + std::string{row.name}, [row] {
-        skeleton_solver::strip_area const measured =
-            skeleton_solver::compute_strip_area(skeleton_solver::strip{.supporting_walls = {},
-                                                                       .supporting_weights = {},
-                                                                       .boundary = row.boundary,
-                                                                       .holes = row.holes,
-                                                                       .frontage = skeleton_solver::strip_frontage{}});
+        skeleton_solver::strip_area const measured = skeleton_solver::compute_strip_area(
+            skeleton_solver::strip{.supporting_walls = {},
+                                   .supporting_weights = {},
+                                   .boundary = row.boundary,
+                                   .holes = row.holes,
+                                   .wall_path = skeleton_solver::strip_wall_path{}});
         EXPECT_TRUE(have_same_bits("area", "expected", measured.value, row.expected));
     });
 }

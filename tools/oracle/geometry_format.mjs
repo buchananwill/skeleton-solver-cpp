@@ -3,7 +3,7 @@
 // graphs as oracle 1's `.case` files. `geometry_read.mjs` shares no code with this but the table of words.
 //
 // A digest (geometry proof decision 4) is of the values form's lines, numbers as bits. Of a strips query it takes
-// no `street_calls` or `corner` line, and an empty projection, which has no line, is the digest of no bytes.
+// no `same_run_calls` line, and an empty projection, which has no line, is the digest of no bytes.
 import {CASE_NAMING} from './corpus.mjs';
 import {writeDataSet} from './data_sets.mjs';
 import {doubleHex} from './double_bits.mjs';
@@ -44,24 +44,14 @@ export function stripLines(strips, spell) {
         ...strips.map(({walls, weights}, s) => `strip ${s} ${list(walls, String)} ${list(weights, spell)}`),
         ...strips.map(({boundary}, s) => `strip_boundary ${s} ${pointList(boundary, spell)}`),
         ...strips.flatMap(({holes}, s) => holes.map((hole, h) => `strip_hole ${s} ${h} ${pointList(hole, spell)}`)),
-        ...strips.map(({frontage}, s) => `strip_frontage ${s} ${pointList(frontage, spell)}`),
+        ...strips.map(({wallPath}, s) => `strip_wall_path ${s} ${pointList(wallPath, spell)}`),
     ];
 }
 
 /** The digest of an answer's lines, as `lines` writes them with numbers as bits. */
 export const digestOf = (lines, value) => digestOfLines(lines(value, doubleHex));
 
-const streetCallsLine = calls => ['street_calls', calls.length, ...calls.flat()].join(' ');
-
-function cornerLine(corner, i) {
-    const {vertex, previousWalls, nextWalls, previousFrontage, nextFrontage, previousWall, nextWall} = corner;
-    const {angle, depth, previousStrip, nextStrip, answer} = corner;
-    return [
-        'corner', i, point(vertex), list(previousWalls, String), list(nextWalls, String),
-        ...[previousFrontage, nextFrontage, previousWall, nextWall, angle, depth].map(formatNumber),
-        previousStrip, nextStrip, answer,
-    ].join(' ');
-}
+const sameRunCallsLine = calls => ['same_run_calls', calls.length, ...calls.flat()].join(' ');
 
 /**
  * An answer's lines: `refused <kind>`, `digest <hex>`, or what `valueLines` writes of the value. A top-level answer
@@ -85,13 +75,9 @@ const projectionRecord = ({offset, answer}) => [
     ...answerLines(answer, value => projectionLines(value, formatNumber)),
 ];
 
-const stripsRecord = ({depth, options, answer, streetCalls, corners}) => [
+const stripsRecord = ({depth, options, answer, sameRunCalls}) => [
     `strips ${formatNumber(depth)} ${policyWords(options)}`,
-    ...answerLines(answer, strips => [
-        streetCallsLine(streetCalls),
-        ...stripLines(strips, formatNumber),
-        ...corners.map(cornerLine),
-    ]),
+    ...answerLines(answer, strips => [sameRunCallsLine(sameRunCalls), ...stripLines(strips, formatNumber)]),
 ];
 
 export function formatGeometryCase({nodeOffsets, maxOffset, projections, strips}) {

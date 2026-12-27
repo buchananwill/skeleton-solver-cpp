@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {before, describe, it} from 'node:test';
 import {caseId, writeUnder} from './corpus.mjs';
 import {GEOMETRY_DIRECTORY} from './data_sets.mjs';
-import {doubleHex, nextUp} from './double_bits.mjs';
+import {doubleHex} from './double_bits.mjs';
 import {REQUIRED_BRANCHES, findBranchGaps} from './geometry_branches.mjs';
 import {gatherGeometryCases, isUnswept, isUnsweptFile} from './geometry_corpus.mjs';
 import {fnv1a64} from './geometry_digest.mjs';
@@ -52,7 +52,7 @@ const NUMBER_PLACES = {
     strip: words => i => i > 3 + Number(words[2]),
     strip_boundary: () => i => i >= 3,
     strip_hole: () => i => i >= 4,
-    strip_frontage: () => i => i >= 3,
+    strip_wall_path: () => i => i >= 3,
 };
 
 /** A values line as a digest takes it. */
@@ -68,7 +68,7 @@ function digestedBody(text, header) {
     const start = lines.indexOf(header) + 1;
     assert.ok(start > 0, `no query ${header}`);
     const length = lines.slice(start).findIndex(line => /^(projection|strips|end)\b/.test(line));
-    return lines.slice(start, start + length).filter(line => !/^(street_calls|corner) /.test(line)).map(digestedLine);
+    return lines.slice(start, start + length).filter(line => !/^same_run_calls /.test(line)).map(digestedLine);
 }
 
 describe('the digest', () => {
@@ -146,8 +146,6 @@ describe('the geometry data', () => {
         const depths = asked.strips.map(({depth}) => depth);
         assert.ok(depths.some(depth => Object.is(depth, -0)));
         assert.ok(depths.some(Number.isNaN));
-        assert.ok(asked.strips.some(({options}) => options.argument === nextUp(Math.PI)));
-        assert.equal(asked.strips.filter(({options}) => options.policy === 'mitre').length, 3 + 4);
         assert.equal(planOf(upstream.core, cases.find(({kind}) => kind === 'incomplete')).strips.length, 1);
     });
 
@@ -293,8 +291,6 @@ describe('the geometry data', () => {
                 change(options);
                 return upstream.core.computeStrips(result, options);
             }});
-            refuses(calling(options => options.classifyCorner?.(
-                {vertex: {x: 0, y: 0}, previousEdgeIds: [], nextEdgeIds: []})), /classifier was called/);
             refuses(calling(options => options.sameLogicalStreet?.(0, 1)), /predicate was called otherwise/);
         });
 
@@ -326,15 +322,6 @@ describe('the geometry data', () => {
             }), /not between two of its own vertices/);
         });
 
-        it('fails where a corner is not the one the graph describes', () => {
-            refuses(withCore({computeStrips: (result, options) => {
-                const {classifyCorner} = options;
-                const lengthened = classifyCorner && (context =>
-                    classifyCorner({...context, previousEdgeLength: context.previousEdgeLength + 1}));
-                return upstream.core.computeStrips(result, {...options, classifyCorner: lengthened});
-            }}), /is not the one upstream's graph describes/);
-        });
-
         it('fails where a copy of core compiled anew answers otherwise, and the coverage sees no face walked', () => {
             const forged = {...upstream, freshSolver: math => {
                 const fresh = upstream.freshSolver(math);
@@ -352,7 +339,7 @@ describe('the geometry data', () => {
             assert.equal(text.match(/^refused incomplete_result$/gm).length, 2);
             const sweep = textOf(pathOfKind('sweep'));
             assert.match(sweep, /^digest node_offsets [0-9a-f]{16}$/m);
-            assert.doesNotMatch(sweep, /^(ring|strip_|corner|street_calls|strip \d)/m);
+            assert.doesNotMatch(sweep, /^(ring|strip_|same_run_calls|strip \d)/m);
         });
     });
 
@@ -364,8 +351,6 @@ describe('the geometry data', () => {
             'a surplus value': [text => text.replace(/^(ring_vertex 0 0 .*)$/m, '$1 1'), /a surplus value/],
             'a strip policy that is none': [text => text.replace(/^(strips \S+) plain$/m, '$1 plane'),
                 /no strip policy 'plane'/],
-            'a corner answer that is none': [text => text.replace(/^(corner 0 .*) none$/m, '$1 neither'),
-                /no corner answer 'neither'/],
         };
         refusesEachCut('refuses a case with', cuts, () => textOf(hostilePath()), parseGeometryCase);
 

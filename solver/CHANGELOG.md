@@ -44,9 +44,17 @@ This directory is vendored by copying it alone, and this file says what each ver
   `denormalise_area`), `is_blocking` and `count_skeleton_holes`, with their types.
 - Added the static target `skeleton_solver::geometry`, which links `skeleton_solver::core` and holds the geometry
   layer, and the public headers `geometry_error.h` (`geometry_error`, `geometry_error_kind`), `strip.h` and
-  `strip_options.h` (types alone: `strip`, `strip_options`, `corner_context` and theirs) and `geometry_measures.h`
+  `strip_options.h` (types alone: `strip`, `strip_options` and theirs) and `geometry_measures.h`
   (`compute_strip_area`, `compute_ring_area` and `compute_boundary_scale`, with `strip_area`, `ring_area` and
   `boundary_scale`) under `skeleton_solver/`.
+- Removed, unreleased, the corner policy of `strip_options` with the corner correction, which leaves the geometry layer
+  (SSC.D645, SSC.D647): `corner_assignment`, `frontage_length`, `corner_side`, `previous_side`, `next_side`,
+  `corner_context`, `mitre_tolerance`, `corner_classifier`, `wall_length`, `interior_angle`, the members
+  `strip_options::mitre_tolerance` and `strip_options::classify_corner`, and
+  `geometry_error_kind::invalid_mitre_tolerance`.
+- Renamed, unreleased (SSC.D682, SSC.D685): `same_street_predicate` to `same_run_predicate`,
+  `strip_options::same_logical_street` to `strip_options::same_run`, `strip_frontage` to `strip_wall_path` and
+  `strip::frontage` to `strip::wall_path`. `strip_index` moved from `strip_options.h` to `strip.h`.
 - Added the public headers `skeleton_solver/solve_skeleton.h` and `skeleton_solver/solve_skeleton_stepped.h`, which
   declare `solve_skeleton` and `solve_skeleton_stepped`, the first solves.
 

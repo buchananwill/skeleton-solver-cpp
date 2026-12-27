@@ -2,9 +2,7 @@
 // `formatGeometryCase` was given, with a digest where the file holds one, and the index. They share no code with the
 // writer but the table of words: they read through the case reader's records, which know nothing of what is written.
 import {readCases, readProvenance, recordsOf, takeEach, takeEachWhile} from './format_reader.mjs';
-import {CHAIN_REASONS, CORNER_POLICIES, FORMS, REFUSAL_KINDS, STRIP_POLICIES} from './geometry_words.mjs';
-
-const CORNER_ANSWERS = CORNER_POLICIES.map(policy => STRIP_POLICIES[policy].answer);
+import {CHAIN_REASONS, FORMS, REFUSAL_KINDS, STRIP_POLICIES} from './geometry_words.mjs';
 
 const readIds = fields => fields.list(fields.whole);
 const readPoints = fields => fields.list(fields.point);
@@ -47,27 +45,12 @@ function readStrips(records) {
         ({walls: readIds(fields), weights: fields.list(fields.number)}));
     const boundaries = takeEach(records, 'strip_boundary', heads.length, [], readPoints);
     const holes = readHoles(records, heads);
-    const frontages = takeEach(records, 'strip_frontage', heads.length, [], readPoints);
-    return heads.map((head, s) => ({...head, boundary: boundaries[s], holes: holes[s], frontage: frontages[s]}));
+    const wallPaths = takeEach(records, 'strip_wall_path', heads.length, [], readPoints);
+    return heads.map((head, s) => ({...head, boundary: boundaries[s], holes: holes[s], wallPath: wallPaths[s]}));
 }
 
-const readStreetCalls = records => records.take('street_calls', [], fields =>
+const readSameRunCalls = records => records.take('same_run_calls', [], fields =>
     Array.from({length: fields.whole()}, () => [fields.whole(), fields.whole()]));
-
-const readCorners = records => takeEachWhile(records, 'corner', [], fields => ({
-    vertex: fields.point(),
-    previousWalls: readIds(fields),
-    nextWalls: readIds(fields),
-    previousFrontage: fields.number(),
-    nextFrontage: fields.number(),
-    previousWall: fields.number(),
-    nextWall: fields.number(),
-    angle: fields.number(),
-    depth: fields.number(),
-    previousStrip: fields.whole(),
-    nextStrip: fields.whole(),
-    answer: fields.oneOf(CORNER_ANSWERS, 'corner answer'),
-}));
 
 /**
  * A `refused` or `digest` line that stands for an answer, whose first values are `lead`, or `undefined` where neither
@@ -119,11 +102,10 @@ function readStripsQuery(records) {
     const {depth, options} = records.take('strips', [], fields =>
         ({depth: fields.number(), options: readPolicy(fields)}));
     const body = readBody(records, () => {
-        const streetCalls = readStreetCalls(records);
-        const value = readStrips(records);
-        return {answer: {value}, streetCalls, corners: readCorners(records)};
+        const sameRunCalls = readSameRunCalls(records);
+        return {answer: {value: readStrips(records)}, sameRunCalls};
     });
-    return {depth, options, streetCalls: [], corners: [], ...body};
+    return {depth, options, sameRunCalls: [], ...body};
 }
 
 /**

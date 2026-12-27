@@ -3,14 +3,12 @@
 // judge.
 import {CASE_NAMING} from './corpus.mjs';
 import {branchesOf} from './geometry_branches.mjs';
-import {
-    assertContextsAgree, assertCorners, assertRefusalIsEarned, assertRingOwnsItsSegments, expectedStreetCalls, pointOf,
-} from './geometry_checks.mjs';
+import {assertRefusalIsEarned, assertRingOwnsItsSegments, expectedSameRunCalls, pointOf} from './geometry_checks.mjs';
 import {token} from './format_writer.mjs';
 import {digestOf, nodeOffsetsLine, projectionLines, stripLines} from './geometry_format.mjs';
 import {planOf} from './geometry_plan.mjs';
 import {settle, stripOptionsOf} from './geometry_queries.mjs';
-import {CHAIN_REASONS, isCornerPolicy} from './geometry_words.mjs';
+import {CHAIN_REASONS} from './geometry_words.mjs';
 import {assertSame, namingCase} from './solve_record.mjs';
 
 /** Upstream's reason as the data spells it, or a failure where the data has no such reason. */
@@ -44,22 +42,7 @@ const neutralStrip = ({supportingEdgeIds, supportingEdgeWeights, boundary, holes
     weights: [...supportingEdgeWeights],
     boundary: boundary.map(pointOf),
     holes: holes.map(hole => hole.map(pointOf)),
-    frontage: frontage.map(pointOf),
-});
-
-const neutralCorner = (context, answer) => ({
-    vertex: pointOf(context.vertex),
-    previousWalls: [...context.previousEdgeIds],
-    nextWalls: [...context.nextEdgeIds],
-    previousFrontage: context.previousFrontageLength,
-    nextFrontage: context.nextFrontageLength,
-    previousWall: context.previousEdgeLength,
-    nextWall: context.nextEdgeLength,
-    angle: context.interiorAngle,
-    depth: context.depth,
-    previousStrip: context.previousStripIndex,
-    nextStrip: context.nextStripIndex,
-    answer,
+    wallPath: frontage.map(pointOf),
 });
 
 /** The projection at `offset` by each of the three entries, which must agree with each other and with the refusals. */
@@ -80,24 +63,19 @@ function askProjection(core, result, offset) {
     return {value: neutralProjection(value)};
 }
 
-/** The strips of a query, with what its callbacks saw, checked against upstream's own graph. */
+/** The strips of a query, with what its predicate saw, checked against upstream's own graph. */
 function askStrips(core, result, query) {
     const calls = [];
-    const corners = [];
-    const options = stripOptionsOf(core, query, {
-        onCorner: (context, answer) => corners.push(neutralCorner(context, answer)),
-        onStreetCall: (first, second) => calls.push([first, second]),
-    });
+    const options = stripOptionsOf(core, query, {onSameRunCall: (first, second) => calls.push([first, second])});
     const settled = settle(() => core.computeStrips(result, options));
     if ('refused' in settled) {
-        assertSame([calls, corners], [[], []], 'a refused query called back');
-        return {...query, answer: settled, streetCalls: [], corners: []};
+        assertSame(calls, [], 'a refused query called back');
+        return {...query, answer: settled, sameRunCalls: []};
     }
     const strips = settled.value.map(neutralStrip);
     const merging = query.options.policy === 'merge_group';
-    assertSame(calls, merging ? expectedStreetCalls(core, result.graph) : [], 'the predicate was called otherwise');
-    if (isCornerPolicy(query.options.policy)) assertCorners(core, result.graph, query, strips, corners);
-    return {...query, answer: {value: strips}, streetCalls: calls, corners};
+    assertSame(calls, merging ? expectedSameRunCalls(core, result.graph) : [], 'the predicate was called otherwise');
+    return {...query, answer: {value: strips}, sameRunCalls: calls};
 }
 
 const timesOf = (core, result) => {
@@ -125,7 +103,6 @@ function askPlan(core, geometryCase, plan) {
         assertRefusalIsEarned(complete, query, query.answer, `the projection at ${query.offset}`));
     const strips = plan.strips.map(query => askStrips(core, result, query));
     strips.forEach(query => assertRefusalIsEarned(complete, query, query.answer, `the strips at ${query.depth}`));
-    assertContextsAgree(strips);
     return {nodeOffsets, maxOffset, projections, strips};
 }
 
@@ -138,14 +115,9 @@ function heldRecord(form, {nodeOffsets, maxOffset, projections, strips}) {
         maxOffset,
         projections: projections.map(({offset, form: asked, answer}) =>
             ({offset, answer: heldAs(asked, answer, projectionLines)})),
-        strips: strips.map(({depth, options, form: asked, answer, streetCalls, corners}) => {
+        strips: strips.map(({depth, options, form: asked, answer, sameRunCalls}) => {
             const held = heldAs(asked, answer, stripLines);
-            const values = 'value' in held;
-            return {
-                depth, options, answer: held,
-                streetCalls: values ? streetCalls : [],
-                corners: values ? corners : [],
-            };
+            return {depth, options, answer: held, sameRunCalls: 'value' in held ? sameRunCalls : []};
         }),
     };
 }

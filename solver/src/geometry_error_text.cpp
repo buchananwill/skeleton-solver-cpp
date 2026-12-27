@@ -27,8 +27,6 @@ std::string_view describe_geometry_error(geometry_error_kind kind)
         return "The offset or depth is not a number of at least zero.";
     case geometry_error_kind::invalid_min_edge_length:
         return "The minimum edge length is not a finite number of at least zero.";
-    case geometry_error_kind::invalid_mitre_tolerance:
-        return "The mitre tolerance is not a number from zero to pi.";
     case geometry_error_kind::untraceable_face:
         return "A face of the skeleton could not be traced to a closed boundary.";
     case geometry_error_kind::malformed_result:
