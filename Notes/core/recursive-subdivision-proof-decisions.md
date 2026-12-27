@@ -150,9 +150,9 @@ tests/oracle/trees/values/<name>.values
     | `seed_15838_drift` | the same, over `single_off_edge_jitter_reflex_l_seed_15838`'s uniform grid, against upstream's 5.17e-7 | red *(inferred)* |
     | `floor_monotone_demo_floor` | no failed node of `demo_floor_*` whose `boundary` solves complete alone at floor 1e-5, the note's first exhibit | *(unmeasured)*: upstream's F55 cured `r0.3.1`, and `r0.1.3` was not re-measured. It is red under the note if it fails on its first run, and stays a green row otherwise |
 
-    The note records the sliver-ratio table, extent ratios to 5e5, as a condition any cure must meet, and the open ruling of
-    the drift bound's space, which is why 1e-14 is what a row asserts today. Decision 18's invariants hold the other half:
-    no canonical ring under three vertices.
+    The note records the sliver-ratio table, extent ratios to 5e5, as a condition any cure must meet, and the open
+    ruling of the drift bound's space, which is why 1e-14 is what a row asserts today. That space is node 14's to rule
+    (SSC.D620). Decision 18's invariants hold the other half: no canonical ring under three vertices.
 
 ### Size
 
@@ -190,7 +190,7 @@ tests/oracle/trees/values/<name>.values
     | `prefix.<case>` | `single`'s 60, at 0.6 and group 2 | one and two levels prune three: decision 4 |
     | `invariants.<case>.<tree>` | every digest tree | decision 18's list, by the test's own arithmetic (CT.R8, CT.R9) |
     | `exhibits.<row>` | decision 13 | its assertion |
-    | `refusals.<row>` | recursion 6, each kind: floors 0, -1, NaN and +infinity, a NaN vertex, 2^20 + 1 vertices, a side of 2^501 | the kind, under the sanitisers |
+    | `refusals.<row>` | recursion 6, each kind: floors 0, -1, NaN and +infinity, a NaN vertex, 2^20 + 1 vertices, sides of 2^-257 and 2^257 | the kind, under the sanitisers |
     | `stages.<feature>.<row>` | hand-written, calling the private headers (CT.R13) | each worked example of recursion, each clamp at upstream's test values, the screen at `area == bar`, both arms of a clockwise region, a hole on a parent's strip reaching no child, and a failed child's siblings |
 
 17. **A tree's bits are a green test's expectation only where nothing marks them wrong** (oracle 49, geometry proof 10): not
@@ -228,7 +228,7 @@ tests/oracle/trees/values/<name>.values
 23. **A node this library refuses as `outline_touches_itself`, `ambivalent_winding_order`, `outline_without_area` or `extent_out_of_range`, with its head
     bits equal, is excused under DIFF-03, DIFF-66 or DIFF-68, and its subtree is skipped and counted** (recursion §5 question
     1, ruled by SSC.D576), so sibling ids still line up, as a child's id depends on its parent's strips and not on its neighbours' depth. The
-    lead stops and asks again if excused nodes exceed 1% of the uniform grid.
+    excused nodes are named one by one, and none is expected (amended by SSC.D620).
 24. **A node with `multi_ring_step_refused` among its diagnostics, where upstream solved it, with its head bits equal, is
     `awaiting` node 8 until that node lands** (recursion 38, node 7 proof 24), and its subtree is skipped. The count must reach
     zero before this node completes, and node 8's landing retires it.
@@ -238,12 +238,13 @@ tests/oracle/trees/values/<name>.values
 
 ### The exit
 
-26. **Each unit closes on `verify`, and the node exits on `gate` and `oracle check`** (SSC.D208), with the reds exactly the
-    named list, parity at no unexcused difference and `awaiting` at zero, and the viewing of recursion 54, and completes with
-    `verified_by: [skeleton.recursion]`.
+26. **Each unit closes on `verify`, and the node exits on a Linux `verify all` and `oracle check`** (SSC.D208, amended
+    by SSC.D617), with the reds exactly the named list, parity at no unexcused difference and `awaiting` at zero, and
+    the viewing of recursion 54, and completes with `verified_by: [skeleton.recursion]`.
 27. **The time these rows add to `gate` is measured when they first run**, the ARM64 emulator being the long one, and if it
-    more than doubles a preset's tests the lead decides whether that preset runs `uniform_d0_6_*` alone, stated as a rule of
-    the preset and never as a skip (foundation 29).
+    more than doubles a preset's tests the lead asks the user whether that preset runs `uniform_d0_6_*` alone, as any
+    reduction of the exit is theirs (amended by SSC.D620), stated as a rule of the preset and never as a skip
+    (foundation 29).
 
 ## 3. Deferred (explicitly out of scope)
 

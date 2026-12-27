@@ -36,6 +36,7 @@ frontier of the solver's design.
 **Engine packages: `bindings/`, each depending on layer 1 alone**
 
 - `bindings/godot` — the GDExtension; depends on the library and godot-cpp.
+- `bindings/bevy` — the crate over a hand-written C interface; depends on the library (SSC.D389, SSC.D621).
 
 **Downstream, outside this repository**
 
@@ -199,6 +200,7 @@ enum class refusal_kind
 using loop_index = strong_value<struct loop_index_tag, int>;
 using input_vertex_index = strong_value<struct input_vertex_index_tag, int>;
 using input_edge_index = strong_value<struct input_edge_index_tag, int>;
+using other_edge_index = strong_value<struct other_edge_index_tag, input_edge_index>; // SSC.D611, unbuilt
 
 struct input_refusal
 {
@@ -206,6 +208,7 @@ struct input_refusal
     std::optional<loop_index> loop;
     std::optional<std::variant<input_vertex_index, input_edge_index>> index; // an edge for a weight
     std::string detail; // for people; not a contract
+    std::optional<other_edge_index> other; // the second of two edges that meet (SSC.D611, unbuilt)
 };
 
 struct solve_result
@@ -247,7 +250,7 @@ nodes' specs.
    the difference register.
 3. **No file or passage of `ue-src` is ever committed**, so the library's release does not depend on clearing it.
 4. **Upstream is pinned by commit until parity**, starting at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, and moving the
-   pin is a change of its own with a regenerated oracle.
+   pin is a change of its own with a regenerated oracle. It moved to `6ae0121` by SSC.D366.
 5. **Third-party-derived routines carry notices** in `solver/THIRD_PARTY_NOTICES.md`: point-in-polygon (PNPOLY, W. R. Franklin),
    `hypot` (the V8 approach, BSD-3-Clause) and mulberry32 (CC0, Tommy Ettinger); the original paper (O. Aichholzer,
    F. Aurenhammer, D. Alberts and B. Gärtner, *A Novel Type of Skeleton for Polygons*, 1995) is cited there by name and
@@ -290,28 +293,32 @@ nodes' specs.
     - refusals are returned and not thrown;
     - self-intersection is refused;
     - an outline with no visible area is refused as `outline_without_area` after canonicalisation, and one that
-      pinches its inside at exact contact, or past it by under the floor, is refused as `outline_touches_itself` until
-      its cure after parity; a contact that separates the outside, and a tip short of the wall within the floor, follow
-      upstream (amended by SSC.D576 and SSC.D588, 2026-12-24; the rule is the
-      [self-contact door](./self-contact-door-decisions.md));
+      pinches its inside at exact contact, or past it by under the floor, is refused as `outline_touches_itself`, the
+      sanitiser being its cure (SSC.D608); a contact that separates the outside, and a tip short of the wall within the
+      floor, follow upstream (amended by SSC.D576 and SSC.D588, 2026-12-24; the rule is the
+      [self-contact check](./self-contact-check-decisions.md));
     - a loop whose branches cross at a contact is refused as `ambivalent_winding_order`, over any other reading of
       the loop, and the caller says what is meant (SSC.D583, SSC.D586, 2026-12-24);
     - invalid options are refused, because upstream returns a complete wrong answer for an infinite floor;
     - input too large to index is refused;
     - an extent the normalisation cannot scale is refused as `extent_out_of_range`, after upstream's own refusals
-      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18);
+      and before the outline rules above (DIFF-68; amended in by SSC.D147, 2026-12-18), as is a longest side, not
+      zero, outside 2^-256 to 2^256 (amended by SSC.D613, unbuilt);
     - every public `-0` is returned as +0 and an unbounded `max_offset` as absent, and no value inside a solve changes
       (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300);
     - a solve in an unsupported floating-point environment is refused;
     - the step loop is bounded and reports exhaustion as `step_failure`;
-    - parcel area is computed relative to the parcel, so it holds far from the origin.
+    - parcel area is computed relative to the parcel, so it holds far from the origin;
+    - a collapse that upstream loses between nearly collinear walls is corrected (DIFF-75; SSC.D602, unbuilt).
 22. **A step stops at its first failure**, with the same graph mutations as upstream's throw and nothing after them.
 23. **A shared-source pair is not marked culled until parity**, as upstream, although the reference C++ marks it.
 24. **Until parity the normalisation exponent is upstream's `round(log2(side))`, looked up in a threshold table** generated from the
     pinned upstream runtime, because the platforms' `log2` may disagree next to a half step and Core calls none of them.
-25. **An upstream defect is reproduced until parity and may be cured here afterwards**: it stands as a known red, which
-    holds up no node or release, unless the TypeScript cures it first and the pin moves, and it is never repaired
-    silently.
+25. **An upstream defect is reproduced until parity, unless it is an objective error that is ruled a correction**
+    (amended by SSC.D602). A correction may land here before parity, as a register row that upstream can adopt, and
+    where upstream has not adopted it by node 12 it is documented as a correction of upstream and does not hold the
+    milestone. Any other defect stands as a known red, which holds up no node or release, unless the TypeScript cures
+    it first and the pin moves. None is ever repaired silently.
 26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it
     decides by computed identically on every platform, because recursion feeds its output back into the solver and
     spreads a one-bit difference through the tree. *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is
@@ -382,6 +389,8 @@ nodes' specs.
     compiler and build configuration, in Core, Geometry and Parcels alike, with every maths function that can reach
     output owned by the library or exact under IEEE 754. No public output double is NaN or infinite, without exception:
     every `-0` becomes +0 and an unbounded `max_offset` is absent (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300).
+    The three measures and the conversions check nothing (SSC.D345): the accepted extent keeps them finite on accepted
+    input, and a direct call with values outside it is outside their contract (amended by SSC.D613).
 48. **The parity milestone is the user's ruling on evidence**: Core, Geometry and recursion match the pinned upstream
     commit outside the registered deviations, and that commit of this repository is tagged.
 49. **From parity this repository is the frontier**: it may cure, improve or re-architect without waiting on the
@@ -395,7 +404,9 @@ nodes' specs.
 
 52. **Engine packages depend on `solver/` alone**, never on the demo or on each other, and `solver/` holds nothing for a
     particular engine.
-53. **Godot is the first engine package**, because it is open source, which lets agents build, read and test against it.
+53. **Godot and Bevy are the engine packages** (amended by SSC.D621), because both are open source, which lets agents
+    build, read and test against them. Bevy's keeps its hand-written C interface only if it proves simple and
+    workable, by a test its spec states before returning to the user.
 54. **A package never forces a loss of precision**: where the engine's vector type is 32-bit, as Godot's is by default,
     it also takes and returns 64-bit coordinates.
 55. **`solver/` is sufficient for a downstream drop-in Unreal plugin**: it builds from source inside another build with
@@ -435,7 +446,8 @@ Decisions 56 to 61 and 69 to 78 are [versioning](./standalone-solver-versioning-
 65. **Sanitised regions are valid by construction**: every loop is simple and has visible area, no two parts of a region
     come within the perceptual floor, and an island within a hole is a region of its own.
 66. **Sanitisation is explicit and never silent**: the solve never calls it, and it reports every repair, everything it
-    dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow.
+    dropped, and the caller's loop and edge behind each output edge, so weights and other per-edge data can follow. A
+    separate call may compose sanitising and solving, to save a caller the wiring (SSC.D608).
 67. **Sanitisation is deterministic, depends on the standard library alone, and is idempotent**: sanitising its own output
     changes nothing.
 
@@ -461,11 +473,11 @@ Decisions 56 to 61 and 69 to 78 are [versioning](./standalone-solver-versioning-
 
 - macOS support: promoted once someone on the project can debug on a Mac.
 - Hosted CI: added once it is budgeted, running the same command as the local gate.
-- A C binding: wanted only once a non-C++ host exists, and additive when it does.
-- Language bindings and a web demo: no consumer yet.
+- A C binding as a product of its own: the Bevy package's C interface is that package's (SSC.D621).
+- Language bindings other than Bevy's, and a web demo: no consumer yet.
 - An Unreal plugin: wrapped downstream by the user, to keep licensing apart.
-- Engine packages other than Godot: no host has asked for one.
-- Unit-space offsets and strips: a candidate change for after parity, as before it every recursion tree would disagree.
+- Engine packages other than Godot and Bevy: no host has asked for one.
+- Unit-space offsets and strips: adopted at node 12 (SSC.D615), as before parity every recursion tree would disagree.
 - Recursion through holes or beyond three levels: a candidate for after parity; upstream supports neither.
 - Decompose-and-merge inside the solve: replaced by the sanitiser, which hands back regions to solve separately.
 - Contact between loops: a candidate for after parity; approved upstream and not built there.

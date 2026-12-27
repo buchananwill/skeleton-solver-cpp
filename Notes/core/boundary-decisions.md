@@ -23,6 +23,10 @@ for this node (SSC.D144). [Numeric foundation](./numeric-foundation-decisions.md
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. *(interpretation)* marks this
 writer's reading of the TypeScript or an approved text, and *(inferred)* a reading not run; nothing here was run.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 ```text
@@ -87,7 +91,7 @@ here (CPS.R72), and the header is the declaration: a built header is named by it
 own helpers are declared at the top of its `.cpp`. Named by path, built, each in `solver/src/`: `refusal.h`,
 `boundary_settings.h`, `input_checks.h`, `ring.h`, `loop_winding.h`, `loop_crossing.h`, `boundary.h`, `weight_door.h`,
 `skeleton_normalisation.h`, `canonicalisation.h`, `loop_maps.h`, `loop_relations.h` and `outline_rules.h`. Named by
-path and not yet built: `outline_contact.h`, whose declaration is the [self-contact door](./self-contact-door-decisions.md)'s
+path and not yet built: `outline_contact.h`, whose declaration is the [self-contact check](./self-contact-check-decisions.md)'s
 §1, as are the two helpers it moves into `loop_relations.h`.
 
 ## 2. Decisions / Specification
@@ -136,9 +140,11 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
    passes, the solve always hands it the boundary's own table, and this library has no public graph construction, so
    no caller data reaches it *(interpretation of scope §1, which omits the kind, and of DIFF-39)*. Node 7's graph
    construction takes `prepared_boundary`'s table, whose tiling decision 35 makes an invariant.
-8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself`,
-   `ambivalent_winding_order` (SSC.D583) and `outline_without_area` name loop 0 and no index, as upstream's `loop-conflict` names its loop alone; `invalid_option`,
-   `input_too_large`, `unsupported_floating_point_environment` and `extent_out_of_range` (decision 44) name neither.
+8. **The library's own kinds carry these places**: `self_intersecting`, `outline_touches_itself` and
+   `ambivalent_winding_order` name loop 0 and, from the self-contact check's unit, the two caller edges that meet, in
+   `index` and `other` (SSC.D583, SSC.D611); `outline_without_area` names loop 0 and no index, as upstream's
+   `loop-conflict` names its loop alone; `invalid_option`, `input_too_large`, `unsupported_floating_point_environment`
+   and `extent_out_of_range` (decision 44) name neither.
 9. **`detail` is one fixed sentence per kind, built with no stream, locale or `printf`** (scope 20, DIFF-12), and its
    wording is patch (scope 74). `extent_out_of_range`'s is "The extent of the loops cannot be scaled into the unit
    square."
@@ -255,21 +261,21 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     `is_endpoint_touch` on both edges, each length a `hypotenuse`; contact is the `minimum_of` four
     `distance_to_segment` in upstream's order, strictly below the floor; degenerate is
     `std::fabs(signed_area) < degenerate_area_bar(floor, ring_perimeter)`; nesting tests vertex 0 by
-    `is_point_in_polygon`. The outline rule asks the same contact test of every pair of a loop's edges that share no
-    vertex (decision 39), and `find_loop_conflict` keeps naming the kind and loops alone.
+    `is_point_in_polygon`. The outline rule's contact is not this test but an exact shared point (decision 39,
+    SSC.D610), and `find_loop_conflict` keeps naming the kind and loops alone.
 39. **With no holes, the outline rules run on the prepared outline, in this order**: `find_first_crossing` finds a
-    crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero,
-    `outline_without_area` (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind,
-    `outline_touches_itself` or `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by
-    SSC.D576, SSC.D583, SSC.D586 and SSC.D588, and unbuilt until the [self-contact door](./self-contact-door-decisions.md)
-    lands; until then the third rule refuses any contact as `outline_touches_itself`.** It asks each contact of the ring
-    whether the loop's two branches alternate round it, and any that do make the loop `ambivalent_winding_order`.
-    Otherwise the ring splits at each contact into two sub-rings: opposite winding separates the outside and is solved, a
-    sub-ring with no area is `outline_touches_itself`, and alike winding is `outline_touches_itself` only where the
-    contact's distance is within `exact_contact_bar`, or where the contact point lies past the other branch. Worked
-    example: a ring of area +16 hung at one corner on an outline whose rest has area -96 is solved; a notch tip exactly on
-    the far wall, two sub-rings both negative, is `outline_touches_itself`, and short of it by 1e-14 of unit space is
-    solved; lobes of -100 and +12 crossing at a vertex are `ambivalent_winding_order`.
+    crossing, `self_intersecting` (DIFF-02); `is_degenerate_ring` holds or the perimeter is zero, `outline_without_area`
+    (DIFF-03, DIFF-66); `detail::find_contact_refusal` finds a kind, `outline_touches_itself` or
+    `ambivalent_winding_order` (DIFF-03). The order is `findLoopConflict`'s own. **Amended by SSC.D576, SSC.D583,
+    SSC.D586 and SSC.D588, and unbuilt until the [self-contact check](./self-contact-check-decisions.md) lands; until
+    then the third rule refuses any contact as `outline_touches_itself`.** A contact is two edges of the prepared ring
+    that share a point, exactly (SSC.D610), and any gap is none. It asks each contact whether the loop's two branches
+    alternate round it, and any that do make the loop `ambivalent_winding_order`. Otherwise the ring splits at each
+    contact into two sub-rings: opposite winding separates the outside and is solved, and alike winding or a sub-ring
+    with no area is `outline_touches_itself` (SSC.D606, SSC.D607). Worked example: a ring of area +16 hung at one corner
+    on an outline whose rest has area -96 is solved; a notch tip exactly on the far wall, two sub-rings both negative,
+    is `outline_touches_itself`, and short of it by 1e-14 of unit space is solved; lobes of -100 and +12 crossing at a
+    vertex are `ambivalent_winding_order`.
 40. **A zero perimeter stands for DIFF-66's coincident points** *(interpretation: the register gives no predicate, and
     canonicalisation leaves three of three or four coincident points, whose area rule is `0 < 0`)*.
 41. **A holed input meets no outline rule** *(interpretation: DIFF-02 and DIFF-03 describe inputs with no holes, and
@@ -290,6 +296,9 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     that displacement is the deviation DIFF-68 records. It applies to a single loop and to holes alike. A zero side stays DIFF-66's. It is deviation DIFF-68, and scope §1
     and scope 21 are amended for it. The ruling moves only inputs that upstream solves in a space its tolerances were
     not made for; solving them by another scaling would move every input near the limits.
+    **Amended by SSC.D613, unbuilt: a longest side that is not zero and lies outside 2^-256 to 2^256, either end
+    accepted, is refused the same way, at the same step.** Decision 22's normalisation keeps its own range, and the code
+    refuses only `degenerate_extent` until the limit lands.
 
 ### Public helpers
 
@@ -297,6 +306,8 @@ path and not yet built: `outline_contact.h`, whose declaration is the [self-cont
     the environment, the floor (decision 12) and the size (decision 14); then, with no count or finiteness check, the
     vertices normalised alone, the weight door for loop 0 only when weights are given, and `canonicalise_polygon` at the
     perceptual floor with the weight-change pins. Its vertices are in unit space, as upstream's are.
+    The missing finiteness check is a known defect against SSC.D254: its rows turn red when the code freeze lifts
+    ([issue](./ISSUE-public-non-finite-values.md), amended by SSC.D612).
 46. **`is_blocking` is false for exactly `winding_normalised`, `vertices_canonicalised`, `coaxial_completion`,
     `causality_violation` and `holed_unculled_self_loop`** (`diagnostic-kinds.ts` `INFORMATIONAL_DIAGNOSTIC_KINDS`, less
     `self-intersecting`, which scope §1 lacks), by a switch over every enumerator with no `default`, so a new kind fails

@@ -452,7 +452,7 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 ## 3. Deferred (explicitly out of scope)
 
 - Every path of a step of several rings, and the holed guard: node 8.
-- Cures of the defects this node reproduces: after parity (scope 25).
+- Cures of the defects this node reproduces: after parity, corrections apart (scope 25, SSC.D602).
 - The shared-source pair's culling (DIFF-15): as upstream until parity.
 - A public observer (DIFF-23) and a logging hook (DIFF-22): candidates for after parity.
 - The four debug helpers (DIFF-21): no capability or node names them, and the register holds whether to keep them.
@@ -461,4 +461,4 @@ std::vector<diagnostic> find_causality_violations(graph const& solved, perceptua
 ## 4. Retirement
 
 - `several_rings`'s refusal of every step of several rings, narrowed by node 8 to a step holding a ring of fewer than
-  three bisectors, as upstream keeps it; whether the kind keeps its name is the user's question (amended by SSC.D275).
+  three bisectors, as upstream keeps it; the kind keeps its name (SSC.D328; amended by SSC.D275).

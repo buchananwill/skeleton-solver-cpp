@@ -33,6 +33,10 @@ capabilities a replacement must cover, the defects that get issue notes, and wha
 Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled without type checking: 5,915 passed and
 8 failed, which are the five cases of `weighted-time-order` and three of `straight-bisector` *[M]*.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 **Documents**
@@ -252,7 +256,7 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 | P:U5j, corner guards unfuzzed | **No defect shown**: untested territory, for node 14's fuzzing |
 | The intransitive arrival comparator (P:H3) | No wrong solve shown from it. DIFF-24 rules the sort |
 | P:U6, U7, merge and decomposition | Removed by DIFF-02; both confirmed *[M]* |
-| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact door's decision 10; the ten were not rerun)* |
+| P:U8, the zero-area triangle; P:U11, repeated vertices | Removed by DIFF-03: the triangle is under the area bar, and U11's ten inputs are contact *[M]* that the narrowed rule still refuses, their sub-ring having no area *(inferred from the self-contact check's decision 10; the ten were not rerun)* |
 | P:U8, coincident points | Removed by DIFF-66: DIFF-03's rule does not catch them *[M]* |
 | P:U9, the unvalidated floor | Removed by DIFF-04 |
 | P:U12, absolute parcel area | Removed by DIFF-08 |
@@ -279,7 +283,8 @@ Upstream's 78 skeleton test files ran 5,923 tests on that copy, transpiled witho
 
 - The API, names and representation of any capability, the value of the step bound, and the sort's algorithm: each
   belongs to the node named.
-- Any cure of a defect: scope 25 holds cures for after parity unless upstream cures first and the pin moves.
+- Any cure of a defect: scope 25 holds cures for after parity unless upstream cures first and the pin moves, or the cure
+  is ruled a correction of an objective error (SSC.D602).
 - The audits' sections this spec was not given, which include the rest of the parity audit's hazards: this spec makes no
   claim that the register covers them.
 - A re-check of any claim about the reference C++, which the closure forbids.

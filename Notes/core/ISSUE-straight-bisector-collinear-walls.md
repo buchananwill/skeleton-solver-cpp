@@ -12,7 +12,8 @@ Where two walls are collinear and face the same way, the solver can bear a strai
 bisector is correct, and the one-ring steps that follow can mishandle it: they leave a zero-length self-loop that is
 not culled, meet a ring of two or three straight bisectors that the pair or triangle handler cannot close, or, on
 rotated input, misplace nodes. Recorded under the [reference retirement spec](./reference-retirement-decisions.md),
-decision 21. **Nodes 7 and 8 port it.**
+decision 21. **Nodes 7 and 8 port it.** A far worse symptom on the same precondition, a grossly wrong and silent
+skeleton, has [its own note](./ISSUE-collinear-walls-lost-collapse.md) (SSC.F176); a shared cause is inferred.
 
 ## Exhibit
 

@@ -118,7 +118,8 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
    - frames hold pixels at full opacity of the stated background's and the region's colours and of one class of the
      interior edges drawn, from node 7 once the first outcome is current and so never dimmed: that class is `skeleton`
      while the window shows the case's record, and `unresolved` once it solves live, where a holed solve draws
-     `unresolved` stubs and no `skeleton` until node 8 (SSC.D481) *(whether a 1.5-point line keeps its exact colour
+     `unresolved` stubs and no `skeleton` until node 8's H13 changes the class (SSC.D481, SSC.D534) *(whether a
+     1.5-point line keeps its exact colour
      unmeasured)*;
    - a press, move and release pushed as SDL events move that vertex by `make_drag_edit`'s position and commit one
      state *(unmeasured: the spike injected into Dear ImGui)*;

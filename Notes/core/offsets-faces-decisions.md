@@ -24,7 +24,7 @@ row of the [register](./difference-register.md) or the [retirement spec](./refer
 Upstream is read at `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, in `packages/core/src/straight-skeleton`:
 `offset-projection.ts`, `strip-decomposition.ts`, `wall-time.ts` and `graph-helpers.ts`. The C++ is read at `c650acc`.
 *(interpretation)* marks this writer's reading of an approved text or of the TypeScript, *(inferred)* a reading not
-run, and *(unmeasured)* what was not tried. Nothing was run. §5 holds the questions for the user.
+run, and *(unmeasured)* what was not tried. Nothing was run. §5 records the questions, ruled by SSC.D267.
 
 ## 1. Type Roster
 
@@ -288,6 +288,8 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     The layer reads no edge `max_offset` for any result, its largest offset being the largest node time (19), and node
     7 returns an unbounded `max_offset` absent (DIFF-70), so node 7's results never carry an infinite one and pass,
     while a present non-finite one in a hand-built graph is still refused (amended by SSC.D290, SSC.D300).
+    Geometry also refuses a graph whose extent is outside the solve's 2^-256 to 2^256, which only a hand-built one can
+    be. The kind is fixed by the unit that adds it (amended by SSC.D613, SSC.D615).
 15. **Absences upstream tolerates stay tolerated**: an interior edge without a target is skipped by the projection and
     by the faces, a node without a dating wall has no time, and a face point without a time reads +0, as `?? 0` does.
 16. **`untraceable_face` is the geometric fallback walk's failure** (DIFF-58): a node with no neighbour, an arrival its
@@ -435,7 +437,7 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     | the exporter's geometry data and the vectors | the user's answer to geometry proof §5 question 1 |
     | the C++ layer and its stage rows | node 6's public types, merged (they are), and node 7's four helpers by decision 48 |
     | the differential and invariant rows | the data, and the reader's geometry part |
-    | the node's completion | node 1's gate |
+    | the node's completion | a Linux `verify all` (SSC.D617) |
 
 ### Scalars by quantity
 
@@ -456,12 +458,13 @@ SSC.D320 holds a roster that names a header to fix its declarations.
     mitre classifier's `fabs(angle - pi)` and `angle < pi`, and the least frontage from `compute_boundary_scale`
     (decisions 38, 40). The tiling check sums areas it computes itself, as raw doubles in the test (geometry proof 11),
     and the `measures` rows compare a result's `.value`. Whether a quantity may opt in to arithmetic or ordering is §5
-    question 9.
+    question 7.
 
 ## 3. Deferred (explicitly out of scope)
 
 - Drawing rings and strips in either demo: node 11, whose exit names the demos.
-- Offsets, strips and their bars in unit space (DIFF-17), and the cures of the two notes: after parity (scope 25).
+- Offsets, strips and their bars in unit space (DIFF-17), and the cures of the two notes: after parity,
+  corrections apart (scope 25, SSC.D602).
 - Recursion's merge predicate, clamps and trees: node 11.
 - The tree consumers and `requireSingleLoopResult` (DIFF-11): out of the first release.
 - A strip's weights checked when built by hand (DIFF-19): node 15, the reader of strips.
@@ -470,7 +473,7 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 
 - None.
 
-## 5. Questions for the user
+## 5. Questions, ruled by SSC.D267
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -480,4 +483,4 @@ SSC.D320 holds a roster that names a header to fix its declarations.
 | 4 | What do CAP-18's three helpers compute? | **Strip area as upstream's tests: the boundary's absolute area less each hole's; ring area signed, clockwise negative; boundary scale as `exteriorScale`: the bounding diagonal, 1 when it is not positive**, each area by `compute_signed_area`, the relative shoelace, so a far translation keeps it (DIFF-08's reason). Upstream exports none, so none is compared. |
 | 5 | May the node-offset table be indexed by node id, where DIFF-56 follows upstream's map order? | **Yes, under DIFF-65**: every reader, upstream's included, looks a time up by node, and no other output reads the order. |
 | 6 | Does "bit for bit, as recursion needs" cover what recursion does not call? | **Yes: every value of the layer** *(interpretation of scope 26)*, corner correction and minimum lengths included, with recursion's calls as the reason, and its queries in the values form. |
-| 7 | Does `strong_value` stay without arithmetic and ordering while node 10 types its results by quantity? | **Keep `strong_value` bare; type each result by role, as decisions 51 to 53 declare; and rule separately, later, whether a quantity may opt in to concrete arithmetic and ordering.** The cost: each use is an unwrap to `.value`, at every turn, bend, sort and sum of decision 53, and an opt-in policy touches CPS.R71, which gives a strong type no ordering and no arithmetic, and SSC.D48, which kept both out of `strong_value`. |
+| 7 | Does `strong_value` stay without arithmetic and ordering while node 10 types its results by quantity? | **Keep `strong_value` bare; type each result by role, as decisions 51 to 53 declare; and rule separately, later, whether a quantity may opt in to concrete arithmetic and ordering.** The cost: each use is an unwrap to `.value`, at every turn, bend, sort and sum of decision 53, and an opt-in policy touches CPS.R71, which gives a strong type no ordering and no arithmetic, and SSC.D48, which kept both out of `strong_value`. **Ruled later, SSC.D619: bare through node 12.** |

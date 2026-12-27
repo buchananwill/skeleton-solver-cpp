@@ -59,7 +59,8 @@ bisectors of 2 rings in other than one run on each of two".
 Both draws solve: `complete` is true and the skeleton is sound. The true skeleton at the meeting point has not been
 derived, here or in upstream's note.
 
-**Upstream refuses these inputs by name**, so the test ported here is green on that refusal and this note stays open
+**Upstream refuses these inputs by name**, so the test node 8's H16 is to port will be green on that refusal, and this
+note stays open
 until the event is solved (reference retirement spec, decision 18).
 
 ## Upstream's note and tests

@@ -347,7 +347,8 @@ void draw_outcome_switches(session& changed);
 
 ## 3. Deferred (explicitly out of scope)
 
-- A Linux or macOS viewer: the exit names Windows, and SDL needs system development packages on Linux (SSC.F25).
+- A Linux (since built by the Linux workspace) or macOS viewer: the exit names Windows, and SDL needs system development
+  packages on Linux (SSC.F25).
 - A sanitised or clang build of the window: the interaction is sanitised on both platforms, and the window's sanitised
   build needs the static runtime *(spike)*.
 - Distributing a binary, icons, an installer: node 17 releases the library.

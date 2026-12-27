@@ -50,7 +50,8 @@ date: 2026-12-17
   canonicalisation, winding, loop tables and maps.
 - [Boundary proof](./boundary-proof-decisions.md): node 6's component spec: the oracle data, the tests and tiers, and
   the order of work.
-- [Self-contact door](./self-contact-door-decisions.md): one unit, approved, under SSC.D576: an outline whose every
+- [Self-contact check](./self-contact-check-decisions.md): one unit, approved (SSC.D611), under SSC.D576: an
+  outline whose every
   contact separates the outside is solved as upstream; the predicate, its open points and its tests.
 - [Single-loop solver](./single-loop-decisions.md): node 7's spec: the two public solves, failed steps, the driver,
   causality, the result and the seam with node 8.
@@ -74,21 +75,30 @@ date: 2026-12-17
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, approved: the holed families, the
   tests, the known reds, parity over the holed cases and the exit.
-- [Node 7 solver units](./node7-solver-units.md): commentary, `archived`: the split of node 7's solver into
-  implementation units.
-- [Node 8 seam report](./node8-seam-report.md): commentary: where node 7's specs and unit plan meet node 8's paths.
+- [Node 8 seam report](./node8-seam-report.md): commentary, `archived`: where node 7's specs and unit plan
+  met node 8's paths.
 - [Node 8 solver units](./node8-solver-units.md): workflow: the implementation plan splitting node 8's solver, its proof
   and the exporter work into units, with the first wave and the questions that need a ruling.
 - [Node 10 offsets and faces units](./node10-offsets-units.md): workflow: the implementation plan splitting node 10
   into units.
+- [Sweep suite](./sweep-suite-decisions.md): node 14's component spec, proposed: seeded cases from four generators, a
+  time budget, the list of validated seeds and their replay before a release.
 - [Performance](./performance-decisions.md): node 18's spec, approved: the baseline audit, the lower bounds, the four
   studies, what starts before parity and the rules for vendoring ISPC kernels, off by default.
 - [Performance measurement](./performance-measurement-decisions.md): node 18's component spec, approved: the fixed
   inputs, Google Benchmark and Tracy, `bench`, the experimental branches and their `check-full` rule.
-- [Inside pinch refused](./ISSUE-inside-pinch-refused.md): issue: an outline pinched on its inside, solvable by
-  splitting at the contact, stays refused until the cure after parity.
+- [Lost collapse, collinear walls](./ISSUE-collinear-walls-lost-collapse.md): issue, high: a collapse between nearly
+  collinear walls is lost and the solve completes with a wrong skeleton and no diagnostic.
+- [Extreme scale overflow](./ISSUE-extreme-scale-overflow.md): issue, high: inside the accepted extent, scale blinds the
+  causality check, gives an infinite magnitude and will give wrong offsets.
+- [Public non-finite values](./ISSUE-public-non-finite-values.md): issue, high: public functions and one solve return
+  NaN or infinity, and 21 green rows expect it.
+- [Inside pinch exhibits](./inside-pinch-sanitiser-exhibits.md): commentary: a pinch's refusal is the solve's contract,
+  and these two are exit tests of node 13's sanitiser.
 - [Window and box gap band](./ISSUE-window-box-gap-band.md): issue: a tip held about 1e-8 short of a wall fails between
   the held window and the held box.
+- [Holed courtyard's silent area loss](./ISSUE-holed-courtyard-silent-area-loss.md): issue, high: node 8's 43rd bad
+  cell completes with no diagnostic and area missing.
 - [Holed guard's order unshown](./ISSUE-holed-guard-order-unshown.md): issue: no row shows the guard's place in
   `solve_prepared` until node 8's driver branch lands.
 - [Weighted splits missed](./ISSUE-weighted-split-missed.md): issue: on weighted input edges run backwards in time, or
@@ -132,7 +142,7 @@ date: 2026-12-17
   row can fail on the label's edited-case condition before node 7.
 - [Slicer origin cap](./ISSUE-slicer-origin-cap.md): issue: a long frontage gets one parcel far wider than the maximum.
 - [Split spellings unobservable](./ISSUE-split-spellings-unobservable.md): issue: two ported split rules that no test
-  can fail on.
+  can fail on, ruled to need none (SSC.D629).
 - [Signed zero in max_offset untested](./ISSUE-max-offset-signed-zero-untested.md): issue: no input shows that a birth's
   `minimum` keeps -0 over a held +0.
 - [Fast hypotenuse contract untested](./ISSUE-fast-hypotenuse-contract-untested.md): issue: no test violates the
@@ -152,4 +162,6 @@ date: 2026-12-17
 - [Session 11 journal](./standalone-solver-journal-11.md) records the merge gate and node 7's completion.
 - [Session 12 journal](./standalone-solver-journal-12.md) records the Linux workspace's port and node 8's approval.
 - [Session 13 journal](./standalone-solver-journal-13.md) records node 8's first wave.
-- [Session 14 journal](./standalone-solver-journal-14.md) is the current head of the `SSC` arc.
+- [Session 14 journal](./standalone-solver-journal-14.md) records node 8's second wave and the self-contact rulings.
+- [Session 15 journal](./standalone-solver-journal-15.md) is the current head of the `SSC` arc: the freeze and the
+  consolidation of the notes.

@@ -129,6 +129,7 @@ option(SKELETON_SOLVER_ISPC "Build the ISPC kernels in place of their plain C++"
 
 9. **Measuring may start before parity on any section that is production-ready and that no downstream node will
    change** (SSC.D415). Bounds, experiments and study findings about such a section may start with it.
+   **Set aside by SSC.D624: no action on node 18 before node 12 exits.**
 10. **Production-ready means merged to the feature line with its unit's closing verification passed** (SSC.D429). It
     does not wait for node 1's gate.
 11. **A downstream node will change a section when planned work names code that the section runs** (SSC.D429): an

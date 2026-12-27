@@ -382,6 +382,7 @@ For the lead:
   - The user's reason: the builds should not diverge much, and fixes found later should be small.
   - CLAUDE.md's command table still lists a numeric primitive among the `verify all` triggers: that line is the user's
     to approve, and the LLVM 22 job edits the same row.
+  - **AMENDED by decision SSC.D617:** A node closes on a Linux sweep, and the gate guards main alone.
 
 ## Findings
 

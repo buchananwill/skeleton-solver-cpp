@@ -2,14 +2,14 @@
 title: "Node 8 Seam with Node 7: Report"
 type: commentary
 area: core
-status: active
+status: archived
 date: 2026-12-19
 ---
 
 # Node 8's seam with node 7: report
 
 This report lists every place where node 7's approved specs, or the unit plan in
-[node7-solver-units.md](./node7-solver-units.md), would have to change, or are ambiguous, for node 8 to "add paths and
+node7-solver-units.md (deleted note), would have to change, or are ambiguous, for node 8 to "add paths and
 rewrite none" ([single-loop](./single-loop-decisions.md) decision 2, line 207). Each item is a question
 for the lead, with the node 7 decision or unit it touches and the units among 15 to 18 that it would force to change.
 It amends no spec. Node 8's proposed specs are
@@ -20,6 +20,9 @@ It amends no spec. Node 8's proposed specs are
 It was written read-only from `e3df45a`, against the TypeScript at `206b78d9`, the merged unit 1 headers in `solver/src`,
 and the data branch `feature/single-loop-vectors` at `a25b787`. "Node 7 n", "events n" and "node 7 proof n" cite the
 three approved node 7 specs.
+
+Since the writing, node 8's specs were approved (SSC.D536), and the items that needed a ruling were ruled by SSC.D275,
+SSC.D323, SSC.D328 and SSC.D534. What follows records what was asked.
 
 ## Summary
 
@@ -199,5 +202,6 @@ list into node 8's sites and the sites node 7 3 retires. Forces none.
 **S23. Should the unit briefs name two consolidation traps?** (a) Node 6's `is_degenerate_ring` tests
 `abs(area) < bar`; upstream's ring components test `!(abs(area) > bar)`, which differs at the bar and on NaN (node 8
 25), so a reviewer's LE.R8 finding that merges them changes bits. (b) Node 7 38's antiparallel test for the causality
-rate uses `compute_hypotenuse`; `wallsAreAntiparallel` uses `are_directions_same` (node 8 43). Recommendation: unit 2's
+rate uses `compute_hypotenuse_slow`; `wallsAreAntiparallel` uses `are_directions_same` (node 8 43). Recommendation: unit
+2's
 brief and node 8's units' briefs cite these two as deliberate pairs (LE.R6). Forces none.

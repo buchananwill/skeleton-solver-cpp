@@ -24,4 +24,5 @@ included, so a bound that rejects too much aborts a Debug run.
 
 ## Correct result
 
-A test fails when a call outside the contract is not rejected in a build where `NDEBUG` is off.
+A test fails when a call outside the contract is not rejected in a build where `NDEBUG` is off. The function's use waits
+for node 18, under SSC.D442 (SSC.D629).

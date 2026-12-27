@@ -21,6 +21,10 @@ decision in one of the two files. It fixes declarations (§1) and behaviour (§2
 `206b78d9c5604c3f42eea67ad9ea30da7d26be00`, under `packages/core/src/straight-skeleton`. *(unmeasured)* marks what was
 not tried.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 ```text
@@ -103,7 +107,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     `isDegenerateHole`, `ringPerimeter`, `findLoopConflict` and `isBlockingDiagnosticKind`. The exporter restates only
     `solveSkeletonObserved`'s three defaults, which decision 56 proves against the solve, and node 6 44's refusal, and
     it implements the library's own `contact_open` and `contact_ambivalent` words (the
-    [self-contact door](./self-contact-door-decisions.md), decision 34), which upstream has no predicate for.
+    [self-contact check](./self-contact-check-decisions.md), decision 34), which upstream has no predicate for.
 55. **The families supply what the corpus lacks** (oracle 52: one refusal kind of eight, no reversed loop, no
     `as_given`), from integers and upstream's own constants:
 
@@ -115,7 +119,7 @@ tests/oracle/boundary/<family>/<name>.boundary
     | `loop_conflicts` | each of the six kinds, its first loop the outline and a later hole, after removals and after reversal |
     | `canonicalisation` | collinear samples, a staircase above the floor as a run, pins under weights, a ring held at three, equal deviations, noise floors 0 and above and below the perceptual floor |
     | `normalisation` | sides at 2^-1022 and 2^1022 and the next doubles out (2^1022 and the next double out are prepared), node 5's thresholds either side, ±0 coordinates, a 1e15 translation, an extent on one axis |
-    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal; a holed input of half side 4.4e307 with no conflict, refused |
+    | `extent` | the issue's three squares, each refused as `extent_out_of_range`; a square of side 2^1022 that is prepared, and the two sides either side of the first that sets `degenerate_extent`, about 2^1022.5 because the exponent is the rounded log, the lower prepared and the higher refused; a zero side, left to DIFF-66; an extent refusal beside a holed input's crossing, where the crossing is the refusal; a holed input of half side 4.4e307 with no conflict, refused. Amended by SSC.D613, unbuilt: 2^-256 and 2^256 are prepared and the next doubles outside refused, for one loop and for holes, so the rows prepared beyond them become refusals under DIFF-68 |
     | `options` | perceptual floors 0, -1, NaN, infinity, 1e-300 and 0.5; noise floors -1, NaN and infinity |
     | `outline_rules` | a figure eight, a pinch, near contact one ulp either side of the floor, a zero-area triangle, three and four coincident points |
     | `roster_reversed` | the 93 roster cases with every loop reversed under `normalise`, and the 21 holed ones again under `as_given` |

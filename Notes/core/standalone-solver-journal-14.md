@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 14 Journal
 
-**This is the head of the thread**, continuing [session 13](standalone-solver-journal-13.md). Decisions continue at 567
-and findings at F160, cited project-wide as SSC.D567 and SSC.F160.
+**Superseded as head by [session 15](standalone-solver-journal-15.md),** closed at session 14's close (SSC.D595) on
+2026-12-26 with decision 595 and finding F170. Continues [session 13](standalone-solver-journal-13.md). Decisions
+continue at 567 and findings at F160, cited project-wide as SSC.D567 and SSC.F160.
 
 ## Reading order for a fresh context
 
@@ -310,6 +311,8 @@ spent worktrees (SSC.D265).
     the stop at 1% of the uniform grid: recursion §5 question 1's recommendation.
   - The test between the two kinds, sub-loops of opposite or alike winding, is the lead's reading and has not been run
     as a predicate; several contacts and contact within the floor are unspecified. The unit's spec amendment fixes them.
+  - **AMENDED by decision SSC.D608:** An inside pinch refused by name is the solve's contract and no known defect: it
+    has no failing test, and its cure is node 13's explicit sanitiser alone, with node 14 no fallback inside the solve.
 - **577. The user, 2026-12-24: The user, 2026-12-24: node 11's question 2 is ruled as recommended: a non-finite root is
   refused as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range` before any node exists, and
   the drift is +0 where the area is 0 (DIFF-72).** The user's words: "I agree A. 'Outlandish' is exactly how I was about
@@ -321,6 +324,7 @@ spent worktrees (SSC.D265).
     is inferred, not measured.
   - The spec's §5 takes this when node 11's questions are all ruled; the contact door's amendment touches only
     question 1.
+  - **AMENDED by decision SSC.D613:** Recursion shares the one limit, 2^-256 to 2^256, in place of 2^500.
 - **578. The tooling audit fix's readings stand: a `verify` or `gate` run on a tree that is not clean at both ends of
   one commit ends `INCOMPLETE`, never `PASS`, and `FAIL` outranks it; tooling stays on the live repository with the
   paths it reads joining that judgement (foundation 26); the new `source-unity-probe` check closes SSC.F156's item.** No
@@ -342,6 +346,7 @@ spent worktrees (SSC.D265).
   - The 3.5 MB is an estimate with nothing exported. The spec's 31,693 nodes include the 720 roots, by the lead's census
     at the pin (SSC.F160), so its 32,400 is about 2% high and changes nothing.
   - The spec's §5 takes this when node 11's questions are all ruled.
+  - **AMENDED by decision SSC.D626:** The user confirms the standing weight on regenerable data.
 - **581. The user, 2026-12-24: The user, 2026-12-24: node 11's question 4 is ruled as recommended: the spec's
   `depends_on` names node 10 alone, so its driver, data and demos may start before node 8 lands, and completion waits on
   node 8 by decision 39.** The user's words: "A." The spec's §5 takes this when node 11's questions are all ruled.
@@ -437,6 +442,12 @@ spent worktrees (SSC.D265).
   the translated limit are accepted as door 52 states them: neither changes whether a shape solves in a way upstream
   would not, and a cure for either is a second tolerance. The door's merge waits on SSC.D528, and it moves
   `near_contact_below_1` and `_2` to `contact_open` with the export. The user may still overrule these two points.
+  - **AMENDED by decision SSC.D606:** The user ruled exact contact to be exactly zero: exact_contact_bar and its 4 units
+    of roundoff are withdrawn, and the spec is iterating until the user approves it.
+  - **AMENDED by decision SSC.D607:** The user ruled that "no area" refuses only at exact contact, as the inside pinch
+    does.
+  - **AMENDED by decision SSC.D610:** The sector test for a tip past the wall is withdrawn with the rest: one exact
+    predicate on the prepared ring replaces it, and the approval of the rewritten spec is the user's.
 - **592. The user, 2026-12-24: The user, 2026-12-24: nodes 16 and 19 are pulled forward as long-game parallel tracks, to
   shorten the critical path to release, and whenever the solver's frontier needs a resource they yield.** The user's
   words: "The aim is to get started early on work that is unblocked, not to slow down work that isn't finished and also

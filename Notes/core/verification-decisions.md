@@ -34,9 +34,10 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
    GCC, Windows and Linux, the sanitizers, and an optimised build with FMA available.
 4. **A unit closes on `verify all` instead when it changes the guard, the environment check, a compiler or linker
    flag, a preset, or a pinned toolchain**, as a mistake there reaches every preset. The lead says so in the
-   verifier's brief. A numeric primitive is left to its node's `gate`, where the bit-for-bit tests name what diverged (SSC.D208).
-5. **A node is verified as a body by `gate`, and so is any merge**: on the final commit, after the Opus audit's fixes.
-   No narrower run stands in for it.
+   verifier's brief. A numeric primitive is left to `gate`, where the bit-for-bit tests name what diverged (SSC.D208).
+5. **A node closes on a Linux sweep, and `gate` guards `main` alone** (amended by SSC.D617): `verify all` on the Linux
+   workspace on the node's final commit. A merge to `main` needs `gate` on the Windows and WSL host on its final commit,
+   after the Opus audit's fixes (SSC.D514, SSC.D616), and no narrower run stands in for that.
 6. **A failure in a closing run returns the unit to the loop**, and the closing run is repeated on the new commit.
 
 ### The `verify` operation
@@ -70,7 +71,7 @@ closing presets   windows_clang_sanitised, windows_msvc, linux_gcc_fma
     | Text | Edit |
     |---|---|
     | `CLAUDE.md`, Commands | `verify` and `verify all`, and which tier each operation serves |
-    | `standing-cpp-team`, order of work | the build step is the loop preset, a unit closes on `verify` or, under decision 4, `verify all`, and a node on `gate` |
+    | `standing-cpp-team`, order of work | the build step is the loop preset, a unit closes on `verify` or, under decision 4, `verify all`, and a node on a Linux `verify all`, with `gate` for `main` alone (SSC.D617) |
     | `cpp-verifier` | it runs the tier its brief names and never substitutes a narrower one |
 
 ## 3. Deferred (explicitly out of scope)

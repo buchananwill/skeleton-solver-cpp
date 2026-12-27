@@ -253,7 +253,9 @@ The declarations of `solver/src/terminal_ladder.h`, `terminal_cases.h`, `paralle
     the basis negated, so a NaN skips it (DIFF-27). The time kept is of the first intersection's travel.
 14. **`max_offset` ignores a time below zero, else keeps the `minimum`**, so either zero and NaN can be stored, and none
     of the three, being falsy, clamps an event (DIFF-28). A NaN is a known defect against scope 47, kept from upstream
-    to node 12 (SSC.D10): no refusal, and an issue note once the invariant rows show one (amended by SSC.D290).
+    to node 12 (SSC.D10): no refusal inside the solve. The green row of the public pass that
+    expects one turns red when the code freeze lifts
+    ([issue](./ISSUE-public-non-finite-values.md); amended by SSC.D290, SSC.D612).
 15. **The first bisectors are born in exterior id order**, each with its own node's edge as clockwise parent and the
     loop's previous edge as widdershins parent.
 

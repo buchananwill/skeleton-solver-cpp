@@ -311,6 +311,7 @@ For the lead:
   - Saving stages in a `<path>.saving` directory to close safety F1, which differs from SSC.D237's wording: the
     integrator amends the specs that state it. A directory a crash leaves behind blocks saving that path until it is
     removed, and the staged-write refusal has no row (CT.R15), so both go in an issue note.
+  - **AMENDED by decision SSC.D629:** The user acknowledges the limit, which is added to its note.
 - **344. The lint lock audit fixes are merged into the arc.** verify passed at 2b3ecdf with 4,769 passed and one named
   red on the three closing presets, and tooling passed 500 tests. The restriction of SSC.D322 on trusting a check that
   waited for the lock is lifted for trees holding this merge.
@@ -416,6 +417,7 @@ For the lead:
   the same.** (the C++ audit fix implementer, 2026-12-21, reading upstream 206b78d) The comparison comes to Infinity <=
   Infinity. No test pins it. Whether a solve can reach it is unchecked and is to be settled when its callers, unit 7
   onward, are written; until then it is a suspected oracle defect under CT.R12, not a known one.
+  - **AMENDED by decision SSC.D619:** A probe before node 10's G4 settles whether a solve reaches it.
 - **F127. Judging reflexness by the cross product when parent weights differ changes no final graph in the 1,071-case
   corpus and one in the 136-case solve set.** (a measurement delegate, 2026-12-21, on an instrumented scratch copy of
   upstream 206b78d) The changed case is weighted_rosters broken_polygon: its topology changes, it stays complete and its

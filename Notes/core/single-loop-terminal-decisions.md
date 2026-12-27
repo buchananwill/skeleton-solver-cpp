@@ -54,7 +54,9 @@ diagnostic make_diagnostic(diagnostic_kind kind, std::string_view sentence);
     a positive root-of-squares distance on the ray by `point_on_ray_sine_bar`, not before the birth, and at the node's
     own arrival where it has one. The first of equal distances wins.
 73. **The pair then takes, in order**: cross-wiring on head-on, the shared source on identical source, collisions, the
-    degenerate closure, the reversed ordering, the ladder, failure. A snap made before any of them stays.
+    degenerate closure, the reversed ordering, the ladder, failure. A snap made before any of them stays,
+    for parity alone: the five rows that assert the phantom in-edge turn red when the code freeze lifts
+    ([issue](./ISSUE-snap-phantom-in-edge.md), amended by SSC.D612).
 74. **The pair's best event that is co-linear from the first closes on the leading source**, the second's where
     `dot(source2 - source1, basis1) > 0`, else the first's. Any other best terminates both at its point.
 75. **The best event is the first by arrival of those neither phantom nor out of bounds, else of all.**

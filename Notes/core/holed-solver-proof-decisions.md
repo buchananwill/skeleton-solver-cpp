@@ -103,6 +103,8 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
 11. **Each of the 42 other trouble cells is named under a note the lead has seen before its rows land** (node 7 proof
     10, CT.R12): the 7 blocked by the guard, the 5 with an unculled self-loop and the 30 with a causality violation.
     No waiver, exclusion or pinned count stands in for a note.
+    A 43rd, silent cell has [its own note](./ISSUE-holed-courtyard-silent-area-loss.md) and is red at H15 (amended by
+    SSC.D618).
 
 ### Tests
 
@@ -148,6 +150,7 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
     |---|---|
     | `straight-bisector-collinear-walls` | `holed_exhibits_seed_10`, `holed_exhibits_three_holes_in_a_row`, `holed_exhibits_grid_129`, `holed_exhibits_k2`, `holed_exhibits_k2_rotated` |
     | `weighted-split-missed` | `holed_exhibits_fuzz_800`, `holed_exhibits_fuzz_139`, and `skeleton.solve_sound_holed_specimens.family.holed_specimens_scan_2072` (SSC.D368, SSC.D532) |
+    | `holed-courtyard-silent-area-loss` | `skeleton.solve_sound_sweep_holed.corpus.`'s row for the 43rd cell of decision 11, at H15 (SSC.D618) |
     | as decision 11 names | the 42 corpus cells of decision 11, under `skeleton.solve_sound_sweep_holed.corpus.` |
 
 17. **K2 and its rotated sibling are red although the guard signals them**: a blocking finding of the guard reports a
@@ -170,9 +173,9 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
 ### Tiers, waits and exit
 
 22. **Each unit closes as [verification](./verification-decisions.md) 2 to 5 say.**
-23. **The node exits on `gate` and `oracle check`** with the reds exactly the named list and parity at no unexcused
-    difference over the holed cases, and completes with `verified_by` naming `skeleton.solve_stages`, `skeleton.holed`
-    and every suite that 12 splits by feature.
+23. **The node exits on a Linux `verify all` and `oracle check`** (amended by SSC.D617: `gate` guards `main` alone) with
+    the reds exactly the named list and parity at no unexcused difference over the holed cases, and completes with
+    `verified_by` naming `skeleton.solve_stages`, `skeleton.holed` and every suite that 12 splits by feature.
 24. **The parts wait as follows, and on nothing else**:
 
     | Part | Waits on |
@@ -182,7 +185,7 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
     | the corpus's holed suite rows | the solver, node 7's unit 21 and 22 merged, and the notes of decision 11 |
     | the families' suite rows | the data, and those notes |
     | the parity check's holed half | node 7's unit 23 merged |
-    | the node's completion | node 1's gate, and node 7 completed |
+    | the node's completion | a Linux `verify all` (SSC.D617), and node 7 completed |
 
 25. **The implementing change carries its standing texts**: the notes gain their rows' names, the core index any new
     note, the changelog its line (node 8 48), and the lead puts to the user the line of node 9's frame check that

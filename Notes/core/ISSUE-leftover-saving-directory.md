@@ -10,7 +10,8 @@ part_of: [interactive-demo-decisions.md]
 # A leftover .saving directory blocks saving its path
 
 The interactive demo saves by staging the text in a directory it makes at `<path>.saving` and renaming the file in it
-over the path ([interactive demo](./interactive-demo-decisions.md), decision 30; SSC.D343). Two gaps remain.
+over the path ([interactive demo](./interactive-demo-decisions.md), decision 30; SSC.D343). Two gaps and one
+accepted limit remain.
 
 ## A directory a crash leaves behind
 
@@ -28,3 +29,8 @@ not make, so the fix must tell the two apart, which needs a design decision.
 cannot be written. No row reaches that refusal: nothing a test can set up through the public surface makes a directory
 that the call itself creates refuse a write (CT.R15 name-fidelity-gap). The `input_saving` rows cover the refusal to
 make the directory and the failed rename.
+
+## An accepted limit: another writer's file
+
+The standard library has no rename that fails when the target has changed, so a save can overwrite what another writer
+put at the path since it was checked. The user acknowledges the limit (SSC.D343, SSC.D629).

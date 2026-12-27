@@ -20,6 +20,10 @@ on 2026-12-18, *(inferred)* a reading not run, and *(unmeasured)* what was not t
 The corpus holds 714 single-loop cases *(measured)*: 2 refused, 7 of the known-defect roster, and 29 whose upstream
 record signals trouble, one of those on the roster: 2 incomplete and 27 complete with a causality violation.
 
+**The self-contact check that this completed spec describes is not built** (SSC.D629): where it states that check's rule
+or the refusals it narrows, it states the approved rule and not the code, which refuses any contact as
+`outline_touches_itself`.
+
 ## 1. Type Roster
 
 ```text

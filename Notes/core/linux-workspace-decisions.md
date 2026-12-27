@@ -2,7 +2,7 @@
 title: "Linux Workspace: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: approved
+status: implementing
 date: 2026-12-23
 part_of: [foundation-decisions.md]
 ---
@@ -143,7 +143,8 @@ the unmodified warnings, and gives the gate's figure.
 
 27. **`python Scripts/dev.py bundle` writes the current branch's commits not yet on `origin` to
     `build/bundles/<branch-slug>-<short commit>.bundle`** (SSC.D522), verifies it with `git bundle verify`, and prints its
-    path and the `git fetch` line that takes it in on Windows. This host cannot reach `github.com`, so the last fetched
+    path and the `git fetch` and `git merge --ff-only` lines that take it in on Windows. This host cannot reach
+    `github.com`, so the last fetched
     `origin/<branch>` is the base, or everything fetched from `origin` for a branch made here. It runs on either host and changes no ref.
 
 ## Exit
