@@ -896,6 +896,17 @@ it.
     G8 should reuse `wrap_turn_delta` likewise.
   - Upheld: one pun-check file per feature; crossings worked from decision 30's formula with bits chosen to fail from
     the higher node.
+- **692. G6's first review cycle: 16 findings, the safety review's four upheld and the style review's twelve upheld but
+  F1, declined by SSC.D691; its unconfirmed F11 is upheld; to a fresh reviser.**
+  - Safety: `trace_face`'s precondition names `wall` below `num_exterior_nodes`, and the waiver's reason says so (F1);
+    rows close at the walk's bound and one step past it (F2); rows for a turn of exactly 0 and of −2 pi (F3); rows for a
+    target-less or self-loop edge naming the wall, and in the adjacency (F4), since both can occur on a graph that
+    passes `check_graph_shape`.
+  - Style F11, upheld: the file-scope types `neighbour` and `adjacency` take specific names, as a type cannot coexist by
+    overload in the unity build.
+  - The safety review re-derived all 14 expected faces independently and found each walk matching upstream step for
+    step.
+  - The units doc's "the raise runs at most once" is corrected here (SSC.D690).
 
 ## Findings
 
