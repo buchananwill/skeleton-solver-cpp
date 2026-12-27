@@ -1,6 +1,8 @@
-// The functions that node 7 ports, and the blocks of them that no single-loop case runs (single-loop proof decision 5).
-// A block that no case runs is on this list, each with its verdict, or the export fails:
-//   not_ported: the block is no part of what node 7 ports, `by` citing the decision of the node's specs that says so;
+// The functions that nodes 7 and 8 port, and the blocks of them that no case runs, single-loop or holed (single-loop
+// proof decision 5, holed proof decision 5). A block that no case runs is on this list, each with its verdict, or the
+// export fails:
+//   not_ported: the block is no part of what the nodes port, `by` citing the decision of the node's specs that says so,
+//   node 7's by its number alone and node 8's as `decision <n> of node 8`;
 //   stage_test: the block is ported and the stage test row named in `by` covers it by a hand-written state, a row of
 //   the stage tests or of the test-side wavefront check that the merge gate finds in tests/test_manifest.txt;
 //   no_row: the block is ported and no row can run it, `by` naming the issue note that says why.
@@ -14,9 +16,10 @@ export const NEVER_CALLED = '(never called)';
 export const ANONYMOUS = '(anonymous)';
 export const SOLVER_FILES = [
     'algorithm-complex-cases', 'algorithm-helpers', 'algorithm-termination-cases', 'causality-check',
-    'coincident-events', 'collision-handling', 'collision-helpers', 'event-order', 'generate-split-event',
-    'graph-helpers', 'layer-links', 'normalisation', 'solve-entry', 'solver-context', 'step-driver', 'step-scope',
-    'terminal-ladder', 'vertex-event', 'wall-time', 'wavefront-check', 'wavefront-links', 'whole-events',
+    'coincident-events', 'collision-handling', 'collision-helpers', 'event-order', 'flat-rings', 'generate-split-event',
+    'graph-helpers', 'holed-guard', 'layer-links', 'normalisation', 'ring-components', 'solve-entry', 'solver-context',
+    'step-driver', 'step-scope', 'terminal-ladder', 'vertex-event', 'wall-time', 'wavefront-check', 'wavefront-links',
+    'whole-events',
 ];
 
 const group = (verdict, by, blocks) => blocks.map(([file, fn, block]) => ({file, fn, block, verdict, by}));
@@ -24,34 +27,81 @@ const group = (verdict, by, blocks) => blocks.map(([file, fn, block]) => ({file,
 const never = functions => functions.map(([file, fn]) => [file, fn, NEVER_CALLED]);
 
 export const UNREACHED_BLOCKS = [
-    ...group(NOT_PORTED, 'decision 1: node 8 owns the paths that the table gives it', [
-        ...never([
-            ['algorithm-complex-cases', 'componentsAsChildren'], ['algorithm-complex-cases', 'childrenOfSeveralRings'],
-            ['vertex-event', 'crossRingRuns'], ['vertex-event', 'gapDirection'], ['vertex-event', 'wallFacingGap'],
-            ['vertex-event', 'bisectionsForMergeOnWall'], ['layer-links', 'linkMergeGapOnWall'],
-            ['whole-events', 'meetsThirdFront'], ['whole-events', 'runsOf'], ['whole-events', 'withThirdFronts'],
-            ['whole-events', 'thirdFrontOf'], ['whole-events', 'third'],
-            ['wall-time', 'wallsAreAntiparallel'], ['wall-time', 'gapOnFasterWall'],
-            ['whole-events', 'wholeLayerRefusal'], ['whole-events', 'pairwiseLayerRefusal'],
-            ['whole-events', 'describe'],
-        ]),
-        ['algorithm-complex-cases', 'handleInteriorNGon', '? childrenOfSeveralRings(context, input.'],
-        ['whole-events', 'asWholeEvents', 'const runs = rings.length > 1 ? (0, vert'],
+    ...group(NOT_PORTED, 'decision 2 of node 8: the probe\'s flatRingClosed and thirdFrontResolved are DIFF-23\'s', [
+        ['algorithm-complex-cases', 'resolveWholeMerge', '?.(context, merge.edgeIds, thirdFront.re'],
+        ['flat-rings', 'closeFlatRings', '?.(context, plan.ring)'],
+    ]),
+    ...group(NOT_PORTED, 'decision 8 of node 8: a refusal\'s detail is one fixed sentence, no number formatted', [
+        ['flat-rings', 'stretchShape', ': `node ${nodeOffLine} lies more than ${'],
+        ['step-scope', 'refuseStep', '? \'outside a step\''],
+        ['whole-events', 'describe', '(event) => `${event.eventType} [${event.'],
+    ]),
+    ...group(NOT_PORTED, 'decision 40 of node 8: equal time reports the node with no number, so no position is '
+        + 'written in the caller\'s space', [
+        ['holed-guard', 'toCallerSpace', 'position => position'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.third_fronts.facing.grazing_gap_refuses_at_once', [
+        ['vertex-event', 'wallFacingGap', '{ return (0, verdict_1.refuse)(`the gap '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.third_fronts.find.splits_on_two_walls_leave_no_cut', [
+        ['whole-events', 'thirdFrontOf', '{ return third((0, verdict_1.refuse)(`it'],
+    ]),
+    ...group(STAGE_TEST,
+        'skeleton.solve_stages.third_fronts.find.ring_placement_that_is_its_whole_ring_leaves_no_cut', [
+        ['whole-events', 'thirdFrontOf', '{ return third((0, verdict_1.refuse)(\'a '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.components.area_at_bar_is_degenerate', [
+        ['ring-components', ANONYMOUS, '{ (0, step_scope_1.refuseStep)(context, '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.components.witness_beside_later_outer', [
+        ['ring-components', ANONYMOUS, '{ (0, step_scope_1.refuseStep)(context,  #2'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.components.witness_in_no_outer_ring', [
+        ['ring-components', 'componentsOfRings', '{ (0, step_scope_1.refuseStep)(context, '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.segment_off_front', [
+        ['flat-rings', 'frontSegments', '{ return fail(\'segment-off-front\', `node'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.stretch_same_way', [
+        ['flat-rings', 'stretchesOf', '{ return fail(\'stretch-same-way\', `the s'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.stretch_walls_not_antiparallel', [
+        ['flat-rings', 'stretchesOf', '{ return fail(\'stretch-walls-not-antipar'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.stretches_meet', [
+        ['flat-rings', 'stretchShape', '{ return fail(\'stretches-meet\', `the str'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.stretch_under_bar', [
+        ['flat-rings', 'stretchShape', '{ return fail(\'stretch-under-bar\', `the '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.plan.ring_of_one_node', [
+        ['flat-rings', 'levelRuns', '{ return (0, verdict_1.accept)({ levelEn'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.level_off_stretch', [
+        ['flat-rings', 'levelRuns', '{ return fail(\'level-off-stretch\', `the '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.flat_rings.clause.level_doubled', [
+        ['flat-rings', 'levelRuns', '{ return fail(\'level-doubled\', `the leve'],
+    ]),
+    ...group(NOT_PORTED, 'decision 14: an id is an index and the edges grow with the interior edges, so no interior '
+        + 'edge lacks its edge', [
+        ['holed-guard', 'wallsAtNodes', '{ continue; }'],
+    ]),
+    ...group(STAGE_TEST,
+        'skeleton.solve_stages.layer_refusals.pairwise.shared_merges_with_an_event_across_rings_refuse', [
+        ['whole-events', 'pairwiseLayerRefusal', 'if ((0, coincident_events_1.mergesShareA'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.cross_rings.whole.find.a_step_of_one_ring_places_nothing_across', [
         ['whole-events', 'asWholeEvents', ': undefined'],
-        ['whole-events', 'asWholeEvents', '{ return null; } merges.push({ merge, pl'],
-        ['whole-events', 'bisectionsOfWholeMerge', '?.resolution'],
-        ['whole-events', 'bisectionsOfWholeMerge', '?.ok'],
-        ['whole-events', 'bisectionsOfWholeMerge', '{ const { gaps, facing, segment } = onWa'],
-        ['whole-events', 'bisectionsOfWholeMerge', 'case \'cross\': return (0, vertex_event_1.'],
-        ['algorithm-complex-cases', 'refuseUnsettledLayer', 'const verdict = resolution !== null ? (0'],
-        ['algorithm-complex-cases', 'refuseUnsettledLayer', ': (0, whole_events_1.pairwiseLayerRefusa'],
-        ['algorithm-complex-cases', 'refuseUnsettledLayer', '{ (0, step_scope_1.refuseStep)(context, '],
-        ['solve-entry', 'verifySolvedGraph', '? (0, holed_guard_1.holedSkeletonViolati'],
-        ['algorithm-complex-cases', 'resolveLayerEvents', '&& resolution !== null'],
-        ['algorithm-complex-cases', 'resolveLayerEvents', '{ resolution = (0, whole_events_1.withTh'],
-        ['algorithm-complex-cases', 'resolveWholeMerge', '?.resolution'],
-        ['algorithm-complex-cases', 'resolveWholeMerge', '{ context.probe?.thirdFrontResolved?.(co'],
-        ['solver-context', 'wavefrontVertexAt', 'wavefrontVertexAt(bisectorId, time) { //'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.ring_children.time.earliest_by_moment', [
+        ['algorithm-complex-cases', ANONYMOUS, '? event'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_refusals.step.no_event_across_rings_climbs_no_ladder', [
+        ['algorithm-complex-cases', 'terminalLadderLayer', '{ (0, step_scope_1.refuseStep)(context, '],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.holed_driver.ring_of_two_beside_one_of_four_is_refused', [
+        ['step-driver', 'handleAlgorithmStepInput', '{ (0, step_scope_1.refuseStep)(context, '],
     ]),
     ...group(NOT_PORTED, 'decision 1: nodes 10 and 11 own the readers of a finished graph',
         never([['graph-helpers', 'skeletonHoleCount']])),
@@ -94,7 +144,6 @@ export const UNREACHED_BLOCKS = [
         ['step-driver', 'runSimplePolygonStepped'],
     ])),
     ...group(NOT_PORTED, 'decision 3: the decomposition and merge (DIFF-02)', [
-        ['solve-entry', 'solveUnitPolygon', ': null'],
         ['solve-entry', 'solveUnitPolygon', '{ // W-spec W45: each piece of a split e'],
         ['solve-entry', 'verifySolvedGraph', '? solve.runs.map(run => (0, causality_ch'],
     ]),
@@ -110,10 +159,8 @@ export const UNREACHED_BLOCKS = [
     ...group(NOT_PORTED, 'decision 13: the weights and the loop table are copied from the prepared boundary', [
         ['graph-helpers', 'initBoundingPolygon', '{ throw new input_refusal_1.SkeletonInpu'],
         ['graph-helpers', 'initBoundingPolygon', '? nodes.map(() => 1)'],
+        ['holed-guard', 'arrivalAt', '?? 1'],
         ['graph-helpers', 'initBoundingPolygon', '? [{ start: 0, count: nodes.length }]'],
-    ]),
-    ...group(NOT_PORTED, 'decision 4: a step of several rings is refused at dispatch, so no layer meets one', [
-        ['algorithm-complex-cases', 'terminalLadderLayer', '{ (0, step_scope_1.refuseStep)(context, '],
     ]),
     ...group(NOT_PORTED, 'decision 9: no merged graph reaches a solve', [
         ['solve-entry', 'verifySolvedGraph', 'else { (0, normalisation_1.denormaliseGr'],
@@ -142,10 +189,6 @@ export const UNREACHED_BLOCKS = [
     ...group(NOT_PORTED,
         'decision 47 of the events spec: the one caller orders by precedence, so the port has no order without it', [
         ['event-order', 'inArrivalOrder', '{ return ordered.map(entry => entry.even'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.driver.several_rings', [
-        ['step-driver', 'handleAlgorithmStepInput', '{ // A STEP OF SEVERAL RINGS ALWAYS GOES'],
-        ...never([['step-scope', 'refuseStep']]),
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.bisectors.basis.l_vertex_3_is_negated_into_the_l', [
         ['algorithm-helpers', 'ensureBisectionIsInterior', '? (0, core_functions_1.negateVector)(bis'],
@@ -216,10 +259,16 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.read.absent_links_read_as_none', [
         ['layer-links', 'clockwiseOf', '?? wavefront_links_1.NOT_LIVE'],
         ['layer-links', 'widdershinsOf', '?? wavefront_links_1.NOT_LIVE'],
+        ['layer-links', 'widdershinsOf', '?? wavefront_links_1.NOT_LIVE #2'],
         ['layer-links', 'widdershinsOf', ': wavefront_links_1.NOT_LIVE'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_whose_bounds_meet_goes', [
-        ['layer-links', 'widdershinsOf', '{ return this.pending.get(id)?.widdershi'],
+        ['layer-links', 'droppableBirths', '{ run.forEach(id => droppable.add(candid'],
+    ]),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_goes_whole_in_ring_order', [
+        ['layer-links', 'droppableBirths', '{ continue; }'],
+        ['layer-links', 'droppableBirths', 'first = previous; }'],
+        ['layer-links', 'droppableBirths', 'run.push(next); }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.run_between_neighbours_that_are_not_live_goes', [
         ['layer-links', 'parentsOf', '{ return undefined; }'],
@@ -245,16 +294,8 @@ export const UNREACHED_BLOCKS = [
         ['layer-links', 'struckPiece', '{ break; }'],
     ]),
     ...group(STAGE_TEST,
-        'skeleton.solve_stages.layer_links.strike.two_ring_pieces.behind_cut_takes_the_piece_before_it', [
-        ['layer-links', 'struckPiece', '? onRing.find(holdsStrike) ?? pieces.fin'],
-    ]),
-    ...group(STAGE_TEST,
         'skeleton.solve_stages.layer_links.strike.no_ring_piece.behind_cut_takes_the_piece_before_it', [
-        ['layer-links', 'holdsStrike', '(piece) => piece.cut === undefined || al'],
         ['layer-links', 'struckPiece', '?? pieces.find(holdsStrike)'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.arc.crosses_loops_for_one_step', [
-        ['layer-links', 'exteriorGap', '{ return 1; }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.arc.is_zero_for_a_token_that_is_not_pending', [
         ['layer-links', 'partitionArc', '{ return 0; }'],
@@ -278,14 +319,8 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.links.negative_link_ends_ring', [
         ['wavefront-links', 'next', '? exports.NOT_LIVE'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.bisectors.max_offset.negative_time_is_ignored', [
-        ['solver-context', 'updateMaxOffset', '{ return; }'],
-    ]),
     ...group(NO_ROW, 'Notes/core/ISSUE-snap-retry-untestable.md', [
         ['algorithm-termination-cases', 'handleInteriorEdgePair', '{ context.acceptAll(input.interiorEdges)'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.pair.order.head_on_pair_is_cross_wired', [
-        ['algorithm-termination-cases', 'handleInteriorEdgePair', '{ context.crossWireEdges(id1, id2); }'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.ladder.completion_is_cross_wired_and_priced_nowhere', [
         ['algorithm-termination-cases', 'handleInteriorEdgePair', '?.rung'],
@@ -294,15 +329,8 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.order.converging_pair_terminates_both_at_the_collision', [
         ['algorithm-termination-cases', 'handleInteriorEdgePair', 'else { // Standard convergence — wire bo'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.graph_edits.cross_wire_swaps_targets', [
-        ['solver-context', 'crossWireEdges', 'crossWireEdges(id1, id2) { const edge1 ='],
-    ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.pair.snap.one_refuses_before_birth_and_the_other_a_dated_node', [
         ['algorithm-termination-cases', 'tryAttachEdgeToNode', '{ logger_1.stepLog.debug(`Rejecting snap'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.births.partition.repeat.goes_where_the_links_meet', [
-        ['algorithm-complex-cases', 'selectPartitionEvents', '{ duplicates.add(partitionEvent); contin'],
-        ['algorithm-complex-cases', 'selectPartitionEvents', 'const droppable = (0, layer_links_1.drop'],
     ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.births.children.order.no_claim_by_first_member_place', [
         ['algorithm-complex-cases', ANONYMOUS, ': position.get(a.members[0]) - position.'],
@@ -397,17 +425,13 @@ export const UNREACHED_BLOCKS = [
     ...group(STAGE_TEST, 'skeleton.wavefront_invariants.breach_two_segments_on_one_bisector', [
         ['wavefront-check', 'checkWavefront', '{ violations.push(`W4: two segments of e'],
     ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.unlinked_candidates_go',
-        never([['layer-links', 'droppableBirths']])),
+    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.droppable.unlinked_candidates_go', [
+        ['layer-links', 'droppableBirths', '{ // Not linked anywhere: going unborn c'],
+    ]),
     ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.vertex_to_vertex.ring_of_four',
         never([['layer-links', 'linkVertexToVertex']])),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.layer_links.strike.no_ring_piece.past_cut_takes_the_piece_after_it',
-        never([['layer-links', 'alongEdge']])),
     ...group(STAGE_TEST,
         'skeleton.solve_stages.triangle.completion_is_priced_head_on_and_all_three_terminate_at_the_midpoint', [
         ['algorithm-termination-cases', 'handleInteriorEdgeTriangle', '// THE COMPLETION, IN THE TRIANGLE\'S OWN'],
-    ]),
-    ...group(STAGE_TEST, 'skeleton.solve_stages.pricing.head_on.priced_pair_is_adjacent_by_link', [
-        ['collision-helpers', 'priceHeadOnPair', '? \'interiorPair\''],
     ]),
 ];
