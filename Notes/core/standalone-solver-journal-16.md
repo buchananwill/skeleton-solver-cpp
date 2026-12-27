@@ -300,6 +300,8 @@ it.
 35. **Geometry's entries on a hand-built result with a weight of 0** (SSC.D689): `check_graph_shape` accepts any finite
     weight, so `compute_node_offsets` can return a NaN node time, against scope 47. Decide whether the shape check
     refuses a non-positive weight or the entry refuses otherwise, and give that a row.
+36. **Widened by SSC.D693:** the open item on weights covers any weight the solve would refuse, a subnormal one among
+    them, which gives an infinite node time through a hand-built result.
 
 ## Decisions
 
@@ -907,6 +909,18 @@ it.
   - The safety review re-derived all 14 expected faces independently and found each walk matching upstream step for
     step.
   - The units doc's "the raise runs at most once" is corrected here (SSC.D690).
+- **693. G4's first review cycle: 10 findings; all upheld, the safety review's unconfirmed F1 as an open item beside
+  SSC.D689's, not a row; to a fresh reviser.**
+  - Safety F1: a finite positive weight down to 2^-1074 passes the shape check and gives an infinite node time. It is
+    the same question as SSC.D689's non-positive weight, which the shape check admits for a hand-built result but the
+    solve's weight rules would refuse, so the open item widens to "a weight the solve would refuse" and one ruling
+    answers both.
+  - Safety F2 to F4: rows for the order of `complete` before shape, the set boundary at exactly the tolerance and
+    chaining from the set's last value, and exterior nodes kept out of the partition.
+  - Style F1, upheld: G4's `make_offset_key` and G7's `make_coordinate_key` encode one rule, a double as a map key with
+    +0 and −0 as one and every NaN as one; unlike the turn wraps of SSC.D691 they are identical, so one internal helper
+    holds it, written in G4 and adopted by G7 when the two stack. Style F2 to F6 as reported.
+  - The safety review found no divergence from upstream in arithmetic or order, and every hand-worked row right.
 
 ## Findings
 
