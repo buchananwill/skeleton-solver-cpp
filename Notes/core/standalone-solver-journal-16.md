@@ -680,6 +680,12 @@ it.
     14, since the C++ guard has no such branch. Every cited stage row exists on `feature/node8-h15`, so `cited_rows`
     passes once E1 stacks on node 8's solver units.
   - Receipt 1f86160fca45.
+- **670. H15's revision, 0a9ae18..940729a, answers all 14 findings as fixed with no rebuttal and carries SSC.D666's and
+  SSC.D667's private solver change, so it goes to a second review cycle by both reviewers before the stacked sweep.**
+  The solver change: `step_output` gains `failure_sources` beside an unchanged `failures`, `step_observer` a fourth
+  parameter, and `solve_skeleton_stepped.cpp` ignores it, outside the two files SSC.D666 named but needed to compile
+  (upheld). Filtered `linux_gcc` runs show every touched suite green but the 43 named reds, the 29 refused cells green.
+  Receipt 1f86160fca45.
 
 ## Findings
 
