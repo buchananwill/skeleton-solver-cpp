@@ -486,6 +486,19 @@ it.
     clone: the lead drafts those when the unit merges.
   - E1 (node8-solver-units.md's exporter work) follows the comparison, as SSC.D567 set. E2, the run and its data, needs
     the user's agreement on the data's size (proof 6, SSC.D535) and T1, which is merged.
+- **650. The oracle runtime's first review cycle goes to a fresh reviser: 20 findings, of which the style review's three
+  unconfirmed are ruled one declined and two upheld, and safety's F1 is upheld against the toolchain's stamp-only
+  precedent.**
+  - Safety F1 upheld: `dev.py oracle` re-hashes `node/bin/node` against the lock before each run. The stamp-only rule of
+    the toolchain's decisions 10 and 11 is not followed here, because the repack's authenticity rests on its hash alone
+    (SSC.F200) and one hash of one file costs a fraction of a second.
+  - Declined: TypeScript's hash in both the lock and `pins.mjs`. The two serve a Python reader and a JavaScript reader,
+    the exporter checks the pin at use, and a test holds them equal; one source would need either language to parse the
+    other's file.
+  - Upheld: each npm archive is pinned by SHA-256 alone, as the toolchain's lock does; npm's SHA-512 integrity stays on
+    record in SSC.F200. Upheld: the installers receive each download with its lock entry rather than pairing them again.
+  - Safety F2 upheld: `Notes/core/oracle-decisions.md` decision 6 and its platform line are amended with
+    `linux-workspace-decisions.md`, in this unit. CLAUDE.md's `provision` and `oracle` rows stay the lead's at merge.
 
 ## Findings
 
