@@ -831,6 +831,17 @@ it.
 - **684. G4, node times, is dispatched on `feature/node10-g4` cut from the arc at 107113a, SSC.F207 having settled the
   probe SSC.D619 placed before it: G4 adds nothing for SSC.F126.** It is written alongside G6 and G7 and yields to node
   8's last sweep as they do (SSC.D683); it uses no word that SSC.D682 renames.
+- **685. The neutral names of SSC.D682 are approved as proposed, 12192b2 on `docs/geometry-neutral-names`, and merge
+  into the arc; and `strip_index` stays public, moving from `strip_options.h` to `strip.h`, against SSC.D647's
+  withdrawal of it with the corner types.**
+  - The mapping: `street_runs` to `wall_runs` (G8 "Wall runs"), `street_run` to `wall_run`, `same_street_predicate` to
+    `same_run_predicate`, `same_logical_street` to `same_run`, `strip_frontage` and `frontage` to `strip_wall_path` and
+    `wall_path`, the data words `street_calls` and `strip_frontage` to `same_run_calls` and `strip_wall_path`, "the
+    strips of a block" to "of a region". Upstream's names stand beside them in offsets-faces decision 1.
+  - `strip_index`: node 11's `segment_region` names it (recursive-subdivision §1), so it is no corner type; withdrawing
+    it with them was the spec amendment's error, found by the names editor. G0 moves it rather than deleting it.
+  - G0 also carries the renames in merged code and data the amendment lists, `tests/geometry_measure_tests.cpp` among
+    them, and every geometry digest changes with the record words; G11 is written with the new words.
 
 ## Findings
 
