@@ -1059,6 +1059,15 @@ it.
     containment invariant and its tolerance, the exhibits' inputs without the export, how the report reads DIFF-17's
     unit-space strips, and whether node 11 cures or records the root floor.
   - Offsets-faces' "bit for bit, as recursion needs" stands, as node 10 stays in parity.
+- **709. Godot N1, ce6933b on `feature/node16-godot-core`, is drafted and unbuilt, and awaits both reviewers in session
+  17 (nothing new launches now, SSC.D707); its three questions are ruled.** Receipt 1f86160fca45.
+  - Its edits outside the stated boundary stand: the `skeleton.package_bits` suite of 27 rows, which gives every new
+    path a test, and `Scripts/lint_tidy.py`'s new definition with its tooling test, without which lint fails.
+  - `non_finite_vertex` gains a refusal input in N1's revision: a `PackedFloat64Array` carries NaN, so a GDScript caller
+    can reach that refusal. `input_too_large` and `unsupported_floating_point_environment` stay without one.
+  - The transcript shape binds N4: one entry per line then `end` on both sides, with winding `-` read as `normalise`.
+  - Its 12 refusal inputs are transcribed from boundary-corpus records held green to their kinds, which decision 55's
+    "hand-written" admits.
 
 ## Findings
 
