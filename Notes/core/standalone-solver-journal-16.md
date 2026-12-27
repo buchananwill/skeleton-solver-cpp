@@ -947,6 +947,16 @@ it.
   that compares a double; SSC.D693 upheld F3 without that rule in view.** The shared key helper is
   `make_same_value_zero_key` in `solver/src/same_value_zero_key.h`, named for the rule a JavaScript Map keys by, keying
   by bit pattern and comparing no double. Receipt 1f86160fca45.
+- **697. Node 8 is complete: E1, E2 and H16 merge into the arc at b7dea8b on SSC.F208, node 8's two specs are marked
+  completed, and the roadmap says so.** Its exit closes on this Linux sweep (SSC.D617), with no Opus audit before `main`
+  (SSC.D631).
+  - Every holed case of the corpus and the families solves and matches upstream by bits; the holed defects upstream
+    shares are reds on issue notes, each asserting the correct result.
+  - Next, by SSC.D687: the viewer is built and checked on the merged head. Then the porch correction (SSC.D601) and G0,
+    with node 10's reviewed units stacked on G0.
+- **698. G8's revision 4d24689 closes its review: all 22 findings answered, the three rebuttals by SSC.D691 and
+  SSC.D694; the empty-predicate row meets SSC.D694 since any call of the empty `std::function` throws or aborts, which
+  the row reports as a failure.** It still compiles only after G0 (SSC.D686). Receipt 1f86160fca45.
 
 ## Findings
 
@@ -1027,3 +1037,8 @@ it.
     failing; no input reaches that, and overflow of `d·w` with finite operands was not proven impossible.
   - Node 10's G4 needs nothing for SSC.F126: it is a property of the function no solve can exercise, with no wrong
     output to test.
+- **F208. Node 8's last units at e758bb3 pass `check`, `verify` and `tooling`: each closing preset passes 13,617 with
+  exactly the manifest's 111 known reds, parity reads `1245 equal 1244 excused 1` on both presets that run it, pictures
+  PASS, and `tooling` runs 858 with 92 skipped.** (the verifier's record at e758bb3,
+  Saved/worktrees/node8-e2-h16/Saved/verify/node8-last/, its log's verdict lines read by the lead, 2026-12-27) Every
+  holed family of the oracle matches upstream by bits. The sweep took 25.7 minutes, verify 16.0 of it.

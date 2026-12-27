@@ -2,10 +2,11 @@
 title: "Holed Solver Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
-status: implementing
+status: completed
 date: 2026-12-19
 part_of: [holed-solver-decisions.md]
 depends_on: [single-loop-proof-decisions.md]
+verified_by: [skeleton.holed, skeleton.solve_steps, skeleton.solve_sound_sweep_holed]
 ---
 
 # Holed Solver Proof
