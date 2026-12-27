@@ -70,7 +70,8 @@ date: 2026-12-17
 - [Recursive subdivision](./recursive-subdivision-decisions.md): node 11's spec, approved: the driver over results, its
   levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
 - [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, approved: the tree
-  data and its size, the tests, the root-floor issue note and parity over whole trees.
+  data and its size, the tests, the root-floor issue note and a report against upstream's trees; out of the parity
+  milestone, after node 14 (SSC.D706).
 - [Godot package](./godot-package-decisions.md): node 16's spec, approved: the GDExtension over `solver/`, its GDScript
   surface with doubles on the boundary, `dev.py godot check`, and verification on Linux then Windows at the release.
 - [Bevy package](./bevy-package-decisions.md): node 19's spec, approved: the crate over a hand-written C interface, its

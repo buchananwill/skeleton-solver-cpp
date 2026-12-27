@@ -14,9 +14,12 @@ This spec traverses node 11, Recursive subdivision, of the [roadmap](./standalon
 [scope spec](./standalone-solver-scope-decisions.md) ("scope n"). It builds Geometry's second layer: a region is solved,
 cut into strips and residue rings at a fraction of its own maximum offset, and each of those is solved again, with every
 failure recorded on its node. It also says what the two demos need to show a tree level by level. Its component spec,
-[recursion proof](./recursive-subdivision-proof-decisions.md) ("proof n"), fixes the oracle data, tests, issue note and
-parity that make the exit measurable: "whole trees match upstream bit for bit over the rosters, depth fractions, merge
-groups and levels on every supported platform, and both demos show a tree level by level". Each fixes declarations (§1)
+[recursion proof](./recursive-subdivision-proof-decisions.md) ("proof n"), fixes the tests, invariants, issue note and
+report that make the exit measurable: "this library's tree invariants hold over the rosters, depth fractions, merge
+groups and levels on every supported platform, a report against upstream's trees is written, and both demos show a tree
+level by level". **Amended by SSC.D706: this node left the parity milestone. It is built after node 14, held to this
+library's own invariants, and compares upstream's trees by report, never as a gate; the export of upstream's tree data is
+deferred to when the node is taken up.** Each fixes declarations (§1)
 and behaviour (§2), without function bodies. [Offsets and faces](./offsets-faces-decisions.md) is "geometry n",
 [boundary](./boundary-decisions.md) "node 6 n", [single-loop](./single-loop-decisions.md) "node 7 n",
 [holed solver](./holed-solver-decisions.md) "node 8 n", and `DIFF-nn` a row of the
@@ -328,10 +331,12 @@ struct solved_outcome
 ### Numbers
 
 34. **Every operation, order and comparison is upstream's** (geometry 43, 46): no standard algorithm or container compares
-    a double and `Math.abs` is `std::fabs`.
+    a double and `Math.abs` is `std::fabs`. Agreement with upstream's trees is read by the report, never as a gate
+    (amended by SSC.D706).
 35. **This layer settles no double and rounds nothing**: each child receives the bits of its parent's strip or ring,
-    because the whole conformance claim is that output fed back as input agrees (scope 26), and a -0 or other bit in a
-    strip is node 10's to have and to record (geometry 47).
+    so a child's region is exactly its strip, and a -0 or other bit in a strip is node 10's to have and to record
+    (geometry 47). *(amended by SSC.D706: the reason is this library's own invariant and determinism, no longer tree
+    parity with upstream)*
 
 ### The seams this rests on
 
@@ -348,15 +353,16 @@ struct solved_outcome
     step as `several_rings` where upstream goes on, so a region can differ from upstream until node 8 lands: proof 24
     counts those apart. No other part of node 8 reaches a tree, as `solve_skeleton` receives no holes here.
 39. **The parts wait as follows, and on nothing else**, and this table governs over the front matter's `depends_on`
-    (SSC.D620):
+    (SSC.D620, amended by SSC.D706):
 
     | Part | Waits on |
     |---|---|
-    | the exporter's tree data | node 3's exporter and §5 question 3's ruling; the upstream pin; nothing of the C++ |
-    | the C++ layer and its stage rows | geometry's `compute_max_offset`, `project_offset_wavefront` and `compute_strips`; the [self-contact check](./self-contact-check-decisions.md), which lands ahead of this code (SSC.D576) |
-    | the tree rows and the parity check's tree half | the C++ layer and the data |
+    | the exporter's tree data | deferred to when the node is taken up, whose spec rules whether it is written and in which form (SSC.D706) |
+    | the C++ layer and its stage rows | node 14's hardening (SSC.D706); geometry's `compute_max_offset`, `project_offset_wavefront` and `compute_strips`; the [self-contact check](./self-contact-check-decisions.md), which lands ahead of node 12 for its own worth (SSC.D576, SSC.D706) |
+    | the invariant, prefix, exhibit, refusal and stage rows | the C++ layer |
+    | the report against upstream's trees | the C++ layer and the deferred data; it gates nothing (SSC.D706) |
     | the demos | the C++ layer |
-    | the node's completion | node 8's landing, where the parity check's `awaiting` tree count must reach zero, and a Linux `verify all` (SSC.D617) |
+    | the node's completion | the invariant rows green outside the named reds, the report written, and a Linux `verify all` (SSC.D617, SSC.D706) |
 
 ### The headless demo
 
@@ -399,27 +405,30 @@ struct solved_outcome
 
 ## 3. Deferred (explicitly out of scope)
 
-- Recursion through holes, or past three levels: candidates after parity (scope, `Deferred`). Upstream supports neither.
+- Recursion through holes, or past three levels: candidates after this node (scope, `Deferred`). Upstream supports
+  neither.
 - A cure of the root-floor question: after parity, unless ruled a correction (scope 25, SSC.D602).
-  This node only records it and holds its red tests.
+  This node only records it and holds its red tests. *(amended by SSC.D706: the node is now built after parity, so
+  whether it cures the question or only records it is an open question for its restart)*
 - `computeNodeOffsets`, corner policies, minimum edge lengths and mitre tolerances on a level: upstream's driver passes
-  none, and adding them leaves parity behind.
+  none, and the exit does not ask for them.
 - Region inspection, picking a region on the canvas, spines and level tints in either demo: the exit asks for a tree level
   by level, and they are not needed to see one (accepted by the user, SSC.D620).
-- Unit-space strips: DIFF-17, adopted at node 12 (SSC.D615), as before parity every tree would disagree (scope).
+- Unit-space strips: DIFF-17, adopted at node 12 (SSC.D615), which now precedes this node (SSC.D706): how the report
+  against upstream's trees reads that row is an open question for the node's restart.
 
 ## 4. Retirement
 
 - Node 7's `several_rings` is narrowed by node 8, not here. The parity check's `awaiting` tree count leaves with it (proof
-  24).
+  24). *(amended by SSC.D706: node 8 is complete, and no tree half of the parity check gates this node)*
 
 ## 5. Rulings
 
 | # | Question | Recommendation, as ruled | Alternative, not taken |
 |---|---|---|---|
-| 1 | **Ruled by the user, SSC.D576, 2026-12-24: the recommendation, over the self-contact check narrowed first (SSC.F161, SSC.F162), with that check's test fixed by SSC.D586.** A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. **Amended by SSC.D620: named excusals, none expected, and no 1%.** | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
+| 1 | **Ruled by the user, SSC.D576, 2026-12-24: the recommendation, over the self-contact check narrowed first (SSC.F161, SSC.F162), with that check's test fixed by SSC.D586.** A region this library's outline rules refuse (DIFF-02, DIFF-03, DIFF-66, DIFF-68) where upstream goes on: how does a tree handle it? A merged strip's boundary can pass through one skeleton node twice, and a face can hold sub-floor vertices, so `outline_touches_itself` may fire in a tree where no root does *(inferred)*. How often is *(unmeasured)*: nothing has run both sides. | **Keep one solve entry. The node records the refusal as `region_failed`, and the comparison checks its head bits and skips its subtree as excused under that row**, which is scope 48's "outside the registered deviations". DIFF-02 costs nothing, since upstream's merged result also fails there (`computeMaxOffset` needs a context). The lead stops and asks again if excused nodes exceed 1% of the uniform grid once measured. **Amended by SSC.D620: named excusals, none expected, and no 1%. Amended by SSC.D706: the comparison is the report against upstream's trees, never a gate, and an excused node is a line of it.** | A private solve path with those rules off, for this driver alone: bit-for-bit without excuse and a stronger differential, at the cost of a flag in the pipeline and of feeding on outlines that scope 21 rules unfit, and of two meanings of "solved". |
 | 2 | **Ruled by the user, SSC.D577, 2026-12-24, as recommended.** Measured at the pin: drift is 0 on squares to side 2^511, and NaN at 2^513 and on a NaN or infinite vertex. A new deviation, DIFF-72: scope 47 allows no NaN or infinite public double, and upstream's node can hold them: NaN drift on a non-finite root or an area of 0, and an infinite area or bar above about 2^512. What is done? | **Refuse a non-finite root as `non_finite_vertex` and a bounding side above 2^500 as `extent_out_of_range`, before any node exists, and set the drift to +0 where the area is 0.** With 2^20 vertices at most, 2^500 keeps every area and perimeter in any region of that box finite. None of the corpus is near it *(inferred)*. **Amended by SSC.D613: the limit is the solve's, 2^-256 to 2^256.** | Keep upstream's failed root and make `drift`, `area` and `bar` optional on the node: closer in shape to upstream, with absent-value handling at every reader for inputs no one wants. |
-| 3 | **Ruled by the user, SSC.D580, 2026-12-24, as recommended.** Above 5 MB the size returns to the user before it is committed. How much tree data is committed, and in which form? See proof §2, "Size", for the sums. | **Per-node digests over the grid, with values for a few small trees, about 3.5 MB, agreed up to 5 MB** (7% on today's 50 MB). | Values everywhere, about 40 MB *(inferred)*, doubling the oracle; or one digest per tree, about 50 KB, which cannot say where a tree first differs. |
-| 4 | **Ruled by the user, SSC.D581, 2026-12-24, as recommended.** Does this spec's `depends_on` name node 8? The roadmap's table says "Nodes 7, 8 and 10, by roadmap order", and that order binds nothing. | **It names node 10 alone, so the driver, data and demos can start before node 8 lands; completion waits on node 8** (decision 39), as a region's several-ring step is all that reaches it. | `depends_on` node 8's spec too: simpler to state, and the reports then show this node blocked until node 8, which is `proposed`. |
+| 3 | **Ruled by the user, SSC.D580, 2026-12-24, as recommended.** Above 5 MB the size returns to the user before it is committed. How much tree data is committed, and in which form? See proof §2, "Size", for the sums. | **Per-node digests over the grid, with values for a few small trees, about 3.5 MB, agreed up to 5 MB** (7% on today's 50 MB). **Deferred by SSC.D706: no tree data is exported now, and the node's spec rules its size and form when the node is taken up.** | Values everywhere, about 40 MB *(inferred)*, doubling the oracle; or one digest per tree, about 50 KB, which cannot say where a tree first differs. |
+| 4 | **Ruled by the user, SSC.D581, 2026-12-24, as recommended.** Does this spec's `depends_on` name node 8? The roadmap's table says "Nodes 7, 8 and 10, by roadmap order", and that order binds nothing. | **It names node 10 alone, so the driver, data and demos can start before node 8 lands; completion waits on node 8** (decision 39), as a region's several-ring step is all that reaches it. **Amended by SSC.D706: node 8 is complete, and the C++ now follows node 14.** | `depends_on` node 8's spec too: simpler to state, and the reports then show this node blocked until node 8, which is `proposed`. |
 | 5 | **Ruled by the user, SSC.D584, 2026-12-24, as recommended.** The four exhibits are not four defects. Upstream retired the first (its F38a, by its F55) for `r0.3.1`, though its `r0.1.3` at the demo floor is *(unmeasured)* at the pin; the near-flat rectangle has no coordinates upstream; seed 15838's drift is live; and the sliver-ratio table is a condition on a future cure, not a wrong result. Which rows exist? | **One issue note, `ISSUE-root-floor-reconciliation.md`, and proof 13's rows**: two drift rows red, the first exhibit as a property row that is red or green as its first run shows, and the ratio carried as the note's condition with no row of its own, as a row with no wrong result to name would be a pin. The near-flat rectangle is built here from upstream's description. | Four notes and four forced rows, as the roadmap's wording could be read: two of them would assert nothing a defect makes wrong. Or leave the near-flat rectangle out until upstream commits one. |
 | 6 | **Ruled by the user, SSC.D586, 2026-12-24, as recommended.** "The rosters" of the exit: upstream's driver refuses holes and takes no weights. Which cases? | **`single` alone, all 60: upstream's `FULL_CORPUS`, which its census sweeps.** The `holed` outlines alone and the `weighted` outlines unweighted add no path of this driver. | Add those outlines as more polygons, about 33 cases by 12 cells: a little more conformance, and a tree no upstream test or caller asks for. |

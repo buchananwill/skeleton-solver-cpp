@@ -12,8 +12,12 @@ depends_on: [offsets-faces-proof-decisions.md]
 
 This spec narrows node 11's [recursive subdivision](./recursive-subdivision-decisions.md) ("recursion n", with its §5
 rulings) to what proves it: the oracle data, its size, the tests, the invariants, the issue note and the parity check's
-tree half. It makes measurable the exit "whole trees match upstream bit for bit over the rosters, depth fractions, merge
-groups and levels on every supported platform". It fixes declarations (§1) and behaviour (§2), without function bodies.
+tree half. It makes measurable the exit "this library's tree invariants hold over the rosters, depth fractions, merge
+groups and levels on every supported platform, and a report against upstream's trees is written". **Amended by
+SSC.D706: node 11 left the parity milestone. The tests and invariants (decisions 12, 13 and 16 to 20) are the gate; the
+oracle data and its size (decisions 1 to 11, 14 and 15) are deferred to when the node is taken up; and the parity
+check's tree half (decisions 21 to 25) is a report against upstream's trees, never a gate. Open questions for the
+node's restart are listed in §5.** It fixes declarations (§1) and behaviour (§2), without function bodies.
 [Offsets and faces proof](./offsets-faces-proof-decisions.md) is "geometry proof n",
 [oracle](./oracle-decisions.md) "oracle n", the [single-loop proof](./single-loop-proof-decisions.md) "node 7 proof n",
 and the [retirement spec](./reference-retirement-decisions.md) "retirement n".
@@ -35,6 +39,10 @@ Scripts/dev.py             `oracle node <case> <tree> <region id> [upstream-root
 Notes/core/                ISSUE-root-floor-reconciliation.md; the register holds DIFF-72 (SSC.D577)
 CLAUDE.md                  the Commands table's `oracle`, `test` and `render` rows
 ```
+
+*(amended by SSC.D706)* `tests/recursion_tests.cpp` and the issue note stay in the node. The tree data, the exporter's
+files, the reader's tree records, `oracle node` and the parity check's tree half serve the export of upstream's trees
+and its report, and are deferred to when the node is taken up, with the declarations and format below.
 
 **`tools/oracle_reader`, in namespace `skeleton_solver_oracle`.** `suite_name`, `case_name`, `deviation_name` and
 `read_result` are merged, and `query_digest` and `compute_digest`'s rule are geometry proof §1's.
@@ -90,6 +98,10 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 ### Oracle data
 
+*(amended by SSC.D706)* Decisions 1 to 11 are deferred to when the node is taken up, whose spec rules whether upstream's
+trees are exported as a report corpus and in which form. Decision 3's levels and floors stay as the trees this library
+computes for the invariant rows; its `Form` column and `Trees` counts are the deferred data's.
+
 1. **Node 3's exporter writes and checks the tree data through its two operations** (oracle 52, SSC.D70), under first lines
    of its own and oracle 23 to 31's text rules, with upstream's `subdivideRecursively` computing every expectation (CT.R4).
    The export fails unless: two exports are byte-identical; every line read back equals the live value; and each of
@@ -143,6 +155,8 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
     upstream's tests, of too few vertices, of no area and a sliver. The export fails unless `near_flat_rectangle` drifts above 1e-14 at level 1 in
     upstream, against upstream's
     measured 2.3e-10, so a reconstruction that lost the property stops here (recursion §5 question 5, ruled by SSC.D584).
+    *(amended by SSC.D706: that check is the deferred export's; where the four inputs live and what proves the
+    reconstruction without it are §5's open questions)*
 13. **`ISSUE-root-floor-reconciliation.md` is written by this node, from upstream's `cpp-port-handoff.md` §7, and names these
     rows after `skeleton.recursion.exhibits.`** (SSC.D10, CT.R11, retirement 18, SSC.D584):
 
@@ -157,6 +171,9 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
     (SSC.D620). Decision 18's invariants hold the other half: no canonical ring under three vertices.
 
 ### Size
+
+*(amended by SSC.D706)* Decisions 14 and 15, and SSC.D580's agreement up to 5 MB, are deferred with the data to when the
+node is taken up.
 
 14. **The estimate, against 50 MB in `tests/oracle` today** (*measured*, `du`: cases 28 MB, geometry 9.4, numeric 9.4, solve
     1.9, boundary 1.6):
@@ -183,7 +200,10 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 16. **The suite is `skeleton.recursion`, one named row per case or table entry** (CT.R3), comparing by bits through
     `find_tree_differences`, with no tolerance (oracle 27). `find_tree_differences` walks the recorded lines in order, looks
-    up each id, and reports the first differing node, its digest and each id on only one side:
+    up each id, and reports the first differing node, its digest and each id on only one side.
+    *(amended by SSC.D706)* The `trees` and `values` rows compare with upstream's data, so they are deferred with it and
+    become the report's, never a gate; `prefix` compares this library's own trees at one, two and three levels, and
+    `invariants` runs over decision 3's levels and floors computed here:
 
     | Test | Rows | Asserts |
     |---|---|---|
@@ -197,8 +217,9 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 17. **A tree's bits are a green test's expectation only where nothing marks them wrong** (oracle 49, geometry proof 10): not
     on the known-defect roster, no note naming the case, and its invariants holding. The parity check compares every tree,
-    sound or not.
-18. **The invariants are upstream's, at every node**:
+    sound or not. *(amended by SSC.D706: no upstream tree bit is a test's expectation; the report compares them)*
+18. **The invariants are upstream's, at every node**, and with recursion 35 and recursion 45's byte-identical pictures
+    across presets they are the node's whole evidence in place of tree parity (amended by SSC.D706):
     - the shape: a failed or declined node has no segment, ring or child; a solved one has segments; children match the
       level's spec and `is_last_level`; no node below the last level; a canonical ring no larger than its boundary and at
       least three vertices on a solved node; a declined node its own canonical form with drift exactly +0;
@@ -212,7 +233,8 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
       again at that node's two floors;
     - on the uniform grid, a clean case has no failed or declined node *(as upstream's census pins at zero; the grid's
       declines on the defect roster are accepted behaviour, its decision 96)*;
-    - a second call gives the same bits.
+    - a second call gives the same bits;
+    - a child's region is its parent's strip boundary or residue ring, by bits (recursion 29, 35; added by SSC.D706).
 19. **The known reds are these rows and decision 13's**, each named in its note. A `invariants.<case>.<tree>` row on the
     known-defect roster may be red only under a note that exists, with the list fixed at the first run and shown to the
     lead, as upstream pins none of those seven beyond its census: tiling and drift on seeds 15838, 55433 and the others are
@@ -221,6 +243,10 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
     exclusion or pinned figure.
 
 ### The parity check's tree half
+
+*(amended by SSC.D706)* Decisions 21 to 25 describe a report against upstream's trees, never a gate: a difference, an
+excusal or an `awaiting` node is a line of it and fails no operation, and it waits on the deferred data. The node's
+restart rules its form and where it runs.
 
 21. **The parity check compares every tree of the index by head and tail bits, sound or not**, and prints a second line,
     `trees <compared> equal <n> excused <n> awaiting <n>`, with each differing tree's first node. A difference fails the
@@ -240,9 +266,9 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 ### The exit
 
-26. **Each unit closes on `verify`, and the node exits on a Linux `verify all` and `oracle check`** (SSC.D208, amended
-    by SSC.D617), with the reds exactly the named list, parity at no unexcused difference and `awaiting` at zero, and
-    the viewing of recursion 54, and completes with `verified_by: [skeleton.recursion]`.
+26. **Each unit closes on `verify`, and the node exits on a Linux `verify all`** (SSC.D208, amended by SSC.D617 and
+    SSC.D706), with the reds exactly the named list, the report against upstream's trees written, and the viewing of
+    recursion 54, and completes with `verified_by: [skeleton.recursion]`.
 27. **The time these rows add to `gate` is measured when they first run**, the ARM64 emulator being the long one, and if it
     more than doubles a preset's tests the lead asks the user whether that preset runs `uniform_d0_6_*` alone, as any
     reduction of the exit is theirs (amended by SSC.D620), stated as a rule of the preset and never as a skip
@@ -250,10 +276,10 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 ## 3. Deferred (explicitly out of scope)
 
-- The census as a count per fixture: upstream's `CENSUS_SIGNATURES` pins wrong output by number, and the tree bits and
-  decision 18's clean rule carry it.
+- The census as a count per fixture: upstream's `CENSUS_SIGNATURES` pins wrong output by number, and decision 18's clean
+  rule carries it (amended by SSC.D706).
 - `region-boundary-folds.test.ts`, `silhouette-invariance.test.ts` and the sweep harness's per-region measures: their
-  questions about folds, jitter and solve quality are node 7's and node 14's, and the tree rows hold their bits.
+  questions about folds, jitter and solve quality are node 7's and node 14's, and decision 18's rows hold their trees (amended by SSC.D706).
 - The scale and translation behaviour of trees, upstream's `large-coordinate-known-failures.test.ts`: outside the rosters and
   grid, for node 14.
 - Trees over sweep cells: "sweep cells" are node 8's and node 10's, and 978 more roots by 12 cells would multiply the data by
@@ -261,4 +287,18 @@ A strip's records carry geometry proof §1's words, `strip_wall_path` among them
 
 ## 4. Retirement
 
-- The parity check's `awaiting` tree count, by node 8.
+- The parity check's `awaiting` tree count, by node 8. *(amended by SSC.D706: node 8 is complete, and the count is the
+  report's)*
+
+## 5. Open Questions for the Node's Restart
+
+Raised by SSC.D706, where the proof relied on parity for evidence and no invariant above takes its place. None is ruled.
+
+| # | Question |
+|---|---|
+| 1 | Whether upstream's trees are exported as a report corpus, in decision 3's grid and decision 6's digests or another form, and at what size (SSC.D580 deferred). |
+| 2 | Cross-platform agreement of whole trees: upstream's committed digests proved every preset's bits alike; recursion 45's pictures prove them only as far as a picture prints. Whether this library commits its own reviewed tree goldens (scope 49) in their place. |
+| 3 | Containment: whether each segment and ring lying within its node's canonical ring joins decision 18, and at what tolerance. |
+| 4 | Where decision 12's four exhibit inputs live without the export, and what proves `near_flat_rectangle`'s reconstruction without upstream's run. |
+| 5 | How the report reads DIFF-17's unit-space strips, adopted at node 12 before this node is built (recursion §3). |
+| 6 | Whether the node cures the root-floor question or only records it, now that it is built after parity (recursion §3). |

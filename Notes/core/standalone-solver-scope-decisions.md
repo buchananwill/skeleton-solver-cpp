@@ -267,7 +267,8 @@ nodes' specs.
    such input uses core's sanitiser first.
 9. **Recursive subdivision is in scope, in Geometry, with upstream's limits** (single loops, at most three levels, a
    failed region reported as data), as both showpiece and conformance test; regions, trees and spines are out of the
-   first release, because recursion uses none of them.
+   first release, because recursion uses none of them. *(amended by SSC.D706)* Recursion is built after hardening and
+   held to this library's own invariants, with upstream's trees compared by report and never as a gate.
 10. **Upstream's legacy entries and its unused error-budget model are not ported**, because upstream deprecates the
     former and marks the latter as not for porting.
 
@@ -321,7 +322,8 @@ nodes' specs.
     it first and the pin moves. None is ever repaired silently.
 26. **Geometry agrees with upstream bit for bit until parity, in upstream's coordinate space**, with any angle it
     decides by computed identically on every platform, because recursion feeds its output back into the solver and
-    spreads a one-bit difference through the tree. *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is
+    spreads a one-bit difference through the tree. *(amended by SSC.D706: the rule binds Geometry's own layer, which is
+    solved one level at a time; recursion's trees are not held to upstream's bits)* *(amended by SSC.D297)* The plain-root `compute_hypotenuse` is
     outside this rule until a site calls it, and a site may call it only where its operand bounds are proven and the bit
     parity is shown *(amended by SSC.D314)*.
 
@@ -391,8 +393,9 @@ nodes' specs.
     every `-0` becomes +0 and an unbounded `max_offset` is absent (DIFF-70; amended by SSC.D258, SSC.D263, SSC.D300).
     The three measures and the conversions check nothing (SSC.D345): the accepted extent keeps them finite on accepted
     input, and a direct call with values outside it is outside their contract (amended by SSC.D613).
-48. **The parity milestone is the user's ruling on evidence**: Core, Geometry and recursion match the pinned upstream
-    commit outside the registered deviations, and that commit of this repository is tagged.
+48. **The parity milestone is the user's ruling on evidence**: Core and Geometry match the pinned upstream commit
+    outside the registered deviations, and that commit of this repository is tagged. Recursion is not in the milestone:
+    it is built after hardening, and its trees are compared with upstream's by report (amended by SSC.D706).
 49. **From parity this repository is the frontier**: it may cure, improve or re-architect without waiting on the
     TypeScript, and each change of output is a recorded decision with geometric invariants and reviewed goldens, never
     goldens re-recorded just to pass.
@@ -477,8 +480,10 @@ Decisions 56 to 61 and 69 to 78 are [versioning](./standalone-solver-versioning-
 - Language bindings other than Bevy's, and a web demo: no consumer yet.
 - An Unreal plugin: wrapped downstream by the user, to keep licensing apart.
 - Engine packages other than Godot and Bevy: no host has asked for one.
-- Unit-space offsets and strips: adopted at node 12 (SSC.D615), as before parity every recursion tree would disagree.
-- Recursion through holes or beyond three levels: a candidate for after parity; upstream supports neither.
+- Unit-space offsets and strips: adopted at node 12 (SSC.D615), as before parity every strip would disagree with
+  upstream's (amended by SSC.D706: recursion's trees are no longer compared as a gate).
+- Recursion through holes or beyond three levels: a candidate after node 11, which follows hardening (SSC.D706);
+  upstream supports neither.
 - Decompose-and-merge inside the solve: replaced by the sanitiser, which hands back regions to solve separately.
 - Contact between loops: a candidate for after parity; approved upstream and not built there.
 - A faster algorithm: a candidate for after parity, once hardening has measured the cost.
