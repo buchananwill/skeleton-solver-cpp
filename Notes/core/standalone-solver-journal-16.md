@@ -454,6 +454,22 @@ it.
   - The units doc's H14 files item is stale on `test_builds.py` (both reviews): the reviser amends it. The parity
     header's citation and the unnamed compared figure are fixed as reported.
   - An unread case still fails the operation, and the summary's counts add up (safety review).
+- **647. The specs' amendment for SSC.D645, 39893dd on `docs/node10-corner-to-parcels`, is approved and merges into the
+  arc; the merged code and oracle data that carry the corner correction go in one node 10 unit, G0, ahead of G4.**
+  - Approved: offsets-faces 38 to 41 and G9 withdrawn where they stand, decisions 1, 13, 42, 45, 51 and 53 and the
+    proof's 1 to 11 narrowed, node 10's and 15's roadmap rows, and `ISSUE-slicer-origin-cap.md` kept open as a
+    requirement on node 15's design.
+  - `wall_length` and `interior_angle` leave the public `strip_options.h` for the private `street_runs.h`: with the
+    corner context gone no public declaration uses them, and a public type no caller needs is surface with no reader.
+  - Scope 51's "ported after parity" is read as timing, not as a requirement to port.
+  - reference-retirement's CAP-13 row (mitre tolerance and corner policy), DIFF-60 (the corner cut's crossing test) and
+    DIFF-13, DIFF-62 and DIFF-63 (which assume the slicer is ported) are held for node 15's spec to dispose, as journal
+    15's §5 item 6 already sends the expiring register rows to node 12's. Decision 1's qualified reference stands
+    meanwhile.
+  - G0 removes the artefacts the amendment lists (`strip_options.h`'s corner types, `invalid_mitre_tolerance` and its
+    sentences, their pun checks and changelog line, the exporter's corner and mitre queries) and regenerates the
+    geometry vectors without the corner queries. Its export needs the Linux oracle runtime (SSC.D634), so it follows
+    that unit.
 
 ## Findings
 
