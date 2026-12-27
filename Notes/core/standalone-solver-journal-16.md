@@ -783,6 +783,20 @@ it.
     boundary carries doubles; `to_coordinates` widens exactly and `to_points` is the caller's one rounding.
   - Node 16 can now be worked as a yielding track (SSC.D592); it closes here on Linux and node 17 verifies it on the
     user's Windows host (SSC.D676).
+- **680. E2 and H16's first review cycle: seven findings, ruled; safety's F1 and the style review's four are upheld, and
+  safety's two unconfirmed are settled by amending proof 12, not by new rows.**
+  - Safety F1, upheld: the straight-bisector five's rows also run `find_crossing_arcs`, as `exhibits_seed_795`'s does,
+    since their note's correct result includes no crossing or overlapping arc and `find_unsoundness` does not check
+    that.
+  - Safety F2, ruled: `holed_exhibits_fuzz_139`, refused by name in upstream's record, keeps its known-red sound row and
+    takes no `skeleton.holed.refused` row. Its note records that refusal as upstream's defect, so a refused row would
+    pin wrong output, which CLAUDE.md forbids. Proof 12's rule is amended: a case refused by name takes a refused row
+    instead of a sound row unless an issue note records the refusal as a defect, in which case its sound row asserts the
+    correct result and is red. The six branch cases and `grid_523` and `grid_1977` have no such note.
+  - Safety F3, ruled: holed demo rows stay corpus-only (SSC.D664), matching the single-loop demo rows; proof 12 is
+    amended to say "the corpus's holed green step rows".
+  - Style: `committed_solve_count` derived from the family roster rather than written twice, and the three notes'
+    duplicated or stale sentences made one.
 
 ## Findings
 
