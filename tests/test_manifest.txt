@@ -6495,7 +6495,14 @@ skeleton.geometry.stages.faces.l.wall_4
 skeleton.geometry.stages.faces.l.wall_5
 skeleton.geometry.stages.faces.smallest_turn_then_turn_back
 skeleton.geometry.stages.faces.equal_turns_keep_first
+skeleton.geometry.stages.faces.zero_turn_raised_to_full_turn
+skeleton.geometry.stages.faces.minus_two_pi_turn_raised_twice
+skeleton.geometry.stages.faces.unreached_edge_and_self_loop_bound_nothing
 skeleton.geometry.stages.faces.fallback.parentage_past_bound_walks_geometry
+skeleton.geometry.stages.faces.fallback.adjacency_skips_unreached_edge_and_self_loop
+skeleton.geometry.stages.faces.fallback.parentage_at_bound_closes
+skeleton.geometry.stages.faces.fallback.parentage_one_past_bound_falls_back
+skeleton.geometry.stages.faces.fallback.walk_at_bound_closes
 skeleton.geometry.stages.faces.fallback.walk_past_bound_untraceable
 skeleton.oracle_reader.solve_index.sample
 skeleton.oracle_reader.solve_index.committed

@@ -38,38 +38,38 @@ struct face_edge
 // faceIncidence's map: by node id, the face's edges that touch it, in interior-edge order.
 using face_incidence = std::map<int, std::vector<face_edge>>;
 
-struct neighbour
+struct face_neighbour
 {
     node_id node;
     direction_angle angle;
 };
 
 // buildAdjacency's map: by node id, its neighbours in the order of their angles.
-using adjacency = std::map<int, std::vector<neighbour>>;
+using face_adjacency = std::map<int, std::vector<face_neighbour>>;
 
-struct adjacency_draft
+struct face_adjacency_draft
 {
-    adjacency linked;
+    face_adjacency linked;
     std::set<std::pair<int, int>> connected; // by (lower, higher) node id
 };
 
 [[nodiscard]] face_incidence find_face_incidence(graph const& solved, exterior_id wall);
 void add_face_edge(graph const& solved, edge_id id, face_incidence& incidence);
+[[nodiscard]] std::optional<node_id> find_bounding_target(edge recorded);
 template <typename Element>
 [[nodiscard]] std::span<Element const> find_at_node(std::map<int, std::vector<Element>> const& listed, node_id at);
-[[nodiscard]] face_edge choose_next_edge(graph const& solved, std::span<face_edge const> touching, node_id at,
-                                         face_edge back);
+[[nodiscard]] face_edge choose_next_edge(graph const& solved, node_id at, face_edge back,
+                                         std::span<face_edge const> touching);
 [[nodiscard]] face_edge choose_by_angle(graph const& solved, node_id at, face_edge back,
                                         std::span<face_edge const> candidates);
 [[nodiscard]] double raise_turn(double turn);
 [[nodiscard]] direction_angle measure_direction(graph const& solved, node_id from, node_id to);
-[[nodiscard]] face_trace trace_face_by_geometry(graph const& solved, node_id wall_source, node_id wall_target,
-                                                std::size_t limit);
-[[nodiscard]] adjacency build_adjacency(graph const& solved);
-void link_edge(graph const& solved, edge_id id, adjacency_draft& draft);
-void connect_nodes(graph const& solved, node_id source, node_id target, adjacency_draft& draft);
-void link_nodes(graph const& solved, node_id from, node_id to, adjacency& linked);
-[[nodiscard]] std::optional<node_id> find_next_neighbour(std::span<neighbour const> neighbours, node_id previous);
+[[nodiscard]] face_trace trace_face_by_geometry(graph const& solved, node_id start, node_id second, std::size_t limit);
+[[nodiscard]] face_adjacency build_adjacency(graph const& solved);
+void record_edge(graph const& solved, edge_id id, face_adjacency_draft& draft);
+void connect_nodes(graph const& solved, node_id source, node_id target, face_adjacency_draft& draft);
+void link_nodes(graph const& solved, node_id from, node_id to, face_adjacency& linked);
+[[nodiscard]] std::optional<node_id> find_next_neighbour(std::span<face_neighbour const> neighbours, node_id previous);
 
 // Parentage orders the walk, and an angle settles only a node where several of the face's own edges leave.
 face_trace trace_face(graph const& solved, exterior_id wall)
@@ -85,7 +85,7 @@ face_trace trace_face(graph const& solved, exterior_id wall)
     while (current != start)
     {
         face.push_back(current);
-        face_edge const next = choose_next_edge(solved, find_at_node(incidence, current), current, back);
+        face_edge const next = choose_next_edge(solved, current, back, find_at_node(incidence, current));
         back = face_edge{.id = next.id, .far_end = current};
         current = next.far_end;
         if (face.size() > limit)
@@ -96,7 +96,6 @@ face_trace trace_face(graph const& solved, exterior_id wall)
     return face;
 }
 
-// An edge without a target bounds nothing, and a self-loop, which the degenerate closure retires, bounds no area.
 face_incidence find_face_incidence(graph const& solved, exterior_id wall)
 {
     face_incidence incidence;
@@ -115,13 +114,25 @@ face_incidence find_face_incidence(graph const& solved, exterior_id wall)
 void add_face_edge(graph const& solved, edge_id id, face_incidence& incidence)
 {
     edge const& recorded = get_edge(solved, id);
-    if (!recorded.target || *recorded.target == recorded.source)
+    std::optional<node_id> const target = find_bounding_target(recorded);
+    if (!target)
     {
         return;
     }
-    node_id const target = *recorded.target;
-    incidence[recorded.source.value].push_back(face_edge{.id = id, .far_end = target});
-    incidence[target.value].push_back(face_edge{.id = id, .far_end = recorded.source});
+    incidence[recorded.source.value].push_back(face_edge{.id = id, .far_end = *target});
+    incidence[target->value].push_back(face_edge{.id = id, .far_end = recorded.source});
+}
+
+// None for an edge without a target, which bounds nothing, or a self-loop, which the degenerate closure retires and
+// which bounds no area.
+std::optional<node_id> find_bounding_target(edge recorded)
+{
+    bool const is_self_loop = recorded.target == recorded.source;
+    if (is_self_loop)
+    {
+        return std::nullopt;
+    }
+    return recorded.target;
 }
 
 // What `listed` holds at `at`, or nothing, as `?? []` and an absent key give upstream.
@@ -137,7 +148,7 @@ std::span<Element const> find_at_node(std::map<int, std::vector<Element>> const&
 }
 
 // A node with no other face edge is a bridge end, and the walk turns back along the edge it arrived on.
-face_edge choose_next_edge(graph const& solved, std::span<face_edge const> touching, node_id at, face_edge back)
+face_edge choose_next_edge(graph const& solved, node_id at, face_edge back, std::span<face_edge const> touching)
 {
     std::vector<face_edge> candidates;
     std::ranges::copy_if(touching, std::back_inserter(candidates),
@@ -188,13 +199,13 @@ direction_angle measure_direction(graph const& solved, node_id from, node_id to)
 
 // The fallback, walking the face to the right of the wall by geometry alone: at each node the neighbour after the
 // arrival, counter-clockwise.
-face_trace trace_face_by_geometry(graph const& solved, node_id wall_source, node_id wall_target, std::size_t limit)
+face_trace trace_face_by_geometry(graph const& solved, node_id start, node_id second, std::size_t limit)
 {
-    adjacency const linked = build_adjacency(solved);
-    std::vector<node_id> face{wall_source};
-    node_id previous = wall_source;
-    node_id current = wall_target;
-    while (current != wall_source)
+    face_adjacency const linked = build_adjacency(solved);
+    std::vector<node_id> face{start};
+    node_id previous = start;
+    node_id current = second;
+    while (current != start)
     {
         face.push_back(current);
         std::optional<node_id> const next = find_next_neighbour(find_at_node(linked, current), previous);
@@ -212,43 +223,45 @@ face_trace trace_face_by_geometry(graph const& solved, node_id wall_source, node
     return face;
 }
 
-// The exterior edges, then the interior edges with a target, each pair of nodes once.
-adjacency build_adjacency(graph const& solved)
+// The exterior edges, then the interior edges, each pair of nodes once.
+face_adjacency build_adjacency(graph const& solved)
 {
-    adjacency_draft draft;
+    face_adjacency_draft draft;
     for (int id = 0; id < solved.num_exterior_nodes; ++id)
     {
-        link_edge(solved, edge_id{id}, draft);
+        record_edge(solved, edge_id{id}, draft);
     }
     for (auto const& interior : solved.interior_edges)
     {
-        link_edge(solved, interior.edge_id, draft);
+        record_edge(solved, interior.edge_id, draft);
     }
     for (auto& entry : draft.linked)
     {
-        sort_stably(std::span<neighbour>{entry.second}, [](neighbour const& first, neighbour const& second) {
-            return (first.angle.value - second.angle.value) < 0;
-        });
+        sort_stably(std::span<face_neighbour>{entry.second},
+                    [](face_neighbour const& first, face_neighbour const& second) {
+                        return (first.angle.value - second.angle.value) < 0;
+                    });
     }
     return std::move(draft.linked);
 }
 
-void link_edge(graph const& solved, edge_id id, adjacency_draft& draft)
+void record_edge(graph const& solved, edge_id id, face_adjacency_draft& draft)
 {
     edge const& recorded = get_edge(solved, id);
-    if (!recorded.target)
+    std::optional<node_id> const target = find_bounding_target(recorded);
+    if (!target)
     {
         return;
     }
-    connect_nodes(solved, recorded.source, *recorded.target, draft);
+    connect_nodes(solved, recorded.source, *target, draft);
 }
 
-void connect_nodes(graph const& solved, node_id source, node_id target, adjacency_draft& draft)
+void connect_nodes(graph const& solved, node_id source, node_id target, face_adjacency_draft& draft)
 {
-    bool const is_self_loop = source == target;
     std::pair<int, int> const key =
         source.value < target.value ? std::pair{source.value, target.value} : std::pair{target.value, source.value};
-    if (is_self_loop || !draft.connected.insert(key).second)
+    bool const is_new_pair = draft.connected.insert(key).second;
+    if (!is_new_pair)
     {
         return;
     }
@@ -256,16 +269,16 @@ void connect_nodes(graph const& solved, node_id source, node_id target, adjacenc
     link_nodes(solved, target, source, draft.linked);
 }
 
-void link_nodes(graph const& solved, node_id from, node_id to, adjacency& linked)
+void link_nodes(graph const& solved, node_id from, node_id to, face_adjacency& linked)
 {
-    linked[from.value].push_back(neighbour{.node = to, .angle = measure_direction(solved, from, to)});
+    linked[from.value].push_back(face_neighbour{.node = to, .angle = measure_direction(solved, from, to)});
 }
 
 // None where the node has no neighbour, or does not list the one the walk arrived from.
-std::optional<node_id> find_next_neighbour(std::span<neighbour const> neighbours, node_id previous)
+std::optional<node_id> find_next_neighbour(std::span<face_neighbour const> neighbours, node_id previous)
 {
     auto const arrival =
-        std::ranges::find_if(neighbours, [previous](neighbour const& listed) { return listed.node == previous; });
+        std::ranges::find_if(neighbours, [previous](face_neighbour const& listed) { return listed.node == previous; });
     if (arrival == neighbours.end())
     {
         return std::nullopt;

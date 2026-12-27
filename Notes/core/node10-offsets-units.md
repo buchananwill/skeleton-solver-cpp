@@ -362,12 +362,16 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
    - one candidate taken, none turning back along the arrival, and of several the smallest counter-clockwise turn by
      strict `<`;
    - a walk past twice the nodes plus eight that falls back;
-   - each fallback failure as `untraceable_face`: a node with no neighbour, an arrival missing from the neighbour list,
-     and a walk past its bound (proof 9).
+   - the fallback's failure as `untraceable_face`: a walk past its bound (proof 9).
+   - No row for a node with no neighbour or an arrival missing from the neighbour list (SSC.D688): neither can happen
+     on a graph that passes `check_graph_shape`, which `trace_face` assumes, since every link is added both ways and
+     upstream throws them only for a node id out of range, which that check refuses. The one branch that handles both
+     stays as upstream's defence, and a test seam to reach it would test a state the public path cannot make.
    - **Proof rows checkable at merge:** proof 9's fallback rows.
 6. **Fusion probe:** yes.
-7. **Typed quantities:** a turn is `to.value - from.value`, raised while at most 0. The raise runs at most once, since
-   both angles lie in [-pi, pi], and a NaN exits the loop: state the bound for CSAFE.R16. The neighbour comparator reads
+7. **Typed quantities:** a turn is `to.value - from.value`, raised while at most 0. The raise runs up to twice, at a
+   difference of exactly -2 pi, since both angles lie in [-pi, pi] and signed zeros reach -pi and pi (SSC.D690), and a
+   NaN exits the loop: state the bound for CSAFE.R16. The neighbour comparator reads
    `.value`.
 8. **Questions:** none.
 
@@ -401,7 +405,8 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
    - **Proof rows checkable at merge:** proof 9's key-to-zero row.
 6. **Fusion probe:** yes, two (`face_clipping`, `tile_union`).
 7. **Typed quantities:** `face_point::offset` and `crossing_cache::depth` are `offset_time`, compared as
-   `.value <= depth.value + clip_depth_epsilon`. The stitch's delta loops run at most once each way.
+   `.value <= depth.value + clip_depth_epsilon`. The stitch's delta raise runs up to twice, at a difference of exactly
+   -2 pi (SSC.D690), and its lowering at most once.
 8. **Questions:** none.
 
 ## Unit G8: Street runs
@@ -432,8 +437,8 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
    - two loops never merging across.
 6. **Fusion probe:** yes.
 7. **Typed quantities (delicate):**
-   - `interior_angle` is built from two `direction_angle`s' `.value`, raised and lowered, then wrapped. Both loops run at
-     most once.
+   - `interior_angle` is built from two `direction_angle`s' `.value`, raised and lowered, then wrapped. The raise runs
+     up to twice, at a difference of exactly -2 pi (SSC.D690), and the lowering at most once.
    - The bend is `fabs(angle.value - pi)`.
    - Run lengths are raw sums of `compute_wall_length(...).value`, compared `>= floor.value`.
 8. **Questions:** none.

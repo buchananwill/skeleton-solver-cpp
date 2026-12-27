@@ -16,8 +16,8 @@ namespace detail
 using face_trace = std::variant<std::vector<node_id>, geometry_error_kind>;
 
 // traceFace: the nodes round `wall`'s face from the wall's source, or untraceable_face where the geometric fallback
-// fails; `solved` has passed check_graph_shape, so every index it holds is in range and every exterior edge has a
-// target.
+// fails; `wall` is below `solved.num_exterior_nodes` and `solved` has passed check_graph_shape, so every index it holds
+// is in range and the wall's edge has a target.
 [[nodiscard]] face_trace trace_face(graph const& solved, exterior_id wall);
 }
 }

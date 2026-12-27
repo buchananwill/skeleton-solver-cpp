@@ -190,8 +190,9 @@ DECLARED: tuple[Waiver, ...] = (
            "precondition in third_fronts.h).", linux_only=True),
     Waiver("solver/src/skeleton_faces.cpp", "bugprone-unchecked-optional-access",
            "node_id const second = *exterior.target;",
-           "trace_face's precondition is that the graph passed check_graph_shape (skeleton_faces.h), which refuses an "
-           "exterior edge without a target as malformed_result.", linux_only=True),
+           "trace_face's precondition (skeleton_faces.h) is that `wall` is below num_exterior_nodes, so its edge is an "
+           "exterior edge, and that the graph passed check_graph_shape, which refuses an exterior edge without a "
+           "target as malformed_result.", linux_only=True),
     Waiver("solver/src/loop_maps.cpp", "bugprone-unchecked-optional-access",
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",

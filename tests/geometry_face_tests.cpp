@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -56,30 +57,33 @@ struct face_row
     face_trace expected;
 };
 
-[[nodiscard]] clockwise_parent_id to_clockwise_parent(int wall);
-[[nodiscard]] widdershins_parent_id to_widdershins_parent(int wall);
-[[nodiscard]] face_arc make_face_arc(node_id source, node_id target, clockwise_parent_id clockwise,
-                                     widdershins_parent_id widdershins);
+edge_id add_unreached_arc(graph& scene, node_id source, clockwise_parent_id clockwise,
+                          widdershins_parent_id widdershins);
 void add_face_arc(graph& scene, face_arc arc);
 [[nodiscard]] graph add_face_arcs(graph scene, std::vector<face_arc> const& arcs);
 [[nodiscard]] graph make_square_face_scene(std::vector<face_arc> const& arcs);
 [[nodiscard]] std::vector<face_arc> make_square_spokes();
 [[nodiscard]] graph make_square_spur_scene(vector2 spur_end);
+[[nodiscard]] graph make_square_spur_scene_with_unbounding_edges();
+[[nodiscard]] graph make_lower_square_turn_scene(vector2 spur_end);
 [[nodiscard]] graph make_l_face_scene();
-[[nodiscard]] graph make_coincident_five_clique_scene();
+[[nodiscard]] graph make_two_wall_scene(std::vector<vector2> const& positions,
+                                        std::vector<std::array<int, 2>> const& ends);
+[[nodiscard]] std::vector<vector2> make_coincident_positions(int count);
 [[nodiscard]] face_trace make_face(std::vector<int> const& nodes);
 [[nodiscard]] std::vector<int> list_face_nodes(std::vector<node_id> const& face);
 [[nodiscard]] std::vector<face_row> make_square_face_rows();
 [[nodiscard]] std::vector<face_row> make_l_face_rows();
 [[nodiscard]] std::vector<face_row> make_choice_face_rows();
 [[nodiscard]] std::vector<face_row> make_fallback_face_rows();
+[[nodiscard]] std::vector<face_row> make_bound_face_rows();
 void expect_face_trace(face_trace const& traced, face_trace const& expected);
 void add_face_row(face_row const& row);
 
 void add_face_rows()
 {
-    for (auto const& rows :
-         {make_square_face_rows(), make_l_face_rows(), make_choice_face_rows(), make_fallback_face_rows()})
+    for (auto const& rows : {make_square_face_rows(), make_l_face_rows(), make_choice_face_rows(),
+                             make_fallback_face_rows(), make_bound_face_rows()})
     {
         for (auto const& row : rows)
         {
@@ -88,32 +92,24 @@ void add_face_rows()
     }
 }
 
-clockwise_parent_id to_clockwise_parent(int wall)
+// An interior edge the solver never terminated, so without a target.
+edge_id add_unreached_arc(graph& scene, node_id source, clockwise_parent_id clockwise,
+                          widdershins_parent_id widdershins)
 {
-    return clockwise_parent_id{edge_id{wall}};
-}
-
-widdershins_parent_id to_widdershins_parent(int wall)
-{
-    return widdershins_parent_id{edge_id{wall}};
-}
-
-face_arc make_face_arc(node_id source, node_id target, clockwise_parent_id clockwise, widdershins_parent_id widdershins)
-{
-    return face_arc{
-        .source = source, .target = target, .clockwise_parent = clockwise, .widdershins_parent = widdershins};
+    edge_id const id{static_cast<int>(scene.edges.size())};
+    scene.edges.push_back(skeleton_solver::edge{.source = source, .target = std::nullopt, .basis = point(0, 0)});
+    scene.interior_edges.push_back(skeleton_solver::interior_edge{.edge_id = id,
+                                                                  .clockwise_parent = clockwise,
+                                                                  .widdershins_parent = widdershins,
+                                                                  .length = skeleton_solver::length{1},
+                                                                  .max_offset = std::nullopt,
+                                                                  .culled = false});
+    return id;
 }
 
 void add_face_arc(graph& scene, face_arc arc)
 {
-    edge_id const id{static_cast<int>(scene.edges.size())};
-    scene.edges.push_back(skeleton_solver::edge{.source = arc.source, .target = std::nullopt, .basis = point(0, 0)});
-    scene.interior_edges.push_back(skeleton_solver::interior_edge{.edge_id = id,
-                                                                  .clockwise_parent = arc.clockwise_parent,
-                                                                  .widdershins_parent = arc.widdershins_parent,
-                                                                  .length = skeleton_solver::length{1},
-                                                                  .max_offset = std::nullopt,
-                                                                  .culled = false});
+    edge_id const id = add_unreached_arc(scene, arc.source, arc.clockwise_parent, arc.widdershins_parent);
     connect_hand_edge(scene, id, arc.target);
 }
 
@@ -137,10 +133,22 @@ graph make_square_face_scene(std::vector<face_arc> const& arcs)
 // Edges 4 to 7: from corner i to the centre, between walls i and i - 1, as the square's skeleton has them.
 std::vector<face_arc> make_square_spokes()
 {
-    return {make_face_arc(node_id{0}, node_id{4}, to_clockwise_parent(0), to_widdershins_parent(3)),
-            make_face_arc(node_id{1}, node_id{4}, to_clockwise_parent(1), to_widdershins_parent(0)),
-            make_face_arc(node_id{2}, node_id{4}, to_clockwise_parent(2), to_widdershins_parent(1)),
-            make_face_arc(node_id{3}, node_id{4}, to_clockwise_parent(3), to_widdershins_parent(2))};
+    return {face_arc{.source = node_id{0},
+                     .target = node_id{4},
+                     .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{3}}},
+            face_arc{.source = node_id{1},
+                     .target = node_id{4},
+                     .clockwise_parent = clockwise_parent_id{edge_id{1}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+            face_arc{.source = node_id{2},
+                     .target = node_id{4},
+                     .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{1}}},
+            face_arc{.source = node_id{3},
+                     .target = node_id{4},
+                     .clockwise_parent = clockwise_parent_id{edge_id{3}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{2}}}};
 }
 
 // The square's skeleton with edge 8 from the centre to node 5 at `spur_end`, naming wall 0.
@@ -148,7 +156,38 @@ graph make_square_spur_scene(vector2 spur_end)
 {
     graph scene = make_square_face_scene(make_square_spokes());
     node_id const spur = add_hand_node(scene, spur_end);
-    add_face_arc(scene, make_face_arc(node_id{4}, spur, to_clockwise_parent(0), to_widdershins_parent(3)));
+    add_face_arc(scene, face_arc{.source = node_id{4},
+                                 .target = spur,
+                                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                 .widdershins_parent = widdershins_parent_id{edge_id{3}}});
+    return scene;
+}
+
+// The spur to (0.5, 1) with a self-loop at its end and an edge from its end without a target, both naming wall 0.
+graph make_square_spur_scene_with_unbounding_edges()
+{
+    graph scene = make_square_spur_scene(point(0.5, 1));
+    add_face_arc(scene, face_arc{.source = node_id{5},
+                                 .target = node_id{5},
+                                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                 .widdershins_parent = widdershins_parent_id{edge_id{3}}});
+    add_unreached_arc(scene, node_id{5}, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{3}});
+    return scene;
+}
+
+// The square (0, 0), (2, 0), (2, -2), (0, -2) with its centre (1, -1) as node 4, its spokes as the square's, and edge 8
+// from node 1 to node 5 at `spur_end`, naming wall 0, so that the walk arrives at node 1 along the line y = 0.
+graph make_lower_square_turn_scene(vector2 spur_end)
+{
+    graph scene = skeleton_solver::detail::make_exterior_graph(
+        make_boundary({point(0, 0), point(2, 0), point(2, -2), point(0, -2)}, {{.start = exterior_id{0}, .count = 4}}));
+    add_hand_node(scene, point(1, -1));
+    node_id const spur = add_hand_node(scene, spur_end);
+    scene = add_face_arcs(std::move(scene), make_square_spokes());
+    add_face_arc(scene, face_arc{.source = node_id{1},
+                                 .target = spur,
+                                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                 .widdershins_parent = widdershins_parent_id{edge_id{3}}});
     return scene;
 }
 
@@ -160,21 +199,43 @@ graph make_l_face_scene()
     node_id const upper = add_hand_node(scene, point(1, 3));
     node_id const right = add_hand_node(scene, point(3, 1));
     node_id const meeting = add_hand_node(scene, point(1, 1));
-    return add_face_arcs(std::move(scene),
-                         {make_face_arc(node_id{0}, meeting, to_clockwise_parent(0), to_widdershins_parent(5)),
-                          make_face_arc(node_id{1}, upper, to_clockwise_parent(1), to_widdershins_parent(0)),
-                          make_face_arc(node_id{2}, upper, to_clockwise_parent(2), to_widdershins_parent(1)),
-                          make_face_arc(node_id{3}, meeting, to_clockwise_parent(3), to_widdershins_parent(2)),
-                          make_face_arc(node_id{4}, right, to_clockwise_parent(4), to_widdershins_parent(3)),
-                          make_face_arc(node_id{5}, right, to_clockwise_parent(5), to_widdershins_parent(4)),
-                          make_face_arc(upper, meeting, to_clockwise_parent(2), to_widdershins_parent(0)),
-                          make_face_arc(right, meeting, to_clockwise_parent(5), to_widdershins_parent(3))});
+    return add_face_arcs(std::move(scene), {face_arc{.source = node_id{0},
+                                                     .target = meeting,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{5}}},
+                                            face_arc{.source = node_id{1},
+                                                     .target = upper,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{1}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+                                            face_arc{.source = node_id{2},
+                                                     .target = upper,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{1}}},
+                                            face_arc{.source = node_id{3},
+                                                     .target = meeting,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{3}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{2}}},
+                                            face_arc{.source = node_id{4},
+                                                     .target = right,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{4}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{3}}},
+                                            face_arc{.source = node_id{5},
+                                                     .target = right,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{5}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{4}}},
+                                            face_arc{.source = upper,
+                                                     .target = meeting,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+                                            face_arc{.source = right,
+                                                     .target = meeting,
+                                                     .clockwise_parent = clockwise_parent_id{edge_id{5}},
+                                                     .widdershins_parent = widdershins_parent_id{edge_id{3}}}});
 }
 
-// Six nodes at one point: walls 0 (0 to 1) and 1 (1 to 0), and every pair of nodes 1 to 5 joined by an edge naming wall
-// 0. Every angle ties, so each node keeps its neighbours in insertion order, and this order makes the geometric walk
-// from node 0 pass 2 * 6 + 8 nodes without returning; the parentage walk never returns, as node 0 has no interior edge.
-graph make_coincident_five_clique_scene()
+// Walls 0 (node 0 to node 1) and 1 (node 1 to node 0), nodes at `positions`, and an edge naming wall 0 for each of
+// `ends`, in order.
+graph make_two_wall_scene(std::vector<vector2> const& positions, std::vector<std::array<int, 2>> const& ends)
 {
     graph scene{.nodes = {},
                 .edges = {},
@@ -182,9 +243,9 @@ graph make_coincident_five_clique_scene()
                 .exterior_weights = {1, 1},
                 .loops = {{.start = exterior_id{0}, .count = 2}},
                 .num_exterior_nodes = 2};
-    for (int node = 0; node < 6; ++node)
+    for (auto const& position : positions)
     {
-        add_hand_node(scene, point(0, 0));
+        add_hand_node(scene, position);
     }
     for (int wall = 0; wall < 2; ++wall)
     {
@@ -192,14 +253,20 @@ graph make_coincident_five_clique_scene()
             skeleton_solver::edge{.source = node_id{wall}, .target = std::nullopt, .basis = point(0, 0)});
         connect_hand_edge(scene, edge_id{wall}, node_id{1 - wall});
     }
-    std::vector<std::array<int, 2>> const ends{{1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 3},
-                                               {2, 4}, {2, 5}, {3, 4}, {4, 5}, {3, 5}};
     for (auto const& joined : ends)
     {
-        add_face_arc(scene, make_face_arc(node_id{joined[0]}, node_id{joined[1]}, to_clockwise_parent(0),
-                                          to_widdershins_parent(1)));
+        add_face_arc(scene, face_arc{.source = node_id{joined[0]},
+                                     .target = node_id{joined[1]},
+                                     .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                                     .widdershins_parent = widdershins_parent_id{edge_id{1}}});
     }
     return scene;
+}
+
+// Nodes that all lie at the origin, where every angle ties, so each node keeps its neighbours in insertion order.
+std::vector<vector2> make_coincident_positions(int count)
+{
+    return std::vector<vector2>(static_cast<std::size_t>(count), point(0, 0));
 }
 
 face_trace make_face(std::vector<int> const& nodes)
@@ -240,10 +307,9 @@ std::vector<face_row> make_l_face_rows()
     };
 }
 
-// At the centre, arrived from node 1 at 3 pi / 4: the spur at (0.5, 1) turns pi / 4 and the spoke to node 0 pi / 2,
-// so the later-listed spur is taken; at its end the walk turns back, and the spoke to node 0 then turns pi / 4 against
-// the spoke to node 1's 7 pi / 4. A spur at (0.5, 0.5) lies on the spoke to node 0 and turns as far, so strict `<`
-// keeps the spoke, listed first.
+// Arrived at the centre from node 1 at 3 pi / 4, the spur to (0.5, 1) turns pi / 4 and the spoke to node 0 pi / 2, and
+// a spur to (0.5, 0.5) turns as far as that spoke; arrived at the lower square's node 1 from node 0 at pi, the spoke
+// turns pi / 4 and a spur along y = 0 turns 0, or -2 pi where its y is -0, which the raise takes to 2 pi.
 std::vector<face_row> make_choice_face_rows()
 {
     return {
@@ -255,27 +321,158 @@ std::vector<face_row> make_choice_face_rows()
          .scene = make_square_spur_scene(point(0.5, 0.5)),
          .wall = exterior_id{0},
          .expected = make_face({0, 1, 4})},
+        {.name = "zero_turn_raised_to_full_turn",
+         .scene = make_lower_square_turn_scene(point(1, 0)),
+         .wall = exterior_id{0},
+         .expected = make_face({0, 1, 4})},
+        {.name = "minus_two_pi_turn_raised_twice",
+         .scene = make_lower_square_turn_scene(point(1, -0.0)),
+         .wall = exterior_id{0},
+         .expected = make_face({0, 1, 4})},
+        {.name = "unreached_edge_and_self_loop_bound_nothing",
+         .scene = make_square_spur_scene_with_unbounding_edges(),
+         .wall = exterior_id{0},
+         .expected = make_face({0, 1, 4, 5, 4})},
     };
 }
 
-// Wall 0's parentage names edges 5, 6 and 7 alone, so the walk from node 1 turns about the centre among nodes 1, 2
-// and 3 and never returns to node 0; the geometric walk gives the square's face. On the coincident five-clique, both
-// walks pass 2 * 6 + 8 nodes.
+// Wall 0's parentage names edges 5, 6 and 7 alone and wall 2's edges 4, 5 and 7 alone, so each walk turns about the
+// centre without returning and the geometric walk gives the square's face, with no neighbour from a self-loop at the
+// centre or an edge without a target.
 std::vector<face_row> make_fallback_face_rows()
 {
     std::vector<face_arc> const looping_parents{
-        make_face_arc(node_id{0}, node_id{4}, to_clockwise_parent(3), to_widdershins_parent(2)),
-        make_face_arc(node_id{1}, node_id{4}, to_clockwise_parent(1), to_widdershins_parent(0)),
-        make_face_arc(node_id{2}, node_id{4}, to_clockwise_parent(0), to_widdershins_parent(1)),
-        make_face_arc(node_id{3}, node_id{4}, to_clockwise_parent(0), to_widdershins_parent(2)),
+        face_arc{.source = node_id{0},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{3}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{2}}},
+        face_arc{.source = node_id{1},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{1}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+        face_arc{.source = node_id{2},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{1}}},
+        face_arc{.source = node_id{3},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{2}}},
     };
+    std::vector<face_arc> const looping_parents_with_self_loop{
+        face_arc{.source = node_id{0},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{1}}},
+        face_arc{.source = node_id{1},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{2}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+        face_arc{.source = node_id{2},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{1}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{0}}},
+        face_arc{.source = node_id{3},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{3}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{2}}},
+        face_arc{.source = node_id{4},
+                 .target = node_id{4},
+                 .clockwise_parent = clockwise_parent_id{edge_id{0}},
+                 .widdershins_parent = widdershins_parent_id{edge_id{1}}},
+    };
+    graph unbounding = make_square_face_scene(looping_parents_with_self_loop);
+    add_unreached_arc(unbounding, node_id{4}, clockwise_parent_id{edge_id{0}}, widdershins_parent_id{edge_id{1}});
     return {
         {.name = "fallback.parentage_past_bound_walks_geometry",
          .scene = make_square_face_scene(looping_parents),
          .wall = exterior_id{0},
          .expected = make_face({0, 1, 4})},
+        {.name = "fallback.adjacency_skips_unreached_edge_and_self_loop",
+         .scene = unbounding,
+         .wall = exterior_id{2},
+         .expected = make_face({2, 3, 4})},
+    };
+}
+
+// Seven nodes bound each walk at 2 * 7 + 8 = 22: the placed scenes' parentage walks close at 22 and 23 nodes, the
+// second falling back to a geometric walk that passes the bound, and the coincident scenes' geometric walks, which
+// parentage never starts as node 0 has no interior edge, close at 22 and 23.
+std::vector<face_row> make_bound_face_rows()
+{
+    return {
+        {.name = "fallback.parentage_at_bound_closes",
+         .scene = make_two_wall_scene(
+             {point(3, 4), point(6, 3), point(0, 4), point(5, 6), point(1, 6), point(4, 2), point(1, 0)}, {{4, 5},
+                                                                                                           {1, 2},
+                                                                                                           {1, 3},
+                                                                                                           {2, 5},
+                                                                                                           {3, 6},
+                                                                                                           {1, 5},
+                                                                                                           {3, 4},
+                                                                                                           {2, 6},
+                                                                                                           {2, 4},
+                                                                                                           {5, 6},
+                                                                                                           {3, 5},
+                                                                                                           {1, 4},
+                                                                                                           {4, 6},
+                                                                                                           {2, 3},
+                                                                                                           {5, 0}}),
+         .wall = exterior_id{0},
+         .expected = make_face({0, 1, 2, 3, 6, 4, 5, 2, 1, 5, 3, 1, 4, 3, 2, 4, 6, 2, 5, 6, 3, 5})},
+        {.name = "fallback.parentage_one_past_bound_falls_back",
+         .scene = make_two_wall_scene(
+             {point(1, 1), point(0, 5), point(6, 0), point(0, 4), point(5, 6), point(5, 2), point(1, 0)}, {{1, 6},
+                                                                                                           {4, 6},
+                                                                                                           {1, 3},
+                                                                                                           {1, 2},
+                                                                                                           {5, 6},
+                                                                                                           {1, 4},
+                                                                                                           {3, 5},
+                                                                                                           {4, 5},
+                                                                                                           {2, 3},
+                                                                                                           {2, 6},
+                                                                                                           {3, 4},
+                                                                                                           {3, 6},
+                                                                                                           {2, 5},
+                                                                                                           {6, 0},
+                                                                                                           {1, 5}}),
+         .wall = exterior_id{0},
+         .expected = geometry_error_kind::untraceable_face},
+        {.name = "fallback.walk_at_bound_closes",
+         .scene = make_two_wall_scene(make_coincident_positions(7), {{2, 5},
+                                                                     {4, 5},
+                                                                     {3, 5},
+                                                                     {1, 2},
+                                                                     {1, 4},
+                                                                     {1, 5},
+                                                                     {2, 3},
+                                                                     {3, 4},
+                                                                     {1, 6},
+                                                                     {2, 6},
+                                                                     {5, 6},
+                                                                     {2, 4},
+                                                                     {1, 3},
+                                                                     {4, 6},
+                                                                     {3, 6}}),
+         .wall = exterior_id{0},
+         .expected = make_face({0, 1, 2, 3, 4, 2, 5, 4, 1, 5, 6, 4, 5, 3, 2, 6, 5, 2, 1, 4, 3, 1})},
         {.name = "fallback.walk_past_bound_untraceable",
-         .scene = make_coincident_five_clique_scene(),
+         .scene = make_two_wall_scene(make_coincident_positions(7), {{3, 4},
+                                                                     {1, 6},
+                                                                     {1, 3},
+                                                                     {1, 4},
+                                                                     {1, 2},
+                                                                     {3, 5},
+                                                                     {3, 6},
+                                                                     {4, 5},
+                                                                     {2, 6},
+                                                                     {2, 3},
+                                                                     {5, 6},
+                                                                     {2, 4},
+                                                                     {1, 5},
+                                                                     {4, 6},
+                                                                     {2, 5}}),
          .wall = exterior_id{0},
          .expected = geometry_error_kind::untraceable_face},
     };
