@@ -999,6 +999,17 @@ it.
   - Its questions: the implementer may fetch godot-cpp's archive from the Go proxy and run `/opt/godot`'s API dump into
     scratch, with the XDG directories redirected, to copy the notices verbatim; and the API dump is `godot check`'s,
     into `build/<preset>/godot_api/` before configuring, not CMake's at configure time.
+- **704. B1's three questions ruled: the enum round trip is a `#[cfg(test)]` unit test inside `src/ffi.rs`, not public
+  API; the environment proof's `asm!` stays `unsafe` in its test file; the oracle member and dev-dependency arrive with
+  B3.**
+  - Q1: neither option offered. A Rust unit test in the private module sees the counts and conversions with no new
+    public item, where (a) would add API for a test and (b) would expose `ffi`. The spec is amended: decision 59's enum
+    round trip moves from `interface.rs` into `ffi.rs`'s test module, and every Rust test still takes a manifest line.
+  - Q2: decision 72 ("`unsafe` only in `src/ffi.rs`") reads as the crate's source, not its tests; Rust has no safe way
+    to set MXCSR, and a shim helper for it would be a test seam. Each of the test's two `asm!` blocks carries a SAFETY
+    line.
+  - Q3: B1's `Cargo.toml` omits the `oracle` member and `skeleton_solver_bevy_oracle`; B3 adds both with its lock
+    update.
 
 ## Findings
 
