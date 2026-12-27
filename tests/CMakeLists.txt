@@ -327,8 +327,10 @@ target_compile_definitions(skeleton_solver_tests
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)
 
 # The parity check runs outside CTest, so no suite's figure holds it.
-add_executable(skeleton_solver_parity parity/main.cpp)
-target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases)
+# It spreads its cases across threads, so it links the threads library as the demo's worker does (SSC.D660).
+find_package(Threads REQUIRED)
+add_executable(skeleton_solver_parity parity/main.cpp parity/case_spreading.cpp)
+target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases Threads::Threads)
 target_compile_definitions(skeleton_solver_parity
     PRIVATE "SKELETON_SOLVER_DIFFERENCE_REGISTER=\"${PROJECT_SOURCE_DIR}/Notes/core/difference-register.md\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_parity)

@@ -6,6 +6,7 @@
 #include <optional>
 #include <skeleton_solver_oracle/boundary_index.h>
 #include <skeleton_solver_oracle/index_entry.h>
+#include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/read_text.h>
 #include <string>
 #include <string_view>
@@ -14,9 +15,14 @@
 
 namespace skeleton_solver_tests::detail
 {
+skeleton_solver_oracle::read_result<std::string> read_oracle_text(std::string_view relative)
+{
+    return skeleton_solver_oracle::read_text(make_corpus_path(relative));
+}
+
 std::optional<std::string> read_oracle_file(std::string_view relative)
 {
-    return expect_read(skeleton_solver_oracle::read_text(make_corpus_path(relative)));
+    return expect_read(read_oracle_text(relative));
 }
 
 std::vector<skeleton_solver_oracle::index_entry> read_committed_index()

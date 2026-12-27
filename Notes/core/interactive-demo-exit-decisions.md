@@ -199,12 +199,13 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
 20. **A test waits for the worker only by polling, under a 60 s deadline that fails by name** *(interpretation)*: there
     is no wait, hook or substitute solve in production for a test (CT.R13 no-test-seam).
 21. **A row of the gate runs ThreadSanitizer, and it adds no preset** (SSC.D204, question 12): WSL clang builds the
-    tests with it in a directory of the gate's own and runs the worker's and the session's, which are the rows of
-    `worker`, `worker_environment`, `solved`, `solving` and `session`, and any report of it fails. The address and
-    undefined-behaviour sanitizers look for neither data races nor lock-order faults. A passing row proves only the
-    interleavings that ran, and ARM64 under QEMU on x64 does not prove ARM64's memory ordering. GCC documents that the
-    thread and address sanitizers cannot share a build, and Clang lists no Windows support for the thread one, so
-    neither sanitised preset can take it on as it stands.
+    tests and the parity check with it in a directory of the gate's own and runs the worker's and the session's, which
+    are the rows of `worker`, `worker_environment`, `solved`, `solving` and `session`, and the parity check, whose cases
+    spread across threads (amended by SSC.D660), and any report of it fails. The address and undefined-behaviour
+    sanitizers look for neither data races nor lock-order faults. A passing row proves only the interleavings that ran,
+    and ARM64 under QEMU on x64 does not prove ARM64's memory ordering. GCC documents that the thread and address
+    sanitizers cannot share a build, and Clang lists no Windows support for the thread one, so neither sanitised preset
+    can take it on as it stands.
 22. **That a waiting request is never solved once overwritten or stopped is unproved by the tests**, as no public path
     can hold the worker busy on cue: the implementing change files that gap and names it at the burst and destruction
     rows (CT.R15 name-fidelity-gap).

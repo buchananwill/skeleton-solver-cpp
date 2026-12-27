@@ -30,7 +30,7 @@ from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_c
 from toolchains import Toolchain
 from verdicts import Verdict, worst
 
-DEBUG_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # every other preset is Release
+DEBUG_PRESETS = hosts.SANITISED_PRESETS  # every other preset is Release
 
 CMAKE_DIRECTORY = Path("Common7") / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
 CMAKE_BIN = CMAKE_DIRECTORY / "CMake" / "bin"

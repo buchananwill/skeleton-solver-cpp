@@ -362,6 +362,18 @@ class RunTest(ScratchDirectory):
         with self.assertRaises(BuildFailure):
             gate_runs.thread_checked(names, ("skeleton.interactive_demo.work",))
 
+    def test_a_thread_checked_program_passes_only_on_exit_0_with_no_report(self):
+        def done(code: int, out: str) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.CompletedProcess([], code, out.encode(), b"")
+
+        gate_runs.require_unreported(done(0, "parity 1 equal 1 excused 0\n"), "parity")
+        for ran in (done(0, "WARNING: ThreadSanitizer: data race"), done(2, "differs single_a: x (1 in all)\n")):
+            with self.subTest(code=ran.returncode), self.assertRaises(BuildFailure):
+                gate_runs.require_unreported(ran, "parity")
+
+    def test_the_thread_row_builds_the_tests_and_the_parity_check(self):
+        self.assertEqual(gate_runs.THREAD_TARGETS, (builds.TESTS_TARGET, builds.PARITY_TARGET))
+
     def test_a_race_proof_never_passes_unrun(self):
         def done(code: int, out: str = "") -> subprocess.CompletedProcess[bytes]:
             return subprocess.CompletedProcess([], code, out.encode(), b"")

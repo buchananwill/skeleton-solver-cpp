@@ -297,9 +297,10 @@ tests/oracle/solve/index.txt
     *(interpretation of SSC.D77, for the lead)*.
 25. **It runs where the picture check does**, after the suites of an unfiltered `test`, in `verify` and in the gate,
     on every preset but the two sanitised ones and under its emulator, spreading its cases across the hardware threads
-    and printing in case order, byte for byte as one thread would (amended by SSC.D651). It prints `parity <compared> equal <n> excused <n> awaiting <n>` and each
-    differing id, a difference fails the operation, and none of it enters a suite's figure. It goes into `test` and
-    `verify` before node 1's gate exists, and into the gate when the gate lands (amended by SSC.D228).
+    and printing in case order, byte for byte as one thread would (amended by SSC.D651); the gate's ThreadSanitizer row
+    runs it too, and any report fails (amended by SSC.D660). It prints
+    `parity <compared> equal <n> excused <n> awaiting <n>` and each differing id, a difference fails the operation, and
+    none of it enters a suite's figure. It goes into `test` and `verify` before node 1's gate exists, and into the gate when the gate lands (amended by SSC.D228).
 26. **The gate proves it on plants**: one changed bit in a sound case's record, one in a known-red case's while any
     single-loop case is a known red (SSC.D572), and a missing case each fail it.
 

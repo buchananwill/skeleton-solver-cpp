@@ -1,5 +1,6 @@
 """The gate's stages that are no preset's: its preflight (foundation decision 27), the cited stage rows (single-loop proof
-decision 5) and the ThreadSanitizer row (interactive demo exit decisions 21 and 23).
+decision 5) and the ThreadSanitizer row (interactive demo exit decisions 21 and 23), which runs the parity check too
+(SSC.D660).
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ RACE_REPORT = "WARNING: ThreadSanitizer: data race"
 ANY_REPORT = "WARNING: ThreadSanitizer"
 SANITIZE_THREAD = "-fsanitize=thread"
 THREAD_BUILD = "thread_sanitizer"  # the gate's own build of the snapshot, and no preset
+THREAD_TARGETS = (builds.TESTS_TARGET, builds.PARITY_TARGET)
 RUNTIME_SYMBOL = "__tsan_init"
 PASSED_COUNT = re.compile(r"\[  PASSED  \] (\d+) tests?")
 
@@ -115,23 +117,31 @@ def uninstrumented(entries: Sequence[dict[str, str]]) -> list[str]:
     return problems if entries else ["the thread-sanitised build compiled nothing"]
 
 
-def build_thread_checked(host: Session) -> Path:
-    """The tests built with the thread sanitizer, each source seen to be instrumented and the runtime linked."""
+def build_thread_checked(host: Session) -> dict[str, Path]:
+    """The tests and the parity check built with the thread sanitizer, each source seen to be instrumented and the
+    runtime linked into each."""
     directory = SNAPSHOT / "build" / THREAD_BUILD
     definitions = ["-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler_of(host).path}",
                    f"-DCMAKE_CXX_FLAGS={SANITIZE_THREAD} -g", f"-DCMAKE_EXE_LINKER_FLAGS={SANITIZE_THREAD}"]
-    cmake_build(host, SNAPSHOT, directory, definitions, "the thread-sanitised build", target=builds.TESTS_TARGET)
+    for target in THREAD_TARGETS:
+        cmake_build(host, SNAPSHOT, directory, definitions, "the thread-sanitised build", target=target)
     raise_problems(uninstrumented(gate_objects.database(THREAD_BUILD)))
-    tests = builds.find_target(host, directory, builds.TESTS_TARGET)
-    symbols = gate_objects.llvm_output(host, "llvm-nm", "--defined-only", spelt(host, tests))
-    require(RUNTIME_SYMBOL in symbols, f"the tests define no {RUNTIME_SYMBOL}, so no thread sanitizer is linked")
-    return tests
+    built = {target: builds.find_target(host, directory, target) for target in THREAD_TARGETS}
+    for target, executable in built.items():
+        symbols = gate_objects.llvm_output(host, "llvm-nm", "--defined-only", spelt(host, executable))
+        require(RUNTIME_SYMBOL in symbols, f"{target} defines no {RUNTIME_SYMBOL}, so no thread sanitizer is linked")
+    return built
+
+
+def require_unreported(ran: sessions.Done, what: str) -> None:
+    """The program exited 0 with no report of the thread sanitizer."""
+    require(ran.returncode == 0 and ANY_REPORT not in programs.output_of(ran),
+            f"{what}: exit {ran.returncode} under the thread sanitizer", *sessions.tail_of(ran))
 
 
 def require_race_free(ran: sessions.Done, selected: int) -> None:
+    require_unreported(ran, builds.TESTS_TARGET)
     output = programs.output_of(ran)
-    require(ran.returncode == 0 and ANY_REPORT not in output, f"exit {ran.returncode} under the thread sanitizer",
-            *sessions.tail_of(ran))
     passed = PASSED_COUNT.search(output)
     require(passed is not None and int(passed[1]) == selected,
             f"{passed[1] if passed else 'no'} tests passed of the {selected} selected")
@@ -140,8 +150,10 @@ def require_race_free(ran: sessions.Done, selected: int) -> None:
 def check_threads(session: Session) -> str:
     host = on(session, "linux_clang")
     prove_race_is_reported(host)
-    tests = build_thread_checked(host)
+    built = build_thread_checked(host)
     selected = thread_checked(list(judging.read_manifest(SNAPSHOT)), gate_checks.THREAD_CHECKED_TESTS)
-    ran = builds.run_built(host, tests, f"--gtest_filter={thread_filter(gate_checks.THREAD_CHECKED_TESTS)}")
+    ran = builds.run_built(host, built[builds.TESTS_TARGET],
+                           f"--gtest_filter={thread_filter(gate_checks.THREAD_CHECKED_TESTS)}")
     require_race_free(ran, len(selected))
-    return f"{len(selected)} passed, the planted race reported"
+    require_unreported(builds.run_built(host, built[builds.PARITY_TARGET]), builds.PARITY_TARGET)
+    return f"{len(selected)} passed, the parity check race-free, the planted race reported"

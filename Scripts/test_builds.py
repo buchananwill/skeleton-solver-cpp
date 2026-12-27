@@ -730,7 +730,7 @@ class TestGoalTest(BuildsTest):
         parity = self.executable(builds.PARITY_TARGET)
         self.assertEqual([words for words, _ in self.fake.calls if words[-1].endswith(parity)], [])
 
-    def test_a_filter_runs_and_judges_only_what_it_selects_and_runs_no_smoke_or_parity(self):
+    def test_a_filter_runs_and_judges_only_what_it_selects_and_runs_no_smoke(self):
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         report = self.perform("test", "skeleton.other")
         self.assertEqual((report.verdict, report.figure), (Verdict.PASS, "1 passed, red: none"))
@@ -771,15 +771,6 @@ class TestGoalTest(BuildsTest):
         self.fake.reports = reports_of(("skeleton.other", case_xml("three")))
         self.assertEqual(self.perform("test", "skeleton.other").verdict, Verdict.PASS)
         self.drawing.assert_not_called()
-
-    def test_parity_runs_under_an_arm64_presets_emulator(self):
-        self.write_targets("linux_arm64_gcc")
-        session = sessions.Session("linux_arm64_gcc", self.toolchain)
-        self.fake.calls.clear()
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(builds.parity_problems(session), [])
-        (words,) = self.fake.ran(builds.ARM_EMULATOR[0])
-        self.assertTrue(words[-1].endswith(builds.PARITY_TARGET), words)
 
     def test_a_failed_build_leaves_no_pictures_to_compare(self):
         self.write(f"repo/{builds.picture_directory(LOOP)}/stale.svg", "stale")
@@ -857,10 +848,20 @@ class ParityCheckTest(BuildsTest):
         self.assertEqual(len(self.fake.stage_calls()), 4)  # configure, build, ctest, list
 
     def test_only_the_sanitised_presets_check_no_parity(self):
+        self.assertLessEqual(set(hosts.SANITISED_PRESETS), set(hosts.PRESETS))
         for preset in hosts.PRESETS:
             with self.subTest(preset=preset):
                 self.assertEqual(builds.checks_parity(sessions.Session(preset, self.toolchain)),
-                                 preset not in ("windows_clang_sanitised", "linux_clang_sanitised"))
+                                 preset not in hosts.SANITISED_PRESETS)
+
+    def test_parity_runs_under_an_arm64_presets_emulator(self):
+        self.write_targets("linux_arm64_gcc")
+        session = sessions.Session("linux_arm64_gcc", self.toolchain)
+        self.fake.calls.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(builds.parity_problems(session), [])
+        (words,) = self.fake.ran(builds.ARM_EMULATOR[0])
+        self.assertTrue(words[-1].endswith(builds.PARITY_TARGET), words)
 
 
 class PictureOperationsTest(ScratchDirectory):

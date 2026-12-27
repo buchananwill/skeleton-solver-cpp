@@ -5,6 +5,7 @@
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
+#include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/solve_index.h>
 #include <string>
 #include <string_view>
@@ -47,6 +48,10 @@ struct listed_case
 [[nodiscard]] std::vector<listed_case> list_solve_cases();
 // One entry of the solve index as the list holds it, its shape given by its family's name.
 [[nodiscard]] listed_case make_family_case(skeleton_solver_oracle::solve_case_entry const& entry);
+// The case's record, or the fault that stopped its read; no test failure.
+[[nodiscard]] skeleton_solver_oracle::read_result<skeleton_solver_oracle::case_record>
+read_listed_case_result(listed_case const& listed);
+// The case's record, or nothing and a test failure.
 [[nodiscard]] std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed);
 [[nodiscard]] std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id);
 [[nodiscard]] bool is_holed(case_shape shape);

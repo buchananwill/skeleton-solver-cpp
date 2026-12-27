@@ -64,7 +64,7 @@ def is_arm64(session: Session) -> bool:
 
 
 def is_sanitised(session: Session) -> bool:
-    return "sanitised" in session.preset.split("_")
+    return session.preset in hosts.SANITISED_PRESETS
 
 
 def pinned_llvm_root(session: Session) -> str:
