@@ -200,9 +200,8 @@ void check_components_refused_after_flat_rings_close()
     EXPECT_TRUE(state.diagnostics.empty());
 }
 
-// Through the driver (SSC.D667): taken whole, the refused step's failure names its members and the ridge 15 it bore.
-// With a second collapsing ring, 15 to 17, and taken as two inputs, the ridge 18 is the first input's birth, and the
-// second input, refused, names its members alone.
+// A refused step's failure source holds the ridge 15 it bore, and never the ridge 18 an earlier input of the same
+// advance_steps bore (SSC.D667).
 void check_a_refused_steps_source_holds_its_own_births()
 {
     solver_state whole = make_crossing_beside_ridge_state();

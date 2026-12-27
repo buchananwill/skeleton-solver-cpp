@@ -23,6 +23,8 @@ struct listed_case;
 [[nodiscard]] bool is_refused_holed(listed_case const& listed);
 // Every holed case, as none is a refusal of its input, those refused by name included.
 [[nodiscard]] bool is_solved_holed(listed_case const& listed);
+// A single-loop corpus case with a step row.
+[[nodiscard]] bool has_single_loop_demo_row(listed_case const& listed, std::vector<std::string> const& known_reds);
 // A holed corpus case with a step row: proof decision 12 names no family for the demo rows.
 [[nodiscard]] bool has_holed_demo_row(listed_case const& listed, std::vector<std::string> const& known_reds);
 }

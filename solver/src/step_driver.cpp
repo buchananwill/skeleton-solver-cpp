@@ -38,12 +38,16 @@ inline constexpr int base_step_limit = 64;
 [[nodiscard]] bool has_ring_under_three(std::span<wavefront_ring const> rings);
 [[nodiscard]] step_result<std::vector<step_input>> finish_without_children(std::optional<step_failure_kind> failure);
 void take_step(solver_state& state, step_input const& input, step_output& output);
-void add_children(std::vector<step_input> const& children, step_input const& parent, step_output& output);
-[[nodiscard]] failure_source make_failure_source(graph const& solved, step_input const& input, std::size_t first_birth);
+void add_children(std::vector<step_input> const& children, step_input const& parent,
+                  std::span<interior_edge const> births, step_output& output);
+[[nodiscard]] failure_source make_failure_source(step_input const& input, std::span<interior_edge const> births);
 void add_step_failure(solver_state& state, step_failure_kind failure, failure_source source, step_output& output);
 void add_failure(step_failure_kind failure, failure_source source, step_output& output);
 [[nodiscard]] step_input make_first_input(graph const& solved);
 [[nodiscard]] bool has_born_bisector(graph const& solved);
+// The inputs still to run are the first bisectors, and no step has failed.
+void notify_first_boundary(step_observer const& observer, solver_state const& state,
+                           std::span<step_input const> inputs);
 // The inputs still to run are the children of the step just taken.
 void notify_boundary(step_observer const& observer, solver_state const& state, step_output const& taken);
 
@@ -92,17 +96,17 @@ void apply_step_limit(graph const& solved, int steps_taken, step_limit limit, st
 
 std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit, step_observer const& observer)
 {
-    step_output output{.child_steps = {make_first_input(state.graph)}, .failures = {}, .failure_sources = {}};
+    std::vector<step_input> inputs{make_first_input(state.graph)};
     std::vector<step_failure_kind> failures;
-    notify_boundary(observer, state, output);
-    for (int step_number = 1; !output.child_steps.empty(); ++step_number)
+    notify_first_boundary(observer, state, inputs);
+    for (int step_number = 1; !inputs.empty(); ++step_number)
     {
-        std::vector<step_input> const inputs = std::move(output.child_steps);
-        output = advance_steps(state, inputs);
+        step_output output = advance_steps(state, inputs);
         accept_closed_faces(state);
         apply_step_limit(state.graph, step_number, limit, output);
         failures.insert(failures.end(), output.failures.begin(), output.failures.end());
         notify_boundary(observer, state, output);
+        inputs = std::move(output.child_steps);
     }
     return failures;
 }
@@ -150,23 +154,24 @@ void take_step(solver_state& state, step_input const& input, step_output& output
     state.step_members = input.members;
     step_result<std::vector<step_input>> const handled = dispatch_step(state, input);
     state.step_members.clear();
+    std::span<interior_edge const> const births = std::span{state.graph.interior_edges}.subspan(first_birth);
     if (std::holds_alternative<step_failure_kind>(handled))
     {
-        add_step_failure(state, std::get<step_failure_kind>(handled),
-                         make_failure_source(state.graph, input, first_birth), output);
+        add_step_failure(state, std::get<step_failure_kind>(handled), make_failure_source(input, births), output);
         return;
     }
-    add_children(std::get<std::vector<step_input>>(handled), input, output);
+    add_children(std::get<std::vector<step_input>>(handled), input, births, output);
 }
 
 // A child of no bisector is a finished region, and one of one bisector can meet nothing.
-void add_children(std::vector<step_input> const& children, step_input const& parent, step_output& output)
+void add_children(std::vector<step_input> const& children, step_input const& parent,
+                  std::span<interior_edge const> births, step_output& output)
 {
     for (step_input const& child : children)
     {
         if (child.members.size() == 1)
         {
-            add_failure(step_failure_kind::one_bisector_child, failure_source{parent.members}, output);
+            add_failure(step_failure_kind::one_bisector_child, make_failure_source(parent, births), output);
         }
         else if (child.members.size() > 1)
         {
@@ -175,11 +180,10 @@ void add_children(std::vector<step_input> const& children, step_input const& par
     }
 }
 
-failure_source make_failure_source(graph const& solved, step_input const& input, std::size_t first_birth)
+failure_source make_failure_source(step_input const& input, std::span<interior_edge const> births)
 {
     failure_source source{input.members};
-    std::ranges::transform(std::span{solved.interior_edges}.subspan(first_birth), std::back_inserter(source.members),
-                           &interior_edge::edge_id);
+    std::ranges::transform(births, std::back_inserter(source.edges), &interior_edge::edge_id);
     return source;
 }
 
@@ -209,6 +213,14 @@ step_input make_first_input(graph const& solved)
 bool has_born_bisector(graph const& solved)
 {
     return !solved.interior_edges.empty();
+}
+
+void notify_first_boundary(step_observer const& observer, solver_state const& state, std::span<step_input const> inputs)
+{
+    if (observer)
+    {
+        observer(state, inputs, {}, {});
+    }
 }
 
 void notify_boundary(step_observer const& observer, solver_state const& state, step_output const& taken)

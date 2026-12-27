@@ -1,6 +1,7 @@
 #include "edge_queries.h"
 #include "finding_lines.h"
 #include "solve_stages_builders.h"
+#include "solve_stages_checks.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "step_driver.h"
@@ -82,9 +83,8 @@ std::vector<step_input> make_inputs(inputs_by_number const& numbers)
 std::vector<failure_source> make_sources(inputs_by_number const& numbers)
 {
     std::vector<failure_source> sources;
-    std::ranges::transform(numbers, std::back_inserter(sources), [](std::vector<int> const& members) {
-        return failure_source{make_step_input(members).members};
-    });
+    std::ranges::transform(numbers, std::back_inserter(sources),
+                           [](std::vector<int> const& members) { return failure_source{make_edge_ids(members)}; });
     return sources;
 }
 
@@ -256,7 +256,7 @@ void check_breach_row(breach_row const& row)
     std::vector<edge_id> refused;
     for (reported_step const& step : row.earlier_steps)
     {
-        add_refused_members(step.failures, make_sources(step.sources), refused);
+        add_refused_edges(step.failures, make_sources(step.sources), refused);
     }
     EXPECT_EQ(find_wavefront_breaches(state, inputs, refused), row.expected);
 }

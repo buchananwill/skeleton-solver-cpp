@@ -84,7 +84,7 @@ std::vector<std::vector<int>> list_step_inputs(std::vector<step_input> const& in
 
 std::vector<std::vector<int>> list_failure_sources(std::vector<failure_source> const& sources)
 {
-    return list_id_groups(sources, [](failure_source const& source) { return source.members; });
+    return list_id_groups(sources, [](failure_source const& source) { return source.edges; });
 }
 
 std::vector<int> list_accepted_walls(solver_state const& state)

@@ -18,9 +18,9 @@ namespace skeleton_solver_tests
 {
 // Adds to `refused` the members of each input the step refused by name and the bisectors its step bore, which no step
 // input holds again, as a refusal pushes nothing (node 8 6, SSC.D664, SSC.D667).
-void add_refused_members(std::span<skeleton_solver::detail::step_failure_kind const> failures,
-                         std::span<skeleton_solver::detail::failure_source const> sources,
-                         std::vector<skeleton_solver::edge_id>& refused);
+void add_refused_edges(std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                       std::span<skeleton_solver::detail::failure_source const> sources,
+                       std::vector<skeleton_solver::edge_id>& refused);
 
 // wavefront-check.ts checkWavefront (DIFF-33), a test-side port: the violations of W1 to W4 at a step boundary, over
 // the step inputs still to run, and none when the wavefront is sound; W3 does not ask a bisector of `refused` to stand

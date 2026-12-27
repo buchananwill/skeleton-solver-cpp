@@ -215,7 +215,7 @@ void check_the_step_count_alone_reaches_the_limit()
     solver_state const state = make_initialised_state(make_square_boundary());
     step_output const taken{.child_steps = {make_step_input({4, 5, 6, 7})},
                             .failures = {step_failure_kind::no_pair_event},
-                            .failure_sources = {failure_source{make_step_input({8, 9}).members}}};
+                            .failure_sources = {failure_source{make_edge_ids({8, 9})}}};
     step_output below = taken;
     skeleton_solver::detail::apply_step_limit(state.graph, 4, step_limit{5}, below);
     EXPECT_EQ(list_step_inputs(below.child_steps), (std::vector<std::vector<int>>{{4, 5, 6, 7}}));
@@ -232,13 +232,14 @@ void check_the_step_count_alone_reaches_the_limit()
     EXPECT_TRUE(finished.failures.empty());
 }
 
+// The split bears 8 and 9, the lone child's bisector among them, and the failure's source holds both (SSC.D671).
 void check_a_child_of_one_bisector_fails_and_the_others_go_on()
 {
     solver_state state = make_lone_child_state();
     std::vector<step_input> const inputs{make_step_input({4, 5, 6, 7})};
     step_output const output = skeleton_solver::detail::advance_steps(state, inputs);
     EXPECT_EQ(output.failures, (std::vector<step_failure_kind>{step_failure_kind::one_bisector_child}));
-    EXPECT_EQ(list_failure_sources(output.failure_sources), (std::vector<std::vector<int>>{{4, 5, 6, 7}}));
+    EXPECT_EQ(list_failure_sources(output.failure_sources), (std::vector<std::vector<int>>{{4, 5, 6, 7, 8, 9}}));
     EXPECT_EQ(list_step_inputs(output.child_steps), (std::vector<std::vector<int>>{{5, 6, 9}}));
 }
 

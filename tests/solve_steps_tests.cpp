@@ -150,7 +150,7 @@ void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_in
                                          std::span<skeleton_solver::detail::step_input const> inputs,
                                          std::span<skeleton_solver::detail::step_failure_kind const> failures,
                                          std::span<skeleton_solver::detail::failure_source const> sources) {
-            add_refused_members(failures, sources, refused);
+            add_refused_edges(failures, sources, refused);
             for (std::string const& found : find_wavefront_breaches(state, inputs, refused))
             {
                 breaches.push_back("boundary " + std::to_string(boundary) + ": " + found);

@@ -22,14 +22,15 @@ struct solver_state;
 // not report; none for the step limit, which no input reaches.
 struct failure_source
 {
-    std::vector<edge_id> members;
+    std::vector<edge_id> edges;
 };
 
 struct step_output // AlgorithmStepOutput, and the source of each failure
 {
     std::vector<step_input> child_steps;
     std::vector<step_failure_kind> failures;
-    std::vector<failure_source> failure_sources; // one for each failure, in its order
+    // One for each failure, in its order: add_failure is the solver's only writer of either vector, and writes both.
+    std::vector<failure_source> failure_sources;
 };
 
 using step_limit = strong_value<struct step_limit_tag, int>; // of steps taken and of interior edges alike

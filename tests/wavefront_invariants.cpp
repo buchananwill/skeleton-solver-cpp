@@ -71,16 +71,16 @@ void add_unplaced_breaches(solver_state const& state, input_places const& places
 void add_wall_segment_breaches(solver_state const& state, exterior_id wall, std::vector<std::string>& found);
 }
 
-void add_refused_members(std::span<skeleton_solver::detail::step_failure_kind const> failures,
-                         std::span<skeleton_solver::detail::failure_source const> sources,
-                         std::vector<skeleton_solver::edge_id>& refused)
+void add_refused_edges(std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                       std::span<skeleton_solver::detail::failure_source const> sources,
+                       std::vector<skeleton_solver::edge_id>& refused)
 {
     ASSERT_EQ(failures.size(), sources.size()) << "a source for each failure";
     for (std::size_t index = 0; index < failures.size(); ++index)
     {
         if (skeleton_solver::detail::find_refusal_diagnostic(failures[index]))
         {
-            refused.insert(refused.end(), sources[index].members.begin(), sources[index].members.end());
+            refused.insert(refused.end(), sources[index].edges.begin(), sources[index].edges.end());
         }
     }
 }
