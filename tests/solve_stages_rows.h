@@ -70,4 +70,5 @@ void add_component_rows();
 void add_ring_children_rows();
 void add_holed_guard_rows();
 void add_holed_guard_pipeline_rows();
+void add_holed_driver_rows();
 }

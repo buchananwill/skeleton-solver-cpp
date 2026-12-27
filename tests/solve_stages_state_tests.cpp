@@ -273,7 +273,7 @@ void check_readers()
 void check_failure_description()
 {
     EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::several_rings),
-              std::string_view{"The step spans several rings, which the solver does not yet take."});
+              std::string_view{"A step of several rings holds a ring of fewer than three bisectors."});
     EXPECT_EQ(skeleton_solver::detail::describe_step_failure(step_failure_kind::count),
               std::string_view{"The step failed for a reason that has no name."});
 }

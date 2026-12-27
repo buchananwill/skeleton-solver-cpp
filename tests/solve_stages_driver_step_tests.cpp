@@ -87,10 +87,13 @@ solver_state make_unclosed_pair_state()
     return state;
 }
 
+// The hole's bisectors linked as two rings of two beside the outer ring of four.
 void check_several_rings_are_refused_with_nothing_else_changed()
 {
-    solver_state const before = make_linked_holed_state();
-    solver_state state = before;
+    solver_state state = make_linked_holed_state();
+    link_ring(state, {12, 13});
+    link_ring(state, {14, 15});
+    solver_state const before = state;
     std::vector<step_input> const inputs{make_step_input({8, 9, 10, 11, 12, 13, 14, 15})};
     step_output const output = skeleton_solver::detail::advance_steps(state, inputs);
     EXPECT_EQ(output.failures, (std::vector<step_failure_kind>{step_failure_kind::several_rings}));

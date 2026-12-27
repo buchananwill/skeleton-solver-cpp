@@ -56,7 +56,7 @@ void add_pipeline_rows()
     add_test("skeleton.solve_stages.pipeline.refusal_is_returned_with_no_snapshot", check_refusal_is_returned);
     add_test("skeleton.solve_stages.pipeline.l_is_complete", check_solved_l);
     add_test("skeleton.solve_stages.pipeline.snapshots_are_in_caller_space", check_snapshots_are_in_caller_space);
-    add_test("skeleton.solve_stages.pipeline.holed_input_is_refused_at_its_first_step", check_holed_input);
+    add_test("skeleton.solve_stages.pipeline.holed_input_is_solved", check_holed_input);
     add_test("skeleton.solve_stages.pipeline.boundary_diagnostics_come_first", check_boundary_diagnostics_come_first);
 }
 
@@ -166,6 +166,8 @@ void check_snapshots_are_in_caller_space()
     EXPECT_TRUE(has_centre);
 }
 
+// The hole's offset meets the outline's where both are the square (1, 1) to (5, 5): a step of two rings of four, which
+// goes to the layer (node 8 4).
 void check_holed_input()
 {
     std::optional<stepped_solve_result> const solved = solve_holed_square(make_square_hole());
@@ -173,17 +175,16 @@ void check_holed_input()
     {
         return;
     }
-    EXPECT_EQ(list_kinds(solved->result.diagnostics),
-              (std::vector<diagnostic_kind>{diagnostic_kind::step_failure, diagnostic_kind::multi_ring_step_refused,
-                                            diagnostic_kind::unresolved_edges}));
-    EXPECT_FALSE(solved->result.complete);
-    EXPECT_EQ(solved->first_failed_snapshot, std::optional<std::size_t>{1U});
-    ASSERT_EQ(solved->snapshots.size(), 2U);
+    expect_sound(solved->result);
+    EXPECT_TRUE(list_kinds(solved->result.diagnostics).empty());
+    EXPECT_TRUE(solved->result.complete);
+    EXPECT_EQ(solved->first_failed_snapshot, std::nullopt);
+    ASSERT_GE(solved->snapshots.size(), 2U);
     EXPECT_EQ(solved->snapshots.front().interior_edges.size(), 8U);
     expect_same_graph(solved->snapshots.back(), solved->result.graph);
 }
 
-// The hole is wound as the outline is, so the boundary stage turns it and says so.
+// The hole is wound as the outline is, so the boundary stage turns it and says so, and the solve adds nothing after it.
 void check_boundary_diagnostics_come_first()
 {
     std::vector<vector2> inner = make_square_hole();
@@ -193,9 +194,8 @@ void check_boundary_diagnostics_come_first()
     {
         return;
     }
-    EXPECT_EQ(
-        list_kinds(solved->result.diagnostics),
-        (std::vector<diagnostic_kind>{diagnostic_kind::winding_normalised, diagnostic_kind::step_failure,
-                                      diagnostic_kind::multi_ring_step_refused, diagnostic_kind::unresolved_edges}));
+    EXPECT_EQ(list_kinds(solved->result.diagnostics),
+              (std::vector<diagnostic_kind>{diagnostic_kind::winding_normalised}));
+    EXPECT_TRUE(solved->result.complete);
 }
 }

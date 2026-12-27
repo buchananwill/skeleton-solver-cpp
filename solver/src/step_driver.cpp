@@ -31,8 +31,9 @@ inline constexpr int steps_per_exterior_node = 16;
 inline constexpr int base_step_limit = 64;
 
 // handleAlgorithmStepInput without its scope; an input has two members or more, as add_children keeps no smaller child
-// and the first has one a wall.
+// and the first has one a wall. A step of several rings never goes to the pair or the triangle, which are of one ring.
 [[nodiscard]] step_result<std::vector<step_input>> dispatch_step(solver_state& state, step_input const& input);
+[[nodiscard]] bool has_ring_under_three(std::span<wavefront_ring const> rings);
 [[nodiscard]] step_result<std::vector<step_input>> finish_without_children(std::optional<step_failure_kind> failure);
 void take_step(solver_state& state, step_input const& input, step_output& output);
 void add_children(std::vector<step_input> const& children, step_output& output);
@@ -107,7 +108,11 @@ step_result<std::vector<step_input>> dispatch_step(solver_state& state, step_inp
     std::vector<wavefront_ring> const rings = find_rings(state, input.members);
     if (rings.size() > 1)
     {
-        return step_failure_kind::several_rings;
+        if (has_ring_under_three(rings))
+        {
+            return step_failure_kind::several_rings;
+        }
+        return handle_layer(state, input, rings);
     }
     std::vector<edge_id> const& members = input.members;
     if (members.size() == 2)
@@ -119,6 +124,11 @@ step_result<std::vector<step_input>> dispatch_step(solver_state& state, step_inp
         return finish_without_children(handle_triangle(state, {members[0], members[1], members[2]}));
     }
     return handle_layer(state, input, rings);
+}
+
+bool has_ring_under_three(std::span<wavefront_ring const> rings)
+{
+    return std::ranges::any_of(rings, [](wavefront_ring const& ring) { return ring.value.size() < 3; });
 }
 
 step_result<std::vector<step_input>> finish_without_children(std::optional<step_failure_kind> failure)

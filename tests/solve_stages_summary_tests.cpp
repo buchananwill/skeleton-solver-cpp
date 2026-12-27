@@ -164,7 +164,8 @@ void check_gathered_kinds(solve_reports reports, graph const& solved, std::vecto
     EXPECT_EQ(list_kinds(skeleton_solver::detail::gather_diagnostics(std::move(reports), solved)), expected);
 }
 
-// solve_prepared's own order, `complete` read after the push, has no row: ISSUE-holed-guard-order-unshown.
+// solve_prepared's own order, `complete` read after the push, is
+// holed_driver.scan_2072_is_blocked_by_the_guard_alone's.
 void check_complete_reads_the_findings()
 {
     graph const solved = make_resolved_graph();

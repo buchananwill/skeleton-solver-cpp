@@ -111,6 +111,8 @@ DECLARED: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_driver_pun_checks.cpp", "misc-include-cleaner", '#include "step_input.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("tests/solve_stages_holed_driver_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
+           PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/geometry_direction_angle_pun_checks.cpp", "misc-include-cleaner",
            "#include <skeleton_solver/vector2.h>", PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_pricing_pun_checks.cpp", "misc-include-cleaner", '#include "collision_event.h"',
@@ -334,9 +336,6 @@ DECLARED: tuple[Waiver, ...] = (
     Waiver("tests/planted_rows.cpp", "bugprone-unchecked-optional-access",
            "EXPECT_TRUE(has_fault(find_failure(row.file, *text), row.fault, row.line));",
            after_assertion("ASSERT_TRUE(text.has_value())"), linux_only=True),
-    Waiver("tests/single_loop_several_rings_rows.cpp", "bugprone-unchecked-optional-access",
-           'expect_no_findings(*found, "trace boundary 0");',
-           after_assertion("ASSERT_TRUE(found.has_value())"), linux_only=True),
     Waiver("tests/solve_comparison_tests.cpp", "misc-include-cleaner",
            '#include "wavefront_link_types.h"',
            "The file writes wavefront_links' `clockwise` and `widdershins`, which wavefront_link_types.h provides, "

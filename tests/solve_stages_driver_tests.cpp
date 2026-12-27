@@ -3,6 +3,8 @@
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_driver_states.h"
+#include "solve_stages_link_states.h"
+#include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
 #include "step_driver.h"
@@ -47,6 +49,7 @@ struct drive_row
     std::string name;
     prepared_boundary prepared;
     std::vector<edge_id> accepted_by_hand;
+    std::vector<ring_numbers> relinked_by_hand;
     step_limit limit;
     std::vector<seen_boundary> boundaries;
 };
@@ -89,44 +92,53 @@ std::vector<drive_row> make_drive_rows()
     seen_boundary const all_closed{.inputs = {}, .failures = {}, .accepted_walls = wall_numbers{{0, 1, 2, 3}}};
     seen_boundary const cut_after_one{
         .inputs = {}, .failures = {step_failure_kind::step_limit_reached}, .accepted_walls = wall_numbers{{0, 2}}};
+    // The hole's bisectors relinked as two rings of two, so that the first step holds a ring under three.
+    std::vector<ring_numbers> const hole_of_two_rings{ring_numbers{{12, 13}}, ring_numbers{{14, 15}}};
     seen_boundary const two_rings_born{
         .inputs = input_numbers{{{8, 9, 10, 11, 12, 13, 14, 15}}}, .failures = {}, .accepted_walls = {}};
     return {{.name = "rectangle_takes_a_layer_and_then_a_pair",
              .prepared = make_rectangle_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{100},
              .boundaries = {four_born, ends_collapsed, all_closed}},
             {.name = "limit_of_one_step_stops_after_it",
              .prepared = make_rectangle_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{1},
              .boundaries = {four_born, cut_after_one}},
             // Four first bisectors and two more: six interior edges after the first step.
             {.name = "limit_of_edges_reached_stops",
              .prepared = make_rectangle_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{6},
              .boundaries = {four_born, cut_after_one}},
             {.name = "limit_above_the_edges_goes_on",
              .prepared = make_rectangle_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{7},
              .boundaries = {four_born, ends_collapsed, all_closed}},
             // The square closes in one layer, whose one child holds no bisector and is dropped.
             {.name = "square_closes_in_one_layer",
              .prepared = make_square_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{100},
              .boundaries = {four_born, all_closed}},
             {.name = "limit_reached_as_the_triangle_closes_is_no_failure",
              .prepared = make_triangle_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = {},
              .limit = step_limit{1},
              .boundaries = {{.inputs = input_numbers{{{3, 4, 5}}}, .failures = {}, .accepted_walls = {}},
                             {.inputs = {}, .failures = {}, .accepted_walls = wall_numbers{{0, 1, 2}}}}},
-            {.name = "two_rings_are_refused_after_the_first_boundary",
+            {.name = "ring_under_three_is_refused_after_the_first_boundary",
              .prepared = make_holed_boundary(),
              .accepted_by_hand = {},
+             .relinked_by_hand = hole_of_two_rings,
              .limit = step_limit{100},
              .boundaries = {two_rings_born,
                             {.inputs = {}, .failures = {step_failure_kind::several_rings}, .accepted_walls = {}}}},
@@ -134,6 +146,7 @@ std::vector<drive_row> make_drive_rows()
             {.name = "wall_closes_at_the_boundary_of_a_failed_step",
              .prepared = make_holed_boundary(),
              .accepted_by_hand = {edge_id{8}, edge_id{9}},
+             .relinked_by_hand = hole_of_two_rings,
              .limit = step_limit{100},
              .boundaries = {
                  two_rings_born,
@@ -188,6 +201,10 @@ void check_drive_row(drive_row const& row)
     for (edge_id const id : row.accepted_by_hand)
     {
         accept_hand_edge(state, id);
+    }
+    for (ring_numbers const& ring : row.relinked_by_hand)
+    {
+        link_ring(state, ring.value);
     }
     driven_solve const driven = drive_and_record(state, row.limit);
     expect_boundaries(driven.boundaries, row.boundaries);

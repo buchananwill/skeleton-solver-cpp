@@ -53,7 +53,9 @@ This directory is vendored by copying it alone, and this file says what each ver
 
 ### Output changes
 
-none
+- A holed input whose first step of several rings was refused as `multi_ring_step_refused` is now solved as the
+  TypeScript solver solves it: only a step of several rings that holds a ring of fewer than three bisectors is refused
+  (holed solver decisions 4 and 48, approved under SSC.D328).
 
 ### Upgrade steps
 
