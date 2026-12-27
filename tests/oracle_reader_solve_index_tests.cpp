@@ -115,7 +115,7 @@ inline constexpr std::array<planted_fault, 13> solve_index_faults{{
      .line = 5},
 }};
 
-inline constexpr std::size_t committed_solve_count = 136;
+inline constexpr std::size_t committed_solve_count = 174;
 inline constexpr std::size_t committed_deviation_count = 1;
 inline constexpr std::array<std::string_view, 3> holed_family_names{"holed_exhibits", "holed_specimens",
                                                                     "holed_branches"};
@@ -226,8 +226,8 @@ void check_committed_families(std::vector<solve_case_entry> const& entries)
         ++counts[entry.family.value];
     }
     std::map<std::string, std::ptrdiff_t> const roster{
-        {"exhibits", 4}, {"roster_reversed", 72}, {"weighted_rosters", 53}, {"unwound", 3},
-        {"sort", 2},     {"branches", 2}};
+        {"exhibits", 4}, {"roster_reversed", 72}, {"weighted_rosters", 53}, {"unwound", 3},        {"sort", 2},
+        {"branches", 2}, {"holed_exhibits", 10},  {"holed_specimens", 17},  {"holed_branches", 11}};
     EXPECT_EQ(counts, roster);
 }
 

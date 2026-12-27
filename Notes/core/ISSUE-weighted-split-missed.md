@@ -200,3 +200,7 @@ decides.
 - `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_fails`
 - `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_premature_bisector_split_passes`
 - `skeleton.solve_sound_weighted_rosters.family.weighted_rosters_slightly_deformed_peanut_1`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_fuzz_800`
+- `skeleton.solve_sound_holed_exhibits.family.holed_exhibits_fuzz_139`
+- `skeleton.solve_sound_holed_specimens.family.holed_specimens_scan_2072`, which asserts soundness alone: scan 2072 is
+  the guard's weighted time-order specimen, no exhibit of this note (SSC.D368, SSC.D532)

@@ -38,9 +38,12 @@ using skeleton_solver::detail::get_edge;
 using skeleton_solver::detail::get_weight;
 
 // The cases of ISSUE-weighted-split-missed.
-inline constexpr std::array<std::string_view, 7> time_ordered_cases{
+inline constexpr std::array<std::string_view, 10> time_ordered_cases{
     "exhibits_fuzz_147",
     "exhibits_fuzz_138",
+    "holed_exhibits_fuzz_199",
+    "holed_exhibits_fuzz_800",
+    "holed_exhibits_fuzz_139",
     "weighted_rosters_missing_edge_at_node_11",
     "weighted_rosters_premature_split_octagon",
     "weighted_rosters_premature_bisector_split_fails",
