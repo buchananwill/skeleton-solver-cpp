@@ -16,8 +16,8 @@ enum class step_failure_kind;
 
 namespace skeleton_solver_tests
 {
-// Adds to `refused` the members of each input the step refused by name, which no step input holds again, as a refusal
-// pushes nothing (node 8 6, SSC.D664).
+// Adds to `refused` the members of each input the step refused by name and the bisectors its step bore, which no step
+// input holds again, as a refusal pushes nothing (node 8 6, SSC.D664, SSC.D667).
 void add_refused_members(std::span<skeleton_solver::detail::step_failure_kind const> failures,
                          std::span<skeleton_solver::detail::failure_source const> sources,
                          std::vector<skeleton_solver::edge_id>& refused);

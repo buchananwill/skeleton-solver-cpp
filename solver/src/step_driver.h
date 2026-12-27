@@ -18,8 +18,8 @@ namespace detail
 {
 struct solver_state;
 
-// The members of the input a step failure came from, which upstream does not report; none for the step limit, which no
-// input reaches.
+// The members of the input a step failure came from and the bisectors its step bore before failing, which upstream does
+// not report; none for the step limit, which no input reaches.
 struct failure_source
 {
     std::vector<edge_id> members;

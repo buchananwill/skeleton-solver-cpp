@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <iterator>
 #include <optional>
 #include <span>
@@ -38,7 +39,8 @@ inline constexpr int base_step_limit = 64;
 [[nodiscard]] step_result<std::vector<step_input>> finish_without_children(std::optional<step_failure_kind> failure);
 void take_step(solver_state& state, step_input const& input, step_output& output);
 void add_children(std::vector<step_input> const& children, step_input const& parent, step_output& output);
-void add_step_failure(solver_state& state, step_failure_kind failure, step_input const& input, step_output& output);
+[[nodiscard]] failure_source make_failure_source(graph const& solved, step_input const& input, std::size_t first_birth);
+void add_step_failure(solver_state& state, step_failure_kind failure, failure_source source, step_output& output);
 void add_failure(step_failure_kind failure, failure_source source, step_output& output);
 [[nodiscard]] step_input make_first_input(graph const& solved);
 [[nodiscard]] bool has_born_bisector(graph const& solved);
@@ -144,12 +146,14 @@ step_result<std::vector<step_input>> finish_without_children(std::optional<step_
 
 void take_step(solver_state& state, step_input const& input, step_output& output)
 {
+    std::size_t const first_birth = state.graph.interior_edges.size();
     state.step_members = input.members;
     step_result<std::vector<step_input>> const handled = dispatch_step(state, input);
     state.step_members.clear();
     if (std::holds_alternative<step_failure_kind>(handled))
     {
-        add_step_failure(state, std::get<step_failure_kind>(handled), input, output);
+        add_step_failure(state, std::get<step_failure_kind>(handled),
+                         make_failure_source(state.graph, input, first_birth), output);
         return;
     }
     add_children(std::get<std::vector<step_input>>(handled), input, output);
@@ -171,14 +175,22 @@ void add_children(std::vector<step_input> const& children, step_input const& par
     }
 }
 
-void add_step_failure(solver_state& state, step_failure_kind failure, step_input const& input, step_output& output)
+failure_source make_failure_source(graph const& solved, step_input const& input, std::size_t first_birth)
+{
+    failure_source source{input.members};
+    std::ranges::transform(std::span{solved.interior_edges}.subspan(first_birth), std::back_inserter(source.members),
+                           &interior_edge::edge_id);
+    return source;
+}
+
+void add_step_failure(solver_state& state, step_failure_kind failure, failure_source source, step_output& output)
 {
     std::optional<diagnostic_kind> const refusal = find_refusal_diagnostic(failure);
     if (refusal)
     {
         state.diagnostics.push_back(make_diagnostic(*refusal, describe_step_failure(failure)));
     }
-    add_failure(failure, failure_source{input.members}, output);
+    add_failure(failure, std::move(source), output);
 }
 
 void add_failure(step_failure_kind failure, failure_source source, step_output& output)

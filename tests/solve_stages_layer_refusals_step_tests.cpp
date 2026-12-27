@@ -2,6 +2,7 @@
 #include "default_floor.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_driver_states.h"
 #include "solve_stages_flat_ring_states.h"
 #include "solve_stages_hand_events.h"
 #include "solve_stages_ladder_states.h"
@@ -10,6 +11,7 @@
 #include "solve_stages_rows.h"
 #include "solve_stages_terminal_states.h"
 #include "solver_state.h"
+#include "step_driver.h"
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
@@ -41,6 +43,7 @@ using skeleton_solver::detail::segment_to_id;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
+using skeleton_solver::detail::step_output;
 using skeleton_solver::detail::step_result;
 using skeleton_solver::detail::wavefront_ring;
 
@@ -63,6 +66,10 @@ void check_unsettled_layer(unsettled_row const& row);
 void check_no_event_across_rings_climbs_no_ladder();
 void check_flat_ring_refused_after_the_layer_is_borne();
 void check_components_refused_after_flat_rings_close();
+void check_a_refused_steps_source_holds_its_own_births();
+// The ridge ring 4 to 7, the collapsing ring 8 to 10 and ring 11 to 14, which crosses itself with lobes of unequal
+// area, each linked, with every pair of them memoised.
+[[nodiscard]] solver_state make_crossing_beside_ridge_state();
 [[nodiscard]] hand_event make_planted_pair(int instigator, int target, vector2 position);
 [[nodiscard]] hand_split make_planted_split(int instigator, exterior_id wall, segment_from_id from, segment_to_id to);
 // Three members standing at their sources along wall 0, linked as one ring, and memoised to merge whole at one point at
@@ -79,6 +86,7 @@ void add_layer_refusal_step_rows()
     add_unsettled_rows();
     add_test(prefix + "flat_ring_refused_after_the_layer_is_borne", check_flat_ring_refused_after_the_layer_is_borne);
     add_test(prefix + "components_refused_after_flat_rings_close", check_components_refused_after_flat_rings_close);
+    add_test(prefix + "refused_steps_source_holds_its_own_births", check_a_refused_steps_source_holds_its_own_births);
 }
 
 void add_unsettled_rows()
@@ -176,19 +184,12 @@ void check_flat_ring_refused_after_the_layer_is_borne()
 // lobes of unequal area, is refused by the components and stays as it was.
 void check_components_refused_after_flat_rings_close()
 {
-    flat_scene scene = make_ridge_scene();
-    solver_state state = std::move(scene.state);
-    link_ring(state, list_ids(scene.ring.value));
-    wavefront_ring const collapsing = add_collapsing_ring(state);
-    add_linked_corners(state, {point(20, 20), point(24, 24), point(24, 20), point(20, 22)});
-    member_numbers const members{{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}};
-    memoise_quiet_pairs(state, members.value);
+    solver_state state = make_crossing_beside_ridge_state();
     std::size_t const node_count = state.graph.nodes.size();
 
     layer_result const result =
-        handle_rings(state, members,
-                     {ring_numbers{list_ids(scene.ring.value)}, ring_numbers{list_ids(collapsing.value)},
-                      ring_numbers{{11, 12, 13, 14}}});
+        handle_rings(state, member_numbers{{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}},
+                     {ring_numbers{{4, 5, 6, 7}}, ring_numbers{{8, 9, 10}}, ring_numbers{{11, 12, 13, 14}}});
 
     expect_failure(result, step_failure_kind::ring_crosses_itself);
     expect_collapsed(state, {8, 9, 10}, node_count);
@@ -197,6 +198,41 @@ void check_components_refused_after_flat_rings_close()
     expect_retired(state, {4, 5, 6, 7});
     expect_live(state, {11, 12, 13, 14});
     EXPECT_TRUE(state.diagnostics.empty());
+}
+
+// Through the driver (SSC.D667): taken whole, the refused step's failure names its members and the ridge 15 it bore.
+// With a second collapsing ring, 15 to 17, and taken as two inputs, the ridge 18 is the first input's birth, and the
+// second input, refused, names its members alone.
+void check_a_refused_steps_source_holds_its_own_births()
+{
+    solver_state whole = make_crossing_beside_ridge_state();
+    std::vector<step_input> const one_input{make_step_input({4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14})};
+    step_output const together = skeleton_solver::detail::advance_steps(whole, one_input);
+    EXPECT_EQ(together.failures, (std::vector<step_failure_kind>{step_failure_kind::ring_crosses_itself}));
+    EXPECT_EQ(list_failure_sources(together.failure_sources),
+              (std::vector<std::vector<int>>{{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}}));
+
+    solver_state apart = make_crossing_beside_ridge_state();
+    static_cast<void>(add_collapsing_ring(apart));
+    memoise_quiet_pairs(apart, {11, 12, 13, 14, 15, 16, 17});
+    std::vector<step_input> const two_inputs{make_step_input({4, 5, 6, 7, 8, 9, 10}),
+                                             make_step_input({11, 12, 13, 14, 15, 16, 17})};
+    step_output const separately = skeleton_solver::detail::advance_steps(apart, two_inputs);
+    ASSERT_EQ(apart.graph.edges.size(), 19U) << "the first input bears the ridge";
+    EXPECT_EQ(separately.failures, (std::vector<step_failure_kind>{step_failure_kind::ring_crosses_itself}));
+    EXPECT_EQ(list_failure_sources(separately.failure_sources),
+              (std::vector<std::vector<int>>{{11, 12, 13, 14, 15, 16, 17}}));
+}
+
+solver_state make_crossing_beside_ridge_state()
+{
+    flat_scene scene = make_ridge_scene();
+    solver_state state = std::move(scene.state);
+    link_ring(state, list_ids(scene.ring.value));
+    static_cast<void>(add_collapsing_ring(state));
+    add_linked_corners(state, {point(20, 20), point(24, 24), point(24, 20), point(20, 22)});
+    memoise_quiet_pairs(state, {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14});
+    return state;
 }
 
 hand_event make_planted_pair(int instigator, int target, vector2 position)
