@@ -942,6 +942,11 @@ it.
     redeclared, and the restating comment dropped.
   - The safety review re-derived both crossing bits without fused multiply-add and found every operation faithful to
     upstream.
+- **696. G4's revision 8569a2b closes its review, and the reviser's rebuttal of style F3 is upheld against SSC.D693: the
+  nearest-member search stays a loop, as offsets-faces decision 46 (and single-loop 47) forbids a standard algorithm
+  that compares a double; SSC.D693 upheld F3 without that rule in view.** The shared key helper is
+  `make_same_value_zero_key` in `solver/src/same_value_zero_key.h`, named for the rule a JavaScript Map keys by, keying
+  by bit pattern and comparing no double. Receipt 1f86160fca45.
 
 ## Findings
 
