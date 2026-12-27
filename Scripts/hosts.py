@@ -24,6 +24,7 @@ PRESETS = (
     "windows_clang_sanitised", "linux_gcc_fma", "linux_clang_fma", "linux_clang_sanitised", "linux_arm64_gcc",
     "linux_arm64_clang", "windows_msvc_exceptions_rtti", "linux_gcc_exceptions_rtti", "windows_clang_exceptions_rtti",
 )
+SANITISED_PRESETS = ("windows_clang_sanitised", "linux_clang_sanitised")  # Debug, and no parity check (SSC.D651)
 WINDOW_VARIABLES = ("DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR")  # what a window needs on a Linux host (decision 19)
 WINDOWS_TARGETS = ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")
 

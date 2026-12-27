@@ -8,7 +8,6 @@
 #include "solve_stages_checks.h"
 #include "solve_stages_flat_ring_states.h"
 #include "solve_stages_hand_events.h"
-#include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
@@ -95,8 +94,6 @@ void check_no_final_event_closes_nothing();
 void check_flat_segment_against_wall_closes_nothing();
 void check_accepted_parent_from_a_ridge();
 
-void add_base_ring(solver_state& state);
-void add_linked_corners(solver_state& state, corner_list const& corners);
 void add_travelling_ring(solver_state& state, std::vector<travelling_member> const& members);
 [[nodiscard]] layer_births make_hand_births(outgoing_numbers const& outgoing, partition_numbers const& partitions);
 [[nodiscard]] std::vector<collision_event> make_events_at(std::vector<double> const& times);
@@ -396,23 +393,6 @@ void check_accepted_parent_from_a_ridge()
     expect_failure(close_layer_rings(layer), step_failure_kind::accepted_parent);
     EXPECT_EQ(layer.state.graph.edges.size(), 8U) << "no ridge is born";
     expect_live(layer.state, {4, 5, 6, 7});
-}
-
-// The base flat ring, of ids 5, 6 and 7, on y = 2.
-void add_base_ring(solver_state& state)
-{
-    wavefront_ring const ring = add_base_members(state, {point(2, 2), point(5, 2), point(8, 2)});
-    link_ring(state, list_ids(ring.value));
-}
-
-void add_linked_corners(solver_state& state, corner_list const& corners)
-{
-    std::vector<walk_step> walk;
-    std::ranges::transform(corners, std::back_inserter(walk), [](vector2 corner) {
-        return walk_step{.at = corner, .clockwise = clockwise_parent_number{base_t1}};
-    });
-    wavefront_ring const ring = add_walk(state, walk);
-    link_ring(state, list_ids(ring.value));
 }
 
 void add_travelling_ring(solver_state& state, std::vector<travelling_member> const& members)

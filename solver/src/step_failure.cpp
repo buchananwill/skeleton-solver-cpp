@@ -28,7 +28,7 @@ inline constexpr step_failure_row unnamed_step_failure_row{
 
 inline constexpr std::array<step_failure_row, 33> step_failure_rows{{
     {.kind = step_failure_kind::several_rings,
-     .description = "The step spans several rings, which the solver does not yet take.",
+     .description = "A step of several rings holds a ring of fewer than three bisectors.",
      .refusal = diagnostic_kind::multi_ring_step_refused},
     {.kind = step_failure_kind::broken_wavefront_link,
      .description = "A wall's segment ends on a bisector that is not live: the wavefront's links are broken."},

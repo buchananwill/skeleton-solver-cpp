@@ -9,8 +9,6 @@ struct listed_case;
 
 // `unwound.<name>`: a widdershins loop given as it stands is incomplete and says so.
 void add_unwound_rows(std::vector<listed_case> const& listed);
-// `several_rings.<id>`: a holed roster case is refused at its first step, by name.
-void add_several_rings_rows(std::vector<listed_case> const& listed);
 // `skeleton.single_loop_invariants_<feature>.<id>`: no double of the outcome is NaN, infinite or -0.
 void add_invariant_rows(std::vector<listed_case> const& listed);
 // `skeleton.single_loop_diff_07_<feature>.<id>` and `skeleton.single_loop.diff_07.exhausted`: the step limit.

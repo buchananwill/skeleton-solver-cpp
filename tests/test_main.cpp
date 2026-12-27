@@ -51,5 +51,6 @@ int main(int argc, char** argv)
     skeleton_solver_tests::add_solve_sound_tests();
     skeleton_solver_tests::add_single_loop_tests();
     skeleton_solver_tests::add_solve_exhibit_tests();
+    skeleton_solver_tests::add_holed_tests();
     return RUN_ALL_TESTS();
 }

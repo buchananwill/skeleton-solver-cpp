@@ -161,6 +161,7 @@ add_executable(skeleton_solver_tests
     solve_stages_flat_rings_pun_checks.cpp
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
+    solve_stages_layer_refusals_step_tests.cpp
     solve_stages_layer_pun_checks.cpp
     solve_comparison_tests.cpp
     solve_stages_pipeline_tests.cpp
@@ -175,6 +176,9 @@ add_executable(skeleton_solver_tests
     solve_stages_holed_guard_tests.cpp
     solve_stages_holed_guard_pipeline_tests.cpp
     solve_stages_holed_guard_pun_checks.cpp
+    solve_stages_scan_2072.cpp
+    solve_stages_holed_driver_tests.cpp
+    solve_stages_holed_driver_pun_checks.cpp
     solve_input_bits.cpp
     demo_case_fixtures.cpp
     number_rows.cpp
@@ -310,12 +314,17 @@ add_executable(skeleton_solver_tests
     solve_exhibit_tests.cpp
     single_loop_tests.cpp
     single_loop_unwound_rows.cpp
-    single_loop_several_rings_rows.cpp
     single_loop_invariant_rows.cpp
     single_loop_step_limit_rows.cpp
     single_loop_deviation_rows.cpp
     single_loop_parity_rows.cpp
-    single_loop_demo_rows.cpp)
+    single_loop_demo_rows.cpp
+    demo_row.cpp
+    step_limit_row.cpp
+    holed_tests.cpp
+    holed_refused_rows.cpp
+    holed_diff_07_rows.cpp
+    holed_demo_rows.cpp)
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction skeleton_solver_demo_source)
@@ -324,8 +333,10 @@ target_compile_definitions(skeleton_solver_tests
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_tests)
 
 # The parity check runs outside CTest, so no suite's figure holds it.
-add_executable(skeleton_solver_parity parity/main.cpp)
-target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases)
+# It spreads its cases across threads, so it links the threads library as the demo's worker does (SSC.D660).
+find_package(Threads REQUIRED)
+add_executable(skeleton_solver_parity parity/main.cpp parity/case_spreading.cpp)
+target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases Threads::Threads)
 target_compile_definitions(skeleton_solver_parity
     PRIVATE "SKELETON_SOLVER_DIFFERENCE_REGISTER=\"${PROJECT_SOURCE_DIR}/Notes/core/difference-register.md\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_parity)

@@ -22,7 +22,9 @@ The lead read the record and did not measure the area again. This library solves
 
 Every wall has its face and the faces cover the input's area, or the solve does not report complete without a signal.
 
-## The test
+## Where it is pinned
 
-None yet. Node 8's H15 adds the cell's soundness row as a known red under this note
-([holed proof](./holed-solver-proof-decisions.md), decision 11).
+The cell's soundness row asserts the correct result and is a known red, with no step row
+([holed proof](./holed-solver-proof-decisions.md), decisions 11 and 16):
+
+- `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_d_the_courtyard_with_wings_jitter1x_s2`

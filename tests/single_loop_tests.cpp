@@ -11,7 +11,6 @@ void add_single_loop_tests()
 {
     std::vector<detail::listed_case> const listed = detail::list_solve_cases();
     detail::add_unwound_rows(listed);
-    detail::add_several_rings_rows(listed);
     detail::add_invariant_rows(listed);
     detail::add_step_limit_rows(listed);
     detail::add_named_deviation_rows(listed);

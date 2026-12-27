@@ -25,10 +25,30 @@ using skeleton_solver::detail::birth_token;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::wavefront_member;
 
+void expect_same_links(solver_state const& actual, solver_state const& expected);
+
 void expect_same_graph_and_acceptance(solver_state const& actual, solver_state const& expected)
 {
     expect_same_graph(actual.graph, expected.graph);
     EXPECT_EQ(actual.accepted, expected.accepted);
+}
+
+void expect_state_unchanged(solver_state const& state, solver_state const& before)
+{
+    expect_same_graph_and_acceptance(state, before);
+    expect_same_links(state, before);
+    EXPECT_EQ(state.diagnostics.size(), before.diagnostics.size());
+}
+
+void expect_same_links(solver_state const& actual, solver_state const& expected)
+{
+    ASSERT_EQ(actual.wavefront.size(), expected.wavefront.size());
+    for (std::size_t slot = 0; slot < actual.wavefront.size(); ++slot)
+    {
+        skeleton_solver::detail::wavefront_links const& links = expected.wavefront[slot];
+        expect_link_numbers(actual.wavefront[slot], clockwise_number{number_link(links.clockwise.value)},
+                            widdershins_number{number_link(links.widdershins.value)}, std::to_string(slot));
+    }
 }
 
 int to_token_number(int index)

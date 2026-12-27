@@ -1,5 +1,6 @@
 #include "parity/parity_verdict.h"
 #include "single_loop_rows.h"
+#include "solve_case_list.h"
 #include "test_registry.h"
 
 #include <gtest/gtest.h>
@@ -26,9 +27,10 @@ struct parity_row
     std::string_view deviation; // empty: the index marks none
     planted_outcome outcome{};
     case_verdict expected{};
+    case_shape shape = case_shape::single_loop;
 };
 
-inline constexpr std::array<parity_row, 7> parity_rows{{
+inline constexpr std::array<parity_row, 9> parity_rows{{
     {.name = "equal", .deviation = "", .outcome = planted_outcome::agreeing, .expected = case_verdict::equal},
     {.name = "differs", .deviation = "", .outcome = planted_outcome::differing, .expected = case_verdict::differs},
     {.name = "excused",
@@ -51,6 +53,16 @@ inline constexpr std::array<parity_row, 7> parity_rows{{
      .deviation = "diff_6",
      .outcome = planted_outcome::differing,
      .expected = case_verdict::unknown_mark},
+    {.name = "holed_marked_differs",
+     .deviation = "diff_67",
+     .outcome = planted_outcome::differing,
+     .expected = case_verdict::holed_mark,
+     .shape = case_shape::holed_family},
+    {.name = "holed_marked_equal",
+     .deviation = "diff_67",
+     .outcome = planted_outcome::agreeing,
+     .expected = case_verdict::holed_mark,
+     .shape = case_shape::holed_roster},
 }};
 
 void check_parity_row(parity_row const& row);
@@ -71,6 +83,14 @@ void check_parity_row(parity_row const& row)
     std::vector<std::string> const differences = row.outcome == planted_outcome::differing
                                                      ? std::vector<std::string>{"a planted difference"}
                                                      : std::vector<std::string>{};
-    EXPECT_EQ(judge_case(deviation, planted_register, differences), row.expected);
+    listed_case const listed{.id = {},
+                             .name = {},
+                             .origin = case_origin::family,
+                             .shape = row.shape,
+                             .mark = index_mark::none,
+                             .deviation = deviation,
+                             .record = {},
+                             .trace = {}};
+    EXPECT_EQ(judge_listed_case(listed, planted_register, differences), row.expected);
 }
 }

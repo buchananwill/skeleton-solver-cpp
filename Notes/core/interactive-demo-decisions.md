@@ -227,9 +227,9 @@ canvas §1's.
     one bit that no pixel shows is still named (SSC.D204, question 4).
 13. **A record is shown as recorded and never as right**: a case of the known-defect roster is labelled so, and a
     difference is listed without a judgement, as the register or a later node may explain it.
-14. **A holed solve is shown as node 7 returns it until node 8 lands**, a first snapshot, `multi_ring_step_refused` and
-    an incomplete result, and node 8 then changes only the frame check's expected class (SSC.D204, question 1,
-    amended by SSC.D534).
+14. **A holed solve is shown as the solver returns it**: under node 7 a first snapshot, `multi_ring_step_refused` and
+    an incomplete result, and since node 8's H13 the solve upstream gives; node 8 changes only the frame check's
+    expected class, from `unresolved` to `skeleton` (SSC.D204, question 1, amended by SSC.D534).
 
 ### The edited input
 

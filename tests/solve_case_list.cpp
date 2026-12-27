@@ -1,11 +1,13 @@
 #include "solve_case_list.h"
 
 #include "corpus_read.h"
+#include "expect_read.h"
 
 #include <algorithm>
 #include <optional>
 #include <skeleton_solver_oracle/case_record.h>
 #include <skeleton_solver_oracle/index_entry.h>
+#include <skeleton_solver_oracle/read_result.h>
 #include <skeleton_solver_oracle/solve_index.h>
 #include <string>
 #include <string_view>
@@ -28,9 +30,15 @@ std::vector<listed_case> list_solve_cases()
     return listed;
 }
 
+skeleton_solver_oracle::read_result<skeleton_solver_oracle::case_record>
+read_listed_case_result(listed_case const& listed)
+{
+    return read_parsed_result(listed.record.value, skeleton_solver_oracle::read_case);
+}
+
 std::optional<skeleton_solver_oracle::case_record> read_listed_case(listed_case const& listed)
 {
-    return read_parsed(listed.record.value, skeleton_solver_oracle::read_case);
+    return expect_read(read_listed_case_result(listed));
 }
 
 std::optional<listed_case> find_listed_case(std::vector<listed_case> const& listed, std::string_view id)

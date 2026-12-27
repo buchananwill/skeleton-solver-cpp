@@ -3,7 +3,10 @@
 #include "edge_queries.h"
 #include "exterior_graph.h"
 #include "finding_lines.h"
+#include "membership.h"
 #include "solver_state.h"
+#include "step_driver.h"
+#include "step_failure.h"
 #include "step_input.h"
 #include "stored_links.h"
 #include "wavefront_link_types.h"
@@ -12,6 +15,8 @@
 
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <map>
@@ -29,6 +34,7 @@ namespace detail
 using skeleton_solver::edge_id;
 using skeleton_solver::exterior_id;
 using skeleton_solver::interior_edge;
+using skeleton_solver::detail::contains_value;
 using skeleton_solver::detail::find_linked_segments;
 using skeleton_solver::detail::get_interior_edge;
 using skeleton_solver::detail::is_link_to;
@@ -60,12 +66,28 @@ void add_parent_breaches(solver_state const& state, interior_edge const& bisecto
                                                    std::vector<std::string>& found);
 void add_clockwise_input_breaches(solver_state const& state, std::vector<placed_member> const& placed,
                                   input_places const& places, std::vector<std::string>& found);
-void add_unplaced_breaches(solver_state const& state, input_places const& places, std::vector<std::string>& found);
+void add_unplaced_breaches(solver_state const& state, input_places const& places, std::span<edge_id const> refused,
+                           std::vector<std::string>& found);
 void add_wall_segment_breaches(solver_state const& state, exterior_id wall, std::vector<std::string>& found);
 }
 
+void add_refused_edges(std::span<skeleton_solver::detail::step_failure_kind const> failures,
+                       std::span<skeleton_solver::detail::failure_source const> sources,
+                       std::vector<skeleton_solver::edge_id>& refused)
+{
+    ASSERT_EQ(failures.size(), sources.size()) << "a source for each failure";
+    for (std::size_t index = 0; index < failures.size(); ++index)
+    {
+        if (skeleton_solver::detail::find_refusal_diagnostic(failures[index]))
+        {
+            refused.insert(refused.end(), sources[index].edges.begin(), sources[index].edges.end());
+        }
+    }
+}
+
 std::vector<std::string> find_wavefront_breaches(skeleton_solver::detail::solver_state const& state,
-                                                 std::span<skeleton_solver::detail::step_input const> inputs)
+                                                 std::span<skeleton_solver::detail::step_input const> inputs,
+                                                 std::span<skeleton_solver::edge_id const> refused)
 {
     std::vector<std::string> found;
     for (skeleton_solver::interior_edge const& bisector : state.graph.interior_edges)
@@ -75,7 +97,7 @@ std::vector<std::string> find_wavefront_breaches(skeleton_solver::detail::solver
     std::vector<detail::placed_member> const placed = detail::place_members(inputs);
     detail::input_places const places = detail::place_and_check_members(state, placed, found);
     detail::add_clockwise_input_breaches(state, placed, places, found);
-    detail::add_unplaced_breaches(state, places, found);
+    detail::add_unplaced_breaches(state, places, refused, found);
     for (int wall = 0; wall < state.graph.num_exterior_nodes; ++wall)
     {
         detail::add_wall_segment_breaches(state, skeleton_solver::exterior_id{wall}, found);
@@ -208,11 +230,14 @@ void add_clockwise_input_breaches(solver_state const& state, std::vector<placed_
     }
 }
 
-void add_unplaced_breaches(solver_state const& state, input_places const& places, std::vector<std::string>& found)
+void add_unplaced_breaches(solver_state const& state, input_places const& places, std::span<edge_id const> refused,
+                           std::vector<std::string>& found)
 {
     for (interior_edge const& bisector : state.graph.interior_edges)
     {
-        if (is_live_bisector(state, bisector.edge_id) && !places.contains(bisector.edge_id.value))
+        bool const is_unplaced = is_live_bisector(state, bisector.edge_id) && !places.contains(bisector.edge_id.value)
+                                 && !contains_value(refused, bisector.edge_id);
+        if (is_unplaced)
         {
             found.push_back("W3: live " + spell_edge(bisector.edge_id) + " stands in no step input");
         }

@@ -42,7 +42,8 @@ stepped_solve_outcome solve_skeleton_stepped(std::span<vector2 const> outline, s
     solve_outcome outcome = detail::solve_observed(outline, options,
                                                    [&record](detail::solver_state const& state,
                                                              std::span<detail::step_input const> /*inputs*/,
-                                                             std::span<detail::step_failure_kind const> failures) {
+                                                             std::span<detail::step_failure_kind const> failures,
+                                                             std::span<detail::failure_source const> /*sources*/) {
                                                        detail::record_boundary(record, state.graph, failures);
                                                    });
     if (std::holds_alternative<input_refusal>(outcome))

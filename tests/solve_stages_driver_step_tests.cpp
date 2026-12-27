@@ -31,6 +31,7 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::edge_id;
 using skeleton_solver::node_id;
 using skeleton_solver::vector2;
+using skeleton_solver::detail::failure_source;
 using skeleton_solver::detail::solver_state;
 using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
@@ -87,13 +88,17 @@ solver_state make_unclosed_pair_state()
     return state;
 }
 
+// The hole's bisectors linked as two rings of two beside the outer ring of four.
 void check_several_rings_are_refused_with_nothing_else_changed()
 {
-    solver_state const before = make_linked_holed_state();
-    solver_state state = before;
+    solver_state state = make_linked_holed_state();
+    link_rings(state, make_hole_of_two_rings());
+    solver_state const before = state;
     std::vector<step_input> const inputs{make_step_input({8, 9, 10, 11, 12, 13, 14, 15})};
     step_output const output = skeleton_solver::detail::advance_steps(state, inputs);
     EXPECT_EQ(output.failures, (std::vector<step_failure_kind>{step_failure_kind::several_rings}));
+    EXPECT_EQ(list_failure_sources(output.failure_sources),
+              (std::vector<std::vector<int>>{{8, 9, 10, 11, 12, 13, 14, 15}}));
     EXPECT_TRUE(output.child_steps.empty());
     EXPECT_TRUE(state.step_members.empty());
     expect_same_graph(state.graph, before.graph);
@@ -125,13 +130,17 @@ void check_failures_keep_the_order_of_their_inputs()
     step_input const two_rings = make_step_input({6, 7});
     solver_state forward = make_unclosed_pair_state();
     std::vector<step_input> const in_order{pair, two_rings};
-    EXPECT_EQ(skeleton_solver::detail::advance_steps(forward, in_order).failures,
+    step_output const forward_output = skeleton_solver::detail::advance_steps(forward, in_order);
+    EXPECT_EQ(forward_output.failures,
               (std::vector<step_failure_kind>{step_failure_kind::no_pair_event, step_failure_kind::several_rings}));
+    EXPECT_EQ(list_failure_sources(forward_output.failure_sources), (std::vector<std::vector<int>>{{4, 5}, {6, 7}}));
     EXPECT_TRUE(forward.step_members.empty());
     solver_state backward = make_unclosed_pair_state();
     std::vector<step_input> const reversed{two_rings, pair};
-    EXPECT_EQ(skeleton_solver::detail::advance_steps(backward, reversed).failures,
+    step_output const backward_output = skeleton_solver::detail::advance_steps(backward, reversed);
+    EXPECT_EQ(backward_output.failures,
               (std::vector<step_failure_kind>{step_failure_kind::several_rings, step_failure_kind::no_pair_event}));
+    EXPECT_EQ(list_failure_sources(backward_output.failure_sources), (std::vector<std::vector<int>>{{6, 7}, {4, 5}}));
 }
 
 void check_a_triangle_closes_and_accepts_no_wall()
@@ -205,27 +214,32 @@ void check_the_step_count_alone_reaches_the_limit()
 {
     solver_state const state = make_initialised_state(make_square_boundary());
     step_output const taken{.child_steps = {make_step_input({4, 5, 6, 7})},
-                            .failures = {step_failure_kind::no_pair_event}};
+                            .failures = {step_failure_kind::no_pair_event},
+                            .failure_sources = {failure_source{make_edge_ids({8, 9})}}};
     step_output below = taken;
     skeleton_solver::detail::apply_step_limit(state.graph, 4, step_limit{5}, below);
     EXPECT_EQ(list_step_inputs(below.child_steps), (std::vector<std::vector<int>>{{4, 5, 6, 7}}));
     EXPECT_EQ(below.failures, taken.failures);
+    EXPECT_EQ(list_failure_sources(below.failure_sources), (std::vector<std::vector<int>>{{8, 9}}));
     step_output reached = taken;
     skeleton_solver::detail::apply_step_limit(state.graph, 5, step_limit{5}, reached);
     EXPECT_TRUE(reached.child_steps.empty());
     EXPECT_EQ(reached.failures, (std::vector<step_failure_kind>{step_failure_kind::no_pair_event,
                                                                 step_failure_kind::step_limit_reached}));
-    step_output finished{.child_steps = {}, .failures = {}};
+    EXPECT_EQ(list_failure_sources(reached.failure_sources), (std::vector<std::vector<int>>{{8, 9}, {}}));
+    step_output finished{.child_steps = {}, .failures = {}, .failure_sources = {}};
     skeleton_solver::detail::apply_step_limit(state.graph, 5, step_limit{5}, finished);
     EXPECT_TRUE(finished.failures.empty());
 }
 
+// The split bears 8 and 9, the lone child's bisector among them, and the failure's source holds both (SSC.D671).
 void check_a_child_of_one_bisector_fails_and_the_others_go_on()
 {
     solver_state state = make_lone_child_state();
     std::vector<step_input> const inputs{make_step_input({4, 5, 6, 7})};
     step_output const output = skeleton_solver::detail::advance_steps(state, inputs);
     EXPECT_EQ(output.failures, (std::vector<step_failure_kind>{step_failure_kind::one_bisector_child}));
+    EXPECT_EQ(list_failure_sources(output.failure_sources), (std::vector<std::vector<int>>{{4, 5, 6, 7, 8, 9}}));
     EXPECT_EQ(list_step_inputs(output.child_steps), (std::vector<std::vector<int>>{{5, 6, 9}}));
 }
 

@@ -116,11 +116,9 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
 6. **The frame check is a program under `tests/` that drives the production host, so the viewer has no test mode**
    (CT.R13 no-test-seam). It opens a holed roster case in a software renderer with the window never shown, and asserts:
    - frames hold pixels at full opacity of the stated background's and the region's colours and of one class of the
-     interior edges drawn, from node 7 once the first outcome is current and so never dimmed: that class is `skeleton`
-     while the window shows the case's record, and `unresolved` once it solves live, where a holed solve draws
-     `unresolved` stubs and no `skeleton` until node 8's H13 changes the class (SSC.D481, SSC.D534) *(whether a
-     1.5-point line keeps its exact colour
-     unmeasured)*;
+     interior edges drawn, from node 7 once the first outcome is current and so never dimmed: that class is `skeleton`,
+     both while the window shows the case's record and once it solves live, as node 8's H13 solves a holed case
+     (SSC.D481, SSC.D534) *(whether a 1.5-point line keeps its exact colour unmeasured)*;
    - a press, move and release pushed as SDL events move that vertex by `make_drag_edit`'s position and commit one
      state *(unmeasured: the spike injected into Dear ImGui)*;
    - from node 7 frames go on until that edit's outcome is current, failing by name after 60 s *(interpretation)*, and
@@ -201,12 +199,13 @@ THREAD_CHECKED_TESTS: tuple[str, ...]  # the rows that the ThreadSanitizer row r
 20. **A test waits for the worker only by polling, under a 60 s deadline that fails by name** *(interpretation)*: there
     is no wait, hook or substitute solve in production for a test (CT.R13 no-test-seam).
 21. **A row of the gate runs ThreadSanitizer, and it adds no preset** (SSC.D204, question 12): WSL clang builds the
-    tests with it in a directory of the gate's own and runs the worker's and the session's, which are the rows of
-    `worker`, `worker_environment`, `solved`, `solving` and `session`, and any report of it fails. The address and
-    undefined-behaviour sanitizers look for neither data races nor lock-order faults. A passing row proves only the
-    interleavings that ran, and ARM64 under QEMU on x64 does not prove ARM64's memory ordering. GCC documents that the
-    thread and address sanitizers cannot share a build, and Clang lists no Windows support for the thread one, so
-    neither sanitised preset can take it on as it stands.
+    tests and the parity check with it in a directory of the gate's own and runs the worker's and the session's, which
+    are the rows of `worker`, `worker_environment`, `solved`, `solving` and `session`, and the parity check, whose cases
+    spread across threads (amended by SSC.D660), and any report of it fails. The address and undefined-behaviour
+    sanitizers look for neither data races nor lock-order faults. A passing row proves only the interleavings that ran,
+    and ARM64 under QEMU on x64 does not prove ARM64's memory ordering. GCC documents that the thread and address
+    sanitizers cannot share a build, and Clang lists no Windows support for the thread one, so neither sanitised preset
+    can take it on as it stands.
 22. **That a waiting request is never solved once overwritten or stopped is unproved by the tests**, as no public path
     can hold the worker busy on cue: the implementing change files that gap and names it at the burst and destruction
     rows (CT.R15 name-fidelity-gap).

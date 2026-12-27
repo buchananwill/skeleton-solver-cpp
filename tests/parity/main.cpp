@@ -1,13 +1,10 @@
-// skeleton_solver_parity: every single-loop case of the corpus and the families against upstream, by bits, sound or not
-// (single-loop proof decisions 22 to 25).
-#include "case_solve.h"
+// skeleton_solver_parity: every case of the corpus and the families against upstream, by bits, sound or not
+// (single-loop proof decisions 22, 23 and 25, holed solver proof decisions 20 and 21), its cases spread across the
+// hardware threads and printed in case order (SSC.D651).
 #include "expect_read.h"
-#include "finding_lines.h"
-#include "listed_trace_comparison.h"
+#include "parity/case_spreading.h"
 #include "parity/parity_verdict.h"
 #include "solve_case_list.h"
-
-#include <skeleton_solver/stepped_solve_result.h>
 
 #include <gtest/gtest.h>
 
@@ -16,13 +13,9 @@
 #include <iostream>
 #include <iterator>
 #include <optional>
-#include <skeleton_solver_oracle/case_record.h>
-#include <skeleton_solver_oracle/outcome_comparison.h>
 #include <skeleton_solver_oracle/read_text.h>
 #include <string>
 #include <string_view>
-#include <utility>
-#include <variant>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -30,9 +23,11 @@ namespace skeleton_solver_tests::detail
 enum class parity_exit { agreed = 0, unread_input = 1, disagreed = 2 };
 
 [[nodiscard]] parity_exit check_parity();
-[[nodiscard]] case_verdict check_case(listed_case const& listed, std::string_view register_text);
-// Nothing and a test failure where the case's record or trace cannot be read.
-[[nodiscard]] std::optional<std::vector<std::string>> find_case_differences(listed_case const& listed);
+// Reports the case's read failure, or its empty slot, as a test failure on this thread, in case order.
+[[nodiscard]] case_verdict check_found_case(listed_case const& listed, std::string_view register_text,
+                                            std::optional<case_finding> const& found);
+[[nodiscard]] case_verdict judge_and_print_case(listed_case const& listed, std::string_view register_text,
+                                                std::optional<std::vector<std::string>> const& differences);
 void print_case(listed_case const& listed, case_verdict verdict, std::vector<std::string> const& differences);
 void print_summary(std::vector<case_verdict> const& verdicts);
 
@@ -44,10 +39,12 @@ parity_exit check_parity()
     {
         return parity_exit::unread_input;
     }
+    std::vector<listed_case> const cases = list_solve_cases();
+    std::vector<std::optional<case_finding>> const found = find_spread_findings(cases);
     std::vector<case_verdict> verdicts;
-    for (listed_case const& listed : list_solve_cases())
+    for (std::size_t index = 0; index < cases.size(); ++index)
     {
-        verdicts.push_back(check_case(listed, *register_text));
+        verdicts.push_back(check_found_case(cases[index], *register_text, found[index]));
     }
     print_summary(verdicts);
     // A file that could not be read is a test failure outside any test.
@@ -56,48 +53,34 @@ parity_exit check_parity()
         return parity_exit::unread_input;
     }
     bool const has_failure = std::ranges::any_of(verdicts, [](case_verdict verdict) {
-        return verdict == case_verdict::differs || verdict == case_verdict::unknown_mark;
+        return verdict == case_verdict::differs || verdict == case_verdict::unknown_mark
+               || verdict == case_verdict::holed_mark;
     });
     return has_failure ? parity_exit::disagreed : parity_exit::agreed;
 }
 
-case_verdict check_case(listed_case const& listed, std::string_view register_text)
+case_verdict check_found_case(listed_case const& listed, std::string_view register_text,
+                              std::optional<case_finding> const& found)
 {
-    if (is_holed(listed.shape))
+    if (!found)
     {
-        return case_verdict::awaiting;
+        ADD_FAILURE() << "no worker checked " << listed.id.value;
+        return judge_and_print_case(listed, register_text, std::nullopt);
     }
-    std::optional<std::vector<std::string>> const differences = find_case_differences(listed);
+    return judge_and_print_case(listed, register_text, expect_read(*found));
+}
+
+case_verdict judge_and_print_case(listed_case const& listed, std::string_view register_text,
+                                  std::optional<std::vector<std::string>> const& differences)
+{
     if (!differences)
     {
         print_case(listed, case_verdict::unread, {});
         return case_verdict::unread;
     }
-    case_verdict const verdict = judge_case(listed.deviation, register_text, *differences);
+    case_verdict const verdict = judge_listed_case(listed, register_text, *differences);
     print_case(listed, verdict, *differences);
     return verdict;
-}
-
-std::optional<std::vector<std::string>> find_case_differences(listed_case const& listed)
-{
-    std::optional<skeleton_solver_oracle::case_record> const record = read_listed_case(listed);
-    if (!record)
-    {
-        return std::nullopt;
-    }
-    skeleton_solver::stepped_solve_outcome const outcome = solve_case(record->input);
-    std::vector<std::string> differences = skeleton_solver_oracle::find_outcome_differences(outcome, *record);
-    // A refusal has no trace.
-    if (std::holds_alternative<skeleton_solver::stepped_solve_result>(outcome))
-    {
-        std::optional<std::vector<std::string>> traced = find_listed_trace_differences(listed, record->input);
-        if (!traced)
-        {
-            return std::nullopt;
-        }
-        append_findings(differences, std::move(*traced));
-    }
-    return differences;
 }
 
 void print_case(listed_case const& listed, case_verdict verdict, std::vector<std::string> const& differences)
@@ -106,7 +89,6 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
     switch (verdict)
     {
     case case_verdict::equal:
-    case case_verdict::awaiting:
         break;
     case case_verdict::excused:
         std::cout << "excused " << listed.id.value << ' ' << deviation << '\n';
@@ -119,6 +101,10 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
         std::cout << "unknown " << listed.id.value << ": " << deviation
                   << " is on no deviation row of the difference register\n";
         break;
+    case case_verdict::holed_mark:
+        std::cout << "marked " << listed.id.value << ": " << deviation
+                  << " marks a holed case, which no deviation excuses\n";
+        break;
     case case_verdict::unread:
         std::cout << "unread " << listed.id.value << '\n';
         break;
@@ -127,11 +113,9 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
 
 void print_summary(std::vector<case_verdict> const& verdicts)
 {
-    std::ptrdiff_t const awaiting = std::ranges::count(verdicts, case_verdict::awaiting);
-    std::ptrdiff_t const unread = std::ranges::count(verdicts, case_verdict::unread);
-    std::cout << "parity " << std::ssize(verdicts) - awaiting - unread << " equal "
-              << std::ranges::count(verdicts, case_verdict::equal) << " excused "
-              << std::ranges::count(verdicts, case_verdict::excused) << " awaiting " << awaiting << '\n';
+    std::ptrdiff_t const compared = std::ssize(verdicts) - std::ranges::count(verdicts, case_verdict::unread);
+    std::cout << "parity " << compared << " equal " << std::ranges::count(verdicts, case_verdict::equal) << " excused "
+              << std::ranges::count(verdicts, case_verdict::excused) << '\n';
 }
 }
 

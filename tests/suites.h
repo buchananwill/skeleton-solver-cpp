@@ -39,4 +39,5 @@ void add_solve_steps_tests();
 void add_solve_sound_tests();
 void add_single_loop_tests();
 void add_solve_exhibit_tests();
+void add_holed_tests();
 }
