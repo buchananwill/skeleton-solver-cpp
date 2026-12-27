@@ -297,6 +297,9 @@ it.
 34. **Scope's public roster lists `ambivalent_winding_order` (SSC.D583) without marking it unbuilt**, though the
     self-contact check's unit, which delivers it, is not yet written and `input_refusal.h` lacks it; its neighbour
     `other` (SSC.D611) is marked. Found by the Godot spec writer, 2026-12-27. Mark it unbuilt in the next notes pass.
+35. **Geometry's entries on a hand-built result with a weight of 0** (SSC.D689): `check_graph_shape` accepts any finite
+    weight, so `compute_node_offsets` can return a NaN node time, against scope 47. Decide whether the shape check
+    refuses a non-positive weight or the entry refuses otherwise, and give that a row.
 
 ## Decisions
 
@@ -861,6 +864,16 @@ it.
   - Upheld readings: the far end taken from the arrival when the walk turns back (SF.R5, a declared sample adaptation: a
     walked edge is never a self-loop); upstream's out-of-range guard not ported; the turn raised up to twice, with the
     units doc's "at most once" corrected, since −pi and pi reach a difference of −2 pi.
+- **689. G4's draft, 8d4fa05 on `feature/node10-g4`, goes to review with its readings upheld but for the two `_nan`
+  rows, which are dropped, and the NaN path becomes an open item.**
+  - Upheld: the shape check's 31 corruption rows shared through `tests/geometry_shape_rows.h`; the two extra
+    public-entry rows; the extent refusal of SSC.D613 left to its own unit; the environment check changed by G4's probe,
+    so its build closes on `verify all`.
+  - The `_nan` rows pin upstream's NaN outcome, reachable only through a hand-built result with a weight of 0, which the
+    shape check accepts. A NaN node time would reach a public double, against scope 47, so pinning it would pin output
+    that may be wrong. Whether `check_graph_shape` should refuse a non-positive weight, or the entry refuse otherwise,
+    is put to the next notes pass, with no row meanwhile.
+  - Receipt 1f86160fca45.
 
 ## Findings
 
