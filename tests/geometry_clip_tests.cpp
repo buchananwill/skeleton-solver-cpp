@@ -31,8 +31,7 @@ using skeleton_solver::offset_time;
 using skeleton_solver::vector2;
 using skeleton_solver::detail::crossing_cache;
 using skeleton_solver::detail::face_point;
-using ring_points = std::vector<vector2>;
-using expected_ring = skeleton_solver::strong_value<struct expected_ring_tag, ring_points>;
+using kept_ring = skeleton_solver::strong_value<struct kept_ring_tag, ring_points>;
 using expected_contours = skeleton_solver::strong_value<struct expected_contours_tag, std::vector<ring_points>>;
 
 inline constexpr std::string_view clip_prefix = "skeleton.geometry.stages.clip.";
@@ -56,7 +55,7 @@ struct drop_row
 {
     std::string_view name;
     ring_points ring;
-    expected_ring expected;
+    kept_ring expected;
 };
 
 struct tile_union_row
@@ -76,6 +75,7 @@ struct tile_union_row
 [[nodiscard]] std::vector<tile_union_row> make_walk_limit_union_rows();
 [[nodiscard]] std::vector<ring_points> make_pinched_triangles(std::span<vector2 const> corners);
 void expect_same_ring(std::span<vector2 const> actual, std::span<vector2 const> expected);
+void expect_same_contours(std::span<ring_points const> actual, std::span<ring_points const> expected);
 void add_clip_row(clip_row const& row);
 void add_drop_row(drop_row const& row);
 void add_union_row(tile_union_row const& row);
@@ -114,7 +114,6 @@ face_point make_face_point(node_id node, vector2 position, offset_time offset)
     return {.node = node, .position = position, .offset = offset};
 }
 
-// Nodes 0, 1 and 2 at (0, 0), (2, 0) and (1, 2).
 std::vector<face_point> make_triangle_face(offset_time first, offset_time second, offset_time third)
 {
     return {
@@ -182,23 +181,23 @@ std::vector<drop_row> make_drop_rows()
     return {
         {.name = "drop.repeats_dropped",
          .ring = {{.x = 0, .y = 0}, {.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}, {.x = 1, .y = 1}},
-         .expected = expected_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
+         .expected = kept_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
         {.name = "drop.negative_zero_repeat_signed_zero",
          .ring = {{.x = 0, .y = 0}, {.x = -0.0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = -0.0}, {.x = 1, .y = 1}},
-         .expected = expected_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
+         .expected = kept_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
         {.name = "drop.negative_zero_wrap_signed_zero",
          .ring = {{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}, {.x = -0.0, .y = -0.0}},
-         .expected = expected_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
+         .expected = kept_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
         {.name = "drop.wrap_dropped",
          .ring = {{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}, {.x = 0, .y = 0}, {.x = 0, .y = 0}},
-         .expected = expected_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
+         .expected = kept_ring{{{.x = 0, .y = 0}, {.x = 1, .y = 0}, {.x = 1, .y = 1}}}},
         {.name = "drop.all_equal_keeps_one",
          .ring = {{.x = 2, .y = 3}, {.x = 2, .y = 3}, {.x = 2, .y = 3}},
-         .expected = expected_ring{{{.x = 2, .y = 3}}}},
-        {.name = "drop.empty", .ring = {}, .expected = expected_ring{}},
+         .expected = kept_ring{{{.x = 2, .y = 3}}}},
+        {.name = "drop.empty", .ring = {}, .expected = kept_ring{}},
         {.name = "drop.not_a_number_never_equal_nan",
          .ring = {{.x = quiet_nan, .y = 0}, {.x = quiet_nan, .y = 0}, {.x = 1, .y = 1}},
-         .expected = expected_ring{{{.x = quiet_nan, .y = 0}, {.x = quiet_nan, .y = 0}, {.x = 1, .y = 1}}}},
+         .expected = kept_ring{{{.x = quiet_nan, .y = 0}, {.x = quiet_nan, .y = 0}, {.x = 1, .y = 1}}}},
     };
 }
 
@@ -250,10 +249,17 @@ std::vector<tile_union_row> make_turning_union_rows()
     vector2 const left{.x = -1, .y = 0};
     vector2 const further_left_below_zero{.x = -2, .y = -0.0};
     vector2 const above{.x = 0, .y = 1};
+    vector2 const not_a_number_above{.x = quiet_nan, .y = 1};
     return {
+        // The upper triangle is split at (0, 1), so the walk from there reaches the pinch while its sharpest target,
+        // (-1, 1), comes second, after the lower triangle's.
         {.name = "pinch_takes_sharpest_clockwise_turn",
-         .tiles = {{upper_left, upper_right, pinch}, {lower_right, lower_left, pinch}},
-         .expected = expected_contours{{{upper_left, upper_right, pinch}, {pinch, lower_right, lower_left}}}},
+         .tiles = {{above, upper_right, pinch}, {lower_right, lower_left, pinch}, {upper_left, above, pinch}},
+         .expected = expected_contours{{{above, upper_right, pinch, upper_left}, {lower_right, lower_left, pinch}}}},
+        // The pinch's first target lies at a NaN angle, which never beats the finite turn after it.
+        {.name = "not_a_number_turn_passed_over_nan",
+         .tiles = {{left, pinch, not_a_number_above}, {pinch, upper_right, right}},
+         .expected = expected_contours{{{left, pinch, upper_right, right, pinch, not_a_number_above}}}},
         // Both targets lie due right of the pinch, so their turns tie.
         {.name = "tied_turns_keep_first_target",
          .tiles = {{below, pinch, right}, {further_below, pinch, further_right}},
@@ -315,10 +321,20 @@ void expect_same_ring(std::span<vector2 const> actual, std::span<vector2 const> 
     }
 }
 
+void expect_same_contours(std::span<ring_points const> actual, std::span<ring_points const> expected)
+{
+    ASSERT_EQ(actual.size(), expected.size());
+    for (std::size_t index = 0; index < actual.size(); ++index)
+    {
+        SCOPED_TRACE(index);
+        expect_same_ring(actual[index], expected[index]);
+    }
+}
+
 void add_clip_row(clip_row const& row)
 {
     add_test(std::string{clip_prefix} + std::string{row.name}, [row] {
-        crossing_cache crossings{.depth = row.depth, .crossings = {}};
+        crossing_cache crossings{.depth = row.depth, .by_arc = {}};
         expect_same_ring(skeleton_solver::detail::clip_face(row.face, crossings), row.expected);
     });
 }
@@ -332,37 +348,30 @@ void add_drop_row(drop_row const& row)
 
 void add_union_row(tile_union_row const& row)
 {
-    add_test(std::string{union_prefix} + std::string{row.name}, [row] {
-        std::vector<ring_points> const contours = skeleton_solver::detail::unite_tiles(row.tiles);
-        ASSERT_EQ(contours.size(), row.expected.value.size());
-        for (std::size_t index = 0; index < contours.size(); ++index)
-        {
-            SCOPED_TRACE(index);
-            expect_same_ring(contours[index], row.expected.value[index]);
-        }
-    });
+    add_test(std::string{union_prefix} + std::string{row.name},
+             [row] { expect_same_contours(skeleton_solver::detail::unite_tiles(row.tiles), row.expected.value); });
 }
 
 // A crossing already held for (1, 2) is the one a walk from node 2 to node 1 is handed.
 void check_cached_crossing_reused_by_low_then_high_node()
 {
     vector2 const held{.x = 5, .y = 5};
-    crossing_cache crossings{.depth = offset_time{1}, .crossings = {{{1, 2}, held}}};
+    crossing_cache crossings{.depth = offset_time{1}, .by_arc = {{{1, 2}, held}}};
     std::vector<face_point> const face = make_lower_node_face();
     expect_same_ring(
         skeleton_solver::detail::clip_face(face, crossings),
         ring_points{
             {.x = 0, .y = 0}, {.x = crossing_from_origin, .y = crossing_from_origin}, held, {.x = 0.1, .y = 0.1}});
-    ASSERT_EQ(crossings.crossings.size(), std::size_t{2});
-    check_same_point(crossings.crossings.at({0, 2}), {.x = crossing_from_origin, .y = crossing_from_origin});
-    check_same_point(crossings.crossings.at({1, 2}), held);
+    ASSERT_EQ(crossings.by_arc.size(), std::size_t{2});
+    check_same_point(crossings.by_arc.at({0, 2}), {.x = crossing_from_origin, .y = crossing_from_origin});
+    check_same_point(crossings.by_arc.at({1, 2}), held);
 }
 
 // A NaN time makes a NaN fraction, which neither clamp takes.
 void check_not_a_number_fraction_interpolates()
 {
     std::vector<face_point> const face = make_triangle_face(offset_time{0}, offset_time{0}, offset_time{quiet_nan});
-    crossing_cache crossings{.depth = offset_time{1}, .crossings = {}};
+    crossing_cache crossings{.depth = offset_time{1}, .by_arc = {}};
     std::vector<vector2> const clipped = skeleton_solver::detail::clip_face(face, crossings);
     ASSERT_EQ(clipped.size(), std::size_t{4});
     check_same_point(clipped[0], {.x = 0, .y = 0});

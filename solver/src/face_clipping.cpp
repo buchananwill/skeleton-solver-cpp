@@ -74,13 +74,13 @@ vector2 find_crossing(face_point first, face_point second, crossing_cache& cross
     face_point const low = is_first_low ? first : second;
     face_point const high = is_first_low ? second : first;
     std::pair<int, int> const key{low.node.value, high.node.value};
-    auto const cached = crossings.crossings.find(key);
-    if (cached != crossings.crossings.end())
+    auto const cached = crossings.by_arc.find(key);
+    if (cached != crossings.by_arc.end())
     {
         return cached->second;
     }
     vector2 const crossing = compute_crossing(low, high, crossings.depth);
-    crossings.crossings.emplace(key, crossing);
+    crossings.by_arc.emplace(key, crossing);
     return crossing;
 }
 

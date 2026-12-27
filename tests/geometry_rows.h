@@ -1,10 +1,15 @@
 #pragma once
 
+#include <skeleton_solver/vector2.h>
+
 #include <string_view>
+#include <vector>
 
 // The rows of the suite skeleton.geometry, one function for each feature's rows file.
 namespace skeleton_solver_tests::detail
 {
+using ring_points = std::vector<skeleton_solver::vector2>;
+
 inline constexpr std::string_view check_row_prefix = "skeleton.geometry.stages.checks.";
 inline constexpr std::string_view environment_row_prefix = "skeleton.geometry.stages.environment.";
 

@@ -24,7 +24,7 @@ struct face_point
 struct crossing_cache
 {
     offset_time depth;
-    std::map<std::pair<int, int>, vector2> crossings;
+    std::map<std::pair<int, int>, vector2> by_arc;
 };
 
 [[nodiscard]] std::vector<vector2> clip_face(std::span<face_point const> face, crossing_cache& crossings);

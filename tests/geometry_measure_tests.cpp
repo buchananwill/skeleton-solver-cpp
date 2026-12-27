@@ -20,7 +20,6 @@ namespace skeleton_solver_tests::detail
 using skeleton_solver::strip_boundary;
 using skeleton_solver::vector2;
 using skeleton_solver::detail::ring_direction;
-using ring_points = std::vector<vector2>;
 using square_side = skeleton_solver::strong_value<struct square_side_tag, double>;
 
 inline constexpr std::string_view measure_prefix = "skeleton.geometry.measures.";

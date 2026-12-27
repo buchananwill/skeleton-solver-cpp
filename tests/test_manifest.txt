@@ -6509,6 +6509,7 @@ skeleton.geometry.stages.union.closed_three_vertices_kept
 skeleton.geometry.stages.union.two_vertex_tile_cancels
 skeleton.geometry.stages.union.no_tiles_no_contour
 skeleton.geometry.stages.union.pinch_takes_sharpest_clockwise_turn
+skeleton.geometry.stages.union.not_a_number_turn_passed_over_nan
 skeleton.geometry.stages.union.tied_turns_keep_first_target
 skeleton.geometry.stages.union.turn_raised_twice_signed_zero
 skeleton.geometry.stages.union.walk_closing_at_limit_kept

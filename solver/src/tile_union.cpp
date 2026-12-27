@@ -26,7 +26,13 @@ SKELETON_SOLVER_DEFINE_FUSION_PROBE(tile_union_avoids_fusion)
 
 // positionKey's text as bits: each coordinate with -0 as +0 and every NaN as one.
 using position_key = std::pair<std::uint64_t, std::uint64_t>;
-using segment_ends = std::pair<std::size_t, std::size_t>; // (from, to) position numbers
+using segment_key = std::pair<std::size_t, std::size_t>;
+
+struct segment_ends
+{
+    std::size_t from{};
+    std::size_t to{};
+};
 
 // Upstream's `points`, each position numbered by its key's first insertion.
 struct position_table
@@ -45,23 +51,29 @@ struct counted_segment
 struct segment_table
 {
     std::vector<counted_segment> segments;
-    std::map<segment_ends, std::size_t> numbers;
+    std::map<segment_key, std::size_t> numbers;
+};
+
+// Upstream's `outgoing`: each position's targets, and the positions that have any in the order they gained their first.
+struct outgoing_table
+{
+    std::vector<std::vector<std::size_t>> targets; // by position number
+    std::vector<std::size_t> sources;
 };
 
 [[nodiscard]] std::uint64_t make_coordinate_key(double coordinate);
 [[nodiscard]] position_key make_position_key(vector2 point);
+[[nodiscard]] segment_key make_segment_key(segment_ends ends);
 [[nodiscard]] std::size_t write_position(position_table& positions, position_key key, vector2 point);
 void count_segment(segment_table& counted, segment_ends ends);
 void count_tile(std::span<vector2 const> tile, position_table& positions, segment_table& counted);
-// Upstream's `outgoing`: each position's targets, and the positions that have any in the order they gained their first.
-[[nodiscard]] std::vector<std::vector<std::size_t>> list_targets(segment_table const& counted,
-                                                                 std::size_t position_count);
-[[nodiscard]] std::vector<std::size_t> list_sources(segment_table const& counted, std::size_t position_count);
+[[nodiscard]] outgoing_table list_outgoing(segment_table const& counted, std::size_t position_count);
 [[nodiscard]] std::vector<std::vector<vector2>> stitch_contours(std::span<vector2 const> points,
-                                                                std::vector<std::vector<std::size_t>> targets,
-                                                                std::span<std::size_t const> sources);
+                                                                outgoing_table outgoing);
+void stitch_from_seed(std::span<vector2 const> points, std::vector<std::vector<std::size_t>>& targets, std::size_t seed,
+                      std::vector<std::vector<vector2>>& contours);
 // Keeps a closed walk with three or more vertices once repeats are dropped.
-void keep_closed_walk(std::optional<std::vector<vector2>> const& walked, std::vector<std::vector<vector2>>& contours);
+void keep_closed_walk(std::span<vector2 const> walked, std::vector<std::vector<vector2>>& contours);
 [[nodiscard]] std::optional<std::vector<vector2>>
 walk_contour(std::span<vector2 const> points, std::vector<std::vector<std::size_t>>& targets, std::size_t seed);
 [[nodiscard]] std::size_t take_target(std::vector<std::size_t>& targets, std::size_t index);
@@ -77,9 +89,7 @@ std::vector<std::vector<vector2>> unite_tiles(std::span<std::vector<vector2> con
     {
         count_tile(tile, positions, counted);
     }
-    std::size_t const position_count = positions.points.size();
-    return stitch_contours(positions.points, list_targets(counted, position_count),
-                           list_sources(counted, position_count));
+    return stitch_contours(positions.points, list_outgoing(counted, positions.points.size()));
 }
 
 std::uint64_t make_coordinate_key(double coordinate)
@@ -94,6 +104,11 @@ std::uint64_t make_coordinate_key(double coordinate)
 position_key make_position_key(vector2 point)
 {
     return {make_coordinate_key(point.x), make_coordinate_key(point.y)};
+}
+
+segment_key make_segment_key(segment_ends ends)
+{
+    return {ends.from, ends.to};
 }
 
 std::size_t write_position(position_table& positions, position_key key, vector2 point)
@@ -112,14 +127,14 @@ std::size_t write_position(position_table& positions, position_key key, vector2 
 
 void count_segment(segment_table& counted, segment_ends ends)
 {
-    auto const reversed = counted.numbers.find({ends.second, ends.first});
+    auto const reversed = counted.numbers.find(make_segment_key({.from = ends.to, .to = ends.from}));
     bool const cancels_reversed = reversed != counted.numbers.end() && counted.segments[reversed->second].count > 0;
     if (cancels_reversed)
     {
         --counted.segments[reversed->second].count;
         return;
     }
-    auto const [forward, is_new] = counted.numbers.emplace(ends, counted.segments.size());
+    auto const [forward, is_new] = counted.numbers.emplace(make_segment_key(ends), counted.segments.size());
     if (is_new)
     {
         counted.segments.push_back({.ends = ends, .count = 0});
@@ -141,63 +156,56 @@ void count_tile(std::span<vector2 const> tile, position_table& positions, segmen
         }
         std::size_t const from_number = write_position(positions, from_key, from);
         std::size_t const to_number = write_position(positions, to_key, to);
-        count_segment(counted, {from_number, to_number});
+        count_segment(counted, {.from = from_number, .to = to_number});
     }
 }
 
-std::vector<std::vector<std::size_t>> list_targets(segment_table const& counted, std::size_t position_count)
+outgoing_table list_outgoing(segment_table const& counted, std::size_t position_count)
 {
-    std::vector<std::vector<std::size_t>> targets(position_count);
+    outgoing_table outgoing{.targets = std::vector<std::vector<std::size_t>>(position_count), .sources = {}};
     for (auto const& segment : counted.segments)
     {
-        if (segment.count > 0)
+        if (segment.count <= 0)
         {
-            std::vector<std::size_t>& leaving = targets[segment.ends.first];
-            leaving.insert(leaving.end(), static_cast<std::size_t>(segment.count), segment.ends.second);
+            continue;
         }
+        std::vector<std::size_t>& leaving = outgoing.targets[segment.ends.from];
+        if (leaving.empty())
+        {
+            outgoing.sources.push_back(segment.ends.from);
+        }
+        leaving.insert(leaving.end(), static_cast<std::size_t>(segment.count), segment.ends.to);
     }
-    return targets;
+    return outgoing;
 }
 
-std::vector<std::size_t> list_sources(segment_table const& counted, std::size_t position_count)
-{
-    std::vector<bool> is_listed(position_count, false);
-    std::vector<std::size_t> sources;
-    for (auto const& segment : counted.segments)
-    {
-        bool const is_new_source = segment.count > 0 && !is_listed[segment.ends.first];
-        if (is_new_source)
-        {
-            is_listed[segment.ends.first] = true;
-            sources.push_back(segment.ends.first);
-        }
-    }
-    return sources;
-}
-
-std::vector<std::vector<vector2>> stitch_contours(std::span<vector2 const> points,
-                                                  std::vector<std::vector<std::size_t>> targets,
-                                                  std::span<std::size_t const> sources)
+std::vector<std::vector<vector2>> stitch_contours(std::span<vector2 const> points, outgoing_table outgoing)
 {
     std::vector<std::vector<vector2>> contours;
-    for (std::size_t const seed : sources)
+    for (std::size_t const seed : outgoing.sources)
     {
-        // Each walk takes one of the seed's targets, so this ends within their count.
-        while (!targets[seed].empty())
-        {
-            keep_closed_walk(walk_contour(points, targets, seed), contours);
-        }
+        stitch_from_seed(points, outgoing.targets, seed, contours);
     }
     return contours;
 }
 
-void keep_closed_walk(std::optional<std::vector<vector2>> const& walked, std::vector<std::vector<vector2>>& contours)
+void stitch_from_seed(std::span<vector2 const> points, std::vector<std::vector<std::size_t>>& targets, std::size_t seed,
+                      std::vector<std::vector<vector2>>& contours)
 {
-    if (!walked.has_value())
+    // Each walk takes one of the seed's targets, so this ends within their count.
+    while (!targets[seed].empty())
     {
-        return;
+        std::optional<std::vector<vector2>> const walked = walk_contour(points, targets, seed);
+        if (walked.has_value())
+        {
+            keep_closed_walk(*walked, contours);
+        }
     }
-    std::vector<vector2> deduplicated = drop_repeated_vertices(*walked);
+}
+
+void keep_closed_walk(std::span<vector2 const> walked, std::vector<std::vector<vector2>>& contours)
+{
+    std::vector<vector2> deduplicated = drop_repeated_vertices(walked);
     if (deduplicated.size() >= 3)
     {
         contours.push_back(std::move(deduplicated));
@@ -210,21 +218,21 @@ std::optional<std::vector<vector2>> walk_contour(std::span<vector2 const> points
 {
     std::size_t const limit = points.size() + 2;
     std::vector<vector2> contour{points[seed]};
-    segment_ends arrival{seed, take_target(targets[seed], 0)};
+    segment_ends arrival{.from = seed, .to = take_target(targets[seed], 0)};
     while (contour.size() <= limit)
     {
-        if (arrival.second == seed)
+        if (arrival.to == seed)
         {
             return contour;
         }
-        contour.push_back(points[arrival.second]);
-        std::vector<std::size_t>& leaving = targets[arrival.second];
+        contour.push_back(points[arrival.to]);
+        std::vector<std::size_t>& leaving = targets[arrival.to];
         if (leaving.empty())
         {
             return std::nullopt;
         }
         std::size_t const chosen = find_sharpest_clockwise_turn(points, arrival, leaving);
-        arrival = {arrival.second, take_target(leaving, chosen)};
+        arrival = {.from = arrival.to, .to = take_target(leaving, chosen)};
     }
     return std::nullopt;
 }
@@ -241,8 +249,8 @@ std::size_t take_target(std::vector<std::size_t>& targets, std::size_t index)
 std::size_t find_sharpest_clockwise_turn(std::span<vector2 const> points, segment_ends arrival,
                                          std::span<std::size_t const> targets)
 {
-    vector2 const at = points[arrival.second];
-    double const arrival_reversed = compute_direction_angle(subtract(points[arrival.first], at)).value;
+    vector2 const at = points[arrival.to];
+    double const arrival_reversed = compute_direction_angle(subtract(points[arrival.from], at)).value;
     std::size_t best = 0;
     double best_delta = positive_infinity;
     for (std::size_t index = 0; index < targets.size(); ++index)
