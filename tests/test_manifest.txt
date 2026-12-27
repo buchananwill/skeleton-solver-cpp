@@ -6503,6 +6503,7 @@ skeleton.geometry.stages.runs.interior_angle.spike_raised_to_two_pi
 skeleton.geometry.stages.runs.interior_angle.opposite_zeros_raised_twice_to_two_pi_signed_zero
 skeleton.geometry.stages.runs.interior_angle.vertex_nan
 skeleton.geometry.stages.runs.wall_length.slanted_wall_by_slow_hypotenuse
+skeleton.geometry.stages.runs.wall_length.slow_hypotenuse_an_ulp_above_plain_root
 skeleton.geometry.stages.runs.wall_length.hole_wall_ends_at_its_loop_first_node
 skeleton.oracle_reader.solve_index.sample
 skeleton.oracle_reader.solve_index.committed

@@ -4,11 +4,14 @@
 
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace skeleton_solver
 {
 struct graph;
+struct loop;
 struct solve_result;
+struct vector2;
 }
 
 // The hand-built graphs, results and expectations of the rows of skeleton.geometry.
@@ -20,6 +23,10 @@ enum class completeness { complete, incomplete };
 [[nodiscard]] skeleton_solver::graph make_exterior_square_graph();
 // An outline of four walls and a hole of four: exterior ids 0 to 7 in the loops {0, 4} and {4, 4}.
 [[nodiscard]] skeleton_solver::graph make_exterior_holed_graph();
+// The exterior graph of the square with its loop table replaced by `table`, tiling or not.
+[[nodiscard]] skeleton_solver::graph make_square_with_loop_table(std::vector<skeleton_solver::loop> table);
+// The exterior graph of one loop through `vertices`, wall i running from vertex i to the next.
+[[nodiscard]] skeleton_solver::graph make_one_loop_graph(std::vector<skeleton_solver::vector2> vertices);
 [[nodiscard]] skeleton_solver::solve_result make_result(skeleton_solver::graph solved, completeness state);
 
 // The sentence each kind must carry, written out as a literal.

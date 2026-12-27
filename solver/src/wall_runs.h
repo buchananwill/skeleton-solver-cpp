@@ -22,9 +22,10 @@ using interior_angle = strong_value<struct interior_angle_tag, double>; // radia
 
 // groupIntoRuns: per loop, in loop order; an empty predicate stands for false and is not called.
 [[nodiscard]] std::vector<wall_run> group_runs(graph const& solved, same_run_predicate const& same_run);
-// mergeShortRuns, for a floor above zero; any other floor leaves the runs as they are.
+// mergeShortRuns, for a floor above zero; any other floor leaves the runs as they are. `runs` must be as `group_runs`
+// returned them for `solved`: each holds at least one wall, and every wall lies in one of its loops.
 [[nodiscard]] std::vector<wall_run> merge_short_runs(graph const& solved, std::vector<wall_run> runs,
-                                                     skeleton_solver::min_edge_length floor);
+                                                     min_edge_length floor);
 // interiorAngleAt, at the target of `incoming`.
 [[nodiscard]] interior_angle compute_interior_angle(graph const& solved, incoming_wall incoming,
                                                     outgoing_wall outgoing);

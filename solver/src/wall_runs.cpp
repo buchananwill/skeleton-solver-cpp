@@ -17,17 +17,26 @@
 #include "vector_math.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <functional>
 #include <iterator>
+#include <numeric>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <vector>
 
 namespace skeleton_solver::detail
 {
+struct measured_run
+{
+    wall_run walls;
+    double length = 0;
+};
+
 struct junction_choice
 {
     std::optional<std::size_t> junction; // the run the junction follows
@@ -43,18 +52,25 @@ SKELETON_SOLVER_DEFINE_FUSION_PROBE(wall_runs_avoids_fusion)
                                                     same_run_predicate const& same_run);
 [[nodiscard]] std::vector<bool> ask_merges_with_next(graph const& solved, loop around,
                                                      same_run_predicate const& same_run);
+// For a loop whose walls do not all merge with their successors.
 [[nodiscard]] std::size_t find_first_run_start(std::vector<bool> const& merged_with_next);
+[[nodiscard]] exterior_id get_loop_wall(loop around, int local);
 [[nodiscard]] wall_run list_loop_walls(loop around);
+// For a loop whose walls do not all merge with their successors.
 [[nodiscard]] std::vector<wall_run> split_loop_runs(loop around, std::vector<bool> const& merged_with_next);
 // mergeShortRunsOfLoop
-[[nodiscard]] std::vector<wall_run> merge_loop_runs(graph const& solved, std::vector<wall_run> merged, double floor);
+[[nodiscard]] std::vector<wall_run> merge_loop_runs(graph const& solved, std::vector<wall_run> runs, double floor);
+[[nodiscard]] std::vector<measured_run> measure_runs(graph const& solved, std::vector<wall_run> runs);
 [[nodiscard]] double measure_run(graph const& solved, wall_run const& run);
-[[nodiscard]] std::optional<std::size_t> find_flattest_junction(graph const& solved, std::span<wall_run const> merged,
-                                                                std::span<double const> lengths, double floor);
-[[nodiscard]] junction_choice offer_junction(graph const& solved, std::span<wall_run const> merged,
+[[nodiscard]] std::vector<wall_run> list_run_walls(std::vector<measured_run> measured);
+[[nodiscard]] std::optional<std::size_t> find_flattest_junction(graph const& solved,
+                                                                std::span<measured_run const> merged, double floor);
+[[nodiscard]] junction_choice offer_junction(graph const& solved, std::span<measured_run const> merged,
                                              junction_choice choice, std::size_t candidate);
 // bendAfter: how far from straight the junction between run `index` and its successor bends.
-[[nodiscard]] double measure_bend_after(graph const& solved, std::span<wall_run const> merged, std::size_t index);
+[[nodiscard]] double measure_bend_after(graph const& solved, std::span<measured_run const> merged, std::size_t index);
+// The run after `junction` joins it, walls and length alike.
+void absorb_next_run(std::vector<measured_run>& merged, std::size_t junction);
 
 std::vector<wall_run> group_runs(graph const& solved, same_run_predicate const& same_run)
 {
@@ -66,8 +82,7 @@ std::vector<wall_run> group_runs(graph const& solved, same_run_predicate const& 
     return runs;
 }
 
-std::vector<wall_run> merge_short_runs(graph const& solved, std::vector<wall_run> runs,
-                                       skeleton_solver::min_edge_length floor)
+std::vector<wall_run> merge_short_runs(graph const& solved, std::vector<wall_run> runs, min_edge_length floor)
 {
     if (!(floor.value > 0))
     {
@@ -99,11 +114,11 @@ interior_angle compute_interior_angle(graph const& solved, incoming_wall incomin
     // Each loop is bounded: the difference of two angles in [-pi, pi] lies in [-2 pi, 2 pi], or is NaN.
     while (angle <= 0)
     {
-        angle += pi * 2;
+        angle += 2 * pi;
     }
-    while (angle > pi * 2)
+    while (angle > 2 * pi)
     {
-        angle -= pi * 2;
+        angle -= 2 * pi;
     }
     return interior_angle{angle};
 }
@@ -143,7 +158,7 @@ std::vector<bool> ask_merges_with_next(graph const& solved, loop around, same_ru
     std::vector<bool> merged_with_next;
     for (int local = 0; local < around.count; ++local)
     {
-        exterior_id const wall{around.start.value + local};
+        exterior_id const wall = get_loop_wall(around, local);
         exterior_id const next = get_adjacent_exterior_edge(solved, wall, ring_direction::clockwise);
         merged_with_next.push_back(same_run ? same_run(wall, next) : false);
     }
@@ -153,14 +168,17 @@ std::vector<bool> ask_merges_with_next(graph const& solved, loop around, same_ru
 std::size_t find_first_run_start(std::vector<bool> const& merged_with_next)
 {
     ring_size const count{merged_with_next.size()};
-    for (std::size_t local = 0; local < count.value; ++local)
-    {
-        if (!merged_with_next[get_previous_index(local, count)])
-        {
-            return local;
-        }
-    }
-    return 0;
+    auto const locals = std::views::iota(std::size_t{0}, count.value);
+    auto const start = std::ranges::find_if(locals, [&merged_with_next, count](std::size_t local) {
+        return !merged_with_next[get_previous_index(local, count)];
+    });
+    assert(start != locals.end());
+    return *start;
+}
+
+exterior_id get_loop_wall(loop around, int local)
+{
+    return exterior_id{around.start.value + local};
 }
 
 wall_run list_loop_walls(loop around)
@@ -168,7 +186,7 @@ wall_run list_loop_walls(loop around)
     wall_run walls;
     for (int local = 0; local < around.count; ++local)
     {
-        walls.emplace_back(around.start.value + local);
+        walls.push_back(get_loop_wall(around, local));
     }
     return walls;
 }
@@ -182,62 +200,68 @@ std::vector<wall_run> split_loop_runs(loop around, std::vector<bool> const& merg
     for (std::size_t step = 0; step < count; ++step)
     {
         std::size_t const local = (first + step) % count;
-        run.emplace_back(around.start.value + static_cast<int>(local));
+        run.push_back(get_loop_wall(around, static_cast<int>(local)));
         if (!merged_with_next[local])
         {
             runs.push_back(std::move(run));
             run = {};
         }
     }
-    if (!run.empty())
-    {
-        runs.push_back(std::move(run));
-    }
     return runs;
 }
 
-std::vector<wall_run> merge_loop_runs(graph const& solved, std::vector<wall_run> merged, double floor)
+std::vector<wall_run> merge_loop_runs(graph const& solved, std::vector<wall_run> runs, double floor)
 {
-    std::vector<double> lengths;
-    for (wall_run const& run : merged)
-    {
-        lengths.push_back(measure_run(solved, run));
-    }
+    std::vector<measured_run> merged = measure_runs(solved, std::move(runs));
     // Each pass absorbs one run, so the passes number fewer than the runs.
     while (merged.size() > 2)
     {
-        std::optional<std::size_t> const junction = find_flattest_junction(solved, merged, lengths, floor);
+        std::optional<std::size_t> const junction = find_flattest_junction(solved, merged, floor);
         if (!junction)
         {
-            return merged;
+            break;
         }
-        std::size_t const absorbed = get_next_index(*junction, ring_size{merged.size()});
-        merged[*junction].insert(merged[*junction].end(), merged[absorbed].begin(), merged[absorbed].end());
-        lengths[*junction] += lengths[absorbed];
-        merged.erase(merged.begin() + static_cast<std::ptrdiff_t>(absorbed));
-        lengths.erase(lengths.begin() + static_cast<std::ptrdiff_t>(absorbed));
+        absorb_next_run(merged, *junction);
     }
-    return merged;
+    return list_run_walls(std::move(merged));
+}
+
+std::vector<measured_run> measure_runs(graph const& solved, std::vector<wall_run> runs)
+{
+    std::vector<measured_run> measured;
+    for (wall_run& run : runs)
+    {
+        double const length = measure_run(solved, run);
+        measured.push_back(measured_run{.walls = std::move(run), .length = length});
+    }
+    return measured;
 }
 
 double measure_run(graph const& solved, wall_run const& run)
 {
-    double total = 0;
-    for (exterior_id const wall : run)
-    {
-        total += compute_wall_length(solved, wall).value;
-    }
-    return total;
+    return std::accumulate(run.begin(), run.end(), 0.0, [&solved](double total, exterior_id wall) {
+        return total + compute_wall_length(solved, wall).value;
+    });
 }
 
-std::optional<std::size_t> find_flattest_junction(graph const& solved, std::span<wall_run const> merged,
-                                                  std::span<double const> lengths, double floor)
+std::vector<wall_run> list_run_walls(std::vector<measured_run> measured)
+{
+    std::vector<wall_run> walls;
+    for (measured_run& run : measured)
+    {
+        walls.push_back(std::move(run.walls));
+    }
+    return walls;
+}
+
+std::optional<std::size_t> find_flattest_junction(graph const& solved, std::span<measured_run const> merged,
+                                                  double floor)
 {
     ring_size const count{merged.size()};
     junction_choice choice{};
     for (std::size_t index = 0; index < count.value; ++index)
     {
-        if (lengths[index] >= floor)
+        if (merged[index].length >= floor)
         {
             continue;
         }
@@ -247,7 +271,7 @@ std::optional<std::size_t> find_flattest_junction(graph const& solved, std::span
     return choice.junction;
 }
 
-junction_choice offer_junction(graph const& solved, std::span<wall_run const> merged, junction_choice choice,
+junction_choice offer_junction(graph const& solved, std::span<measured_run const> merged, junction_choice choice,
                                std::size_t candidate)
 {
     double const bend = measure_bend_after(solved, merged, candidate);
@@ -258,11 +282,21 @@ junction_choice offer_junction(graph const& solved, std::span<wall_run const> me
     return choice;
 }
 
-double measure_bend_after(graph const& solved, std::span<wall_run const> merged, std::size_t index)
+double measure_bend_after(graph const& solved, std::span<measured_run const> merged, std::size_t index)
 {
-    exterior_id const incoming = merged[index].back();
-    exterior_id const outgoing = merged[get_next_index(index, ring_size{merged.size()})].front();
+    exterior_id const incoming = merged[index].walls.back();
+    exterior_id const outgoing = merged[get_next_index(index, ring_size{merged.size()})].walls.front();
     return std::fabs(compute_interior_angle(solved, incoming_wall{incoming}, outgoing_wall{outgoing}).value - pi);
+}
+
+void absorb_next_run(std::vector<measured_run>& merged, std::size_t junction)
+{
+    std::size_t const absorbed = get_next_index(junction, ring_size{merged.size()});
+    measured_run& kept = merged[junction];
+    measured_run const& taken = merged[absorbed];
+    kept.walls.insert(kept.walls.end(), taken.walls.begin(), taken.walls.end());
+    kept.length += taken.length;
+    merged.erase(merged.begin() + static_cast<std::ptrdiff_t>(absorbed));
 }
 }
 

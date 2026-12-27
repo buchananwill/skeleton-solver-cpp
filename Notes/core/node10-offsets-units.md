@@ -372,8 +372,9 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
      and a walk past its bound (proof 9).
    - **Proof rows checkable at merge:** proof 9's fallback rows.
 6. **Fusion probe:** yes.
-7. **Typed quantities:** a turn is `to.value - from.value`, raised while at most 0. The raise runs at most once, since
-   both angles lie in [-pi, pi], and a NaN exits the loop: state the bound for CSAFE.R16. The neighbour comparator reads
+7. **Typed quantities:** a turn is `to.value - from.value`, raised while at most 0. The raise runs at most twice, since
+   both angles lie in [-pi, pi], twice only at a difference of exactly -2 pi, which signed zeros reach (SSC.D690), and a
+   NaN exits the loop: state the bound for CSAFE.R16. The neighbour comparator reads
    `.value`.
 8. **Questions:** none.
 
@@ -438,8 +439,9 @@ together); G3 into G8. G9, the largest, is withdrawn (SSC.D645).
    - two loops never merging across.
 6. **Fusion probe:** yes.
 7. **Typed quantities (delicate):**
-   - `interior_angle` is built from two `direction_angle`s' `.value`, raised and lowered, then wrapped. Both loops run at
-     most once.
+   - `interior_angle` is built from two `direction_angle`s' `.value`, raised and lowered, then wrapped. The raise runs at
+     most twice, twice only at a difference of exactly -2 pi, which signed zeros reach, and the lowering at most once
+     (SSC.D690).
    - The bend is `fabs(angle.value - pi)`.
    - Run lengths are raw sums of `compute_wall_length(...).value`, compared `>= floor.value`.
 8. **Questions:** none.

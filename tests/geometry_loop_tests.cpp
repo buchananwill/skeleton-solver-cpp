@@ -10,7 +10,6 @@
 
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace skeleton_solver_tests::detail
@@ -27,7 +26,6 @@ struct loop_table_row
 };
 
 [[nodiscard]] std::vector<loop_table_row> make_loop_table_rows();
-[[nodiscard]] graph make_square_with_loop_table(std::vector<loop> table);
 [[nodiscard]] graph make_square_with_exterior_count(int count);
 void add_loop_table_row(loop_table_row const& row);
 
@@ -37,13 +35,6 @@ void add_loop_rows()
     {
         add_loop_table_row(row);
     }
-}
-
-graph make_square_with_loop_table(std::vector<loop> table)
-{
-    graph scene = make_exterior_square_graph();
-    scene.loops = std::move(table);
-    return scene;
 }
 
 graph make_square_with_exterior_count(int count)

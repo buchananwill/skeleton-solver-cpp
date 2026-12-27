@@ -3,10 +3,12 @@
 #include "exterior_graph.h"
 #include "solve_stages_checks.h"
 
+#include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/geometry_error.h>
 #include <skeleton_solver/graph.h>
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/solve_result.h>
+#include <skeleton_solver/vector2.h>
 
 #include <gtest/gtest.h>
 
@@ -14,12 +16,15 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::geometry_error;
 using skeleton_solver::geometry_error_kind;
 using skeleton_solver::graph;
+using skeleton_solver::loop;
+using skeleton_solver::vector2;
 
 graph make_exterior_square_graph()
 {
@@ -29,6 +34,20 @@ graph make_exterior_square_graph()
 graph make_exterior_holed_graph()
 {
     return skeleton_solver::detail::make_exterior_graph(make_holed_boundary());
+}
+
+graph make_square_with_loop_table(std::vector<loop> table)
+{
+    graph scene = make_exterior_square_graph();
+    scene.loops = std::move(table);
+    return scene;
+}
+
+graph make_one_loop_graph(std::vector<vector2> vertices)
+{
+    auto const count = static_cast<int>(vertices.size());
+    return skeleton_solver::detail::make_exterior_graph(
+        make_boundary(std::move(vertices), {loop{.start = skeleton_solver::exterior_id{0}, .count = count}}));
 }
 
 skeleton_solver::solve_result make_result(graph solved, completeness state)
