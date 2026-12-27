@@ -18,7 +18,7 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -29,7 +29,7 @@ from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE, SOURCES, WHEELS, X64_TARG
 from toolchain_provisioned import LOCK, STAMP_NAME, is_current, lock_digest, lock_file
 
 ASIDE_SUFFIX = ".previous"
-WORK_PREFIX = "toolchain.new-"
+WORK_SUFFIX = ".new-"  # after the target's name, so that each target beside another sweeps only its own work
 # Each crate's name, where its source lies in the unpacked crate, and where it goes.
 CRATE_SOURCES = {"sdl3-src": (Path("SDL"), SDL_SOURCE),
                  "dear-imgui-sys": (Path("third-party") / "cimgui" / "imgui", IMGUI_SOURCE)}
@@ -220,23 +220,31 @@ def alone(root: Path) -> Iterator[None]:
         yield
 
 
+def work_prefix(root: Path) -> str:
+    return root.name + WORK_SUFFIX
+
+
 def sweep_interrupted_work(root: Path) -> None:
     """What a killed run left beside the target: taken alone, so that no run still uses it."""
-    for work in root.parent.glob(f"{WORK_PREFIX}*"):
+    for work in root.parent.glob(f"{work_prefix(root)}*"):
         remove(work)
 
 
-def provision(root: Path, lock: Path = LOCK) -> None:
-    """Confirm the toolchain at `root`, or build it. A refusal leaves the previous one in place (decision 10)."""
+# What builds a target from its checked downloads, given in the lock's order, a work folder and the target.
+Installer = Callable[[Sequence[Path], Path, Path], None]
+
+
+def provide(root: Path, lock: Path, what: str, downloads: Sequence[Download], installer: Installer) -> None:
+    """Confirm what stands at `root`, or build it from `lock`. A refusal leaves the previous one in place (decision
+    10)."""
     if is_current(root, lock):
-        print(f"toolchain current at {root}")
+        print(f"{what} current at {root}")
         return
-    downloads = read_lock(lock)
     digest = lock_digest(lock)
     root.parent.mkdir(parents=True, exist_ok=True)
     with alone(root):
         sweep_interrupted_work(root)
-        work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX, dir=root.parent))
+        work = Path(tempfile.mkdtemp(prefix=work_prefix(root), dir=root.parent))
         try:
             folder = work / "downloads"
             folder.mkdir()
@@ -244,11 +252,18 @@ def provision(root: Path, lock: Path = LOCK) -> None:
             paths = programs.parallel_map(lambda download: fetch(download, folder), downloads)
             print(f"installing at {root}")
             with replacing(root):
-                install(list(zip(downloads, paths, strict=True)), work, root)
+                installer(paths, work, root)
                 (root / STAMP_NAME).write_text(digest + "\n", encoding="utf-8")
         finally:
             shutil.rmtree(work)
-    print(f"toolchain built at {root}")
+    print(f"{what} built at {root}")
+
+
+def provision(root: Path, lock: Path = LOCK) -> None:
+    """Confirm the toolchain at `root`, or build it."""
+    downloads = read_lock(lock)
+    provide(root, lock, "toolchain", downloads,
+            lambda paths, work, target: install(list(zip(downloads, paths, strict=True)), work, target))
 
 
 def run() -> None:

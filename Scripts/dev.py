@@ -23,6 +23,7 @@ try:
     import lint_files
     import gate_checks
     import lint
+    import oracle_runtime
     import pictures
     import programs
     import provision
@@ -169,6 +170,7 @@ def verify_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
 
 def provision_operation(_targets: Sequence[str]) -> Verdict:
     provision.run()
+    oracle_runtime.run()
     return Verdict.PASS
 
 
@@ -198,9 +200,9 @@ def oracle_operation(toolchain: Toolchain, targets: Sequence[str]) -> Verdict:
     mode, *roots = targets
     if mode not in ORACLE_MODES:
         raise Refusal(f"oracle does not take {mode}: {' or '.join(ORACLE_MODES)}")
-    node = programs.require_tool(hosts.host_api.NODE, [hosts.host_api.NODE_ROOT])
+    node, upstream = oracle_runtime.prepare([upstream_root(root) for root in roots])
     # The exporter reads upstream through git by name.
-    command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *map(upstream_root, roots)]
+    command = [node, REPOSITORY / "tools" / "oracle" / "main.mjs", mode, *upstream]
     try:
         code = programs.stream(command, programs.with_git(programs.bare_environment()), REPOSITORY, ORACLE_SECONDS)
     except programs.Timeout as timeout:
@@ -263,7 +265,8 @@ OPERATIONS = {
                         f"{len(hosts.ROSTER.presets)}, and compare their pictures", most=1),
     "gate": Operation(with_toolchain(gate_operation), "", "test a snapshot of the tree on every preset and prove every "
                       "detector"),
-    "provision": Operation(provision_operation, "", "build or confirm the Linux workspace's toolchain"),
+    "provision": Operation(provision_operation, "", "build or confirm the Linux workspace's toolchain and "
+                         "the oracle's runtime"),
     "bundle": Operation(with_toolchain(bundle_operation), "", "write the branch's commits that origin lacks into "
                         "build/bundles"),
     "render": Operation(with_toolchain(render_operation), "[case id]", f"draw the roster, or one case, into "

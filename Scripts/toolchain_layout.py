@@ -11,6 +11,7 @@ PROVISIONED_CLANG_VERSION = "22.1.5"  # conda-forge has no clang 22.1.8 (Linux w
 PROVISIONED_GCC_VERSION = "15.2.0"
 ACCOUNT_FOLDER = Path(".local") / "share" / "skeleton-solver"  # under the account's home
 TOOLCHAIN_FOLDER = ACCOUNT_FOLDER / "toolchain"
+ORACLE_RUNTIME_FOLDER = ACCOUNT_FOLDER / "oracle-runtime"  # the oracle's Node and TypeScript, beside the toolchain
 TOOLCHAIN_VARIABLE = "SKELETON_SOLVER_TOOLCHAIN"  # the provisioned root, where `linux_viewer` finds SDL, ImGui and X11
 WHEELS = Path("wheels")
 SOURCES = Path("sources")

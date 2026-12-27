@@ -20,7 +20,7 @@ import hosts
 import provision
 import toolchain_provisioned
 from programs import Refusal
-from provision import ASIDE_SUFFIX, WORK_PREFIX
+from provision import ASIDE_SUFFIX
 from test_support import ScratchDirectory, posix_only
 from toolchain_layout import CLANG_FORMAT, CLANG_TIDY, IMGUI_SOURCE, SDL_SOURCE
 from toolchain_provisioned import STAMP_NAME
@@ -310,9 +310,16 @@ class ProvisionTest(ScratchDirectory):
         self.assertIn("until the next provision removes it", printed.getvalue())
         self.assertTrue(toolchain_provisioned.is_current(self.target, self.lock))
 
+    def test_another_target_s_work_beside_this_one_is_left_to_it(self):
+        self.target.parent.mkdir(parents=True)
+        other = self.target.parent / f"{provision.work_prefix(self.target.with_name('oracle-runtime'))}abc"
+        other.mkdir()
+        self.provisioned()
+        self.assertTrue(other.exists())
+
     def test_a_killed_run_s_work_folder_is_swept_by_the_next_one_that_builds(self):
         self.target.parent.mkdir(parents=True)
-        left = self.target.parent / f"{WORK_PREFIX}abc"
+        left = self.target.parent / f"{provision.work_prefix(self.target)}abc"
         left.mkdir()
         (left / "download").write_text("left")
         self.provisioned()
@@ -321,7 +328,7 @@ class ProvisionTest(ScratchDirectory):
 
     def test_a_second_provision_is_refused_while_one_runs_and_takes_nothing_from_it(self):
         self.target.parent.mkdir(parents=True)
-        left = self.target.parent / f"{WORK_PREFIX}running"
+        left = self.target.parent / f"{provision.work_prefix(self.target)}running"
         left.mkdir()
         with provision.alone(self.target), self.assertRaisesRegex(Refusal, "is in use, by another provision"):
             self.provisioned()
@@ -331,7 +338,7 @@ class ProvisionTest(ScratchDirectory):
         self.provisioned()
         written = dict(line.split("=", 1) for line in (self.target / "micromamba.env").read_text().splitlines()
                        if "=" in line)
-        work = self.target.parent / WORK_PREFIX
+        work = self.target.parent / provision.work_prefix(self.target)
         for name in ("HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "CONDA_PKGS_DIRS"):
             self.assertTrue(written[name].startswith(str(work)), name)
 
