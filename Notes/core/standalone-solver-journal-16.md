@@ -583,6 +583,23 @@ it.
   - Both work to `planning-session`, from the vision, SSC.D592, SSC.D621, SSC.D653, SSC.D654, SSC.D656 and the probes
     (SSC.F169 for Godot; the spike on `feature/bevy-spike`, SSC.D386 and SSC.D389, for Bevy). Each covers Core first and
     names Geometry, trees and Parcels as later parts, and node 19's states the test of "simple and workable".
+- **660. The parity speed unit's first review cycle is accepted whole, 14 findings with both unconfirmed upheld, and
+  goes to a fresh reviser.**
+  - No sanitizer runs the threaded code once parity leaves the sanitised presets (safety F1): `skeleton_solver_parity`
+    joins the gate's ThreadSanitizer stage in `Scripts/gate_runs.py`, which is where races are meant to be caught. The
+    sanitised presets keep sanitizer coverage of the solve path through the invariant rows, which solve every listed
+    case (safety review).
+  - One reader, not two (safety F2 and F3, style's read-failure and copy findings): a worker keeps its case's read
+    failure in its slot and the main thread reports it in case order, through a single read whose reporting wrapper and
+    non-reporting core share one implementation. An unfilled slot fails the run loudly, so a broken claiming loop cannot
+    silently go serial. `find_case_differences` calls the existing helpers rather than inlining them.
+  - `skeleton_solver_parity` links `Threads::Threads`, as the demo's worker does (safety F4, upheld though unconfirmed:
+    glibc 2.34 makes it optional here, not on every sysroot).
+  - The work is borrowed by reference, the spreading gets its own file pair, the sanitised presets are named in one
+    place that `DEBUG_PRESETS`, `is_sanitised` and the table test all read, and the stale test name is corrected
+    (style's unconfirmed finding, upheld).
+  - The safety review confirms the implementer's claim: each solve on a worker checks the floating-point environment on
+    that thread first, and nothing outside a solve depends on it.
 
 ## Findings
 
