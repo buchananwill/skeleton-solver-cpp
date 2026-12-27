@@ -15,7 +15,7 @@ import {
 import {UPSTREAM_COMMIT} from './pins.mjs';
 import {blockKey, findGaps, unreachedBlocksOf} from './solve_coverage.mjs';
 import {
-    assertNoOutlinePredicate, corpusHoledCases, corpusSingleLoopCases, gatherSolve, gatherSolveCases,
+    assertNoOutlinePredicate, corpusHoledCases, corpusSingleLoopCases, corpusSolveCases, gatherSolve, gatherSolveCases,
 } from './solve_corpus.mjs';
 import {formatSolveIndex, parseSolveIndex, writeSolve} from './solve_format.mjs';
 import {proveSolveData, proveSolveFiles} from './solve_proof.mjs';
@@ -73,21 +73,36 @@ describe('the solve data', () => {
         assert.ok(cases.filter(({family}) => family.startsWith('holed_')).every(hasHoles));
     });
 
-    it('computes the six moved specimens by the tests\' own motions, their weights kept', () => {
-        const vertex = (id, i) => caseNamed(cases, id).vertices[i];
-        assert.deepEqual(vertex('holed_specimens/e_prime_translated', 0), {x: 1 / 3, y: 1 / 7});
-        assert.deepEqual(vertex('holed_specimens/two_h_int_1w_turned', 0), {x: 271.8281828, y: -314.1592654});
-        assert.deepEqual(vertex('holed_specimens/e_prime_turned', 1),
-            {x: -Math.sin(Math.SQRT2) * 10 + 271.8281828, y: Math.cos(Math.SQRT2) * 10 + -314.1592654});
+    it('computes the six moved specimens by the tests\' own motions, every loop moved and every weight kept', () => {
+        const translated = v => ({x: v.x + 1 / 3, y: v.y + 1 / 7});
+        const turned = v => ({
+            x: Math.cos(Math.SQRT2) * v.x - Math.sin(Math.SQRT2) * v.y + 271.8281828,
+            y: Math.sin(Math.SQRT2) * v.x + Math.cos(Math.SQRT2) * v.y + -314.1592654,
+        });
+        const loopsOf = ({vertices, options}) => [vertices, ...options.holes.map(hole => hole.vertices)];
+        const weightsOf = ({options}) => [options.weights, ...options.holes.map(hole => hole.weights)];
+        const pairs = ['e_prime', 'two_h_int_1', 'two_h_int_1w'].flatMap(still =>
+            [['translated', translated], ['turned', turned]].map(([motion, move]) => [still, motion, move]));
+        assert.equal(pairs.length, 6);
+        for (const [still, motion, move] of pairs) {
+            const original = caseNamed(cases, `holed_specimens/${still}`);
+            const movedCase = caseNamed(cases, `holed_specimens/${still}_${motion}`);
+            assert.equal(movedCase.options.holes.length, 2);
+            assert.deepEqual(loopsOf(movedCase), loopsOf(original).map(loop => loop.map(move)), `${still}_${motion}`);
+            assert.deepEqual(weightsOf(movedCase), weightsOf(original), `${still}_${motion}`);
+        }
         const weights = caseNamed(cases, 'holed_specimens/two_h_int_1w_turned').options.holes.map(hole => hole.weights);
         assert.deepEqual(weights, [[1, 1, 2, 1], [1, 1, 2, 1]]);
     });
 
     it('reads the corpus\'s 357 holed cases apart from its single loops', () => {
-        const holed = corpusHoledCases(upstream);
+        const corpus = corpusSolveCases(upstream);
+        const holed = corpusHoledCases(corpus);
+        const singleLoops = corpusSingleLoopCases(corpus);
         assert.equal(holed.length, 357);
         assert.ok(holed.every(hasHoles));
-        assert.ok(corpusSingleLoopCases(upstream).every(item => !hasHoles(item)));
+        assert.ok(singleLoops.every(item => !hasHoles(item)));
+        assert.equal(singleLoops.length + holed.length, corpus.length);
     });
 
     it('marks the 27-gon with DIFF-67 and nothing else', () => {
@@ -222,22 +237,26 @@ describe('the solve data', () => {
         const square = () => recordNamed(SQUARE).item;
         const HOLE_COUNT = {file: 'graph-helpers', fn: 'skeletonHoleCount', block: NEVER_CALLED};
 
+        /** Whether `item` reaches every block that `blocks` name. */
+        const reachedBy = (item, blocks) => {
+            const keys = blocks.map(blockKey);
+            return !unreachedBlocksOf(upstream, [item]).some(block => keys.includes(blockKey(block)));
+        };
+
         it('sees a block reached by one case and not by another', () => {
-            const byPlace = {
+            const byPlace = [{
                 file: 'coincident-events', fn: 'canonicalEventOrder', block: 'if (first.position.x !== second.position',
-            };
-            const reachedBy = item =>
-                !unreachedBlocksOf(upstream, [item]).some(block => blockKey(block) === blockKey(byPlace));
-            assert.equal(reachedBy(caseNamed(cases, 'branches/event_order_tie_first')), true);
-            assert.equal(reachedBy(square()), false);
+            }];
+            assert.equal(reachedBy(caseNamed(cases, 'branches/event_order_tie_first'), byPlace), true);
+            assert.equal(reachedBy(square(), byPlace), false);
         });
 
         it('sees a block of node 8 reached by a holed case and not by a single loop', () => {
             const runs = {file: 'vertex-event', fn: 'crossRingRuns', block: '{ return undefined; }'};
-            const keys = [runs, {...runs, block: NEVER_CALLED}].map(blockKey);
-            const reachedBy = item => !unreachedBlocksOf(upstream, [item]).some(block => keys.includes(blockKey(block)));
-            assert.equal(reachedBy(caseNamed(cases, 'holed_branches/cross_ring_merge_not_one_run_on_each_of_two')), true);
-            assert.equal(reachedBy(square()), false);
+            const blocks = [runs, {...runs, block: NEVER_CALLED}];
+            const crossRing = caseNamed(cases, 'holed_branches/cross_ring_merge_not_one_run_on_each_of_two');
+            assert.equal(reachedBy(crossRing, blocks), true);
+            assert.equal(reachedBy(square(), blocks), false);
         });
 
         it('sees a function that no case called, which V8 does not report', () => {

@@ -3,7 +3,7 @@
 // The `holed_branches` family does the same for the holed solver (holed proof decision 2): the fewest further inputs,
 // found by running, each a rectangle of integers with rectangular holes, or a fixture of upstream's or a holed specimen
 // jittered by upstream's own `jitterEveryLoop` at a whole multiple and seed.
-import {caseOf, clockwiseBox, holeOf, ring, widdershinsBox} from './boundary_shapes.mjs';
+import {caseOf, casesOf, clockwiseBox, holeOf, named, ring, widdershinsBox, withHoles} from './boundary_shapes.mjs';
 import {HOLED_SPECIMENS} from './solve_holed_families.mjs';
 
 /** Where a sorted pair of events ties on its first member, and where it ties on its second. */
@@ -19,12 +19,12 @@ export function branchCases() {
 }
 
 /**
- * A rectangle `[0, width] x [0, height]` with rectangular holes, each `[x0, y0, x1, y1]` or that and its weights from
- * the bottom wall widdershins.
+ * A rectangle `[0, width] x [0, height]` with rectangular holes, each `[[x0, y0, x1, y1]]`, or
+ * `[[x0, y0, x1, y1], weights]` with its weights from the bottom wall widdershins.
  */
 const gridCase = (width, height, holes) => [
     clockwiseBox(0, 0, width, height),
-    {holes: holes.map(([corners, weights]) => holeOf(widdershinsBox(...corners), weights))},
+    withHoles(holes.map(([corners, weights]) => holeOf(widdershinsBox(...corners), weights))),
 ];
 
 /** Upstream's holed fixture named `name`, jittered by its sweep harness, with its options as the corpus gives them. */
@@ -36,15 +36,13 @@ function jitteredFixture({fixtures, sweep}, name, multiple, seed) {
 
 /** The holed specimen named `name`, jittered by upstream's sweep harness, its weights kept. */
 function jitteredSpecimen({sweep}, name, multiple, seed) {
-    const [, outline, {weights, holes}] = HOLED_SPECIMENS.find(([specimen]) => specimen === name);
-    const jittered = sweep.jitterEveryLoop({outline, holes, weights}, multiple, seed);
-    return [jittered.outline, {holes: jittered.holes, ...weights === undefined ? {} : {weights}}];
+    const [, outline, options] = HOLED_SPECIMENS.find(([specimen]) => specimen === name);
+    const jittered = sweep.jitterEveryLoop({outline, holes: options.holes, weights: options.weights}, multiple, seed);
+    return [jittered.outline, {...options, holes: jittered.holes}];
 }
 
 export function holedBranchCases(upstream) {
-    const make = caseOf('holed_branches');
-    const named = (name, [outline, options]) => make(name, outline, options);
-    return [
+    return casesOf('holed_branches', [
         named('flat_level_runs_along_a_stretch',
             jitteredFixture(upstream, 'Holed A′: the chamfered concentric square', 1, 12)),
         named('flat_stretch_covered_other_than_twice',
@@ -63,5 +61,5 @@ export function holedBranchCases(upstream) {
         named('flat_segment_against_its_wall', jitteredSpecimen(upstream, 'e_prime_turned', 10, 2)),
         named('flat_level_member_not_newborn', jitteredSpecimen(upstream, 'e_prime_w', 10, 3)),
         named('arc_of_two_wall_pairs', jitteredSpecimen(upstream, 'two_h_int_113', 1, 0)),
-    ];
+    ]);
 }

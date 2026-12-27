@@ -50,6 +50,13 @@ export const hasHoles = ({options}) => (options.holes ?? []).length > 0;
 /** A family's constructor of cases, which binds the family once. */
 export const caseOf = family => (name, vertices, options) => boundaryCase(family, name, vertices, options);
 
+/** The cases of one family, from entries `[name, vertices, options]`. */
+export const casesOf = (family, entries) =>
+    entries.map(([name, vertices, options]) => boundaryCase(family, name, vertices, options));
+
+/** An entry `[name, vertices, options]` of a name and a shape `[vertices, options]`. */
+export const named = (name, [vertices, options]) => [name, vertices, options];
+
 /** A case's id. */
 export const boundaryId = ({family, name}) => `${family}/${name}`;
 

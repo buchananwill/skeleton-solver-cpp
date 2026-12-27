@@ -5,7 +5,7 @@ import {SOLVE_DIRECTORY} from './data_sets.mjs';
 import {BOUNDARY_NAMING} from './boundary_shapes.mjs';
 import {expectedFiles, indexFailures, liveCheck, proveDataSet} from './proof.mjs';
 import {findCoverageGaps} from './solve_coverage.mjs';
-import {corpusHoledCases, corpusSingleLoopCases} from './solve_corpus.mjs';
+import {corpusSolveCases} from './solve_corpus.mjs';
 import {formatSolveIndex, parseSolveIndex} from './solve_format.mjs';
 
 /** The index and every file of `gathered` read back against it. */
@@ -22,6 +22,6 @@ export function proveSolveData(upstream, gathered, directory) {
     const cases = gathered.records.map(({item}) => item);
     return [
         ...proveSolveFiles(gathered, directory),
-        ...findCoverageGaps(upstream, [...corpusSingleLoopCases(upstream), ...corpusHoledCases(upstream), ...cases]),
+        ...findCoverageGaps(upstream, [...corpusSolveCases(upstream), ...cases]),
     ];
 }

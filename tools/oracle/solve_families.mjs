@@ -1,9 +1,11 @@
-// The families that supply what the corpus lacks of single-loop input (single-loop proof decision 2), but `branches`. A
-// case is a boundary case; one that carries a `deviation` is marked by that register row.
+// The families that supply what the corpus lacks of single-loop input (single-loop proof decision 2) and of holed input
+// (holed proof decision 2), but `branches` and `holed_branches`. A case is a boundary case; one that carries a
+// `deviation` is marked by that register row.
 import {gatherCases} from './corpus.mjs';
 import {reversedLoop} from './boundary_corpus.mjs';
-import {boundaryId, caseOf, reversedRing, ring} from './boundary_shapes.mjs';
+import {boundaryId, caseOf, casesOf, reversedRing, ring} from './boundary_shapes.mjs';
 import {EXHIBITS} from './solve_exhibits.mjs';
+import {HOLED_EXHIBITS, HOLED_SPECIMENS} from './solve_holed_families.mjs';
 
 /** The roster's single and weighted cases that are reversed, and the clean single fixtures that are weighted. */
 const REVERSED_COUNT = 72;
@@ -15,11 +17,6 @@ const SORT_DEVIATION = 'diff_67';
 const REFLEX_L = ring([[100, 100], [100, 400], [250, 400], [250, 250], [400, 250], [400, 100]]);
 
 const rosterOf = (upstream, accepts) => gatherCases(upstream).filter(accepts);
-
-function exhibits() {
-    const make = caseOf('exhibits');
-    return EXHIBITS.map(([name, vertices, options]) => make(name, vertices, options));
-}
 
 /** The roster's single and weighted cases wound the other way, their weights following their edges. */
 function rosterReversed(upstream) {
@@ -69,6 +66,11 @@ export const WITNESS_23_ID = boundaryId(WITNESS_23);
 export const WITNESS_27_ID = boundaryId(WITNESS_27);
 
 export const gatherNamedFamilies = upstream => [
-    ...exhibits(), ...rosterReversed(upstream), ...weightedRosters(upstream), ...unwound(upstream), WITNESS_23,
-    WITNESS_27,
+    ...casesOf('exhibits', EXHIBITS), ...rosterReversed(upstream), ...weightedRosters(upstream), ...unwound(upstream),
+    WITNESS_23, WITNESS_27,
+];
+
+/** The holed exhibits and specimens as cases of their two families (holed proof decision 2). */
+export const gatherHoledFamilies = () => [
+    ...casesOf('holed_exhibits', HOLED_EXHIBITS), ...casesOf('holed_specimens', HOLED_SPECIMENS),
 ];
