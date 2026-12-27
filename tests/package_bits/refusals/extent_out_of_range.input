@@ -1,0 +1,11 @@
+skeleton_solver_package_input 1
+loops 1
+loop 4 0
+vertex a0c8eb85f3cce1ff a0c8eb85f3cce1ff
+vertex a0c8eb85f3cce1ff a0c8eb85f3cce17f
+vertex a0c8eb85f3cce17f a0c8eb85f3cce17f
+vertex a0c8eb85f3cce17f a0c8eb85f3cce1ff
+perceptual_floor -
+noise_floor -
+winding -
+end

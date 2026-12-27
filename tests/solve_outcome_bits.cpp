@@ -1,5 +1,7 @@
 #include "solve_outcome_bits.h"
 
+#include "double_bytes.h"
+
 #include <skeleton_solver/diagnostic.h>
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
@@ -9,7 +11,6 @@
 #include <skeleton_solver/stepped_solve_result.h>
 #include <skeleton_solver/vector2.h>
 
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -68,7 +69,7 @@ void add_entry(bit_entries& entries, std::string_view name, std::int64_t value)
 
 void add_number(bit_entries& entries, std::string_view name, double value)
 {
-    entries.push_back(std::string{name} + " bits " + std::to_string(std::bit_cast<std::uint64_t>(value)));
+    entries.push_back(std::string{name} + " bits " + make_byte_digits(value));
 }
 
 void add_point(bit_entries& entries, std::string_view name, skeleton_solver::vector2 value)

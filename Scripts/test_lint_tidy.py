@@ -114,12 +114,15 @@ class CompileFlagsTest(ScratchRepository):
             with self.subTest(relative=relative):
                 self.assertEqual(oracle in self.flags(relative), sees)
 
-    def test_a_test_file_alone_is_given_the_manifest_and_the_difference_register(self):
+    def test_a_test_file_alone_is_given_the_manifest_the_difference_register_and_the_refusal_inputs(self):
         manifest = (self.root / "tests" / "test_manifest.txt").as_posix()
         register = (self.root / "Notes" / "core" / "difference-register.md").as_posix()
+        refusals = (self.root / "tests" / "package_bits" / "refusals").as_posix()
         definitions = (f'-DSKELETON_SOLVER_TEST_MANIFEST="{manifest}"',
-                       f'-DSKELETON_SOLVER_DIFFERENCE_REGISTER="{register}"')
+                       f'-DSKELETON_SOLVER_DIFFERENCE_REGISTER="{register}"',
+                       f'-DSKELETON_SOLVER_PACKAGE_REFUSALS="{refusals}"')
         for relative, sees in (("tests/a.cpp", True), ("tests/parity/main.cpp", True),
+                               ("tests/package_bits/refusal_inputs.cpp", True),
                                ("demo/viewer/main.cpp", False), ("demo/drawing/src/a.cpp", False),
                                ("solver/src/a.cpp", False)):
             with self.subTest(relative=relative):

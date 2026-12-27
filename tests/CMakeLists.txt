@@ -17,9 +17,13 @@ add_library(skeleton_solver_solve_cases STATIC
     corpus_read.cpp
     finding_lines.cpp
     listed_trace_comparison.cpp
+    double_bytes.cpp
+    package_bits/package_input.cpp
+    package_bits/refusal_inputs.cpp
     parity/parity_verdict.cpp
     solve_case_list.cpp
     solve_comparison.cpp
+    solve_outcome_bits.cpp
     solve_wall_count.cpp
     trace_boundary_comparison.cpp)
 target_include_directories(skeleton_solver_solve_cases PUBLIC
@@ -28,7 +32,8 @@ target_include_directories(skeleton_solver_solve_cases PUBLIC
 target_link_libraries(skeleton_solver_solve_cases
     PUBLIC skeleton_solver::core skeleton_solver_oracle_reader skeleton_solver_googletest)
 target_compile_definitions(skeleton_solver_solve_cases
-    PUBLIC "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\"")
+    PUBLIC "SKELETON_SOLVER_ORACLE_DIRECTORY=\"${CMAKE_CURRENT_SOURCE_DIR}/oracle\""
+    PRIVATE "SKELETON_SOLVER_PACKAGE_REFUSALS=\"${CMAKE_CURRENT_SOURCE_DIR}/package_bits/refusals\"")
 
 add_executable(skeleton_solver_tests
     test_main.cpp
@@ -207,7 +212,6 @@ add_executable(skeleton_solver_tests
     interactive_demo_session_selecting_tests.cpp
     interactive_demo_session_fixtures.cpp
     interactive_demo_solve_fixtures.cpp
-    solve_outcome_bits.cpp
     interactive_demo_solved_tests.cpp
     interactive_demo_comparison_tests.cpp
     interactive_demo_inspection_tests.cpp
@@ -324,7 +328,8 @@ add_executable(skeleton_solver_tests
     holed_tests.cpp
     holed_refused_rows.cpp
     holed_diff_07_rows.cpp
-    holed_demo_rows.cpp)
+    holed_demo_rows.cpp
+    package_bits_tests.cpp)
 target_link_libraries(skeleton_solver_tests
     PRIVATE skeleton_solver_solve_cases skeleton_solver::geometry skeleton_solver_demo_replay
         skeleton_solver_demo_document skeleton_solver_demo_interaction skeleton_solver_demo_source)
@@ -340,6 +345,12 @@ target_link_libraries(skeleton_solver_parity PRIVATE skeleton_solver_solve_cases
 target_compile_definitions(skeleton_solver_parity
     PRIVATE "SKELETON_SOLVER_DIFFERENCE_REGISTER=\"${PROJECT_SOURCE_DIR}/Notes/core/difference-register.md\"")
 skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_parity)
+
+# What the Godot package's check compares its transcripts with (Godot package decisions 51 and 55 to 58); built by every
+# preset, and run by `godot check` from the host's reference preset.
+add_executable(skeleton_solver_package_bits package_bits/main.cpp)
+target_link_libraries(skeleton_solver_package_bits PRIVATE skeleton_solver_solve_cases skeleton_solver_demo_document)
+skeleton_solver_deploy_sanitizer_runtime(skeleton_solver_package_bits)
 
 # The smoke is one translation unit that includes the library's sources, so it links no library and runs outside CTest.
 add_executable(skeleton_solver_smoke smoke/unity_smoke.cpp)
