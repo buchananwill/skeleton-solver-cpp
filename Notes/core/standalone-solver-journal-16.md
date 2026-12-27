@@ -97,28 +97,42 @@ As found on 2026-12-27 at the opening of session 16. Code is unfrozen (SSC.D630)
 
 ## 4. Next work
 
-Session 16 opens with `journal.py open`, measures §2, and confirms with the user that the code freeze has lifted:
-SSC.D596 set it for session 15, and no word of the user's has lifted it.
-
-1. **The user's push from the bundle, and the merge of `docs/session-15-consolidation` into the arc branch on their
-   word** (SSC.D597). Until then the rulings of session 15 are on that branch alone, so code work reads them there.
-2. **The porch correction first** (SSC.D601, SSC.D602): by the collinear reading (SSC.D603, with its cost in SSC.F186),
-   the test that no node lies outside its polygon over the whole corpus (SSC.D604), failing tests that answer each cause
-   of SSC.F183 separately with the band's porches among them, a spec of the correction for the user, the fix as DIFF-75
-   with its excusals named case by case, and the finding written up for upstream.
-3. **The reds and the guidance owed when the freeze lifts** (§5, the lead's list).
-4. **The accepted extent, 2^-256 to 2^256** (SSC.D613): a small unit of its own.
-5. **Oracle on Linux (SSC.D528):** provision Node 24.6.0 and TypeScript 5.9.3, export at 6ae0121 and compare. E1, E2 and
-   the self-contact check's merge wait on it, and no verifier runs beside it.
-6. **The self-contact check's unit** (SSC.D611), behind the porch correction. Its merge waits on SSC.D528, and node 11's
-   code follows it.
-7. **Node 8's third wave: H12, then H13, with H14 straight after.** It no longer waits on an audit (SSC.D616). H15 adds
-   the 43rd cell's red (SSC.D618).
-8. **The rest of node 10, G4 to G13,** after the probe of SSC.F126 (SSC.D619).
-9. **Node 19, then 16, as yielding tracks** (SSC.D592), each from a narrow spec once the user's intent is known (§5,
-   B10's remainder).
-10. **Nothing on node 18 before node 12 exits** (SSC.D624).
-11. **Before any merge to main:** nodes 1 to 9 complete, the Windows `gate`, the Opus audit and the user's agreement.
+Rewritten at the close of session 16, 2026-12-27. Session 17 opens with `journal.py open`, measures §2, and then takes
+the in-flight units below before anything new. Each names its branch and worktree; each reviewer's and implementer's
+report sits under `Saved/Reviews/<branch-slug>/` and its working note under the worktree's `Saved/`.
+1. **In flight at the close: check each delegate's state on disk before dispatching.** The harness's agents do not
+   survive the session, so a unit whose last report is missing is picked up by a fresh implementer from its worktree and
+   working note, discarding nothing (as SSC.D700 did for G0).
+  - **G0** (`feature/node10-g0`, `Saved/worktrees/node10-g0`): the second implementer (SSC.D700) finishing the corner
+    correction's removal, the neutral renames (SSC.D685) and the regenerated geometry data. If committed, read its
+    report; if not, a third continues. Then stack.
+  - **Node 10's stack** (SSC.D699): G4 8569a2b, G6 b74511b, G7 41708e4 and G8 4d24689, each reviewed and closed, stacked
+    on G0 in that order, with one integration unit for what review deferred (G7 adopts `make_same_value_zero_key`,
+    SSC.D693; G8 adopts G6's `measure_direction` and target read, SSC.D694; the units doc drops G7's two unreachable
+    rows, SSC.D691, and reconciles the raise wording G6 and G8 both corrected). Then `check` and `verify all`, since G4
+    to G8 change the environment check. G8 compiles only on G0 (SSC.D686).
+  - **The node 11 spec amendment** (`docs/node11-after-parity`): a spec editor redirecting node 11's tree parity to
+    report, and scope 48, for SSC.D706. Read its report, approve and merge.
+  - **Bevy B1** (`feature/node19-bevy-core`): the interface unit (SSC.D702, SSC.D704, SSC.D705) being written; then both
+    reviewers. B2 (`dev.py bevy`) and B3 (the oracle package) follow; nothing of node 19 builds before B2.
+  - **Godot N1** (`feature/node16-godot-core`): the outcome bits in hex and the native bits tool (SSC.D703) being
+    written; then both reviewers. N2 (godot-cpp's lock line) lands only between the frontier's sweeps, as it
+    re-provisions and asks `verify all`; N3 and N4 follow.
+2. **The porch correction** (SSC.D601, SSC.D602), next on the frontier after node 10's stack: by the collinear reading
+   (SSC.D603, its cost in SSC.F186), the test that no node lies outside its polygon over the corpus (SSC.D604), failing
+   tests per cause of SSC.F183, a spec of the correction for the user, the fix as DIFF-75 with its excusals named case
+   by case, and the write-up for upstream with SSC.F202's comment.
+3. **Node 10's rest:** G5 and G10, then G11 to G13 once the porch's excusals are known (SSC.D683).
+4. **The self-contact check's unit** (SSC.D611): before node 12 for its own worth, no longer node 11's gate (SSC.D706).
+   Its merge no longer waits on the oracle, which exports on Linux (SSC.F203).
+5. **The accepted extent, 2^-256 to 2^256** (SSC.D613): a small unit of its own; it may answer §5's weight items with
+   it.
+6. **Node 12, the parity milestone:** nodes 1 to 10 (SSC.D706). Its spec disposes of the register candidates (§5 item
+   6).
+7. **After node 12:** node 14, hardening, then node 13 (SSC.D652); node 11 after node 14, against this library's
+   invariants (SSC.D706); node 15 from the user's low-pass design (SSC.D645); node 18 only after node 12 (SSC.D624).
+8. **Before any merge to main:** the Windows `gate` and Opus over every commit since 81670de (SSC.D616, SSC.D655), and
+   the user's agreement. Nodes 16 and 19 are verified on the user's Windows host at node 17 (SSC.D676).
 
 ## 5. Open items
 
@@ -1030,6 +1044,10 @@ it.
   - Node 11's exit becomes this library's invariants over the rosters and depth fractions, with a report against
     upstream; the demos' tree view waits with it. Its approved specs are amended to say so, and the roadmap orders it
     after node 14.
+- **707. The user, 2026-12-27: The user, 2026-12-27: session 16 closes only once every running delegate has wound down;
+  no new unit is dispatched meanwhile.** The user's words: "No, we need to await all the delegates to wind down."
+  Running at the word: G0's second implementer, Bevy B1, Godot N1 and the node 11 spec editor. Each one's return is
+  ruled and recorded as it lands, §4 is rewritten to match, and the session closes after the last.
 
 ## Findings
 
