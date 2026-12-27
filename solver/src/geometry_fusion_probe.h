@@ -6,4 +6,6 @@ namespace skeleton_solver::detail
 {
 [[nodiscard]] bool direction_angle_avoids_fusion();
 [[nodiscard]] bool geometry_measures_avoids_fusion();
+[[nodiscard]] bool face_clipping_avoids_fusion();
+[[nodiscard]] bool tile_union_avoids_fusion();
 }

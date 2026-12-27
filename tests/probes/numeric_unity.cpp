@@ -198,3 +198,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_measures.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "face_clipping.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "tile_union.cpp"
+#pragma GCC optimize("fp-contract=fast")
