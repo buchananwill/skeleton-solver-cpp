@@ -874,6 +874,16 @@ it.
     that may be wrong. Whether `check_graph_shape` should refuse a non-positive weight, or the entry refuse otherwise,
     is put to the next notes pass, with no row meanwhile.
   - Receipt 1f86160fca45.
+- **690. G8's draft, 960b581 on `feature/node10-g8`, goes to review with its readings upheld; it will not compile until
+  G0 lands (SSC.D686), at the nine lines it names.** Receipt 1f86160fca45.
+  - Upheld: the `> 0` floor guard inside `merge_short_runs`, shown by a NaN floor, so G10 calls it whenever
+    `min_edge_length` is present and never repeats the test; a loop count `<= 0` giving no run, as the tiling check
+    refuses a negative count first; one pun-check file per feature, as G2 has.
+  - G6 and G8 both found the units doc's "the raise runs at most once" false: at a difference of exactly −2 pi, which
+    signed zeros reach, it runs twice. The doc is corrected in both places when G6's or G8's revision touches it, and
+    upstream's `while` stands.
+  - G6's style review proposes one shared helper for the turn wrap that G6 and G7 each write; it is ruled when G7's
+    draft returns.
 
 ## Findings
 
