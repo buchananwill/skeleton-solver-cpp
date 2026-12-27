@@ -573,6 +573,16 @@ it.
   - H15 is written now on `feature/node8-h15`. Its expected figures from proof 10 and 11 are inferences, and its reds
     are settled by the sweep, not guessed; the 43rd cell gets its own note and red (SSC.D618), and the two promised
     notes of proof 11 (SSC.D328) are drafted with it for the lead to see before the build, as H15's dependency says.
+- **659. The user, 2026-12-27: The user, 2026-12-27: the Godot and Bevy spec writers are dispatched now, and author into
+  the main checkout on `feature/standalone-solver`, where the user reads and approves the specs directly.** The user's
+  words: "Yes dispatch the spec writers. Can you have them author into the main `feature/standalone-solver` worktree? I
+  have availability to read and approve them myself now."
+  - Each writes one file, `Notes/core/godot-package-decisions.md` and `Notes/core/bevy-package-decisions.md`, and leaves
+    it uncommitted: the lead commits there too, so a writer's commit could collide with the lead's on the one index. The
+    lead commits each spec when the user has read it.
+  - Both work to `planning-session`, from the vision, SSC.D592, SSC.D621, SSC.D653, SSC.D654, SSC.D656 and the probes
+    (SSC.F169 for Godot; the spike on `feature/bevy-spike`, SSC.D386 and SSC.D389, for Bevy). Each covers Core first and
+    names Geometry, trees and Parcels as later parts, and node 19's states the test of "simple and workable".
 
 ## Findings
 
