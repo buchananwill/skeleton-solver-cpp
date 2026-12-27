@@ -733,6 +733,8 @@ it.
   - Writing it on an unswept stack risks a rebase if the sweep finds a solver defect. E2 and H16 change no solver file,
     so that rebase would be a merge.
   - Known from E1: `NODE_OPTIONS` must be unset for a hand-run `main.mjs`; `dev.py oracle` handles its own environment.
+- **675. Node 8's solver stack merges into the arc on SSC.F206's pass: H12 to H15, H13's repaired row and the parity
+  speed unit.** Node 8 remains open for E2 and H16 alone, on `feature/node8-e2-h16`, which stands on this same stack.
 
 ## Findings
 
@@ -792,3 +794,11 @@ it.
   - The row's expectations were worked by hand (SSC.D636), while H13's safety review ran upstream on the same diamond
     through the driver and matched its child; so the row's expected parent is the first suspect, and the code the
     second.
+- **F206. Node 8's solver stack at a777aa1 passes `verify all` on all six Linux presets: 13,445 passed with exactly the
+  manifest's 102 known reds (59 before and H15's 43), parity `1207 equal 1206 excused 1` on the five presets that run
+  it, pictures PASS, in 20.4 minutes against the last sweep's 54.** (the verifier's record at a777aa1,
+  Saved/worktrees/node8-h15/Saved/verify/node8-stack/, its log's verdict lines read by the lead, 2026-12-27)
+  - Every holed case of the corpus now solves and matches upstream bit for bit: parity compares 1,207 cases, the old 850
+    and the 357 holed, and no holed case differs (proof 21). The one excusal is still `sort_regular_27 diff_67`.
+  - Parity does not run on `linux_clang_sanitised` (SSC.D651), and no sanitizer report appears on that preset's suites.
+  - The last batch's red, `split_across_rings_joins_them`, passes; no known red was cured or lost.
