@@ -146,8 +146,8 @@ void check_boundaries(listed_case const& listed, skeleton_solver_oracle::case_in
     skeleton_solver::detail::step_observer const observer =
         [&breaches, &boundary](skeleton_solver::detail::solver_state const& state,
                                std::span<skeleton_solver::detail::step_input const> inputs,
-                               std::span<skeleton_solver::detail::step_failure_kind const> /*failures*/) {
-            for (std::string const& found : find_wavefront_breaches(state, inputs))
+                               std::span<skeleton_solver::detail::step_failure_kind const> failures) {
+            for (std::string const& found : find_wavefront_breaches(state, inputs, find_step_boundary(failures)))
             {
                 breaches.push_back("boundary " + std::to_string(boundary) + ": " + found);
             }

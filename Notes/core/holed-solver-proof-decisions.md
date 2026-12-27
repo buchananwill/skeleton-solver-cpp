@@ -115,7 +115,7 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
 
     | Test | Rows | Asserts |
     |---|---|---|
-    | `skeleton.solve_steps_<feature>.corpus.<id>`, `.family.<id>` | the holed cases whose bits are expectations | as node 7 proof 11's rows: the whole stepped outcome but `detail`, the trace, W1 to W4 at every boundary, the last snapshot, `solve_skeleton` equal and a second solve identical |
+    | `skeleton.solve_steps_<feature>.corpus.<id>`, `.family.<id>` | the holed cases whose bits are expectations | as node 7 proof 11's rows: the whole stepped outcome but `detail`, the trace, W1 to W4 at every boundary, the last snapshot, `solve_skeleton` equal and a second solve identical; at the boundary that follows a step whose every failure is a refusal of a named kind, W3's clause that every live bisector stands in some step input is not read, as the refusal drops its input by design, and every other clause is; a step failure of no named kind exempts nothing (amended by SSC.D661) |
     | `skeleton.solve_sound_<feature>.corpus.<id>`, `.family.<id>` | every holed case that completes or is incomplete but not refused by name | soundness, and an exhibit's note's correct result |
     | `skeleton.holed.refused.<id>` | the 29 refused cells and `grid_523`, `grid_1977` | `complete` false, one refusal diagnostic of the recorded kind, `step_failure` and `unresolved_edges` |
     | `skeleton.holed.diff_07.<id>` | every solved holed case | at most half the step limit (DIFF-07) |

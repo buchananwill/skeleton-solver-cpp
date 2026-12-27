@@ -159,7 +159,7 @@ driven_solve drive_and_record(solver_state& state, step_limit limit)
                                   std::span<step_failure_kind const> step_failures) {
         EXPECT_TRUE(at.step_members.empty());
         std::string const boundary = "boundary " + std::to_string(driven.boundaries.size()) + ": ";
-        for (std::string const& breach : find_wavefront_breaches(at, inputs))
+        for (std::string const& breach : find_wavefront_breaches(at, inputs, find_step_boundary(step_failures)))
         {
             driven.breaches.push_back(boundary + breach);
         }
@@ -219,7 +219,7 @@ void check_drive_without_an_observer()
     std::vector<step_failure_kind> const failures = skeleton_solver::detail::drive_steps(state, step_limit{100}, {});
     EXPECT_TRUE(failures.empty());
     EXPECT_EQ(list_accepted_walls(state), (std::vector<int>{0, 1, 2, 3}));
-    std::vector<std::string> const found = find_wavefront_breaches(state, {});
+    std::vector<std::string> const found = find_wavefront_breaches(state, {}, step_boundary::ordinary);
     EXPECT_TRUE(found.empty()) << join_findings(found);
 }
 

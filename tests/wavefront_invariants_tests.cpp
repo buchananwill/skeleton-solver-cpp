@@ -3,6 +3,7 @@
 #include "solve_stages_builders.h"
 #include "solve_stages_link_states.h"
 #include "solver_state.h"
+#include "step_failure.h"
 #include "step_input.h"
 #include "suites.h"
 #include "test_registry.h"
@@ -26,18 +27,21 @@ namespace detail
 using skeleton_solver::edge_id;
 using skeleton_solver::detail::get_interior_edge;
 using skeleton_solver::detail::solver_state;
+using skeleton_solver::detail::step_failure_kind;
 using skeleton_solver::detail::step_input;
 using skeleton_solver::detail::to_slot;
 
 using inputs_by_number = std::vector<std::vector<int>>;
 
-// A breach of W1 to W4 planted in the linked square, the step inputs to check it against and the findings it causes.
+// A breach of W1 to W4 planted in the linked square, the step inputs to check it against, the failures of the step
+// before the boundary and the findings it causes.
 struct breach_row
 {
     std::string name;
     std::function<void(solver_state&)> change;
     inputs_by_number inputs;
     std::vector<std::string> expected;
+    std::vector<step_failure_kind> failures{}; // none: an ordinary boundary
 };
 
 [[nodiscard]] std::vector<step_input> make_inputs(inputs_by_number const& numbers);
@@ -149,6 +153,34 @@ std::vector<breach_row> make_breach_rows()
          .inputs = {{4, 5, 6}},
          .expected = {"W3: step input 0 holds e6 but not its clockwise neighbour e7",
                       "W3: live e7 stands in no step input"}},
+        // A named refusal drops its input by design, so its bisectors stand in none; the rest of W3 is still read.
+        {.name = "live_edge_in_no_input_after_named_refusal",
+         .change = leave_unchanged,
+         .inputs = {{4, 5, 6}},
+         .expected = {"W3: step input 0 holds e6 but not its clockwise neighbour e7"},
+         .failures = {step_failure_kind::ring_crosses_itself}},
+        {.name = "live_edge_in_no_input_after_unnamed_failure",
+         .change = leave_unchanged,
+         .inputs = {{4, 5, 6}},
+         .expected = {"W3: step input 0 holds e6 but not its clockwise neighbour e7",
+                      "W3: live e7 stands in no step input"},
+         .failures = {step_failure_kind::broken_wavefront_link}},
+        {.name = "live_edge_in_no_input_after_named_refusal_and_unnamed_failure",
+         .change = leave_unchanged,
+         .inputs = {{4, 5, 6}},
+         .expected = {"W3: step input 0 holds e6 but not its clockwise neighbour e7",
+                      "W3: live e7 stands in no step input"},
+         .failures = {step_failure_kind::ring_crosses_itself, step_failure_kind::step_limit_reached}},
+        {.name = "widdershins_neighbour_not_reciprocal_after_named_refusal",
+         .change =
+             [](solver_state& state) { set_links(state, edge_id{7}, clockwise_number{5}, widdershins_number{6}); },
+         .inputs = {{4, 5, 6, 7}},
+         .expected = {"W1: e4's widdershins neighbour e7 has clockwise neighbour e5",
+                      "W1: e7's clockwise neighbour e5 has widdershins neighbour e4",
+                      "W2: e7's clockwise parent 3 is not the widdershins parent 0 of its clockwise neighbour e5",
+                      "W4: segment (e7, e5) of edge 3 does not end on a bisector whose widdershins parent is the edge",
+                      "W4: e4 has widdershins parent 3 but ends no segment of it"},
+         .failures = {step_failure_kind::ring_crosses_itself}},
         {.name = "segment_off_its_end",
          .change =
              [](solver_state& state) {
@@ -180,7 +212,7 @@ void check_sound_square()
 {
     solver_state const state = make_linked_square_state();
     std::vector<step_input> const inputs = make_inputs({{4, 5, 6, 7}});
-    std::vector<std::string> const found = find_wavefront_breaches(state, inputs);
+    std::vector<std::string> const found = find_wavefront_breaches(state, inputs, step_boundary::ordinary);
     EXPECT_TRUE(found.empty()) << join_findings(found);
 }
 
@@ -189,7 +221,7 @@ void check_breach_row(breach_row const& row)
     solver_state state = make_linked_square_state();
     row.change(state);
     std::vector<step_input> const inputs = make_inputs(row.inputs);
-    EXPECT_EQ(find_wavefront_breaches(state, inputs), row.expected);
+    EXPECT_EQ(find_wavefront_breaches(state, inputs, find_step_boundary(row.failures)), row.expected);
 }
 }
 }

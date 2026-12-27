@@ -4,6 +4,7 @@
 #include "exterior_graph.h"
 #include "finding_lines.h"
 #include "solver_state.h"
+#include "step_failure.h"
 #include "step_input.h"
 #include "stored_links.h"
 #include "wavefront_link_types.h"
@@ -13,6 +14,7 @@
 #include <skeleton_solver/element_ids.h>
 #include <skeleton_solver/graph.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <map>
 #include <optional>
@@ -64,8 +66,18 @@ void add_unplaced_breaches(solver_state const& state, input_places const& places
 void add_wall_segment_breaches(solver_state const& state, exterior_id wall, std::vector<std::string>& found);
 }
 
+step_boundary find_step_boundary(std::span<skeleton_solver::detail::step_failure_kind const> failures)
+{
+    bool const is_named_refusal_alone =
+        !failures.empty() && std::ranges::all_of(failures, [](skeleton_solver::detail::step_failure_kind kind) {
+            return skeleton_solver::detail::find_refusal_diagnostic(kind).has_value();
+        });
+    return is_named_refusal_alone ? step_boundary::after_named_refusal : step_boundary::ordinary;
+}
+
 std::vector<std::string> find_wavefront_breaches(skeleton_solver::detail::solver_state const& state,
-                                                 std::span<skeleton_solver::detail::step_input const> inputs)
+                                                 std::span<skeleton_solver::detail::step_input const> inputs,
+                                                 step_boundary boundary)
 {
     std::vector<std::string> found;
     for (skeleton_solver::interior_edge const& bisector : state.graph.interior_edges)
@@ -75,7 +87,10 @@ std::vector<std::string> find_wavefront_breaches(skeleton_solver::detail::solver
     std::vector<detail::placed_member> const placed = detail::place_members(inputs);
     detail::input_places const places = detail::place_and_check_members(state, placed, found);
     detail::add_clockwise_input_breaches(state, placed, places, found);
-    detail::add_unplaced_breaches(state, places, found);
+    if (boundary == step_boundary::ordinary)
+    {
+        detail::add_unplaced_breaches(state, places, found);
+    }
     for (int wall = 0; wall < state.graph.num_exterior_nodes; ++wall)
     {
         detail::add_wall_segment_breaches(state, skeleton_solver::exterior_id{wall}, found);
