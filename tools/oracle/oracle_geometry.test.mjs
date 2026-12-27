@@ -205,8 +205,8 @@ describe('the geometry data', () => {
         it('compares the unswept files alone for the run that writes no sweep cell', () => {
             const sweepFile = `${GEOMETRY_DIRECTORY}/${pathOfKind('sweep')}`;
             const compared = path => compareTrees(join(written, GEOMETRY_DIRECTORY),
-                join(planted(directory => rmSync(join(directory, path))), GEOMETRY_DIRECTORY), NO_GOLDENS,
-                isUnsweptFile).failures;
+                join(planted(directory => rmSync(join(directory, path))), GEOMETRY_DIRECTORY),
+                {goldens: NO_GOLDENS, isCompared: isUnsweptFile}).failures;
             assert.deepEqual(compared(sweepFile), []);
             assert.deepEqual(compared(`${GEOMETRY_DIRECTORY}/${hostilePath()}`), [`missing: ${hostilePath()}`]);
         });

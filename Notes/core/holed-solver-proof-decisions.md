@@ -82,8 +82,10 @@ export const HOLED_SPECIMENS: [string, Vector2[], SolveSkeletonOptions][];  // u
    holed cells need tests and no data.
 5. **The export fails unless the data proves itself, as node 7 proof 5 states, extended to node 8**: block coverage
    adds `flat-rings`, `ring-components` and `holed-guard` to its files and runs over the corpus's holed cases with the
-   families; every node 7 entry of the reviewed list whose reason is node 8 becomes reached or a `stage_test` entry
-   naming its row; and no case meets an outline predicate.
+   families; every node 7 entry of the reviewed list whose reason is node 8 becomes reached, a `stage_test` entry
+   naming its row, or a `not_ported` entry citing the decision of node 8 that rules its branch out, as decisions 2 and
+   8 do for `thirdFrontResolved`'s probe call and `describe` (amended by SSC.D672); and no case meets an outline
+   predicate.
 6. **About 0.3 MB is committed, as the user agreed (SSC.D535)** *(unmeasured: 27 cases at the holed suites' mean of 9 KB,
    from 188,383 bytes over 21 and 3,246,215 over 336 (measured), and `holed_branches`)*, and an export over 3 MB
    returns to the user, as under SSC.D113.

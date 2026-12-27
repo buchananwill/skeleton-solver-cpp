@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import hashlib
+import io
 import os
 import shutil
+import tarfile
 import tempfile
 import time
 import unittest
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from unittest import mock
 
@@ -144,6 +147,23 @@ def tree_answers(*reads: tuple[str, str]) -> Callable[..., str]:
         return reading[1] if word == "status" else ""
 
     return answer
+
+
+def digest_of(data: bytes) -> str:
+    """The SHA-256 a lock names `data` by."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def write_tar(path: Path, members: Mapping[str, str], mode: str) -> Path:
+    """An archive at `path` of each member's text, every member executable, written in `tarfile`'s `mode`."""
+    with tarfile.open(path, mode) as archive:
+        for member, text in members.items():
+            info = tarfile.TarInfo(member)
+            data = text.encode()
+            info.size = len(data)
+            info.mode = 0o755
+            archive.addfile(info, io.BytesIO(data))
+    return path
 
 
 def commit_all(root: Path) -> None:

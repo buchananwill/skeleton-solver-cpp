@@ -13,9 +13,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
-from toolchain_layout import (IMGUI_SOURCE, LINUX_TARGETS, LLVM_VERSION, PROVISIONED_CLANG_VERSION,
-                              PROVISIONED_GCC_VERSION, SDL_SOURCE, TOOLCHAIN_FOLDER, TOOLCHAIN_VARIABLE, USR,
-                              X64_TARGET, conda_triple)
+from toolchain_layout import (IMGUI_SOURCE, LINUX_TARGETS, LLVM_VERSION, ORACLE_RUNTIME_FOLDER,
+                              PROVISIONED_CLANG_VERSION, PROVISIONED_GCC_VERSION, SDL_SOURCE, TOOLCHAIN_FOLDER,
+                              TOOLCHAIN_VARIABLE, USR, X64_TARGET, conda_triple)
 
 IS_WINDOWS = sys.platform == "win32"
 
@@ -47,7 +47,8 @@ WINDOWS_ROSTER = Roster(
     closing=("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"),
     reference="windows_msvc",
     viewer="windows_viewer",
-    refused_operations={"provision": "provision builds the Linux workspace's toolchain, and runs on that host alone"},
+    refused_operations={"provision": "provision builds the Linux workspace's toolchain and the oracle's runtime, and "
+                                     "runs on that host alone"},
     substitutes_window_pins=False,
     window_variables=(),
     configuration_roots=(),
@@ -175,3 +176,4 @@ else:
     LINUX_SIDE = provisioned_side(PROVISIONED_ROOT)
     LINT = provisioned_lint(PROVISIONED_ROOT)
     TOOLCHAIN_RESOLVER = "toolchain_provisioned"
+    ORACLE_RUNTIME_ROOT = host_api.profile_directory() / ORACLE_RUNTIME_FOLDER

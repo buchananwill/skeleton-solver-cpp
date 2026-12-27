@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import http.client
+import re
 import shutil
 import stat
 import tarfile
@@ -18,9 +19,9 @@ import tempfile
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
+from typing import NamedTuple, TypeVar
 
 import hosts
 import programs
@@ -29,7 +30,7 @@ from toolchain_layout import IMGUI_SOURCE, SDL_SOURCE, SOURCES, WHEELS, X64_TARG
 from toolchain_provisioned import LOCK, STAMP_NAME, is_current, lock_digest, lock_file
 
 ASIDE_SUFFIX = ".previous"
-WORK_PREFIX = "toolchain.new-"
+WORK_SUFFIX = ".new-"  # after the target's name, so that each target beside another sweeps only its own work
 # Each crate's name, where its source lies in the unpacked crate, and where it goes.
 CRATE_SOURCES = {"sdl3-src": (Path("SDL"), SDL_SOURCE),
                  "dear-imgui-sys": (Path("third-party") / "cimgui" / "imgui", IMGUI_SOURCE)}
@@ -57,13 +58,24 @@ class Download(NamedTuple):
         return PurePosixPath(self.url).name
 
 
+def is_sha256(word: str) -> bool:
+    """Whether a lock's word is a SHA-256 as `hexdigest` spells it."""
+    return re.fullmatch(r"[0-9a-f]{64}", word) is not None
+
+
+def require_digest(source: str, written: str, digest: str) -> None:
+    """`source`'s bytes, hashed as `written`, are those the lock names by `digest`."""
+    if written != digest:
+        raise Refusal(f"{source} hashes as {written}, and the lock says {digest}")
+
+
 def read_lock(lock: Path) -> list[Download]:
     """Each download the lock names, in its order; every kind has at least one."""
     lines = [line for line in lock.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
     downloads = []
     for line in lines:
         words = line.split()
-        if len(words) != 3 or words[0] not in KINDS or len(words[1]) != hashlib.sha256().digest_size * 2:
+        if len(words) != 3 or words[0] not in KINDS or not is_sha256(words[1]):
             raise Refusal(f"{lock.name} has a line that is no download: {line}")
         downloads.append(Download(*words))
     missing = set(KINDS) - {each.kind for each in downloads}
@@ -83,8 +95,7 @@ def fetch(download: Download, folder: Path) -> Path:
                 sink.write(chunk)
     except (OSError, urllib.error.URLError, http.client.HTTPException) as error:
         raise Refusal(f"could not fetch {download.url}: {error}") from error
-    if hasher.hexdigest() != download.digest:
-        raise Refusal(f"{download.url} hashes as {hasher.hexdigest()}, and the lock says {download.digest}")
+    require_digest(download.url, hasher.hexdigest(), download.digest)
     return path
 
 
@@ -187,7 +198,7 @@ def bring_back(root: Path, aside: Path) -> None:
         if aside.exists():
             aside.rename(root)
     except OSError as error:
-        print(f"the previous toolchain stays at {aside} until the next provision brings it back: {error}")
+        print(f"what stood at {root} before stays at {aside} until the next provision brings it back: {error}")
 
 
 @contextlib.contextmanager
@@ -205,7 +216,7 @@ def replacing(root: Path) -> Iterator[None]:
     try:
         remove(aside)
     except OSError as error:
-        print(f"the previous toolchain stays at {aside} until the next provision removes it: {error}")
+        print(f"what stood at {root} before stays at {aside} until the next provision removes it: {error}")
 
 
 @contextlib.contextmanager
@@ -215,40 +226,53 @@ def alone(root: Path) -> Iterator[None]:
         try:
             hosts.host_api.take_lock(handle)
         except OSError as error:
-            raise Refusal(f"the toolchain at {root} is in use, by another provision or a running operation: "
-                          f"{error}") from error
+            raise Refusal(f"{root} is in use, by another provision or a running operation: {error}") from error
         yield
+
+
+def work_prefix(root: Path) -> str:
+    return root.name + WORK_SUFFIX
 
 
 def sweep_interrupted_work(root: Path) -> None:
     """What a killed run left beside the target: taken alone, so that no run still uses it."""
-    for work in root.parent.glob(f"{WORK_PREFIX}*"):
+    for work in root.parent.glob(f"{work_prefix(root)}*"):
         remove(work)
 
 
-def provision(root: Path, lock: Path = LOCK) -> None:
-    """Confirm the toolchain at `root`, or build it. A refusal leaves the previous one in place (decision 10)."""
+Entry = TypeVar("Entry")  # a lock's record of one download
+
+
+def provide(root: Path, lock: Path, what: str, entries: Sequence[tuple[Entry, Download]],
+            installer: Callable[[Sequence[tuple[Entry, Path]], Path, Path], None]) -> None:
+    """Confirm what stands at `root`, or build it from `lock`: `installer` builds the target from each entry with its
+    checked download, in the lock's order, a work folder and the target. A refusal leaves the previous one in place
+    (decision 10)."""
     if is_current(root, lock):
-        print(f"toolchain current at {root}")
+        print(f"{what} current at {root}")
         return
-    downloads = read_lock(lock)
     digest = lock_digest(lock)
     root.parent.mkdir(parents=True, exist_ok=True)
     with alone(root):
         sweep_interrupted_work(root)
-        work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX, dir=root.parent))
+        work = Path(tempfile.mkdtemp(prefix=work_prefix(root), dir=root.parent))
         try:
             folder = work / "downloads"
             folder.mkdir()
-            print(f"fetching {len(downloads)} downloads")
-            paths = programs.parallel_map(lambda download: fetch(download, folder), downloads)
+            print(f"fetching {len(entries)} downloads")
+            paths = programs.parallel_map(lambda entry: fetch(entry[1], folder), entries)
             print(f"installing at {root}")
             with replacing(root):
-                install(list(zip(downloads, paths, strict=True)), work, root)
+                installer([(entry, path) for (entry, _download), path in zip(entries, paths, strict=True)], work, root)
                 (root / STAMP_NAME).write_text(digest + "\n", encoding="utf-8")
         finally:
             shutil.rmtree(work)
-    print(f"toolchain built at {root}")
+    print(f"{what} built at {root}")
+
+
+def provision(root: Path, lock: Path = LOCK) -> None:
+    """Confirm the toolchain at `root`, or build it."""
+    provide(root, lock, "toolchain", [(download, download) for download in read_lock(lock)], install)
 
 
 def run() -> None:

@@ -1,12 +1,13 @@
-// The solve data's cases, in their families' order (single-loop proof decision 2): the named families, then
-// `branches`. A case's files lie at `<family>/<name>.case` and `.trace` under the solve directory. The gather records
-// every case, with the checks that a record makes of itself and the sorts that the two witnesses must show; upstream
-// computes every expectation, and the index names a deviation and judges nothing else.
+// The solve data's cases, in their families' order (single-loop proof decision 2, holed proof decision 2): the named
+// families, `branches`, then the holed exhibits, specimens and `holed_branches`. A case's files lie at
+// `<family>/<name>.case` and `.trace` under the solve directory. The gather records every case, with the checks that a
+// record makes of itself and the sorts that the two witnesses must show; upstream computes every expectation, and the
+// index names a deviation and judges nothing else.
 import {gatherCases} from './corpus.mjs';
 import {outlineOf, prepareRaw} from './boundary_probe.mjs';
 import {BOUNDARY_NAMING, assertNamedCases, boundaryCase, boundaryId, hasHoles} from './boundary_shapes.mjs';
-import {gatherNamedFamilies} from './solve_families.mjs';
-import {branchCases} from './solve_branches.mjs';
+import {gatherHoledFamilies, gatherNamedFamilies} from './solve_families.mjs';
+import {branchCases, holedBranchCases} from './solve_branches.mjs';
 import {recordCase} from './solve_record.mjs';
 import {assertSortWitnesses} from './solve_sorts.mjs';
 
@@ -20,12 +21,20 @@ export function assertNoOutlinePredicate(upstream, cases) {
     }
 }
 
-/** The corpus's single-loop cases, as the families' cases are shaped. */
-export const corpusSingleLoopCases = upstream => gatherCases(upstream).filter(item => !hasHoles(item))
+/** The corpus's cases, read once, as the families' cases are shaped. */
+export const corpusSolveCases = upstream => gatherCases(upstream)
     .map(({suite, name, vertices, options}) => boundaryCase(suite, name, vertices, options));
 
+/** The single-loop cases of the corpus's `cases`. */
+export const corpusSingleLoopCases = cases => cases.filter(item => !hasHoles(item));
+
+/** The holed cases of the corpus's `cases` (holed proof decision 4). */
+export const corpusHoledCases = cases => cases.filter(hasHoles);
+
 export function gatherSolveCases(upstream) {
-    const cases = [...gatherNamedFamilies(upstream), ...branchCases()].map(item => ({deviation: null, ...item}));
+    const cases = [
+        ...gatherNamedFamilies(upstream), ...branchCases(), ...gatherHoledFamilies(), ...holedBranchCases(upstream),
+    ].map(item => ({deviation: null, ...item}));
     assertNamedCases(cases);
     assertNoOutlinePredicate(upstream, cases);
     return cases;

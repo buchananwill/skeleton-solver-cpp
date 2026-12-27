@@ -25,7 +25,9 @@ import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
-import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
+import {
+    NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex, settingAsideRuntime,
+} from './proof.mjs';
 import {gatherSolve} from './solve_corpus.mjs';
 import {writeSolve} from './solve_format.mjs';
 import {proveSolveData} from './solve_proof.mjs';
@@ -160,10 +162,11 @@ function proveFreshExport(root, scratch) {
         const {mode = name, isCompared} = jitless ?? {};
         const written = join(scratch, `jitless-${name}`);
         runNode(['--jitless', SCRIPT, mode, root, written]);
-        return compareTrees(join(first, dataDirectory), join(written, dataDirectory), NO_GOLDENS, isCompared).failures;
+        return compareTrees(join(first, dataDirectory), join(written, dataDirectory), {goldens: NO_GOLDENS, isCompared})
+            .failures;
     });
     assertNoFailures('determinism under --jitless', [
-        ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, NO_GOLDENS).failures,
+        ...compareTrees(join(first, NUMERIC_DIRECTORY), jitlessNumeric, {goldens: NO_GOLDENS}).failures,
         ...jitlessSets,
     ]);
     runNode([SCRIPT, 'prove', root, first]);
@@ -177,8 +180,9 @@ function replaceCorpus(fresh) {
     cpSync(fresh, CORPUS, {recursive: true});
 }
 
+/** The corpus compared with a fresh export of either platform, whose runtime lines alone may differ (SSC.D634). */
 function checkCorpus(fresh) {
-    const {failures, reports} = compareTrees(fresh, CORPUS);
+    const {failures, reports} = compareTrees(fresh, CORPUS, {comparable: settingAsideRuntime});
     for (const report of reports) console.log(`golden ${report}`);
     assertNoFailures('the comparison with tests/oracle', failures);
 }

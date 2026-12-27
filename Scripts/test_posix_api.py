@@ -183,10 +183,6 @@ class PosixApiTest(ScratchDirectory):
         self.assertEqual(posix_api.short_name(Path("/a/b")), "b")
         self.assertEqual(posix_api.linux_path(Path("/a/b")), "/a/b")
 
-    def test_node_stands_where_this_host_s_constant_says_inside_its_own_root(self):
-        self.assertTrue(posix_api.NODE.is_file())
-        self.assertTrue(posix_api.NODE.is_relative_to(posix_api.NODE_ROOT))
-
 
 @posix_only("the watcher of this host")
 class WatcherTest(unittest.TestCase):

@@ -24,9 +24,9 @@ WORKSPACE_SIX = {"linux_gcc", "linux_gcc_fma", "linux_gcc_exceptions_rtti", "lin
                  "linux_clang_sanitised"}
 # What each twin has alone, which is read only where that host is known: the other host's code never reaches it.
 WINDOWS_ALONE = {"KERNEL32", "NTDLL", "PROGRAM_FILES", "PROGRAM_FILES_X86", "SYSTEM32", "VISUAL_STUDIO_LLVM", "WINDOWS",
-                 "WINDOWS_LLVM", "WSL", "windows_llvm_tool", "windows_other_llvms"}
+                 "NODE", "NODE_ROOT", "WINDOWS_LLVM", "WSL", "windows_llvm_tool", "windows_other_llvms"}
 POSIX_ALONE = {"USR_ROOT", "share_lock"}
-ASKED_OF_BOTH = {"GIT", "GIT_ROOT", "LOCK_FOLDER", "LOCK_HELD_ERRORS", "NODE", "NODE_ROOT", "START_OPTIONS",
+ASKED_OF_BOTH = {"GIT", "GIT_ROOT", "LOCK_FOLDER", "LOCK_HELD_ERRORS", "START_OPTIONS",
                  "bare_environment", "creation_time", "free_lock", "job_object", "linux_path", "profile_directory",
                  "short_name", "start_in_job", "stop_job", "stop_on_interrupt", "take_lock"}
 

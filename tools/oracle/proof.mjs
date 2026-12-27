@@ -7,7 +7,7 @@ import {CASE_NAMING, caseId, casePath, gatherCases} from './corpus.mjs';
 import {DATA_DIRECTORIES, NUMERIC_DIRECTORY, dataPrefix} from './data_sets.mjs';
 import {doubleFromBits, sameDouble} from './double_bits.mjs';
 import {parseCase, parseIndex, parseNumbers, parseNumber, parseTrace} from './format_reader.mjs';
-import {isRefused} from './format_writer.mjs';
+import {RUNTIME_WORD, isRefused, provenanceLines} from './format_writer.mjs';
 import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {formatNumericIndex, numericPath, parseVectors} from './numeric_format.mjs';
 import {recordCase} from './solve_record.mjs';
@@ -99,17 +99,33 @@ function expectedBytes(directory, path, goldens) {
         : readFileSync(join(directory, path));
 }
 
+/** The first word of each provenance line, in the order they stand under an index's first line. */
+const PROVENANCE_WORDS = provenanceLines().map(line => line.split(' ', 1)[0]);
+const RUNTIME_LINE = 1 + PROVENANCE_WORDS.indexOf(RUNTIME_WORD);
+
+/**
+ * A file's bytes with the runtime line of its provenance set aside, the one line that names the platform: `check`
+ * compares an export of either platform with the corpus so (SSC.D634).
+ */
+export function settingAsideRuntime(bytes) {
+    const lines = bytes.toString('utf8').split('\n');
+    const holdsProvenance = PROVENANCE_WORDS.slice(0, RUNTIME_LINE)
+        .every((word, at) => lines[1 + at]?.startsWith(`${word} `));
+    return holdsProvenance ? Buffer.from(lines.toSpliced(RUNTIME_LINE, 1).join('\n')) : bytes;
+}
+
 /**
  * Compares `otherDirectory` with a fresh export, byte for byte and file for file, over the files that `isCompared`
- * takes of either. A golden's differing case file is reported and fails nothing (decision 47); a fresh export holds no
- * golden.
+ * takes of either, each read through `comparable`. A golden's differing case file is reported and fails nothing
+ * (decision 47); a fresh export holds no golden.
  */
-export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory),
-    isCompared = () => true) {
+export function compareTrees(freshDirectory, otherDirectory,
+    {goldens = readGoldens(otherDirectory), isCompared = () => true, comparable = bytes => bytes} = {}) {
     const fresh = new Set(filesUnder(freshDirectory).filter(isCompared));
     const other = new Set(filesUnder(otherDirectory).filter(isCompared));
     const differing = [...fresh].filter(path => other.has(path)
-        && !expectedBytes(freshDirectory, path, goldens).equals(readFileSync(join(otherDirectory, path))));
+        && !comparable(expectedBytes(freshDirectory, path, goldens))
+            .equals(comparable(readFileSync(join(otherDirectory, path)))));
     const differs = path => `differs: ${path}`;
     return {
         failures: [...fileSetFailures(fresh, other), ...differing.filter(path => !goldens.has(path)).map(differs)],
