@@ -972,6 +972,12 @@ it.
   work in `Saved/worktrees/node10-g0` and its working note, discarding nothing.** The work on disk: the public header
   and changelog edits, nine exporter files and a regenerated `tests/oracle/geometry/`. The second implementer checks the
   unit's two lists against that diff, finishes what is missing, confirms that only geometry data moved, and commits.
+- **701. The user, 2026-12-27: The user, 2026-12-27: the Godot and Bevy packages start now as yielding tracks
+  (SSC.D592), written and reviewed in parallel with node 10, each building only when the verifier is free between the
+  frontier's sweeps.** The user chose option 1 over waiting for node 10's stack. Each starts with its spec's Core slice
+  on its own branch from the arc's head: `feature/node16-godot-core` and `feature/node19-bevy-core`. An implementer that
+  finds its slice too large for one draft stops and proposes a split rather than guessing one. Godot's lock entry, which
+  re-provisions and so needs `verify all`, lands between sweeps.
 
 ## Findings
 
