@@ -555,6 +555,15 @@ it.
   - With SSC.D653 and SSC.D654, nothing of the user's intent is outstanding for nodes 16 and 19: each needs only its
     narrow spec, which for node 19 states the test of "simple and workable" and returns to the user (SSC.D621). Both
     remain yielding tracks (SSC.D592).
+- **657. The batch's one red is repaired on `feature/node8-h13` by a fresh implementer who decides it against upstream,
+  and the repair builds in the next batch rather than alone: H12, H13, the repair, H14, the parity speed unit and H15
+  merge up one stack and close on one sweep.**
+  - The implementer runs upstream's layer on the row's exact state, as H13's safety review ran the diamond, and fixes
+    whichever side is wrong. A wrong expectation is a repair that goes straight to the build; a wrong line of solver
+    code goes to both reviewers first.
+  - The stack: `feature/node8-h13` with the repair, merged into `feature/node8-h14`, then `feature/parity-speed`, then
+    H15 cut from its head. One verifier then runs `verify` on the top, and `verify all` only if a unit of it changes
+    what CLAUDE.md names (SSC.F204). The arc branch takes the stack only on that sweep's pass.
 
 ## Findings
 
@@ -603,3 +612,14 @@ it.
   - SSC.D641 and SSC.D643 over-asked: CLAUDE.md needs `verify all` only when a unit changes the guard, the environment
     check, a flag, a preset or a toolchain pin. A new source that does no floating-point arithmetic changes none of
     them, so `verify`, on three presets, would have closed the batch.
+- **F205. The H12 and H13 batch at fa11b16 has one red outside the manifest, the same on all six Linux presets, and is
+  otherwise as expected: H12's hand-built row `skeleton.solve_stages.layer.split_across_rings_joins_them` finds birth
+  16's clockwise parent 0 where it expects 7 (tests/solve_stages_layer_tests.cpp:622).** (the verifier's record at
+  fa11b16, Saved/worktrees/node8-h13/Saved/verify/node8-h12-h13/, checked by the lead, 2026-12-27)
+  - `check` PASS with 0 findings; every preset 12,136 passed with exactly the manifest's 59 known reds and that one red;
+    parity `850 equal 849 excused 1 awaiting 357` as the baseline; pictures PASS; `verify all` FAIL on that row alone.
+  - The 357 holed rows of `single_loop_invariants_*`, which H13 turned from refusals into real solves, all pass: no NaN,
+    no `-0`, no invariant broken.
+  - The row's expectations were worked by hand (SSC.D636), while H13's safety review ran upstream on the same diamond
+    through the driver and matched its child; so the row's expected parent is the first suspect, and the code the
+    second.
