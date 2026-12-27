@@ -699,6 +699,19 @@ it.
     and never a sibling's, as `interior_edges` only grows; the hot path pays one `size()` per step; the exemption is
     exactly SSC.D667's; amended proof 12 matches the code; all four cycle-1 answers hold.
   - After this revision H15 joins the stacked sweep.
+- **672. E1's first review cycle is accepted whole, 11 findings with style's one unconfirmed upheld, and goes to a fresh
+  reviser on `feature/node8-e1`, which now holds the reviewed runtime by merge.**
+  - Safety F1: holed proof 5 is amended, not the entries: an unreached block may also be `not_ported` where a node 8
+    decision rules its branch out, as decisions 2 and 8 do for `thirdFrontResolved`'s probe call and `describe`. Writing
+    rows for branches the port rules out would test nothing that exists.
+  - Safety F2: the moved-specimen test checks every moved vertex and the holes, so a wrong rotation term or unmoved
+    holes fail it.
+  - Style: the hole options built through `withHoles` and `holeOf`, one `casesOf` beside `caseOf`, one `named`, one
+    `reachedBy`, the corpus read once with its two readers as views of it (F7, keeping the separate holed reader proof
+    asks for), `gridCase`'s comment, and the gathering moved out of the data file as the single-loop split has it (F9,
+    upheld).
+  - The safety review confirmed every number digit for digit against the notes and upstream at the pin, the appended
+    index order, a deterministic gather, and that each cited stage row exercises its block.
 
 ## Findings
 
