@@ -24,6 +24,9 @@ vertex moved by the seed's jitter, solved with every option at its default. Thei
 | `complete 1` with `holed_unculled_self_loop` alone | C2 s4, C2′ s0, s5 and s7, E s5 |
 | `complete 1` with `causality_violation` alone | A′ s0 |
 
+The family case `holed_branches` `arc_of_two_wall_pairs`, specimen 2h-int-113 under `jitter1x` seed 0, is blocked by
+the holed guard with `holed_topology_violation` (measured on `linux_gcc` at 993bb46; SSC.D678).
+
 ## Correct result
 
 Each input completes with **no blocking diagnostic, no self-loop and no causality violation**, and its result is sound
@@ -46,3 +49,4 @@ Each row asserts soundness and is a known red, with no step row (holed proof dec
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s3`
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s5`
 - `skeleton.solve_sound_sweep_holed.corpus.sweep_holed_holed_holed_e_two_holes_jitter1x_s6`
+- `skeleton.solve_sound_holed_branches.family.holed_branches_arc_of_two_wall_pairs`
