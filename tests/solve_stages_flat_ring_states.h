@@ -83,6 +83,11 @@ make_newborn_reading(double time, skeleton_solver::detail::wavefront_ring const&
 // a {T1 | B}, m {T2 | T1} and b {B | T2}, of ids 5, 6 and 7, at the three positions.
 [[nodiscard]] skeleton_solver::detail::wavefront_ring
 add_base_members(skeleton_solver::detail::solver_state& state, std::array<skeleton_solver::vector2, 3> positions);
+// The base ring's members, 5 to 7, on y = 2, linked as one ring.
+void add_base_ring(skeleton_solver::detail::solver_state& state);
+// A walk standing at `corners`, every step on T1 as its clockwise parent, linked as one ring.
+void add_linked_corners(skeleton_solver::detail::solver_state& state,
+                        std::vector<skeleton_solver::vector2> const& corners);
 [[nodiscard]] flat_scene make_base_scene(std::array<skeleton_solver::vector2, 3> positions, double time,
                                          skeleton_solver::perceptual_floor_length floor);
 // The base ring: a at P (2, 2), m at M (5, 2) and b at Q (8, 2), at time 1 and the default floor.

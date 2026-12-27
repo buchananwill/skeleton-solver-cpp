@@ -11,6 +11,7 @@
 #include "layer_refusals.h"
 #include "layer_resolution.h"
 #include "ring_children.h"
+#include "several_rings.h"
 #include "skeleton_solver/element_ids.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -29,7 +30,8 @@ namespace skeleton_solver::detail
 climb_ladder_for_layer(solver_state& state, std::span<edge_id const> members, std::span<wavefront_ring const> rings);
 [[nodiscard]] std::optional<step_failure_kind> refuse_unsettled_layer(solver_state const& state,
                                                                       std::span<wavefront_ring const> rings,
-                                                                      layer_resolution const& resolved);
+                                                                      std::span<collision_event const> events,
+                                                                      layer_merges const& merges);
 
 step_result<std::vector<step_input>> handle_layer(solver_state& state, step_input const& input,
                                                   std::span<wavefront_ring const> rings)
@@ -62,13 +64,17 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     {
         return std::get<step_failure_kind>(resolved);
     }
-    std::optional<step_failure_kind> const refusal =
-        refuse_unsettled_layer(state, rings, std::get<layer_resolution>(resolved));
-    if (refusal.has_value())
-    {
-        return *refusal;
-    }
     auto const& [events, merges] = std::get<layer_resolution>(resolved);
+    // Asked on several rings alone, as upstream asks it: on one ring a pairwise split can still meet a third front, and
+    // refusing it there would change single-loop bits.
+    if (has_several_rings(rings))
+    {
+        std::optional<step_failure_kind> const refusal = refuse_unsettled_layer(state, rings, events, merges);
+        if (refusal.has_value())
+        {
+            return *refusal;
+        }
+    }
     step_result<layer_borne> const borne =
         merges.has_value() ? resolve_whole(state, layer, events, *merges) : resolve_pairwise(state, layer, events);
     if (std::holds_alternative<step_failure_kind>(borne))
@@ -80,7 +86,7 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     {
         return std::get<step_failure_kind>(births);
     }
-    if (rings.size() > 1)
+    if (has_several_rings(rings))
     {
         return close_rings_into_children(state, input, events, std::get<layer_births>(births));
     }
@@ -92,7 +98,7 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
 step_result<std::optional<collision_event>>
 climb_ladder_for_layer(solver_state& state, std::span<edge_id const> members, std::span<wavefront_ring const> rings)
 {
-    if (rings.size() > 1)
+    if (has_several_rings(rings))
     {
         return step_failure_kind::no_event_across_rings;
     }
@@ -114,18 +120,13 @@ climb_ladder_for_layer(solver_state& state, std::span<edge_id const> members, st
     return std::optional<collision_event>{};
 }
 
-// refuseUnsettledLayer: asked only on a step of several rings, as on one ring every merge lies on the ring and nothing
-// here can fire.
+// refuseUnsettledLayer
 std::optional<step_failure_kind> refuse_unsettled_layer(solver_state const& state,
                                                         std::span<wavefront_ring const> rings,
-                                                        layer_resolution const& resolved)
+                                                        std::span<collision_event const> events,
+                                                        layer_merges const& merges)
 {
-    if (rings.size() <= 1)
-    {
-        return std::nullopt;
-    }
-    return resolved.merges.has_value() ? find_whole_layer_refusal(*resolved.merges)
-                                       : find_pairwise_layer_refusal(state, rings, resolved.events);
+    return merges.has_value() ? find_whole_layer_refusal(*merges) : find_pairwise_layer_refusal(state, rings, events);
 }
 }
 

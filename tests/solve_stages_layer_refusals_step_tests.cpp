@@ -1,12 +1,10 @@
 #include "collision_event.h"
 #include "default_floor.h"
-#include "layer.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_flat_ring_states.h"
 #include "solve_stages_hand_events.h"
 #include "solve_stages_ladder_states.h"
-#include "solve_stages_layer_link_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
@@ -15,7 +13,6 @@
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
-#include "wavefront_links.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -26,6 +23,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -48,6 +46,8 @@ using skeleton_solver::detail::wavefront_ring;
 
 using layer_result = step_result<std::vector<step_input>>;
 
+inline constexpr std::string_view layer_refusal_step_prefix = "skeleton.solve_stages.layer_refusals.step.";
+
 // Events planted at the offset 0.5 on the holed boundary, whose own events all come at 1: the outer ring is 8 to 11 and
 // the hole's 12 to 15.
 struct unsettled_row
@@ -68,20 +68,17 @@ void check_components_refused_after_flat_rings_close();
 // Three members standing at their sources along wall 0, linked as one ring, and memoised to merge whole at one point at
 // the offset 1: the layer's one event, which closes the ring at a node of its own and bears nothing.
 [[nodiscard]] wavefront_ring add_collapsing_ring(solver_state& state);
-void add_linked_walk(solver_state& state, std::vector<vector2> const& corners);
 // Every pair of `members` that holds no planted event is memoised with none.
 void memoise_quiet_pairs(solver_state& state, std::vector<int> const& members);
-[[nodiscard]] layer_result handle_rings(solver_state& state, std::vector<int> const& members,
-                                        std::vector<ring_numbers> const& rings);
 void expect_collapsed(solver_state const& state, std::vector<int> const& ids, std::size_t node_count);
 
 void add_layer_refusal_step_rows()
 {
-    std::string const step = "skeleton.solve_stages.layer_refusals.step.";
-    add_test(step + "no_event_across_rings_climbs_no_ladder", check_no_event_across_rings_climbs_no_ladder);
+    std::string const prefix{layer_refusal_step_prefix};
+    add_test(prefix + "no_event_across_rings_climbs_no_ladder", check_no_event_across_rings_climbs_no_ladder);
     add_unsettled_rows();
-    add_test(step + "flat_ring_refused_after_the_layer_is_borne", check_flat_ring_refused_after_the_layer_is_borne);
-    add_test(step + "components_refused_after_flat_rings_close", check_components_refused_after_flat_rings_close);
+    add_test(prefix + "flat_ring_refused_after_the_layer_is_borne", check_flat_ring_refused_after_the_layer_is_borne);
+    add_test(prefix + "components_refused_after_flat_rings_close", check_components_refused_after_flat_rings_close);
 }
 
 void add_unsettled_rows()
@@ -111,7 +108,7 @@ void add_unsettled_rows()
     };
     for (unsettled_row const& row : rows)
     {
-        add_test("skeleton.solve_stages.layer_refusals.step." + row.name, [row] { check_unsettled_layer(row); });
+        add_test(std::string{layer_refusal_step_prefix} + row.name, [row] { check_unsettled_layer(row); });
     }
 }
 
@@ -128,14 +125,11 @@ void check_unsettled_layer(unsettled_row const& row)
         plant_split(state, split);
     }
     solver_state const before = state;
-    step_input const input = make_step_input({8, 9, 10, 11, 12, 13, 14, 15});
 
-    layer_result const result =
-        skeleton_solver::detail::handle_layer(state, input, skeleton_solver::detail::find_rings(state, input.members));
+    layer_result const result = handle_driver_rings(state, member_numbers{{8, 9, 10, 11, 12, 13, 14, 15}});
 
     expect_failure(result, row.expected);
-    expect_same_graph_and_acceptance(state, before);
-    EXPECT_EQ(state.diagnostics.size(), before.diagnostics.size());
+    expect_state_unchanged(state, before);
 }
 
 // Three bisectors from one corner meet no pair: on one ring the ladder closes them where they start
@@ -150,11 +144,11 @@ void check_no_event_across_rings_climbs_no_ladder()
          .turned = {}});
     solver_state const before = state;
 
-    layer_result const result = handle_rings(state, {4, 5, 6}, {ring_numbers{{4, 5}}, ring_numbers{{6}}});
+    layer_result const result =
+        handle_rings(state, member_numbers{{4, 5, 6}}, {ring_numbers{{4, 5}}, ring_numbers{{6}}});
 
     expect_failure(result, step_failure_kind::no_event_across_rings);
-    expect_same_graph_and_acceptance(state, before);
-    EXPECT_EQ(state.diagnostics.size(), before.diagnostics.size());
+    expect_state_unchanged(state, before);
 }
 
 // The base flat ring, 5 to 7, is older: its level members a and b were not born in this layer. The layer resolves and
@@ -162,15 +156,14 @@ void check_no_event_across_rings_climbs_no_ladder()
 void check_flat_ring_refused_after_the_layer_is_borne()
 {
     solver_state state = make_base_state(default_floor);
-    wavefront_ring const flat = add_base_members(state, {point(2, 2), point(5, 2), point(8, 2)});
-    link_ring(state, list_ids(flat.value));
+    add_base_ring(state);
     wavefront_ring const collapsing = add_collapsing_ring(state);
-    std::vector<int> const members{5, 6, 7, 8, 9, 10};
-    memoise_quiet_pairs(state, members);
+    member_numbers const members{{5, 6, 7, 8, 9, 10}};
+    memoise_quiet_pairs(state, members.value);
     std::size_t const node_count = state.graph.nodes.size();
 
     layer_result const result =
-        handle_rings(state, members, {ring_numbers{list_ids(flat.value)}, ring_numbers{list_ids(collapsing.value)}});
+        handle_rings(state, members, {ring_numbers{{5, 6, 7}}, ring_numbers{list_ids(collapsing.value)}});
 
     expect_failure(result, step_failure_kind::flat_level_not_newborn);
     expect_collapsed(state, {8, 9, 10}, node_count);
@@ -187,9 +180,9 @@ void check_components_refused_after_flat_rings_close()
     solver_state state = std::move(scene.state);
     link_ring(state, list_ids(scene.ring.value));
     wavefront_ring const collapsing = add_collapsing_ring(state);
-    add_linked_walk(state, {point(20, 20), point(24, 24), point(24, 20), point(20, 22)});
-    std::vector<int> const members{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
-    memoise_quiet_pairs(state, members);
+    add_linked_corners(state, {point(20, 20), point(24, 24), point(24, 20), point(20, 22)});
+    member_numbers const members{{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}};
+    memoise_quiet_pairs(state, members.value);
     std::size_t const node_count = state.graph.nodes.size();
 
     layer_result const result =
@@ -224,23 +217,12 @@ hand_split make_planted_split(int instigator, exterior_id wall, segment_from_id 
 wavefront_ring add_collapsing_ring(solver_state& state)
 {
     std::size_t const first = state.graph.edges.size();
-    add_linked_walk(state, {point(50, 50), point(50, 51), point(51, 50)});
+    add_linked_corners(state, {point(50, 50), point(50, 51), point(51, 50)});
     auto const id = [first](std::size_t offset) { return static_cast<int>(first + offset); };
     vector2 const closing = point(50.25, 50.25);
     plant_merge(state, {.distance{1}, .position = closing, .instigator{id(0)}, .target{id(1)}});
     plant_merge(state, {.distance{1}, .position = closing, .instigator{id(1)}, .target{id(2)}});
     return wavefront_ring{{edge_id{id(0)}, edge_id{id(1)}, edge_id{id(2)}}};
-}
-
-void add_linked_walk(solver_state& state, std::vector<vector2> const& corners)
-{
-    std::vector<walk_step> walk;
-    for (vector2 const corner : corners)
-    {
-        walk.push_back(walk_step{.at = corner, .clockwise = clockwise_parent_number{0}});
-    }
-    wavefront_ring const ring = add_walk(state, walk);
-    link_ring(state, list_ids(ring.value));
 }
 
 void memoise_quiet_pairs(solver_state& state, std::vector<int> const& members)
@@ -252,11 +234,6 @@ void memoise_quiet_pairs(solver_state& state, std::vector<int> const& members)
             state.memo.events.try_emplace(std::array<int, 2>{instigator, target});
         }
     }
-}
-
-layer_result handle_rings(solver_state& state, std::vector<int> const& members, std::vector<ring_numbers> const& rings)
-{
-    return skeleton_solver::detail::handle_layer(state, make_step_input(members), make_rings(rings));
 }
 
 // Each of `ids` ends at the one node the layer added, accepted and retired.

@@ -9,6 +9,7 @@
 #include "ring_components.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_layer_link_states.h"
+#include "solve_stages_link_states.h"
 #include "solver_state.h"
 #include "tolerances.h"
 #include "wavefront_link_types.h"
@@ -182,6 +183,22 @@ wavefront_ring add_base_members(solver_state& state, std::array<vector2, 3> posi
     return add_walk(state, {{.at = positions[0], .clockwise = clockwise_parent_number{base_t1}},
                             {.at = positions[1], .clockwise = clockwise_parent_number{base_t2}},
                             {.at = positions[2], .clockwise = clockwise_parent_number{base_b}}});
+}
+
+void add_base_ring(solver_state& state)
+{
+    wavefront_ring const ring = add_base_members(state, {point(2, 2), point(5, 2), point(8, 2)});
+    link_ring(state, list_ids(ring.value));
+}
+
+void add_linked_corners(solver_state& state, std::vector<vector2> const& corners)
+{
+    std::vector<walk_step> walk;
+    std::ranges::transform(corners, std::back_inserter(walk), [](vector2 corner) {
+        return walk_step{.at = corner, .clockwise = clockwise_parent_number{base_t1}};
+    });
+    wavefront_ring const ring = add_walk(state, walk);
+    link_ring(state, list_ids(ring.value));
 }
 
 flat_scene make_base_scene(std::array<vector2, 3> positions, double time, perceptual_floor_length floor)

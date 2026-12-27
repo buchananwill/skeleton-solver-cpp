@@ -1,7 +1,6 @@
 #include "bisection.h"
 #include "collision_event.h"
 #include "edge_queries.h"
-#include "layer.h"
 #include "solve_stages_birth_states.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
@@ -16,7 +15,6 @@
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
-#include "wavefront_links.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -79,6 +77,7 @@ void check_merge_of_one_unaccepted_arrival_bears_nothing();
 void check_empty_window_beside_events_climbs_no_ladder();
 void check_accepted_parent_birth_is_returned();
 void check_third_front_is_not_read_on_one_ring();
+void check_split_meeting_a_third_front_on_one_ring_is_resolved();
 void check_several_rings_without_a_final_event_fail();
 void check_split_across_rings_joins_them();
 void check_split_divides_a_ring_round_a_hole();
@@ -91,14 +90,11 @@ void check_layer_failure(layer_failure_row const& row);
 [[nodiscard]] solver_state make_completion_state();
 // The members are one ring in the order given, as the links of every state here have them.
 [[nodiscard]] layer_result handle_one_ring(solver_state& state, member_numbers const& members);
-// The members with their rings as the driver reads them from the links.
-[[nodiscard]] layer_result handle_driver_rings(solver_state& state, member_numbers const& members);
 void expect_children(layer_result const& result, id_lists const& expected);
 void expect_position(solver_state const& state, node_id at, vector2 expected);
 // Each member ends at `at` and is accepted, or where `at` is absent goes on unaccepted.
 void expect_member_ends(solver_state const& state, member_numbers const& members, std::optional<node_id> at);
 void expect_bisector(solver_state const& state, edge_id id, bisection expected);
-void expect_state_unchanged(solver_state const& state, solver_state const& before);
 
 void add_layer_rows()
 {
@@ -124,6 +120,8 @@ void add_layer_rows()
     add_test("skeleton.solve_stages.layer.accepted_parent_birth_is_returned", check_accepted_parent_birth_is_returned);
     add_test("skeleton.solve_stages.layer.third_front_is_not_read_on_one_ring",
              check_third_front_is_not_read_on_one_ring);
+    add_test("skeleton.solve_stages.layer.split_meeting_a_third_front_on_one_ring_is_resolved",
+             check_split_meeting_a_third_front_on_one_ring_is_resolved);
     add_test("skeleton.solve_stages.layer.several_rings_without_a_final_event_fail",
              check_several_rings_without_a_final_event_fail);
     add_test("skeleton.solve_stages.layer.split_across_rings_joins_them", check_split_across_rings_joins_them);
@@ -401,9 +399,8 @@ void check_accepted_parent_birth_is_returned()
     EXPECT_EQ(state.graph.edges.size(), 8U);
 }
 
-// A merge of 4 and 5 and a split by 4 of wall 2: their one gap, between the antiparallel walls 1 and 3, runs (1, 0) and
-// faces wall 2, so a third front read here would cut the wall with two births. On one ring none is read (SSC.D573):
-// the merge bears its gap's one bisector, and the split finds 4 accepted.
+// A merge of 4 and 5, whose one gap between the antiparallel walls 1 and 3 runs (1, 0) and faces wall 2, beside a split
+// by 4 of wall 2 reads no third front on one ring (SSC.D573), so the merge bears its gap's one bisector.
 void check_third_front_is_not_read_on_one_ring()
 {
     solver_state state = make_initialised_square_state();
@@ -427,6 +424,33 @@ void check_third_front_is_not_read_on_one_ring()
                      .source = node_id{4}});
 }
 
+// The layer of never_whole_is_resolved_pairwise with a split by 5 of wall 2 on the segment (6, 7), farthest along 5,
+// which the several-ring refusal would take as a split meeting a third front, as the first merge holding 5 holds
+// neither end: on one ring it is never asked, so the merge of 5 and 6 resolves, the merge of 4 and 5 and the split find
+// 5 accepted.
+void check_split_meeting_a_third_front_on_one_ring_is_resolved()
+{
+    solver_state state = make_initialised_square_state();
+    plant_merge(state, {.distance{0.5}, .position = point(0.75, 1.25), .instigator{4}, .target{5}});
+    plant_merge(state, {.distance{0.5}, .position = point(0.5, 1.5), .instigator{5}, .target{6}});
+    plant_split(state, {.event = {.distance{0.5},
+                                  .position = point(1.25, 0.75),
+                                  .instigator{5},
+                                  .target{2},
+                                  .type = collision_type::interior_against_exterior},
+                        .segment = make_square_segment(exterior_id{2}, segment_from_id{edge_id{6}},
+                                                       segment_to_id{edge_id{7}})});
+
+    layer_result const result = handle_one_ring(state, member_numbers{{4, 5, 6, 7}});
+
+    expect_children(result, {{4, 7, 8}});
+    ASSERT_EQ(state.graph.nodes.size(), 5U);
+    ASSERT_EQ(state.graph.edges.size(), 9U);
+    expect_position(state, node_id{4}, point(0.5, 1.5));
+    expect_member_ends(state, member_numbers{{5, 6}}, node_id{4});
+    expect_member_ends(state, member_numbers{{4, 7, 8}}, std::nullopt);
+}
+
 // The empty window beside an event, on two rings: the layer resolves nothing, and its children find no final event
 // (node 8 9), with nothing changed.
 void check_several_rings_without_a_final_event_fail()
@@ -435,8 +459,8 @@ void check_several_rings_without_a_final_event_fail()
     plant_merge(state, {.distance{positive_infinity}, .position = point(1, 1), .instigator{4}, .target{5}});
     solver_state const before = state;
 
-    layer_result const result = skeleton_solver::detail::handle_layer(
-        state, make_step_input({4, 5, 6}), make_rings({ring_numbers{{4, 5}}, ring_numbers{{6}}}));
+    layer_result const result =
+        handle_rings(state, member_numbers{{4, 5, 6}}, {ring_numbers{{4, 5}}, ring_numbers{{6}}});
 
     expect_failure(result, step_failure_kind::no_final_event);
     expect_state_unchanged(state, before);
@@ -568,15 +592,7 @@ solver_state make_completion_state()
 
 layer_result handle_one_ring(solver_state& state, member_numbers const& members)
 {
-    return skeleton_solver::detail::handle_layer(state, make_step_input(members.value),
-                                                 make_rings({ring_numbers{members.value}}));
-}
-
-layer_result handle_driver_rings(solver_state& state, member_numbers const& members)
-{
-    step_input const input = make_step_input(members.value);
-    return skeleton_solver::detail::handle_layer(state, input,
-                                                 skeleton_solver::detail::find_rings(state, input.members));
+    return handle_rings(state, members, {ring_numbers{members.value}});
 }
 
 void expect_children(layer_result const& result, id_lists const& expected)
@@ -607,11 +623,5 @@ void expect_bisector(solver_state const& state, edge_id id, bisection expected)
     EXPECT_EQ(born.clockwise_parent.value, expected.clockwise_parent.value) << "clockwise parent of " << id.value;
     EXPECT_EQ(born.widdershins_parent.value, expected.widdershins_parent.value) << "widdershins parent of " << id.value;
     EXPECT_EQ(skeleton_solver::detail::get_edge(state.graph, id).source, expected.source) << "source of " << id.value;
-}
-
-void expect_state_unchanged(solver_state const& state, solver_state const& before)
-{
-    expect_same_graph_and_acceptance(state, before);
-    EXPECT_EQ(state.diagnostics.size(), before.diagnostics.size());
 }
 }

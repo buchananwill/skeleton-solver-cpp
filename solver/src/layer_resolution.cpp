@@ -10,6 +10,7 @@
 #include "graph_edits.h"
 #include "layer_links.h"
 #include "merge_types.h"
+#include "several_rings.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/vector2.h"
 #include "solver_state.h"
@@ -60,7 +61,7 @@ step_result<layer_resolution> resolve_layer_events(solver_state const& state, st
         return std::get<step_failure_kind>(whole);
     }
     layer_merges merges = std::get<layer_merges>(std::move(whole));
-    bool const is_whole_across_rings = rings.size() > 1 && merges.has_value();
+    bool const is_whole_across_rings = has_several_rings(rings) && merges.has_value();
     if (is_whole_across_rings)
     {
         attach_third_fronts(state, *merges, events);
