@@ -968,6 +968,10 @@ it.
     (SSC.D694), the units doc drops G7's two unreachable rows (SSC.D691) and takes one wording of the raise correction
     where G6 and G8 both made it. `verify all`, as G4 to G8 change the environment check.
   - Receipt 1f86160fca45 for G6.
+- **700. G0's first implementer was interrupted before it committed or reported; a second continues from its uncommitted
+  work in `Saved/worktrees/node10-g0` and its working note, discarding nothing.** The work on disk: the public header
+  and changelog edits, nine exporter files and a regenerated `tests/oracle/geometry/`. The second implementer checks the
+  unit's two lists against that diff, finishes what is missing, confirms that only geometry data moved, and commits.
 
 ## Findings
 
