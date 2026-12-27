@@ -722,6 +722,17 @@ it.
     with no `awaiting`; a holed difference is a porting bug (proof 21). Parity skips `linux_clang_sanitised`. The
     manifest's known reds grow by H15's 43.
   - On the sweep's pass the stack merges into the arc; E1, E2 and H16 follow on top.
+- **674. E1's revision f5918e8 answers all 11 findings and closes its review; E2 and H16 are written now as one unit on
+  `feature/node8-e2-h16`, cut from the stack at a777aa1 with E1 merged, while the stack's sweep runs.**
+  - E1 needs no C++ build: its scratch re-export is byte-identical to the first, the proof covers 1,071 cases, and the
+    oracle's self-tests pass 196 of 196. Its `check` runs inside the next sweep.
+  - One unit, not two: E2's data registers the holed families' invariant, step and soundness rows in the manifest, and
+    H16 is those rows' expectations and reds; splitting them would give a unit whose build fails by design. E2 runs
+    `dev.py oracle export`, which replaces `tests/oracle`; the export must equal E1's scratch export, as SSC.D669's
+    data.
+  - Writing it on an unswept stack risks a rebase if the sweep finds a solver defect. E2 and H16 change no solver file,
+    so that rebase would be a merge.
+  - Known from E1: `NODE_OPTIONS` must be unset for a hand-run `main.mjs`; `dev.py oracle` handles its own environment.
 
 ## Findings
 
