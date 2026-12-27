@@ -431,6 +431,21 @@ it.
   and `parity_verdict.h`, the deletion of `ISSUE-holed-guard-order-unshown.md` with its references, and the fake parity
   line at `Scripts/test_builds.py:105`, which the tooling only passes through. CLAUDE.md's "counts the holed cases as
   awaiting node 8" is the user's, drafted by the lead when H14 lands.
+- **645. The user, 2026-12-27: The user, 2026-12-27: node 10's corner correction moves to Parcels (node 15), and node
+  15's slicing is an original design starting from the user's low-pass framing, not a port of upstream's `sliceStrip`.**
+  The user's words: "Yes move corner correction and update node 10 and 15 as suggested."
+  - Node 10 keeps strips as skeleton faces clipped at a depth and a neutral grouping predicate, which node 11's merge
+    groups use. It no longer ports offsets-faces 38 to 41, `corner_transfer`, `apply_corner_correction` or the corner
+    policy of `strip_options`. Node 11 is unaffected: upstream's recursion passes no corner policy
+    (recursive-subdivision 404's list).
+  - Node 10's parity covers what it ships. Upstream's corner correction is not ported, and no register row is needed for
+    what the library does not offer before Parcels.
+  - The reasons: a street-length rule is land-use policy, which scope already places in Parcels so that a host not
+    wanting it does not link it; and it drops the paper's β-strip rule from Geometry, which SSC.D639 no longer requires
+    but which the user prefers.
+  - Node 15's spec starts from the user's design: cuts placed along the frontage by arc length at target widths, run
+    along a low-pass filtered frontage normal, the filter's window setting how far frontage wobble reaches the back.
+    Scope 51 already holds Parcels to no upstream bits. Corner handling, if any, is that spec's.
 
 ## Findings
 
