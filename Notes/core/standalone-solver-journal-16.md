@@ -988,6 +988,17 @@ it.
     as decision 43 forbids an agent calling `cargo` itself.
   - `bevy`'s blank-project stage arrives with B3; until then B2's `bevy` has no such stage rather than ending
     `INCOMPLETE`.
+- **703. Node 16's Core slice splits into four units as its implementer proposed: N1 the outcome bits and native side
+  (hex bytes in `list_outcome_bits`, `skeleton_solver_package_bits`, the refusal inputs), N2 the lock and provisioning
+  (the `gomodule` kind and godot-cpp's lock line), N3 the extension and its build, N4 `dev.py godot check`. N1 is
+  written now.**
+  - N2 re-provisions every operation and asks `verify all`, so it lands as its own commit between the frontier's sweeps,
+    when the lead schedules it (decision 46). N3 may be written before N2 lands; it builds after.
+  - N1 touches `list_outcome_bits`, a frontier test helper, whose only caller compares two in-memory lists, so no golden
+    moves; it builds in the existing presets.
+  - Its questions: the implementer may fetch godot-cpp's archive from the Go proxy and run `/opt/godot`'s API dump into
+    scratch, with the XDG directories redirected, to copy the notices verbatim; and the API dump is `godot check`'s,
+    into `build/<preset>/godot_api/` before configuring, not CMake's at configure time.
 
 ## Findings
 
