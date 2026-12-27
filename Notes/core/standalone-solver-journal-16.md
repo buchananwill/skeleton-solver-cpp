@@ -294,6 +294,9 @@ it.
     `atan2` notice, and the register's and recursion's wording of SSC.D588, which follows SSC.D611.
 32. Session 8's lint candidates (SSC.D173) left the lists with no ruling and are optional.
 33. Retire the ten spent worktrees only after their `Saved/` is copied out (SSC.D265).
+34. **Scope's public roster lists `ambivalent_winding_order` (SSC.D583) without marking it unbuilt**, though the
+    self-contact check's unit, which delivers it, is not yet written and `input_refusal.h` lacks it; its neighbour
+    `other` (SSC.D611) is marked. Found by the Godot spec writer, 2026-12-27. Mark it unbuilt in the next notes pass.
 
 ## Decisions
 
@@ -600,6 +603,19 @@ it.
     (style's unconfirmed finding, upheld).
   - The safety review confirms the implementer's claim: each solve on a worker checks the floating-point environment on
     that thread first, and nothing outside a solve depends on it.
+- **661. H15's 29 failing step rows are ruled (a): W3's clause that every live bisector stands in some step input is not
+  checked at the boundary that follows a named refusal, and every other check of W1 to W4 still is; proof 12 is amended
+  to say so.**
+  - The 29 are exactly the cells upstream refuses by name, with bits equal to the record and the trace at every step.
+    Their one failure is W3 at the last boundary, right after the refused step, which drops its input by design (node 8
+    6: a refusal pushes nothing). Upstream runs `checkWavefront` only on fixtures that complete.
+  - Proof 10 counts these cells as green step rows and proof 12 asks W1 to W4 at every boundary, which a named refusal
+    cannot meet both ways. W3 states an invariant of a running solve, and after a refusal there is no next step to hold
+    the bisectors. So the exemption is that boundary's alone, and only after a refusal of a named kind, never after a
+    `step_failure` the solver did not name.
+  - Not (b): dropping these cells' step rows would lose the bit comparison of every step before the refusal, which is
+    the row's point.
+  - It is not a porting bug and needs no note: the bits agree with upstream.
 
 ## Findings
 
