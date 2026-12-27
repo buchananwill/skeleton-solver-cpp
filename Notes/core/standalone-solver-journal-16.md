@@ -654,6 +654,16 @@ it.
     output bit changes.
   - It lifts H15's "no solver file changes" for that alone, and the revision goes to both reviewers, who check the bits
     are untouched.
+- **667. SSC.D664's exemption also covers the bisectors a refused step bore before it refused: a failure's source names
+  the failing input's members and every interior edge its step added before failing, and W3's coverage clause exempts
+  both, from the refusal on.** H15's reviser measured, at 40ae4cb, that the 29 refused cells' steps bear bisectors and
+  then refuse (e16 to e21 in `a_the_concentric_square_jitter1x_s0`), which upstream does too, as their bits match.
+  - Those births stand where SSC.D661's reason puts the refused input's members: live, and held by no input now or
+    later. Limiting the exemption to members would turn 29 rows red that proof 10 counts green and whose bits are
+    upstream's.
+  - It stays exact and private: `take_step` notes the interior edge count before dispatch, and the failure's source
+    takes the ids added from there. Any other input's lost bisector is still reported, and the row showing so stands.
+  - Not: marking the 29 red, which would call upstream's behaviour a defect with no evidence of one.
 
 ## Findings
 
