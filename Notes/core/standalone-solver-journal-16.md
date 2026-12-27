@@ -389,6 +389,17 @@ it.
     of any patent it found. MIT grants no patent licence, so downstream users weigh their own exposure.
   - SSC.F201's map of what the paper's method reaches stands as a fact about the code, not as a hazard. If the library
     ships commercially where it matters, the question goes to a patent attorney, not a search by the user.
+- **640. H13's draft, 7cb65f3 on `feature/node8-h13`, goes to review with its readings upheld, and its revision also
+  removes the changelog's "Holes are not yet solved" entry.** Unbuilt; receipt 1f86160fca45 matches.
+  - `has_ring_under_three` stands: it reads ring sizes, not the ring count that SSC.D638's shared predicate names.
+  - Its edits outside the roster stand, each forced by the driver's change: the spent waiver in
+    `Scripts/lint_waivers.py`, and H11's guard row moved onto scan 2072, since the holed square now solves soundly.
+  - The scan 2072 row asserts kinds and upstream's edge ends, as C++ findings carry a fixed sentence; the pun-check file
+    checks the new path's three calls.
+  - The API entry "a holed input's result is incomplete" becomes false here, so it goes in H13's revision (journal 15's
+    §5 item 24). README's status keeps "Holes are not yet solved" until node 8 closes.
+  - The 357 holed invariants rows now run real solves; their outcome is H13's build risk, and no red is guessed for
+    them.
 
 ## Findings
 
