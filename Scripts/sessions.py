@@ -63,6 +63,10 @@ def is_arm64(session: Session) -> bool:
     return "arm64" in session.preset.split("_")
 
 
+def is_sanitised(session: Session) -> bool:
+    return "sanitised" in session.preset.split("_")
+
+
 def pinned_llvm_root(session: Session) -> str:
     """The pinned LLVM of the session's host, as CMake and clang spell a path."""
     return hosts.LINUX_SIDE.root if is_linux(session) else hosts.host_api.WINDOWS_LLVM.as_posix()

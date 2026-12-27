@@ -25,8 +25,8 @@ import programs
 import toolchains
 from lint_waivers import WAIVERS
 from programs import Refusal
-from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, last_lines,
-                      pinned_llvm_root, run_linux, run_stage, tail_of, window_variables)
+from sessions import (STAGE_SECONDS, BuildFailure, Done, Session, is_arm64, is_clang, is_linux, is_sanitised,
+                      last_lines, pinned_llvm_root, run_linux, run_stage, tail_of, window_variables)
 from toolchains import Toolchain
 from verdicts import Verdict, worst
 
@@ -244,14 +244,22 @@ def parity_problems(session: Session) -> list[str]:
     return [f"the parity check exited with {done.returncode}", *last_lines(done.stderr)]
 
 
+def checks_parity(session: Session) -> bool:
+    """Whether an unfiltered run of the preset checks parity: not a sanitised one, whose suites still catch undefined
+    behaviour while the plain presets compare the bits with upstream (SSC.D651)."""
+    return not is_sanitised(session)
+
+
 def unfiltered_problems(session: Session) -> list[str]:
-    """What an unfiltered run proves beyond the suites: the smoke, the picture check, then parity with upstream."""
-    return [*smoke_problems(session), *picture_problems(session), *parity_problems(session)]
+    """What an unfiltered run proves beyond the suites: the smoke, the picture check, then parity with upstream where
+    the preset checks it."""
+    smoke_and_pictures = [*smoke_problems(session), *picture_problems(session)]
+    return [*smoke_and_pictures, *(parity_problems(session) if checks_parity(session) else [])]
 
 
 def test(session: Session) -> str:
-    """The preset's tests, judged as foundation decisions 29, 30 and 41 say, and unfiltered its smoke, pictures and
-    parity check; the figure is the count and the reds."""
+    """The preset's tests, judged as foundation decisions 29, 30 and 41 say, and unfiltered its smoke, pictures and,
+    where it checks parity, the parity check; the figure is the count and the reds."""
     filter_ = session.test_filter
     if filter_ is not None:
         judging.require_filter(filter_)
