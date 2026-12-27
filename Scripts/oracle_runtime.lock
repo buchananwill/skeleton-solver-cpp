@@ -1,10 +1,12 @@
 # The oracle's runtime on the Linux workspace (SSC.D528, SSC.D633): `python Scripts/dev.py provision` builds it beside
 # the toolchain under a stamp of its own, and resolves nothing.
-# A package line is: npm, the folder it unpacks to, the archive's SHA-256, the npm registry's integrity, URL.
-# A file line is: file, SHA-256, its path in the runtime, checked once every package is unpacked.
+# A package line is: npm, the folder it unpacks to, the archive's SHA-256, URL. The npm registry's SHA-512
+# integrity of each is on record in SSC.F200 (SSC.D650).
+# A file line is: file, SHA-256, its path in the runtime, checked once every package is unpacked; `dev.py oracle`
+# checks node/bin/node again before each run.
 # Node 24.6.0 is npm's repack of the nodejs.org release for Linux x64 (SSC.F200); TypeScript's lib/typescript.js is
 # held to the hash that COMPILER pins in tools/oracle/pins.mjs.
-npm node de075dd8665a3cb2565fbd6cb8cdbe42d8402fbe1cdbbd128351e4254a3dc869 sha512-yeWAXhUE8+/blmuoPRYXP022qkWqGQcAspe9tXUhAFJL2JzF7E6XQqHQbAwmuoZ22W9UpYnkTVaY6ECuJFuS9A== https://registry.npmjs.org/node-linux-x64/-/node-linux-x64-24.6.0.tgz
-npm typescript 10e108c9cf7d5f2879053dff18515fb405abf2ccef63eaaf017d9c571687a1d3 sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw== https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz
+npm node de075dd8665a3cb2565fbd6cb8cdbe42d8402fbe1cdbbd128351e4254a3dc869 https://registry.npmjs.org/node-linux-x64/-/node-linux-x64-24.6.0.tgz
+npm typescript 10e108c9cf7d5f2879053dff18515fb405abf2ccef63eaaf017d9c571687a1d3 https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz
 file e943ee9282bef08233665cb71cc57a9f5794bbe70a4822b38e60e394c15979e2 node/bin/node
 file 3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675 typescript/lib/typescript.js

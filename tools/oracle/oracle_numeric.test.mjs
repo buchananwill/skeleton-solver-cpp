@@ -136,7 +136,7 @@ describe('the numeric vectors', () => {
     });
 
     it('compares equal as a tree with its own copy', () => {
-        assert.deepEqual(compareTrees(written, planted(() => {}), NO_GOLDENS), {failures: [], reports: []});
+        assert.deepEqual(compareTrees(written, planted(() => {}), {goldens: NO_GOLDENS}), {failures: [], reports: []});
     });
 
     const SAMPLE = formatVectors({

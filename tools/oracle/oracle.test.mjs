@@ -617,7 +617,8 @@ describe('the record and the proofs of an export', () => {
     });
 
     const otherPlatform = text => text.replace(/^(runtime node \S+ v8 \S+ )\S+( \S+)$/m, '$1elsewhere$2');
-    const compareSettingAside = copy => compareTrees(subset, copy, NO_GOLDENS, () => true, settingAsideRuntime);
+    const compareSettingAside = (fresh, copy) =>
+        compareTrees(fresh, copy, {goldens: NO_GOLDENS, comparable: settingAsideRuntime});
 
     it('names the live platform in the runtime line', () => {
         const [, second, runtime] = readFileSync(join(subset, 'index.txt'), 'utf8').split('\n');
@@ -627,16 +628,15 @@ describe('the record and the proofs of an export', () => {
 
     it('sets aside the runtime line alone when asked, and compares it otherwise', () => {
         const copy = plantedFile('index.txt', otherPlatform);
-        assert.deepEqual(compareSettingAside(copy), {failures: [], reports: []});
+        assert.deepEqual(compareSettingAside(subset, copy), {failures: [], reports: []});
         assert.deepEqual(compareTrees(subset, copy).failures, ['differs: index.txt']);
         rewrite(copy, 'index.txt', text => text.replace(/^compiler typescript \S+/m, 'compiler typescript 0.0.0'));
-        assert.deepEqual(compareSettingAside(copy).failures, ['differs: index.txt']);
+        assert.deepEqual(compareSettingAside(subset, copy).failures, ['differs: index.txt']);
     });
 
     it('sets aside no runtime line but the provenance\'s', () => {
         const copy = plantedFile(SQUARE_CASE, text => `${text}runtime node b\n`);
         const beside = plantedFile(SQUARE_CASE, text => `${text}runtime node c\n`);
-        assert.deepEqual(compareTrees(copy, beside, NO_GOLDENS, () => true, settingAsideRuntime).failures,
-            [`differs: ${SQUARE_CASE}`]);
+        assert.deepEqual(compareSettingAside(copy, beside).failures, [`differs: ${SQUARE_CASE}`]);
     });
 });

@@ -46,7 +46,8 @@ WINDOWS_ROSTER = Roster(
     closing=("windows_clang_sanitised", "windows_msvc", "linux_gcc_fma"),
     reference="windows_msvc",
     viewer="windows_viewer",
-    refused_operations={"provision": "provision builds the Linux workspace's toolchain, and runs on that host alone"},
+    refused_operations={"provision": "provision builds the Linux workspace's toolchain and the oracle's runtime, and "
+                                     "runs on that host alone"},
     substitutes_window_pins=False,
     window_variables=(),
     configuration_roots=(),
@@ -166,7 +167,6 @@ if IS_WINDOWS:
     LINUX_SIDE = WSL_SIDE
     LINT = WINDOWS_LINT
     TOOLCHAIN_RESOLVER = "toolchain_windows"
-    ORACLE_RUNTIME_ROOT: Path | None = None  # the host installs Node, and upstream its TypeScript
 else:
     import posix_api as host_api
 

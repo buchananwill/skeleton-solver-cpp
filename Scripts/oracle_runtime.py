@@ -10,8 +10,6 @@ installs its own, and writes nothing into the checkout.
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import re
 import shutil
 from collections.abc import Sequence
@@ -27,20 +25,18 @@ from provision import Download
 from toolchains import REPOSITORY
 
 LOCK = Path(__file__).resolve().with_name("oracle_runtime.lock")
-NODE = Path("node") / "bin" / "node"
+NODE = PurePosixPath("node") / "bin" / "node"
 TYPESCRIPT = Path("typescript")
 NPM_TOP = "package"  # the one folder an npm package's archive holds
-INTEGRITY_PREFIX = "sha512-"
 PINS = REPOSITORY / "tools" / "oracle" / "pins.mjs"
+UPSTREAM_CHECKOUT = REPOSITORY / "tools" / "oracle" / "upstream_checkout.mjs"
 UPSTREAM_TREE = REPOSITORY / "build" / "oracle-upstream"
 COMPILER_PACKAGE = Path("packages") / "core" / "node_modules" / "typescript"  # where upstream installs its TypeScript
-DEFAULT_UPSTREAM = REPOSITORY.parent / "procedural-geometry-ideas"  # the exporter's own default
 
 
 class Package(NamedTuple):
     folder: str  # what it unpacks to in the runtime
     download: Download
-    integrity: str  # the npm registry's
 
 
 class CheckedFile(NamedTuple):
@@ -53,25 +49,21 @@ class RuntimeLock(NamedTuple):
     files: tuple[CheckedFile, ...]
 
 
-def is_sha256(word: str) -> bool:
-    return re.fullmatch(r"[0-9a-f]{64}", word) is not None
-
-
 def is_plain_path(path: PurePosixPath) -> bool:
     return not path.is_absolute() and ".." not in path.parts and path.parts != ()
 
 
 def package_of(words: Sequence[str]) -> Package | None:
-    if len(words) != 5 or not is_sha256(words[2]) or not words[3].startswith(INTEGRITY_PREFIX):
+    if len(words) != 4 or not provision.is_sha256(words[2]):
         return None
     folder = PurePosixPath(words[1])
     if not is_plain_path(folder) or len(folder.parts) != 1:
         return None
-    return Package(folder=words[1], download=Download("npm", words[2], words[4]), integrity=words[3])
+    return Package(folder=words[1], download=Download("npm", words[2], words[3]))
 
 
 def checked_file_of(words: Sequence[str]) -> CheckedFile | None:
-    if len(words) != 3 or not is_sha256(words[1]) or not is_plain_path(PurePosixPath(words[2])):
+    if len(words) != 3 or not provision.is_sha256(words[1]) or not is_plain_path(PurePosixPath(words[2])):
         return None
     return CheckedFile(digest=words[1], path=PurePosixPath(words[2]))
 
@@ -84,53 +76,46 @@ def read_lock(lock: Path) -> RuntimeLock:
         if not line or line.startswith("#"):
             continue
         words = line.split()
-        read = {"npm": package_of, "file": checked_file_of}.get(words[0], lambda _words: None)(words)
-        if read is None:
+        if words[:1] == ["npm"] and (package := package_of(words)) is not None:
+            packages.append(package)
+        elif words[:1] == ["file"] and (file := checked_file_of(words)) is not None:
+            files.append(file)
+        else:
             raise Refusal(f"{lock.name} has a line that is neither a package nor a checked file: {line}")
-        (packages if isinstance(read, Package) else files).append(read)
     if not packages or not files:
         raise Refusal(f"{lock.name} names no {'package' if not packages else 'checked file'}")
     return RuntimeLock(packages=tuple(packages), files=tuple(files))
 
 
-def require_integrity(package: Package, path: Path) -> None:
-    written = INTEGRITY_PREFIX + base64.b64encode(hashlib.sha512(path.read_bytes()).digest()).decode("ascii")
-    if written != package.integrity:
-        raise Refusal(f"{package.download.url} has the integrity {written}, and the lock says {package.integrity}")
-
-
-def require_digest(path: Path, digest: str) -> None:
+def require_checked(root: Path, file: CheckedFile) -> None:
+    path = root / file.path
     if not path.is_file():
-        raise Refusal(f"the runtime holds no {path}")
-    written = hashlib.sha256(path.read_bytes()).hexdigest()
-    if written != digest:
-        raise Refusal(f"{path} hashes as {written}, and the lock says {digest}")
+        raise Refusal(f"the runtime holds no {file.path}")
+    provision.require_digest(str(path), toolchain_provisioned.file_digest(path), file.digest)
 
 
-def install(runtime: RuntimeLock, paths: Sequence[Path], work: Path, root: Path) -> None:
+def install(packages: Sequence[tuple[Package, Path]], files: Sequence[CheckedFile], work: Path, root: Path) -> None:
     """Each package's one folder at its name in `root`, then every checked file held to its hash."""
     root.mkdir()
-    for package, path in zip(runtime.packages, paths, strict=True):
-        require_integrity(package, path)
+    for package, path in packages:
         unpacked = work / f"unpacked-{package.folder}"
         provision.unpack_archive(path, unpacked)
         if not (unpacked / NPM_TOP).is_dir():
             raise Refusal(f"{path.name} holds no {NPM_TOP} folder")
         (unpacked / NPM_TOP).rename(root / package.folder)
-    for file in runtime.files:
-        require_digest(root / file.path, file.digest)
+    for file in files:
+        require_checked(root, file)
 
 
 def provision_runtime(root: Path, lock: Path = LOCK) -> None:
     """Confirm the oracle's runtime at `root`, or build it."""
     runtime = read_lock(lock)
-    provision.provide(root, lock, "oracle runtime", [package.download for package in runtime.packages],
-                      lambda paths, work, target: install(runtime, paths, work, target))
+    provision.provide(root, lock, "oracle runtime", [(package, package.download) for package in runtime.packages],
+                      lambda packages, work, target: install(packages, runtime.files, work, target))
 
 
 def run() -> None:
-    if hosts.ORACLE_RUNTIME_ROOT is not None:
-        provision_runtime(hosts.ORACLE_RUNTIME_ROOT)
+    provision_runtime(hosts.ORACLE_RUNTIME_ROOT)
 
 
 def pinned(name: str, pins: Path = PINS) -> str:
@@ -141,9 +126,29 @@ def pinned(name: str, pins: Path = PINS) -> str:
     return found[1]
 
 
-def provisioned_node(root: Path) -> Path:
-    """Node, held for this process and refused unless its stamp matches the lock."""
-    toolchain_provisioned.use_current(root, LOCK)
+def default_upstream(checkout: Path = UPSTREAM_CHECKOUT) -> Path:
+    """The sibling directory the exporter reads when it is given no upstream root (oracle decision 38), as
+    `upstream_checkout.mjs` names it."""
+    text = checkout.read_text(encoding="utf-8")
+    found = re.search(r"^export const DEFAULT_UPSTREAM = resolve\(REPOSITORY, '\.\.', '([^'/\\]+)'\);$", text,
+                      re.MULTILINE)
+    if found is None:
+        raise Refusal(f"{checkout.name} exports no DEFAULT_UPSTREAM beside the repository")
+    return REPOSITORY.parent / found[1]
+
+
+def node_entry(lock: Path) -> CheckedFile:
+    for file in read_lock(lock).files:
+        if file.path == NODE:
+            return file
+    raise Refusal(f"{lock.name} checks no {NODE}")
+
+
+def provisioned_node(root: Path, lock: Path) -> Path:
+    """Node, held for this process and refused unless its stamp matches the lock and its bytes the lock's hash: the
+    repack is vouched for by that hash alone (SSC.F200, SSC.D650)."""
+    toolchain_provisioned.use_current(root, lock)
+    require_checked(root, node_entry(lock))
     return programs.require_tool(root / NODE, [root])
 
 
@@ -159,10 +164,11 @@ def upstream_tree(upstream: Path, commit: str, runtime: Path, tree: Path = UPSTR
 
 
 def prepare(roots: Sequence[str]) -> tuple[Path, list[str]]:
-    """The Node the exporter runs by, and the upstream roots it is given."""
-    runtime = hosts.ORACLE_RUNTIME_ROOT
-    if runtime is None:
+    """The Node the exporter runs by, and the upstream roots it is given: on Windows the host's Node and the roots as
+    given, and on the Linux workspace the provisioned Node and a clone of the checkout at the pin."""
+    if hosts.IS_WINDOWS:
         return programs.require_tool(hosts.host_api.NODE, [hosts.host_api.NODE_ROOT]), list(roots)
-    node = provisioned_node(runtime)
-    upstream = Path(roots[0]) if roots else DEFAULT_UPSTREAM
+    runtime = hosts.ORACLE_RUNTIME_ROOT
+    node = provisioned_node(runtime, LOCK)
+    upstream = Path(roots[0]) if roots else default_upstream()
     return node, [str(upstream_tree(upstream, pinned("UPSTREAM_COMMIT"), runtime))]
