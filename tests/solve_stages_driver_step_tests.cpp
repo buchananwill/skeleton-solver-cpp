@@ -91,8 +91,7 @@ solver_state make_unclosed_pair_state()
 void check_several_rings_are_refused_with_nothing_else_changed()
 {
     solver_state state = make_linked_holed_state();
-    link_ring(state, {12, 13});
-    link_ring(state, {14, 15});
+    link_rings(state, make_hole_of_two_rings());
     solver_state const before = state;
     std::vector<step_input> const inputs{make_step_input({8, 9, 10, 11, 12, 13, 14, 15})};
     step_output const output = skeleton_solver::detail::advance_steps(state, inputs);

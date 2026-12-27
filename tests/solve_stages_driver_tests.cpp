@@ -3,7 +3,6 @@
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_driver_states.h"
-#include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
 #include "solve_stages_rows.h"
 #include "solver_state.h"
@@ -93,7 +92,7 @@ std::vector<drive_row> make_drive_rows()
     seen_boundary const cut_after_one{
         .inputs = {}, .failures = {step_failure_kind::step_limit_reached}, .accepted_walls = wall_numbers{{0, 2}}};
     // The hole's bisectors relinked as two rings of two, so that the first step holds a ring under three.
-    std::vector<ring_numbers> const hole_of_two_rings{ring_numbers{{12, 13}}, ring_numbers{{14, 15}}};
+    std::vector<ring_numbers> const hole_of_two_rings = make_hole_of_two_rings();
     seen_boundary const two_rings_born{
         .inputs = input_numbers{{{8, 9, 10, 11, 12, 13, 14, 15}}}, .failures = {}, .accepted_walls = {}};
     return {{.name = "rectangle_takes_a_layer_and_then_a_pair",
@@ -202,10 +201,7 @@ void check_drive_row(drive_row const& row)
     {
         accept_hand_edge(state, id);
     }
-    for (ring_numbers const& ring : row.relinked_by_hand)
-    {
-        link_ring(state, ring.value);
-    }
+    link_rings(state, row.relinked_by_hand);
     driven_solve const driven = drive_and_record(state, row.limit);
     expect_boundaries(driven.boundaries, row.boundaries);
     std::vector<step_failure_kind> const expected_failures = join_failures(row.boundaries);

@@ -48,13 +48,12 @@ This directory is vendored by copying it alone, and this file says what each ver
   (`compute_strip_area`, `compute_ring_area` and `compute_boundary_scale`, with `strip_area`, `ring_area` and
   `boundary_scale`) under `skeleton_solver/`.
 - Added the public headers `skeleton_solver/solve_skeleton.h` and `skeleton_solver/solve_skeleton_stepped.h`, which
-  declare `solve_skeleton` and `solve_skeleton_stepped`, the first solves. Holes are not yet solved: a holed input's
-  result is incomplete.
+  declare `solve_skeleton` and `solve_skeleton_stepped`, the first solves.
 
 ### Output changes
 
 - A holed input whose first step of several rings was refused as `multi_ring_step_refused` is now solved as the
-  TypeScript solver solves it: only a step of several rings that holds a ring of fewer than three bisectors is refused
+  TypeScript solver solves it: a step of several rings that holds a ring of fewer than three bisectors is refused
   (holed solver decisions 4 and 48, approved under SSC.D328).
 
 ### Upgrade steps

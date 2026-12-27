@@ -470,8 +470,7 @@ void check_several_rings_without_a_final_event_fail()
 // births join the rings into one, the outer ring's clockwise walk with the hole's diamond inside it at the split node.
 void check_split_across_rings_joins_them()
 {
-    solver_state state = make_initialised_state(make_holed_quad_boundary(
-        {point(0, 0), point(0, 10), point(10, 10), point(10, 0), point(3, 4), point(4, 5), point(3, 6), point(2, 5)}));
+    solver_state state = make_initialised_state(make_diamond_hole_boundary());
 
     layer_result const result = handle_driver_rings(state, member_numbers{{8, 9, 10, 11, 12, 13, 14, 15}});
 

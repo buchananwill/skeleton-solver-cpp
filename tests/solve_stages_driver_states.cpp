@@ -4,6 +4,8 @@
 #include "collision_event.h"
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
+#include "solve_stages_link_states.h"
+#include "solve_stages_merge_states.h"
 #include "solver_state.h"
 #include "step_input.h"
 #include "wavefront_member.h"
@@ -37,6 +39,25 @@ prepared_boundary make_notched_boundary()
 {
     return make_boundary({point(0, 0), point(0, 4), point(3, 4), point(4, 1), point(5, 4), point(8, 4), point(8, 0)},
                          {loop{.start = exterior_id{0}, .count = 7}});
+}
+
+prepared_boundary make_diamond_hole_boundary()
+{
+    return make_holed_quad_boundary(
+        {point(0, 0), point(0, 10), point(10, 10), point(10, 0), point(3, 4), point(4, 5), point(3, 6), point(2, 5)});
+}
+
+std::vector<ring_numbers> make_hole_of_two_rings()
+{
+    return {ring_numbers{{12, 13}}, ring_numbers{{14, 15}}};
+}
+
+void link_rings(solver_state& state, std::vector<ring_numbers> const& rings)
+{
+    for (ring_numbers const& ring : rings)
+    {
+        link_ring(state, ring.value);
+    }
 }
 
 solver_state make_lone_child_state()

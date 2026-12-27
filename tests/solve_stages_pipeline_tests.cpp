@@ -179,7 +179,7 @@ void check_holed_input()
     EXPECT_TRUE(list_kinds(solved->result.diagnostics).empty());
     EXPECT_TRUE(solved->result.complete);
     EXPECT_EQ(solved->first_failed_snapshot, std::nullopt);
-    ASSERT_GE(solved->snapshots.size(), 2U);
+    ASSERT_EQ(solved->snapshots.size(), 3U);
     EXPECT_EQ(solved->snapshots.front().interior_edges.size(), 8U);
     expect_same_graph(solved->snapshots.back(), solved->result.graph);
 }

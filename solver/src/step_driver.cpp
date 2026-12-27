@@ -6,6 +6,7 @@
 #include "edge_queries.h"
 #include "graph_edits.h"
 #include "layer.h"
+#include "several_rings.h"
 #include "skeleton_solver/diagnostic.h"
 #include "skeleton_solver/element_ids.h"
 #include "skeleton_solver/graph.h"
@@ -106,7 +107,7 @@ std::vector<step_failure_kind> drive_steps(solver_state& state, step_limit limit
 step_result<std::vector<step_input>> dispatch_step(solver_state& state, step_input const& input)
 {
     std::vector<wavefront_ring> const rings = find_rings(state, input.members);
-    if (rings.size() > 1)
+    if (has_several_rings(rings))
     {
         if (has_ring_under_three(rings))
         {
