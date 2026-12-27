@@ -1053,3 +1053,9 @@ it.
   PASS, and `tooling` runs 858 with 92 skipped.** (the verifier's record at e758bb3,
   Saved/worktrees/node8-e2-h16/Saved/verify/node8-last/, its log's verdict lines read by the lead, 2026-12-27) Every
   holed family of the oracle matches upstream by bits. The sweep took 25.7 minutes, verify 16.0 of it.
+- **F209. The viewer milestone of SSC.D687 holds: at 0af9141 `check` and `viewer check` pass, and the frame check draws
+  the first holed roster case, `holed_holed_f1_turned_square`, as a complete skeleton around its hole.** (the verifier's
+  record at 0af9141, Saved/worktrees/viewer-milestone/Saved/verify/viewer-milestone/, and the frame image read by the
+  lead, 2026-12-27) The report panel reads "solved, complete"; the frame check's two headless frames are byte-identical,
+  and the window's files lint clean. A user opens it with
+  `python Scripts/dev.py viewer run holed_holed_f1_turned_square`.
