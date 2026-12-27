@@ -664,6 +664,11 @@ it.
   - It stays exact and private: `take_step` notes the interior edge count before dispatch, and the failure's source
     takes the ids added from there. Any other input's lost bisector is still reported, and the row showing so stands.
   - Not: marking the 29 red, which would call upstream's behaviour a defect with no evidence of one.
+- **668. `feature/oracle-linux-runtime` merged into the arc on the verifier's GREEN record at b00b252:** `check` PASS
+  with 0 findings, `tooling` 852 run with 92 skipped and none failed, checked by the lead in
+  `Saved/worktrees/oracle-linux-runtime/Saved/verify/oracle-linux-runtime/`. E1, cut from f1bfa86, takes the revision by
+  a merge of the arc when its draft returns. CLAUDE.md's `provision` and `oracle` rows are drafted for the user with
+  H14's parity wording, together.
 
 ## Findings
 
