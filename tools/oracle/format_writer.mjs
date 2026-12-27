@@ -29,7 +29,7 @@ export const fileText = lines => `${lines.join('\n')}\n`;
 /** The lines that say what an index was exported from, under its first line (oracle decision 6). */
 export const provenanceLines = () => [
     `upstream ${UPSTREAM_COMMIT}`,
-    `runtime node ${RUNTIME.node} v8 ${RUNTIME.v8} ${RUNTIME.platform} ${RUNTIME.arch}`,
+    `runtime node ${RUNTIME.node} v8 ${RUNTIME.v8} ${process.platform} ${RUNTIME.arch}`,
     `compiler typescript ${COMPILER.version} ${COMPILER.sha256}`,
 ];
 

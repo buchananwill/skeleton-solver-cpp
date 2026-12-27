@@ -99,17 +99,31 @@ function expectedBytes(directory, path, goldens) {
         : readFileSync(join(directory, path));
 }
 
+/** A file's bytes as they are: how every comparison but `check`'s reads them. */
+export const asWritten = bytes => bytes;
+
+/**
+ * A file's bytes with the runtime line of its provenance set aside, the one line that names the platform: `check`
+ * compares an export of either platform with the corpus so (SSC.D634).
+ */
+export function settingAsideRuntime(bytes) {
+    const lines = bytes.toString('utf8').split('\n');
+    const holdsProvenance = lines[1]?.startsWith('upstream ') && lines[2]?.startsWith('runtime node ');
+    return holdsProvenance ? Buffer.from(lines.toSpliced(2, 1).join('\n')) : bytes;
+}
+
 /**
  * Compares `otherDirectory` with a fresh export, byte for byte and file for file, over the files that `isCompared`
- * takes of either. A golden's differing case file is reported and fails nothing (decision 47); a fresh export holds no
- * golden.
+ * takes of either, each read through `comparable`. A golden's differing case file is reported and fails nothing
+ * (decision 47); a fresh export holds no golden.
  */
 export function compareTrees(freshDirectory, otherDirectory, goldens = readGoldens(otherDirectory),
-    isCompared = () => true) {
+    isCompared = () => true, comparable = asWritten) {
     const fresh = new Set(filesUnder(freshDirectory).filter(isCompared));
     const other = new Set(filesUnder(otherDirectory).filter(isCompared));
     const differing = [...fresh].filter(path => other.has(path)
-        && !expectedBytes(freshDirectory, path, goldens).equals(readFileSync(join(otherDirectory, path))));
+        && !comparable(expectedBytes(freshDirectory, path, goldens))
+            .equals(comparable(readFileSync(join(otherDirectory, path)))));
     const differs = path => `differs: ${path}`;
     return {
         failures: [...fileSetFailures(fresh, other), ...differing.filter(path => !goldens.has(path)).map(differs)],

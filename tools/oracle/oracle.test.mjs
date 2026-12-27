@@ -20,7 +20,8 @@ import {
 } from './oracle_test_support.mjs';
 import {COMPILER, UPSTREAM_COMMIT} from './pins.mjs';
 import {
-    DIGEST_TEST, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, readGoldens, readIndex, readPinnedDigests,
+    DIGEST_TEST, NO_GOLDENS, PINNED_SUITES, assertNoGoldens, compareTrees, proveExport, readGoldens, readIndex,
+    readPinnedDigests, settingAsideRuntime,
 } from './proof.mjs';
 import {recordCase} from './solve_record.mjs';
 import {
@@ -162,6 +163,16 @@ describe('the toolchain refusals', () => {
             assert.equal(toolchainRefusal(ROOT), 'runtime');
         } finally {
             Object.defineProperty(process, 'arch', arch);
+        }
+    });
+
+    it('refuses a platform the pin does not name', () => {
+        const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+        Object.defineProperty(process, 'platform', {...platform, value: 'darwin'});
+        try {
+            assert.equal(toolchainRefusal(ROOT), 'runtime');
+        } finally {
+            Object.defineProperty(process, 'platform', platform);
         }
     });
 
@@ -603,5 +614,29 @@ describe('the record and the proofs of an export', () => {
         assert.deepEqual(compareTrees(subset, golden), {failures: [], reports: [`differs: ${SQUARE_CASE}`]});
         rewrite(golden, SQUARE_TRACE, dropFirst('position'));
         assert.deepEqual(compareTrees(subset, golden).failures, [`differs: ${SQUARE_TRACE}`]);
+    });
+
+    const otherPlatform = text => text.replace(/^(runtime node \S+ v8 \S+ )\S+( \S+)$/m, '$1elsewhere$2');
+    const compareSettingAside = copy => compareTrees(subset, copy, NO_GOLDENS, () => true, settingAsideRuntime);
+
+    it('names the live platform in the runtime line', () => {
+        const [, second, runtime] = readFileSync(join(subset, 'index.txt'), 'utf8').split('\n');
+        assert.match(second, /^upstream /);
+        assert.equal(runtime.split(' ').at(-2), process.platform);
+    });
+
+    it('sets aside the runtime line alone when asked, and compares it otherwise', () => {
+        const copy = plantedFile('index.txt', otherPlatform);
+        assert.deepEqual(compareSettingAside(copy), {failures: [], reports: []});
+        assert.deepEqual(compareTrees(subset, copy).failures, ['differs: index.txt']);
+        rewrite(copy, 'index.txt', text => text.replace(/^compiler typescript \S+/m, 'compiler typescript 0.0.0'));
+        assert.deepEqual(compareSettingAside(copy).failures, ['differs: index.txt']);
+    });
+
+    it('sets aside no runtime line but the provenance\'s', () => {
+        const copy = plantedFile(SQUARE_CASE, text => `${text}runtime node b\n`);
+        const beside = plantedFile(SQUARE_CASE, text => `${text}runtime node c\n`);
+        assert.deepEqual(compareTrees(copy, beside, NO_GOLDENS, () => true, settingAsideRuntime).failures,
+            [`differs: ${SQUARE_CASE}`]);
     });
 });

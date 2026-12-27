@@ -25,7 +25,9 @@ import {gatherNumericGroups} from './numeric_corpus.mjs';
 import {writeNumeric} from './numeric_format.mjs';
 import {JITLESS_WINDOW, THRESHOLD_WINDOW} from './numeric_thresholds.mjs';
 import {UPSTREAM_COMMIT} from './pins.mjs';
-import {NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readIndex} from './proof.mjs';
+import {
+    NO_GOLDENS, assertNoGoldens, compareTrees, proveExport, proveNumeric, readGoldens, readIndex, settingAsideRuntime,
+} from './proof.mjs';
 import {gatherSolve} from './solve_corpus.mjs';
 import {writeSolve} from './solve_format.mjs';
 import {proveSolveData} from './solve_proof.mjs';
@@ -177,8 +179,9 @@ function replaceCorpus(fresh) {
     cpSync(fresh, CORPUS, {recursive: true});
 }
 
+/** The corpus compared with a fresh export of either platform, whose runtime lines alone may differ (SSC.D634). */
 function checkCorpus(fresh) {
-    const {failures, reports} = compareTrees(fresh, CORPUS);
+    const {failures, reports} = compareTrees(fresh, CORPUS, readGoldens(CORPUS), () => true, settingAsideRuntime);
     for (const report of reports) console.log(`golden ${report}`);
     assertNoFailures('the comparison with tests/oracle', failures);
 }
