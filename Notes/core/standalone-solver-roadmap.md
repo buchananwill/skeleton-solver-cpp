@@ -189,8 +189,8 @@ so it cannot show nodes without one.
 | 7 | Single-loop solver | [single-loop](./single-loop-decisions.md), with [proof](./single-loop-proof-decisions.md), [events](./single-loop-events-decisions.md), [layer](./single-loop-layer-decisions.md) and [terminal cases](./single-loop-terminal-decisions.md) (all completed) | Known wrong and silent results: SSC.F176, SSC.F177. All 24 units and the test data are merged, and the gate and `oracle check` pass. A single-loop solve matches upstream bit for bit on 849 of 850 cases, the other being DIFF-67, and a holed input is refused by name (SSC.F140). The 59 known reds keep issue notes (SSC.D491). The fast hypotenuse is held back (SSC.D314). | Complete. |
 | 8 | Holed solver | [holed-solver](./holed-solver-decisions.md), with [proof](./holed-solver-proof-decisions.md) (completed) | Every unit is merged, the last three at b7dea8b on a Linux `verify` (SSC.D697, SSC.F208). Holed inputs solve: parity compares 1,245 cases, the corpus and the families, with one excusal (DIFF-67) and no holed difference; 13,617 tests pass with exactly the manifest's 111 known reds, each on an issue note. The oracle exports on Linux (SSC.F203). | Complete. |
 | 9 | Interactive demo | [interactive-demo](./interactive-demo-decisions.md), with [session](./interactive-demo-session-decisions.md), [viewer](./interactive-demo-viewer-decisions.md), [worker](./interactive-demo-worker-decisions.md), [canvas](./interactive-demo-canvas-decisions.md) and [exit](./interactive-demo-exit-decisions.md) (all completed) | Complete. The gate passes (SSC.F143), exit 13's fresh-clone check passed (SSC.D511), and the user ruled exit 14 met by their run in the Linux workspace, with its substituted compiler and libraries stated (SSC.D512). | Nothing. |
-| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The offsets, rings, faces and grouping that use them are not written. The corner correction left the node for Parcels (SSC.D645): unit G9 is withdrawn, and what G1, G3 and the data merged of it awaits removal by unit G0, which also gives the merged strip types and data their geometric names (SSC.D682). | The freeze's lifting. Its questions are ruled (SSC.D612, SSC.D613, SSC.D615, SSC.D619), and G4 follows the probe of SSC.F126. |
-| 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. | Node 10 to start, the self-contact check ahead of its code (approved, SSC.D611, and unbuilt), and node 8 to complete (SSC.D581). |
+| 10 | Offsets and faces | [offsets-faces](./offsets-faces-decisions.md), with [proof](./offsets-faces-proof-decisions.md) | The geometry target, its `atan2` port, its strip types and measures and their test data are merged (SSC.D356). The corner correction left the node for Parcels (SSC.D645), and its names left urban planning (SSC.D682). G4, G6, G7 and G8 are written and reviewed; G0, which removes the corner correction and renames the merged types and data, is being written; the probe of SSC.F126 found nothing for G4 to do (SSC.F207). See the units below. | G0, then G4 to G8 stacked on it and one `verify all` (SSC.D699); then G5 and G10; G11 to G13 after the porch correction's excusals are known (SSC.D683). |
+| 11 | Recursive subdivision | [recursive-subdivision](./recursive-subdivision-decisions.md), with [proof](./recursive-subdivision-proof-decisions.md) (approved) | Specs approved, all six questions ruled (SSC.D587). No code. Node 8 is complete, which its completion needed. | Its tree data waits on nothing of the C++ and may start now. Its C++ waits on G4, G5 and G10 of node 10 (`compute_max_offset`, `project_offset_wavefront`, `compute_strips`) and on the self-contact check's unit, which lands ahead of it (recursive-subdivision 39, SSC.D611). |
 | 12 | Parity milestone | None | Not started. | Nodes 1 to 11. |
 | 13 | Input sanitisation | None | Not started. | Nodes 12 and 14: hardening comes first (SSC.D652). |
 | 14 | Hardening | [sweep suite](./sweep-suite-decisions.md) (proposed), the sweep alone (SSC.D604) | Not started. The corpus's containment test lands ahead of it, with the porch correction (SSC.D605). | Node 12, and it precedes node 13 (SSC.D652). Cases run concurrently. |
@@ -285,3 +285,25 @@ The units of [node8-solver-units.md](./node8-solver-units.md), in its order of m
 | 20 | Window on the worker | ✅ |
 | 21 | Merge-gate checks | ✅ |
 | 22 | Node close | ✅ |
+
+### Node 10: offsets and faces
+
+The units of [node10-offsets-units.md](./node10-offsets-units.md), in their order of merges. G4 to G8 stack on G0 and
+close on one Linux `verify all`, as they change the environment check (SSC.D699).
+
+| Unit | What it delivers | State |
+|---|---|---|
+| G1 | Target, errors, checks, environment | ✅ |
+| G2 | `direction_angle`, the owned `atan2` | ✅ |
+| G3 | Strip types and measures | ✅ |
+| G0 | The corner correction removed, the neutral names, `strip_index` kept, the geometry data regenerated | ⏳ |
+| G4 | Node times: `compute_node_offsets`, `compute_max_offset` | ⏳ reviewed |
+| G6 | Faces | ⏳ reviewed |
+| G7 | Clip and tile union | ⏳ reviewed |
+| G8 | Wall runs | ⏳ reviewed |
+| G5 | Offset projection: `project_offset_wavefront` and the offset rings | ❌ |
+| G9 | Corner correction: withdrawn (SSC.D645) | — |
+| G10 | `compute_strips` | ❌ |
+| G11 | Geometry reader, digest and comparison | ❌ |
+| G12 | Suites and known reds | ❌ |
+| G13 | Geometry parity | ❌ |
