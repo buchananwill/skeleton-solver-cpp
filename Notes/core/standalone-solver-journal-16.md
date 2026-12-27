@@ -533,6 +533,15 @@ it.
   - It amends SSC.D594: node 16's exit closes here on `/opt/godot` 4.4.1 and Linux, not on the user's confirmation
     against pinned Godot versions near release. Windows and other Godot versions are downstream's.
   - Node 19 (Bevy) is not ruled by these words; the lead reads the same principle as its likely form and asks.
+- **654. The user, 2026-12-27: The user, 2026-12-27: node 19 delivers the Bevy package for this host's Rust (1.97.1) and
+  the Bevy version the cargo mirror resolves when its spec is written, on Linux; publication is downstream. As a
+  standing rule, this workspace delivers what it can see and is held to nothing it cannot.** The user's words: "Yes,
+  same applies to Bevy. This workspace delivers what it can see, as is held to nothing it can't."
+  - It extends SSC.D653 to node 19, and answers journal 15's §5 item 5 for both packages but for their names and whether
+    Godot carries Parcels.
+  - The standing rule binds every node's exit: an exit names only engines, compilers, platforms and runtimes present in
+    this workspace. What only another host can show (Windows, MSVC, other engine versions) is downstream's, unless a
+    ruling already places it here, as the Windows `gate` before `main` does (SSC.D617).
 
 ## Findings
 
