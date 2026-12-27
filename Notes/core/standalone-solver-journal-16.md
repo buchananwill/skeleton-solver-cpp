@@ -616,6 +616,10 @@ it.
   - Not (b): dropping these cells' step rows would lose the bit comparison of every step before the refusal, which is
     the row's point.
   - It is not a porting bug and needs no note: the bits agree with upstream.
+- **662. SSC.D656's "Core and Geometry first" reads as: each package ships Core now and adds Geometry's and the trees'
+  surface as nodes 10 and 11 make them public, Parcels after node 15.** The Bevy spec writer found the two readings; the
+  spec's decision 67 takes this one. The roadmap's node 16 and 19 exits now say "run headless in this workspace" for "in
+  the local gate", as `gate` is Windows-only (SSC.D653, SSC.D654, SSC.D655).
 
 ## Findings
 

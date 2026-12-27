@@ -111,7 +111,7 @@ release, node 17 (SSC.D438).
 
 16. **Godot package.** A GDExtension over the public API, with 64-bit coordinates available, packaged as a descriptor and
     per-platform binaries. It is the first engine host, and one that agents can build, read and test.
-    *Exit:* a blank Godot project loads the package and, run headless in the local gate, gets the goldens' bits.
+    *Exit:* a blank Godot project loads the package and, run headless in this workspace (SSC.D653), gets the goldens' bits.
 
 17. **First release.** An install and package config, a guide to vendoring `solver/` and to updating a vendored copy, API
     documentation and the Godot and Bevy packages, released below 1.0 under the versioning policy. Wrapping for Unreal
@@ -133,7 +133,7 @@ release, node 17 (SSC.D438).
     proves simple and workable by the test its spec states (SSC.D621), adopting and widening the spike's crate, with a
     lint scope, a `dev.py` operation, a pinned Rust version and vendorable paths in `build.rs`. Numbered last so that no
     citation moves; node 17 waits on it.
-    *Exit:* a blank Bevy project consumes the package and, run headless in the local gate, gets the goldens' bits.
+    *Exit:* a blank Bevy project consumes the package and, run headless in this workspace (SSC.D654), gets the goldens' bits.
 
 ## Spikes
 
