@@ -846,6 +846,10 @@ it.
   only once G0 has merged into its branch.** (b), spelling the `std::function` in `wall_runs.h`, would depart from the
   approved declaration to dodge an order of merges; G0 comes straight after node 8's merge, so the wait is short. The
   private `wall_length` and `interior_angle` of `wall_runs.h` stand beside the public ones until G0 deletes those.
+- **687. The user, 2026-12-27: The user, 2026-12-27: once node 8 merges, the viewer is built and checked from the arc's
+  head as the session's milestone: holed input solving in the window.** The user's words: "Leave node 8 to merge, then
+  update the viewer demo build. That will be a good milestone." The lead queues `viewer check` on the merged head in a
+  worktree of its own, after node 8's last sweep, and hands the user the `viewer run` line for a holed case.
 
 ## Findings
 
