@@ -921,6 +921,17 @@ it.
     +0 and −0 as one and every NaN as one; unlike the turn wraps of SSC.D691 they are identical, so one internal helper
     holds it, written in G4 and adopted by G7 when the two stack. Style F2 to F6 as reported.
   - The safety review found no divergence from upstream in arithmetic or order, and every hand-worked row right.
+- **694. G8's first review cycle: 22 findings ruled; all upheld but the turn wrap, declined by SSC.D691, and the two
+  that share G6's helpers, which are carried out when G6 and G8 stack; both unconfirmed style findings upheld; to a
+  fresh reviser.**
+  - Safety F1: a length row whose operands make `compute_hypotenuse` and `compute_hypotenuse_slow` differ by an ulp, so
+    decision 33's slow form is pinned. Safety F2: `wall_runs.h` states `merge_short_runs`' precondition, runs as
+    `group_runs` returns them.
+  - The direction between two nodes and a wall's end node are G6's (`measure_direction`, the exterior target read); G8
+    adopts them when node 10's units are stacked, not now, since G6 is under revision. One waiver then covers the target
+    read.
+  - The rest as reported, the dead tail in `split_loop_runs` and `find_first_run_start` removed, lengths carried with
+    their runs, the scenes moved into `tests/geometry_scenes`, and the row that cannot see a call made able to.
 
 ## Findings
 
