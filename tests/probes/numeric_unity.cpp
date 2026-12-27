@@ -198,3 +198,7 @@
 #pragma GCC optimize("fp-contract=fast")
 #include "geometry_measures.cpp"
 #pragma GCC optimize("fp-contract=fast")
+#include "node_times.cpp"
+#pragma GCC optimize("fp-contract=fast")
+#include "node_offsets.cpp"
+#pragma GCC optimize("fp-contract=fast")

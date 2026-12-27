@@ -11,6 +11,7 @@
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
+#include <skeleton_solver/node_offsets.h>
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/normalisation_conversions.h>
 #include <skeleton_solver/skeleton_hole_count.h>
@@ -104,6 +105,8 @@ SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::denormalise_length));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::normalise_area));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::denormalise_area));
 SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::count_skeleton_holes));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_node_offsets));
+SKELETON_SOLVER_CHECK_PARAMETERS(decltype(skeleton_solver::compute_max_offset));
 
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::read_failure, fault, line);
 SKELETON_SOLVER_CHECK_FIELDS(skeleton_solver_oracle::text_record, line, text);

@@ -1,6 +1,7 @@
 #include "geometry_checks.h"
 #include "geometry_rows.h"
 #include "geometry_scenes.h"
+#include "geometry_shape_rows.h"
 #include "solve_stages_checks.h"
 #include "solver_state.h"
 #include "special_values.h"
@@ -10,10 +11,8 @@
 #include <skeleton_solver/geometry_error.h>
 #include <skeleton_solver/graph.h>
 
-#include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -27,18 +26,8 @@ using skeleton_solver::node_id;
 using skeleton_solver::offset_time;
 using skeleton_solver::widdershins_parent_id;
 
-struct shape_check_row
-{
-    std::string_view name;
-    graph scene;
-    std::function<void(graph&)> corrupt;
-};
-
 [[nodiscard]] graph make_bisected_square_graph(int bisector_count);
 [[nodiscard]] std::vector<shape_check_row> make_accepted_shape_rows();
-[[nodiscard]] std::vector<shape_check_row> make_exterior_shape_rows();
-[[nodiscard]] std::vector<shape_check_row> make_interior_shape_rows();
-[[nodiscard]] std::vector<shape_check_row> make_non_finite_shape_rows();
 void leave_unchanged(graph& scene);
 void claim_fifth_exterior_node(graph& scene);
 void raise_count_past_nodes(graph& scene);

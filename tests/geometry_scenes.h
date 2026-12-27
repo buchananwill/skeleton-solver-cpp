@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <string_view>
+#include <variant>
 
 namespace skeleton_solver
 {
@@ -28,4 +29,15 @@ enum class completeness { complete, incomplete };
 // is expected.
 void expect_geometry_outcome(std::optional<skeleton_solver::geometry_error> const& actual,
                              std::optional<skeleton_solver::geometry_error_kind> expected);
+
+// The error an entry's outcome holds, or none where it holds its value.
+template <typename Outcome>
+[[nodiscard]] std::optional<skeleton_solver::geometry_error> read_error(Outcome const& outcome)
+{
+    if (!std::holds_alternative<skeleton_solver::geometry_error>(outcome))
+    {
+        return std::nullopt;
+    }
+    return std::get<skeleton_solver::geometry_error>(outcome);
+}
 }

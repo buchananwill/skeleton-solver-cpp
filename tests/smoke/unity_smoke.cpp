@@ -13,6 +13,7 @@
 #include <skeleton_solver/hole.h>
 #include <skeleton_solver/input_refusal.h>
 #include <skeleton_solver/loop_map.h>
+#include <skeleton_solver/node_offsets.h>
 #include <skeleton_solver/normalisation.h>
 #include <skeleton_solver/normalisation_conversions.h>
 #include <skeleton_solver/skeleton_hole_count.h>
@@ -109,6 +110,8 @@ SKELETON_SOLVER_SMOKE_DEFINE_FUSION_PROBE(fusion_before_sources)
 #include "loop_maps.cpp"
 #include "loop_relations.cpp"
 #include "loop_winding.cpp"
+#include "node_offsets.cpp"
+#include "node_times.cpp"
 #include "normalisation_conversions.cpp"
 #include "number_semantics.cpp"
 #include "outline_rules.cpp"

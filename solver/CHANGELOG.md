@@ -44,9 +44,10 @@ This directory is vendored by copying it alone, and this file says what each ver
   `denormalise_area`), `is_blocking` and `count_skeleton_holes`, with their types.
 - Added the static target `skeleton_solver::geometry`, which links `skeleton_solver::core` and holds the geometry
   layer, and the public headers `geometry_error.h` (`geometry_error`, `geometry_error_kind`), `strip.h` and
-  `strip_options.h` (types alone: `strip`, `strip_options`, `corner_context` and theirs) and `geometry_measures.h`
+  `strip_options.h` (types alone: `strip`, `strip_options`, `corner_context` and theirs), `geometry_measures.h`
   (`compute_strip_area`, `compute_ring_area` and `compute_boundary_scale`, with `strip_area`, `ring_area` and
-  `boundary_scale`) under `skeleton_solver/`.
+  `boundary_scale`) and `node_offsets.h` (`compute_node_offsets` and `compute_max_offset`, with `node_offsets`,
+  `node_offsets_outcome` and `max_offset_outcome`) under `skeleton_solver/`.
 - Added the public headers `skeleton_solver/solve_skeleton.h` and `skeleton_solver/solve_skeleton_stepped.h`, which
   declare `solve_skeleton` and `solve_skeleton_stepped`, the first solves.
 

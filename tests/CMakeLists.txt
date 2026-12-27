@@ -300,6 +300,9 @@ add_executable(skeleton_solver_tests
     geometry_environment_pun_checks.cpp
     geometry_direction_angle_pun_checks.cpp
     geometry_measure_tests.cpp
+    geometry_node_time_tests.cpp
+    geometry_node_time_pun_checks.cpp
+    geometry_malformed_tests.cpp
     solve_case_marks.cpp
     solve_steps_tests.cpp
     solve_arcs.cpp
