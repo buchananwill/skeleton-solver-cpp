@@ -35,6 +35,9 @@ void set_clockwise_edge(skeleton_solver::detail::solver_state& state, skeleton_s
                         skeleton_solver::edge_id target);
 void expect_same_graph_and_acceptance(skeleton_solver::detail::solver_state const& actual,
                                       skeleton_solver::detail::solver_state const& expected);
+// The graph, the acceptance, every link and the diagnostics are as `before`; the memo alone may differ.
+void expect_state_unchanged(skeleton_solver::detail::solver_state const& state,
+                            skeleton_solver::detail::solver_state const& before);
 // Links `ring` as one ring: each member's clockwise neighbour is the next, its widdershins one the one before.
 void link_ring(skeleton_solver::detail::solver_state& state, std::vector<int> const& ring);
 
