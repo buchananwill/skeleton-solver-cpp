@@ -1014,6 +1014,22 @@ it.
   among them, with its change to the judging; and decision 40 ("no `#[cfg(test)]` in the library") is amended to name
   `ffi.rs`'s test module as its one exception (SSC.D704).** Today the judging runs every manifest line in the C++ suites
   and fails on a line no executable holds, so a `skeleton.bevy` line before B2 would fail every preset.
+- **706. The user, 2026-12-27: The user, 2026-12-27: recursion, node 11, leaves the parity milestone: it is built after
+  node 14's hardening, against this repository's own invariants, with upstream's trees compared by report and never as a
+  gate; node 12 no longer includes trees.** The user's words: "cut recursion (n11) from the parity at n12. Revisit it
+  after the hardening. We've already found new bugs that weren't known in the upstream Typescript, and I'd like to
+  prioritize towards clearing node 12, so we have freedom to simpler correct defects and test on the establish intrinsic
+  invariants." Then, on the lead's terms: "Yes, agree."
+  - The reasons: recursion feeds output back as input, so tree parity would reproduce each upstream defect at every
+    level; after node 12 defects are corrected here directly; node 11's C++, its 3.5 MB tree data and parity's tree half
+    leave the critical path.
+  - Kept: node 10 stays in parity, as its layer is solved one level at a time; the self-contact check stays before node
+    12 for its own worth, roots included, no longer as node 11's gate.
+  - Deferred: the export of upstream's trees as a reference corpus, not written now; node 11's spec decides it when the
+    node is taken up.
+  - Node 11's exit becomes this library's invariants over the rosters and depth fractions, with a report against
+    upstream; the demos' tree view waits with it. Its approved specs are amended to say so, and the roadmap orders it
+    after node 14.
 
 ## Findings
 
