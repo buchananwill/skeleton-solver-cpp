@@ -523,6 +523,16 @@ it.
     floating-point environment (SSC.F96). Concurrency is now a requirement of the spec, not an option, and threads or
     processes stay the spec's choice, settled with its budget question.
   - Parity's spreading across cores (SSC.D651) serves node 8's rest and nodes 10 to 12 meanwhile.
+- **653. The user, 2026-12-27: The user, 2026-12-27: node 16 delivers the Godot package for Godot 4.4.1 on Linux, the
+  engine and platform this workspace has; publishing it is downstream and outside this workspace, and whether downstream
+  widens that scope is no concern of the arc's.** The user's words: "the job of this workspace will be to deliver for
+  the 4.4.1 it has access to, on the linux platform it uses. Publishing it will be downstream and outside this
+  workspace. Whether downstream widens that scope prior to publishing is not a going concern."
+  - It answers the engine version, platforms and place of publication in journal 15's §5 item 5 for node 16. Still open
+    there: the package's names and whether it carries Parcels.
+  - It amends SSC.D594: node 16's exit closes here on `/opt/godot` 4.4.1 and Linux, not on the user's confirmation
+    against pinned Godot versions near release. Windows and other Godot versions are downstream's.
+  - Node 19 (Bevy) is not ruled by these words; the lead reads the same principle as its likely form and asks.
 
 ## Findings
 

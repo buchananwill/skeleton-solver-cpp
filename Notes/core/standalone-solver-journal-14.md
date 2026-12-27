@@ -473,6 +473,8 @@ spent worktrees (SSC.D265).
   - Node 16's exit, and its pinned and hash-checked Godot versions, close on the user's Windows and Linux confirmation
     near release. This replaces the lead's earlier wish to have the user bring a binary here, and with it the version
     choice waits for then.
+  - **AMENDED by decision SSC.D653:** the user rules that node 16's exit closes in this workspace on Godot 4.4.1 and
+    Linux; other versions, Windows and publication are downstream's
 - **595. The user, 2026-12-25: The user, 2026-12-25: this session closes once node 8's second wave is merged into the
   arc branch, with no further work started, and the lead wraps up the journal.** H12, the Linux oracle comparison, the
   door's unit and node 19's worktree fall to session 15.
