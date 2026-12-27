@@ -97,42 +97,33 @@ As found on 2026-12-27 at the opening of session 16. Code is unfrozen (SSC.D630)
 
 ## 4. Next work
 
-Rewritten at the close of session 16, 2026-12-27. Session 17 opens with `journal.py open`, measures §2, and then takes
-the in-flight units below before anything new. Each names its branch and worktree; each reviewer's and implementer's
-report sits under `Saved/Reviews/<branch-slug>/` and its working note under the worktree's `Saved/`.
-1. **In flight at the close: check each delegate's state on disk before dispatching.** The harness's agents do not
-   survive the session, so a unit whose last report is missing is picked up by a fresh implementer from its worktree and
-   working note, discarding nothing (as SSC.D700 did for G0).
-  - **G0** (`feature/node10-g0`, `Saved/worktrees/node10-g0`): the second implementer (SSC.D700) finishing the corner
-    correction's removal, the neutral renames (SSC.D685) and the regenerated geometry data. If committed, read its
-    report; if not, a third continues. Then stack.
-  - **Node 10's stack** (SSC.D699): G4 8569a2b, G6 b74511b, G7 41708e4 and G8 4d24689, each reviewed and closed, stacked
-    on G0 in that order, with one integration unit for what review deferred (G7 adopts `make_same_value_zero_key`,
-    SSC.D693; G8 adopts G6's `measure_direction` and target read, SSC.D694; the units doc drops G7's two unreachable
-    rows, SSC.D691, and reconciles the raise wording G6 and G8 both corrected). Then `check` and `verify all`, since G4
-    to G8 change the environment check. G8 compiles only on G0 (SSC.D686).
-  - **The node 11 spec amendment** (`docs/node11-after-parity`): a spec editor redirecting node 11's tree parity to
-    report, and scope 48, for SSC.D706. Read its report, approve and merge.
-  - **Bevy B1** (`feature/node19-bevy-core`): the interface unit (SSC.D702, SSC.D704, SSC.D705) being written; then both
-    reviewers. B2 (`dev.py bevy`) and B3 (the oracle package) follow; nothing of node 19 builds before B2.
-  - **Godot N1** (`feature/node16-godot-core`): the outcome bits in hex and the native bits tool (SSC.D703) being
-    written; then both reviewers. N2 (godot-cpp's lock line) lands only between the frontier's sweeps, as it
-    re-provisions and asks `verify all`; N3 and N4 follow.
-2. **The porch correction** (SSC.D601, SSC.D602), next on the frontier after node 10's stack: by the collinear reading
-   (SSC.D603, its cost in SSC.F186), the test that no node lies outside its polygon over the corpus (SSC.D604), failing
-   tests per cause of SSC.F183, a spec of the correction for the user, the fix as DIFF-75 with its excusals named case
-   by case, and the write-up for upstream with SSC.F202's comment.
+Rewritten at the close of session 16, 2026-12-27, with every delegate wound down (SSC.D707). Session 17 opens with
+`journal.py open`, measures §2, and takes the units below. Each names its branch and worktree; reports are under
+`Saved/Reviews/<branch-slug>/` and working notes under each worktree's `Saved/`. A delegate with no report may still be
+running a long operation: check its processes before handing its unit on (SSC.F210).
+1. **Node 10's stack** (SSC.D699): review G0 (`feature/node10-g0` at e307f9c, SSC.D712) with both reviewers; then stack
+   G4 8569a2b, G6 b74511b, G7 41708e4 and G8 4d24689 on it in that order, with one integration unit for what review
+   deferred (G7 adopts `make_same_value_zero_key`, SSC.D693; G8 adopts G6's `measure_direction` and target read,
+   SSC.D694; the units doc drops G7's two unreachable rows, SSC.D691, and reconciles the raise wording G6 and G8 both
+   corrected). Then `check` and `verify all`, and merge.
+2. **The porch correction** (SSC.D601, SSC.D602), next on the frontier: by the collinear reading (SSC.D603, its cost in
+   SSC.F186), the corpus's containment test (SSC.D604), failing tests per cause of SSC.F183, a spec of the correction
+   for the user, the fix as DIFF-75 with excusals named case by case, and the write-up for upstream with SSC.F202's
+   comment.
 3. **Node 10's rest:** G5 and G10, then G11 to G13 once the porch's excusals are known (SSC.D683).
-4. **The self-contact check's unit** (SSC.D611): before node 12 for its own worth, no longer node 11's gate (SSC.D706).
-   Its merge no longer waits on the oracle, which exports on Linux (SSC.F203).
-5. **The accepted extent, 2^-256 to 2^256** (SSC.D613): a small unit of its own; it may answer §5's weight items with
-   it.
-6. **Node 12, the parity milestone:** nodes 1 to 10 (SSC.D706). Its spec disposes of the register candidates (§5 item
-   6).
-7. **After node 12:** node 14, hardening, then node 13 (SSC.D652); node 11 after node 14, against this library's
-   invariants (SSC.D706); node 15 from the user's low-pass design (SSC.D645); node 18 only after node 12 (SSC.D624).
-8. **Before any merge to main:** the Windows `gate` and Opus over every commit since 81670de (SSC.D616, SSC.D655), and
-   the user's agreement. Nodes 16 and 19 are verified on the user's Windows host at node 17 (SSC.D676).
+4. **The self-contact check's unit** (SSC.D611), before node 12 for its own worth (SSC.D706).
+5. **The accepted extent, 2^-256 to 2^256** (SSC.D613), with §5's weight item.
+6. **Node 12, the parity milestone:** nodes 1 to 10 (SSC.D706); its spec disposes of the register candidates.
+7. **Yielding tracks, building only between the frontier's sweeps:**
+  - Godot: review N1 (`feature/node16-godot-core` at ce6933b, SSC.D709), its revision adding `non_finite_vertex`'s
+    input; then N2 (godot-cpp's lock line, landed between sweeps, `verify all`), N3, N4 (SSC.D703).
+  - Bevy: criterion 70 to the user first (SSC.D713); then review B1 (`feature/node19-bevy-core` at 7d08700); then B2
+    (`dev.py bevy`, the Rust manifest rows and the judging change, SSC.D705, the switch error flag, SSC.D711) and B3
+    (the oracle package and blank project) (SSC.D702).
+8. **After node 12:** node 14, then node 13 (SSC.D652); node 11 after node 14, on its own invariants (SSC.D706,
+   SSC.D708); node 15 from the user's low-pass design (SSC.D645); node 18 (SSC.D624).
+9. **Before any merge to main:** the Windows `gate`, Opus over every commit since 81670de (SSC.D616, SSC.D655), and the
+   user's agreement. Nodes 16 and 19 are verified on the user's Windows host at node 17 (SSC.D676).
 
 ## 5. Open items
 
@@ -316,6 +307,22 @@ it.
     refuses a non-positive weight or the entry refuses otherwise, and give that a row.
 36. **Widened by SSC.D693:** the open item on weights covers any weight the solve would refuse, a subnormal one among
     them, which gives an infinite node time through a hand-built result.
+37. **At the close of session 16, what the items above now stand at.** Closed: 1 to 4 by SSC.D631 (the lead's reading of
+    "all approved", open to the user's correction); 5 by SSC.D653, SSC.D654, SSC.D656 and SSC.D676; 7 by SSC.D639 (no
+    patent search, Parcels stay); 13 by the merge of session 15's branch (SSC.D631; the push remains the user's); 17's
+    README, CLAUDE.md frontier, `verify` and `gate` lines by SSC.D635. Item 9 waits on node 12 as before; item 6 goes to
+    node 12's spec.
+38. **For the user:** criterion 70 of node 19 (SSC.D713), with the lead's recommendation. CLAUDE.md's rows still to
+    draft for approval: `provision` and `oracle` for the Linux oracle runtime (SSC.D649), and `test`'s parity sentence,
+    which still says holed cases are awaited and that parity runs on every unfiltered `test` (SSC.D651, H14).
+39. **Guidance approved by SSC.D628 and not yet applied:** verification 14's two skill texts, `verified_by` by suite
+    family, file-local types allowed, an agreement test for `agent-check`'s two parsers, `/utf-8` for MSVC.
+40. **Open by this session:** node 11's six restart questions in its proof's §5 (SSC.D708); the weight a hand-built
+    result can carry that the solve would refuse (SSC.D689, SSC.D693); the sweep spec's concurrency, now required
+    (SSC.D652); the two package specs' length warnings, accepted as they stand.
+41. **Housekeeping:** the spent worktrees of this session under `Saved/worktrees/` (node8-h12 to h15, node8-e1,
+    node8-e2-h16, oracle-linux-runtime, parity-speed, the docs worktrees, viewer-milestone) are retired only after their
+    `Saved/` is copied out (SSC.D265). The tooling flake of SSC.D649 recurs under load.
 
 ## Decisions
 
@@ -1091,6 +1098,16 @@ it.
     independently (SSC.F210). No removed or renamed name survives outside `Notes/`, the data and the changelog's record
     of the removal, but upstream's own spellings where the exporter reads upstream.
   - These runs are the implementer's; the stack's `verify all` is the unit's verification.
+- **713. Bevy B1 is committed at 7d08700 on `feature/node19-bevy-core`, unbuilt, and criterion 70 fails at 1,530
+  non-blank lines (header 232, shim 681, `ffi.rs` 617) against 1,200; node 19 stops there for the user's ruling
+  (decision 76).** Receipt 1f86160fca45.
+  - Upheld readings: the C record types named in UpperCamelCase of their full C names, as no `allow` may stand;
+    plain-value foreign functions declared `safe fn`, every other call one per `unsafe` block with a SAFETY line;
+    handles freed by a dropping wrapper, so a panic in conversion still frees them; the plugin test comparing outcomes
+    by debug text, bit-exact but for NaN payloads.
+  - Its lint changes (the shim's exemption, the shared host-call test moved into `lint_scopes.py`, three waivers) and
+    their tests stand with SSC.D711; the spec is marked implementing and amended for SSC.D704, SSC.D705 and SSC.D711.
+  - The lead's recommendation to the user: a review aimed at what to cut, then raise the bound if nothing real is found.
 
 ## Findings
 
