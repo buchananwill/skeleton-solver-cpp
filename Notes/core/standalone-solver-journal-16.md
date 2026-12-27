@@ -932,6 +932,16 @@ it.
     read.
   - The rest as reported, the dead tail in `split_loop_runs` and `find_first_run_start` removed, lengths carried with
     their runs, the scenes moved into `tests/geometry_scenes`, and the row that cannot see a call made able to.
+- **695. G7's first review cycle: 12 findings, all upheld but the style review's key-helper finding, which G7 meets by
+  adopting G4's helper at the stack (SSC.D693); to a fresh reviser.**
+  - Safety F1, the units doc's "at most once each way" for the stitch, is the correction already owed by SSC.D690, made
+    in G6's revision. Safety F2: the pinch row lists the sharpest target second, so "take the first" fails it. Safety
+    F3: a union row with a NaN delta beside a finite one at a branch.
+  - Style: one pass over the live segments for sources and targets, a named struct for a segment's ends, the
+    empty-optional case split, the cache's member renamed, the long lambda named, `ring_points` and `expected_ring` not
+    redeclared, and the restating comment dropped.
+  - The safety review re-derived both crossing bits without fused multiply-add and found every operation faithful to
+    upstream.
 
 ## Findings
 
