@@ -712,6 +712,16 @@ it.
     upheld).
   - The safety review confirmed every number digit for digit against the notes and upstream at the pin, the appended
     index order, a deterministic gather, and that each cited stage row exercises its block.
+- **673. The stack for node 8's solver half is assembled at a777aa1 on `feature/node8-h15` (H12, H13 with its repaired
+  row, H14, H15 after two review cycles, and the parity speed unit, merged cleanly), and one verifier runs `check` then
+  `verify all` on it.** H15's cycle-2 revision a060594 answers all 11 findings, style F2 by SSC.D671's rebuttal.
+  - `verify all`, not `verify`: parity now links `Threads::Threads`, which is a link flag on a target, and this sweep
+    closes node 8's solver half, so every Linux preset is worth its cost once. It also shows what the parity speed unit
+    saves.
+  - Expected: H14 makes parity compare the 357 holed cases, so its summary is `parity <compared> equal <n> excused <n>`,
+    with no `awaiting`; a holed difference is a porting bug (proof 21). Parity skips `linux_clang_sanitised`. The
+    manifest's known reds grow by H15's 43.
+  - On the sweep's pass the stack merges into the arc; E1, E2 and H16 follow on top.
 
 ## Findings
 
