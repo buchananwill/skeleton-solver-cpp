@@ -542,6 +542,8 @@ it.
     memory, the parcels were derived from a published white-paper's ideas. Not sure how that affects "patent risk"."
   - The answer to the question, with the paper and the reach into node 10's strips, is SSC.F199's. Node 15's spec waits
     on the search or the exit.
+  - **AMENDED by decision SSC.D639:** the user rules that the arc requires no patent search, and Parcels stay on the
+    roadmap with no patent condition
 - **623. The user, 2026-12-26: B13, node 13: canonicalisation should not turn a flat slot's end under the floor into a
   point.**
   - The user's words: "B13: this has several questions. 'whether canonicalisation may turn a flat slot's end under the

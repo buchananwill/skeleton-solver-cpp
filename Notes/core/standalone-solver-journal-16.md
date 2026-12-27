@@ -369,6 +369,26 @@ it.
   roster shares no file with H12's but the shared lists, and H12's revision merges into it before H13 builds. It carries
   the four promises of journal 15's §5 item 23: the frame check's class and wording (SSC.D534), `several_rings`'
   sentence (SSC.D559), scan 2072's `complete` false, and the guard-order row.
+- **638. H12's first review cycle is accepted whole, 13 findings and none unconfirmed, and goes to a fresh reviser; the
+  one-ring test in `refuse_unsettled_layer` is kept and proved, not removed.**
+  - The safety review shows a one-ring layer can reach `split_meets_third_front` without the test: the square with
+    merges 4-5 and 5-6 at one moment and 4 splitting wall 2 on segment (6,7). So the test matters for single-loop bits
+    and gets a row that fails without it, with its comment corrected from "nothing here can fire".
+  - The style review's placement finding is compatible: the test may stand at the call in `handle_layer` so long as that
+    row holds it.
+  - The style review's shared ring-count predicate lands in H12 in a new header and source pair, kept out of
+    `wavefront_member.h`. Its fifth site, `step_driver.cpp`, is H13's file and adopts the predicate when H12's revision
+    merges into `feature/node8-h13`.
+  - The safety review traced every hand-built state by hand and found each as its comment says.
+- **639. The user, 2026-12-27: The user, 2026-12-27: the arc requires no patent search; Parcels stay on the roadmap as
+  planned, and nodes 10, 11 and 15 proceed with no patent condition.** The user's words: "Amend it." It amends SSC.D622
+  on the lead's recommendation.
+  - The reasons: clean-room derivation settles copyright and not patents, so only a patent could bear on the paper's
+    layer, and that risk is weak. Algorithm claims are hard to hold, the straight skeleton and CGAL's implementation are
+    long prior art, and the paper itself is prior art against any later filing. A recorded search would create knowledge
+    of any patent it found. MIT grants no patent licence, so downstream users weigh their own exposure.
+  - SSC.F201's map of what the paper's method reaches stands as a fact about the code, not as a hazard. If the library
+    ships commercially where it matters, the question goes to a patent attorney, not a search by the user.
 
 ## Findings
 
