@@ -1048,6 +1048,17 @@ it.
   no new unit is dispatched meanwhile.** The user's words: "No, we need to await all the delegates to wind down."
   Running at the word: G0's second implementer, Bevy B1, Godot N1 and the node 11 spec editor. Each one's return is
   ruled and recorded as it lands, §4 is rewritten to match, and the session closes after the last.
+- **708. The node 11 spec amendment for SSC.D706, 998ea60 on `docs/node11-after-parity`, is approved and merged: node
+  11's two specs, scope 9, 26 and 48, and the core index now hold recursion to this library's invariants, with
+  upstream's trees as a report.**
+  - The proof's evidence is its decision 18's invariants, with the added bullet that a child's region equals its
+    parent's strip or ring by bits, recursion 35, and 45's byte-identical pictures; its decisions 1 to 11, 14 and 15 are
+    deferred, and 21 to 25 describe a report.
+  - Six questions are left in the proof's new §5 for when the node is taken up: the report corpus's export,
+    cross-platform agreement of whole trees (this library's own reviewed tree goldens, scope 49, being the candidate), a
+    containment invariant and its tolerance, the exhibits' inputs without the export, how the report reads DIFF-17's
+    unit-space strips, and whether node 11 cures or records the root floor.
+  - Offsets-faces' "bit for bit, as recursion needs" stands, as node 10 stays in parity.
 
 ## Findings
 
