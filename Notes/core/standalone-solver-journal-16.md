@@ -978,6 +978,16 @@ it.
   on its own branch from the arc's head: `feature/node16-godot-core` and `feature/node19-bevy-core`. An implementer that
   finds its slice too large for one draft stops and proposes a split rather than guessing one. Godot's lock entry, which
   re-provisions and so needs `verify all`, lands between sweeps.
+- **702. Node 19's Core slice splits into three units as its implementer proposed: B1 the interface (crate, `build.rs`,
+  C shim, `ffi.rs`, Rust surface, plugin, lock, changelog; decisions 1–41, 52, 58–60, 64–66), B2 the operation
+  (`dev.py bevy` and its tooling; 42–51, 62), B3 the oracle (the oracle package, blank project and their rows; 53–57,
+  61, 63, 75).**
+  - The spike covers far less than assumed (only `canonicalise_for_solve` and some primitives), so the slice is about
+    3,500 to 4,000 new lines.
+  - Order: B1 first; then B2 and B3 written in parallel, B3 on B1's branch. Nothing of node 19 builds before B2 lands,
+    as decision 43 forbids an agent calling `cargo` itself.
+  - `bevy`'s blank-project stage arrives with B3; until then B2's `bevy` has no such stage rather than ending
+    `INCOMPLETE`.
 
 ## Findings
 
