@@ -186,6 +186,10 @@ DECLARED: tuple[Waiver, ...] = (
            "segments.push_back(*split.struck_segment);",
            "Every split here passed meets_third_front, so it is split-typed and holds its segment (meets_third_front's "
            "precondition in third_fronts.h).", linux_only=True),
+    Waiver("solver/src/wall_runs.cpp", "bugprone-unchecked-optional-access",
+           "return *get_edge(solved, to_edge_id(wall)).target;",
+           "Every exterior edge has a target in range once the shape check has passed, which wall_runs.h requires of "
+           "each caller's graph, as upstream's `target!` assumes.", linux_only=True),
     Waiver("solver/src/loop_maps.cpp", "bugprone-unchecked-optional-access",
            "return found == backwards.end() ? canonical_vertex_index{0} : **found;",
            "`found` is not the end here, so it is what find_if's predicate accepted, which is an optional with a value.",
