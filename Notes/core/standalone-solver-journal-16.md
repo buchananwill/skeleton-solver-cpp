@@ -760,6 +760,17 @@ it.
     user installs 1.97.1.
   - Node 19 can now be worked as a yielding track (SSC.D592). Its exit closes here on Linux, and node 17 verifies it on
     the user's Windows host (SSC.D676).
+- **678. E2 and H16 at 993bb46: the export equals E1's byte for byte, the families match upstream by parity
+  (`1245 equal 1244 excused 1`), and the implementer's three questions are ruled.**
+  - The six branch cases refused by name (`multi_ring_step_refused` or `simultaneous_across_rings`) join `refused_cases`
+    and take `skeleton.holed.refused` rows, not sound rows, as proof 12 gives a sound row only to a case not refused by
+    name. They were chosen to reach the refusals' code, and a refusal that matches upstream is the correct result.
+  - `arc_of_two_wall_pairs`, blocked by the guard, is a known red like the corpus's seven guard-blocked cells: its sound
+    row asserts the correct result, and a note names it. If its input is a jitter, it joins
+    `ISSUE-holed-jitter-unsound.md`; otherwise a short note of its own.
+  - The committed indexes' runtime line moves from `win32 x64` to `linux x64`: accepted under SSC.D528, as `check` sets
+    that line aside.
+  - Receipt 1f86160fca45. Then both reviewers, then the last sweep of node 8.
 
 ## Findings
 
