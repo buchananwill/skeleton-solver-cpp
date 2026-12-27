@@ -620,6 +620,26 @@ it.
   surface as nodes 10 and 11 make them public, Parcels after node 15.** The Bevy spec writer found the two readings; the
   spec's decision 67 takes this one. The roadmap's node 16 and 19 exits now say "run headless in this workspace" for "in
   the local gate", as `gate` is Windows-only (SSC.D653, SSC.D654, SSC.D655).
+- **663. The parity speed revision, 5f3e018, answers all 14 findings as fixed with no rebuttal, and joins the stack by
+  merging into `feature/node8-h15` once H15's revision is done.** Receipt 1f86160fca45. Upheld readings: the gate's
+  ThreadSanitizer row requires parity to exit 0, so a parity difference fails it too; an empty slot is a test failure
+  ending `unread_input`; `read_listed_case` and `find_listed_trace_differences` gain non-reporting cores beside
+  `read_parsed`'s. Parity's time under ThreadSanitizer is unmeasured and is watched on the first gate.
+- **664. H15's first review cycle is accepted whole, 14 findings with both unconfirmed upheld, and it narrows SSC.D661:
+  the W3 coverage clause is exempt only for the bisectors of the input that was refused by name, and for those from that
+  refusal on, never for any other live bisector.**
+  - The safety review shows SSC.D661 as built skips W3 for every live bisector at the boundary, while the driver runs a
+    layer's inputs together, so a second input that lost a bisector beside a refused one would pass unseen. The ruling's
+    reason covers only the refused input's own bisectors, which no input will ever hold again.
+  - From that refusal on, not at that boundary alone: a case refused by name while other inputs still run would
+    otherwise report W3 at each later boundary. The 29 cells passed only because each refusal is their last. Proof 12 is
+    amended again to say this exactly, and a row shows a second input's lost bisector still reported beside a named
+    refusal.
+  - The exemption takes the refused inputs' members straight from what the step reports, so the `step_boundary` enum and
+    `find_step_boundary` go, as the style review asks.
+  - Holed demo rows take corpus cases only, as the single-loop demo rows do, unless proof 12 names families for them;
+    the reviser cites which. The far-translation note's sentence about clean cells is corrected: A′ at 1e10 is refused
+    by name.
 
 ## Findings
 
