@@ -1068,6 +1068,9 @@ it.
   - The transcript shape binds N4: one entry per line then `end` on both sides, with winding `-` read as `normalise`.
   - Its 12 refusal inputs are transcribed from boundary-corpus records held green to their kinds, which decision 55's
     "hand-written" admits.
+- **710. G0 is carried by its second implementer, now measuring e307f9c; the first has stopped and takes no further
+  part.** Its report is the unit's, and SSC.F210's comparison stands as an independent check of the export. The dropped
+  `strip_wall_path` comment is a review point.
 
 ## Findings
 
@@ -1159,3 +1162,14 @@ it.
   lead, 2026-12-27) The report panel reads "solved, complete"; the frame check's two headless frames are byte-identical,
   and the window's files lint clean. A user opens it with
   `python Scripts/dev.py viewer run holed_holed_f1_turned_square`.
+- **F210. G0's first implementer was not dead when SSC.D700 handed the unit on: its export was still running, and it
+  resumed after the second had committed e307f9c, so two implementers worked one worktree. It stopped without committing
+  or building, and its independent export equals e307f9c's data byte for byte.** (G0's first implementer's late report
+  and the worktree's history, read by the lead, 2026-12-27)
+  - e307f9c, by the second implementer, holds the first's source edits and the regenerated data, less one comment on
+    `strip_wall_path`.
+  - From ba07263 only 1,036 `.geometry` files moved (95 roster and exhibit, 941 sweep), by 544 dropped corner and mitre
+    queries, the two renamed words and 3,764 strips digest lines; the solve, boundary and numeric data, `sites.vectors`
+    and every index are byte-identical, and no pin moved.
+  - The lesson: "no report" from a background agent can mean it is waiting on its own long run, not that it is gone. A
+    handover first checks for its live processes; SSC.D700 did not.
