@@ -751,6 +751,15 @@ it.
     spec names the pathway that verifies Windows: the same operation, its tests and its blank project, run on the
     Windows host against the same goldens. So the package's `dev.py` operation is written to run on Windows, not refused
     there, and it is verified there only at the release.
+- **677. The user, 2026-12-27: The user, 2026-12-27: node 19's spec, `bevy-package-decisions.md` with its 80 decisions,
+  is approved, and all six of its questions are ruled as recommended.** The user's words: "The Bevy spec is approved. I
+  accept all the rec's in the open q's."
+  - The rulings: the names as written, with the C prefix `skeleton_solver_`; the plugin with one input and one outcome
+    component; newtypes for ids and indices alone; the spike's 20,261 numeric rows retired; the 1,200-line bound
+    measured once Core's surface is complete; and on Windows `bevy` checks the `rustc` on `PATH`, installs none, and the
+    user installs 1.97.1.
+  - Node 19 can now be worked as a yielding track (SSC.D592). Its exit closes here on Linux, and node 17 verifies it on
+    the user's Windows host (SSC.D676).
 
 ## Findings
 

@@ -71,6 +71,8 @@ date: 2026-12-17
   levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
 - [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, approved: the tree
   data and its size, the tests, the root-floor issue note and parity over whole trees.
+- [Bevy package](./bevy-package-decisions.md): node 19's spec, approved: the crate over a hand-written C interface, its
+  Bevy plugin, `dev.py bevy`, the test of "simple and workable", and verification on Linux then Windows at the release.
 - [Holed solver](./holed-solver-decisions.md): node 8's spec, approved: steps of several rings, cross-ring merges,
   third fronts, flat rings, components, the named refusals and the holed guard.
 - [Holed solver proof](./holed-solver-proof-decisions.md): node 8's component spec, approved: the holed families, the
