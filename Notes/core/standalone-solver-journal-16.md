@@ -669,6 +669,17 @@ it.
   `Saved/worktrees/oracle-linux-runtime/Saved/verify/oracle-linux-runtime/`. E1, cut from f1bfa86, takes the revision by
   a merge of the arc when its draft returns. CLAUDE.md's `provision` and `oracle` rows are drafted for the user with
   H14's parity wording, together.
+- **669. E1's draft, d1b7c71 on `feature/node8-e1`, goes to both reviewers; its measured data, about 0.40 MB, is within
+  SSC.D535's agreement, which sends only an export over 3 MB back to the user, so E2 needs no further word.**
+  - Measured on a scratch export at the pin: `solve/` grows by 402,470 bytes (exhibits 123,970, specimens 174,003,
+    branches 102,931); every other file equals `tests/oracle` byte for byte; the proof covers 1,071 cases with no gap;
+    no complete holed solve of 395 breaches `checkWavefront` (E1 item 4's risk, closed).
+  - Upheld readings: the specimen and branch names; the rectangles written by `clockwiseBox` and `widdershinsBox`; node
+    7's `branches` family kept though holed cases now reach its blocks.
+  - The guard's `?? 1` weight and `continue` on an absent edge are excused as not ported under node 7 decisions 13 and
+    14, since the C++ guard has no such branch. Every cited stage row exists on `feature/node8-h15`, so `cited_rows`
+    passes once E1 stacks on node 8's solver units.
+  - Receipt 1f86160fca45.
 
 ## Findings
 
