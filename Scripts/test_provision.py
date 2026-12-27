@@ -3,13 +3,11 @@ tooling` runs them."""
 
 from __future__ import annotations
 
-import hashlib
 import io
 import contextlib
 import stat
 import subprocess
 import sys
-import tarfile
 import time
 import unittest
 import zipfile
@@ -18,10 +16,11 @@ from unittest import mock
 
 import hosts
 import provision
+import test_support
 import toolchain_provisioned
 from programs import Refusal
 from provision import ASIDE_SUFFIX
-from test_support import ScratchDirectory, posix_only
+from test_support import ScratchDirectory, posix_only, write_tar
 from toolchain_layout import CLANG_FORMAT, CLANG_TIDY, IMGUI_SOURCE, SDL_SOURCE
 from toolchain_provisioned import STAMP_NAME
 
@@ -50,7 +49,7 @@ LOOK_SECONDS = 20
 
 
 def digest_of(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return test_support.digest_of(path.read_bytes())
 
 
 @posix_only("provision builds only the Linux workspace's toolchain")
@@ -65,15 +64,7 @@ class ProvisionTest(ScratchDirectory):
         self.write_lock(FAKE_MICROMAMBA.format(commands=touch))
 
     def add_tar(self, name: str, members: dict[str, str], mode: str) -> Path:
-        path = self.files / name
-        with tarfile.open(path, mode) as archive:
-            for member, text in members.items():
-                info = tarfile.TarInfo(member)
-                data = text.encode()
-                info.size = len(data)
-                info.mode = 0o755
-                archive.addfile(info, io.BytesIO(data))
-        return path
+        return write_tar(self.files / name, members, mode)
 
     def add_wheel(self, name: str, member: str) -> Path:
         path = self.files / name
@@ -372,7 +363,7 @@ class LockTest(ScratchDirectory):
             self.read(f"micromamba {'0' * 64} https://a/m\nconda {'0' * 64} https://a/c\n")
 
     def test_a_lock_that_cannot_be_read_is_refused(self):
-        with self.assertRaisesRegex(Refusal, "the toolchain lock cannot be read"):
+        with self.assertRaisesRegex(Refusal, "absent.lock cannot be read"):
             toolchain_provisioned.lock_digest(self.root / "absent.lock")
 
     def test_the_lock_holds_the_spec_s_versions_by_https_url_and_hash(self):

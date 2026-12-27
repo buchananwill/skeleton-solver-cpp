@@ -109,7 +109,7 @@ class ResolveTest(ScratchDirectory):
     def test_another_process_replacing_the_toolchain_refuses_by_name(self):
         toolchain_provisioned.held_for_use.cache_clear()
         with provision.alone(self.target):
-            self.refused("provision is replacing the toolchain")
+            self.refused("provision is replacing what stands at")
 
     def test_the_toolchain_in_use_is_refused_to_a_provision_that_would_replace_it(self):
         host_toolchain.resolve()

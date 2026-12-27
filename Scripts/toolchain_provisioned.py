@@ -1,6 +1,7 @@
 """The toolchain on a Linux host: what `provision` built, refused unless its stamp matches the lock, held for the
 process and with each tool held to its own pin (Linux workspace decisions 8, 10, 11, 12 and 22). `host_toolchain`
-reaches it where `hosts` names it, and `provision` writes what this reads.
+reaches it where `hosts` names it, and `provision` writes what this reads. The oracle's runtime is stamped and held
+by the same functions (`oracle_runtime`).
 """
 
 from __future__ import annotations
@@ -27,11 +28,16 @@ LOCK_SUFFIX = ".lock"
 GCC_QUESTION = "-dumpfullversion"  # GCC's own: its `--version` carries conda-forge's build
 
 
+def file_digest(path: Path) -> str:
+    """The SHA-256 of a file's bytes, as a lock writes it."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def lock_digest(lock: Path) -> str:
     try:
-        return hashlib.sha256(lock.read_bytes()).hexdigest()
+        return file_digest(lock)
     except OSError as error:
-        raise Refusal(f"the toolchain lock cannot be read: {error}") from error
+        raise Refusal(f"{lock.name} cannot be read: {error}") from error
 
 
 def is_current(root: Path, lock: Path) -> bool:
@@ -42,30 +48,31 @@ def is_current(root: Path, lock: Path) -> bool:
 def require_current(root: Path, lock: Path = LOCK) -> None:
     """Every other operation's first step: no operation provisions as a side effect (decision 11)."""
     if not is_current(root, lock):
-        raise Refusal(f"no toolchain at {root} matches {lock.name}: run python Scripts/dev.py provision")
+        raise Refusal(f"nothing provisioned at {root} matches {lock.name}: run python Scripts/dev.py provision")
 
 
 def lock_file(root: Path) -> Path:
-    """The account's lock on the toolchain, which every worktree shares."""
+    """The account's lock on what `provision` built at `root`, which every worktree shares."""
     return root.with_name(root.name + LOCK_SUFFIX)
 
 
 @functools.cache
 def held_for_use(root: Path) -> BinaryIO:
-    """The toolchain kept from being replaced while this process lives: the operating system frees the lock with it."""
+    """What stands at `root` kept from being replaced while this process lives: the operating system frees the lock
+    with it."""
     handle = lock_file(root).open("a+b")
     try:
         hosts.host_api.share_lock(handle)
     except OSError as error:
         handle.close()
-        raise Refusal(f"provision is replacing the toolchain at {root}: {error}") from error
+        raise Refusal(f"provision is replacing what stands at {root}: {error}") from error
     atexit.register(handle.close)
     return handle
 
 
 def use_current(root: Path, lock: Path = LOCK) -> None:
-    """Hold the toolchain for this process, and refuse it unless it matches the lock, before and after the hold: a
-    provision can have replaced it in between."""
+    """Hold what `provision` built at `root` for this process, and refuse it unless it matches the lock, before and
+    after the hold: a provision can have replaced it in between."""
     require_current(root, lock)
     held_for_use(root)
     require_current(root, lock)

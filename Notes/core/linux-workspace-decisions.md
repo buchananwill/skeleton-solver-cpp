@@ -22,9 +22,11 @@ the unmodified warnings, and gives the gate's figure.
 
 | Item | Kind | What it is |
 |---|---|---|
-| `python Scripts/dev.py provision` | new operation | Builds or confirms the toolchain |
+| `python Scripts/dev.py provision` | new operation | Builds or confirms the toolchain and the oracle's runtime |
 | [`Scripts/provision.py`](../../Scripts/provision.py) | new module | The operation's work |
 | [`Scripts/linux_toolchain.lock`](../../Scripts/linux_toolchain.lock) | new file | Every download, by URL and hash |
+| [`Scripts/oracle_runtime.py`](../../Scripts/oracle_runtime.py) | new module | The oracle's Node and TypeScript, and its clone of upstream (decisions 28 to 30) |
+| [`Scripts/oracle_runtime.lock`](../../Scripts/oracle_runtime.lock) | new file | The oracle's two packages and two checked files, by URL and hash |
 | [`Scripts/hosts.py`](../../Scripts/hosts.py) | new module | Which host this is, and what differs by host |
 | [`Scripts/posix_api.py`](../../Scripts/posix_api.py) | new module | The POSIX twin of `windows_api.py` |
 | `toolchain_layout.py`, `verdicts.py`, `host_toolchain.py` | new modules | The toolchain's leaf data, the verdicts, and the resolve above both hosts' |
@@ -71,8 +73,8 @@ the unmodified warnings, and gives the gate's figure.
    | SDL | 3.4.18 | the `sdl3-src` crate |
    | Dear ImGui | `1.93.1 WIP` | the `dear-imgui-sys` 0.22.0 crate |
 
-9. **CMake, Ninja, QEMU, Python and Git come from the host under `/usr`, and Node from the host at
-   `/usr/local/bin/node`.** Each is found by absolute path, and the tooling tests need all six.
+9. **CMake, Ninja, QEMU, Python and Git come from the host under `/usr`,** and the oracle's Node is provisioned
+   (decision 28). Each is found by absolute path, and the tooling tests need all five.
 10. **`provision` is idempotent and verifies before it uses.** A stamp holds the lock's digest. With a matching stamp it
     confirms and changes nothing. Otherwise it downloads to a temporary folder beside the target, checks every hash,
     then replaces the target and writes the stamp last. A failed hash or a failed transfer leaves the previous toolchain
@@ -146,6 +148,23 @@ the unmodified warnings, and gives the gate's figure.
     path and the `git fetch` and `git merge --ff-only` lines that take it in on Windows. This host cannot reach
     `github.com`, so the last fetched
     `origin/<branch>` is the base, or everything fetched from `origin` for a branch made here. It runs on either host and changes no ref.
+
+### The oracle's runtime
+
+28. **`provision` also builds the oracle's runtime at `~/.local/share/skeleton-solver/oracle-runtime`, from
+    [`Scripts/oracle_runtime.lock`](../../Scripts/oracle_runtime.lock), under a stamp of its own** (SSC.D633,
+    SSC.D634), so that neither lock's change rebuilds the other. The lock names npm's `node-linux-x64@24.6.0`, a repack
+    of the nodejs.org release (SSC.F200), and `typescript@5.9.3`, each archive by URL and SHA-256 alone, as the
+    toolchain's lock does, and checks `node/bin/node` and `typescript/lib/typescript.js` by SHA-256 once both are
+    unpacked; the second hash is the one `COMPILER` pins in `tools/oracle/pins.mjs` (SSC.D650). Decisions 10 and 11
+    apply to it as to the toolchain.
+29. **`dev.py oracle` hashes `node/bin/node` against the lock before each run,** beyond the stamp that decision 11
+    asks of the toolchain, because the repack's authenticity rests on that hash alone (SSC.D650).
+30. **`dev.py oracle` runs the exporter on a clone of the upstream checkout at the pinned commit, under
+    `build/oracle-upstream`,** with the provisioned TypeScript copied where upstream installs its own
+    (`packages/core/node_modules/typescript`). The clone only reads the checkout and its repository: no worktree is
+    added and nothing is written there (SSC.D634, SSC.D649). The export is the Windows one byte for byte but for the
+    index's runtime line, which names the platform (oracle decision 6, SSC.F203).
 
 ## Exit
 

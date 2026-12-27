@@ -3,12 +3,9 @@ and every repository a scratch one. `python Scripts/dev.py tooling` runs them.""
 
 from __future__ import annotations
 
-import base64
 import contextlib
-import hashlib
 import io
 import re
-import tarfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,19 +15,12 @@ import programs
 import test_support
 import toolchain_provisioned
 from programs import Refusal
-from test_support import ScratchDirectory, posix_only
+from test_support import ScratchDirectory, digest_of, posix_only, write_tar
 from toolchain_provisioned import STAMP_NAME
+from toolchains import REPOSITORY
 
 NODE_TEXT = "#!/bin/sh\necho a node\n"
 COMPILER_TEXT = "// a compiler\n"
-
-
-def digest_of(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def integrity_of(data: bytes) -> str:
-    return "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("ascii")
 
 
 def pinned_compiler_digest() -> str:
@@ -59,19 +49,26 @@ class LockTest(ScratchDirectory):
 
     def test_a_line_that_is_neither_a_package_nor_a_checked_file_is_refused(self):
         digest = "0" * 64
-        for line in (f"npm node {digest} https://a/b", f"npm node {digest} sha1-abc https://a/b",
-                     f"npm a/b {digest} sha512-abc https://a/b", f"npm .. {digest} sha512-abc https://a/b",
-                     f"npm node abc sha512-abc https://a/b", f"file {digest}", f"file {digest} ../escape",
-                     f"file {digest} /absolute", f"wheel {digest} https://a/b"):
+        for line in (f"npm node {digest}", f"npm node {digest} sha512-abc https://a/b",
+                     f"npm a/b {digest} https://a/b", f"npm .. {digest} https://a/b", "npm node abc https://a/b",
+                     f"npm node {'A' * 64} https://a/b", f"file {digest}", f"file {digest} ../escape",
+                     f"file {digest} /absolute", f"wheel {digest} https://a/b", "   "):
             with self.subTest(line=line), self.assertRaisesRegex(Refusal, "neither a package nor a checked file"):
-                self.read(f"file {digest} a\nnpm a {digest} sha512-abc https://a/b\n{line}\n")
+                self.read(f"file {digest} a\nnpm a {digest} https://a/b\n{line}\n")
+
+    def test_each_line_is_read_as_its_kind_in_the_lock_s_order(self):
+        digest = "0" * 64
+        runtime = self.read(f"npm b {digest} https://a/b\nfile {digest} b/x\nnpm a {digest} https://a/a\n")
+        self.assertEqual([package.folder for package in runtime.packages], ["b", "a"])
+        self.assertEqual([package.download.url for package in runtime.packages], ["https://a/b", "https://a/a"])
+        self.assertEqual([file.path.as_posix() for file in runtime.files], ["b/x"])
 
     def test_a_lock_with_no_package_or_no_checked_file_is_refused(self):
         digest = "0" * 64
         with self.assertRaisesRegex(Refusal, "names no package"):
             self.read(f"file {digest} a\n")
         with self.assertRaisesRegex(Refusal, "names no checked file"):
-            self.read(f"npm a {digest} sha512-abc https://a/b\n")
+            self.read(f"npm a {digest} https://a/b\n")
 
 
 class PinsTest(ScratchDirectory):
@@ -85,6 +82,16 @@ class PinsTest(ScratchDirectory):
         with self.assertRaisesRegex(Refusal, "pins.mjs exports no UPSTREAM_COMMIT"):
             oracle_runtime.pinned("UPSTREAM_COMMIT", pins)
 
+    def test_the_default_upstream_is_the_exporter_s_sibling_directory(self):
+        self.assertEqual(oracle_runtime.default_upstream(), REPOSITORY.parent / "procedural-geometry-ideas")
+
+    def test_a_checkout_module_with_no_sibling_default_is_refused(self):
+        for text in ("export const OTHER = 1;\n", "export const DEFAULT_UPSTREAM = resolve(REPOSITORY, '..', 'a/b');\n",
+                     "// export const DEFAULT_UPSTREAM = resolve(REPOSITORY, '..', 'a');\n"):
+            checkout = self.write("upstream_checkout.mjs", text)
+            with self.subTest(text=text), self.assertRaisesRegex(Refusal, "exports no DEFAULT_UPSTREAM"):
+                oracle_runtime.default_upstream(checkout)
+
 
 @posix_only("the oracle's runtime is provisioned only on the Linux workspace")
 class ProvisionRuntimeTest(ScratchDirectory):
@@ -96,28 +103,18 @@ class ProvisionRuntimeTest(ScratchDirectory):
         self.lock = self.root / "oracle_runtime.lock"
         self.write_lock()
 
-    def add_package(self, name: str, members: dict[str, str]) -> Path:
-        path = self.files / name
-        with tarfile.open(path, "w:gz") as archive:
-            for member, text in members.items():
-                info = tarfile.TarInfo(member)
-                data = text.encode()
-                info.size = len(data)
-                info.mode = 0o755
-                archive.addfile(info, io.BytesIO(data))
-        return path
-
-    def write_lock(self, *, node_top: str = "package", wrong_integrity: bool = False,
-                   compiler_digest: str | None = None) -> None:
-        node = self.add_package("node-linux-x64-24.6.0.tgz", {f"{node_top}/bin/node": NODE_TEXT})
-        compiler = self.add_package("typescript-5.9.3.tgz", {"package/lib/typescript.js": COMPILER_TEXT,
-                                                              "package/package.json": '{"version": "5.9.3"}'})
+    def write_lock(self, *, node_top: str = "package", wrong_node_digest: bool = False,
+                   compiler_digest: str | None = None, checked: tuple[str, ...] = ("node/bin/node",)) -> None:
+        node = write_tar(self.files / "node-linux-x64-24.6.0.tgz", {f"{node_top}/bin/node": NODE_TEXT}, "w:gz")
+        compiler = write_tar(self.files / "typescript-5.9.3.tgz", {"package/lib/typescript.js": COMPILER_TEXT,
+                                                                    "package/package.json": '{"version": "5.9.3"}'},
+                             "w:gz")
         lines = []
         for folder, path in (("node", node), ("typescript", compiler)):
-            data = path.read_bytes()
-            integrity = integrity_of(b"other" if wrong_integrity and folder == "node" else data)
-            lines.append(f"npm {folder} {digest_of(data)} {integrity} {path.as_uri()}")
-        lines.append(f"file {digest_of(NODE_TEXT.encode())} node/bin/node")
+            digest = "0" * 64 if wrong_node_digest and folder == "node" else digest_of(path.read_bytes())
+            lines.append(f"npm {folder} {digest} {path.as_uri()}")
+        texts = {"node/bin/node": NODE_TEXT, "typescript/lib/absent.js": ""}
+        lines.extend(f"file {digest_of(texts[path].encode())} {path}" for path in checked)
         lines.append(f"file {compiler_digest or digest_of(COMPILER_TEXT.encode())} typescript/lib/typescript.js")
         self.lock.write_text("# a comment\n\n" + "\n".join(lines) + "\n", encoding="utf-8")
 
@@ -137,9 +134,15 @@ class ProvisionRuntimeTest(ScratchDirectory):
         with mock.patch("provision.fetch", side_effect=AssertionError("fetched")):
             self.provisioned()
 
-    def test_another_integrity_is_refused_and_installs_nothing(self):
-        self.write_lock(wrong_integrity=True)
-        with self.assertRaisesRegex(Refusal, "node-linux-x64-24.6.0.tgz has the integrity"):
+    def test_an_archive_of_other_bytes_is_refused_and_installs_nothing(self):
+        self.write_lock(wrong_node_digest=True)
+        with self.assertRaisesRegex(Refusal, r"node-linux-x64-24\.6\.0\.tgz hashes as"):
+            self.provisioned()
+        self.assertFalse(self.target.exists())
+
+    def test_a_checked_file_the_packages_do_not_hold_is_refused_and_installs_nothing(self):
+        self.write_lock(checked=("node/bin/node", "typescript/lib/absent.js"))
+        with self.assertRaisesRegex(Refusal, "the runtime holds no typescript/lib/absent.js"):
             self.provisioned()
         self.assertFalse(self.target.exists())
 
@@ -156,6 +159,23 @@ class ProvisionRuntimeTest(ScratchDirectory):
         with self.assertRaisesRegex(Refusal, "node-linux-x64-24.6.0.tgz holds no package folder"):
             self.provisioned()
         self.assertFalse(self.target.exists())
+
+    def test_the_provisioned_node_is_given_while_its_bytes_are_the_lock_s(self):
+        self.provisioned()
+        self.assertEqual(oracle_runtime.provisioned_node(self.target, self.lock), self.target / oracle_runtime.NODE)
+
+    def test_a_node_altered_after_provision_is_refused_though_its_stamp_matches(self):
+        self.provisioned()
+        (self.target / oracle_runtime.NODE).write_text(NODE_TEXT + "# altered\n")
+        with mock.patch.object(programs, "require_tool", side_effect=AssertionError("given")), \
+                self.assertRaisesRegex(Refusal, r"node/bin/node hashes as"):
+            oracle_runtime.provisioned_node(self.target, self.lock)
+
+    def test_a_lock_that_checks_no_node_gives_no_node(self):
+        self.write_lock(checked=())
+        self.provisioned()
+        with self.assertRaisesRegex(Refusal, "checks no node/bin/node"):
+            oracle_runtime.provisioned_node(self.target, self.lock)
 
     def test_the_toolchain_beside_it_keeps_its_stamp_and_files(self):
         toolchain = self.target.with_name("toolchain")
@@ -219,21 +239,33 @@ class PrepareTest(ScratchDirectory):
     def setUp(self):
         super().setUp()
         self.runtime = self.root / "oracle-runtime"
-        patch = mock.patch.object(oracle_runtime.hosts, "ORACLE_RUNTIME_ROOT", self.runtime)
-        patch.start()
-        self.addCleanup(patch.stop)
+        lock = self.write("oracle_runtime.lock", f"npm node {'0' * 64} https://a/b\n"
+                                                 f"file {digest_of(NODE_TEXT.encode())} node/bin/node\n")
+        for patch in (mock.patch.object(oracle_runtime.hosts, "ORACLE_RUNTIME_ROOT", self.runtime),
+                      mock.patch.object(oracle_runtime, "LOCK", lock)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def test_a_runtime_whose_stamp_does_not_match_the_lock_is_refused_and_says_to_provision(self):
         with mock.patch.object(oracle_runtime, "upstream_tree", side_effect=AssertionError("built")), \
                 self.assertRaisesRegex(Refusal, "matches oracle_runtime.lock: run python Scripts/dev.py provision"):
             oracle_runtime.prepare([])
 
-    def test_it_gives_the_provisioned_node_and_the_tree_of_the_root_given_or_else_of_the_exporter_s_default(self):
+    def stamped_node(self, text: str) -> None:
         (self.runtime / "node" / "bin").mkdir(parents=True)
-        (self.runtime / oracle_runtime.NODE).write_text(NODE_TEXT)
+        (self.runtime / oracle_runtime.NODE).write_text(text)
         (self.runtime / STAMP_NAME).write_text(toolchain_provisioned.lock_digest(oracle_runtime.LOCK) + "\n")
+
+    def test_a_node_whose_bytes_are_not_the_lock_s_is_refused_before_any_tree_is_built(self):
+        self.stamped_node(NODE_TEXT + "# altered\n")
+        with mock.patch.object(oracle_runtime, "upstream_tree", side_effect=AssertionError("built")), \
+                self.assertRaisesRegex(Refusal, "node/bin/node hashes as"):
+            oracle_runtime.prepare([])
+
+    def test_it_gives_the_provisioned_node_and_the_tree_of_the_root_given_or_else_of_the_exporter_s_default(self):
+        self.stamped_node(NODE_TEXT)
         tree = self.root / "tree"
-        for roots, upstream in (([str(self.root)], self.root), ([], oracle_runtime.DEFAULT_UPSTREAM)):
+        for roots, upstream in (([str(self.root)], self.root), ([], oracle_runtime.default_upstream())):
             with self.subTest(roots=roots), \
                     mock.patch.object(oracle_runtime, "upstream_tree", return_value=tree) as built:
                 self.assertEqual(oracle_runtime.prepare(roots), (self.runtime / oracle_runtime.NODE, [str(tree)]))
