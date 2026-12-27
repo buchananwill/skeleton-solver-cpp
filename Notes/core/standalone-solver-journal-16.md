@@ -771,6 +771,18 @@ it.
   - The committed indexes' runtime line moves from `win32 x64` to `linux x64`: accepted under SSC.D528, as `check` sets
     that line aside.
   - Receipt 1f86160fca45. Then both reviewers, then the last sweep of node 8.
+- **679. The user, 2026-12-27: The user, 2026-12-27: node 16's spec, `godot-package-decisions.md` with its 65 decisions
+  and the lead's precision wording, is approved.** The user's words: "Godot spec also approved."
+  - The lead reads the approval as taking the nine questions as recommended, as the user did for node 19's (SSC.D677)
+    and as the lead recommended each: the `StraightSkeleton` class prefix; `PackedFloat64Array` with `Vector2`
+    converters; a malformed call as a Godot argument error; the API dump generated; the 93 roster cases and one input
+    per refusal kind; `godot check` outside `verify`; Windows Godot as the official 4.4.1-stable win64 release checked
+    against its SHA-512 at a path the user names; the MSVC runtime linked statically with `APPDATA` and `LOCALAPPDATA`
+    kept in the build folder; one addon holding both platforms. The user may correct this reading.
+  - The precision wording (decisions 20 and 23): Godot's default build is single-precision in its vector types only; the
+    boundary carries doubles; `to_coordinates` widens exactly and `to_points` is the caller's one rounding.
+  - Node 16 can now be worked as a yielding track (SSC.D592); it closes here on Linux and node 17 verifies it on the
+    user's Windows host (SSC.D676).
 
 ## Findings
 

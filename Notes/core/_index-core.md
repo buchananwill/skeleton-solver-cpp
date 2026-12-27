@@ -71,6 +71,8 @@ date: 2026-12-17
   levels, floors, streams and region ids, and what the two demos need to show a tree level by level.
 - [Recursive subdivision proof](./recursive-subdivision-proof-decisions.md): node 11's component spec, approved: the tree
   data and its size, the tests, the root-floor issue note and parity over whole trees.
+- [Godot package](./godot-package-decisions.md): node 16's spec, approved: the GDExtension over `solver/`, its GDScript
+  surface with doubles on the boundary, `dev.py godot check`, and verification on Linux then Windows at the release.
 - [Bevy package](./bevy-package-decisions.md): node 19's spec, approved: the crate over a hand-written C interface, its
   Bevy plugin, `dev.py bevy`, the test of "simple and workable", and verification on Linux then Windows at the release.
 - [Holed solver](./holed-solver-decisions.md): node 8's spec, approved: steps of several rings, cross-ring merges,
