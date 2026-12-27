@@ -819,6 +819,15 @@ it.
   - The renames in merged code (`strip.h`, `strip_options.h`, the pun checks) and in the geometry data's format words
     ride with G0, which already rewrites `strip_options.h` and regenerates the geometry vectors. G8 is written after the
     amendment, with its new name; the probe, G6 and G7 use none of these words and start now.
+- **683. Node 10's first wave after G3 is dispatched: the SSC.F126 probe (read-only), G6 and G7 (one implementer each,
+  on `feature/node10-g6` and `feature/node10-g7` cut from the arc at 4896107), and the neutral-names amendment of
+  SSC.D682 on `docs/geometry-neutral-names`.**
+  - G6 and G7 depend on G1 and G2 alone, both merged, and may be written alongside each other (node10-offsets-units.md).
+    They use no word that SSC.D682 renames, and take no urban word in any new name or comment.
+  - G8 waits for the names amendment; G4 waits for the probe (SSC.D619); G0 follows node 8's merge, since both rewrite
+    `tests/oracle`'s indexes.
+  - These drafts are yielding to node 8's last sweep: no node 10 build runs before node 8 closes. G12 and G13 are
+    written after the porch correction's excusals are known.
 
 ## Findings
 
