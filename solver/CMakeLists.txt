@@ -95,6 +95,7 @@ add_library(skeleton_solver_geometry STATIC
     src/geometry_error_text.cpp
     src/geometry_checks.cpp
     src/geometry_measures.cpp
+    src/same_value_zero_key.cpp
     src/node_times.cpp
     src/node_offsets.cpp)
 add_library(skeleton_solver::geometry ALIAS skeleton_solver_geometry)

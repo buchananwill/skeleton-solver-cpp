@@ -1,5 +1,6 @@
 #include "geometry_rows.h"
 #include "geometry_scenes.h"
+#include "geometry_shape_rows.h"
 #include "node_times.h"
 #include "same_bits.h"
 #include "solve_stages_checks.h"
@@ -45,6 +46,10 @@ using expected_times = std::vector<std::optional<double>>; // by node id; empty:
 inline constexpr std::string_view node_time_prefix = "skeleton.geometry.stages.node_times.";
 // One unit in the last place of 1, Number.EPSILON.
 inline constexpr double unit_step = 0x1p-52;
+// The tolerance of a table whose largest time is 2: 2 * 64 * Number.EPSILON.
+inline constexpr double tolerance_at_two = 0x1p-45;
+// The larger time of the distance-over-weight row, wall 3's reading of (1, 0.75).
+inline constexpr double distance_over_weight_largest = 0.75;
 
 // A node of the square's graph, dated by `wall` through one bisector entering it, or bare where no wall is given.
 struct timed_node
@@ -69,7 +74,9 @@ struct largest_offset_row
 };
 
 [[nodiscard]] square_weights make_unit_weights();
+// On the square, a point's distance from wall 0's line is its x and from wall 3's its y, each exact.
 [[nodiscard]] timed_node make_timed_node(double x, double y, int wall);
+[[nodiscard]] node_time_row make_distance_over_weight_row();
 [[nodiscard]] std::vector<node_time_row> make_node_time_rows();
 [[nodiscard]] std::vector<largest_offset_row> make_largest_offset_rows();
 [[nodiscard]] graph build_timed_scene(node_time_row const& row);
@@ -77,6 +84,7 @@ void add_timed_node(solver_state& state, timed_node added);
 void expect_times(node_offsets const& actual, expected_times const& expected);
 void check_entries_read_the_table();
 void check_entries_refuse_an_incomplete_result();
+void check_entries_refuse_incomplete_before_malformed();
 
 void add_node_time_rows()
 {
@@ -96,6 +104,8 @@ void add_node_time_rows()
     add_test(std::string{node_time_prefix} + "entries_read_the_table", check_entries_read_the_table);
     add_test(std::string{node_time_prefix} + "entries_refuse_an_incomplete_result",
              check_entries_refuse_an_incomplete_result);
+    add_test(std::string{node_time_prefix} + "entries_refuse_incomplete_before_malformed",
+             check_entries_refuse_incomplete_before_malformed);
 }
 
 square_weights make_unit_weights()
@@ -108,14 +118,18 @@ timed_node make_timed_node(double x, double y, int wall)
     return timed_node{.position = point(x, y), .wall = exterior_id{wall}};
 }
 
-// On the square, a point's distance from wall 0's line is its x and from wall 3's its y, each exact.
+node_time_row make_distance_over_weight_row()
+{
+    return {.name = "exterior_zero_interior_distance_over_weight",
+            .weights = square_weights{{4, 1, 1, 1}},
+            .nodes = {make_timed_node(2, 1, 0), make_timed_node(1, distance_over_weight_largest, 3)},
+            .expected = {0.0, 0.0, 0.0, 0.0, 0.5, distance_over_weight_largest}};
+}
+
 std::vector<node_time_row> make_node_time_rows()
 {
     return {
-        {.name = "exterior_zero_interior_distance_over_weight",
-         .weights = square_weights{{4, 1, 1, 1}},
-         .nodes = {make_timed_node(2, 1, 0), make_timed_node(1, 0.75, 3)},
-         .expected = {0.0, 0.0, 0.0, 0.0, 0.5, 0.75}},
+        make_distance_over_weight_row(),
         {.name = "node_without_dating_wall_has_no_time",
          .weights = make_unit_weights(),
          .nodes = {{.position = point(1, 1), .wall = std::nullopt}, make_timed_node(0.5, 1, 0)},
@@ -141,6 +155,18 @@ std::vector<node_time_row> make_node_time_rows()
          .weights = square_weights{{1, 1, 1, -1}},
          .nodes = {make_timed_node(1, 0, 3), make_timed_node(0, 1, 0)},
          .expected = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}},
+        // Each gap is exactly the tolerance t, so 1 + 2t joins from 1 + t, the set's last value, though it lies 2t from
+        // 1; the mean is the middle member.
+        {.name = "set_joins_at_exactly_the_tolerance_from_its_last_value",
+         .weights = make_unit_weights(),
+         .nodes = {make_timed_node(1 + (2 * tolerance_at_two), 1, 0), make_timed_node(2, 1, 0),
+                   make_timed_node(1, 1, 0), make_timed_node(1 + tolerance_at_two, 1, 0)},
+         .expected = {0.0, 0.0, 0.0, 0.0, 1 + tolerance_at_two, 2.0, 1 + tolerance_at_two, 1 + tolerance_at_two}},
+        // 2^-50 lies within the tolerance of the exterior zeros; in one set with them it would fall to 0.
+        {.name = "exterior_zeros_stay_out_of_the_partition",
+         .weights = make_unit_weights(),
+         .nodes = {make_timed_node(2, 1, 0), make_timed_node(0x1p-50, 1, 0)},
+         .expected = {0.0, 0.0, 0.0, 0.0, 2.0, 0x1p-50}},
     };
 }
 
@@ -200,20 +226,34 @@ void expect_times(node_offsets const& actual, expected_times const& expected)
 
 void check_entries_read_the_table()
 {
-    node_time_row const row = make_node_time_rows().front();
+    node_time_row const row = make_distance_over_weight_row();
     skeleton_solver::solve_result const solved = make_result(build_timed_scene(row), completeness::complete);
     skeleton_solver::node_offsets_outcome const offsets = skeleton_solver::compute_node_offsets(solved);
     skeleton_solver::max_offset_outcome const largest = skeleton_solver::compute_max_offset(solved);
     ASSERT_TRUE(std::holds_alternative<node_offsets>(offsets));
     ASSERT_TRUE(std::holds_alternative<offset_time>(largest));
     expect_times(std::get<node_offsets>(offsets), row.expected);
-    EXPECT_TRUE(have_same_bits("largest", "expected", std::get<offset_time>(largest).value, 0.75));
+    EXPECT_TRUE(
+        have_same_bits("largest", "expected", std::get<offset_time>(largest).value, distance_over_weight_largest));
 }
 
 void check_entries_refuse_an_incomplete_result()
 {
     skeleton_solver::solve_result const solved =
-        make_result(build_timed_scene(make_node_time_rows().front()), completeness::incomplete);
+        make_result(build_timed_scene(make_distance_over_weight_row()), completeness::incomplete);
+    expect_geometry_outcome(read_error(skeleton_solver::compute_node_offsets(solved)),
+                            geometry_error_kind::incomplete_result);
+    expect_geometry_outcome(read_error(skeleton_solver::compute_max_offset(solved)),
+                            geometry_error_kind::incomplete_result);
+}
+
+// Completeness is checked before the graph's shape.
+void check_entries_refuse_incomplete_before_malformed()
+{
+    shape_check_row const row = make_exterior_shape_rows().front();
+    graph scene = row.scene;
+    row.corrupt(scene);
+    skeleton_solver::solve_result const solved = make_result(std::move(scene), completeness::incomplete);
     expect_geometry_outcome(read_error(skeleton_solver::compute_node_offsets(solved)),
                             geometry_error_kind::incomplete_result);
     expect_geometry_outcome(read_error(skeleton_solver::compute_max_offset(solved)),
