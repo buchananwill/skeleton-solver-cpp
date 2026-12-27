@@ -9,8 +9,9 @@ record_of: [standalone-solver-vision.md, standalone-solver-roadmap.md, standalon
 
 # Standalone Solver: Session 15 Journal
 
-**This is the head of the thread**, continuing [session 14](standalone-solver-journal-14.md). Decisions continue at 596
-and findings at F171, cited project-wide as SSC.D596 and SSC.F171.
+**Superseded as head by [session 16](standalone-solver-journal-16.md),** closed at session 16 opens: the user lifts the
+code freeze on 2026-12-27 with decision 629 and finding F199. Continues [session 14](standalone-solver-journal-14.md).
+Decisions continue at 596 and findings at F171, cited project-wide as SSC.D596 and SSC.F171.
 
 ## Reading order for a fresh context
 
