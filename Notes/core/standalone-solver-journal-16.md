@@ -421,6 +421,16 @@ it.
   - The changelog's new line stops saying "only": H12's layer refuses several-ring steps by other kinds. The older
     "Holes are not yet solved" entry goes (SSC.D640).
   - The reviser adopts `has_several_rings` in `step_driver.cpp` (SSC.D638, SSC.D641).
+- **643. H13's revision 1, fa11b16, answers all 14 findings as fixed with no rebuttal, and the batch of H12 and H13 goes
+  to one verifier on that head: `check`, then `verify all` (SSC.D641).** Receipt 1f86160fca45 matches and the tree is
+  clean. The baseline is journal 16's §2: 12,140 passed and the manifest's 59 reds at e34e6f7, parity 849 equal and 1
+  excused of 850 with 357 awaiting. H12's row `split_across_rings_joins_them` keeps its 1e-12 tolerance, and H13's exact
+  row of the same node is the stricter test.
+- **644. H14 is written now, on `feature/node8-h14` cut from H13's revision at fa11b16, while the batch builds; H15
+  waits for that build, as its reds depend on what the holed cases now return.** H14's roster is `tests/parity/main.cpp`
+  and `parity_verdict.h`, the deletion of `ISSUE-holed-guard-order-unshown.md` with its references, and the fake parity
+  line at `Scripts/test_builds.py:105`, which the tooling only passes through. CLAUDE.md's "counts the holed cases as
+  awaiting node 8" is the user's, drafted by the lead when H14 lands.
 
 ## Findings
 
