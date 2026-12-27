@@ -797,6 +797,15 @@ it.
     amended to say "the corpus's holed green step rows".
   - Style: `committed_solve_count` derived from the family roster rather than written twice, and the three notes'
     duplicated or stale sentences made one.
+- **681. E2 and H16's revision e758bb3 closes their review, and node 8's last sweep runs on it: `check`, `verify` on the
+  three closing presets, and `tooling`.**
+  - `verify`, not `verify all`: E1, E2 and H16 change no guard, environment check, flag, preset or toolchain pin, and
+    the stack under them passed `verify all` at a777aa1 (SSC.F206). `tooling` runs because the branch joins E1's oracle
+    changes to the stack for the first time.
+  - The baseline is SSC.F206: 13,445 passed and 102 known reds; the branch adds 182 rows less the six sound rows moved
+    to refused rows, and known reds for the straight-bisector five, the weighted three and `arc_of_two_wall_pairs`.
+    Parity is expected at `1245 equal 1244 excused 1`.
+  - On its pass the branch merges into the arc and node 8 is complete, its exit closing on this Linux sweep (SSC.D617).
 
 ## Findings
 
