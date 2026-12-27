@@ -884,6 +884,18 @@ it.
     upstream's `while` stands.
   - G6's style review proposes one shared helper for the turn wrap that G6 and G7 each write; it is ruled when G7's
     draft returns.
+- **691. G7's draft, 3af9f7c on `feature/node10-g7`, goes to review; its two unreachable rows are dropped from the units
+  doc, and the turn wraps of G6, G7 and G8 are not consolidated.** Receipt 1f86160fca45.
+  - The zero-span crossing and the closed walk of fewer than three vertices cannot be reached: `clip_face` asks for a
+    crossing only across the depth, and cancellation never leaves a two-vertex loop. As with G6's (SSC.D688), no test
+    seam, and the doc says why.
+  - The turn wraps: G6's `raise_turn` ports `nextByAngle`'s raise into (0, 2 pi], G7's `wrap_turn_delta` the stitch's
+    raise and lower, and G8's the interior angle's. They are near-twins over different upstream functions with different
+    ranges, so consolidating them risks a bit at the edges; each keeps its own upstream's loop, as the units doc's rule
+    keeps near-twins apart (seam S23's precedent). G6's style finding F1 is declined for that reason, and G7's note that
+    G8 should reuse `wrap_turn_delta` likewise.
+  - Upheld: one pun-check file per feature; crossings worked from decision 30's formula with bits chosen to fail from
+    the higher node.
 
 ## Findings
 
