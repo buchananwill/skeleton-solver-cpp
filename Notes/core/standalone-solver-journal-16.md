@@ -1010,6 +1010,10 @@ it.
     line.
   - Q3: B1's `Cargo.toml` omits the `oracle` member and `skeleton_solver_bevy_oracle`; B3 adds both with its lock
     update.
+- **705. B1 adds no manifest line: B2 adds node 19's Rust rows, `skeleton.bevy.lib.every_c_enum_value_converts_and_back`
+  among them, with its change to the judging; and decision 40 ("no `#[cfg(test)]` in the library") is amended to name
+  `ffi.rs`'s test module as its one exception (SSC.D704).** Today the judging runs every manifest line in the C++ suites
+  and fails on a line no executable holds, so a `skeleton.bevy` line before B2 would fail every preset.
 
 ## Findings
 
