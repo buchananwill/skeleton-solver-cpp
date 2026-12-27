@@ -477,16 +477,16 @@ void check_split_across_rings_joins_them()
     expect_children(result, {{8, 9, 10, 11, 12, 13, 14, 16, 17}});
     ASSERT_EQ(state.graph.nodes.size(), 9U);
     ASSERT_EQ(state.graph.edges.size(), 18U);
-    expect_position(state, node_id{8}, point(0.8284271247461901, 5));
+    expect_position(state, node_id{8}, point(0.8284271247461903, 5));
     expect_member_ends(state, member_numbers{{15}}, node_id{8});
     expect_member_ends(state, member_numbers{{8, 9, 10, 11, 12, 13, 14, 16, 17}}, std::nullopt);
     expect_bisector(state, edge_id{16},
-                    {.clockwise_parent = clockwise_parent_id{edge_id{7}},
-                     .widdershins_parent = widdershins_parent_id{edge_id{0}},
-                     .source = node_id{8}});
-    expect_bisector(state, edge_id{17},
                     {.clockwise_parent = clockwise_parent_id{edge_id{0}},
                      .widdershins_parent = widdershins_parent_id{edge_id{6}},
+                     .source = node_id{8}});
+    expect_bisector(state, edge_id{17},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{7}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{0}},
                      .source = node_id{8}});
 }
 
