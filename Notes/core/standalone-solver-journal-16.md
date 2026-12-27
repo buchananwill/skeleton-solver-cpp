@@ -446,6 +446,14 @@ it.
   - Node 15's spec starts from the user's design: cuts placed along the frontage by arc length at target widths, run
     along a low-pass filtered frontage normal, the filter's window setting how far frontage wobble reaches the back.
     Scope 51 already holds Parcels to no upstream bits. Corner handling, if any, is that spec's.
+- **646. H14's first review cycle is accepted whole, 6 findings with the style review's one unconfirmed upheld, and goes
+  to a fresh reviser: a deviation mark on a holed case fails parity rather than excusing it, with a row that shows so.**
+  - Proof 21 holds today only because the index's one mark is single-loop; the holed families of E2 could carry one.
+    `judge_case` stays as it is (H14's spec), so the refusal stands where the mark is read for a holed case, in
+    `check_case` or a helper beside it, and a row holds it.
+  - The units doc's H14 files item is stale on `test_builds.py` (both reviews): the reviser amends it. The parity
+    header's citation and the unnamed compared figure are fixed as reported.
+  - An unread case still fails the operation, and the summary's counts add up (safety review).
 
 ## Findings
 
