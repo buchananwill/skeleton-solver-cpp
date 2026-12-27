@@ -509,6 +509,20 @@ it.
   - From now on the lead asks for `verify all` only where CLAUDE.md requires it (SSC.F204).
   - It is one tooling unit on `feature/parity-speed`, cut from H14's revision a18fafc since H14 owns
     `tests/parity/main.cpp`, and it builds in the batch with H14 and H15.
+- **652. The user, 2026-12-27: The user, 2026-12-27: after node 12, node 14 (hardening) comes before node 13 (input
+  sanitisation), and the sweep suite takes concurrent testing as a given.** The user's words: "After n12, the work
+  should start with n14 and also take multi-thread testing as a given for the sweep suite that is proposed. Given what
+  I've learned across nodes 1-9, hardening makes sense before input sanitizing, because it will help us flush out
+  defects or limitations, before we try to refuse the wrong things, or worse: accept inputs that are believed right but
+  not, and also beyond reasonable effort to fix."
+  - The reason: hardening finds the defects and limits first, so that the sanitiser is built to the solve's measured
+    failures, and neither refuses what the solve handles nor passes what it only appears to handle.
+  - Node 14 depends on node 12 alone, and node 13 on 12 and 14. Journal 15's §5 item 8 had node 14 waiting on 13 and
+    fuzzing Parcels: reversed here. Node 14's fuzzing of Parcels moves to node 15's exit.
+  - The sweep spec's decision 30 already runs cases in parallel, as processes over index ranges, each with its own
+    floating-point environment (SSC.F96). Concurrency is now a requirement of the spec, not an option, and threads or
+    processes stay the spec's choice, settled with its budget question.
+  - Parity's spreading across cores (SSC.D651) serves node 8's rest and nodes 10 to 12 meanwhile.
 
 ## Findings
 
