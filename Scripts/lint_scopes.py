@@ -230,6 +230,19 @@ def declares_object(declaration: str, terminator: str) -> bool:
     return bool(CONST_OBJECT.match(text) or INITIALISER.match(text) or ended_as_object)
 
 
+def is_function(segment: Segment) -> bool:
+    """Whether the segment declares a function, as far as its text and scope tell."""
+    declaration, scope = segment.text, segment.scope
+    return parenthesis_precedes_assignment(declaration) and not (
+        scope.kind == Kind.NAMESPACE and declares_object(declaration, segment.terminator))
+
+
+def is_host_called(segment: Segment) -> bool:
+    """Whether the segment declares a function a host calls: written outside a macro, a function body and `detail`."""
+    scope = segment.scope
+    return is_function(segment) and not segment.in_macro and not scope.within_function and not scope.within_detail
+
+
 def entered(head: str, enclosing: Scope) -> Scope:
     kind = head_kind(head)
     names = namespace_components(head) if kind == Kind.NAMESPACE else []

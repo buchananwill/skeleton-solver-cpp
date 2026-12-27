@@ -262,6 +262,17 @@ class RawPointerTest(unittest.TestCase):
             "namespace skeleton_solver::details\n{\nvoid f(int* p);\n}",
             "namespace detail_names\n{\nvoid f(int* p);\n}"), HEADER)
 
+    def test_the_c_interface_has_the_host_boundary_of_a_public_header(self):
+        for path in ("bindings/bevy/shim/skeleton_solver_c.h", "bindings/bevy/shim/skeleton_solver_c.cpp"):
+            with self.subTest(path=path):
+                self.assert_checks(set(), (
+                    "extern \"C\"\n{\nint* c_make(char const* text) noexcept;\n}",
+                    "extern \"C\"\n{\nvoid c_free(int* p) noexcept\n{\n}\n}"), path)
+                self.assert_checks({"skeleton-raw-pointer"}, (
+                    "namespace skeleton_solver::detail::c_interface\n{\nint* to_handle(int* object);\n}",
+                    "extern \"C\"\n{\nvoid c_fill(int* out) noexcept\n{\n    int* next = out;\n}\n}"), path)
+        self.assertEqual(checks("void f(int* p);", "bindings/bevy/src/a.cpp"), {"skeleton-raw-pointer"})
+
     def test_hostile_text_is_scanned_in_linear_time(self):
         assert_scanned_in_linear_time(self, probes, PROBE_SIZE, checks)
 

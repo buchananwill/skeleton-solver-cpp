@@ -2,8 +2,8 @@
 
 Lint decisions 67 to 74. A pointer type is spelt as the formatter lays it out, with its `*` against the type before it,
 or as a function-pointer declarator. Each is judged by what stands around it: a data member's goes to the member rule,
-which no waiver reaches, and a function a host calls, declared in a header of `solver/include/` outside `detail`, is
-the one place a raw pointer may stand unwaived. The scan is one sweep of the braces, so that its cost is linear in the
+which no waiver reaches, and a function a host calls, declared in a header of `solver/include/` outside `detail` or
+in the C interface of the Bevy package (Bevy package decision 52), is the one place a raw pointer may stand unwaived. The scan is one sweep of the braces, so that its cost is linear in the
 text.
 """
 
@@ -15,7 +15,7 @@ from functools import lru_cache
 from typing import NamedTuple
 
 from lint_scopes import (CALLING_CONVENTION, PARENTHESISED, POINTER_DECLARATOR, TAKES_AN_EXPRESSION, TYPE_OF, Kind,
-                         Segment, declarations_of, declares_object, parenthesis_precedes_assignment, segments_holding)
+                         Segment, declarations_of, is_function, is_host_called, segments_holding)
 
 # A `*` straight after a word or a `>`, but for `operator*` and `->*`; the second `*` of `**` follows a `*`.
 WRITTEN_STAR = re.compile(r"(?<=[\w>])(?<!operator)(?<!->)\*")
@@ -51,8 +51,8 @@ def written_pointer_types(code: str) -> list[int]:
 def placements_in(segment: Segment) -> Iterator[Placement]:
     """Each pointer type of one segment, which is a part of a declaration between two of `;{}`."""
     declaration, scope = segment.text, segment.scope
-    function = parenthesis_precedes_assignment(declaration) and not (
-        scope.kind == Kind.NAMESPACE and declares_object(declaration, segment.terminator))
+    function = is_function(segment)
+    boundary = is_host_called(segment)
     is_alias = bool(ALIAS.match(declaration))
     depth, at = 0, 0
     for offset in segment.offsets:
@@ -60,7 +60,6 @@ def placements_in(segment: Segment) -> Iterator[Placement]:
         depth += declaration.count("(", at, within) - declaration.count(")", at, within)
         at = within
         member = scope.kind == Kind.CLASS and depth == 0 and not function and not is_alias
-        boundary = not segment.in_macro and not scope.within_function and not scope.within_detail and function
         yield Placement(offset, member, boundary)
 
 

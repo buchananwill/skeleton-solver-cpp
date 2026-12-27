@@ -11,13 +11,13 @@ from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from typing import NamedTuple
 
-from lint_files import GUARDS, PUBLIC_INCLUDE, UNITY_PROBE, Finding, in_solver, in_tests, is_header
+from lint_files import C_INTERFACE, GUARDS, PUBLIC_INCLUDE, UNITY_PROBE, Finding, in_solver, in_tests, is_header
 from lint_raw_pointers import beyond_boundary_offsets, raw_pointer_member_offsets, raw_pointer_offsets
 from lint_scopes import (ATTRIBUTE, ATTRIBUTES, CONDITION_KEYWORDS, PARENTHESISED, TAKES_AN_EXPRESSION,
                          angle_lists)
 from lint_source import DIGRAPH, DIRECTIVE, blank, translate, with_spans_replaced
 from lint_statics import mutable_static_offsets, static_function_offsets
-from lint_value_parameters import value_parameter_offsets
+from lint_value_parameters import beyond_boundary_value_offsets, value_parameter_offsets
 
 PRAGMA_ONCE_CHECK = "skeleton-pragma-once"
 FILE_NAME_CHECK = "skeleton-file-name"
@@ -51,8 +51,21 @@ def in_public_header(path: str) -> bool:
     return path.startswith(f"{PUBLIC_INCLUDE}/") and is_header(path)
 
 
-def outside_public_header(path: str) -> bool:
-    return not in_public_header(path)
+def in_c_interface(path: str) -> bool:
+    return path.startswith(f"{C_INTERFACE}/")
+
+
+def outside_c_interface(path: str) -> bool:
+    return not in_c_interface(path)
+
+
+def declares_host_boundary(path: str) -> bool:
+    """Whether a host calls the functions the file declares outside `detail`: a public header or the C interface."""
+    return in_public_header(path) or in_c_interface(path)
+
+
+def outside_host_boundary(path: str) -> bool:
+    return not declares_host_boundary(path)
 
 
 Offsets = Callable[[str], Iterator[int]]
@@ -139,14 +152,15 @@ CODE_RULES = (
     rule("implicit-capture", everywhere, matching(r"\[\s*[&=]\s*[,\]]")),
     rule("bool-parameter", everywhere,
          matching(BOOL_PARAMETER, exempt=(template_lists, spans_of(CONDITION_DECLARATION)))),
-    rule("value-parameter", everywhere, value_parameter_offsets),
+    rule("value-parameter", outside_c_interface, value_parameter_offsets),
+    rule("value-parameter", in_c_interface, beyond_boundary_value_offsets),
     rule("new-delete", everywhere,
          matching(r"\bnew\b|\bdelete\b", exempt=(spans_of(DELETED_FUNCTION), spans_of(NEW_HEADER)))),
     rule("anonymous-namespace", everywhere, matching(rf"\bnamespace\b\s*{ATTRIBUTE_SPELLINGS}\{{")),
     rule("mutable-static", everywhere, mutable_static_offsets),
     rule("static-function", everywhere, static_function_offsets),
-    rule(RAW_POINTER, outside_public_header, raw_pointer_offsets),
-    rule(RAW_POINTER, in_public_header, beyond_boundary_offsets),
+    rule(RAW_POINTER, outside_host_boundary, raw_pointer_offsets),
+    rule(RAW_POINTER, declares_host_boundary, beyond_boundary_offsets),
     rule(RAW_POINTER_MEMBER, everywhere, raw_pointer_member_offsets),
     rule("forced-inline", everywhere, matching(r"\b__forceinline\b|\bforceinline\b|\balways_inline\b")),
     rule("float-type", in_solver, matching(rf"\bfloat\b|\blong\s+double\b|{NARROW_OR_EXTENDED_LITERAL}")),

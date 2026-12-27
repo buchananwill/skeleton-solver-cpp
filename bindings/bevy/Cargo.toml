@@ -1,0 +1,18 @@
+[package]
+name = "skeleton_solver_bevy"
+version = "0.1.0-dev"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+publish = false
+links = "skeleton_solver"
+
+[dependencies]
+bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
+bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
+
+[build-dependencies]
+cc = "1"
+
+[workspace]
+exclude = ["blank"]

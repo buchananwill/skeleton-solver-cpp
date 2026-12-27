@@ -39,6 +39,11 @@ STD_ARRAY_ITERATOR_REASON = (
     "draws modernize-use-auto (SSC.D544)."
 )
 
+C_INTERFACE_SIGNATURE_REASON = (
+    "The Bevy package's spec fixes this C function's parameters (Bevy package decision 13), and no C record may hold "
+    "the pointers a params struct would carry (Bevy package decision 9), so CPS.R23 cannot apply."
+)
+
 UNSEEN_ASSERTION_RESULT = "the check does not see through GoogleTest's AssertionResult."
 
 UNFOLLOWED_NAMED_CONDITION = "the check does not follow the named condition."
@@ -389,5 +394,14 @@ DECLARED: tuple[Waiver, ...] = (
            PUN_CHECK_INCLUDE_REASON),
     Waiver("tests/solve_stages_flat_rings_pun_checks.cpp", "misc-include-cleaner", '#include "solver_state.h"',
            PUN_CHECK_INCLUDE_REASON),
+    Waiver("bindings/bevy/shim/skeleton_solver_c.cpp", "readability-function-size",
+           "skeleton_solver_outcome* skeleton_solver_solve(skeleton_solver_vector2 const* vertices,",
+           C_INTERFACE_SIGNATURE_REASON),
+    Waiver("bindings/bevy/shim/skeleton_solver_c.cpp", "readability-function-size",
+           "skeleton_solver_outcome* skeleton_solver_solve_stepped(skeleton_solver_vector2 const* vertices,",
+           C_INTERFACE_SIGNATURE_REASON),
+    Waiver("bindings/bevy/shim/skeleton_solver_c.cpp", "readability-function-size",
+           "skeleton_solver_canonical* skeleton_solver_canonicalise(skeleton_solver_vector2 const* vertices,",
+           C_INTERFACE_SIGNATURE_REASON),
 )
 WAIVERS = waivers_on_host(DECLARED, hosts.LINT.applies_linux_only_waivers)

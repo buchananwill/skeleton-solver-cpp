@@ -14,6 +14,7 @@ import programs
 from programs import Refusal
 
 PUBLIC_INCLUDE = "solver/include"  # the root of the headers a host includes
+C_INTERFACE = "bindings/bevy/shim"  # the hand-written C interface the Bevy package calls (Bevy package decision 52)
 VENDORED = "tests/third_party/googletest/"
 SMOKE = "tests/smoke/unity_smoke.cpp"  # the unity build of every library source
 UNITY_PROBE = "tests/probes/numeric_unity.cpp"  # loosens contraction by a pragma, as a host may

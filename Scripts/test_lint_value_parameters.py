@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 
 import lint_source
+import lint_text_rules
 import lint_value_parameters
 from test_support import assert_scanned_in_linear_time
 
@@ -145,6 +146,18 @@ class ValueParameterTest(unittest.TestCase):
             "#define SKELETON_SOLVER_MASK 1 << 2\nvoid f(int const& x);",
             "#define SKELETON_SOLVER_LESS(a, b) a < b\nvoid f(int const& x);",
             "template <int N>\n    requires N < 8\nvoid f(int const& x);"))
+
+    def test_the_c_interface_exempts_the_parameters_of_its_c_functions_alone(self):
+        def checks(text: str, path: str) -> set[str]:
+            return {each.check for each in lint_text_rules.text_findings(path, text)
+                    if each.check == "skeleton-value-parameter"}
+
+        shim = "bindings/bevy/shim/skeleton_solver_c.cpp"
+        self.assertEqual(checks("extern \"C\"\n{\nvoid c_solve(double const* weights) noexcept;\n}", shim), set())
+        self.assertEqual(checks("namespace skeleton_solver::detail\n{\nvoid f(double const* weights);\n}", shim),
+                         {"skeleton-value-parameter"})
+        self.assertEqual(checks("void f(double const* weights);", "solver/include/skeleton_solver/a.h"),
+                         {"skeleton-value-parameter"})
 
     def test_hostile_text_is_scanned_in_linear_time(self):
         assert_scanned_in_linear_time(self, probes, PROBE_SIZE, refused)

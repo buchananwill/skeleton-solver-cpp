@@ -14,7 +14,8 @@ from collections.abc import Iterator
 from enum import Enum
 
 import value_parameters
-from lint_scopes import CONDITION_KEYWORDS, OPERATOR_NAME, angle_lists, declarations_of
+from lint_scopes import (CONDITION_KEYWORDS, OPERATOR_NAME, angle_lists, declarations_of, is_host_called,
+                         segments_holding)
 
 LISTED = frozenset({*value_parameters.BUILTINS, *value_parameters.STANDARD, *value_parameters.PROJECT})
 OWN_NAMESPACES = r"(?:skeleton_solver\w*::)*(?:detail::)?"
@@ -142,3 +143,11 @@ def value_parameter_offsets(code: str) -> Iterator[int]:
         pointer_exempt = "*" in match[0] and spelled(match[side]) in value_parameters.POINTER_EXEMPT
         if listed and inside[bisect_right(offsets, match.start()) - 1] and not pointer_exempt:
             yield match.start()
+
+
+def beyond_boundary_value_offsets(code: str) -> Iterator[int]:
+    """The same, less the parameters of the functions a host calls, which a C interface passes by pointer (Bevy package
+    decisions 52 and SSC.D711)."""
+    offsets = list(value_parameter_offsets(code))
+    return (offset for segment in segments_holding(declarations_of(code), offsets) if not is_host_called(segment)
+            for offset in segment.offsets)

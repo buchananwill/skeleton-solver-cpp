@@ -2,7 +2,7 @@
 title: "Bevy Package: Fixed Design Decisions"
 type: decision-spec
 area: embedding
-status: approved
+status: implementing
 date: 2026-12-27
 part_of: [standalone-solver-roadmap.md]
 ---
@@ -72,6 +72,13 @@ exclude = ["blank"]
 ```
 
 **The C interface**
+
+**Amended by SSC.D711**: the interface keeps the C ABI and its header is C++ alone, adapting the C form below under
+SF.R4. Every function is declared `extern "C"` and `noexcept`; each record is a plain `struct` with no `typedef`; each
+enum is an `enum class skeleton_solver_<name> : std::int32_t` whose enumerators are the library's in its order, in
+`snake_case`, ending in `count`; the absent value is `inline constexpr std::int32_t skeleton_solver_absent = -1`; a
+record's field or a parameter that holds an enum's value has that enum's type; and sizes are `std::size_t`. The layout
+and the bits seen from Rust are unchanged.
 
 ```c
 // bindings/bevy/shim/skeleton_solver_c.h
@@ -406,14 +413,16 @@ Verified on:
     `skeleton_solver::vector2`, so the shim makes no aliasing assumption.
 13. **Input loops travel flattened**: loop 0 is the outline, `vertices` and `weights` hold every loop's concatenated in
     loop order, and a loop's weight count of 0 means all ones, as the library's empty span does.
-14. **An absent id or index is `SKELETON_SOLVER_ABSENT` (-1), and an absent double is a
+14. **An absent id or index is `skeleton_solver_absent` (-1; amended by SSC.D711), and an absent double is a
     `skeleton_solver_optional_double` with `has_value` false**, because every id is non-negative and no sentinel double
     is safe.
 15. **Every `extern "C"` function is `noexcept`**, so an allocation failure inside the library terminates the process
     instead of unwinding into Rust, leaving allocation failure to the host as scope 13 does.
 16. **Each library enum is converted by an exhaustive `switch` with no `default`**, compiled with a missing enumerator as
-    an error, so a new library enumerator fails the crate's build until the C interface names it.
-17. **`skeleton_solver_enum_count` reports each C enum's `_COUNT`**, so a Rust test can prove that every C value converts
+    an error, so a new library enumerator fails the crate's build until the C interface names it. **Amended by
+    SSC.D711**: the shim carries no pragma for it; `bevy` passes `-Werror=switch` (`/we4062` on Windows) through cc's
+    standard `CXXFLAGS`.
+17. **`skeleton_solver_enum_count` reports each C enum's `count`** (amended by SSC.D711), so a Rust test can prove that every C value converts
     to a Rust variant and back.
 18. **The shim holds no logic**: each body is a conversion, one copy loop or one library call, and every decision about
     input or output stays in `solver/`.
@@ -471,7 +480,8 @@ Verified on:
     of the crate's own, because the library guards its own floating point (scope 28) and needs no host flag.
 39. **`links = "skeleton_solver"` is declared**, so cargo refuses two copies of the native library in one build.
 40. **The crate's tests are integration tests under `tests/`, with no `#[cfg(test)]` in the library**, so the dev-only
-    `skeleton_solver_bevy_oracle`, which depends on the crate, links the same copy of it.
+    `skeleton_solver_bevy_oracle`, which depends on the crate, links the same copy of it. **Amended by SSC.D704 and
+    SSC.D705**: the one exception is `src/ffi.rs`'s test module, which holds decision 59's enum round trip.
 41. **Nothing under `bindings/bevy/` is generated**, and every build product goes under `build/bevy/`.
 
 ### Operation, pin and lock
@@ -503,7 +513,8 @@ Verified on:
     still caught.
 52. **The raw-pointer rule exempts the C interface's function declarations and definitions as it exempts a host-called
     function of `solver/include/`**, because a C ABI has no other form; any other finding is a line of
-    `lint_waivers.py`, never an `allow` or `NOLINT` in source.
+    `lint_waivers.py`, never an `allow` or `NOLINT` in source. **Amended by SSC.D711**: the by-value parameter rule
+    exempts the same functions' parameters, for the same reason.
 
 ### Testing
 
@@ -520,7 +531,9 @@ Verified on:
 58. **`host_environment` keeps the spike's proof on x86-64** that flush-to-zero or denormals-are-zero set on the calling
     thread gives `UnsupportedFloatingPointEnvironment` and that restoring them recovers.
 59. **`interface` proves every C enum value converts to a Rust variant and back**, over the counts
-    `skeleton_solver_enum_count` reports, and that `library_version` matches `version.h`'s constants.
+    `skeleton_solver_enum_count` reports, and that `library_version` matches `version.h`'s constants. **Amended by
+    SSC.D704**: the enum round trip is a unit test in `src/ffi.rs`'s test module, which sees the private counts and
+    conversions with no public item for them; `interface` keeps the version.
 60. **`plugin` proves, in a headless `App`, that an added input is solved, a changed input re-solved, and each outcome
     equals `solve_skeleton`'s by bits**.
 61. **The blank project is a `bevy` 0.20.1 binary with default features off and `std` on**, running `MinimalPlugins` once
