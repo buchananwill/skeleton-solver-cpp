@@ -47,7 +47,7 @@ template <typename Value>
 using query_answer = std::variant<Value, query_digest, skeleton_solver::geometry_error_kind>;
 enum class strip_policy { plain, merge_group, min_edge_length };  // mitre and corner_* withdrawn (SSC.D645)
 struct strip_query_options { strip_policy policy{}; std::optional<double> argument; };
-using street_call = std::array<skeleton_solver::exterior_id, 2>; // the predicate's two arguments, as called
+using same_run_call = std::array<skeleton_solver::exterior_id, 2>; // the predicate's two arguments, as called
 struct projection_query
 {
     skeleton_solver::offset_time offset;
@@ -58,7 +58,7 @@ struct strips_query
     skeleton_solver::offset_time depth;
     strip_query_options options;
     query_answer<std::vector<skeleton_solver::strip>> answer;
-    std::vector<street_call> street_calls;  // values form only; recorded_corner is withdrawn (SSC.D645)
+    std::vector<same_run_call> same_run_calls;  // values form only; recorded_corner is withdrawn (SSC.D645)
 };
 struct geometry_record
 {
@@ -97,16 +97,18 @@ tests/oracle/geometry/<suite>/<name>.geometry
   cycle <c> <bisector ids> <segment count> <kept count>                         *
   strips <depth> plain|merge_group <n>|min_edge_length <number>
                                              * then digest <hex> | refused <kind> | the records below
-  street_calls <count> (<wall> <following>)*
+  same_run_calls <count> (<wall> <following>)*
   strip <s> <wall ids> <numbers>            *
   strip_boundary <s> <count> (<x> <y>)*     *
   strip_hole <s> <h> <count> (<x> <y>)*     *
-  strip_frontage <s> <count> (<x> <y>)*     *
+  strip_wall_path <s> <count> (<x> <y>)*    *
   end
 ```
 
 The `mitre` and `corner` policies of a `strips` line, and the `corner` record, are withdrawn with the corner correction
-(SSC.D645).
+(SSC.D645). The words `same_run_calls` and `strip_wall_path` replace the data's merged `street_calls` and
+`strip_frontage`, as geometry §1's `same_run_predicate` and `wall_path` do upstream's `sameLogicalStreet` and
+`frontage`; G0 rewrites the exporter and regenerates the data with them (amended by SSC.D682).
 
 ## 2. Decisions / Specification
 
@@ -141,8 +143,8 @@ The `mitre` and `corner` policies of a `strips` line, and the `corner` record, a
 
 4. **A digest is FNV-1a of 64 bits over the values form's records with every number written as its 16 lower-case
    hexadecimal bits**, any NaN as `7ff8000000000000`, so both sides compute it without spelling a number. A strips
-   digest takes no `street_calls` line, and an empty projection has no line, so its digest is that of no bytes (amended
-   by SSC.D346, and by SSC.D645, which withdraws the `corner` line).
+   digest takes no `same_run_calls` line, and an empty projection has no line, so its digest is that of no bytes
+   (amended by SSC.D346, by SSC.D645, which withdraws the `corner` line, and by SSC.D682).
 5. **`direction_angle` gets node 5's groups** (node 5 31): `hostile`; `boundary`, the axes, both zeros, both
    infinities and equal magnitudes in each quadrant; `random`, 1,024; and `sites`, every argument upstream's strips
    pass `Math.atan2` over the rosters' queries *(inferred: the loader can observe the call)*.
@@ -186,8 +188,8 @@ The `mitre` and `corner` policies of a `strips` line, and the `corner` record, a
       signed areas, miss the loops' negated signed areas by under 1e-14 relative, every area by an absolute shoelace as
       `wavefront-measurement-helpers.ts` writes it;
     - at an exhibit's own offsets and depths, both of the two above, which are its note's correct result;
-    - at fraction 1 with plain options there is one strip per wall, strip `i` on wall `i`, its frontage that wall's
-      ends, its boundary of three or more vertices; at 0 every boundary is empty;
+    - at fraction 1 with plain options there is one strip per wall, strip `i` on wall `i`, its wall path that wall's
+      ends (amended by SSC.D682), its boundary of three or more vertices; at 0 every boundary is empty;
     - every call made twice gives the same bits.
 
     The recording classifier's invariant, one corner per wall at 0.5, is withdrawn with the corner correction (amended

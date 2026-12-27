@@ -3,7 +3,7 @@ title: "Recursive Subdivision: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: approved
-date: 2026-12-23
+date: 2026-12-27
 part_of: [standalone-solver-roadmap.md]
 depends_on: [offsets-faces-decisions.md]
 ---
@@ -44,8 +44,9 @@ demo/interaction/                 session.h, solved_outcome.h, solve_worker.h an
 demo/viewer/                      tree_panel.cpp; panels.h gains draw_tree_panel
 ```
 
-**Public, in namespace `skeleton_solver`.** `vector2`, `strip`, `strip_index`, `same_street_predicate`, `diagnostic`,
-`input_refusal`, `geometry_error` and `perceptual_floor_length` are as their headers declare them at `ee5865a`.
+**Public, in namespace `skeleton_solver`.** `vector2`, `strip`, `strip_index`, `same_run_predicate`, `diagnostic`,
+`input_refusal`, `geometry_error` and `perceptual_floor_length` are as their headers declare them at `ee5865a`, but
+`same_run_predicate`, upstream's `SameLogicalStreetPredicate`, is as geometry §1 names it (amended by SSC.D682).
 
 `solver/include/skeleton_solver/recursive_options.h`: `LevelSpec` and `RecursiveOptions`
 
@@ -118,7 +119,7 @@ inline constexpr depth_fraction full_depth_fraction{1};
 [[nodiscard]] std::vector<level_spec> make_uniform_level_specs(level_count levels, merge_group_size merge_group,
                                                                depth_fraction depth, residue_treatment residue);
 [[nodiscard]] bool is_last_level(region_level level, level_count levels);                       // isLastLevel
-[[nodiscard]] same_street_predicate make_merge_group_predicate(merge_group_size merge_group);
+[[nodiscard]] same_run_predicate make_merge_group_predicate(merge_group_size merge_group);
 ```
 
 `solver/include/skeleton_solver/recursive_subdivision.h`
@@ -218,7 +219,7 @@ struct solved_outcome
    |---|---|
    | `subdivideRecursively`, `makeMergeGroupPredicate`, `uniformLevelSpecs`, `clampLevelSpecs`, `isLastLevel`, `flattenRecursiveTree`, `findRegionById`, the `MIN_`, `MAX_` and `FULL_` constants | public here |
    | `clampLevels`, `clampDepthFraction`, `clampMergeGroupSize`, `childRegionId`, `ROOT_REGION_ID`, `FALLBACK_LEVEL_SPEC`, `rootNoiseFloor`, `canonicaliseRegion`, `degenerateRegionFailure`, `canonicalAreaDrift` | private here |
-   | `LevelPolicy`, `RecursiveRun`, `SegmentOutcome`, `UniformLevelSpecsInput`, `SameLogicalStreetPredicate` | not ported: bodies' shapes, or `same_street_predicate` already |
+   | `LevelPolicy`, `RecursiveRun`, `SegmentOutcome`, `UniformLevelSpecsInput`, `SameLogicalStreetPredicate` | not ported: bodies' shapes, or `same_run_predicate` already (SSC.D682) |
    | `computeMaxOffset`, `computeOffsetRings`, `computeStrips` | node 10's, used as geometry §1 declares them |
    | regions, trees of the skeleton and spines | out of the first release (DIFF-11): the driver imports none |
 2. **The layer is in `skeleton_solver_geometry`, and nothing in core includes, links or names it** (scope 9, geometry 2).

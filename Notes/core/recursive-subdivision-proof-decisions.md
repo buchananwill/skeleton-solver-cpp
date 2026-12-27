@@ -3,7 +3,7 @@ title: "Recursive Subdivision Proof: Fixed Design Decisions"
 type: decision-spec
 area: core
 status: approved
-date: 2026-12-23
+date: 2026-12-27
 part_of: [recursive-subdivision-decisions.md]
 depends_on: [offsets-faces-proof-decisions.md]
 ---
@@ -77,12 +77,14 @@ tests/oracle/trees/values/<name>.values
   region <region id> <level> root|segment <i>|residue <i>           *
   boundary <count> (<x> <y>)*          then canonical <count> (<x> <y>)*, drift <number>
   solved | declined <vertices> <area> <bar> | failed <failure class>
-  strip, strip_boundary, strip_hole, strip_frontage                 * geometry proof §1's records
+  strip, strip_boundary, strip_hole, strip_wall_path                * geometry proof §1's records
   ring <k> <count> (<x> <y>)*                                       *
   end
 ```
 
 `<failure class>` is `incomplete <diagnostic kinds>`, `refused <kind>`, `merged`, or `geometry <kind>`.
+A strip's records carry geometry proof §1's words, `strip_wall_path` among them in place of upstream's frontage
+(amended by SSC.D682).
 
 ## 2. Decisions / Specification
 
