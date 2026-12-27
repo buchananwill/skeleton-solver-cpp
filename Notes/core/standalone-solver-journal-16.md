@@ -318,5 +318,15 @@ it.
     main.
   - "Judiciously": a unit gets the team's full loop, and the lead batches builds and keeps its own reading to count
     lines and rebuttals.
+- **632. Node 8's third wave starts with H12, and the Linux oracle runtime of SSC.D528 runs beside it, each by one
+  implementer on its own branch and worktree cut from the arc at fc58ec5.** `feature/node8-h12` in
+  `Saved/worktrees/node8-h12`, and `feature/oracle-linux-runtime` in `Saved/worktrees/oracle-linux-runtime`.
+  - The runtime is on node 8's path: E1 stays out until the Linux comparison (SSC.D567), E2 follows E1, and H16 reads
+    E2's data. So landing node 8 whole needs it this session.
+  - The runtime's unit: `provision` gains Node 24.6.0 and TypeScript 5.9.3, the second checked against the pin's hash,
+    and an export at upstream 6ae0121 is compared with `tests/oracle`. If no package mirror offers Node 24.6.0, the
+    implementer stops and reports rather than pick a source. The local Node is 22.24.0, which is no pin.
+  - The harness offers no team agent types, so each member is a general-purpose agent named by role (SSC.F146,
+    SSC.D517). H13 is written only after H12 merges, as it calls the layer H12 changes.
 
 ## Findings
