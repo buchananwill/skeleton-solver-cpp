@@ -806,6 +806,19 @@ it.
     to refused rows, and known reds for the straight-bisector five, the weighted three and `arc_of_two_wall_pairs`.
     Parity is expected at `1245 equal 1244 excused 1`.
   - On its pass the branch merges into the arc and node 8 is complete, its exit closing on this Linux sweep (SSC.D617).
+- **682. The user, 2026-12-27: The user, 2026-12-27: node 10 starts now (the probe of SSC.F126 and G6 to G8), and node
+  10's and node 11's language is set aside from urban planning: no name in their specs, code or data couples the problem
+  to streets.** The user's words: "Yes, though give the earlier discussion we want to set aside language that directly
+  couples the problem space to urban planning."
+  - Geometry and the tree speak of walls, faces, strips, runs, groups and depths. `street_runs`,
+    `same_street_predicate`, `same_logical_street`, `strip_frontage` and `frontage` take neutral geometric names, which
+    a spec amendment proposes and the lead approves; decision 1's ownership table keeps upstream's names beside them so
+    the port stays traceable.
+  - Parcels, node 15, keeps its domain by scope, as the optional land-use target (scope 12, SSC.D645); the ruling binds
+    Core and Geometry. The user may widen it.
+  - The renames in merged code (`strip.h`, `strip_options.h`, the pun checks) and in the geometry data's format words
+    ride with G0, which already rewrites `strip_options.h` and regenerates the geometry vectors. G8 is written after the
+    amendment, with its new name; the probe, G6 and G7 use none of these words and start now.
 
 ## Findings
 
