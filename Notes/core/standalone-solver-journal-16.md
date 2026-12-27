@@ -546,6 +546,15 @@ it.
   `gate`, which this workspace cannot meet; it is the one standing exception to SSC.D654.** The user's words: "Yes,
   merge to main stays a top-level rule that `gate` is required, i.e. cannot be met in this workspace." Nodes close here
   on a Linux sweep (SSC.D617); `main` waits on the user's Windows host.
+- **656. The user, 2026-12-27: The user, 2026-12-27: the last of SSC.D621's intent is settled: each package's spec
+  proposes its names for the user's approval, and both packages ship Core and Geometry first, with Parcels joining each
+  as an optional part once node 15 exists.** The user chose the recommendation on both questions.
+  - Names follow the library's: `skeleton_solver_godot` under `bindings/godot` and the spike's `skeleton_solver_bevy`
+    under `bindings/bevy`, with Godot classes named for the solver, fixed when the user approves each spec.
+  - Parcels mirrors the library, where it is a separate optional target (scope 12).
+  - With SSC.D653 and SSC.D654, nothing of the user's intent is outstanding for nodes 16 and 19: each needs only its
+    narrow spec, which for node 19 states the test of "simple and workable" and returns to the user (SSC.D621). Both
+    remain yielding tracks (SSC.D592).
 
 ## Findings
 
