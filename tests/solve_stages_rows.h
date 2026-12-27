@@ -55,6 +55,7 @@ void add_third_front_bear_rows();
 void add_cross_ring_whole_rows();
 void add_third_front_attach_rows();
 void add_layer_refusal_rows();
+void add_layer_refusal_step_rows();
 void add_flat_plan_rows();
 void add_flat_refusal_rows();
 void add_flat_ring_close_rows();

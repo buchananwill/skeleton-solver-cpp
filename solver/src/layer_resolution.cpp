@@ -59,7 +59,13 @@ step_result<layer_resolution> resolve_layer_events(solver_state const& state, st
     {
         return std::get<step_failure_kind>(whole);
     }
-    return layer_resolution{.events = std::move(events), .merges = std::get<layer_merges>(std::move(whole))};
+    layer_merges merges = std::get<layer_merges>(std::move(whole));
+    bool const is_whole_across_rings = rings.size() > 1 && merges.has_value();
+    if (is_whole_across_rings)
+    {
+        attach_third_fronts(state, *merges, events);
+    }
+    return layer_resolution{.events = std::move(events), .merges = std::move(merges)};
 }
 
 step_result<layer_borne> resolve_pairwise(solver_state& state, layer_links& layer,

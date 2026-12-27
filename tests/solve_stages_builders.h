@@ -31,6 +31,8 @@ struct hand_split
 make_initialised_state(skeleton_solver::detail::prepared_boundary const& prepared);
 // Planted as the instigator against itself, which the gathering asks as it asks every member.
 void plant_split(skeleton_solver::detail::solver_state& state, hand_split split);
+// Planted as the instigator against the target, replacing what the pair would be priced to.
+void plant_merge(skeleton_solver::detail::solver_state& state, hand_event event);
 [[nodiscard]] skeleton_solver::detail::wavefront_segment
 make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
                     skeleton_solver::detail::segment_to_id to);

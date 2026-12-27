@@ -6,7 +6,6 @@
 #include "solve_stages_builders.h"
 #include "solve_stages_checks.h"
 #include "solve_stages_driver_states.h"
-#include "solve_stages_hand_events.h"
 #include "solve_stages_ladder_states.h"
 #include "solve_stages_link_states.h"
 #include "solve_stages_merge_states.h"
@@ -17,6 +16,7 @@
 #include "step_failure.h"
 #include "step_input.h"
 #include "test_registry.h"
+#include "wavefront_links.h"
 #include "wavefront_member.h"
 
 #include <skeleton_solver/element_ids.h>
@@ -31,8 +31,9 @@
 #include <string>
 #include <vector>
 
-// handle_layer (events 63 to 65, 81). Some rows plant their events in the memo, which the gathering reads for a convex
-// instigator, so that the square's walls and ring stand under events its geometry does not make.
+// handle_layer (events 63 to 65, 81; node 8 3, 5, 9 and 13). Some rows plant their events in the memo, which the
+// gathering reads for a convex instigator, so that the square's walls and ring stand under events its geometry does not
+// make.
 namespace skeleton_solver_tests::detail
 {
 using skeleton_solver::clockwise_parent_id;
@@ -77,6 +78,10 @@ void check_completion_becomes_the_layer();
 void check_merge_of_one_unaccepted_arrival_bears_nothing();
 void check_empty_window_beside_events_climbs_no_ladder();
 void check_accepted_parent_birth_is_returned();
+void check_third_front_is_not_read_on_one_ring();
+void check_several_rings_without_a_final_event_fail();
+void check_split_across_rings_joins_them();
+void check_split_divides_a_ring_round_a_hole();
 void check_layer_failure(layer_failure_row const& row);
 [[nodiscard]] std::vector<layer_failure_row> make_layer_failure_rows();
 [[nodiscard]] solver_state make_initialised_square_state();
@@ -84,9 +89,10 @@ void check_layer_failure(layer_failure_row const& row);
 [[nodiscard]] solver_state make_rectangle_state(double width);
 [[nodiscard]] solver_state make_diverging_square_state();
 [[nodiscard]] solver_state make_completion_state();
-void plant_merge(solver_state& state, hand_event event);
 // The members are one ring in the order given, as the links of every state here have them.
 [[nodiscard]] layer_result handle_one_ring(solver_state& state, member_numbers const& members);
+// The members with their rings as the driver reads them from the links.
+[[nodiscard]] layer_result handle_driver_rings(solver_state& state, member_numbers const& members);
 void expect_children(layer_result const& result, id_lists const& expected);
 void expect_position(solver_state const& state, node_id at, vector2 expected);
 // Each member ends at `at` and is accepted, or where `at` is absent goes on unaccepted.
@@ -116,6 +122,12 @@ void add_layer_rows()
     add_test("skeleton.solve_stages.layer.empty_window_beside_events_climbs_no_ladder",
              check_empty_window_beside_events_climbs_no_ladder);
     add_test("skeleton.solve_stages.layer.accepted_parent_birth_is_returned", check_accepted_parent_birth_is_returned);
+    add_test("skeleton.solve_stages.layer.third_front_is_not_read_on_one_ring",
+             check_third_front_is_not_read_on_one_ring);
+    add_test("skeleton.solve_stages.layer.several_rings_without_a_final_event_fail",
+             check_several_rings_without_a_final_event_fail);
+    add_test("skeleton.solve_stages.layer.split_across_rings_joins_them", check_split_across_rings_joins_them);
+    add_test("skeleton.solve_stages.layer.split_divides_a_ring_round_a_hole", check_split_divides_a_ring_round_a_hole);
     for (layer_failure_row const& row : make_layer_failure_rows())
     {
         add_test("skeleton.solve_stages.layer." + row.name, [row] { check_layer_failure(row); });
@@ -389,6 +401,102 @@ void check_accepted_parent_birth_is_returned()
     EXPECT_EQ(state.graph.edges.size(), 8U);
 }
 
+// A merge of 4 and 5 and a split by 4 of wall 2: their one gap, between the antiparallel walls 1 and 3, runs (1, 0) and
+// faces wall 2, so a third front read here would cut the wall with two births. On one ring none is read (SSC.D573):
+// the merge bears its gap's one bisector, and the split finds 4 accepted.
+void check_third_front_is_not_read_on_one_ring()
+{
+    solver_state state = make_initialised_square_state();
+    plant_merge(state, {.distance{0.5}, .position = point(0.5, 1.5), .instigator{4}, .target{5}});
+    plant_split(state, {.event = {.distance{0.5},
+                                  .position = point(1.5, 1),
+                                  .instigator{4},
+                                  .target{2},
+                                  .type = collision_type::interior_against_exterior},
+                        .segment = make_square_segment(exterior_id{2}, segment_from_id{edge_id{6}},
+                                                       segment_to_id{edge_id{7}})});
+
+    layer_result const result = handle_one_ring(state, member_numbers{{4, 5, 6, 7}});
+
+    expect_children(result, {{6, 7, 8}});
+    ASSERT_EQ(state.graph.edges.size(), 9U);
+    expect_member_ends(state, member_numbers{{4, 5}}, node_id{4});
+    expect_bisector(state, edge_id{8},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{1}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{3}},
+                     .source = node_id{4}});
+}
+
+// The empty window beside an event, on two rings: the layer resolves nothing, and its children find no final event
+// (node 8 9), with nothing changed.
+void check_several_rings_without_a_final_event_fail()
+{
+    solver_state state = make_diverging_square_state();
+    plant_merge(state, {.distance{positive_infinity}, .position = point(1, 1), .instigator{4}, .target{5}});
+    solver_state const before = state;
+
+    layer_result const result = skeleton_solver::detail::handle_layer(
+        state, make_step_input({4, 5, 6}), make_rings({ring_numbers{{4, 5}}, ring_numbers{{6}}}));
+
+    expect_failure(result, step_failure_kind::no_final_event);
+    expect_state_unchanged(state, before);
+}
+
+// The diamond hole's left corner, bisector 15, strikes wall 0 first, at the offset 2 / (1 + sqrt(2)) on y = 5: its two
+// births join the rings into one, the outer ring's clockwise walk with the hole's diamond inside it at the split node.
+void check_split_across_rings_joins_them()
+{
+    solver_state state = make_initialised_state(make_holed_quad_boundary(
+        {point(0, 0), point(0, 10), point(10, 10), point(10, 0), point(3, 4), point(4, 5), point(3, 6), point(2, 5)}));
+
+    layer_result const result = handle_driver_rings(state, member_numbers{{8, 9, 10, 11, 12, 13, 14, 15}});
+
+    expect_children(result, {{8, 9, 10, 11, 12, 13, 14, 16, 17}});
+    ASSERT_EQ(state.graph.nodes.size(), 9U);
+    ASSERT_EQ(state.graph.edges.size(), 18U);
+    expect_position(state, node_id{8}, point(0.8284271247461901, 5));
+    expect_member_ends(state, member_numbers{{15}}, node_id{8});
+    expect_member_ends(state, member_numbers{{8, 9, 10, 11, 12, 13, 14, 16, 17}}, std::nullopt);
+    expect_bisector(state, edge_id{16},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{7}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{0}},
+                     .source = node_id{8}});
+    expect_bisector(state, edge_id{17},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{0}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{6}},
+                     .source = node_id{8}});
+}
+
+// The notched rectangle of split_is_resolved_once_and_divides_the_ring with a hole in its left half, whose events all
+// come at the offset 0.5 or later: the notch's split divides the outer ring as it does there, and the hole goes with
+// the left ring, which the second partition birth claims.
+void check_split_divides_a_ring_round_a_hole()
+{
+    solver_state state = make_initialised_state(
+        make_boundary({point(0, 0), point(0, 4), point(3, 4), point(4, 1), point(5, 4), point(8, 4), point(8, 0),
+                       point(1, 1.5), point(2, 1.5), point(2, 2.5), point(1, 2.5)},
+                      {skeleton_solver::loop{.start = exterior_id{0}, .count = 7},
+                       skeleton_solver::loop{.start = exterior_id{7}, .count = 4}}));
+
+    layer_result const result =
+        handle_driver_rings(state, member_numbers{{11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}});
+
+    expect_children(result, {{15, 16, 17, 22}, {11, 12, 13, 18, 19, 20, 21, 23}});
+    ASSERT_EQ(state.graph.nodes.size(), 12U);
+    ASSERT_EQ(state.graph.edges.size(), 24U);
+    expect_position(state, node_id{11}, point(4, 0.24025307335204218));
+    expect_member_ends(state, member_numbers{{14}}, node_id{11});
+    expect_member_ends(state, member_numbers{{11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23}}, std::nullopt);
+    expect_bisector(state, edge_id{22},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{3}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{6}},
+                     .source = node_id{11}});
+    expect_bisector(state, edge_id{23},
+                    {.clockwise_parent = clockwise_parent_id{edge_id{6}},
+                     .widdershins_parent = widdershins_parent_id{edge_id{2}},
+                     .source = node_id{11}});
+}
+
 std::vector<layer_failure_row> make_layer_failure_rows()
 {
     // With no floor no point is near another, so no merge is anchored.
@@ -458,15 +566,17 @@ solver_state make_completion_state()
     return state;
 }
 
-void plant_merge(solver_state& state, hand_event event)
-{
-    state.memo.events.insert_or_assign({event.instigator.value, event.target.value}, make_hand_events({event}));
-}
-
 layer_result handle_one_ring(solver_state& state, member_numbers const& members)
 {
     return skeleton_solver::detail::handle_layer(state, make_step_input(members.value),
                                                  make_rings({ring_numbers{members.value}}));
+}
+
+layer_result handle_driver_rings(solver_state& state, member_numbers const& members)
+{
+    step_input const input = make_step_input(members.value);
+    return skeleton_solver::detail::handle_layer(state, input,
+                                                 skeleton_solver::detail::find_rings(state, input.members));
 }
 
 void expect_children(layer_result const& result, id_lists const& expected)

@@ -8,7 +8,9 @@
 #include "layer_children.h"
 #include "layer_events.h"
 #include "layer_links.h"
+#include "layer_refusals.h"
 #include "layer_resolution.h"
+#include "ring_children.h"
 #include "skeleton_solver/element_ids.h"
 #include "solver_state.h"
 #include "step_failure.h"
@@ -23,11 +25,11 @@
 
 namespace skeleton_solver::detail
 {
-[[nodiscard]] step_result<std::optional<collision_event>> climb_ladder_for_layer(solver_state& state,
-                                                                                 std::span<edge_id const> members);
-[[nodiscard]] std::vector<step_input> find_layer_children(solver_state const& state, step_input const& input,
-                                                          std::span<collision_event const> events,
-                                                          layer_births const& births);
+[[nodiscard]] step_result<std::optional<collision_event>>
+climb_ladder_for_layer(solver_state& state, std::span<edge_id const> members, std::span<wavefront_ring const> rings);
+[[nodiscard]] std::optional<step_failure_kind> refuse_unsettled_layer(solver_state const& state,
+                                                                      std::span<wavefront_ring const> rings,
+                                                                      layer_resolution const& resolved);
 
 step_result<std::vector<step_input>> handle_layer(solver_state& state, step_input const& input,
                                                   std::span<wavefront_ring const> rings)
@@ -43,7 +45,7 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     // The ladder is for a step with no event: a window can be empty beside events, where no arrival compares.
     if (collisions.empty())
     {
-        step_result<std::optional<collision_event>> const climbed = climb_ladder_for_layer(state, input.members);
+        step_result<std::optional<collision_event>> const climbed = climb_ladder_for_layer(state, input.members, rings);
         if (std::holds_alternative<step_failure_kind>(climbed))
         {
             return std::get<step_failure_kind>(climbed);
@@ -60,6 +62,12 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     {
         return std::get<step_failure_kind>(resolved);
     }
+    std::optional<step_failure_kind> const refusal =
+        refuse_unsettled_layer(state, rings, std::get<layer_resolution>(resolved));
+    if (refusal.has_value())
+    {
+        return *refusal;
+    }
     auto const& [events, merges] = std::get<layer_resolution>(resolved);
     step_result<layer_borne> const borne =
         merges.has_value() ? resolve_whole(state, layer, events, *merges) : resolve_pairwise(state, layer, events);
@@ -72,13 +80,22 @@ step_result<std::vector<step_input>> handle_layer(solver_state& state, step_inpu
     {
         return std::get<step_failure_kind>(births);
     }
-    return find_layer_children(state, input, events, std::get<layer_births>(births));
+    if (rings.size() > 1)
+    {
+        return close_rings_into_children(state, input, events, std::get<layer_births>(births));
+    }
+    return find_children_of_one_ring(state, std::get<layer_births>(births));
 }
 
-// terminalLadderLayer: the completion event that becomes the layer, or none where a closure finished the step.
-step_result<std::optional<collision_event>> climb_ladder_for_layer(solver_state& state,
-                                                                   std::span<edge_id const> members)
+// terminalLadderLayer: the completion event that becomes the layer, or none where a closure finished the step. A step
+// of several rings never climbs, since its closures and completion would pair bisectors of different rings.
+step_result<std::optional<collision_event>>
+climb_ladder_for_layer(solver_state& state, std::span<edge_id const> members, std::span<wavefront_ring const> rings)
 {
+    if (rings.size() > 1)
+    {
+        return step_failure_kind::no_event_across_rings;
+    }
     std::optional<terminal_rung> const rung = climb_terminal_ladder(state, members);
     if (!rung.has_value())
     {
@@ -97,11 +114,18 @@ step_result<std::optional<collision_event>> climb_ladder_for_layer(solver_state&
     return std::optional<collision_event>{};
 }
 
-// The input and the final events are what node 8's children of several rings read.
-std::vector<step_input> find_layer_children(solver_state const& state, step_input const&,
-                                            std::span<collision_event const>, layer_births const& births)
+// refuseUnsettledLayer: asked only on a step of several rings, as on one ring every merge lies on the ring and nothing
+// here can fire.
+std::optional<step_failure_kind> refuse_unsettled_layer(solver_state const& state,
+                                                        std::span<wavefront_ring const> rings,
+                                                        layer_resolution const& resolved)
 {
-    return find_children_of_one_ring(state, births);
+    if (rings.size() <= 1)
+    {
+        return std::nullopt;
+    }
+    return resolved.merges.has_value() ? find_whole_layer_refusal(*resolved.merges)
+                                       : find_pairwise_layer_refusal(state, rings, resolved.events);
 }
 }
 

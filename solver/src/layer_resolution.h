@@ -26,7 +26,8 @@ struct layer_resolution
     layer_merges merges;
 };
 
-// resolveLayerEvents: a window that cannot be whole is narrowed to its earliest moment and asked again.
+// resolveLayerEvents: a window that cannot be whole is narrowed to its earliest moment and asked again; on a step of
+// several rings each merge of a whole resolution takes its third front, read before any event resolves.
 [[nodiscard]] step_result<layer_resolution> resolve_layer_events(solver_state const& state,
                                                                  std::span<wavefront_ring const> rings,
                                                                  std::span<collision_event const> window);

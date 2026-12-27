@@ -38,6 +38,11 @@ void plant_split(solver_state& state, hand_split split)
                                        std::vector<skeleton_solver::detail::collision_event>{make_split_event(split)});
 }
 
+void plant_merge(solver_state& state, hand_event event)
+{
+    state.memo.events.insert_or_assign({event.instigator.value, event.target.value}, make_hand_events({event}));
+}
+
 wavefront_segment make_square_segment(skeleton_solver::exterior_id wall, skeleton_solver::detail::segment_from_id from,
                                       skeleton_solver::detail::segment_to_id to)
 {

@@ -161,6 +161,7 @@ add_executable(skeleton_solver_tests
     solve_stages_flat_rings_pun_checks.cpp
     solve_stages_builders.cpp
     solve_stages_layer_tests.cpp
+    solve_stages_layer_refusals_step_tests.cpp
     solve_stages_layer_pun_checks.cpp
     solve_comparison_tests.cpp
     solve_stages_pipeline_tests.cpp
