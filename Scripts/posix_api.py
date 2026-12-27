@@ -32,8 +32,6 @@ from toolchain_layout import ACCOUNT_FOLDER, ENVIRONMENT, SEARCH_PATH, TOOLCHAIN
 USR_ROOT = Path(USR)
 GIT_ROOT = USR_ROOT
 GIT = GIT_ROOT / "bin" / "git"
-NODE_ROOT = USR_ROOT / "local"  # where this host installs Node
-NODE = NODE_ROOT / "bin" / "node"
 LOCK_FOLDER = ACCOUNT_FOLDER / "lint"  # under the account's home, beside the toolchain
 LOCK_HELD_ERRORS = (errno.EWOULDBLOCK, errno.EACCES)  # what a lock that another handle holds reports
 START_OPTIONS = {"start_new_session": True}  # a session of its own makes the program the leader of its tree

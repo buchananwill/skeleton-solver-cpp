@@ -69,7 +69,7 @@ function assertClearedProcess() {
 
 function isPinnedRuntime() {
     return process.versions.node === RUNTIME.node && process.versions.v8 === RUNTIME.v8
-        && process.platform === RUNTIME.platform && process.arch === RUNTIME.arch;
+        && RUNTIME.platforms.includes(process.platform) && process.arch === RUNTIME.arch;
 }
 
 /** `JSON.parse`, naming the file whose text is no JSON. */

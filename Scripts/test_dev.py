@@ -18,6 +18,7 @@ import host_toolchain
 import hosts
 import lint
 import lint_targets
+import oracle_runtime
 import programs
 import provision
 import test_support
@@ -221,20 +222,23 @@ class HostRefusalTest(unittest.TestCase):
         with self.assertRaisesRegex(Refusal, "provision does not take a"):
             dev.dispatch("provision", ["a"])
         with mock.patch.object(host_toolchain, "resolve", side_effect=AssertionError("resolved")), \
-                mock.patch.object(provision, "run") as run:
+                mock.patch.object(provision, "run") as run, mock.patch.object(oracle_runtime, "run") as runtime:
             self.assertEqual(dev.dispatch("provision", []), Verdict.PASS)
         run.assert_called_once_with()
+        runtime.assert_called_once_with()
 
 
-@test_support.posix_only("Node's path on this host, whose runtime the exporter refuses by name (SSC.D528)")
+@test_support.posix_only("the provisioned Node and the upstream tree of this host (SSC.D633, SSC.D634)")
 class OracleHereTest(test_support.ScratchDirectory):
-    def test_it_runs_the_exporter_by_this_host_s_node_and_gives_git_by_its_path(self):
-        with mock.patch.object(programs, "require_tool", side_effect=lambda tool, _roots: tool) as require, \
+    def test_it_runs_the_exporter_by_the_prepared_node_on_the_prepared_tree_and_gives_git_by_its_path(self):
+        node = self.root / "node"
+        tree = self.root / "tree"
+        with mock.patch.object(oracle_runtime, "prepare", return_value=(node, [str(tree)])) as prepare, \
                 mock.patch.object(programs, "stream", return_value=0) as stream:
-            self.assertEqual(dev.oracle_operation(mock.sentinel.toolchain, ["check"]), Verdict.PASS)
-        self.assertEqual(require.call_args.args, (Path("/usr/local/bin/node"), [Path("/usr/local")]))
+            self.assertEqual(dev.oracle_operation(mock.sentinel.toolchain, ["check", str(self.root)]), Verdict.PASS)
+        self.assertEqual(prepare.call_args.args, ([str(self.root.resolve())],))
         command, environment, _cwd, _seconds = stream.call_args.args
-        self.assertEqual(command[0], Path("/usr/local/bin/node"))
+        self.assertEqual(command, [node, REPOSITORY / "tools" / "oracle" / "main.mjs", "check", str(tree)])
         self.assertTrue(environment["PATH"].endswith(":/usr/bin"))
 
 

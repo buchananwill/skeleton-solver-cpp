@@ -27,7 +27,7 @@ node 1 only to finish, for the entry script (SSC.D61) that carries the two opera
 ```text
 tools/oracle/                       plain JavaScript modules: no package.json, no node_modules
   main.mjs                          the two operations, reached through the entry script
-  pins.mjs                          upstream commit, Node, V8, platform, compiler version and hash
+  pins.mjs                          upstream commit, Node, V8, platforms, compiler version and hash
   upstream_checkout.mjs             the checkout's refusals; reads the pinned blobs
   upstream_modules.mjs              compiles and loads those blobs in memory
   corpus.mjs                        the case list and its names
@@ -48,7 +48,7 @@ tests/oracle/
 ```ts
 // pins.mjs
 export const UPSTREAM_COMMIT = '6ae0121522a3c5b3b97389ca10457d404b31f8b6';
-export const RUNTIME = {node: '24.6.0', v8: '13.6.233.10-node.24', platform: 'win32', arch: 'x64'};
+export const RUNTIME = {node: '24.6.0', v8: '13.6.233.10-node.24', platforms: ['win32', 'linux'], arch: 'x64'};
 export const COMPILER = {
     version: '5.9.3',
     sha256: '3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675', // of lib/typescript.js
@@ -200,11 +200,20 @@ numbers.txt
    `GIT_*` cleared, no package script, Jest or bundler runs, Node's options and compile cache are cleared, and upstream's
    modules get empty modules for `node:fs` and `node:crypto`, under which the export was byte-identical *(measured)*.
 5. **`HEAD` and the status bytes are compared before and after each operation**, and a difference fails it.
-6. **The toolchain is an exact pin and nothing is installed**: Node, V8, platform and architecture as `RUNTIME` says,
-   and upstream's already installed TypeScript, which loads as one file, held to `COMPILER`'s version and hash and
-   never copied here. Node's own type transform cannot load upstream, which imports types without `import type`
-   *(measured)*. Upstream's installed TypeScript 5.9.3 (Apache-2.0), used by path and hash, is a development-only
-   dependency of regenerating the oracle and of nothing else (SSC.D72).
+6. **The toolchain is an exact pin**: Node, V8 and architecture as `RUNTIME` says, on one of its platforms, Windows or
+   the Linux workspace, and a TypeScript that loads as one file, held to `COMPILER`'s version and hash. Node's own type
+   transform cannot load upstream, which imports types without `import type` *(measured)*. TypeScript 5.9.3
+   (Apache-2.0), used by path and hash, is a development-only dependency of regenerating the oracle and of nothing else
+   (SSC.D72).
+   - On Windows nothing is installed: the host's Node runs on the checkout as given, with upstream's already installed
+     TypeScript, which is never copied here.
+   - On the Linux workspace `provision` installs Node 24.6.0, npm's repack of the nodejs.org release, and TypeScript
+     5.9.3 from npm outside the repository, by [`oracle_runtime.lock`](../../Scripts/oracle_runtime.lock), and `dev.py
+     oracle` hashes `node/bin/node` against that lock again before each run (SSC.D633, SSC.D650). The exporter reads a
+     clone of the checkout at the pin under `build/`, with that TypeScript where upstream installs its own, and writes
+     nothing into the checkout or its repository (SSC.D634).
+   - The index's runtime line names the platform the export ran on. An export on the Linux workspace equalled
+     `tests/oracle` in all 4,051 files but for that line *(measured, SSC.F203)*.
 7. **TypeScript transpiles each module in memory under upstream's own compiler options, to CommonJS**, and a specifier
    outside the pinned blobs is an error, except the two empty modules and `loglevel`, which becomes a silent module. The
    output equalled that of esbuild with the real `loglevel` byte for byte *(measured)*.
@@ -320,7 +329,8 @@ numbers.txt
     - the index holds decision 9's count for each suite and 1,071 in all, held by the proof apart from the case list
       (SSC.D106).
 41. **`oracle export` replaces `tests/oracle` only after the proof**, removing what the index no longer names.
-    `oracle check` fails on any byte, missing file or surplus file against the committed tree.
+    `oracle check` fails on any byte, missing file or surplus file against the committed tree, except that it sets
+    aside each index's runtime line, the one line that names the platform (SSC.D634).
 42. **Each detector is proved on a plant in temporary copies before either operation reports success**: each checkout
     and toolchain refusal, a changed node coordinate against each pin, a flipped zero, a dropped record, a missing and a
     surplus file.
@@ -380,7 +390,8 @@ numbers.txt
   a cache.
 - The flat-ring and third-front firing counts of upstream's probe: node 8 asks for them if its tests need them.
 - Parcels: never held to upstream's bits (scope 51).
-- Export on another runtime, platform or architecture: the pin refuses it, and only Windows x64 was measured.
+- Export on another runtime or architecture, or on a platform other than Windows and Linux: the pin refuses it, and
+  only Windows x64 and the Linux workspace's x64 were measured (decision 6).
 
 ## 4. What was probed
 
