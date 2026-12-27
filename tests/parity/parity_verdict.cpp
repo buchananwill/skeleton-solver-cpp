@@ -1,5 +1,7 @@
 #include "parity/parity_verdict.h"
 
+#include "solve_case_list.h"
+
 #include <cstddef>
 #include <optional>
 #include <skeleton_solver_oracle/solve_index.h>
@@ -24,6 +26,17 @@ case_verdict judge_case(std::optional<skeleton_solver_oracle::deviation_name> co
         return case_verdict::equal;
     }
     return deviation ? case_verdict::excused : case_verdict::differs;
+}
+
+case_verdict judge_listed_case(listed_case const& listed, std::string_view register_text,
+                               std::vector<std::string> const& differences)
+{
+    bool const is_marked_holed_case = listed.deviation && is_holed(listed.shape);
+    if (is_marked_holed_case)
+    {
+        return case_verdict::holed_mark;
+    }
+    return judge_case(listed.deviation, register_text, differences);
 }
 
 bool is_on_deviation_row(skeleton_solver_oracle::deviation_name const& deviation, std::string_view register_text)

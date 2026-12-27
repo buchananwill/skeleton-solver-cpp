@@ -506,19 +506,25 @@ That leaves the solver at nine units rather than thirteen, and gives up H8's par
    - Its comparison of the 29 translated and 7 guard-blocked cases is the only evidence that the guard's call stands
      before `denormalise_graph` (node 8 35). No row shows it. With H13's row this closes the gap in the guard's order
      that H11's rows left, and this unit deleted the issue note that recorded it.
+   - A holed case that carries a deviation mark fails parity as `case_verdict::holed_mark`, compared or not, since no
+     deviation excuses it (proof 21; SSC.D646). `judge_listed_case`, beside `judge_case`, gives that verdict and
+     otherwise `judge_case`'s.
 2. **Files.** [tests/parity/main.cpp](../../tests/parity/main.cpp),
-   [parity_verdict.h](../../tests/parity/parity_verdict.h).
-   **Outside C++:** `Scripts/test_builds.py` line 100's fake output still names `awaiting`, and `Scripts/` is moving, so
-   the lead
-   places that edit against its state then. `CLAUDE.md`'s line "counts the holed cases as awaiting node 8" goes to the
-   user.
+   [parity_verdict.h](../../tests/parity/parity_verdict.h),
+   [parity_verdict.cpp](../../tests/parity/parity_verdict.cpp),
+   [single_loop_parity_rows.cpp](../../tests/single_loop_parity_rows.cpp) and
+   [test_manifest.txt](../../tests/test_manifest.txt).
+   **Outside C++:** [test_builds.py](../../Scripts/test_builds.py)'s fake parity line, which the tooling only passes
+   through, prints the new summary (SSC.D644). `CLAUDE.md`'s line "counts the holed cases as awaiting node 8" goes to
+   the user.
 3. **Uses** `find_case_differences`, as single-loop cases do.
 4. **Depends on** H13. **Land it straight after H13**: it compares 357 committed cases bit for bit, with no new data,
    and any difference
    is a porting bug (proof 21) that the suites would otherwise name one row at a time. Families join by the index when
    E2 lands.
-5. **Stage rows:** none new. [single_loop_parity_rows.cpp](../../tests/single_loop_parity_rows.cpp) holds `judge_case`,
-   which doesn't change.
+5. **Stage rows:** [single_loop_parity_rows.cpp](../../tests/single_loop_parity_rows.cpp) holds `judge_case`, which
+   doesn't change, now through `judge_listed_case`, and gains `holed_marked_differs` and `holed_marked_equal`: a holed
+   case marked with a deviation on a deviation row fails, differing or not (SSC.D646).
 6. **Questions:** none.
 
 ## Unit H15: The corpus's holed suites

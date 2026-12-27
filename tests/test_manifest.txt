@@ -11536,6 +11536,8 @@ skeleton.single_loop.parity.marked_equal
 skeleton.single_loop.parity.unknown_mark
 skeleton.single_loop.parity.candidate_row
 skeleton.single_loop.parity.shorter_number
+skeleton.single_loop.parity.holed_marked_differs
+skeleton.single_loop.parity.holed_marked_equal
 skeleton.single_loop_demo_roster.single_triangle
 skeleton.single_loop_demo_roster.single_square
 skeleton.single_loop_demo_roster.single_rectangle

@@ -1,5 +1,5 @@
 // skeleton_solver_parity: every case of the corpus and the families against upstream, by bits, sound or not
-// (single-loop proof decisions 22 to 25, holed solver proof decisions 20 and 21).
+// (single-loop proof decisions 22, 23 and 25, holed solver proof decisions 20 and 21).
 #include "case_solve.h"
 #include "expect_read.h"
 #include "finding_lines.h"
@@ -56,7 +56,8 @@ parity_exit check_parity()
         return parity_exit::unread_input;
     }
     bool const has_failure = std::ranges::any_of(verdicts, [](case_verdict verdict) {
-        return verdict == case_verdict::differs || verdict == case_verdict::unknown_mark;
+        return verdict == case_verdict::differs || verdict == case_verdict::unknown_mark
+               || verdict == case_verdict::holed_mark;
     });
     return has_failure ? parity_exit::disagreed : parity_exit::agreed;
 }
@@ -69,7 +70,7 @@ case_verdict check_case(listed_case const& listed, std::string_view register_tex
         print_case(listed, case_verdict::unread, {});
         return case_verdict::unread;
     }
-    case_verdict const verdict = judge_case(listed.deviation, register_text, *differences);
+    case_verdict const verdict = judge_listed_case(listed, register_text, *differences);
     print_case(listed, verdict, *differences);
     return verdict;
 }
@@ -114,6 +115,10 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
         std::cout << "unknown " << listed.id.value << ": " << deviation
                   << " is on no deviation row of the difference register\n";
         break;
+    case case_verdict::holed_mark:
+        std::cout << "marked " << listed.id.value << ": " << deviation
+                  << " marks a holed case, which no deviation excuses\n";
+        break;
     case case_verdict::unread:
         std::cout << "unread " << listed.id.value << '\n';
         break;
@@ -122,9 +127,8 @@ void print_case(listed_case const& listed, case_verdict verdict, std::vector<std
 
 void print_summary(std::vector<case_verdict> const& verdicts)
 {
-    std::ptrdiff_t const unread = std::ranges::count(verdicts, case_verdict::unread);
-    std::cout << "parity " << std::ssize(verdicts) - unread << " equal "
-              << std::ranges::count(verdicts, case_verdict::equal) << " excused "
+    std::ptrdiff_t const compared = std::ssize(verdicts) - std::ranges::count(verdicts, case_verdict::unread);
+    std::cout << "parity " << compared << " equal " << std::ranges::count(verdicts, case_verdict::equal) << " excused "
               << std::ranges::count(verdicts, case_verdict::excused) << '\n';
 }
 }
