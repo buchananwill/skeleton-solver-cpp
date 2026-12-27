@@ -536,6 +536,8 @@ it.
   - It amends SSC.D594: node 16's exit closes here on `/opt/godot` 4.4.1 and Linux, not on the user's confirmation
     against pinned Godot versions near release. Windows and other Godot versions are downstream's.
   - Node 19 (Bevy) is not ruled by these words; the lead reads the same principle as its likely form and asks.
+  - **AMENDED by decision SSC.D676:** Windows verification of the Godot package is required for the release, on the
+    user's host, not downstream's
 - **654. The user, 2026-12-27: The user, 2026-12-27: node 19 delivers the Bevy package for this host's Rust (1.97.1) and
   the Bevy version the cargo mirror resolves when its spec is written, on Linux; publication is downstream. As a
   standing rule, this workspace delivers what it can see and is held to nothing it cannot.** The user's words: "Yes,
@@ -545,6 +547,8 @@ it.
   - The standing rule binds every node's exit: an exit names only engines, compilers, platforms and runtimes present in
     this workspace. What only another host can show (Windows, MSVC, other engine versions) is downstream's, unless a
     ruling already places it here, as the Windows `gate` before `main` does (SSC.D617).
+  - **AMENDED by decision SSC.D676:** the user rules that the release verifies both packages on Windows at the user's
+    host; nodes still close here on Linux
 - **655. The user, 2026-12-27: The user, 2026-12-27: a merge to `main` stays a top-level rule that needs the Windows
   `gate`, which this workspace cannot meet; it is the one standing exception to SSC.D654.** The user's words: "Yes,
   merge to main stays a top-level rule that `gate` is required, i.e. cannot be met in this workspace." Nodes close here
@@ -735,6 +739,18 @@ it.
   - Known from E1: `NODE_OPTIONS` must be unset for a hand-run `main.mjs`; `dev.py oracle` handles its own environment.
 - **675. Node 8's solver stack merges into the arc on SSC.F206's pass: H12 to H15, H13's repaired row and the parity
   speed unit.** Node 8 remains open for E2 and H16 alone, on `feature/node8-e2-h16`, which stands on this same stack.
+- **676. The user, 2026-12-27: The user, 2026-12-27: the first release ships both engine packages verified on Windows
+  and Linux; what this workspace cannot see is verified where it can be, on the user's Windows host, as `gate` is.** The
+  user's words: "Yes, amend both specs. My intention was that release would ship verified on Godot/Bevy/Windows/Linux,
+  with anything invisible to this workspace verified where it can be."
+  - It refines SSC.D653 and SSC.D654: nodes 16 and 19 still close in this workspace on Linux, and this workspace is held
+    to nothing it cannot see; but Windows is not downstream's for the release. Node 17 requires each package verified on
+    the user's Windows host, with a Godot and Rust and Bevy there of the same versions, as `main` requires the Windows
+    `gate` (SSC.D655).
+  - Both specs are amended: each package ships a statement of the platforms and versions it was verified on, and each
+    spec names the pathway that verifies Windows: the same operation, its tests and its blank project, run on the
+    Windows host against the same goldens. So the package's `dev.py` operation is written to run on Windows, not refused
+    there, and it is verified there only at the release.
 
 ## Findings
 
